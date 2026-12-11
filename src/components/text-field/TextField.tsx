@@ -81,7 +81,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
 
   return (
     <div className={cn("flex w-full flex-col", className)}>
-      <label htmlFor={inputId} className="mb-1.5 flex items-baseline gap-1.5 text-[13px] font-medium leading-5 text-fg">
+      <label htmlFor={inputId} className="mb-1.5 flex items-baseline gap-1.5 text-[0.8125rem] font-medium leading-5 text-fg">
         {label}
         {optional ? (
           <span className="text-xs font-normal text-subtle">{typeof optional === "string" ? optional : "Optional"}</span>
@@ -103,7 +103,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           }
         }}
       >
-        {prefix ? <span className="select-none text-[13px] text-subtle">{prefix}</span> : null}
+        {prefix ? <span className="select-none text-[0.8125rem] text-subtle">{prefix}</span> : null}
         <input
           ref={(node) => {
             innerRef.current = node;
@@ -122,8 +122,8 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
             onChange?.(e);
           }}
           className={cn(
-            "h-full min-w-0 flex-1 bg-transparent pr-1.5 text-[13px] text-fg outline-none placeholder:text-faint",
-            mono && "font-mono text-[12.5px]",
+            "h-full min-w-0 flex-1 bg-transparent pr-1.5 text-[0.8125rem] text-fg outline-none placeholder:text-faint",
+            mono && "font-mono text-[0.78125rem]",
             type === "password" && !revealed && "tracking-[0.08em]",
           )}
           {...props}
@@ -173,7 +173,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         ) : null}
       </div>
       {error || hint || (showCount && maxLength) ? (
-        <div className="mt-1 flex items-start justify-between gap-3 text-xs leading-[18px]">
+        <div className="mt-1 flex items-start justify-between gap-3 text-xs leading-[1.125rem]">
           {error ? (
             <p id={`${inputId}-error`} role="alert" className="animate-fade-in text-[#e5776e]">
               {error}

@@ -48,7 +48,7 @@ export function LeadSourcing({ center, left, right, corners = [], glow = ["#f4a4
       </svg>
       <motion.span
         aria-hidden
-        className="pointer-events-none absolute rounded-full blur-[12px]"
+        className="pointer-events-none absolute rounded-full blur-[0.75rem]"
         style={{
           left: px(367, OX), top: px(274, OY), width: 66 * K, height: 20 * K,
           background: `linear-gradient(90deg, ${glow[0]}, ${glow[1]})`,

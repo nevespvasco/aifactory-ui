@@ -61,7 +61,7 @@ function Strip({ row, pause, reduced }: { row: MarqueeRow; pause: boolean; reduc
           <li
             key={i}
             aria-hidden={i >= logos.length || undefined}
-            className="flex shrink-0 items-center gap-2 text-[15px] font-medium leading-6 text-[#909096] [&_svg]:size-6 [&_svg]:grayscale [&_svg]:opacity-70"
+            className="flex shrink-0 items-center gap-2 text-[0.9375rem] font-medium leading-6 text-[#909096] [&_svg]:size-6 [&_svg]:grayscale [&_svg]:opacity-70"
           >
             {l.icon}
             {l.name}
@@ -78,7 +78,7 @@ export function LogoMarquee({ eyebrow, rows, pauseOnHover = false, width = 812, 
   return (
     <section className={cn("flex flex-col items-center", className)}>
       <style>{KEYFRAMES}</style>
-      {eyebrow && <p className="mb-8 text-[11px] font-medium uppercase leading-4 tracking-normal text-[#909096]">{eyebrow}</p>}
+      {eyebrow && <p className="mb-8 text-[0.6875rem] font-medium uppercase leading-4 tracking-normal text-[#909096]">{eyebrow}</p>}
       <div
         className="group/marquee flex flex-col gap-10"
         style={{

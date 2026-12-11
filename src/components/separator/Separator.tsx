@@ -28,7 +28,7 @@ export const Separator = forwardRef<HTMLDivElement, SeparatorProps>(function Sep
         ref={ref}
         role={decorative ? "presentation" : "separator"}
         aria-orientation={decorative ? undefined : "horizontal"}
-        className={cn("flex w-full items-center gap-2.5 text-[12px] leading-4 text-subtle", className)}
+        className={cn("flex w-full items-center gap-2.5 text-[0.75rem] leading-4 text-subtle", className)}
         {...props}
       >
         {labelAlign !== "start" && <span aria-hidden className={cn("h-px flex-1", line)} />}

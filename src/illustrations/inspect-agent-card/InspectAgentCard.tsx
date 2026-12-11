@@ -50,12 +50,12 @@ function TaskText({ t, dim }: { t: InspectAgentTask; dim?: boolean }) {
   const [price, ...tail] = t.meta.split(" · ");
   const rest = tail.join(" · ");
   return (
-    <div className={cn("text-[17px] leading-[19.5px]", dim ? "text-subtle" : "text-muted")}>
-      <p className="max-w-[300px]">
-        <span className="mr-1.5 inline-flex translate-y-[2px] gap-0.5 align-baseline">{t.apps}</span>
+    <div className={cn("text-[1.0625rem] leading-[1.21875rem]", dim ? "text-subtle" : "text-muted")}>
+      <p className="max-w-[18.75rem]">
+        <span className="mr-1.5 inline-flex translate-y-[0.125rem] gap-0.5 align-baseline">{t.apps}</span>
         {t.text}
       </p>
-      <p className={cn("text-[16px] font-medium text-muted", dim ? "mt-2" : "mt-[21px]")}>
+      <p className={cn("text-[1rem] font-medium text-muted", dim ? "mt-2" : "mt-[1.3125rem]")}>
         <span className="text-fg/80">{price}</span>
         {rest && <span className="text-subtle"> · {rest}</span>}
       </p>
@@ -78,20 +78,20 @@ export function InspectAgentCard({ name, model, icon, status, task, previous, hi
   return (
     <TiltedFade width={470} height={320} rotateY={0} rotateX={0} className={className}>
       <div className="absolute" style={{ left: 18, top: 4, transform: "skewX(-8deg)", transformOrigin: "0 160px" }}>
-        <div className="absolute left-0 w-[420px]" style={{ top: 11 }}>
+        <div className="absolute left-0 w-[26.25rem]" style={{ top: 11 }}>
           <TaskText t={previous} dim />
         </div>
-        <div className="absolute left-[2px] flex w-[420px] items-center rounded-[16px] border border-white/[0.06] bg-white/[0.015] opacity-95" style={{ top: 96, height: 60 }}>
-          <span className="mx-[14px] grid size-[30px] place-items-center rounded-[10px] border border-white/[0.06] bg-white/[0.03] text-[20px] text-fg">{icon}</span>
-          <div className="leading-[15px]">
-            <p className="text-[18px] leading-[18px] font-medium text-fg">{name}</p>
-            <p className="text-[15px] leading-[18px] text-muted">{model}</p>
+        <div className="absolute left-[0.125rem] flex w-[26.25rem] items-center rounded-[1rem] border border-white/[0.06] bg-white/[0.015] opacity-95" style={{ top: 96, height: 60 }}>
+          <span className="mx-[0.875rem] grid size-[1.875rem] place-items-center rounded-[0.625rem] border border-white/[0.06] bg-white/[0.03] text-[1.25rem] text-fg">{icon}</span>
+          <div className="leading-[0.9375rem]">
+            <p className="text-[1.125rem] leading-[1.125rem] font-medium text-fg">{name}</p>
+            <p className="text-[0.9375rem] leading-[1.125rem] text-muted">{model}</p>
           </div>
-          <Badge variant="info" size="md" className="absolute left-[238px] h-6 gap-1.5 rounded-[7px] px-2 text-[14px]" icon={<Spinner size={12} label="" className="text-[#80bdfe]" />}>
+          <Badge variant="info" size="md" className="absolute left-[14.875rem] h-6 gap-1.5 rounded-[0.4375rem] px-2 text-[0.875rem]" icon={<Spinner size={12} label="" className="text-[#80bdfe]" />}>
             {status}
           </Badge>
         </div>
-        <div className="absolute left-0 w-[420px]" style={{ top: 163 }}>
+        <div className="absolute left-0 w-[26.25rem]" style={{ top: 163 }}>
           <TaskText t={task} />
         </div>
         {h === "header" && (

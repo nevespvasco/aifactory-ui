@@ -112,8 +112,8 @@ export interface AppShellProps {
 }
 
 const row =
-  "group/nav flex h-8 w-full items-center gap-2 rounded-md px-1.5 text-left text-[14px] text-muted transition-colors duration-150 " +
-  "hover:bg-white/[0.04] hover:text-fg data-[active=true]:bg-surface data-[active=true]:text-fg [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
+  "group/nav flex h-8 w-full items-center gap-2 rounded-md px-1.5 text-left text-[0.875rem] text-muted transition-colors duration-150 " +
+  "hover:bg-white/[0.04] hover:text-fg data-[active=true]:bg-surface data-[active=true]:text-fg [&_svg]:size-[1.125rem] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
 
 /** Sidebar navigation list shared by AppShell and SettingsLayout. */
 export function AppNav({
@@ -134,7 +134,7 @@ export function AppNav({
     <nav aria-label="Primary" className={cn("flex flex-col", collapsed ? "items-center gap-1" : "gap-5")} style={!collapsed && gap !== undefined ? { gap } : undefined}>
       {sections.map((s) => (
         <div key={s.id} className={cn("flex flex-col", collapsed ? "items-center gap-1" : "gap-px")}>
-          {s.label && !collapsed && <div className="px-2 pb-1 pt-0.5 text-[13px] text-subtle">{s.label}</div>}
+          {s.label && !collapsed && <div className="px-2 pb-1 pt-0.5 text-[0.8125rem] text-subtle">{s.label}</div>}
           {s.items.map((it) => (
             <button
               key={it.id}
@@ -192,7 +192,7 @@ export function AppShell({
         aria-label="Sidebar"
         className={cn(
           "flex shrink-0 flex-col",
-          collapsed ? "w-[51px] items-center" : "w-[288px]",
+          collapsed ? "w-[3.1875rem] items-center" : "w-[18rem]",
           sidebarPadding === undefined && (collapsed ? "px-0 py-1" : "px-2.5 py-2"),
         )}
         style={sidebarPadding === undefined ? undefined : { padding: sidebarPadding }}
@@ -207,7 +207,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={brand?.onClick}
-                className="flex h-8 items-center gap-2 rounded-md px-1 text-[15px] font-semibold text-fg hover:bg-white/[0.04]"
+                className="flex h-8 items-center gap-2 rounded-md px-1 text-[0.9375rem] font-semibold text-fg hover:bg-white/[0.04]"
               >
                 {brand?.icon ?? (brand && <Avatar name={brand.name} kind="workspace" size="xs" />)}
                 {brand?.name}
@@ -219,7 +219,7 @@ export function AppShell({
               aria-label="Toggle sidebar"
               className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"
             >
-              <PanelLeft className="size-[18px] stroke-[1.5]" />
+              <PanelLeft className="size-[1.125rem] stroke-[1.5]" />
             </button>
           </div>
         )}
@@ -229,7 +229,7 @@ export function AppShell({
             onClick={onSearch}
             aria-label={collapsed ? searchPlaceholder : undefined}   // expanded: the visible text is the accessible name
             className={cn(
-              "mb-3 flex items-center rounded-lg bg-surface text-[15px] text-subtle transition-colors hover:bg-raised",
+              "mb-3 flex items-center rounded-lg bg-surface text-[0.9375rem] text-subtle transition-colors hover:bg-raised",
               collapsed ? "size-8 justify-center" : "h-8 w-full gap-2 px-2.5",
             )}
           >
@@ -238,7 +238,7 @@ export function AppShell({
               <>
                 <span className="flex-1 text-left">{searchPlaceholder}</span>
                 {searchShortcut && (
-                  <kbd className="rounded-sm bg-raised px-1.5 text-[12px] leading-[18px] text-subtle">{searchShortcut}</kbd>
+                  <kbd className="rounded-sm bg-raised px-1.5 text-[0.75rem] leading-[1.125rem] text-subtle">{searchShortcut}</kbd>
                 )}
               </>
             )}
@@ -254,7 +254,7 @@ export function AppShell({
             onClick={user.onClick}
             aria-label={collapsed ? `${user.initials ?? ""} ${user.name}`.trim() : undefined}   // expanded: the visible name is the accessible name; collapsed: starts with the visible initials
             className={cn(
-              "flex h-9 items-center gap-2 rounded-md text-[14px] text-fg hover:bg-white/[0.04]",
+              "flex h-9 items-center gap-2 rounded-md text-[0.875rem] text-fg hover:bg-white/[0.04]",
               collapsed ? "mt-auto justify-center" : "w-full px-1",
             )}
           >
@@ -300,7 +300,7 @@ export function AppShell({
 
 function SearchGlyph() {
   return (
-    <svg viewBox="0 0 24 24" className="size-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+    <svg viewBox="0 0 24 24" className="size-[1.125rem] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-3.5-3.5" strokeLinecap="round" />
     </svg>

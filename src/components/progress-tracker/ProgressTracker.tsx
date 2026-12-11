@@ -88,14 +88,14 @@ export function ProgressTracker({
     <section
       aria-label={title}
       className={cn(
-        "w-[381px] rounded-[14px] border border-line bg-[#1c1c1e] px-[18px] pb-[7px] pt-[17px] shadow-card",
+        "w-[23.8125rem] rounded-[0.875rem] border border-line bg-[#1c1c1e] px-[1.125rem] pb-[0.4375rem] pt-[1.0625rem] shadow-card",
         "transition-[opacity,transform] duration-350 ease-out-quint",
         mounted ? "translate-y-0 opacity-100" : "translate-y-2.5 opacity-0",
         className,
       )}
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-[17px] font-medium leading-6 tracking-[-0.01em] text-[#f4f4f5]">{title}</h3>
+        <h3 className="text-[1.0625rem] font-medium leading-6 tracking-[-0.01em] text-[#f4f4f5]">{title}</h3>
         <span className="flex text-sm tabular-nums text-subtle" aria-live="polite">
           <span className="sr-only">{`${count} of ${total}`}</span>
           <span aria-hidden className="relative block h-5 overflow-hidden text-fg-soft">
@@ -120,7 +120,7 @@ export function ProgressTracker({
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={count}
-        className="mt-[13px] h-1 overflow-hidden rounded-full bg-[#2d2d2f]"
+        className="mt-[0.8125rem] h-1 overflow-hidden rounded-full bg-[#2d2d2f]"
       >
         <motion.div
           className="relative h-full overflow-hidden rounded-l-full bg-[#52affd]"
@@ -138,7 +138,7 @@ export function ProgressTracker({
         </motion.div>
       </div>
 
-      <ul className="mt-[9px]">
+      <ul className="mt-[0.5625rem]">
         {steps.map((step, index) => {
           const checked = !!done[step.id];
           return (
@@ -146,7 +146,7 @@ export function ProgressTracker({
               key={step.id}
               className={cn(
                 "transition-[opacity,transform,filter] duration-400 ease-out-quint",
-                mounted ? "translate-y-0 opacity-100 blur-none" : "translate-y-1.5 opacity-0 blur-[3px]",
+                mounted ? "translate-y-0 opacity-100 blur-none" : "translate-y-1.5 opacity-0 blur-[0.1875rem]",
               )}
               style={{ transitionDelay: mounted ? `${300 + index * 80}ms` : undefined }}
             >
@@ -156,11 +156,11 @@ export function ProgressTracker({
                 aria-checked={checked}
                 disabled={step.disabled}
                 onClick={() => set(step.id, !checked)}
-                className="group -mx-1.5 flex h-9 w-[calc(100%+12px)] items-center gap-[11px] rounded-md px-1.5 text-left text-[15px] transition-colors duration-150 hover:bg-white/[0.03] disabled:pointer-events-none disabled:opacity-45"
+                className="group -mx-1.5 flex h-9 w-[calc(100%+12px)] items-center gap-[0.6875rem] rounded-md px-1.5 text-left text-[0.9375rem] transition-colors duration-150 hover:bg-white/[0.03] disabled:pointer-events-none disabled:opacity-45"
               >
                 <span
                   className={cn(
-                    "flex size-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform] duration-300 ease-spring",
+                    "flex size-[1.125rem] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform] duration-300 ease-spring",
                     checked
                       ? "scale-100 border-[#50afff] bg-[#50afff]"
                       : "border-[#505053] group-hover:border-subtle",
@@ -169,7 +169,7 @@ export function ProgressTracker({
                   <Check
                     aria-hidden
                     className={cn(
-                      "size-[11px] stroke-[3] text-white transition-[opacity,transform] duration-200 ease-out-quint",
+                      "size-[0.6875rem] stroke-[3] text-white transition-[opacity,transform] duration-200 ease-out-quint",
                       checked ? "scale-100 opacity-100" : "scale-50 opacity-0",
                     )}
                   />

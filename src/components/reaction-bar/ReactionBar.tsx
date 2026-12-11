@@ -50,7 +50,7 @@ export function ReactionBar({
   useEffect(() => setActive(Object.fromEntries(items.map((i) => [i.id, !!i.active]))), [items]);
 
   return (
-    <div role="toolbar" aria-label={props["aria-label"] ?? "Reactions"} className={cn("flex items-center gap-[5px]", className)}>
+    <div role="toolbar" aria-label={props["aria-label"] ?? "Reactions"} className={cn("flex items-center gap-[0.3125rem]", className)}>
       {items.map((item) => {
         const on = !!active[item.id];
         const count = item.count === undefined ? undefined : item.count + (item.toggle && on && !item.active ? 1 : 0) - (item.toggle && !on && item.active ? 1 : 0);
@@ -70,10 +70,10 @@ export function ReactionBar({
             }}
             style={on && item.activeColor ? { color: item.activeColor } : undefined}
             className={cn(
-              "group flex h-9 items-center gap-2 rounded-[10px] border border-line bg-[#1c1c1e] text-[16px] tabular-nums text-[#a8a8ad]",
+              "group flex h-9 items-center gap-2 rounded-[0.625rem] border border-line bg-[#1c1c1e] text-[1rem] tabular-nums text-[#a8a8ad]",
               "transition-[background-color,color,border-color,transform] duration-150 ease-out-quint",
               "hover:border-line-strong hover:bg-[#242426] hover:text-fg active:scale-[0.96] disabled:pointer-events-none disabled:opacity-45",
-              count === undefined ? "w-[41px] justify-center" : "pl-[11px] pr-3",
+              count === undefined ? "w-[2.5625rem] justify-center" : "pl-[0.6875rem] pr-3",
             )}
           >
             <span

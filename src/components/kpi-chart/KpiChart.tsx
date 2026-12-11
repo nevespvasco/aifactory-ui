@@ -111,15 +111,15 @@ export function KpiChart({
 
   return (
     <section style={width === "full" || width === DEFAULT_W ? undefined : { width: width + 34 }}
-      className={cn(width === "full" ? "w-full" : width === DEFAULT_W && "w-[442px]", "rounded-xl border border-line bg-surface shadow-card", className)}>
-      <div className="px-4 pt-[17px] pb-[8px]">
-        <h3 className="text-[14.5px] leading-[18px] font-medium text-fg">{title}</h3>
-        <div className="mt-[8px] flex items-center gap-2">
-          <span className="text-[24px] leading-8 font-medium tracking-[-0.01em] text-fg">{value}</span>
+      className={cn(width === "full" ? "w-full" : width === DEFAULT_W && "w-[27.625rem]", "rounded-xl border border-line bg-surface shadow-card", className)}>
+      <div className="px-4 pt-[1.0625rem] pb-[0.5rem]">
+        <h3 className="text-[0.90625rem] leading-[1.125rem] font-medium text-fg">{title}</h3>
+        <div className="mt-[0.5rem] flex items-center gap-2">
+          <span className="text-[1.5rem] leading-8 font-medium tracking-[-0.01em] text-fg">{value}</span>
           {delta && (
             <span
               className={cn(
-                "rounded-md px-[6px] text-[12px] leading-5 font-medium",
+                "rounded-md px-[0.375rem] text-[0.75rem] leading-5 font-medium",
                 trend === "up" && "bg-success-bg text-success",
                 trend === "down" && "bg-danger-bg text-danger",
                 trend === "neutral" && "bg-raised text-muted",
@@ -129,7 +129,7 @@ export function KpiChart({
             </span>
           )}
         </div>
-        <div className="relative mt-[13px]">
+        <div className="relative mt-[0.8125rem]">
           <svg
             ref={svgRef}
             viewBox={`0 0 ${W} ${H}`}
@@ -145,7 +145,7 @@ export function KpiChart({
             {yTicks.map((t) => (
               <g key={t}>
                 <line x1={PLOT.left} x2={PLOT.right} y1={y(t)} y2={y(t)} stroke="rgb(255 255 255 / 0.06)" strokeWidth={1} />
-                <text x={0} y={y(t) + 4} className="fill-subtle text-[11.5px]">
+                <text x={0} y={y(t) + 4} className="fill-subtle text-[0.71875rem]">
                   {formatValue(t)}
                 </text>
               </g>
@@ -156,7 +156,7 @@ export function KpiChart({
                 x={x(i)}
                 y={H - 8}
                 textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"}
-                className="fill-subtle text-[11px]"
+                className="fill-subtle text-[0.6875rem]"
               >
                 {labels[i]}
               </text>
@@ -187,7 +187,7 @@ export function KpiChart({
             <div
               id={`${uid}-tip`}
               role="status"
-              className="pointer-events-none absolute top-1 z-10 min-w-[132px] rounded-md border border-line-strong bg-overlay px-2.5 py-2 text-[12px] shadow-overlay"
+              className="pointer-events-none absolute top-1 z-10 min-w-[8.25rem] rounded-md border border-line-strong bg-overlay px-2.5 py-2 text-[0.75rem] shadow-overlay"
               style={{
                 left: `${(tipLeft / W) * 100}%`,
                 transform: flip ? "translateX(calc(-100% - 10px))" : "translateX(10px)",
@@ -197,7 +197,7 @@ export function KpiChart({
               {[...series]
                 .sort((a, b) => (b.values[active] ?? 0) - (a.values[active] ?? 0))
                 .map((s) => (
-                  <p key={s.id} className="flex items-center gap-1.5 leading-[18px] text-fg">
+                  <p key={s.id} className="flex items-center gap-1.5 leading-[1.125rem] text-fg">
                     <span className="size-1.5 rounded-full" style={{ background: s.color }} />
                     <span className="text-fg-soft">{s.label}</span>
                     <span className="ml-auto pl-3 tabular-nums">{formatValue(s.values[active] ?? 0)}</span>
@@ -207,7 +207,7 @@ export function KpiChart({
           )}
         </div>
       </div>
-      {footer && <footer className="flex h-[37px] items-center border-t border-line px-4 text-[12px] text-muted">{footer}</footer>}
+      {footer && <footer className="flex h-[2.3125rem] items-center border-t border-line px-4 text-[0.75rem] text-muted">{footer}</footer>}
     </section>
   );
 }

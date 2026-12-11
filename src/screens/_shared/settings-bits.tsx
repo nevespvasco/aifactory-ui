@@ -27,7 +27,7 @@ export function SettingsPage({
       searchShortcut="⌘K"
       user={{ name: userName, initials: userName.split(" ").map((w) => w[0]).join("").slice(0, 2) }}
       contentWidth={737}
-      title={title && <span className="block pt-[13px]">{title}</span>}
+      title={title && <span className="block pt-[0.8125rem]">{title}</span>}
       {...rest}
     />
   );
@@ -73,7 +73,7 @@ export function PickSelect({
       <SelectPrimitive.Trigger
         aria-label={label}
         className={cn(
-          "flex h-8 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-[14px] text-fg outline-none transition-colors hover:bg-raised data-[placeholder]:text-[#909096] [&_svg]:shrink-0",
+          "flex h-8 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-[0.875rem] text-fg outline-none transition-colors hover:bg-raised data-[placeholder]:text-[#909096] [&_svg]:shrink-0",
           className,
         )}
       >
@@ -90,7 +90,7 @@ export function PickSelect({
               <SelectPrimitive.Item
                 key={o.value}
                 value={o.value}
-                className="relative flex h-8 cursor-default select-none items-center gap-2 rounded-md pl-2 pr-8 text-[13px] text-fg-soft outline-none data-[highlighted]:bg-hover data-[highlighted]:text-fg"
+                className="relative flex h-8 cursor-default select-none items-center gap-2 rounded-md pl-2 pr-8 text-[0.8125rem] text-fg-soft outline-none data-[highlighted]:bg-hover data-[highlighted]:text-fg"
               >
                 {o.icon && <span className="text-muted [&_svg]:size-4">{o.icon}</span>}
                 <SelectPrimitive.ItemText>{o.label}</SelectPrimitive.ItemText>

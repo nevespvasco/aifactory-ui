@@ -62,10 +62,10 @@ const pill =
   "data-[state=on]:bg-raised data-[state=on]:text-fg " +
   "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3.5 [&_svg]:stroke-[1.75]";
 
-const pillSizes = { sm: "h-6 px-[7px] text-xs", md: "h-7 px-[9px] text-[13px]" };
+const pillSizes = { sm: "h-6 px-[0.4375rem] text-xs", md: "h-7 px-[0.5625rem] text-[0.8125rem]" };
 
 const tool =
-  "inline-flex h-[19px] w-5 items-center justify-center rounded-[6px] border border-transparent text-muted " +
+  "inline-flex h-[1.1875rem] w-5 items-center justify-center rounded-[0.375rem] border border-transparent text-muted " +
   "transition-[background-color,color,border-color] duration-150 ease-out-quint hover:text-fg " +
   "data-[state=on]:border-line data-[state=on]:bg-surface data-[state=on]:text-fg " +
   "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3.5 [&_svg]:stroke-[1.75]";

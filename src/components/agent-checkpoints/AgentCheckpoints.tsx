@@ -118,14 +118,14 @@ export function AgentCheckpoints({
   return (
     <div
       {...props}
-      className={cn("w-[480px] max-w-full rounded-xl border border-line bg-[#1c1c1e] pb-2.5 shadow-card", className)}
+      className={cn("w-[30rem] max-w-full rounded-xl border border-line bg-[#1c1c1e] pb-2.5 shadow-card", className)}
     >
-      <div className="flex h-[38px] items-end gap-2 pb-[7px] pl-[15px] pr-4">
-        <span className="mb-[3px]">
+      <div className="flex h-[2.375rem] items-end gap-2 pb-[0.4375rem] pl-[0.9375rem] pr-4">
+        <span className="mb-[0.1875rem]">
           <CheckpointsGlyph />
         </span>
-        <h3 className="ml-px text-[13px] font-medium text-fg">{title}</h3>
-        {subtitle && <p className="min-w-0 flex-1 truncate text-[13px] text-muted">{subtitle}</p>}
+        <h3 className="ml-px text-[0.8125rem] font-medium text-fg">{title}</h3>
+        {subtitle && <p className="min-w-0 flex-1 truncate text-[0.8125rem] text-muted">{subtitle}</p>}
         <p role="status" aria-live="polite" className="ml-auto shrink-0 text-xs tabular-nums text-muted">
           {count} {count === 1 ? "checkpoint" : "checkpoints"}
           {last?.cost ? ` · ${last.cost}` : ""}
@@ -175,7 +175,7 @@ export function AgentCheckpoints({
                         }}
                       />
                     </span>
-                    <span className="flex shrink-0 items-center justify-center rounded-[5px] border border-line bg-sunken [&_svg]:size-3"
+                    <span className="flex shrink-0 items-center justify-center rounded-[0.3125rem] border border-line bg-sunken [&_svg]:size-3"
                       style={{ marginLeft: -6, width: 19, height: 19 }}>
                       {c.icon}
                     </span>
@@ -185,7 +185,7 @@ export function AgentCheckpoints({
                     <span className="flex shrink-0 items-center gap-1.5 text-subtle" style={{ width: 70, fontSize: 12.5 }}>
                       {c.files != null && (
                         <>
-                          <Folder aria-hidden className="size-[11px] fill-current" strokeWidth={0} />
+                          <Folder aria-hidden className="size-[0.6875rem] fill-current" strokeWidth={0} />
                           <span>
                             {c.files} {c.files === 1 ? "file" : "files"}
                           </span>

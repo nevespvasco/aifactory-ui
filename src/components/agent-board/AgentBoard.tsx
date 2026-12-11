@@ -190,7 +190,7 @@ interface Pulse {
 }
 
 const tile =
-  "flex h-12 w-full items-center gap-[9px] rounded-xl border border-white/[0.04] bg-[#1c1c1e] pl-[11px] pr-3 text-left shadow-[0_1px_2px_rgb(0_0_0/0.28)] " +
+  "flex h-12 w-full items-center gap-[0.5625rem] rounded-xl border border-white/[0.04] bg-[#1c1c1e] pl-[0.6875rem] pr-3 text-left shadow-[0_1px_2px_rgb(0_0_0/0.28)] " +
   "transition-colors duration-150 ease-out-quint hover:bg-[#232325]";
 
 /**
@@ -365,7 +365,7 @@ export function AgentBoard({
               >
                 <span className="flex size-5 shrink-0 items-center justify-center [&>svg]:size-5">{a.icon}</span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[13px] font-medium leading-4 text-fg">{a.name}</span>
+                  <span className="truncate text-[0.8125rem] font-medium leading-4 text-fg">{a.name}</span>
                   <span className="truncate text-xs leading-4 text-subtle">
                     <Swap value={plural(count)} />
                   </span>
@@ -374,7 +374,7 @@ export function AgentBoard({
                   role="img"
                   aria-label={active ? "Active" : "Idle"}
                   className={cn(
-                    "-mr-[5px] flex size-3 shrink-0 items-center justify-center rounded-full transition-colors duration-300",
+                    "-mr-[0.3125rem] flex size-3 shrink-0 items-center justify-center rounded-full transition-colors duration-300",
                     active ? "bg-[#1f3d2c]" : "bg-transparent",
                   )}
                 >
@@ -440,26 +440,26 @@ export function AgentBoard({
                     onProjectSelect?.(p);
                   }
                 }}
-                className="flex h-[194px] cursor-pointer flex-col rounded-xl border border-white/[0.04] bg-[#1c1c1e] p-[5px] shadow-[0_1px_2px_rgb(0_0_0/0.28)] transition-colors duration-150 ease-out-quint hover:bg-[#202022]"
+                className="flex h-[12.125rem] cursor-pointer flex-col rounded-xl border border-white/[0.04] bg-[#1c1c1e] p-[0.3125rem] shadow-[0_1px_2px_rgb(0_0_0/0.28)] transition-colors duration-150 ease-out-quint hover:bg-[#202022]"
               >
-                <div className="flex h-[46px] shrink-0 items-center gap-[9px] px-1.5 pb-1">
+                <div className="flex h-[2.875rem] shrink-0 items-center gap-[0.5625rem] px-1.5 pb-1">
                   <span className="flex size-5 shrink-0 items-center justify-center [&>svg]:size-5">{p.icon}</span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-[13px] font-medium leading-4 text-fg">{p.name}</span>
+                    <span className="truncate text-[0.8125rem] font-medium leading-4 text-fg">{p.name}</span>
                     <span className="truncate text-xs leading-4 text-subtle">{p.source}</span>
                   </span>
                 </div>
 
-                <div aria-live="polite" className="mt-0.5 h-[74px] shrink-0 overflow-hidden rounded-md border border-line bg-[#252527] px-2.5 py-2">
+                <div aria-live="polite" className="mt-0.5 h-[4.625rem] shrink-0 overflow-hidden rounded-md border border-line bg-[#252527] px-2.5 py-2">
                   {latest && (
                     <Swap block value={`${mine.length}-${latest.text}`}>
                       <p
-                        className="truncate text-[11.5px] font-medium leading-[18px]"
+                        className="truncate text-[0.71875rem] font-medium leading-[1.125rem]"
                         style={{ color: `color-mix(in srgb, ${author?.color ?? NEUTRAL} 82%, white)` }}
                       >
                         {author?.name}
                       </p>
-                      <p className="line-clamp-2 text-[12px] leading-[18px] text-fg-soft">{latest.text}</p>
+                      <p className="line-clamp-2 text-[0.75rem] leading-[1.125rem] text-fg-soft">{latest.text}</p>
                     </Swap>
                   )}
                 </div>
@@ -470,7 +470,7 @@ export function AgentBoard({
                     const color = u ? agentById.get(u.agentId)?.color : undefined;
                     const newest = !!u && s === slots - 1;
                     return (
-                      <span key={s} className="relative h-4 w-[9px] overflow-hidden rounded-[2px] bg-[#2b2b2e]">
+                      <span key={s} className="relative h-4 w-[0.5625rem] overflow-hidden rounded-[0.125rem] bg-[#2b2b2e]">
                         {color &&
                           (newest && mine.length > baseCount(p.id) ? (
                             <span
@@ -486,14 +486,14 @@ export function AgentBoard({
                   })}
                 </div>
 
-                <div className="mt-auto flex h-[30px] shrink-0 items-center justify-between pt-[3px] pl-1.5 pr-0.5">
+                <div className="mt-auto flex h-[1.875rem] shrink-0 items-center justify-between pt-[0.1875rem] pl-1.5 pr-0.5">
                   <span className="flex items-center">
                     {contributors.map((a, i) => (
                       <span
                         key={a.id}
                         title={a.name}
                         className={cn(
-                          "flex size-[22px] items-center justify-center rounded-full border border-line-strong bg-[#1c1c1e] [&>svg]:size-3.5",
+                          "flex size-[1.375rem] items-center justify-center rounded-full border border-line-strong bg-[#1c1c1e] [&>svg]:size-3.5",
                           i > 0 && "-ml-1.5",
                         )}
                       >
@@ -543,7 +543,7 @@ export function AgentBoard({
               <button type="button" className={tile} onClick={() => onOutputSelect?.(o)}>
                 <span className="flex size-5 shrink-0 items-center justify-center [&>svg]:size-5">{o.icon ?? <FolderIcon />}</span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[13px] font-medium leading-4 text-fg">{o.name}</span>
+                  <span className="truncate text-[0.8125rem] font-medium leading-4 text-fg">{o.name}</span>
                   <span className="truncate text-xs leading-4 tabular-nums text-subtle">
                     <Swap value={label}>
                       {mine.length} {countLabel}

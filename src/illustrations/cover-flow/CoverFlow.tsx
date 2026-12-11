@@ -68,11 +68,11 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
       tabIndex={0}
       onKeyDown={onKey}
       className={cn(
-        "relative h-[580px] w-[894px] overflow-hidden rounded-[18px] border border-line bg-canvas outline-none focus-visible:ring-2 focus-visible:ring-accent/60",
+        "relative h-[36.25rem] w-[55.875rem] overflow-hidden rounded-[1.125rem] border border-line bg-canvas outline-none focus-visible:ring-2 focus-visible:ring-accent/60",
         className,
       )}
     >
-      <div className="absolute inset-x-0 top-[70px]" style={{ height: CARD_H, perspective: 1450 }}>
+      <div className="absolute inset-x-0 top-[4.375rem]" style={{ height: CARD_H, perspective: 1450 }}>
         <div className="relative size-full" style={{ transformStyle: "preserve-3d" }}>
           {items.map((item, i) => {
             const d = i - active;
@@ -91,7 +91,7 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
                 animate={target}
                 transition={spring}
               >
-                <div className="absolute inset-0 overflow-hidden rounded-[14px]" style={{ background: face(item), boxShadow: "0 1px 0 rgba(0,0,0,0.5)" }}>
+                <div className="absolute inset-0 overflow-hidden rounded-[0.875rem]" style={{ background: face(item), boxShadow: "0 1px 0 rgba(0,0,0,0.5)" }}>
                   <motion.div
                     className="absolute inset-0"
                     style={{ background: `linear-gradient(${d < 0 ? 90 : 270}deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.3) 100%), rgba(31,31,33,0.4)` }}
@@ -99,7 +99,7 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
                     animate={{ opacity: side ? 1 : 0 }}
                     transition={spring}
                   />
-                  {side && <div className="absolute inset-0 rounded-[14px] ring-1 ring-inset ring-white/15" />}
+                  {side && <div className="absolute inset-0 rounded-[0.875rem] ring-1 ring-inset ring-white/15" />}
                 </div>
                 <div
                   aria-hidden
@@ -112,7 +112,7 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
                     WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,0.85), transparent)",
                   }}
                 >
-                  <div className="absolute inset-x-0 top-0 rounded-[14px]" style={{ height: CARD_H, background: face(item), transform: "scaleY(-1)", filter: `blur(1px) ${side ? "brightness(0.6)" : ""}` }} />
+                  <div className="absolute inset-x-0 top-0 rounded-[0.875rem]" style={{ height: CARD_H, background: face(item), transform: "scaleY(-1)", filter: `blur(1px) ${side ? "brightness(0.6)" : ""}` }} />
                 </div>
               </motion.button>
             );
@@ -125,7 +125,7 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
         aria-label="Previous"
         disabled={active === 0}
         onClick={() => go(active - 1)}
-        className="absolute left-[284.5px] top-[489px] grid size-8 place-items-center rounded-full border border-line-strong bg-canvas text-fg outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-35 disabled:hover:bg-canvas"
+        className="absolute left-[17.78125rem] top-[30.5625rem] grid size-8 place-items-center rounded-full border border-line-strong bg-canvas text-fg outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-35 disabled:hover:bg-canvas"
       >
         <ChevronLeft className="size-4" />
       </button>
@@ -134,12 +134,12 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
         aria-label="Next"
         disabled={active === items.length - 1}
         onClick={() => go(active + 1)}
-        className="absolute left-[576px] top-[489px] grid size-8 place-items-center rounded-full border border-line-strong bg-canvas text-fg outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-35 disabled:hover:bg-canvas"
+        className="absolute left-[36rem] top-[30.5625rem] grid size-8 place-items-center rounded-full border border-line-strong bg-canvas text-fg outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-35 disabled:hover:bg-canvas"
       >
         <ChevronRight className="size-4" />
       </button>
 
-      <div className="absolute inset-x-0 top-[487px] flex justify-center" aria-live="polite">
+      <div className="absolute inset-x-0 top-[30.4375rem] flex justify-center" aria-live="polite">
         <AnimatePresence mode="popLayout">
           <motion.div
             key={active}
@@ -149,15 +149,15 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
             exit={reduced ? { opacity: 0 } : { opacity: 0, filter: "blur(8px)", y: -6 }}
             transition={{ duration: reduced ? 0 : 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
-            <p className="text-[14px] font-semibold leading-5 text-fg">{current.name}</p>
-            <p className="text-[12px] leading-[18px] text-muted">
+            <p className="text-[0.875rem] font-semibold leading-5 text-fg">{current.name}</p>
+            <p className="text-[0.75rem] leading-[1.125rem] text-muted">
               {current.from.toUpperCase()} <span className="text-[#909096]">→</span> {current.to.toUpperCase()}
             </p>
           </motion.div>
         </AnimatePresence>
       </div>
 
-      <div className="absolute inset-x-0 top-[547px] flex items-center justify-center gap-[11.5px]">
+      <div className="absolute inset-x-0 top-[34.1875rem] flex items-center justify-center gap-[0.71875rem]">
         {items.map((item, i) => (
           <button
             key={item.name + i}

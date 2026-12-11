@@ -73,18 +73,18 @@ function CodeBlock({ label, value }: { label: string; value: unknown }) {
   };
   return (
     <div>
-      <div className="flex h-[30px] items-center justify-between">
-        <span className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-subtle">{label}</span>
+      <div className="flex h-[1.875rem] items-center justify-between">
+        <span className="text-[0.65625rem] font-medium uppercase tracking-[0.06em] text-subtle">{label}</span>
         <button
           type="button"
           onClick={copy}
           aria-label={copied ? "Copied" : `Copy ${label.toLowerCase()}`}
-          className="flex size-[30px] items-center justify-center rounded-md border border-line bg-surface text-muted transition-colors duration-150 hover:bg-hover hover:text-fg [&_svg]:size-3.5"
+          className="flex size-[1.875rem] items-center justify-center rounded-md border border-line bg-surface text-muted transition-colors duration-150 hover:bg-hover hover:text-fg [&_svg]:size-3.5"
         >
           {copied ? <Check className="text-success" /> : <Copy />}
         </button>
       </div>
-      <pre className="mt-[7px] overflow-x-auto rounded-lg border border-line bg-surface px-[13px] py-[10px] font-mono text-[12.5px] leading-[21.5px] [scrollbar-width:none]">
+      <pre className="mt-[0.4375rem] overflow-x-auto rounded-lg border border-line bg-surface px-[0.8125rem] py-[0.625rem] font-mono text-[0.78125rem] leading-[1.34375rem] [scrollbar-width:none]">
         <Json value={value} />
       </pre>
     </div>
@@ -95,7 +95,7 @@ export function ToolSpinner({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={cn("inline-block size-[13px] animate-spin rounded-full border-[1.5px] border-[#4aa3f5]/25 border-t-[#4aa3f5]", className)}
+      className={cn("inline-block size-[0.8125rem] animate-spin rounded-full border-[1.5px] border-[#4aa3f5]/25 border-t-[#4aa3f5]", className)}
     />
   );
 }
@@ -148,12 +148,12 @@ export function ToolCallCard({ call, open: openProp, defaultOpen, onOpenChange, 
         disabled={!hasDetails}
         aria-expanded={hasDetails ? open : undefined}
         aria-controls={hasDetails ? panelId : undefined}
-        className="flex h-[47px] w-full items-center gap-0 px-[14px] text-left outline-offset-[-2px] transition-colors duration-150 enabled:hover:bg-raised/40"
+        className="flex h-[2.9375rem] w-full items-center gap-0 px-[0.875rem] text-left outline-offset-[-0.125rem] transition-colors duration-150 enabled:hover:bg-raised/40"
       >
-        <span aria-hidden className="flex size-4 shrink-0 items-center justify-center text-muted [&_svg]:size-[15px] [&_svg]:stroke-[1.75]">{call.icon}</span>
-        <span className="ml-[11px] shrink-0 font-mono text-[12.5px] text-fg">{call.name}</span>
-        <span className="ml-[9px] min-w-0 flex-1 truncate text-sm text-muted">{running ? (call.runningLabel ?? call.label) : (call.label ?? call.runningLabel)}</span>
-        <span className="ml-3 flex shrink-0 items-center gap-2 text-[13px] tabular-nums" role="status">
+        <span aria-hidden className="flex size-4 shrink-0 items-center justify-center text-muted [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.75]">{call.icon}</span>
+        <span className="ml-[0.6875rem] shrink-0 font-mono text-[0.78125rem] text-fg">{call.name}</span>
+        <span className="ml-[0.5625rem] min-w-0 flex-1 truncate text-sm text-muted">{running ? (call.runningLabel ?? call.label) : (call.label ?? call.runningLabel)}</span>
+        <span className="ml-3 flex shrink-0 items-center gap-2 text-[0.8125rem] tabular-nums" role="status">
           {running && (
             <>
               <ToolSpinner />
@@ -163,8 +163,8 @@ export function ToolCallCard({ call, open: openProp, defaultOpen, onOpenChange, 
           )}
           {call.status === "success" && (
             <>
-              <span aria-hidden className="flex size-[13px] items-center justify-center rounded-full bg-[#4aa3f5] text-surface">
-                <Check className="size-[9px] stroke-[3.5]" />
+              <span aria-hidden className="flex size-[0.8125rem] items-center justify-center rounded-full bg-[#4aa3f5] text-surface">
+                <Check className="size-[0.5625rem] stroke-[3.5]" />
               </span>
               <span className="text-subtle">{fmtSec(time)}</span>
               <span className="sr-only">done</span>
@@ -179,7 +179,7 @@ export function ToolCallCard({ call, open: openProp, defaultOpen, onOpenChange, 
         </span>
         <ChevronDown
           aria-hidden
-          className={cn("ml-[14px] size-3.5 shrink-0 stroke-2 text-subtle transition-transform duration-200 ease-out-quint", open && "rotate-180", !hasDetails && "opacity-0")}
+          className={cn("ml-[0.875rem] size-3.5 shrink-0 stroke-2 text-subtle transition-transform duration-200 ease-out-quint", open && "rotate-180", !hasDetails && "opacity-0")}
         />
       </button>
       <AnimatePresence initial={false}>
@@ -192,16 +192,16 @@ export function ToolCallCard({ call, open: openProp, defaultOpen, onOpenChange, 
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <div className="flex flex-col gap-[15px] border-t border-line p-[15px] pt-[13px]">
+            <div className="flex flex-col gap-[0.9375rem] border-t border-line p-[0.9375rem] pt-[0.8125rem]">
               {call.error != null && (
-                <div role="alert" className="flex items-center gap-3 rounded-lg border border-[#5a2f2b]/70 bg-[#2d2120] py-[9px] pl-[13px] pr-2">
-                  <ErrorDot className="size-[15px]" />
-                  <p className="flex-1 text-sm leading-[21.5px] text-[#f0796c]">{call.error}</p>
+                <div role="alert" className="flex items-center gap-3 rounded-lg border border-[#5a2f2b]/70 bg-[#2d2120] py-[0.5625rem] pl-[0.8125rem] pr-2">
+                  <ErrorDot className="size-[0.9375rem]" />
+                  <p className="flex-1 text-sm leading-[1.34375rem] text-[#f0796c]">{call.error}</p>
                   {onRetry && (
                     <button
                       type="button"
                       onClick={() => onRetry(call.id)}
-                      className="inline-flex h-[30px] shrink-0 items-center gap-2 rounded-md border border-line bg-surface pl-2 pr-[11px] text-sm font-medium text-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.97]"
+                      className="inline-flex h-[1.875rem] shrink-0 items-center gap-2 rounded-md border border-line bg-surface pl-2 pr-[0.6875rem] text-sm font-medium text-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.97]"
                     >
                       <RotateCcw aria-hidden className="size-3.5 stroke-[1.75] text-fg-soft" />
                       Retry
@@ -221,7 +221,7 @@ export function ToolCallCard({ call, open: openProp, defaultOpen, onOpenChange, 
 
 function ErrorDot({ className }: { className?: string }) {
   return (
-    <span aria-hidden className={cn("flex size-[13px] shrink-0 items-center justify-center rounded-full bg-[#f0796c] text-[9px] font-bold leading-none text-[#2d2120]", className)}>
+    <span aria-hidden className={cn("flex size-[0.8125rem] shrink-0 items-center justify-center rounded-full bg-[#f0796c] text-[0.5625rem] font-bold leading-none text-[#2d2120]", className)}>
       !
     </span>
   );
@@ -323,11 +323,11 @@ export function ToolCallGroup({
         }}
         className="flex h-6 w-fit items-center rounded-sm text-sm"
       >
-        <span aria-hidden className="mr-[9px] flex">
+        <span aria-hidden className="mr-[0.5625rem] flex">
           {calls.map((c, i) => (
             <span
               key={c.id}
-              className={cn("flex size-6 animate-pop-in items-center justify-center rounded-[7px] border border-line bg-surface text-muted shadow-card [&_svg]:size-3 [&_svg]:stroke-2", i > 0 && "-ml-1")}
+              className={cn("flex size-6 animate-pop-in items-center justify-center rounded-[0.4375rem] border border-line bg-surface text-muted shadow-card [&_svg]:size-3 [&_svg]:stroke-2", i > 0 && "-ml-1")}
             >
               {c.icon}
             </span>
@@ -349,7 +349,7 @@ export function ToolCallGroup({
         <ChevronDown aria-hidden className={cn("ml-2.5 size-3.5 stroke-2 text-muted transition-transform duration-200 ease-out-quint", open && "rotate-180")} />
       </button>
       {open && (
-        <div id={listId} className="mt-[11px] flex flex-col gap-2">
+        <div id={listId} className="mt-[0.6875rem] flex flex-col gap-2">
           {calls.map((c) => (
             <ToolCallCard key={c.id} call={c} onRetry={onRetry ? retry : undefined} />
           ))}

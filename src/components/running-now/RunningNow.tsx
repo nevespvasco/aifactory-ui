@@ -106,7 +106,7 @@ export function RunningNow({
     >
       <Popover.Trigger
         className={cn(
-          "group inline-flex h-7 select-none items-center gap-2 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[12px] text-muted",
+          "group inline-flex h-7 select-none items-center gap-2 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[0.75rem] text-muted",
           "transition-colors duration-150 hover:bg-raised data-[state=open]:bg-[#202022]",
           className,
         )}
@@ -137,33 +137,33 @@ export function RunningNow({
           sideOffset={6}
           onOpenAutoFocus={(e) => e.preventDefault()}
           onInteractOutside={modal ? undefined : (e) => openProp === true && e.preventDefault()}
-          className="z-50 w-[340px] origin-[var(--radix-popover-content-transform-origin)] animate-pop-in overflow-hidden rounded-xl border border-line bg-[#1e1e20] shadow-overlay outline-none"
+          className="z-50 w-[21.25rem] origin-[var(--radix-popover-content-transform-origin)] animate-pop-in overflow-hidden rounded-xl border border-line bg-[#1e1e20] shadow-overlay outline-none"
         >
-          <h4 className="m-0 flex h-[31px] items-end gap-1.5 px-3 pb-[5px] text-[10px] font-medium uppercase leading-4 tracking-[0.07em] text-subtle">
+          <h4 className="m-0 flex h-[1.9375rem] items-end gap-1.5 px-3 pb-[0.3125rem] text-[0.625rem] font-medium uppercase leading-4 tracking-[0.07em] text-subtle">
             {heading}
             <span className="tabular-nums text-faint">{tasks.length}</span>
           </h4>
-          <ul className="m-0 list-none p-0 pb-[4px] pt-[2px]">
+          <ul className="m-0 list-none p-0 pb-[0.25rem] pt-[0.125rem]">
             {tasks.map((t) => {
               const paused = t.status === "paused";
               const color = paused ? "#77777c" : tones[t.tone ?? "amber"];
               const label = typeof t.name === "string" ? t.name : "task";
               return (
-                <li key={t.id} className="flex h-[52px] items-center gap-2.5 pl-[13px] pr-2.5 transition-colors duration-150 hover:bg-white/[0.02]">
+                <li key={t.id} className="flex h-[3.25rem] items-center gap-2.5 pl-[0.8125rem] pr-2.5 transition-colors duration-150 hover:bg-white/[0.02]">
                   <ProgressPie value={t.total ? t.step / t.total : 0} color={color} />
                   <div className="min-w-0 flex-1">
-                    <p className="m-0 truncate text-[13px] font-medium leading-[18px] text-fg">{t.name}</p>
-                    {t.detail != null && <p className="m-0 truncate text-[12px] leading-[18px] text-subtle">{t.detail}</p>}
+                    <p className="m-0 truncate text-[0.8125rem] font-medium leading-[1.125rem] text-fg">{t.name}</p>
+                    {t.detail != null && <p className="m-0 truncate text-[0.75rem] leading-[1.125rem] text-subtle">{t.detail}</p>}
                   </div>
                   {t.status === "needs-you" ? (
                     <>
-                      <span className="-mr-1 inline-flex h-[18px] shrink-0 items-center rounded-[5px] bg-warning-bg px-1.5 text-[11px] font-medium text-[#e9c24a]">
+                      <span className="-mr-1 inline-flex h-[1.125rem] shrink-0 items-center rounded-[0.3125rem] bg-warning-bg px-1.5 text-[0.6875rem] font-medium text-[#e9c24a]">
                         {needsYouLabel}
                       </span>
                       <button
                         type="button"
                         onClick={() => onOpenTask?.(t.id)}
-                        className="inline-flex h-7 shrink-0 items-center rounded-md border border-line bg-surface px-2 text-[12px] font-medium text-fg shadow-card transition-colors duration-150 hover:bg-raised active:scale-[0.97]"
+                        className="inline-flex h-7 shrink-0 items-center rounded-md border border-line bg-surface px-2 text-[0.75rem] font-medium text-fg shadow-card transition-colors duration-150 hover:bg-raised active:scale-[0.97]"
                       >
                         Open
                       </button>
@@ -171,7 +171,7 @@ export function RunningNow({
                   ) : (
                     <>
                       <span
-                        className="shrink-0 text-[12px] tabular-nums text-subtle"
+                        className="shrink-0 text-[0.75rem] tabular-nums text-subtle"
                         aria-label={`${t.step} of ${t.total} steps`}
                       >
                         {t.step}/{t.total}
@@ -194,7 +194,7 @@ export function RunningNow({
             <button
               type="button"
               onClick={onOpenAll}
-              className="group flex h-[38px] w-full items-center gap-2 border-t border-line pl-[13px] pr-[9px] text-left text-[13px] font-medium text-fg -outline-offset-2 transition-colors duration-150 hover:bg-white/[0.03]"
+              className="group flex h-[2.375rem] w-full items-center gap-2 border-t border-line pl-[0.8125rem] pr-[0.5625rem] text-left text-[0.8125rem] font-medium text-fg -outline-offset-2 transition-colors duration-150 hover:bg-white/[0.03]"
             >
               <ClipboardCheck className="size-3.5 text-subtle" strokeWidth={1.5} />
               <span className="flex-1">{openAllLabel}</span>

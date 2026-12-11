@@ -86,12 +86,12 @@ function Vanish({ children, className, onDone }: { children: string; className?:
   );
 }
 
-const delClass = "rounded-[4px] bg-[#3a2523] px-[3px] text-[#c8706a] line-through decoration-[#c8706a]/80 decoration-1";
-const insClass = "rounded-[4px] bg-[#1f3329] px-[3px] text-[#dbe9e0]";
+const delClass = "rounded-[0.25rem] bg-[#3a2523] px-[0.1875rem] text-[#c8706a] line-through decoration-[#c8706a]/80 decoration-1";
+const insClass = "rounded-[0.25rem] bg-[#1f3329] px-[0.1875rem] text-[#dbe9e0]";
 const Cap = ({ children, dark }: { children: string; dark?: boolean }) => (
   <kbd
     className={cn(
-      "grid size-[18px] place-items-center rounded-[4px] font-sans text-[10.5px] font-medium",
+      "grid size-[1.125rem] place-items-center rounded-[0.25rem] font-sans text-[0.65625rem] font-medium",
       dark ? "bg-raised text-muted" : "bg-black/10 text-black/50",
     )}
   >
@@ -199,17 +199,17 @@ export function InlineDiff({
   };
 
   return (
-    <section className={cn("w-[522px] rounded-xl border border-line bg-surface shadow-card", className)}>
-      <div ref={bodyRef} className="relative px-[18px] pt-[17px] pb-[21px]">
+    <section className={cn("w-[32.625rem] rounded-xl border border-line bg-surface shadow-card", className)}>
+      <div ref={bodyRef} className="relative px-[1.125rem] pt-[1.0625rem] pb-[1.3125rem]">
         {title && (
-          <header className="mb-[7px] flex items-center gap-[8px] text-[13.5px] leading-[22px] text-muted">
-            <span className="grid size-[18px] place-items-center text-[#4aa3f5] [&_svg]:size-[13px] [&_svg]:fill-current [&_svg]:stroke-[1.5]">
+          <header className="mb-[0.4375rem] flex items-center gap-[0.5rem] text-[0.84375rem] leading-[1.375rem] text-muted">
+            <span className="grid size-[1.125rem] place-items-center text-[#4aa3f5] [&_svg]:size-[0.8125rem] [&_svg]:fill-current [&_svg]:stroke-[1.5]">
               {icon}
             </span>
             {title}
           </header>
         )}
-        <p className="text-[15px] leading-[25px] text-fg">
+        <p className="text-[0.9375rem] leading-[1.5625rem] text-fg">
           {segments.map((s, i) => {
             if (!isSuggestion(s)) return <span key={i}>{s}</span>;
             const d = resolved[s.id];
@@ -220,7 +220,7 @@ export function InlineDiff({
                 <span key={s.id}>
                   {d === "reject" && keep}
                   {drop && !gone[s.id] && (
-                    <Vanish className={d === "accept" ? delClass : cn(insClass, "ml-[5px]")} onDone={() => setGone((p) => ({ ...p, [s.id]: true }))}>
+                    <Vanish className={d === "accept" ? delClass : cn(insClass, "ml-[0.3125rem]")} onDone={() => setGone((p) => ({ ...p, [s.id]: true }))}>
                       {drop}
                     </Vanish>
                   )}
@@ -244,12 +244,12 @@ export function InlineDiff({
                 onFocus={() => setActive(s.id)}
                 onKeyDown={(e) => onKey(e, s.id)}
                 className={cn(
-                  "cursor-pointer rounded-[4px] transition-[filter] duration-150 hover:brightness-125",
+                  "cursor-pointer rounded-[0.25rem] transition-[filter] duration-150 hover:brightness-125",
                   isActive && "brightness-125",
                 )}
               >
                 {s.del && <del className={cn(delClass, "box-decoration-clone")}>{s.del}</del>}
-                {s.ins && <ins className={cn(insClass, "box-decoration-clone no-underline", s.del && "ml-[5px]")}>{s.ins}</ins>}
+                {s.ins && <ins className={cn(insClass, "box-decoration-clone no-underline", s.del && "ml-[0.3125rem]")}>{s.ins}</ins>}
               </span>
             );
           })}
@@ -261,15 +261,15 @@ export function InlineDiff({
               role="toolbar"
               aria-label="Suggestion actions"
               style={{ left: pos.x, top: pos.y }}
-              className="absolute z-10 -ml-[120px] flex animate-pop-in gap-1 rounded-[11px] border border-line-strong bg-canvas p-1 shadow-overlay"
+              className="absolute z-10 -ml-[7.5rem] flex animate-pop-in gap-1 rounded-[0.6875rem] border border-line-strong bg-canvas p-1 shadow-overlay"
             >
               <button
                 type="button"
                 tabIndex={-1}
                 onClick={() => resolve(active, "accept")}
-                className="flex h-8 items-center gap-[8px] rounded-md bg-solid pr-[8px] pl-[10px] text-[15px] font-medium text-solid-fg transition-colors duration-150 hover:bg-solid-hover active:scale-[0.97]"
+                className="flex h-8 items-center gap-[0.5rem] rounded-md bg-solid pr-[0.5rem] pl-[0.625rem] text-[0.9375rem] font-medium text-solid-fg transition-colors duration-150 hover:bg-solid-hover active:scale-[0.97]"
               >
-                <Check className="size-[15px] stroke-[1.75]" />
+                <Check className="size-[0.9375rem] stroke-[1.75]" />
                 Accept
                 <Cap>Y</Cap>
               </button>
@@ -277,9 +277,9 @@ export function InlineDiff({
                 type="button"
                 tabIndex={-1}
                 onClick={() => resolve(active, "reject")}
-                className="flex h-8 items-center gap-[8px] rounded-md border border-line bg-surface pr-[7px] pl-[10px] text-[15px] font-medium text-fg transition-colors duration-150 hover:bg-raised active:scale-[0.97]"
+                className="flex h-8 items-center gap-[0.5rem] rounded-md border border-line bg-surface pr-[0.4375rem] pl-[0.625rem] text-[0.9375rem] font-medium text-fg transition-colors duration-150 hover:bg-raised active:scale-[0.97]"
               >
-                <X className="size-[15px] stroke-[1.5] text-muted" />
+                <X className="size-[0.9375rem] stroke-[1.5] text-muted" />
                 Reject
                 <Cap dark>N</Cap>
               </button>
@@ -287,15 +287,15 @@ export function InlineDiff({
           )}
       </div>
 
-      <footer className="flex h-[51px] items-center gap-[10px] border-t border-line pr-[9px] pl-[17px]">
-        <span className="grid h-[23px] min-w-[23px] place-items-center rounded-[6px] bg-raised px-1 text-[14.5px] font-medium text-fg-soft tabular-nums" aria-hidden>
+      <footer className="flex h-[3.1875rem] items-center gap-[0.625rem] border-t border-line pr-[0.5625rem] pl-[1.0625rem]">
+        <span className="grid h-[1.4375rem] min-w-[1.4375rem] place-items-center rounded-[0.375rem] bg-raised px-1 text-[0.90625rem] font-medium text-fg-soft tabular-nums" aria-hidden>
           {pending.length}
         </span>
-        <span className="text-[15px] text-muted" aria-live="polite">
+        <span className="text-[0.9375rem] text-muted" aria-live="polite">
           <span className="sr-only">{pending.length} </span>
           {pending.length === 1 ? noun[0] : noun[1]}
         </span>
-        <span className="ml-auto flex items-center gap-[3px]">
+        <span className="ml-auto flex items-center gap-[0.1875rem]">
           <Button variant="ghost" size="sm" iconOnly aria-label="Previous suggestion" disabled={!pending.length} onClick={() => move(-1)}>
             <ChevronLeft />
           </Button>
@@ -303,10 +303,10 @@ export function InlineDiff({
             <ChevronRight />
           </Button>
         </span>
-        <Button className="ml-[3px] h-[33px] px-[12px] text-[15px]" disabled={!pending.length} onClick={() => resolveAll("reject")}>
+        <Button className="ml-[0.1875rem] h-[2.0625rem] px-[0.75rem] text-[0.9375rem]" disabled={!pending.length} onClick={() => resolveAll("reject")}>
           Reject all
         </Button>
-        <Button variant="primary" className="h-[33px] px-[12px] text-[15px]" disabled={!pending.length} onClick={() => resolveAll("accept")}>
+        <Button variant="primary" className="h-[2.0625rem] px-[0.75rem] text-[0.9375rem]" disabled={!pending.length} onClick={() => resolveAll("accept")}>
           Accept all
         </Button>
       </footer>

@@ -39,7 +39,7 @@ export function GlassFolder({
     <motion.div
       role="img"
       aria-label="Folder"
-      className={cn("relative h-[187px] w-[224px]", className)}
+      className={cn("relative h-[11.6875rem] w-[14rem]", className)}
       initial={live ? { opacity: 0, y: 6 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}

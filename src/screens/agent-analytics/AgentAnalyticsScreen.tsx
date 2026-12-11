@@ -82,7 +82,7 @@ function Chart({ c }: { c: AgentAnalyticsScreenProps["chart"] }) {
   const y = (v: number) => H - (v / c.yMax) * H;
   return (
     <div className="relative mt-3 flex">
-      <div className="relative w-[44px] shrink-0 text-[12px] text-[#909096]" style={{ height: H }}>
+      <div className="relative w-[2.75rem] shrink-0 text-[0.75rem] text-[#909096]" style={{ height: H }}>
         {c.yTicks.map((t) => (
           <span key={t.label} className="absolute right-3 -translate-y-1/2" style={{ top: y(t.value) }}>
             {t.label}
@@ -112,7 +112,7 @@ function Chart({ c }: { c: AgentAnalyticsScreenProps["chart"] }) {
             );
           })}
         </svg>
-        <div className="mt-2 flex justify-between text-[12px] text-[#909096]">
+        <div className="mt-2 flex justify-between text-[0.75rem] text-[#909096]">
           {c.xLabels.map((l) => (
             <span key={l}>{l}</span>
           ))}
@@ -133,14 +133,14 @@ export function AgentAnalyticsScreen(p: AgentAnalyticsScreenProps) {
       footer={p.footer}
       contentClassName="overflow-y-auto"
     >
-      <div className="px-[30px] pb-6 pt-6">
-        <button type="button" className="inline-flex items-center gap-1.5 text-[16px] font-medium text-fg hover:text-muted">
+      <div className="px-[1.875rem] pb-6 pt-6">
+        <button type="button" className="inline-flex items-center gap-1.5 text-[1rem] font-medium text-fg hover:text-muted">
           {p.agentName}
           <ChevronDown className="size-4 text-muted" />
         </button>
         <div className="mt-4 flex items-end justify-between border-b border-line">
           <PillTabs variant="underline" tabs={p.tabs.map((t) => ({ id: t, label: t }))} defaultValue={p.activeTab} aria-label={p.agentName} />
-          <button type="button" className="mb-1.5 inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[14px] text-muted hover:bg-white/[0.04] hover:text-fg">
+          <button type="button" className="mb-1.5 inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem] text-muted hover:bg-white/[0.04] hover:text-fg">
             <Settings className="size-4 stroke-[1.5]" />
             {p.labels.settings}
           </button>
@@ -156,7 +156,7 @@ export function AgentAnalyticsScreen(p: AgentAnalyticsScreenProps) {
                   setRange(r);
                   p.onRangeChange?.(r);
                 }}
-                className={cn("h-7 rounded-md px-2.5 text-[14px] transition-colors hover:text-fg", r === range ? "bg-raised text-fg" : "text-muted")}
+                className={cn("h-7 rounded-md px-2.5 text-[0.875rem] transition-colors hover:text-fg", r === range ? "bg-raised text-fg" : "text-muted")}
               >
                 {r}
               </button>
@@ -171,45 +171,45 @@ export function AgentAnalyticsScreen(p: AgentAnalyticsScreenProps) {
             </Button>
           </div>
         </div>
-        <div className="mt-[22px] grid grid-cols-4 gap-2.5">
+        <div className="mt-[1.375rem] grid grid-cols-4 gap-2.5">
           {p.kpis.map((k) => (
-            <div key={k.id} className="h-[70px] rounded-xl border border-line bg-surface px-3.5 py-2.5">
-              <div className="flex items-center justify-between text-[13px] text-muted">
+            <div key={k.id} className="h-[4.375rem] rounded-xl border border-line bg-surface px-3.5 py-2.5">
+              <div className="flex items-center justify-between text-[0.8125rem] text-muted">
                 {k.label}
                 <span className="[&_svg]:size-4 [&_svg]:stroke-[1.5]">{k.icon}</span>
               </div>
-              <div className="mt-1 flex items-center gap-2 text-[17px] font-medium text-fg">
+              <div className="mt-1 flex items-center gap-2 text-[1.0625rem] font-medium text-fg">
                 {k.value}
-                {k.delta && <span className="text-[13px] font-normal text-success">{k.delta}</span>}
+                {k.delta && <span className="text-[0.8125rem] font-normal text-success">{k.delta}</span>}
               </div>
             </div>
           ))}
         </div>
-        <section className="mt-5 rounded-xl border border-line bg-surface px-4 pb-3 pt-[14px]">
+        <section className="mt-5 rounded-xl border border-line bg-surface px-4 pb-3 pt-[0.875rem]">
           <div className="flex items-start justify-between">
             <div>
-              <div className="text-[14px] text-fg">{p.chart.title}</div>
-              <div className="mt-0.5 flex items-baseline gap-2 text-[17px] font-medium text-fg">
+              <div className="text-[0.875rem] text-fg">{p.chart.title}</div>
+              <div className="mt-0.5 flex items-baseline gap-2 text-[1.0625rem] font-medium text-fg">
                 {p.chart.total}
-                <span className="text-[13px] font-normal text-success">{p.chart.delta}</span>
+                <span className="text-[0.8125rem] font-normal text-success">{p.chart.delta}</span>
               </div>
             </div>
-            <button type="button" className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[14px] text-fg hover:bg-white/[0.05]">
+            <button type="button" className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[0.875rem] text-fg hover:bg-white/[0.05]">
               {p.chart.viewAll}
               <ArrowUpRight className="size-3.5 text-muted" />
             </button>
           </div>
-          <ul className="mt-[17px] flex flex-wrap gap-x-4 text-[13px] text-muted">
+          <ul className="mt-[1.0625rem] flex flex-wrap gap-x-4 text-[0.8125rem] text-muted">
             {p.chart.series.map((s) => (
               <li key={s.id} className="flex items-center gap-1.5">
-                <span className="size-2 rounded-[3px]" style={{ background: s.color }} />
+                <span className="size-2 rounded-[0.1875rem]" style={{ background: s.color }} />
                 {s.name}
               </li>
             ))}
           </ul>
           <Chart c={p.chart} />
           <div role="table" className="mt-3">
-            <div role="row" className={cn("grid h-9 items-center text-[13px] text-[#909096]", COLS)}>
+            <div role="row" className={cn("grid h-9 items-center text-[0.8125rem] text-[#909096]", COLS)}>
               <span role="columnheader">{p.table.headers.model}</span>
               <span role="columnheader">{p.table.headers.runs}</span>
               <span role="columnheader">{p.table.headers.tokens}</span>
@@ -218,18 +218,18 @@ export function AgentAnalyticsScreen(p: AgentAnalyticsScreenProps) {
               <span role="columnheader" className="pl-5">{p.table.headers.lastUsed}</span>
             </div>
             {p.table.rows.map((r) => (
-              <div key={r.id} role="row" className={cn("grid h-[46px] items-center border-t border-line text-[14px] text-fg hover:bg-white/[0.02]", COLS)}>
-                <span role="cell" className="flex items-center gap-2 [&_svg]:size-[18px]">
+              <div key={r.id} role="row" className={cn("grid h-[2.875rem] items-center border-t border-line text-[0.875rem] text-fg hover:bg-white/[0.02]", COLS)}>
+                <span role="cell" className="flex items-center gap-2 [&_svg]:size-[1.125rem]">
                   {r.icon}
                   {r.name}
-                  <span className="text-[13px] text-[#909096]">{r.vendor}</span>
+                  <span className="text-[0.8125rem] text-[#909096]">{r.vendor}</span>
                 </span>
-                <span role="cell" className="flex items-center gap-2 pr-[25px]">
+                <span role="cell" className="flex items-center gap-2 pr-[1.5625rem]">
                   {r.runs}
                   <Delta v={r.runsDelta} />
                   <Bar color={r.color} share={r.runsShare} />
                 </span>
-                <span role="cell" className="flex items-center gap-2 pr-[25px]">
+                <span role="cell" className="flex items-center gap-2 pr-[1.5625rem]">
                   {r.tokens}
                   <Delta v={r.tokensDelta} />
                   <Bar color={r.color} share={r.tokensShare} />
@@ -247,12 +247,12 @@ export function AgentAnalyticsScreen(p: AgentAnalyticsScreenProps) {
 }
 
 function Delta({ v }: { v: string }) {
-  return <span className={cn("text-[14px]", v.startsWith("−") || v.startsWith("-") ? "text-danger" : "text-success")}>{v}</span>;
+  return <span className={cn("text-[0.875rem]", v.startsWith("−") || v.startsWith("-") ? "text-danger" : "text-success")}>{v}</span>;
 }
 
 function Bar({ color, share }: { color: string; share: number }) {
   return (
-    <span className="ml-auto h-[3px] w-[120px] shrink-0 overflow-hidden rounded-full bg-raised">
+    <span className="ml-auto h-[0.1875rem] w-[7.5rem] shrink-0 overflow-hidden rounded-full bg-raised">
       <span className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: color }} />
     </span>
   );

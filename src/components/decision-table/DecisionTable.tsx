@@ -96,7 +96,7 @@ function ConditionText({ cond }: { cond: DecisionCondition | undefined }) {
     return (
       <span className="flex gap-1.5">
         {cond.value.map((v) => (
-          <span key={v} className="rounded-xs bg-white/[0.08] px-[5px] text-[12.5px] leading-5 whitespace-nowrap">
+          <span key={v} className="rounded-xs bg-white/[0.08] px-[0.3125rem] text-[0.78125rem] leading-5 whitespace-nowrap">
             {v}
           </span>
         ))}
@@ -134,7 +134,7 @@ function Mark({ ok }: { ok: boolean }) {
 function Outcome({ rule, className }: { rule: DecisionRule; className?: string }) {
   return (
     <>
-      <span className={cn("rounded-sm px-2 text-[13px] leading-6 font-medium", tones[rule.decision.tone], className)}>
+      <span className={cn("rounded-sm px-2 text-[0.8125rem] leading-6 font-medium", tones[rule.decision.tone], className)}>
         {rule.decision.label}
       </span>
     </>
@@ -143,9 +143,9 @@ function Outcome({ rule, className }: { rule: DecisionRule; className?: string }
 
 function NextStep({ rule }: { rule: DecisionRule }) {
   return (
-    <span className="flex items-center gap-1.5 text-[13px] text-fg">
+    <span className="flex items-center gap-1.5 text-[0.8125rem] text-fg">
       {rule.next.icon && (
-        <span className="grid size-5 place-items-center overflow-hidden rounded-[5px] bg-white [&_svg]:size-3.5">
+        <span className="grid size-5 place-items-center overflow-hidden rounded-[0.3125rem] bg-white [&_svg]:size-3.5">
           {rule.next.icon}
         </span>
       )}
@@ -260,22 +260,22 @@ export function DecisionTable({
   return (
     <section
       aria-label={title}
-      className={cn("w-[756px] overflow-hidden rounded-2xl border border-line bg-surface shadow-card", className)}
+      className={cn("w-[47.25rem] overflow-hidden rounded-2xl border border-line bg-surface shadow-card", className)}
     >
-      <header className="flex h-[49px] items-center gap-2.5 pt-0.5 pr-[15px] pl-5">
+      <header className="flex h-[3.0625rem] items-center gap-2.5 pt-0.5 pr-[0.9375rem] pl-5">
         {icon && <span className="grid size-3 place-items-center text-accent [&_svg]:size-3">{icon}</span>}
         <h3 className="text-sm font-medium text-fg">{title}</h3>
         {version && <span className="rounded-sm bg-raised px-1.5 text-xs leading-5 text-muted">{version}</span>}
-        <span className="ml-auto text-[13px] text-subtle">{rules.length} rules</span>
-        <span className="flex h-[22px] items-center gap-1.5 rounded-md border border-line bg-sunken/50 pr-2 pl-0.5 text-[13px] text-muted">
-          <span className="grid size-[17px] place-items-center rounded-[5px] bg-white text-[11px] font-semibold text-black">
+        <span className="ml-auto text-[0.8125rem] text-subtle">{rules.length} rules</span>
+        <span className="flex h-[1.375rem] items-center gap-1.5 rounded-md border border-line bg-sunken/50 pr-2 pl-0.5 text-[0.8125rem] text-muted">
+          <span className="grid size-[1.0625rem] place-items-center rounded-[0.3125rem] bg-white text-[0.6875rem] font-semibold text-black">
             {hitPolicy[0]}
           </span>
           {hitPolicy}
         </span>
       </header>
 
-      <div className="mx-[13px] flex h-16 items-center gap-2.5 rounded-xl border border-line bg-white/[0.03] px-3">
+      <div className="mx-[0.8125rem] flex h-16 items-center gap-2.5 rounded-xl border border-line bg-white/[0.03] px-3">
         <motion.div
           key={current.id}
           className="flex min-w-0 flex-1 items-center gap-2.5"
@@ -286,7 +286,7 @@ export function DecisionTable({
           <Avatar c={current} size={32} />
           <div className="min-w-0">
             <p className="truncate text-sm leading-4 font-medium text-fg">{current.name}</p>
-            <p className="flex items-center gap-1 text-[13px] leading-4 text-subtle">
+            <p className="flex items-center gap-1 text-[0.8125rem] leading-4 text-subtle">
               {current.source?.icon && <span className="grid size-3 place-items-center [&_svg]:size-3">{current.source.icon}</span>}
               <span>{current.source?.label}</span>
               {current.reference && <span className="ml-1">{current.reference}</span>}
@@ -297,7 +297,7 @@ export function DecisionTable({
           {columns.map((col, i) => (
             <motion.div
               key={col.key}
-              className="flex h-[26px] items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-[13px] shadow-card"
+              className="flex h-[1.625rem] items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-[0.8125rem] shadow-card"
               initial={reduce ? false : { opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, delay: 0.25 + i * 0.07 }}
@@ -309,21 +309,21 @@ export function DecisionTable({
         </dl>
       </div>
 
-      <div role="table" aria-label={`${title} rules`} className="mx-[13px] mt-3 overflow-hidden rounded-xl border border-line">
-        <div role="row" className="grid h-[46px] items-center border-b border-line" style={{ gridTemplateColumns: cols }}>
-          <span role="columnheader" className="pl-[13px] text-xs text-subtle" title={`Hit policy: ${hitPolicy}`}>
+      <div role="table" aria-label={`${title} rules`} className="mx-[0.8125rem] mt-3 overflow-hidden rounded-xl border border-line">
+        <div role="row" className="grid h-[2.875rem] items-center border-b border-line" style={{ gridTemplateColumns: cols }}>
+          <span role="columnheader" className="pl-[0.8125rem] text-xs text-subtle" title={`Hit policy: ${hitPolicy}`}>
             {hitPolicy[0]}
           </span>
           {columns.map((col) => (
-            <span role="columnheader" key={col.key} className="text-[13px] leading-4">
+            <span role="columnheader" key={col.key} className="text-[0.8125rem] leading-4">
               <span className="block font-medium text-fg">{col.label}</span>
               <span className="block text-xs text-subtle">{col.type}</span>
             </span>
           ))}
-          <span role="columnheader" className="flex h-full items-center border-l border-line pl-2.5 text-[13px] font-medium text-fg">
+          <span role="columnheader" className="flex h-full items-center border-l border-line pl-2.5 text-[0.8125rem] font-medium text-fg">
             Decision
           </span>
-          <span role="columnheader" className="text-[13px] font-medium text-fg">
+          <span role="columnheader" className="text-[0.8125rem] font-medium text-fg">
             Next step
           </span>
         </div>
@@ -350,7 +350,7 @@ export function DecisionTable({
               )}
               <span
                 role="cell"
-                className={cn("pl-[13px] text-[13px] text-muted", matched && "font-medium text-success", active && "text-fg-soft")}
+                className={cn("pl-[0.8125rem] text-[0.8125rem] text-muted", matched && "font-medium text-success", active && "text-fg-soft")}
               >
                 {r + 1}
               </span>
@@ -388,8 +388,8 @@ export function DecisionTable({
         })}
       </div>
 
-      <footer className="mt-3 flex h-14 items-center justify-between border-t border-line pr-[13px] pl-[18px]">
-        <p aria-live="polite" className="flex items-center gap-2.5 text-[13px] text-subtle">
+      <footer className="mt-3 flex h-14 items-center justify-between border-t border-line pr-[0.8125rem] pl-[1.125rem]">
+        <p aria-live="polite" className="flex items-center gap-2.5 text-[0.8125rem] text-subtle">
           {frame.matched ? (
             <motion.span
               key="res"
@@ -414,7 +414,7 @@ export function DecisionTable({
           )}
         </p>
         <div className="flex items-center gap-2">
-          <span id="dt-recent" className="text-[13px] text-subtle">
+          <span id="dt-recent" className="text-[0.8125rem] text-subtle">
             Recent
           </span>
           <div role="radiogroup" aria-labelledby="dt-recent" className="flex items-center gap-1.5">

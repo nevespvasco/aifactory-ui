@@ -19,9 +19,9 @@ export function Kbd({ keys, children, size = "md", className, ...props }: KbdPro
   return (
     <kbd
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-[3px] rounded-[5px] bg-raised font-sans font-medium whitespace-nowrap text-fg-soft",
+        "inline-flex shrink-0 items-center justify-center gap-[0.1875rem] rounded-[0.3125rem] bg-raised font-sans font-medium whitespace-nowrap text-fg-soft",
         "shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_1px_0_rgb(0_0_0/0.35)]",
-        size === "md" ? "h-5 min-w-5 px-[5px] text-[12px]" : "h-[18px] min-w-[18px] px-1 text-[11px]",
+        size === "md" ? "h-5 min-w-5 px-[0.3125rem] text-[0.75rem]" : "h-[1.125rem] min-w-[1.125rem] px-1 text-[0.6875rem]",
         className,
       )}
       {...props}
@@ -85,9 +85,9 @@ export function ShortcutList({
   const platform = platformProp ?? inner;
 
   return (
-    <section className={cn("w-[402px] overflow-hidden rounded-xl border border-line bg-sunken shadow-card", className)}>
-      <header className="flex h-12 items-center justify-between border-b border-line pr-[11px] pl-4">
-        <h3 className="text-[10px] font-medium tracking-[0.06em] text-muted uppercase">{title}</h3>
+    <section className={cn("w-[25.125rem] overflow-hidden rounded-xl border border-line bg-sunken shadow-card", className)}>
+      <header className="flex h-12 items-center justify-between border-b border-line pr-[0.6875rem] pl-4">
+        <h3 className="text-[0.625rem] font-medium tracking-[0.06em] text-muted uppercase">{title}</h3>
         <ToggleGroup.Root
           type="single"
           value={platform}
@@ -103,13 +103,13 @@ export function ShortcutList({
             <ToggleGroup.Item
               key={p.id}
               value={p.id}
-              className="relative h-[25px] rounded-[7px] px-2 text-[12px] text-muted transition-colors duration-150 hover:text-fg data-[state=on]:text-fg"
+              className="relative h-[1.5625rem] rounded-[0.4375rem] px-2 text-[0.75rem] text-muted transition-colors duration-150 hover:text-fg data-[state=on]:text-fg"
             >
               {platform === p.id && (
                 <motion.span
                   layoutId={reduce ? undefined : "kbd-platform-pill"}
                   transition={{ type: "spring", stiffness: 500, damping: 38 }}
-                  className="absolute inset-0 rounded-[7px] bg-raised shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_1px_2px_rgb(0_0_0/0.3)]"
+                  className="absolute inset-0 rounded-[0.4375rem] bg-raised shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_1px_2px_rgb(0_0_0/0.3)]"
                 />
               )}
               <span className="relative">{p.label}</span>
@@ -117,10 +117,10 @@ export function ShortcutList({
           ))}
         </ToggleGroup.Root>
       </header>
-      <dl className="py-[6px]">
+      <dl className="py-[0.375rem]">
         {shortcuts.map((s) => (
           <div key={s.label} className="flex h-10 items-center justify-between pr-4 pl-4">
-            <dt className="text-[13px] text-fg">{s.label}</dt>
+            <dt className="text-[0.8125rem] text-fg">{s.label}</dt>
             <dd className="m-0">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
@@ -139,7 +139,7 @@ export function ShortcutList({
         ))}
       </dl>
       {footer && (
-        <footer className="flex h-[43px] items-center gap-1.5 border-t border-line px-4 text-[12px] text-subtle">{footer}</footer>
+        <footer className="flex h-[2.6875rem] items-center gap-1.5 border-t border-line px-4 text-[0.75rem] text-subtle">{footer}</footer>
       )}
     </section>
   );

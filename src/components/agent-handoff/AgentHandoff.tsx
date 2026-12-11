@@ -128,7 +128,7 @@ const defaultFormatCost = (cost: number) => `$${cost.toFixed(2)}`;
 
 function Spinner({ className }: { className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 12 12" fill="none" className={cn("size-[11px] shrink-0 animate-spin-slow", className)}>
+    <svg aria-hidden viewBox="0 0 12 12" fill="none" className={cn("size-[0.6875rem] shrink-0 animate-spin-slow", className)}>
       <circle cx="6" cy="6" r="4.4" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.6" />
       <path d="M6 1.6a4.4 4.4 0 0 1 4.4 4.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
@@ -296,18 +296,18 @@ export function AgentHandoff({
           else agentEls.current.delete(agent.id);
         }}
         aria-label={`${agent.name}, ${labels[status]}`}
-        className="min-w-0 rounded-[14px] border border-line bg-[#202022] px-3.5 pt-[16.5px] pb-[11.5px] shadow-[0_8px_24px_-12px_rgb(0_0_0/0.5)]"
+        className="min-w-0 rounded-[0.875rem] border border-line bg-[#202022] px-3.5 pt-[1.03125rem] pb-[0.71875rem] shadow-[0_8px_24px_-12px_rgb(0_0_0/0.5)]"
       >
-        <header className="flex h-[26px] items-center">
-          {agent.icon && <Tile className="mr-2 size-[26px] rounded-[7px] [&_svg]:size-[15px]">{agent.icon}</Tile>}
+        <header className="flex h-[1.625rem] items-center">
+          {agent.icon && <Tile className="mr-2 size-[1.625rem] rounded-[0.4375rem] [&_svg]:size-[0.9375rem]">{agent.icon}</Tile>}
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-[13px] leading-[15px] font-medium text-fg">{agent.name}</h3>
-            {agent.model && <p className="truncate text-[11px] leading-[15px] text-[#77777d]">{agent.model}</p>}
+            <h3 className="truncate text-[0.8125rem] leading-[0.9375rem] font-medium text-fg">{agent.name}</h3>
+            {agent.model && <p className="truncate text-[0.6875rem] leading-[0.9375rem] text-[#77777d]">{agent.model}</p>}
           </div>
           {cost !== undefined && (
             <span
               className={cn(
-                "ml-2 text-[11px] tabular-nums transition-colors duration-300",
+                "ml-2 text-[0.6875rem] tabular-nums transition-colors duration-300",
                 working ? "text-fg" : "text-[#85858b]",
               )}
             >
@@ -322,43 +322,43 @@ export function AgentHandoff({
                 transition={{ duration: 0.25, ease: EASE }}
                 onUpdate={MAIN_THREAD}
                 className={cn(
-                  "flex h-[17px] items-center gap-1.5 rounded-[4px] px-1.5 text-[10.5px] leading-none font-medium",
+                  "flex h-[1.0625rem] items-center gap-1.5 rounded-[0.25rem] px-1.5 text-[0.65625rem] leading-none font-medium",
                   working ? "bg-[#1b3350] text-[#4aa8f7]" : "bg-[#29292b] text-[#85858b]",
                 )}
               >
-                {working && <Spinner className="size-[9px]" />}
+                {working && <Spinner className="size-[0.5625rem]" />}
                 {labels[status]}
               </motion.span>
             </AnimatePresence>
           </span>
         </header>
         {agent.description && (
-          <p className="mt-[11.5px] line-clamp-2 min-h-9 text-[12.5px] leading-[18px] text-[#a3a3a8]">{agent.description}</p>
+          <p className="mt-[0.71875rem] line-clamp-2 min-h-9 text-[0.78125rem] leading-[1.125rem] text-[#a3a3a8]">{agent.description}</p>
         )}
-        <div className="relative mt-[9.5px] h-8 overflow-hidden rounded-lg bg-[#19191b]">
+        <div className="relative mt-[0.59375rem] h-8 overflow-hidden rounded-lg bg-[#19191b]">
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.div
               key={footerKey}
               {...(reduced ? {} : SWAP)}
               transition={{ duration: 0.28, ease: EASE }}
                 onUpdate={MAIN_THREAD}
-              className="absolute inset-0 flex items-center px-[9px] text-[12px]"
+              className="absolute inset-0 flex items-center px-[0.5625rem] text-[0.75rem]"
             >
               {working && run ? (
                 <>
-                  {run.task.icon && <Tile className="mr-[7px] size-4 rounded-[4px] [&_svg]:size-[11px]">{run.task.icon}</Tile>}
-                  <span className="max-w-[114px] shrink-0 truncate text-[12.5px] font-medium text-fg">{run.task.title}</span>
+                  {run.task.icon && <Tile className="mr-[0.4375rem] size-4 rounded-[0.25rem] [&_svg]:size-[0.6875rem]">{run.task.icon}</Tile>}
+                  <span className="max-w-[7.125rem] shrink-0 truncate text-[0.78125rem] font-medium text-fg">{run.task.title}</span>
                   {run.activity && <span className="ml-2 min-w-0 flex-1 truncate text-[#77777d]">{run.activity}</span>}
                 </>
               ) : agent.upNext ? (
                 <>
                   <span className="mr-1.5 shrink-0 text-[#55555a]">{upNextLabel}</span>
                   {agent.upNext.icon && (
-                    <Tile className="mr-1.5 size-4 rounded-[4px] [&_svg]:size-[11px]">{agent.upNext.icon}</Tile>
+                    <Tile className="mr-1.5 size-4 rounded-[0.25rem] [&_svg]:size-[0.6875rem]">{agent.upNext.icon}</Tile>
                   )}
-                  <span className="min-w-0 truncate text-[12.5px] font-medium text-fg">{agent.upNext.title}</span>
+                  <span className="min-w-0 truncate text-[0.78125rem] font-medium text-fg">{agent.upNext.title}</span>
                   {more > 0 && (
-                    <span className="ml-[7px] shrink-0 text-[#85858b] tabular-nums" aria-label={`${more} more queued`}>
+                    <span className="ml-[0.4375rem] shrink-0 text-[#85858b] tabular-nums" aria-label={`${more} more queued`}>
                       +{more}
                     </span>
                   )}
@@ -387,22 +387,22 @@ export function AgentHandoff({
           else queueEls.current.delete(queue.id);
         }}
         aria-label={`${from?.name ?? queue.fromAgentId} to ${to?.name ?? queue.toAgentId}, ${items.length} handoffs`}
-        className="w-[251px] max-w-full min-w-0 overflow-hidden rounded-xl bg-[#19191b] p-[3px]"
+        className="w-[15.6875rem] max-w-full min-w-0 overflow-hidden rounded-xl bg-[#19191b] p-[0.1875rem]"
         style={{
           height: queueHeight,
           maskImage: "linear-gradient(to bottom, #000 calc(100% - 52px), transparent calc(100% - 4px))",
           WebkitMaskImage: "linear-gradient(to bottom, #000 calc(100% - 52px), transparent calc(100% - 4px))",
         }}
       >
-        <header className="flex h-[30px] items-center pt-0.5 pr-[7px] pl-[9px] text-[12px] font-medium text-[#85858b]">
-          {from?.icon && <Tile className="mr-1 size-4 rounded-[4px] [&_svg]:size-[10px]">{from.icon}</Tile>}
+        <header className="flex h-[1.875rem] items-center pt-0.5 pr-[0.4375rem] pl-[0.5625rem] text-[0.75rem] font-medium text-[#85858b]">
+          {from?.icon && <Tile className="mr-1 size-4 rounded-[0.25rem] [&_svg]:size-[0.625rem]">{from.icon}</Tile>}
           <span className="truncate">{from?.name}</span>
-          <ArrowRight aria-hidden className="mx-[7px] size-3 shrink-0 text-[#5f5f64]" strokeWidth={1.75} />
-          {to?.icon && <Tile className="mr-1 size-4 rounded-[4px] [&_svg]:size-[10px]">{to.icon}</Tile>}
+          <ArrowRight aria-hidden className="mx-[0.4375rem] size-3 shrink-0 text-[#5f5f64]" strokeWidth={1.75} />
+          {to?.icon && <Tile className="mr-1 size-4 rounded-[0.25rem] [&_svg]:size-[0.625rem]">{to.icon}</Tile>}
           <span className="truncate">{to?.name}</span>
           <span
             className={cn(
-              "ml-auto grid h-[18px] min-w-5 shrink-0 place-items-center rounded-[5px] px-1 text-[11px] tabular-nums transition-colors duration-500",
+              "ml-auto grid h-[1.125rem] min-w-5 shrink-0 place-items-center rounded-[0.3125rem] px-1 text-[0.6875rem] tabular-nums transition-colors duration-500",
               fresh ? "bg-[#27252f] text-[#b0aec6]" : "bg-[#252527] text-[#a3a3a8]",
             )}
           >
@@ -429,22 +429,22 @@ export function AgentHandoff({
                   disabled={disabled}
                   onClick={() => onItemSelect?.(item, queue)}
                   className={cn(
-                    "mb-[3px] block h-[82.5px] w-full rounded-[10px] border border-line bg-[#202022] pt-[3.5px] pr-3 pl-[11px] text-left",
+                    "mb-[0.1875rem] block h-[5.15625rem] w-full rounded-[0.625rem] border border-line bg-[#202022] pt-[0.21875rem] pr-3 pl-[0.6875rem] text-left",
                     "transition-[background-color,border-color] duration-150 ease-out-quint hover:border-line-strong hover:bg-[#242426]",
-                    "focus-visible:outline-offset-[-2px] disabled:pointer-events-none disabled:opacity-50",
+                    "focus-visible:outline-offset-[-0.125rem] disabled:pointer-events-none disabled:opacity-50",
                   )}
                 >
-                  <span className="flex h-[18px] items-center">
-                    <span aria-hidden className="grid size-[14px] shrink-0 place-items-center text-fg [&_svg]:size-[14px]">
+                  <span className="flex h-[1.125rem] items-center">
+                    <span aria-hidden className="grid size-[0.875rem] shrink-0 place-items-center text-fg [&_svg]:size-[0.875rem]">
                       {item.icon}
                     </span>
-                    <span className="ml-[7px] min-w-0 truncate text-[13px] font-medium text-fg">{item.title}</span>
+                    <span className="ml-[0.4375rem] min-w-0 truncate text-[0.8125rem] font-medium text-fg">{item.title}</span>
                   </span>
-                  <span className="mt-[2.5px] block h-[18px] truncate pl-[21px] text-[12px] leading-[18px] text-[#a3a3a8]">
+                  <span className="mt-[0.15625rem] block h-[1.125rem] truncate pl-[1.3125rem] text-[0.75rem] leading-[1.125rem] text-[#a3a3a8]">
                     {item.context}
                   </span>
-                  <span className="mt-[6.5px] flex h-[18px] items-center pl-[21px] text-[12px] text-[#9b9ba0]">
-                    <span className="mr-[7px] grid size-[11px] place-items-center">
+                  <span className="mt-[0.40625rem] flex h-[1.125rem] items-center pl-[1.3125rem] text-[0.75rem] text-[#9b9ba0]">
+                    <span className="mr-[0.4375rem] grid size-[0.6875rem] place-items-center">
                       {item.status === "handing" ? (
                         <Spinner className="text-[#4aa8f7]" />
                       ) : (
@@ -469,10 +469,10 @@ export function AgentHandoff({
     <div
       {...props}
       ref={rootRef}
-      className={cn("w-[789px] max-w-full", className)}
+      className={cn("w-[49.3125rem] max-w-full", className)}
       style={{ ...props.style }}
     >
-      <div className="grid gap-[15px]" style={{ gridTemplateColumns: `repeat(${agents.length || 1}, minmax(0, 1fr))` }}>
+      <div className="grid gap-[0.9375rem]" style={{ gridTemplateColumns: `repeat(${agents.length || 1}, minmax(0, 1fr))` }}>
         {agents.map(renderAgent)}
       </div>
 
@@ -527,7 +527,7 @@ export function AgentHandoff({
         ))}
       </svg>
 
-      <div className="flex justify-center gap-[17px]">{queues.map(renderQueue)}</div>
+      <div className="flex justify-center gap-[1.0625rem]">{queues.map(renderQueue)}</div>
     </div>
   );
 }

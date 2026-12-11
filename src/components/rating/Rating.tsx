@@ -79,7 +79,7 @@ export function Rating({
       <span
         role="img"
         aria-label={props["aria-label"] ?? `${current} out of ${max}`}
-        className={cn("inline-flex items-center", size === "sm" ? "gap-0" : "gap-[7px]", className)}
+        className={cn("inline-flex items-center", size === "sm" ? "gap-0" : "gap-[0.4375rem]", className)}
       >
         {stars.map((n) => (
           <Star key={n} px={px} id={`${id}-${n}`} fill={Math.min(1, Math.max(0, current - n + 1))} />
@@ -111,7 +111,7 @@ export function Rating({
             onMouseEnter={() => setHover(n)}
             className={cn(
               "rounded-sm transition-transform duration-150 ease-spring hover:scale-115 active:scale-95 disabled:pointer-events-none",
-              size === "sm" ? "p-0" : "px-[3.5px] py-1",
+              size === "sm" ? "p-0" : "px-[0.21875rem] py-1",
             )}
           >
             <Star px={px} id={`${id}-${n}`} fill={n <= shown ? 1 : 0} />

@@ -41,7 +41,7 @@ function StepIcon({ state }: { state: "done" | "running" | "pending" }) {
   if (state === "done")
     return (
       <span className="grid size-4 place-items-center rounded-full bg-[#4aa8f5] text-[#101012]">
-        <Check className="size-[10px]" strokeWidth={3} />
+        <Check className="size-[0.625rem]" strokeWidth={3} />
       </span>
     );
   if (state === "running")
@@ -61,35 +61,35 @@ function StepIcon({ state }: { state: "done" | "running" | "pending" }) {
 /** Plan card: the team's steps with one running. */
 export function TeamPlan({ title, agentsLabel, steps, done, elapsedSeconds, stepSeconds, className }: TeamPlanProps) {
   return (
-    <section aria-label={title} className={cn("w-[362px] rounded-xl border border-line bg-[#1c1c1e]", className)}>
-      <header className="relative h-[80px] border-b border-line px-4 pt-[12px]">
-        <svg aria-hidden viewBox="0 0 12 12" className="absolute left-4 top-[17px] size-[14px] text-[#4aaaf6]" fill="currentColor">
+    <section aria-label={title} className={cn("w-[22.625rem] rounded-xl border border-line bg-[#1c1c1e]", className)}>
+      <header className="relative h-[5rem] border-b border-line px-4 pt-[0.75rem]">
+        <svg aria-hidden viewBox="0 0 12 12" className="absolute left-4 top-[1.0625rem] size-[0.875rem] text-[#4aaaf6]" fill="currentColor">
           <path d="M5 .8c.3 2.6 1.4 3.7 4 4-2.6.3-3.7 1.4-4 4-.3-2.6-1.4-3.7-4-4 2.6-.3 3.7-1.4 4-4Z" />
           <circle cx="9.6" cy="9.6" r="1" />
         </svg>
-        <h3 className="ml-[23px] text-[13px] font-medium leading-[18px] text-fg">{title}</h3>
-        <p className="ml-[23px] text-[12px] leading-[18px] text-muted">
+        <h3 className="ml-[1.4375rem] text-[0.8125rem] font-medium leading-[1.125rem] text-fg">{title}</h3>
+        <p className="ml-[1.4375rem] text-[0.75rem] leading-[1.125rem] text-muted">
           {agentsLabel}
-          <span aria-hidden className="mx-[7px]">·</span>
+          <span aria-hidden className="mx-[0.4375rem]">·</span>
           Step {Math.min(done + 1, steps.length)} of {steps.length}
         </p>
-        <p className="mt-[5px] flex items-center gap-[6px] text-[13px] leading-5 text-fg-soft">
-          <span aria-hidden className="grid size-[18px] place-items-center rounded-full bg-[#1d3552]">
-            <span className="size-[6px] rounded-full bg-[#4aa8f5]" />
+        <p className="mt-[0.3125rem] flex items-center gap-[0.375rem] text-[0.8125rem] leading-5 text-fg-soft">
+          <span aria-hidden className="grid size-[1.125rem] place-items-center rounded-full bg-[#1d3552]">
+            <span className="size-[0.375rem] rounded-full bg-[#4aa8f5]" />
           </span>
           Running · {mss(elapsedSeconds)}
         </p>
       </header>
-      <ol className="relative px-4 pb-[6px] pt-[7px]">
+      <ol className="relative px-4 pb-[0.375rem] pt-[0.4375rem]">
         {steps.map((s, i) => {
           const state = i < done ? "done" : i === done ? "running" : "pending";
           return (
-            <li key={s.id} className="relative flex h-[30px] items-center gap-[10px] text-[13px]">
-              {i < steps.length - 1 && <span aria-hidden className="absolute left-[7.5px] top-[23px] h-[14px] border-l border-dashed border-[#3a3a3e]" />}
+            <li key={s.id} className="relative flex h-[1.875rem] items-center gap-[0.625rem] text-[0.8125rem]">
+              {i < steps.length - 1 && <span aria-hidden className="absolute left-[0.46875rem] top-[1.4375rem] h-[0.875rem] border-l border-dashed border-[#3a3a3e]" />}
               <StepIcon state={state} />
               <span className={cn("min-w-0 flex-1 truncate", state === "pending" ? "text-subtle" : state === "running" ? "font-medium text-fg" : "text-[#c4c4c8]")}>{s.title}</span>
               {state !== "pending" && (
-                <span className="text-[12px] tabular-nums text-subtle">{state === "done" ? s.duration : mss(stepSeconds ?? s.startSeconds ?? 0)}</span>
+                <span className="text-[0.75rem] tabular-nums text-subtle">{state === "done" ? s.duration : mss(stepSeconds ?? s.startSeconds ?? 0)}</span>
               )}
             </li>
           );
@@ -157,8 +157,8 @@ export function LiveSession({ stream, plan, context, duration = 6000, autoPlay =
   );
   const active = plan.steps[done];
   return (
-    <div className={cn("w-full max-w-[855px]", className)}>
-      <div className="flex items-start gap-[14.4px]" style={{ zoom: SCALE, width: 855 / SCALE }}>
+    <div className={cn("w-full max-w-[53.4375rem]", className)}>
+      <div className="flex items-start gap-[0.9rem]" style={{ zoom: SCALE, width: 855 / SCALE }}>
         <CollaborationStream
           {...stream}
           autoPlay={autoPlay && fixed === undefined}
@@ -167,9 +167,9 @@ export function LiveSession({ stream, plan, context, duration = 6000, autoPlay =
           duration={duration}
           composer="stacked"
           height={624}
-          className="w-[651px]"
+          className="w-[40.6875rem]"
         />
-        <div className="flex w-[362px] shrink-0 flex-col gap-[15.6px]">
+        <div className="flex w-[22.625rem] shrink-0 flex-col gap-[0.975rem]">
           <TeamPlan
             title={plan.title}
             agentsLabel={plan.agentsLabel}

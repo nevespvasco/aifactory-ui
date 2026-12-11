@@ -60,7 +60,7 @@ export function SettingsLayout({
         <button
           type="button"
           onClick={onBack}
-          className="flex h-7 items-center gap-1 rounded-md pr-2 text-[17px] font-semibold text-fg hover:bg-white/[0.04]"
+          className="flex h-7 items-center gap-1 rounded-md pr-2 text-[1.0625rem] font-semibold text-fg hover:bg-white/[0.04]"
         >
           <ChevronLeft className="size-4 text-muted" />
           {backLabel}
@@ -74,9 +74,9 @@ export function SettingsLayout({
       user={user}
     >
       <div className={cn("mx-auto flex flex-col pb-8 pt-9")} style={{ width: contentWidth }}>
-        {title && <h1 className="text-[24px] font-medium leading-8 text-fg">{title}</h1>}
-        {description && <p className="mt-1 text-[14px] text-muted">{description}</p>}
-        <div className={cn(title && "mt-[36px]", "flex flex-col gap-6")}>{children}</div>
+        {title && <h1 className="text-[1.5rem] font-medium leading-8 text-fg">{title}</h1>}
+        {description && <p className="mt-1 text-[0.875rem] text-muted">{description}</p>}
+        <div className={cn(title && "mt-[2.25rem]", "flex flex-col gap-6")}>{children}</div>
       </div>
     </AppShell>
   );
@@ -98,8 +98,8 @@ export function SettingsSection({
     <section className="flex flex-col gap-2">
       {(title || description) && (
         <div>
-          {title && <h2 className="text-[15px] font-medium leading-6 text-fg">{title}</h2>}
-          {description && <p className="max-w-[560px] text-[14px] text-muted">{description}</p>}
+          {title && <h2 className="text-[0.9375rem] font-medium leading-6 text-fg">{title}</h2>}
+          {description && <p className="max-w-[35rem] text-[0.875rem] text-muted">{description}</p>}
         </div>
       )}
       {children}
@@ -132,8 +132,8 @@ export function SettingsRow({
   return (
     <div className={cn("flex items-center justify-between gap-6 px-4 py-3", className)}>
       <div className="min-w-0">
-        <div className="text-[14px] font-medium text-fg">{label}</div>
-        {hint && <div className="text-[13px] text-muted">{hint}</div>}
+        <div className="text-[0.875rem] font-medium text-fg">{label}</div>
+        {hint && <div className="text-[0.8125rem] text-muted">{hint}</div>}
       </div>
       {children && <div className="shrink-0">{children}</div>}
     </div>

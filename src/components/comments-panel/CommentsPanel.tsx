@@ -55,19 +55,19 @@ export interface CommentsPanelProps extends Omit<HTMLAttributes<HTMLDivElement>,
 
 const iconButton =
   "grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-muted transition-colors duration-150 " +
-  "hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[14px] [&_svg]:stroke-[1.75]";
+  "hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[0.875rem] [&_svg]:stroke-[1.75]";
 
 function PanelComment({ comment, onAction }: { comment: CommentsPanelItem; onAction?: (c: CommentsPanelItem) => void }) {
   const { author, time, command, body, action } = comment;
   return (
     <li className="border-b border-line pb-3.5 pl-4 pr-3.5 pt-3 last:border-b-0">
-      <div className="flex h-5 items-center gap-2 pr-[30px]">
+      <div className="flex h-5 items-center gap-2 pr-[1.875rem]">
         <Avatar name={author.name} src={author.avatarSrc} kind={author.kind} size="xs" />
-        <span className="truncate text-[13.5px] font-medium text-fg">{author.name}</span>
-        <span className="ml-auto shrink-0 text-[12.5px] text-subtle">{time}</span>
+        <span className="truncate text-[0.84375rem] font-medium text-fg">{author.name}</span>
+        <span className="ml-auto shrink-0 text-[0.78125rem] text-subtle">{time}</span>
       </div>
       {(body || command) && (
-        <p className="mt-1.5 pl-7 text-[13px] leading-[20.5px] text-fg">
+        <p className="mt-1.5 pl-7 text-[0.8125rem] leading-[1.28125rem] text-fg">
           {command && <span className="mr-1 text-muted">{command}</span>}
           {body}
         </p>
@@ -78,7 +78,7 @@ function PanelComment({ comment, onAction }: { comment: CommentsPanelItem; onAct
             type="button"
             onClick={() => onAction?.(comment)}
             className={cn(
-              "inline-flex h-7 cursor-pointer items-center gap-2 rounded-md border border-line pl-2.5 pr-3 text-[13.5px] font-medium text-fg",
+              "inline-flex h-7 cursor-pointer items-center gap-2 rounded-md border border-line pl-2.5 pr-3 text-[0.84375rem] font-medium text-fg",
               "transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97]",
               "disabled:pointer-events-none disabled:opacity-45",
             )}
@@ -136,14 +136,14 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
       ref={ref}
       aria-label={title}
       className={cn(
-        "flex h-[396px] w-[400px] flex-col overflow-hidden rounded-xl border border-[rgb(255_255_255/0.09)] bg-surface shadow-card",
+        "flex h-[24.75rem] w-[25rem] flex-col overflow-hidden rounded-xl border border-[rgb(255_255_255/0.09)] bg-surface shadow-card",
         className,
       )}
       {...props}
     >
       <header className="shrink-0 border-b border-line px-4 pb-3 pt-3.5">
         <div className="-mr-0.75 flex h-6 items-center">
-          <h2 className="text-[15px] font-medium text-fg">{title}</h2>
+          <h2 className="text-[0.9375rem] font-medium text-fg">{title}</h2>
           {onClose && (
             <button type="button" onClick={onClose} aria-label="Close comments" className={cn(iconButton, "ml-auto")}>
               <X />
@@ -165,7 +165,7 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
                     key={f.id}
                     value={f.id}
                     className={cn(
-                      "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[13.5px] transition-colors duration-150",
+                      "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[0.84375rem] transition-colors duration-150",
                       "border-line text-[#b3b3b7] hover:bg-raised hover:text-fg",
                       "data-[state=on]:border-transparent data-[state=on]:bg-hover data-[state=on]:text-fg",
                       f.count !== undefined && "pr-1.5",
@@ -173,7 +173,7 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
                   >
                     {f.label}
                     {f.count !== undefined && (
-                      <span className="grid h-4 min-w-4 place-items-center rounded-[5px] bg-hover px-1 text-[12px] leading-none text-[#b3b3b7]">
+                      <span className="grid h-4 min-w-4 place-items-center rounded-[0.3125rem] bg-hover px-1 text-[0.75rem] leading-none text-[#b3b3b7]">
                         {f.count}
                       </span>
                     )}
@@ -194,11 +194,11 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
         {visible.map((c) => (
           <PanelComment key={c.id} comment={c} onAction={onAction} />
         ))}
-        {visible.length === 0 && <li className="px-4 py-6 text-center text-[14px] text-subtle">No comments</li>}
+        {visible.length === 0 && <li className="px-4 py-6 text-center text-[0.875rem] text-subtle">No comments</li>}
       </ul>
 
       <form
-        className="flex h-[45px] shrink-0 items-center gap-2 border-t border-line pl-4 pr-2"
+        className="flex h-[2.8125rem] shrink-0 items-center gap-2 border-t border-line pl-4 pr-2"
         onSubmit={(e) => {
           e.preventDefault();
           send();
@@ -212,7 +212,7 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
           onChange={(e) => setText(e.target.value)}
           placeholder={placeholder}
           aria-label="Add a comment"
-          className="h-7 min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-subtle"
+          className="h-7 min-w-0 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle"
         />
         <button
           type="submit"

@@ -106,10 +106,10 @@ export function CompactBreakdown({
   const down = (range.delta ?? 0) < 0;
 
   return (
-    <section className={cn("w-[360px] max-w-full rounded-xl border border-line bg-[#1c1c1e]", className)}>
-      <div className="px-4 pb-[10px] pt-4">
+    <section className={cn("w-[22.5rem] max-w-full rounded-xl border border-line bg-[#1c1c1e]", className)}>
+      <div className="px-4 pb-[0.625rem] pt-4">
         <header className="flex h-7 items-center justify-between">
-          <h3 className="m-0 text-[14px] font-medium text-fg">{title}</h3>
+          <h3 className="m-0 text-[0.875rem] font-medium text-fg">{title}</h3>
           <ToggleGroup.Root
             type="single"
             value={selected}
@@ -127,7 +127,7 @@ export function CompactBreakdown({
                 key={r.id}
                 value={r.id}
                 className={cn(
-                  "h-7 rounded-md border border-line px-[9px] text-[13px] text-muted transition-colors duration-150",
+                  "h-7 rounded-md border border-line px-[0.5625rem] text-[0.8125rem] text-muted transition-colors duration-150",
                   "hover:bg-raised hover:text-fg data-[state=on]:bg-[#2e2e30] data-[state=on]:text-fg",
                   "disabled:pointer-events-none disabled:opacity-45",
                 )}
@@ -138,12 +138,12 @@ export function CompactBreakdown({
           </ToggleGroup.Root>
         </header>
 
-        <div className="mt-[14px] flex items-center gap-2">
-          <span className="text-[25px] font-semibold leading-8 tracking-[-0.01em] text-fg tabular-nums">{formatValue(total)}</span>
+        <div className="mt-[0.875rem] flex items-center gap-2">
+          <span className="text-[1.5625rem] font-semibold leading-8 tracking-[-0.01em] text-fg tabular-nums">{formatValue(total)}</span>
           {range.delta !== undefined && (
             <span
               className={cn(
-                "inline-flex h-5 items-center gap-0.5 rounded-sm px-[5px] text-[12px] font-medium tabular-nums transition-colors duration-300",
+                "inline-flex h-5 items-center gap-0.5 rounded-sm px-[0.3125rem] text-[0.75rem] font-medium tabular-nums transition-colors duration-300",
                 down ? "bg-[#3a2325] text-[#f0706b]" : "bg-[#27362e] text-[#6fcf97]",
               )}
             >
@@ -153,19 +153,19 @@ export function CompactBreakdown({
             </span>
           )}
         </div>
-        <p className="m-0 text-[12px] leading-4 text-subtle">{totalLabel}</p>
+        <p className="m-0 text-[0.75rem] leading-4 text-subtle">{totalLabel}</p>
 
-        <div className="mt-[16px] flex h-[6px] gap-[2px]" role="img" aria-label={sorted.map((it) => `${it.label} ${Math.round(((range.values[it.id] ?? 0) / (Object.values(range.values).reduce((a, b) => a + b, 0) || 1)) * 100)}%`).join(", ")}>
+        <div className="mt-[1rem] flex h-[0.375rem] gap-[0.125rem]" role="img" aria-label={sorted.map((it) => `${it.label} ${Math.round(((range.values[it.id] ?? 0) / (Object.values(range.values).reduce((a, b) => a + b, 0) || 1)) * 100)}%`).join(", ")}>
           {items.map((it) => (
             <span
               key={it.id}
-              className="h-full min-w-[2px] rounded-full"
+              className="h-full min-w-[0.125rem] rounded-full"
               style={{ background: it.color, flexGrow: Math.max(values[it.id] ?? 0, 0.0001), flexBasis: 0 }}
             />
           ))}
         </div>
 
-        <ul className="m-0 mt-[10px] list-none p-0">
+        <ul className="m-0 mt-[0.625rem] list-none p-0">
           {sorted.map((it) => {
             const v = values[it.id] ?? 0;
             return (
@@ -173,18 +173,18 @@ export function CompactBreakdown({
                 key={it.id}
                 layout={reduce ? false : "position"}
                 transition={{ type: "spring", stiffness: 260, damping: 30 }}
-                className="flex h-8 items-center text-[13px]"
+                className="flex h-8 items-center text-[0.8125rem]"
               >
-                <span aria-hidden className="mr-[10px] size-2 rounded-[2px]" style={{ background: it.color }} />
+                <span aria-hidden className="mr-[0.625rem] size-2 rounded-[0.125rem]" style={{ background: it.color }} />
                 <span className="flex-1 truncate text-[#dcdcde]">{it.label}</span>
                 <span className="font-medium text-fg tabular-nums">{formatValue(v)}</span>
-                <span className="w-[44px] text-right text-[12px] text-subtle tabular-nums">{total ? Math.round((v / total) * 100) : 0}%</span>
+                <span className="w-[2.75rem] text-right text-[0.75rem] text-subtle tabular-nums">{total ? Math.round((v / total) * 100) : 0}%</span>
               </motion.li>
             );
           })}
         </ul>
       </div>
-      <footer className="flex h-10 items-center border-t border-line px-4 text-[12px] text-subtle">
+      <footer className="flex h-10 items-center border-t border-line px-4 text-[0.75rem] text-subtle">
         {footerLabel}:&nbsp;<span className="font-medium text-fg">{sorted[0]?.label}</span>
       </footer>
     </section>

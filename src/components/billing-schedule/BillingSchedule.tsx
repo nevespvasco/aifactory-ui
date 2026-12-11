@@ -76,7 +76,7 @@ export interface BillingScheduleProps {
 const menuContent =
   "z-50 min-w-[var(--radix-dropdown-menu-trigger-width)] animate-pop-in rounded-lg border border-line bg-overlay p-1 shadow-overlay";
 const menuItem =
-  "relative flex h-7 cursor-default select-none items-center justify-between gap-4 rounded-sm px-2 text-[13px] text-fg-soft outline-none " +
+  "relative flex h-7 cursor-default select-none items-center justify-between gap-4 rounded-sm px-2 text-[0.8125rem] text-fg-soft outline-none " +
   "data-[highlighted]:bg-hover data-[highlighted]:text-fg";
 
 function OptionMenu({
@@ -114,18 +114,18 @@ function OptionMenu({
 }
 
 const field =
-  "flex h-[35px] w-full items-center justify-between rounded-md border border-[#2d2d2f] bg-surface px-[11px] text-[14px] text-fg shadow-card " +
+  "flex h-[2.1875rem] w-full items-center justify-between rounded-md border border-[#2d2d2f] bg-surface px-[0.6875rem] text-[0.875rem] text-fg shadow-card " +
   "transition-colors duration-150 ease-out-quint hover:border-[#3a3a3d] hover:bg-[#202022] disabled:pointer-events-none disabled:opacity-45 " +
-  "data-[state=open]:border-[#3a3a3d] [&_svg]:size-[14px] [&_svg]:text-[#8f8f91] [&_svg]:stroke-[1.5]";
+  "data-[state=open]:border-[#3a3a3d] [&_svg]:size-[0.875rem] [&_svg]:text-[#8f8f91] [&_svg]:stroke-[1.5]";
 
 const inlineTrigger =
   "inline-flex items-center gap-1 rounded-sm text-[#b1b1b3] transition-colors duration-150 ease-out-quint hover:text-fg " +
   "data-[state=open]:text-fg disabled:pointer-events-none disabled:opacity-45";
 
 const actionButton =
-  "inline-flex h-[31px] items-center gap-2 rounded-md border border-[#2a2a2c] bg-surface px-[11px] text-[14px] font-medium text-fg shadow-button " +
+  "inline-flex h-[1.9375rem] items-center gap-2 rounded-md border border-[#2a2a2c] bg-surface px-[0.6875rem] text-[0.875rem] font-medium text-fg shadow-button " +
   "transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97] " +
-  "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[14px] [&_svg]:text-[#8f8f91] [&_svg]:stroke-[1.5]";
+  "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[0.875rem] [&_svg]:text-[#8f8f91] [&_svg]:stroke-[1.5]";
 
 /** Stacked-bars glyph used by "Add minimum". */
 function MinimumIcon() {
@@ -188,13 +188,13 @@ export function BillingSchedule({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className={cn("w-[607px] max-w-full rounded-xl border border-line bg-surface shadow-card", className)}
+      className={cn("w-[37.9375rem] max-w-full rounded-xl border border-line bg-surface shadow-card", className)}
     >
-      <div className="px-[15px] pb-[15px] pt-[18px]">
-        <h3 id={`${id}-title`} className="text-[16px] font-medium leading-[22px] text-fg">
+      <div className="px-[0.9375rem] pb-[0.9375rem] pt-[1.125rem]">
+        <h3 id={`${id}-title`} className="text-[1rem] font-medium leading-[1.375rem] text-fg">
           {title}
         </h3>
-        <p className="mt-[3px] flex items-center text-[14px] leading-[22px] text-[#b5b5b7]">
+        <p className="mt-[0.1875rem] flex items-center text-[0.875rem] leading-[1.375rem] text-[#b5b5b7]">
           <span className="font-medium text-fg">{phaseName}</span>
           <span aria-hidden className="ml-3 mr-2 text-[#6f6f75]">·</span>
           {dateText}
@@ -202,12 +202,12 @@ export function BillingSchedule({
           {durationText}
         </p>
 
-        <div className="mt-[11px] grid grid-cols-2 gap-[11px]">
+        <div className="mt-[0.6875rem] grid grid-cols-2 gap-[0.6875rem]">
           <div>
-            <label htmlFor={`${id}-date`} className="block text-[13px] leading-5 text-[#b6b6b8]">
+            <label htmlFor={`${id}-date`} className="block text-[0.8125rem] leading-5 text-[#b6b6b8]">
               {startDateLabel}
             </label>
-            <div className="relative mt-[5px]">
+            <div className="relative mt-[0.3125rem]">
               <button
                 type="button"
                 id={`${id}-date`}
@@ -233,10 +233,10 @@ export function BillingSchedule({
             </div>
           </div>
           <div>
-            <label htmlFor={`${id}-duration`} className="block text-[13px] leading-5 text-[#b6b6b8]">
+            <label htmlFor={`${id}-duration`} className="block text-[0.8125rem] leading-5 text-[#b6b6b8]">
               {durationLabel}
             </label>
-            <div className="mt-[5px]">
+            <div className="mt-[0.3125rem]">
               <OptionMenu value={duration} options={durationOptions} onChange={onDurationChange}>
                 <DropdownMenu.Trigger id={`${id}-duration`} disabled={disabled} className={field}>
                   {durationText}
@@ -250,10 +250,10 @@ export function BillingSchedule({
 
       <table className="w-full table-fixed border-collapse">
         <thead>
-          <tr className="h-[35px] border-y border-line text-left text-[11px] font-medium uppercase tracking-[0.06em] text-[#8f8f91]">
-            <th scope="col" className="w-[212px] pl-[15px] font-medium">Name</th>
+          <tr className="h-[2.1875rem] border-y border-line text-left text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-[#8f8f91]">
+            <th scope="col" className="w-[13.25rem] pl-[0.9375rem] font-medium">Name</th>
             <th scope="col" className="font-medium">Repeats</th>
-            <th scope="col" className="w-[230px] pr-[50px] text-right font-medium">Price</th>
+            <th scope="col" className="w-[14.375rem] pr-[3.125rem] text-right font-medium">Price</th>
           </tr>
         </thead>
         <tbody>
@@ -261,8 +261,8 @@ export function BillingSchedule({
             const repeat = repeatOptions.find((o) => o.value === p.repeats);
             const timing = timingOptions.find((o) => o.value === p.timing);
             return (
-              <tr key={p.id} className="group h-[65px] border-b border-line">
-                <th scope="row" className="truncate pl-[15px] text-left text-[14px] font-medium text-fg">
+              <tr key={p.id} className="group h-[4.0625rem] border-b border-line">
+                <th scope="row" className="truncate pl-[0.9375rem] text-left text-[0.875rem] font-medium text-fg">
                   {p.name}
                 </th>
                 <td>
@@ -274,20 +274,20 @@ export function BillingSchedule({
                     <DropdownMenu.Trigger
                       disabled={disabled}
                       aria-label={`${p.name} repeats: ${repeat?.label ?? p.repeats}`}
-                      className={cn(inlineTrigger, "h-7 gap-1.5 text-[14px]")}
+                      className={cn(inlineTrigger, "h-7 gap-1.5 text-[0.875rem]")}
                     >
-                      <Repeat2 className="size-[14px] text-[#8f8f91]" strokeWidth={1.5} />
+                      <Repeat2 className="size-[0.875rem] text-[#8f8f91]" strokeWidth={1.5} />
                       {repeat?.label ?? p.repeats}
-                      <ChevronDown className="size-[11px] text-[#8f8f91]" strokeWidth={1.75} />
+                      <ChevronDown className="size-[0.6875rem] text-[#8f8f91]" strokeWidth={1.75} />
                     </DropdownMenu.Trigger>
                   </OptionMenu>
                 </td>
-                <td className="pr-[15px]">
+                <td className="pr-[0.9375rem]">
                   <div className="flex items-center justify-end gap-1">
-                    <div className="flex flex-col items-end gap-[6px] pr-[32px] pt-[4px]">
-                      <p className="text-[14px] leading-5 text-fg">
+                    <div className="flex flex-col items-end gap-[0.375rem] pr-[2rem] pt-[0.25rem]">
+                      <p className="text-[0.875rem] leading-5 text-fg">
                         <span className="font-medium tabular-nums">{money(p.price)}</span>
-                        <span className="ml-1.5 text-[13px] text-[#909092]">/ {repeat?.unit ?? repeat?.label.toLowerCase()}</span>
+                        <span className="ml-1.5 text-[0.8125rem] text-[#909092]">/ {repeat?.unit ?? repeat?.label.toLowerCase()}</span>
                       </p>
                       <OptionMenu
                         align="end"
@@ -298,10 +298,10 @@ export function BillingSchedule({
                         <DropdownMenu.Trigger
                           disabled={disabled}
                           aria-label={`${p.name}: ${timing?.label ?? p.timing}`}
-                          className={cn(inlineTrigger, "-mr-[1px] gap-2 text-[13px] leading-5 text-[#939395]")}
+                          className={cn(inlineTrigger, "-mr-[1px] gap-2 text-[0.8125rem] leading-5 text-[#939395]")}
                         >
                           {timing?.label ?? p.timing}
-                          <ChevronDown className="size-[11px]" strokeWidth={1.75} />
+                          <ChevronDown className="size-[0.6875rem]" strokeWidth={1.75} />
                         </DropdownMenu.Trigger>
                       </OptionMenu>
                     </div>
@@ -313,7 +313,7 @@ export function BillingSchedule({
                         onClick={() => onRemoveProduct(p.id)}
                         className="absolute -ml-7 inline-flex size-6 translate-x-[calc(100%+4px)] items-center justify-center rounded-sm text-[#8f8f91] opacity-0 transition-[opacity,color,background-color] duration-150 hover:bg-raised hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 disabled:pointer-events-none"
                       >
-                        <Trash2 className="size-[14px]" strokeWidth={1.5} />
+                        <Trash2 className="size-[0.875rem]" strokeWidth={1.5} />
                       </button>
                     )}
                   </div>
@@ -324,7 +324,7 @@ export function BillingSchedule({
         </tbody>
       </table>
 
-      <div className="flex h-[55px] items-center gap-2 border-b border-line px-[15px]">
+      <div className="flex h-[3.4375rem] items-center gap-2 border-b border-line px-[0.9375rem]">
         <button type="button" disabled={disabled} onClick={onAddProduct} className={actionButton}>
           <Plus />
           Add product
@@ -340,14 +340,14 @@ export function BillingSchedule({
         </button>
       </div>
 
-      <dl className="flex h-[48px] items-center justify-between px-[15px]">
-        <div className="flex items-baseline gap-[9px]">
-          <dt className="text-[13px] text-[#8f8f91]">First invoice</dt>
-          <dd className="text-[17px] font-medium tabular-nums text-fg">{money(firstInvoice ?? sum)}</dd>
+      <dl className="flex h-[3rem] items-center justify-between px-[0.9375rem]">
+        <div className="flex items-baseline gap-[0.5625rem]">
+          <dt className="text-[0.8125rem] text-[#8f8f91]">First invoice</dt>
+          <dd className="text-[1.0625rem] font-medium tabular-nums text-fg">{money(firstInvoice ?? sum)}</dd>
         </div>
-        <div className="flex items-baseline gap-[9px]">
-          <dt className="text-[13px] text-[#8f8f91]">Phase total</dt>
-          <dd className="text-[17px] font-medium tabular-nums text-fg">{money(phaseTotal ?? sum)}</dd>
+        <div className="flex items-baseline gap-[0.5625rem]">
+          <dt className="text-[0.8125rem] text-[#8f8f91]">Phase total</dt>
+          <dd className="text-[1.0625rem] font-medium tabular-nums text-fg">{money(phaseTotal ?? sum)}</dd>
         </div>
       </dl>
     </section>

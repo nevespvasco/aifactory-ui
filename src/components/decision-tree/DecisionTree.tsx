@@ -67,7 +67,7 @@ export interface DecisionTreeProps {
 const Kbd = ({ children, className }: { children: ReactNode; className?: string }) => (
   <kbd
     className={cn(
-      "grid h-[15px] min-w-[14px] place-items-center rounded-xs bg-white/[0.08] px-1 font-sans text-[11px] leading-none text-muted",
+      "grid h-[0.9375rem] min-w-[0.875rem] place-items-center rounded-xs bg-white/[0.08] px-1 font-sans text-[0.6875rem] leading-none text-muted",
       className,
     )}
   >
@@ -76,7 +76,7 @@ const Kbd = ({ children, className }: { children: ReactNode; className?: string 
 );
 
 const Tile = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <span className={cn("grid size-[18px] shrink-0 place-items-center rounded-[5px] bg-black/35 [&_svg]:size-3", className)}>
+  <span className={cn("grid size-[1.125rem] shrink-0 place-items-center rounded-[0.3125rem] bg-black/35 [&_svg]:size-3", className)}>
     {children}
   </span>
 );
@@ -237,13 +237,13 @@ export function DecisionTree({
     <section
       aria-label={title}
       onKeyDown={onKeyDown}
-      className={cn("flex h-[542px] w-[756px] flex-col", className)}
+      className={cn("flex h-[33.875rem] w-[47.25rem] flex-col", className)}
     >
-      <header className="flex h-[26px] items-center gap-2 text-[13px]">
+      <header className="flex h-[1.625rem] items-center gap-2 text-[0.8125rem]">
         {icon && <span className="grid size-4 place-items-center text-info [&_svg]:size-4">{icon}</span>}
         <h3 className="font-medium text-fg">{title}</h3>
-        <span className="text-[12.5px] text-subtle">{decisions.length} waiting for you</span>
-        <div className="ml-auto flex items-center gap-2.5 text-[13px] text-subtle">
+        <span className="text-[0.78125rem] text-subtle">{decisions.length} waiting for you</span>
+        <div className="ml-auto flex items-center gap-2.5 text-[0.8125rem] text-subtle">
           <div role="tablist" aria-label="Decision" className="flex items-center gap-1">
             {decisions.map((d, n) => (
               <button
@@ -255,7 +255,7 @@ export function DecisionTree({
                 onClick={() => go(n)}
                 className={cn(
                   "size-1 rounded-[1.5px] transition-colors after:absolute after:-inset-1.5 relative",
-                  n === i ? "size-[5px] bg-fg" : "bg-faint hover:bg-muted",
+                  n === i ? "size-[0.3125rem] bg-fg" : "bg-faint hover:bg-muted",
                 )}
               />
             ))}
@@ -284,33 +284,33 @@ export function DecisionTree({
         </svg>
 
         <motion.div
-          className="relative w-[204px] shrink-0"
+          className="relative w-[12.75rem] shrink-0"
           initial={reduce ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.6 }}
         >
           {decision.risk && (
-            <span className="absolute bottom-full left-0.5 mb-1.5 rounded-sm bg-danger-bg px-[7px] text-xs leading-5 font-medium text-danger">
+            <span className="absolute bottom-full left-0.5 mb-1.5 rounded-sm bg-danger-bg px-[0.4375rem] text-xs leading-5 font-medium text-danger">
               {decision.risk}
             </span>
           )}
-          <div data-node="root" className="rounded-xl border border-line bg-surface p-[15px] shadow-card">
+          <div data-node="root" className="rounded-xl border border-line bg-surface p-[0.9375rem] shadow-card">
             <div className="flex items-center gap-2.5">
               <span className="grid size-7 place-items-center rounded-md border border-line bg-sunken/60 [&_svg]:size-3.5">
                 {decision.agent.icon}
               </span>
               <span>
-                <span className="block text-[13px] leading-[18px] text-fg">{decision.agent.name}</span>
-                <span className="block text-[12.5px] leading-[18px] text-muted">{decision.agent.model}</span>
+                <span className="block text-[0.8125rem] leading-[1.125rem] text-fg">{decision.agent.name}</span>
+                <span className="block text-[0.78125rem] leading-[1.125rem] text-muted">{decision.agent.model}</span>
               </span>
             </div>
-            <p className="mt-3 text-[13.5px] leading-5 font-medium text-fg">{decision.question}</p>
-            {decision.detail && <p className="mt-2 text-[12.2px] leading-[17px] text-muted">{decision.detail}</p>}
+            <p className="mt-3 text-[0.84375rem] leading-5 font-medium text-fg">{decision.question}</p>
+            {decision.detail && <p className="mt-2 text-[0.7625rem] leading-[1.0625rem] text-muted">{decision.detail}</p>}
           </div>
         </motion.div>
 
         <motion.div
-          className="ml-7 flex flex-col gap-[15px]"
+          className="ml-7 flex flex-col gap-[0.9375rem]"
           initial={reduce ? false : { opacity: 0, x: -6 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.45, delay: 0.45 }}
@@ -328,7 +328,7 @@ export function DecisionTree({
                   onFocus={() => setHot(b.id)}
                   onBlur={() => setHot(null)}
                   className={cn(
-                    "w-[184px] shrink-0 rounded-md border bg-surface px-3 py-[9px] text-left transition-[border-color,box-shadow,background-color] duration-200",
+                    "w-[11.5rem] shrink-0 rounded-md border bg-surface px-3 py-[0.5625rem] text-left transition-[border-color,box-shadow,background-color] duration-200",
                     b.agentPick ? "border-[#2b4566]" : "border-line",
                     lit ? glow : "hover:border-line-strong",
                   )}
@@ -336,20 +336,20 @@ export function DecisionTree({
                   <span className="flex items-center gap-2">
                     <Kbd className="mr-0.5">{n + 1}</Kbd>
                     {b.icon && <Tile className="text-fg">{b.icon}</Tile>}
-                    <span className="text-[13.5px] leading-4 whitespace-nowrap text-fg">{b.title}</span>
+                    <span className="text-[0.84375rem] leading-4 whitespace-nowrap text-fg">{b.title}</span>
                   </span>
-                  {b.agentPick && <span className="mt-0.5 block pl-[25px] text-xs leading-4 text-info">Agent&apos;s pick</span>}
+                  {b.agentPick && <span className="mt-0.5 block pl-[1.5625rem] text-xs leading-4 text-info">Agent&apos;s pick</span>}
                 </button>
 
                 {b.followUp && (
                   <div className="ml-6" role="group" aria-label={b.followUp.question}>
                     <p
                       data-node={`q:${b.id}`}
-                      className="w-fit rounded-md border border-line bg-surface px-2.5 text-[12.5px] leading-[26px] text-fg-soft"
+                      className="w-fit rounded-md border border-line bg-surface px-2.5 text-[0.78125rem] leading-[1.625rem] text-fg-soft"
                     >
                       {b.followUp.question}
                     </p>
-                    <div className="mt-2 ml-[22px] flex flex-col items-start gap-1.5">
+                    <div className="mt-2 ml-[1.375rem] flex flex-col items-start gap-1.5">
                       {b.followUp.options.map((o, k) => {
                         const active = picked === b.id;
                         const oLit = active && hotOpt === o.id;
@@ -365,7 +365,7 @@ export function DecisionTree({
                             onFocus={() => setHotOpt(o.id)}
                             onBlur={() => setHotOpt(null)}
                             className={cn(
-                              "rounded-md border bg-surface px-2.5 py-[7px] text-left transition-[border-color,box-shadow,opacity] duration-200",
+                              "rounded-md border bg-surface px-2.5 py-[0.4375rem] text-left transition-[border-color,box-shadow,opacity] duration-200",
                               o.agentPick ? "border-[#2b4566]" : "border-line",
                               oLit && glow,
                               active && hotOpt && !oLit && "opacity-50",
@@ -374,13 +374,13 @@ export function DecisionTree({
                             <span className="flex items-center gap-2">
                               {active && <Kbd>{k + 1}</Kbd>}
                               {o.icon && <Tile className="size-4">{o.icon}</Tile>}
-                              <span className="text-[12.5px] leading-[18px] whitespace-nowrap text-fg">{o.title}</span>
+                              <span className="text-[0.78125rem] leading-[1.125rem] whitespace-nowrap text-fg">{o.title}</span>
                               {o.agentPick && <span className="text-xs whitespace-nowrap text-info">Agent&apos;s pick</span>}
                             </span>
                             <span className="mt-0.5 flex items-center gap-2.5">
                               <span
                                 className={cn(
-                                  "text-xs leading-[18px] whitespace-nowrap text-muted",
+                                  "text-xs leading-[1.125rem] whitespace-nowrap text-muted",
                                   o.descriptionTone === "warning" && "rounded-xs bg-warning-bg px-0.5 text-warning",
                                 )}
                               >
@@ -400,7 +400,7 @@ export function DecisionTree({
                     data-node={`out:${b.id}`}
                     className="ml-6 flex items-center gap-4 rounded-md border border-line bg-surface px-2.5 py-2"
                   >
-                    <span className="text-[12.5px] leading-[17px] whitespace-nowrap text-fg-soft">
+                    <span className="text-[0.78125rem] leading-[1.0625rem] whitespace-nowrap text-fg-soft">
                       {b.outcome.lines.map((l) => (
                         <span key={l} className="block">
                           {l}
@@ -424,7 +424,7 @@ export function DecisionTree({
             >
               <label
                 data-node="other"
-                className="flex h-[35px] w-[184px] items-center gap-2 rounded-md border border-line px-3 transition-colors focus-within:border-[#4f9be6] hover:border-line-strong"
+                className="flex h-[2.1875rem] w-[11.5rem] items-center gap-2 rounded-md border border-line px-3 transition-colors focus-within:border-[#4f9be6] hover:border-line-strong"
                 onMouseEnter={() => setHot("other")}
                 onMouseLeave={() => setHot(null)}
               >
@@ -435,7 +435,7 @@ export function DecisionTree({
                   placeholder={decision.otherPlaceholder}
                   aria-label={decision.otherPlaceholder}
                   disabled={!!picked}
-                  className="min-w-0 flex-1 bg-transparent text-[13.5px] text-fg outline-none placeholder:text-subtle"
+                  className="min-w-0 flex-1 bg-transparent text-[0.84375rem] text-fg outline-none placeholder:text-subtle"
                 />
               </label>
             </form>
@@ -443,7 +443,7 @@ export function DecisionTree({
         </motion.div>
       </div>
 
-      <footer className="mb-2.5 flex h-6 items-center gap-1.5 text-[12.5px] text-subtle">
+      <footer className="mb-2.5 flex h-6 items-center gap-1.5 text-[0.78125rem] text-subtle">
         {picked ? (
           <motion.span
             key="then"

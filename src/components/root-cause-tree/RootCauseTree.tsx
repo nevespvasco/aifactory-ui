@@ -209,7 +209,7 @@ function Spinner({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={cn("inline-block size-[9px] shrink-0 animate-spin rounded-full border-[1.5px] border-current border-r-transparent", className)}
+      className={cn("inline-block size-[0.5625rem] shrink-0 animate-spin rounded-full border-[1.5px] border-current border-r-transparent", className)}
     />
   );
 }
@@ -218,7 +218,7 @@ function IconTile({ children, dim }: { children?: ReactNode; dim?: boolean }) {
   return (
     <span
       className={cn(
-        "grid size-[18px] shrink-0 place-items-center rounded-[5px] border border-line bg-[#212123] transition-[filter,opacity] duration-300 [&_svg]:size-3",
+        "grid size-[1.125rem] shrink-0 place-items-center rounded-[0.3125rem] border border-line bg-[#212123] transition-[filter,opacity] duration-300 [&_svg]:size-3",
         dim && "opacity-60 grayscale",
       )}
     >
@@ -229,8 +229,8 @@ function IconTile({ children, dim }: { children?: ReactNode; dim?: boolean }) {
 
 function FileChip({ path, full }: { path: string; full?: boolean }) {
   return (
-    <span className="inline-flex h-[17px] min-w-0 items-center gap-1 rounded-[4px] bg-[#2b2b2d] pr-1.5 pl-1.5 text-[11px] leading-none text-[#b9b9bc]">
-      <File aria-hidden className="size-[10px] shrink-0 fill-[#6a6a6f] stroke-[#6a6a6f]" strokeWidth={1.5} />
+    <span className="inline-flex h-[1.0625rem] min-w-0 items-center gap-1 rounded-[0.25rem] bg-[#2b2b2d] pr-1.5 pl-1.5 text-[0.6875rem] leading-none text-[#b9b9bc]">
+      <File aria-hidden className="size-[0.625rem] shrink-0 fill-[#6a6a6f] stroke-[#6a6a6f]" strokeWidth={1.5} />
       <span className="truncate">{full ? path : basename(path)}</span>
     </span>
   );
@@ -244,7 +244,7 @@ function Title({ text, status, reduced }: { text: string; status: HypothesisStat
         <motion.span
           key={status === "ruled-out" ? "out" : "in"}
           className={cn(
-            "block truncate text-[13px] leading-5 font-medium",
+            "block truncate text-[0.8125rem] leading-5 font-medium",
             status === "ruled-out" ? "text-[#6f6f74]" : "text-fg",
             checking && "animate-shimmer bg-clip-text text-transparent",
           )}
@@ -271,30 +271,30 @@ function Title({ text, status, reduced }: { text: string; status: HypothesisStat
 function StatusLine({ status, time, labels }: { status: HypothesisStatus; time?: string; labels: RootCauseTreeLabels }) {
   if (status === "checking")
     return (
-      <span className="flex items-center gap-[7px] text-muted">
+      <span className="flex items-center gap-[0.4375rem] text-muted">
         <Spinner className="text-[#8a8a8f]" />
         {labels.checking}
       </span>
     );
   if (status === "ruled-out")
     return (
-      <span className="flex items-center gap-[6px] text-[#8a8a8f]">
-        <X aria-hidden className="size-[11px]" strokeWidth={2} />
+      <span className="flex items-center gap-[0.375rem] text-[#8a8a8f]">
+        <X aria-hidden className="size-[0.6875rem]" strokeWidth={2} />
         {labels.ruledOut}
         {time && ` · ${time}`}
       </span>
     );
   if (status === "confirmed")
     return (
-      <span className="flex items-center gap-[6px] text-danger">
-        <Check aria-hidden className="size-[11px]" strokeWidth={2.25} />
+      <span className="flex items-center gap-[0.375rem] text-danger">
+        <Check aria-hidden className="size-[0.6875rem]" strokeWidth={2.25} />
         {labels.confirmed}
         {time && ` · ${time}`}
       </span>
     );
   return (
-    <span className="flex items-center gap-[7px] text-[#6f6f75]">
-      <span aria-hidden className="size-[8px] shrink-0 rounded-full border-[1.25px] border-current" />
+    <span className="flex items-center gap-[0.4375rem] text-[#6f6f75]">
+      <span aria-hidden className="size-[0.5rem] shrink-0 rounded-full border-[1.25px] border-current" />
       {labels.notChecked}
     </span>
   );
@@ -415,10 +415,10 @@ export function RootCauseTree({
     >
       <div className="relative shrink-0" style={{ width, height }}>
         {/* Header */}
-        <div className="absolute inset-x-0 top-0 flex h-6 items-center gap-2 pl-[2px]">
-          <Network aria-hidden className="size-[15px] text-[#8a8a8f]" strokeWidth={2} />
-          <span className="text-[13px] font-medium text-fg">{title}</span>
-          <span className="ml-auto flex items-center gap-[14px] text-[11.5px] text-[#8c8c8f]">
+        <div className="absolute inset-x-0 top-0 flex h-6 items-center gap-2 pl-[0.125rem]">
+          <Network aria-hidden className="size-[0.9375rem] text-[#8a8a8f]" strokeWidth={2} />
+          <span className="text-[0.8125rem] font-medium text-fg">{title}</span>
+          <span className="ml-auto flex items-center gap-[0.875rem] text-[0.71875rem] text-[#8c8c8f]">
             <AnimatePresence initial={false}>
               {(active || found) && (
                 <motion.span
@@ -428,11 +428,11 @@ export function RootCauseTree({
                   animate={{ opacity: 1, transition: { duration: 0.12 } }}
                   exit={{ opacity: 0, transition: { duration: 0.12, delay: 0.12 } }}
                   className={cn(
-                    "flex h-[18px] items-center gap-1.5 rounded-[4px] px-[5px] text-[11.5px]",
+                    "flex h-[1.125rem] items-center gap-1.5 rounded-[0.25rem] px-[0.3125rem] text-[0.71875rem]",
                     found ? "bg-danger-bg text-danger" : "bg-[#17355a] text-[#7db4f5]",
                   )}
                 >
-                  {found ? <Check aria-hidden className="size-[11px]" strokeWidth={2.25} /> : <Spinner className="text-[#7db4f5]" />}
+                  {found ? <Check aria-hidden className="size-[0.6875rem]" strokeWidth={2.25} /> : <Spinner className="text-[#7db4f5]" />}
                   {found ? labels.found : labels.investigating}
                 </motion.span>
               )}
@@ -465,7 +465,7 @@ export function RootCauseTree({
             <span
               key={`gate-${p.id}`}
               aria-hidden
-              className="absolute grid h-4 -translate-x-1/2 place-items-center rounded-[5px] border border-line bg-[#1a1a1c] px-[4px] text-[10px] leading-none font-semibold tracking-[0.06em] text-[#8a8a8f]"
+              className="absolute grid h-4 -translate-x-1/2 place-items-center rounded-[0.3125rem] border border-line bg-[#1a1a1c] px-[0.25rem] text-[0.625rem] leading-none font-semibold tracking-[0.06em] text-[#8a8a8f]"
               style={{ left: p.x + p.w / 2, top: p.y + CARD_H + 5 }}
             >
               {p.gate!.toUpperCase()}
@@ -481,26 +481,26 @@ export function RootCauseTree({
               onClick={() => select(ROOT_ID)}
               aria-pressed={selected === ROOT_ID}
               className={cn(
-                "absolute flex flex-col items-start rounded-xl border bg-surface px-[10px] pt-[9px] text-left transition-[border-color,background-color] duration-300 hover:bg-[#202022]",
+                "absolute flex flex-col items-start rounded-xl border bg-surface px-[0.625rem] pt-[0.5625rem] text-left transition-[border-color,background-color] duration-300 hover:bg-[#202022]",
                 found ? "border-danger-line" : "border-line",
                 selected === ROOT_ID && "border-[#4a4a4e]",
               )}
               style={{ left: p.x, top: p.y, width: p.w, height: CARD_H }}
             >
-              <span className="flex h-5 w-full items-center gap-[7px]">
+              <span className="flex h-5 w-full items-center gap-[0.4375rem]">
                 <IconTile>{failure.icon}</IconTile>
-                <span className="truncate text-[13px] leading-5 font-medium text-fg">{failure.title}</span>
+                <span className="truncate text-[0.8125rem] leading-5 font-medium text-fg">{failure.title}</span>
               </span>
               {failure.files?.[0] && (
-                <span className="mt-[6px] flex items-center gap-1.5">
+                <span className="mt-[0.375rem] flex items-center gap-1.5">
                   <FileChip path={failure.files[0]} />
-                  {failure.files.length > 1 && <span className="text-[11.5px] leading-none text-[#8a8a8f]">+{failure.files.length - 1}</span>}
+                  {failure.files.length > 1 && <span className="text-[0.71875rem] leading-none text-[#8a8a8f]">+{failure.files.length - 1}</span>}
                 </span>
               )}
-              <span className="mt-[5px] flex h-[18px] w-full items-center text-[11.5px]">
-                <TriangleAlert aria-hidden className="mr-[6px] size-[13px] text-[#f0877e]" strokeWidth={2} />
-                <span className="rounded-[4px] bg-[#3f2122] px-[5px] leading-[18px] text-[#f38f87]">{labels.failed}</span>
-                {failure.summary && <span className="ml-[6px] text-[#8a8a8f]">{failure.summary}</span>}
+              <span className="mt-[0.3125rem] flex h-[1.125rem] w-full items-center text-[0.71875rem]">
+                <TriangleAlert aria-hidden className="mr-[0.375rem] size-[0.8125rem] text-[#f0877e]" strokeWidth={2} />
+                <span className="rounded-[0.25rem] bg-[#3f2122] px-[0.3125rem] leading-[1.125rem] text-[#f38f87]">{labels.failed}</span>
+                {failure.summary && <span className="ml-[0.375rem] text-[#8a8a8f]">{failure.summary}</span>}
                 <AnimatePresence initial={false}>
                   {(active || found) && (
                     <motion.span
@@ -534,7 +534,7 @@ export function RootCauseTree({
                 onClick={() => select(n.id)}
                 aria-pressed={isSel}
                 className={cn(
-                  "absolute flex flex-col items-start rounded-xl border px-[10px] pt-[9px] text-left transition-[border-color,background-color] duration-300 hover:bg-[#202022]",
+                  "absolute flex flex-col items-start rounded-xl border px-[0.625rem] pt-[0.5625rem] text-left transition-[border-color,background-color] duration-300 hover:bg-[#202022]",
                   s === "unchecked" && "border-line bg-surface",
                   s === "checking" && "border-line-strong bg-[#1d1d1f]",
                   s === "ruled-out" && "border-line-strong bg-[#1e1e20]",
@@ -543,17 +543,17 @@ export function RootCauseTree({
                 )}
                 style={{ left: p.x, top: p.y, width: p.w, height: CARD_H }}
               >
-                <span className="flex h-5 w-full items-center gap-[7px]">
+                <span className="flex h-5 w-full items-center gap-[0.4375rem]">
                   <IconTile dim={s === "ruled-out"}>{n.icon}</IconTile>
                   <Title text={n.title} status={s} reduced={reduced} />
                 </span>
                 {n.files?.[0] && (
-                  <span className="mt-[6px] flex max-w-full items-center gap-1.5">
+                  <span className="mt-[0.375rem] flex max-w-full items-center gap-1.5">
                     <FileChip path={n.files[0]} />
-                    {n.files.length > 1 && <span className="text-[11.5px] leading-none text-[#8a8a8f]">+{n.files.length - 1}</span>}
+                    {n.files.length > 1 && <span className="text-[0.71875rem] leading-none text-[#8a8a8f]">+{n.files.length - 1}</span>}
                   </span>
                 )}
-                <span className="mt-[7px] flex h-4 items-center text-[11.5px]">
+                <span className="mt-[0.4375rem] flex h-4 items-center text-[0.71875rem]">
                   <StatusLine status={s} time={timeOf(n.id)} labels={labels} />
                 </span>
               </button>
@@ -562,29 +562,29 @@ export function RootCauseTree({
       </div>
 
       {/* Detail panel */}
-      <div className="mt-[19px] h-[97px] shrink-0 rounded-xl border border-line bg-surface" aria-live="polite">
+      <div className="mt-[1.1875rem] h-[6.0625rem] shrink-0 rounded-xl border border-line bg-surface" aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={`${panelId}-${panelStatus}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: { duration: 0.2 } }}
             exit={{ opacity: 0, transition: { duration: 0.18 } }}
-            className="flex h-full flex-col px-[14px] pt-[12px]"
+            className="flex h-full flex-col px-[0.875rem] pt-[0.75rem]"
           >
-            <div className="flex h-[22px] items-center gap-[7px]">
+            <div className="flex h-[1.375rem] items-center gap-[0.4375rem]">
               <IconTile dim={panelStatus === "ruled-out"}>{panelNode ? panelNode.icon : failure.icon}</IconTile>
-              <span className="truncate text-[13px] font-medium text-fg">{panelNode ? panelNode.title : failure.title}</span>
+              <span className="truncate text-[0.8125rem] font-medium text-fg">{panelNode ? panelNode.title : failure.title}</span>
               {panelNode && panelStatus !== "unchecked" && (
-                <span className={cn("ml-auto text-[11.5px]", panelStatus === "confirmed" ? "text-danger" : "text-[#8c8c8f]")}>
+                <span className={cn("ml-auto text-[0.71875rem]", panelStatus === "confirmed" ? "text-danger" : "text-[#8c8c8f]")}>
                   {panelStatus === "checking" ? labels.checking : panelStatus === "ruled-out" ? labels.ruledOut : labels.confirmed}
                 </span>
               )}
-              {!panelNode && found && <span className="ml-auto text-[11.5px] text-danger">{labels.found}</span>}
+              {!panelNode && found && <span className="ml-auto text-[0.71875rem] text-danger">{labels.found}</span>}
             </div>
-            <p className="mt-[5px] text-[12.5px] leading-5 text-[#8c8c8f]">
+            <p className="mt-[0.3125rem] text-[0.78125rem] leading-5 text-[#8c8c8f]">
               {panelNode ? labels.hypothesisBody(panelStatus, timeOf(panelId)) : labels.failureBody(all.length)}
             </p>
-            <div className="mt-[7px] flex gap-1.5">
+            <div className="mt-[0.4375rem] flex gap-1.5">
               {(panelNode ? panelNode.files : failure.files)?.map((f) => <FileChip key={f} path={f} full />)}
             </div>
           </motion.div>

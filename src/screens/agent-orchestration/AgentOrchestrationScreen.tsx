@@ -85,7 +85,7 @@ const pill: Record<OrchStatus, string> = {
 
 function StatusPill({ s, label }: { s: OrchStatus; label: string }) {
   return (
-    <span className={cn("inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[5px] px-1 text-[10px]", pill[s])}>
+    <span className={cn("inline-flex h-[1.125rem] shrink-0 items-center gap-1 rounded-[0.3125rem] px-1 text-[0.625rem]", pill[s])}>
       {s === "done" && <Check className="size-2.5 stroke-[2.5]" />}
       {s === "running" && <span className="size-2.5 animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />}
       {s === "failed" && <AlertTriangle className="size-2.5" />}
@@ -139,13 +139,13 @@ export function AgentOrchestrationScreen({ workflow, runId, liveLabel, nodes, ro
       contentClassName="overflow-hidden"
     >
       <div className="flex h-full flex-col">
-        <div className="relative h-[670px] shrink-0 overflow-hidden bg-[radial-gradient(circle,rgba(255,255,255,0.07)_1px,transparent_1.2px)] [background-size:24px_24px]">
-          <div className="absolute left-2.5 top-2.5 z-10 flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[14px] text-fg">
+        <div className="relative h-[41.875rem] shrink-0 overflow-hidden bg-[radial-gradient(circle,rgba(255,255,255,0.07)_1px,transparent_1.2px)] [background-size:24px_24px]">
+          <div className="absolute left-2.5 top-2.5 z-10 flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[0.875rem] text-fg">
             {workflow}
             <ChevronDown className="size-3.5 text-muted" />
             <span className="ml-1.5 text-[#909096]">/</span>
-            <span className="rounded-md border border-line bg-sunken px-2 text-[13px] leading-[22px]">{runId}</span>
-            <span className="rounded-[4px] bg-raised px-1.5 text-[10px] leading-4 tracking-wide text-muted">{liveLabel}</span>
+            <span className="rounded-md border border-line bg-sunken px-2 text-[0.8125rem] leading-[1.375rem]">{runId}</span>
+            <span className="rounded-[0.25rem] bg-raised px-1.5 text-[0.625rem] leading-4 tracking-wide text-muted">{liveLabel}</span>
           </div>
           <div className="absolute right-2.5 top-2.5 z-10 flex gap-2">
             <Button variant="secondary" size="sm" leadingIcon={<Pause />} onClick={onPause}>{labels.pause}</Button>
@@ -157,15 +157,15 @@ export function AgentOrchestrationScreen({ workflow, runId, liveLabel, nodes, ro
               const live = n.status === "running" && n.liveSeconds !== undefined;
               return (
                 <div key={n.id} className={cn("absolute", n.status === "queued" && "opacity-60")} style={{ left: n.x, top: n.y }}>
-                  <span className="absolute -top-[21px] left-0 rounded-[4px] bg-raised px-1.5 text-[9px] leading-4 tracking-wide text-muted">{n.tag}</span>
+                  <span className="absolute -top-[1.3125rem] left-0 rounded-[0.25rem] bg-raised px-1.5 text-[0.5625rem] leading-4 tracking-wide text-muted">{n.tag}</span>
                   <article className="origin-top-left scale-[0.7] rounded-lg border border-line bg-[#1a1a1c] px-3 pt-2" style={{ width: CARD_W / 0.7, height: CARD_H / 0.7 }} aria-label={n.name}>
                     <div className="flex h-6 items-center gap-2">
                       <span className="inline-flex size-6 items-center justify-center rounded-md bg-sunken [&_svg]:size-4">{n.icon}</span>
-                      <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">{n.name}</span>
+                      <span className="min-w-0 flex-1 truncate text-[0.875rem] font-medium text-fg">{n.name}</span>
                       <StatusPill s={n.status} label={statusLabels[n.status]} />
                     </div>
-                    <p className="mt-[11px] truncate text-[13px] leading-4 text-muted">{n.task}</p>
-                    <div className="mt-4 flex h-6 items-center gap-2 rounded-md bg-sunken px-2 text-[13px] text-[#909096]">
+                    <p className="mt-[0.6875rem] truncate text-[0.8125rem] leading-4 text-muted">{n.task}</p>
+                    <div className="mt-4 flex h-6 items-center gap-2 rounded-md bg-sunken px-2 text-[0.8125rem] text-[#909096]">
                       <span className="flex items-center gap-1 text-muted [&_svg]:size-3.5">{n.tools}</span>
                       <span className="min-w-0 flex-1 truncate">{n.model}</span>
                       <span className="text-fg">{n.cost}</span>
@@ -176,25 +176,25 @@ export function AgentOrchestrationScreen({ workflow, runId, liveLabel, nodes, ro
               );
             })}
           </div>
-          <div className="absolute bottom-[22px] left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-line-strong bg-surface px-2 py-1">
+          <div className="absolute bottom-[1.375rem] left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-line-strong bg-surface px-2 py-1">
             <button type="button" aria-label={labels.center} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><Crosshair className="size-4" /></button>
             <button type="button" aria-label={labels.fit} onClick={() => setZoom(70)} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><Maximize2 className="size-4" /></button>
             <button type="button" aria-label={labels.zoomOut} onClick={() => setZoom((z) => Math.max(40, z - 10))} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><Minus className="size-4" /></button>
-            <span className="w-10 text-center text-[13px] text-fg">{zoom}%</span>
+            <span className="w-10 text-center text-[0.8125rem] text-fg">{zoom}%</span>
             <button type="button" aria-label={labels.zoomIn} onClick={() => setZoom((z) => Math.min(120, z + 10))} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><Plus className="size-4" /></button>
           </div>
         </div>
         <div className="relative min-h-0 flex-1 overflow-hidden border-t border-line-strong">
-          <div className="flex h-9 items-start justify-between px-3 pt-[3px]">
+          <div className="flex h-9 items-start justify-between px-3 pt-[0.1875rem]">
             <div role="tablist" className="flex gap-1">
               {trace.tabs.map((x) => (
-                <button key={x.id} role="tab" aria-selected={x.id === tab} type="button" onClick={() => setTab(x.id)} className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[14px] hover:text-fg", x.id === tab ? "bg-raised text-fg" : "text-muted")}>
+                <button key={x.id} role="tab" aria-selected={x.id === tab} type="button" onClick={() => setTab(x.id)} className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem] hover:text-fg", x.id === tab ? "bg-raised text-fg" : "text-muted")}>
                   {x.label}
-                  {x.badge !== undefined && <span className="rounded-md bg-warning-bg px-1 text-[11px] leading-4 text-warning">{x.badge}</span>}
+                  {x.badge !== undefined && <span className="rounded-md bg-warning-bg px-1 text-[0.6875rem] leading-4 text-warning">{x.badge}</span>}
                 </button>
               ))}
             </div>
-            <div className="flex h-[26px] items-center gap-5 text-[13px] text-muted">
+            <div className="flex h-[1.625rem] items-center gap-5 text-[0.8125rem] text-muted">
               <span className="inline-flex items-center gap-1.5"><Clock3 className="size-3.5" />{trace.stats.progress}</span>
               <span className="inline-flex items-center gap-1.5"><Clock3 className="size-3.5" />{mmss(run)}</span>
               <span className="inline-flex items-center gap-1.5"><Hash className="size-3.5" />{(tokens / 1000).toFixed(1)}K</span>
@@ -203,10 +203,10 @@ export function AgentOrchestrationScreen({ workflow, runId, liveLabel, nodes, ro
             </div>
           </div>
           <div className="relative px-3">
-            <div className="relative h-[35px] text-[11px] uppercase tracking-wide text-[#909096]">
-              <span className="absolute left-1 top-[10px]">{trace.header}</span>
+            <div className="relative h-[2.1875rem] text-[0.6875rem] uppercase tracking-wide text-[#909096]">
+              <span className="absolute left-1 top-[0.625rem]">{trace.header}</span>
               {trace.axis.map((a) => (
-                <span key={a.label} className="absolute top-[10px] normal-case tracking-normal" style={{ left: traceLeft + a.s * axisPx - 12 }}>{a.label}</span>
+                <span key={a.label} className="absolute top-[0.625rem] normal-case tracking-normal" style={{ left: traceLeft + a.s * axisPx - 12 }}>{a.label}</span>
               ))}
             </div>
             <ul className="relative">
@@ -214,20 +214,20 @@ export function AgentOrchestrationScreen({ workflow, runId, liveLabel, nodes, ro
               {trace.rows.map((r) => {
                 const dur = r.running ? r.duration + t : r.duration;
                 return (
-                  <li key={r.id} className="relative flex h-[30px] items-center text-[13px] text-fg" style={{ paddingLeft: r.depth * 15 }}>
+                  <li key={r.id} className="relative flex h-[1.875rem] items-center text-[0.8125rem] text-fg" style={{ paddingLeft: r.depth * 15 }}>
                     <span className="inline-flex w-4 justify-center text-muted">{r.expanded === undefined ? null : r.expanded ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}</span>
                     <span className="ml-1 inline-flex size-6 items-center justify-center rounded-md bg-[#1c1c1e] [&_svg]:size-3.5">{r.icon}</span>
                     <span className="ml-2">{r.name}</span>
                     <span
-                      className="absolute top-1/2 h-[6px] -translate-y-1/2 rounded-full opacity-80"
+                      className="absolute top-1/2 h-[0.375rem] -translate-y-1/2 rounded-full opacity-80"
                       style={{ left: traceLeft - 16 + r.start * axisPx, width: dur * axisPx, backgroundImage: "linear-gradient(90deg,#6a4d86 0 38%,#3e7378 38% 42%,#6a4d86 42% 70%,#3e7378 70% 75%,#6a4d86 75% 100%)" }}
                     />
-                    <span className="absolute right-0 text-[13px] text-muted">{fmtDur(dur)}</span>
+                    <span className="absolute right-0 text-[0.8125rem] text-muted">{fmtDur(dur)}</span>
                   </li>
                 );
               })}
             </ul>
-            <div className="pointer-events-none absolute bottom-0 top-[35px] w-px bg-info/70" style={{ left: traceLeft - 12 + run * axisPx }} />
+            <div className="pointer-events-none absolute bottom-0 top-[2.1875rem] w-px bg-info/70" style={{ left: traceLeft - 12 + run * axisPx }} />
           </div>
         </div>
       </div>

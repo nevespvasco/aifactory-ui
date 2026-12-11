@@ -79,12 +79,12 @@ export function HoverCard({
   className,
 }: HoverCardProps) {
   const actionClass =
-    "mt-[9px] flex h-[29px] w-full items-center justify-center gap-[7px] rounded-md border border-line bg-white/[0.015] text-[13px] font-medium text-fg " +
+    "mt-[0.5625rem] flex h-[1.8125rem] w-full items-center justify-center gap-[0.4375rem] rounded-md border border-line bg-white/[0.015] text-[0.8125rem] font-medium text-fg " +
     "transition-[background-color,border-color,transform] duration-150 ease-out-quint hover:border-line-strong hover:bg-raised active:scale-[0.985]";
   const actionBody = action && (
     <>
       {action.label}
-      <span className="text-muted [&_svg]:size-[13px] [&_svg]:stroke-[1.5]">{action.icon ?? <ArrowUpRight />}</span>
+      <span className="text-muted [&_svg]:size-[0.8125rem] [&_svg]:stroke-[1.5]">{action.icon ?? <ArrowUpRight />}</span>
     </>
   );
 
@@ -94,7 +94,7 @@ export function HoverCard({
         <button
           type="button"
           className={cn(
-            "cursor-default rounded-[3px] font-medium text-fg underline decoration-white/30 decoration-dotted decoration-1 underline-offset-[4px] transition-[text-decoration-color] duration-150 hover:decoration-white/60 data-[state=open]:decoration-white/60",
+            "cursor-default rounded-[0.1875rem] font-medium text-fg underline decoration-white/30 decoration-dotted decoration-1 underline-offset-[0.25rem] transition-[text-decoration-color] duration-150 hover:decoration-white/60 data-[state=open]:decoration-white/60",
             triggerClassName,
           )}
         >
@@ -108,23 +108,23 @@ export function HoverCard({
           sideOffset={sideOffset}
           collisionPadding={8}
           className={cn(
-            "z-50 w-[289px] origin-(--radix-hover-card-content-transform-origin) rounded-[14px] border border-line-strong bg-canvas px-[14px] pt-4 pb-[13px] shadow-overlay",
+            "z-50 w-[18.0625rem] origin-(--radix-hover-card-content-transform-origin) rounded-[0.875rem] border border-line-strong bg-canvas px-[0.875rem] pt-4 pb-[0.8125rem] shadow-overlay",
             "data-[state=open]:animate-pop-in data-[state=closed]:animate-[fade-in_0.12s_ease-in_reverse_both]",
             className,
           )}
         >
-          <div className="flex items-center gap-[10px]">
+          <div className="flex items-center gap-[0.625rem]">
             {avatar && <span className="grid size-8 shrink-0 place-items-center rounded-md bg-raised">{avatar}</span>}
             <div className="min-w-0">
-              <p className="truncate text-[13.5px] leading-[17px] font-medium text-fg">{title}</p>
-              {subtitle && <p className="truncate text-[12px] leading-[17px] text-subtle">{subtitle}</p>}
+              <p className="truncate text-[0.84375rem] leading-[1.0625rem] font-medium text-fg">{title}</p>
+              {subtitle && <p className="truncate text-[0.75rem] leading-[1.0625rem] text-subtle">{subtitle}</p>}
             </div>
           </div>
-          {description && <p className="mt-[10px] text-[13px] leading-[19.5px] text-fg-soft">{description}</p>}
+          {description && <p className="mt-[0.625rem] text-[0.8125rem] leading-[1.21875rem] text-fg-soft">{description}</p>}
           {stats && stats.length > 0 && (
-            <dl className="mt-[10px] border-t border-line pt-[7px]">
+            <dl className="mt-[0.625rem] border-t border-line pt-[0.4375rem]">
               {stats.map((s) => (
-                <div key={s.label} className="flex justify-between text-[12px] leading-5">
+                <div key={s.label} className="flex justify-between text-[0.75rem] leading-5">
                   <dt className="text-subtle">{s.label}</dt>
                   <dd className="m-0 text-fg tabular-nums">{s.value}</dd>
                 </div>

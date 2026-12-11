@@ -267,7 +267,7 @@ export const ResizableHandle = forwardRef<HTMLDivElement, ResizableHandleProps>(
           className={cn(
             "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-line-strong bg-raised",
             "transition-colors duration-150 group-hover/handle:bg-hover group-data-[dragging]/handle:bg-hover",
-            horizontal ? "h-[25px] w-[7px]" : "h-[7px] w-[25px]",
+            horizontal ? "h-[1.5625rem] w-[0.4375rem]" : "h-[0.4375rem] w-[1.5625rem]",
           )}
         />
       )}

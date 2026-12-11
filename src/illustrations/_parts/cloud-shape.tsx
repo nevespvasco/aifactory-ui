@@ -59,9 +59,9 @@ export function CloudMascot({
   const loop = !reduced && floatDuration > 0;
   const gaze = !reduced && eyes ? eyes : undefined;
   return (
-    <div className={cn("relative h-[260px] w-[300px]", className)} aria-hidden>
+    <div className={cn("relative h-[16.25rem] w-[18.75rem]", className)} aria-hidden>
       <motion.div
-        className="absolute left-1/2 top-[219px] h-[26px] w-[160px] -translate-x-1/2 rounded-full blur-[7px]"
+        className="absolute left-1/2 top-[13.6875rem] h-[1.625rem] w-[10rem] -translate-x-1/2 rounded-full blur-[0.4375rem]"
         style={{ background: shadow }}
         animate={loop ? { scaleX: [1, 0.9, 1, 1.08, 1], opacity: [1, 0.8, 1, 1.15, 1] } : undefined}
         transition={{ duration: floatDuration, repeat: Infinity, ease: "easeInOut" }}
@@ -83,14 +83,14 @@ export function CloudMascot({
           </svg>
         </motion.div>
         <motion.div
-          className="absolute left-1/2 top-[75px] flex -translate-x-1/2 gap-[22px]"
+          className="absolute left-1/2 top-[4.6875rem] flex -translate-x-1/2 gap-[1.375rem]"
           animate={gaze ? { x: gaze.x } : undefined}
           transition={gaze ? { duration: gaze.duration, repeat: Infinity, times: gaze.times, ease: "easeInOut" } : undefined}
         >
           {[0, 1].map((i) => (
             <motion.span
               key={i}
-              className="block h-[49px] w-[27px] rounded-full"
+              className="block h-[3.0625rem] w-[1.6875rem] rounded-full"
               style={{ background: eye, boxShadow: eyeShadow }}
               animate={gaze?.open ? { scaleY: gaze.open } : undefined}
               transition={gaze?.open ? { duration: gaze.duration, repeat: Infinity, times: gaze.times, ease: "easeInOut" } : undefined}
@@ -112,9 +112,9 @@ export interface CloudSceneProps extends CloudMascotProps {
 /** Full-bleed scene (894 x 520 by default) with a centred {@link CloudMascot}. */
 export function CloudScene({ background, spot, className, ...mascot }: CloudSceneProps) {
   return (
-    <div className={cn("relative h-[520px] w-[894px] overflow-hidden rounded-[18px]", className)} style={{ background }}>
+    <div className={cn("relative h-[32.5rem] w-[55.875rem] overflow-hidden rounded-[1.125rem]", className)} style={{ background }}>
       {spot && <div aria-hidden className="absolute inset-0" style={{ background: spot }} />}
-      <CloudMascot className="absolute left-1/2 top-[165px] -ml-[150px]" {...mascot} />
+      <CloudMascot className="absolute left-1/2 top-[10.3125rem] -ml-[9.375rem]" {...mascot} />
     </div>
   );
 }

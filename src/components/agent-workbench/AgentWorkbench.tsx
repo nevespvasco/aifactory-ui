@@ -65,7 +65,7 @@ export interface AgentWorkbenchProps {
 
 const IDLE = "#2e3d58";
 const ACTIVE = "#4f7fe0";
-const card = "rounded-[14px] border border-line bg-[#1c1c1e] shadow-card";
+const card = "rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card";
 const tile = "flex shrink-0 items-center justify-center rounded-lg border border-line bg-[#19191b] text-fg";
 
 function Spinner({ className }: { className?: string }) {
@@ -170,42 +170,42 @@ export function AgentWorkbench({
   };
 
   return (
-    <div ref={rootRef} className={cn("relative w-[804px] max-w-full", className)} role="group" aria-label={`${assistant.name} workbench`}>
+    <div ref={rootRef} className={cn("relative w-[50.25rem] max-w-full", className)} role="group" aria-label={`${assistant.name} workbench`}>
       <style>{"@keyframes agent-workbench-flow{from{stroke-dashoffset:22}to{stroke-dashoffset:-100}}"}</style>
 
       <div className="flex items-center">
-        <section aria-label={`Request from ${user.name}`} className={cn(card, "w-[206px] shrink-0 bg-[#19191b] p-[13px]")}>
+        <section aria-label={`Request from ${user.name}`} className={cn(card, "w-[12.875rem] shrink-0 bg-[#19191b] p-[0.8125rem]")}>
           <div className="flex items-center gap-2">
-            {user.avatar && <span className="flex size-[26px] shrink-0 overflow-hidden rounded-full" aria-hidden>{user.avatar}</span>}
-            <p className="truncate text-[13px] font-medium text-fg">{user.name}</p>
+            {user.avatar && <span className="flex size-[1.625rem] shrink-0 overflow-hidden rounded-full" aria-hidden>{user.avatar}</span>}
+            <p className="truncate text-[0.8125rem] font-medium text-fg">{user.name}</p>
           </div>
-          <p className="mt-[10px] rounded-[10px] border border-line bg-[#242426] px-[9px] py-[7px] text-[13px] leading-5 text-fg">{user.message}</p>
+          <p className="mt-[0.625rem] rounded-[0.625rem] border border-line bg-[#242426] px-[0.5625rem] py-[0.4375rem] text-[0.8125rem] leading-5 text-fg">{user.message}</p>
         </section>
 
         <Link active={target?.type === "user"} />
 
-        <section ref={assistantRef} aria-labelledby={`${uid}-assistant`} className={cn(card, "w-[299px] shrink-0 p-[13px]")}>
+        <section ref={assistantRef} aria-labelledby={`${uid}-assistant`} className={cn(card, "w-[18.6875rem] shrink-0 p-[0.8125rem]")}>
           <div className="flex items-center gap-2">
-            <span className={cn(tile, "size-[26px] text-[13px]")} aria-hidden>{assistant.icon}</span>
+            <span className={cn(tile, "size-[1.625rem] text-[0.8125rem]")} aria-hidden>{assistant.icon}</span>
             <div className="min-w-0 flex-1">
-              <p id={`${uid}-assistant`} className="truncate text-[13px] font-medium leading-4 text-fg">{assistant.name}</p>
-              {assistant.description && <p className="truncate text-[12px] leading-4 text-[#8e8e90]">{assistant.description}</p>}
+              <p id={`${uid}-assistant`} className="truncate text-[0.8125rem] font-medium leading-4 text-fg">{assistant.name}</p>
+              {assistant.description && <p className="truncate text-[0.75rem] leading-4 text-[#8e8e90]">{assistant.description}</p>}
             </div>
             <span
               role="status"
               className={cn(
-                "inline-flex h-[21px] shrink-0 items-center gap-[7px] rounded-[6px] px-2 text-[12px] font-medium transition-colors duration-300",
+                "inline-flex h-[1.3125rem] shrink-0 items-center gap-[0.4375rem] rounded-[0.375rem] px-2 text-[0.75rem] font-medium transition-colors duration-300",
                 done ? "bg-[#1f3329] text-[#74c696]" : "bg-[#222838] text-[#89b5ff]",
               )}
             >
-              {done ? <Check className="size-[11px]" strokeWidth={2.5} aria-hidden /> : <Spinner className="size-[11px]" />}
+              {done ? <Check className="size-[0.6875rem]" strokeWidth={2.5} aria-hidden /> : <Spinner className="size-[0.6875rem]" />}
               {done ? "Done" : "Working"}
             </span>
           </div>
           <ol
             aria-label="Activity"
             aria-live="polite"
-            className="mt-[9px] flex flex-col rounded-[10px] border border-line bg-[#212123] px-[9px] py-[5px]"
+            className="mt-[0.5625rem] flex flex-col rounded-[0.625rem] border border-line bg-[#212123] px-[0.5625rem] py-[0.3125rem]"
             style={{ minHeight: maxVisibleSteps * 24 + 11 }}
           >
             {log.map((s, k) => {
@@ -214,14 +214,14 @@ export function AgentWorkbench({
               const icon =
                 t?.type === "tool" ? tools.find((x) => x.id === t.id)?.icon : t?.type === "file" ? files.icon : undefined;
               return (
-                <li key={s.id} className="flex h-6 animate-slide-up items-center gap-[10px]" style={{ animationDuration: "0.3s" }}>
-                  <span className="flex w-[14px] shrink-0 justify-center" aria-hidden>
-                    {running ? <Spinner className="size-[13px] text-[#6b93e6]" /> : <Check className="size-[11px] text-[#6fcf97]" strokeWidth={2.25} />}
+                <li key={s.id} className="flex h-6 animate-slide-up items-center gap-[0.625rem]" style={{ animationDuration: "0.3s" }}>
+                  <span className="flex w-[0.875rem] shrink-0 justify-center" aria-hidden>
+                    {running ? <Spinner className="size-[0.8125rem] text-[#6b93e6]" /> : <Check className="size-[0.6875rem] text-[#6fcf97]" strokeWidth={2.25} />}
                   </span>
-                  <span className={cn("min-w-0 flex-1 truncate text-[13px] transition-colors duration-300", running ? "text-[#e6e6e8]" : "text-[#929294]")}>
+                  <span className={cn("min-w-0 flex-1 truncate text-[0.8125rem] transition-colors duration-300", running ? "text-[#e6e6e8]" : "text-[#929294]")}>
                     {s.label}
                   </span>
-                  {icon && <span className="flex shrink-0 text-[13px] [&_svg]:size-[13px]" aria-hidden>{icon}</span>}
+                  {icon && <span className="flex shrink-0 text-[0.8125rem] [&_svg]:size-[0.8125rem]" aria-hidden>{icon}</span>}
                 </li>
               );
             })}
@@ -230,28 +230,28 @@ export function AgentWorkbench({
 
         <Link active={target?.type === "file"} />
 
-        <section aria-labelledby={`${uid}-files`} className={cn(card, "w-[227px] shrink-0 p-[13px] pb-[9px]")}>
-          <div className="flex items-center gap-[10px]">
-            <span className={cn(tile, "size-[30px] text-[18px] [&_svg]:size-[18px]")} aria-hidden>{files.icon}</span>
+        <section aria-labelledby={`${uid}-files`} className={cn(card, "w-[14.1875rem] shrink-0 p-[0.8125rem] pb-[0.5625rem]")}>
+          <div className="flex items-center gap-[0.625rem]">
+            <span className={cn(tile, "size-[1.875rem] text-[1.125rem] [&_svg]:size-[1.125rem]")} aria-hidden>{files.icon}</span>
             <div className="min-w-0">
-              <p id={`${uid}-files`} className="truncate text-[13px] font-medium leading-4 text-fg">{files.title}</p>
-              <p className="text-[12px] leading-4 text-[#8e8e90]">
+              <p id={`${uid}-files`} className="truncate text-[0.8125rem] font-medium leading-4 text-fg">{files.title}</p>
+              <p className="text-[0.75rem] leading-4 text-[#8e8e90]">
                 {files.items.length} {files.items.length === 1 ? "file" : "files"}
               </p>
             </div>
           </div>
-          <ul className="-mx-[7px] mt-[7px]">
+          <ul className="-mx-[0.4375rem] mt-[0.4375rem]">
             {files.items.map((f) => {
               const hot = target?.type === "file" && target.id === f.id;
               return (
                 <li
                   key={f.id}
                   aria-current={hot || undefined}
-                  className={cn("flex h-7 items-center gap-[10px] rounded-[6px] px-[9px] transition-colors duration-300", hot && "bg-[#1b2740]")}
+                  className={cn("flex h-7 items-center gap-[0.625rem] rounded-[0.375rem] px-[0.5625rem] transition-colors duration-300", hot && "bg-[#1b2740]")}
                 >
-                  <span className="flex shrink-0 text-[13px] [&_svg]:size-[13px]" aria-hidden>{f.icon}</span>
-                  <span className="min-w-0 flex-1 truncate text-[13px] text-fg">{f.name}</span>
-                  {f.meta && <span className="shrink-0 text-[12px] tabular-nums text-[#8e8e90]">{f.meta}</span>}
+                  <span className="flex shrink-0 text-[0.8125rem] [&_svg]:size-[0.8125rem]" aria-hidden>{f.icon}</span>
+                  <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-fg">{f.name}</span>
+                  {f.meta && <span className="shrink-0 text-[0.75rem] tabular-nums text-[#8e8e90]">{f.meta}</span>}
                 </li>
               );
             })}
@@ -259,7 +259,7 @@ export function AgentWorkbench({
         </section>
       </div>
 
-      <ul className="mt-[64px] flex gap-4" aria-label="Tools">
+      <ul className="mt-[4rem] flex gap-4" aria-label="Tools">
         {tools.map((t, i) => {
           const calling = target?.type === "tool" && target.id === t.id;
           return (
@@ -268,25 +268,25 @@ export function AgentWorkbench({
               ref={(el) => {
                 toolRefs.current[i] = el;
               }}
-              className={cn(card, "min-w-0 flex-1 bg-[#19191b] p-[13px] pb-[11px]")}
+              className={cn(card, "min-w-0 flex-1 bg-[#19191b] p-[0.8125rem] pb-[0.6875rem]")}
             >
-              <div className="flex items-start gap-[10px]">
-                <span className={cn(tile, "size-[30px] bg-[#1c1c1e] text-[17px] [&_svg]:size-[17px]")} aria-hidden>{t.icon}</span>
+              <div className="flex items-start gap-[0.625rem]">
+                <span className={cn(tile, "size-[1.875rem] bg-[#1c1c1e] text-[1.0625rem] [&_svg]:size-[1.0625rem]")} aria-hidden>{t.icon}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium leading-4 text-fg">{t.name}</p>
-                  {t.description && <p className="truncate text-[12px] leading-4 text-[#929294]">{t.description}</p>}
+                  <p className="truncate text-[0.8125rem] font-medium leading-4 text-fg">{t.name}</p>
+                  {t.description && <p className="truncate text-[0.75rem] leading-4 text-[#929294]">{t.description}</p>}
                 </div>
                 <span
                   key={calling ? "calling" : "ready"}
                   className={cn(
-                    "inline-flex h-[18px] shrink-0 animate-fade-in items-center rounded-[5px] px-[6px] text-[11px] font-medium",
+                    "inline-flex h-[1.125rem] shrink-0 animate-fade-in items-center rounded-[0.3125rem] px-[0.375rem] text-[0.6875rem] font-medium",
                     calling ? "bg-[#212936] text-[#92b4fc]" : "bg-[#2a2a2c] text-[#bcbcbc]",
                   )}
                 >
                   {calling ? "Calling" : "Ready"}
                 </span>
               </div>
-              <p key={calling ? "now" : "last"} className="mt-[10px] flex h-[18px] animate-fade-in items-center justify-between gap-3 text-[12px]">
+              <p key={calling ? "now" : "last"} className="mt-[0.625rem] flex h-[1.125rem] animate-fade-in items-center justify-between gap-3 text-[0.75rem]">
                 <span className="truncate text-[#b3b3b5]">{calling ? (current!.detail ?? current!.label) : t.lastAction}</span>
                 {!calling && t.lastTime && <span className="shrink-0 text-[#8e8e90]">{t.lastTime}</span>}
               </p>

@@ -174,30 +174,30 @@ export function AgentPlan({
   const domOrder = steps.map((s, i) => ({ s, i })).sort((a, b) => (a.s.id < b.s.id ? -1 : 1));
 
   return (
-    <section aria-label={title} className={cn("w-[440px] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}>
-      <header className="px-4 pt-[14px]">
-        <div className="flex h-5 items-center gap-2 text-[12px] text-muted">
-          <List className="size-[13px]" strokeWidth={1.75} aria-hidden />
+    <section aria-label={title} className={cn("w-[27.5rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}>
+      <header className="px-4 pt-[0.875rem]">
+        <div className="flex h-5 items-center gap-2 text-[0.75rem] text-muted">
+          <List className="size-[0.8125rem]" strokeWidth={1.75} aria-hidden />
           <span>
             Plan · {steps.length} {steps.length === 1 ? "step" : "steps"}
           </span>
           {estimate && (
-            <span className={cn("ml-auto flex items-center gap-[6px] transition-opacity duration-300", live && "opacity-0")}>
-              <Clock className="size-[12px]" strokeWidth={1.75} aria-hidden />
+            <span className={cn("ml-auto flex items-center gap-[0.375rem] transition-opacity duration-300", live && "opacity-0")}>
+              <Clock className="size-[0.75rem]" strokeWidth={1.75} aria-hidden />
               {estimate}
             </span>
           )}
         </div>
-        <h3 className="mt-[4px] text-[15px] font-medium leading-5 text-fg">{title}</h3>
+        <h3 className="mt-[0.25rem] text-[0.9375rem] font-medium leading-5 text-fg">{title}</h3>
       </header>
 
       <ol
-        className="relative mt-[13px]"
+        className="relative mt-[0.8125rem]"
         style={{ height: steps.length * ROW }}
         aria-label={live ? "Plan progress" : "Steps. Alt plus arrow keys reorder, Enter renames."}
       >
         {live && (
-          <span aria-hidden className="absolute left-[23.5px] top-[27px] w-px bg-line-strong" style={{ height: (steps.length - 1) * ROW }}>
+          <span aria-hidden className="absolute left-[1.46875rem] top-[1.6875rem] w-px bg-line-strong" style={{ height: (steps.length - 1) * ROW }}>
             <span
               className="block w-full bg-[#3f82e0] transition-[height] duration-500 ease-out-quint"
               style={{ height: Math.min(steps.length - 1, timing.filter((x) => x.state === "done").length) * ROW }}
@@ -219,30 +219,30 @@ export function AgentPlan({
               onKeyDown={(e) => onKeyDown(e, i)}
               onDoubleClick={() => phase === "edit" && setEditing(s.id)}
               className={cn(
-                "absolute inset-x-0 top-0 flex h-[54px] items-start rounded-lg pr-4 outline-offset-[-3px] transition-[transform,padding,background-color,box-shadow] duration-300 ease-out-quint",
-                live ? "pl-[14px]" : "cursor-grab touch-none select-none pl-[24px] hover:bg-white/[0.02]",
+                "absolute inset-x-0 top-0 flex h-[3.375rem] items-start rounded-lg pr-4 outline-offset-[-0.1875rem] transition-[transform,padding,background-color,box-shadow] duration-300 ease-out-quint",
+                live ? "pl-[0.875rem]" : "cursor-grab touch-none select-none pl-[1.5rem] hover:bg-white/[0.02]",
                 dragging && "z-10 cursor-grabbing bg-[#242426] shadow-overlay duration-0",
               )}
               style={{ transform: `translateY(${dragging ? drag.from * ROW + drag.dy : slot(i) * ROW}px)` }}
             >
               <span
                 className={cn(
-                  "relative mt-[6px] flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] tabular-nums text-muted transition-[border-color,background-color] duration-300",
+                  "relative mt-[0.375rem] flex size-5 shrink-0 items-center justify-center rounded-full border text-[0.6875rem] tabular-nums text-muted transition-[border-color,background-color] duration-300",
                   live ? "border-transparent bg-[#1c1c1e]" : "border-line-strong",
-                  live ? "mr-[10px]" : "mr-[11px]",
+                  live ? "mr-[0.625rem]" : "mr-[0.6875rem]",
                 )}
               >
                 {st.state === "running" ? (
-                  <Loader className="size-[13px] animate-spin text-[#5a9cf0] [animation-duration:1.4s]" strokeWidth={2.25} aria-label="Running" />
+                  <Loader className="size-[0.8125rem] animate-spin text-[#5a9cf0] [animation-duration:1.4s]" strokeWidth={2.25} aria-label="Running" />
                 ) : st.state === "done" ? (
                   <span className="flex size-4 animate-pop-in items-center justify-center rounded-full bg-[#4b96f2]">
-                    <Check className="size-[10px] text-white" strokeWidth={3} aria-label="Done" />
+                    <Check className="size-[0.625rem] text-white" strokeWidth={3} aria-label="Done" />
                   </span>
                 ) : (
                   i + 1
                 )}
               </span>
-              <span className="min-w-0 flex-1 pt-[6px]">
+              <span className="min-w-0 flex-1 pt-[0.375rem]">
                 {editing === s.id ? (
                   <input
                     autoFocus
@@ -258,22 +258,22 @@ export function AgentPlan({
                       if (e.key === "Enter") e.currentTarget.blur();
                       if (e.key === "Escape") setEditing(null);
                     }}
-                    className="-mx-[5px] -my-px block h-[22px] w-full rounded-[5px] border border-line-strong bg-[#161618] px-1 text-[13.5px] font-medium text-fg outline-none focus:border-accent"
+                    className="-mx-[0.3125rem] -my-px block h-[1.375rem] w-full rounded-[0.3125rem] border border-line-strong bg-[#161618] px-1 text-[0.84375rem] font-medium text-fg outline-none focus:border-accent"
                   />
                 ) : (
-                  <span className={cn("block truncate text-[13.5px] font-medium leading-5 transition-colors duration-300", st.state === "pending" ? "text-fg-soft" : "text-[#e4e4e7]")}>
+                  <span className={cn("block truncate text-[0.84375rem] font-medium leading-5 transition-colors duration-300", st.state === "pending" ? "text-fg-soft" : "text-[#e4e4e7]")}>
                     {s.title}
                   </span>
                 )}
-                <span className="flex items-center gap-2 text-[12px] leading-5 text-subtle">
+                <span className="flex items-center gap-2 text-[0.75rem] leading-5 text-subtle">
                   {s.description && <span className="truncate text-[#7d7d83]">{s.description}</span>}
                   {s.tool && (
-                    <code className="shrink-0 rounded-[5px] bg-[#28282b] px-[5px] font-mono text-[11px] leading-4 text-muted">{s.tool}</code>
+                    <code className="shrink-0 rounded-[0.3125rem] bg-[#28282b] px-[0.3125rem] font-mono text-[0.6875rem] leading-4 text-muted">{s.tool}</code>
                   )}
                 </span>
               </span>
               {live && st.state !== "pending" && (
-                <span className={cn("ml-2 animate-fade-in pt-[6px] text-[12px] tabular-nums leading-5", st.state === "running" ? "text-fg-soft" : "text-subtle")}>
+                <span className={cn("ml-2 animate-fade-in pt-[0.375rem] text-[0.75rem] tabular-nums leading-5", st.state === "running" ? "text-fg-soft" : "text-subtle")}>
                   {st.spent.toFixed(1)}s
                 </span>
               )}
@@ -292,35 +292,35 @@ export function AgentPlan({
               commit([...steps, { id, title: "New step" }]);
               setEditing(id);
             }}
-            className="ml-[24px] flex h-[34px] items-center gap-[17px] rounded-md pl-[5px] pr-3 text-[13px] text-subtle transition-colors hover:text-fg"
+            className="ml-[1.5rem] flex h-[2.125rem] items-center gap-[1.0625rem] rounded-md pl-[0.3125rem] pr-3 text-[0.8125rem] text-subtle transition-colors hover:text-fg"
           >
-            <Plus className="size-[11px]" strokeWidth={2} aria-hidden />
+            <Plus className="size-[0.6875rem]" strokeWidth={2} aria-hidden />
             Add step
           </button>
         </div>
       </div>
 
-      <footer className={cn("mt-[9px] flex h-[47px] items-center border-t border-line pl-4 pr-[9px]", live && "mt-[3px] pr-4")} aria-live="polite">
+      <footer className={cn("mt-[0.5625rem] flex h-[2.9375rem] items-center border-t border-line pl-4 pr-[0.5625rem]", live && "mt-[0.1875rem] pr-4")} aria-live="polite">
         {live ? (
-          <span key="live" className="flex flex-1 animate-fade-in items-center gap-[10px] text-[13px] text-muted">
+          <span key="live" className="flex flex-1 animate-fade-in items-center gap-[0.625rem] text-[0.8125rem] text-muted">
             {phase === "running" ? (
-              <Loader className="size-[13px] animate-spin text-[#5a9cf0] [animation-duration:1.4s]" strokeWidth={2.25} aria-hidden />
+              <Loader className="size-[0.8125rem] animate-spin text-[#5a9cf0] [animation-duration:1.4s]" strokeWidth={2.25} aria-hidden />
             ) : (
-              <Check className="size-[13px] text-[#6fd39a]" strokeWidth={2.5} aria-hidden />
+              <Check className="size-[0.8125rem] text-[#6fd39a]" strokeWidth={2.5} aria-hidden />
             )}
             <span>
               {phase === "running" ? "Running" : "Done"} · {phase === "running" ? current : steps.length} of {steps.length}
             </span>
-            <span className="ml-auto text-[12px] tabular-nums text-subtle">{Math.max(1, Math.ceil(t))}s</span>
+            <span className="ml-auto text-[0.75rem] tabular-nums text-subtle">{Math.max(1, Math.ceil(t))}s</span>
           </span>
         ) : (
           <>
-            <span className="text-[12px] text-subtle">{hint}</span>
+            <span className="text-[0.75rem] text-subtle">{hint}</span>
             <span className="ml-auto flex items-center gap-2">
-              <Button variant="ghost" size="sm" className="border border-line bg-[#19191b] px-[11px] text-[13px] text-fg" onClick={onCancel}>
+              <Button variant="ghost" size="sm" className="border border-line bg-[#19191b] px-[0.6875rem] text-[0.8125rem] text-fg" onClick={onCancel}>
                 Cancel
               </Button>
-              <Button variant="primary" size="sm" className="gap-[9px] pl-[10px] pr-[14px] text-[13px]" onClick={run} disabled={steps.length === 0} trailingIcon={<Play className="!size-[8px] fill-current" />}>
+              <Button variant="primary" size="sm" className="gap-[0.5625rem] pl-[0.625rem] pr-[0.875rem] text-[0.8125rem]" onClick={run} disabled={steps.length === 0} trailingIcon={<Play className="!size-[0.5rem] fill-current" />}>
                 Run plan
               </Button>
             </span>

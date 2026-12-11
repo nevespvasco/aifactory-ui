@@ -159,7 +159,7 @@ export function VoiceOrb({
   return (
     <div className={cn("flex flex-col items-center", className)}>
       <canvas ref={canvas} role="img" aria-label={captions[current]} style={{ width: size, height: size }} />
-      <p aria-live="polite" className={cn("mt-[32px] h-4 text-[13px] leading-4 transition-colors", current === "idle" || current === "thinking" ? "text-muted" : "text-fg")}>
+      <p aria-live="polite" className={cn("mt-[2rem] h-4 text-[0.8125rem] leading-4 transition-colors", current === "idle" || current === "thinking" ? "text-muted" : "text-fg")}>
         {captions[current]}
       </p>
       <ToggleGroup.Root
@@ -167,14 +167,14 @@ export function VoiceOrb({
         aria-label="Voice state"
         value={current}
         onValueChange={(v) => v && onStateChange?.(v as VoiceOrbState)}
-        className="mt-[24px] flex h-[36px] items-center rounded-full bg-[#27272a] p-[3px]"
+        className="mt-[1.5rem] flex h-[2.25rem] items-center rounded-full bg-[#27272a] p-[0.1875rem]"
       >
         {order.map((s) => (
           <ToggleGroup.Item
             key={s}
             value={s}
             className={cn(
-              "relative h-[30px] rounded-full px-3 text-[14px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#7a8cff]/60",
+              "relative h-[1.875rem] rounded-full px-3 text-[0.875rem] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#7a8cff]/60",
               s === current ? "text-fg" : "text-muted hover:text-fg-soft",
             )}
           >

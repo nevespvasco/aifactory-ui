@@ -338,29 +338,29 @@ export function TraceWaterfall({
   return (
     <div
       className={cn(
-        "w-[756px] max-w-full overflow-hidden rounded-2xl border border-line bg-surface text-fg shadow-card",
+        "w-[47.25rem] max-w-full overflow-hidden rounded-2xl border border-line bg-surface text-fg shadow-card",
         className,
       )}
       {...props}
     >
       {/* Header */}
-      <div className="flex h-11 items-center gap-2.5 border-b border-line pl-[18px] pr-[14px]">
+      <div className="flex h-11 items-center gap-2.5 border-b border-line pl-[1.125rem] pr-[0.875rem]">
         <Sparkle aria-hidden className="size-3 shrink-0 fill-[#5aa7f5] text-[#5aa7f5]" strokeWidth={1.5} />
-        <p className="min-w-0 truncate text-[14px] leading-5">
+        <p className="min-w-0 truncate text-[0.875rem] leading-5">
           <span className="font-medium text-fg">{title}</span>
           {subtitle && <span className="ml-2 text-muted">{subtitle}</span>}
         </p>
         <span
           role="status"
           className={cn(
-            "ml-auto inline-flex h-5 shrink-0 items-center gap-1.5 rounded-sm px-1.5 text-[13px] leading-5",
+            "ml-auto inline-flex h-5 shrink-0 items-center gap-1.5 rounded-sm px-1.5 text-[0.8125rem] leading-5",
             done ? "bg-success-bg text-success" : "bg-[#14304e] text-[#6aaef5]",
           )}
         >
           <span
             aria-hidden
             className={cn(
-              "size-[5px] rounded-full",
+              "size-[0.3125rem] rounded-full",
               done ? "bg-success" : "animate-pulse-soft bg-[#4a8ad8]",
             )}
           />
@@ -371,12 +371,12 @@ export function TraceWaterfall({
       {/* Counters */}
       <dl className="grid grid-cols-6 border-b border-line">
         {stats.map((v, i) => (
-          <div key={i} className={cn("relative pb-[9px] pl-[17px] pt-3", i === 0 && "pl-[22px]")}>
-            {i > 0 && <span aria-hidden className="absolute bottom-[13px] left-0 top-[11px] w-px bg-line" />}
-            <dt className="text-[11px] font-medium uppercase leading-4 tracking-[0.06em] text-muted">
+          <div key={i} className={cn("relative pb-[0.5625rem] pl-[1.0625rem] pt-3", i === 0 && "pl-[1.375rem]")}>
+            {i > 0 && <span aria-hidden className="absolute bottom-[0.8125rem] left-0 top-[0.6875rem] w-px bg-line" />}
+            <dt className="text-[0.6875rem] font-medium uppercase leading-4 tracking-[0.06em] text-muted">
               {statLabels[i]}
             </dt>
-            <dd className="mt-1.5 text-[16px] leading-6 text-fg">
+            <dd className="mt-1.5 text-[1rem] leading-6 text-fg">
               <Ticker value={v} />
             </dd>
           </div>
@@ -396,15 +396,15 @@ export function TraceWaterfall({
             style={{ left: pct(now) }}
           >
             {!done && (
-              <span className="absolute left-1/2 top-[30px] size-[6px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#4eb3ff]" />
+              <span className="absolute left-1/2 top-[1.875rem] size-[0.375rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#4eb3ff]" />
             )}
           </span>
         </div>
 
         {/* Axis header */}
-        <div className="flex h-[30px] border-b border-line">
+        <div className="flex h-[1.875rem] border-b border-line">
           <div
-            className="flex shrink-0 items-center pl-4 text-[11px] font-medium uppercase tracking-[0.06em] text-muted"
+            className="flex shrink-0 items-center pl-4 text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-muted"
             style={{ width: SPAN_COL }}
           >
             {spanLabel}
@@ -413,7 +413,7 @@ export function TraceWaterfall({
             {ticks.map((v) => (
               <span
                 key={v}
-                className="absolute top-1/2 -translate-y-1/2 pl-[6px] text-[13px] leading-5 text-muted tabular-nums"
+                className="absolute top-1/2 -translate-y-1/2 pl-[0.375rem] text-[0.8125rem] leading-5 text-muted tabular-nums"
                 style={{ left: pct(v) }}
               >
                 {v}s
@@ -442,7 +442,7 @@ export function TraceWaterfall({
                   aria-expanded={f.hasChildren ? !isCollapsed : undefined}
                   aria-description={running ? "running" : undefined}
                   // Rows grow in from zero height when they first appear (CSS @starting-style).
-                  className="relative flex h-[30px] overflow-hidden transition-[height] duration-300 ease-out-quint starting:h-0"
+                  className="relative flex h-[1.875rem] overflow-hidden transition-[height] duration-300 ease-out-quint starting:h-0"
                 >
                   {/* Span cell */}
                   <div className="relative flex shrink-0 items-center pr-4" style={{ width: SPAN_COL }}>
@@ -460,7 +460,7 @@ export function TraceWaterfall({
                           type="button"
                           aria-label={isCollapsed ? `Expand ${s.name}` : `Collapse ${s.name}`}
                           onClick={() => toggle(s.id)}
-                          className="flex size-3 items-center justify-center rounded-[3px] text-subtle transition-colors hover:text-fg"
+                          className="flex size-3 items-center justify-center rounded-[0.1875rem] text-subtle transition-colors hover:text-fg"
                         >
                           <ChevronDown
                             className={cn(
@@ -473,18 +473,18 @@ export function TraceWaterfall({
                       ) : (
                         <span className="w-3" />
                       )}
-                      <span className="ml-1.5 flex size-5 items-center justify-center rounded-[5px] border border-line bg-[#212123] [&_svg]:size-[13px]">
+                      <span className="ml-1.5 flex size-5 items-center justify-center rounded-[0.3125rem] border border-line bg-[#212123] [&_svg]:size-[0.8125rem]">
                         {s.icon}
                       </span>
                     </div>
-                    <p className="ml-2 min-w-0 flex-1 truncate text-[13px] leading-5">
+                    <p className="ml-2 min-w-0 flex-1 truncate text-[0.8125rem] leading-5">
                       <span className={cn("text-fg", f.hasChildren && "font-medium")}>{s.name}</span>
-                      {s.detail && <span className="ml-1.5 text-[12.5px] text-muted">{s.detail}</span>}
+                      {s.detail && <span className="ml-1.5 text-[0.78125rem] text-muted">{s.detail}</span>}
                     </p>
                     {running && !f.hasChildren && (
                       <span
                         aria-hidden
-                        className="ml-2 size-[10px] shrink-0 animate-spin rounded-full border-[1.5px] border-[#5aa7f5]/30 border-r-[#5aa7f5]"
+                        className="ml-2 size-[0.625rem] shrink-0 animate-spin rounded-full border-[1.5px] border-[#5aa7f5]/30 border-r-[#5aa7f5]"
                       />
                     )}
                   </div>
@@ -492,7 +492,7 @@ export function TraceWaterfall({
                   {/* Track cell */}
                   <div className="relative min-w-0 flex-1">
                     <div
-                      className="absolute top-1/2 h-[14px] -translate-y-1/2 overflow-hidden rounded-[5px] border"
+                      className="absolute top-1/2 h-[0.875rem] -translate-y-1/2 overflow-hidden rounded-[0.3125rem] border"
                       style={{
                         left: pct(s.start),
                         width: `max(4px, ${((barEnd - s.start) / range) * 100}%)`,
@@ -519,7 +519,7 @@ export function TraceWaterfall({
                       )}
                     </div>
                     <span
-                      className="absolute top-1/2 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap pl-[6px] text-[13px] leading-5 text-muted"
+                      className="absolute top-1/2 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap pl-[0.375rem] text-[0.8125rem] leading-5 text-muted"
                       style={{ left: pct(barEnd) }}
                     >
                       <Ticker value={label} />
@@ -528,7 +528,7 @@ export function TraceWaterfall({
                           initial={reduce ? false : { opacity: 0, scale: 0.9 }}
                           animate={{ opacity: 1, scale: 1 }}
                           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                          className="inline-flex h-[18px] items-center rounded-[4px] bg-[#3a2a1a] px-1.5 text-[11px] font-medium uppercase tracking-[0.04em] text-[#eaa25a]"
+                          className="inline-flex h-[1.125rem] items-center rounded-[0.25rem] bg-[#3a2a1a] px-1.5 text-[0.6875rem] font-medium uppercase tracking-[0.04em] text-[#eaa25a]"
                         >
                           {slowestLabel}
                         </motion.span>

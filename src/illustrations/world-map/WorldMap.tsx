@@ -58,7 +58,7 @@ export function WorldMap({ regions, value, defaultValue, onValueChange, highligh
       </svg>
       <RegionSelect
         aria-label="Region"
-        className="absolute left-[3px] top-[8px] origin-top-left scale-[0.86]"
+        className="absolute left-[0.1875rem] top-[0.5rem] origin-top-left scale-[0.86]"
         options={regions}
         value={cur}
         onValueChange={(v) => {

@@ -77,11 +77,11 @@ function Row({ span, owner, t }: { span: InspectorSpan; owner: InspectorSpan; t:
       initial={{ opacity: 0, y: 3 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-      className="flex h-[19.1px] items-center gap-[7px] px-[8px] text-[9.1px] text-[#9b9ba0]"
+      className="flex h-[1.19375rem] items-center gap-[0.4375rem] px-[0.5rem] text-[0.56875rem] text-[#9b9ba0]"
     >
-      <span aria-hidden className="grid size-[9px] shrink-0 place-items-center [&>svg]:size-[9px]">{span.icon}</span>
+      <span aria-hidden className="grid size-[0.5625rem] shrink-0 place-items-center [&>svg]:size-[0.5625rem]">{span.icon}</span>
       <span className="min-w-0 flex-1 truncate">{span.name}{span.detail && span.kind === "tool" ? ` ${span.detail}` : ""}</span>
-      <span aria-hidden className="relative h-[4.5px] w-[45.5px] shrink-0 overflow-hidden rounded-full bg-[#252528]">
+      <span aria-hidden className="relative h-[0.28125rem] w-[2.84375rem] shrink-0 overflow-hidden rounded-full bg-[#252528]">
         <span
           className={cn("absolute inset-y-0 rounded-full", span.kind === "llm" ? "bg-[#6b5a85]" : "bg-[#3b5663]", !done && "shimmer-seg")}
           style={{
@@ -91,7 +91,7 @@ function Row({ span, owner, t }: { span: InspectorSpan; owner: InspectorSpan; t:
           }}
         />
       </span>
-      <span className="w-[22px] shrink-0 text-right text-[9.7px] tabular-nums text-[#909096]">{done ? secs(span.duration ?? 0) : "..."}</span>
+      <span className="w-[1.375rem] shrink-0 text-right text-[0.60625rem] tabular-nums text-[#909096]">{done ? secs(span.duration ?? 0) : "..."}</span>
     </motion.li>
   );
 }
@@ -102,30 +102,30 @@ function AgentCard({ agent, t, subCount, rowsShown }: { agent: InspectorSpan; t:
   const all = leaves(agent).filter((c) => c.start <= t);
   const spent = all.reduce((n, s) => n + (s.cost ?? 0) * progress(s, t), 0);
   return (
-    <div className="rounded-[10px] border border-line bg-[#1c1c1e] shadow-card" style={{ width: CARD_W, height: HEAD_H + rows.length * ROW_H + FOOT_H }}>
-      <div className="flex items-start gap-[6px] px-[7.5px] pt-[10.5px]">
-        <span aria-hidden className="grid size-[17.5px] shrink-0 place-items-center rounded-[5px] border border-line bg-[#1b1b1d] shadow-card [&>svg]:size-[11px]">{agent.icon}</span>
+    <div className="rounded-[0.625rem] border border-line bg-[#1c1c1e] shadow-card" style={{ width: CARD_W, height: HEAD_H + rows.length * ROW_H + FOOT_H }}>
+      <div className="flex items-start gap-[0.375rem] px-[0.46875rem] pt-[0.65625rem]">
+        <span aria-hidden className="grid size-[1.09375rem] shrink-0 place-items-center rounded-[0.3125rem] border border-line bg-[#1b1b1d] shadow-card [&>svg]:size-[0.6875rem]">{agent.icon}</span>
         <span className="min-w-0 flex-1 pt-[1px]">
-          <span className="block truncate text-[10px] font-medium leading-[13px] text-fg">{agent.name}</span>
-          <span className="block truncate text-[8.6px] leading-[11px] text-[#8a8a8f]">{agent.detail}</span>
+          <span className="block truncate text-[0.625rem] font-medium leading-[0.8125rem] text-fg">{agent.name}</span>
+          <span className="block truncate text-[0.5375rem] leading-[0.6875rem] text-[#8a8a8f]">{agent.detail}</span>
         </span>
-        <MissionBadge status="running" className="-mt-[2px]" />
+        <MissionBadge status="running" className="-mt-[0.125rem]" />
       </div>
-      <p className="mt-[3.5px] truncate px-[7.5px] text-[9.3px] leading-[14px] text-[#b4b4b9]">{agent.task}</p>
-      <div className="mx-[4.5px] mt-[5px] border-t border-line" />
+      <p className="mt-[0.21875rem] truncate px-[0.46875rem] text-[0.58125rem] leading-[0.875rem] text-[#b4b4b9]">{agent.task}</p>
+      <div className="mx-[0.28125rem] mt-[0.3125rem] border-t border-line" />
       <ul className="mt-[0px]">
         {rows.map((s) => (
           <Row key={s.id} span={s} owner={agent} t={t} />
         ))}
       </ul>
-      <div className="mt-[7px] flex items-center justify-between px-[7.5px] text-[9.3px] leading-[12px] text-[#85858a]">
+      <div className="mt-[0.4375rem] flex items-center justify-between px-[0.46875rem] text-[0.58125rem] leading-[0.75rem] text-[#85858a]">
         <span>
           <span className="font-medium text-fg">{cost(spent)}</span> · {secs(Math.max(0, t - agent.start))}
         </span>
         {subCount > 0 && (
-          <span className="flex items-center gap-[2px]">
+          <span className="flex items-center gap-[0.125rem]">
             {subCount}
-            <ChevronDown className="size-[8px]" strokeWidth={1.75} />
+            <ChevronDown className="size-[0.5rem]" strokeWidth={1.75} />
           </span>
         )}
       </div>
@@ -172,27 +172,27 @@ export function RunInspector({
   const rootH = HEAD_H + Math.min(1, rootRows) * ROW_H + FOOT_H;
 
   return (
-    <section aria-label="Run inspector" className={cn("w-full max-w-[524px]", className)}>
+    <section aria-label="Run inspector" className={cn("w-full max-w-[32.75rem]", className)}>
       <header className="flex h-5 items-center justify-between">
-        <h2 className="flex items-center gap-[7px] text-[10px] font-medium text-fg">
-          <svg aria-hidden viewBox="0 0 12 12" className="size-[8px] text-[#4aaaf6]" fill="currentColor">
+        <h2 className="flex items-center gap-[0.4375rem] text-[0.625rem] font-medium text-fg">
+          <svg aria-hidden viewBox="0 0 12 12" className="size-[0.5rem] text-[#4aaaf6]" fill="currentColor">
             <path d="M5 .8c.3 2.6 1.4 3.7 4 4-2.6.3-3.7 1.4-4 4-.3-2.6-1.4-3.7-4-4 2.6-.3 3.7-1.4 4-4Z" />
             <circle cx="9.6" cy="9.6" r="1" />
           </svg>
           {title}
         </h2>
-        <p className="flex items-center gap-[8px] text-[9.1px] text-[#909096]" role="status">
+        <p className="flex items-center gap-[0.5rem] text-[0.56875rem] text-[#909096]" role="status">
           <span>{agentsShown} agents</span>
           <span className="text-[#5baef2]">{agentsShown} running</span>
-          <span className="ml-[3px] font-medium text-fg">{cost(totalCost)}</span>
+          <span className="ml-[0.1875rem] font-medium text-fg">{cost(totalCost)}</span>
         </p>
       </header>
 
-      <dl className="mt-[9.5px] grid h-[45.5px] grid-cols-6 rounded-[10px] border border-line bg-[#1b1b1d] px-[16px] pt-[10px]">
+      <dl className="mt-[0.59375rem] grid h-[2.84375rem] grid-cols-6 rounded-[0.625rem] border border-line bg-[#1b1b1d] px-[1rem] pt-[0.625rem]">
         {statLabels.map((l, i) => (
           <div key={l}>
-            <dt className="text-[8.4px] leading-[11px] text-[#909096]">{l}</dt>
-            <dd className="mt-[2.5px] text-[10px] leading-[13px] tabular-nums text-fg-soft">{stats[i]}</dd>
+            <dt className="text-[0.525rem] leading-[0.6875rem] text-[#909096]">{l}</dt>
+            <dd className="mt-[0.15625rem] text-[0.625rem] leading-[0.8125rem] tabular-nums text-fg-soft">{stats[i]}</dd>
           </div>
         ))}
       </dl>

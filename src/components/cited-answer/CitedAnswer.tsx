@@ -74,7 +74,7 @@ function Favicon({ source, className }: { source: CitedSource; className?: strin
     <span
       aria-hidden
       className={cn(
-        "grid size-[14px] shrink-0 place-items-center overflow-hidden rounded-[4px] text-[8.5px] font-semibold leading-none [&_svg]:size-full",
+        "grid size-[0.875rem] shrink-0 place-items-center overflow-hidden rounded-[0.25rem] text-[0.53125rem] font-semibold leading-none [&_svg]:size-full",
         tileTones[source.tone ?? "neutral"],
         className,
       )}
@@ -144,32 +144,32 @@ export function CitedAnswer({
       initial={reduce ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className={cn("w-[440px] rounded-xl border border-line bg-[#1c1c1e] text-fg", className)}
+      className={cn("w-[27.5rem] rounded-xl border border-line bg-[#1c1c1e] text-fg", className)}
     >
-      <div className="px-[19px] pb-[17px] pt-[14px]">
+      <div className="px-[1.1875rem] pb-[1.0625rem] pt-[0.875rem]">
         <header className="flex items-center gap-2">
           <span className="flex">
             {sources.map((s, i) => (
-              <Favicon key={s.id} source={s} className={cn("ring-[1.5px] ring-[#1c1c1e]", i > 0 && "-ml-[3px]")} />
+              <Favicon key={s.id} source={s} className={cn("ring-[1.5px] ring-[#1c1c1e]", i > 0 && "-ml-[0.1875rem]")} />
             ))}
           </span>
-          {summary && <p className="text-[12.5px] leading-5 text-muted">{summary}</p>}
+          {summary && <p className="text-[0.78125rem] leading-5 text-muted">{summary}</p>}
         </header>
 
-        <div className="mt-[11px] max-w-[394px] space-y-[11px] text-[13px] leading-[22px] text-[#d6d6da]">
+        <div className="mt-[0.6875rem] max-w-[24.625rem] space-y-[0.6875rem] text-[0.8125rem] leading-[1.375rem] text-[#d6d6da]">
           {paragraphs.map((p, pi) => (
             <p key={pi}>
               {p.map((seg, si) => {
                 const on = !!active && !!seg.sources?.includes(active);
                 return (
                   <span key={si}>
-                    <span className={cn("rounded-[4px] box-decoration-clone py-[2.5px] transition-colors duration-200", on && HL)}>
+                    <span className={cn("rounded-[0.25rem] box-decoration-clone py-[0.15625rem] transition-colors duration-200", on && HL)}>
                       {seg.text}
                     </span>
                     {seg.sources?.map((id) => {
                       const mine = active === id;
                       return (
-                        <span key={id} className={cn("rounded-[4px] py-[2.5px] pl-[4px] transition-colors duration-200", on && HL)}>
+                        <span key={id} className={cn("rounded-[0.25rem] py-[0.15625rem] pl-[0.25rem] transition-colors duration-200", on && HL)}>
                           <button
                             type="button"
                             aria-label={`Source ${num(id)}: ${byId(id)?.name}`}
@@ -177,7 +177,7 @@ export function CitedAnswer({
                             onClick={() => toggle(id)}
                             {...hoverProps(id)}
                             className={cn(
-                              "inline-grid h-[15px] min-w-[15px] -translate-y-px place-items-center rounded-[4px] px-[3px] align-middle text-[10px] font-medium leading-none tabular-nums transition-[background-color,color,opacity] duration-200",
+                              "inline-grid h-[0.9375rem] min-w-[0.9375rem] -translate-y-px place-items-center rounded-[0.25rem] px-[0.1875rem] align-middle text-[0.625rem] font-medium leading-none tabular-nums transition-[background-color,color,opacity] duration-200",
                               mine ? "bg-[#3d4f7c] text-fg" : "bg-[#2c2c2f] text-muted hover:text-fg",
                               active && !mine && "opacity-45",
                             )}
@@ -194,7 +194,7 @@ export function CitedAnswer({
           ))}
         </div>
 
-        <ul aria-label="Sources" className="mt-[17px] flex flex-wrap gap-1">
+        <ul aria-label="Sources" className="mt-[1.0625rem] flex flex-wrap gap-1">
           {sources.map((s) => {
             const mine = active === s.id;
             return (
@@ -205,7 +205,7 @@ export function CitedAnswer({
                   onClick={() => toggle(s.id)}
                   {...hoverProps(s.id)}
                   className={cn(
-                    "flex h-[27px] items-center gap-[7px] rounded-md border px-[6px] text-[12px] font-medium transition-[background-color,border-color,color,opacity] duration-200 active:scale-[0.98]",
+                    "flex h-[1.6875rem] items-center gap-[0.4375rem] rounded-md border px-[0.375rem] text-[0.75rem] font-medium transition-[background-color,border-color,color,opacity] duration-200 active:scale-[0.98]",
                     mine ? "border-line-strong bg-raised text-fg" : "border-line text-fg-soft hover:bg-white/[0.03]",
                     active && !mine && "opacity-55",
                   )}
@@ -229,14 +229,14 @@ export function CitedAnswer({
               transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
               className="overflow-hidden"
             >
-              <section aria-label={`${openSource.name}: ${openSource.title}`} className="mt-3 rounded-lg border border-line bg-[#1b1b1d] p-3 pb-[11px]">
+              <section aria-label={`${openSource.name}: ${openSource.title}`} className="mt-3 rounded-lg border border-line bg-[#1b1b1d] p-3 pb-[0.6875rem]">
                 <div className="flex items-center gap-2">
                   <Favicon source={openSource} />
-                  <p className="min-w-0 flex-1 truncate text-[12.5px] leading-5 text-muted">
+                  <p className="min-w-0 flex-1 truncate text-[0.78125rem] leading-5 text-muted">
                     {openSource.domain ?? openSource.name}
                     {openSource.date && <span className="text-subtle"> · {openSource.date}</span>}
                   </p>
-                  <span className="grid h-[15px] min-w-[15px] place-items-center rounded-[4px] bg-[#2c2c2f] px-[3px] text-[10px] font-medium text-fg-soft">
+                  <span className="grid h-[0.9375rem] min-w-[0.9375rem] place-items-center rounded-[0.25rem] bg-[#2c2c2f] px-[0.1875rem] text-[0.625rem] font-medium text-fg-soft">
                     {num(openSource.id)}
                   </span>
                   <button
@@ -248,12 +248,12 @@ export function CitedAnswer({
                     <X className="size-3.5" strokeWidth={1.75} />
                   </button>
                 </div>
-                <h4 className="mt-[5px] text-[13px] font-medium leading-5 text-fg">{openSource.title}</h4>
+                <h4 className="mt-[0.3125rem] text-[0.8125rem] font-medium leading-5 text-fg">{openSource.title}</h4>
                 {openSource.quote && (
-                  <blockquote className="m-0 mt-2.5 border-l-2 border-white/10 pl-[10px] text-[12px] leading-5 text-muted">
+                  <blockquote className="m-0 mt-2.5 border-l-2 border-white/10 pl-[0.625rem] text-[0.75rem] leading-5 text-muted">
                     {openSource.quote.map((q, i) =>
                       q.highlight ? (
-                        <mark key={i} className={cn("rounded-[4px] box-decoration-clone px-[2px] py-[2px]", HL)}>
+                        <mark key={i} className={cn("rounded-[0.25rem] box-decoration-clone px-[0.125rem] py-[0.125rem]", HL)}>
                           {q.text}
                         </mark>
                       ) : (
@@ -268,7 +268,7 @@ export function CitedAnswer({
                       href={openSource.href}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex h-7 items-center gap-2 rounded-md border border-line px-2.5 text-[13px] font-medium text-fg transition-colors hover:bg-raised"
+                      className="flex h-7 items-center gap-2 rounded-md border border-line px-2.5 text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised"
                     >
                       <ArrowUpRight className="size-3.5 text-muted" strokeWidth={1.75} />
                       Open source
@@ -277,7 +277,7 @@ export function CitedAnswer({
                     <button
                       type="button"
                       onClick={() => onOpenSource?.(openSource)}
-                      className="flex h-7 items-center gap-2 rounded-md border border-line px-2.5 text-[13px] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97]"
+                      className="flex h-7 items-center gap-2 rounded-md border border-line px-2.5 text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97]"
                     >
                       <ArrowUpRight className="size-3.5 text-muted" strokeWidth={1.75} />
                       Open source
@@ -287,7 +287,7 @@ export function CitedAnswer({
                     <button
                       type="button"
                       onClick={() => copy(openSource)}
-                      className="flex h-7 items-center gap-2 rounded-md px-2.5 text-[13px] font-medium text-muted transition-colors hover:bg-raised hover:text-fg active:scale-[0.97]"
+                      className="flex h-7 items-center gap-2 rounded-md px-2.5 text-[0.8125rem] font-medium text-muted transition-colors hover:bg-raised hover:text-fg active:scale-[0.97]"
                     >
                       {copied ? <Check className="size-3.5 text-success" strokeWidth={2} /> : <Copy className="size-3.5" strokeWidth={1.75} />}
                       <span aria-live="polite">{copied ? "Copied" : "Copy quote"}</span>
@@ -300,8 +300,8 @@ export function CitedAnswer({
         </AnimatePresence>
       </div>
 
-      <footer className="flex h-[41px] items-center justify-between gap-3 border-t border-line pl-[19px] pr-2">
-        <p key={activeSource?.id ?? "none"} className="min-w-0 animate-fade-in truncate text-[11.5px] text-subtle">
+      <footer className="flex h-[2.5625rem] items-center justify-between gap-3 border-t border-line pl-[1.1875rem] pr-2">
+        <p key={activeSource?.id ?? "none"} className="min-w-0 animate-fade-in truncate text-[0.71875rem] text-subtle">
           {activeSource ? (
             <>
               {open === activeSource.id && !hover ? "Quote from " : null}
@@ -317,7 +317,7 @@ export function CitedAnswer({
           <button
             type="button"
             onClick={onFollowUp}
-            className="group flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97]"
+            className="group flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[0.78125rem] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97]"
           >
             {followUpLabel}
             <ArrowRight className="size-3.5 text-muted transition-transform duration-200 ease-out-quint group-hover:translate-x-0.5" strokeWidth={1.75} />

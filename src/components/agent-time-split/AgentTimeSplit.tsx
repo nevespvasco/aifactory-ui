@@ -112,22 +112,22 @@ export function AgentTimeSplit({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className={cn("w-[498px] max-w-full rounded-[14px] border border-[#323234] bg-[#242426] p-px shadow-card", className)}
+      className={cn("w-[31.125rem] max-w-full rounded-[0.875rem] border border-[#323234] bg-[#242426] p-px shadow-card", className)}
     >
-      <header className="flex h-[48px] items-center gap-[10px] pl-3 pr-[10px]">
+      <header className="flex h-[3rem] items-center gap-[0.625rem] pl-3 pr-[0.625rem]">
         {icon && (
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-line bg-[#1c1c1e] text-[#b884f0] [&_svg]:size-[15px] [&_svg]:stroke-[2]">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-line bg-[#1c1c1e] text-[#b884f0] [&_svg]:size-[0.9375rem] [&_svg]:stroke-[2]">
             {icon}
           </span>
         )}
-        <h3 id={`${id}-title`} className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">
+        <h3 id={`${id}-title`} className="min-w-0 flex-1 truncate text-[0.875rem] font-medium text-fg">
           {title}
         </h3>
         {onAction && (
           <button
             type="button"
             onClick={onAction}
-            className="group inline-flex h-7 shrink-0 items-center gap-2 rounded-md border border-line bg-[#1c1c1e] pl-[10px] pr-2 text-[13px] font-medium text-fg transition-[background-color,transform] duration-150 ease-out-quint hover:bg-[#29292b] active:scale-[0.97]"
+            className="group inline-flex h-7 shrink-0 items-center gap-2 rounded-md border border-line bg-[#1c1c1e] pl-[0.625rem] pr-2 text-[0.8125rem] font-medium text-fg transition-[background-color,transform] duration-150 ease-out-quint hover:bg-[#29292b] active:scale-[0.97]"
           >
             {actionLabel}
             <ArrowRight
@@ -138,22 +138,22 @@ export function AgentTimeSplit({
         )}
       </header>
 
-      <div className="rounded-[12px] border border-line bg-[#1c1c1e] px-[17px] pb-[23px] pt-[24px]">
+      <div className="rounded-[0.75rem] border border-line bg-[#1c1c1e] px-[1.0625rem] pb-[1.4375rem] pt-[1.5rem]">
         <div className="flex items-center justify-between gap-4">
-          <p className="text-[18px] font-medium leading-6 text-fg" aria-live="off">
+          <p className="text-[1.125rem] font-medium leading-6 text-fg" aria-live="off">
             {formatDuration(total)}
           </p>
-          <ul className="flex items-center gap-[14px]" aria-hidden>
+          <ul className="flex items-center gap-[0.875rem]" aria-hidden>
             {rows.map((s) => (
-              <li key={s.id} className="flex items-center gap-[7px] text-[12px] text-[#8c8c8e]">
-                <span className="size-[7px] rounded-[2px]" style={{ background: s.color }} />
+              <li key={s.id} className="flex items-center gap-[0.4375rem] text-[0.75rem] text-[#8c8c8e]">
+                <span className="size-[0.4375rem] rounded-[0.125rem]" style={{ background: s.color }} />
                 {s.label}
               </li>
             ))}
           </ul>
         </div>
 
-        <div role="img" aria-label={`Time split: ${summary}`} className="mt-3 flex h-5 gap-[2.5px]">
+        <div role="img" aria-label={`Time split: ${summary}`} className="mt-3 flex h-5 gap-[0.15625rem]">
           {tickList.map((t, i) => (
             <motion.span
               key={i}
@@ -175,13 +175,13 @@ export function AgentTimeSplit({
           ))}
         </div>
 
-        <dl className="mt-[14px] grid" style={{ gridTemplateColumns: `repeat(${rows.length}, 118px)` }}>
+        <dl className="mt-[0.875rem] grid" style={{ gridTemplateColumns: `repeat(${rows.length}, 118px)` }}>
           {rows.map((s, i) => (
-            <div key={s.id} className="relative pl-[10px]">
+            <div key={s.id} className="relative pl-[0.625rem]">
               <span aria-hidden className="absolute inset-y-0 left-0 w-[1.5px] rounded-full" style={{ background: s.color }} />
               <dt className="sr-only">{s.label}</dt>
-              <dd className="text-[13px] font-medium leading-[16px] tabular-nums text-fg">{formatDuration(s.minutes)}</dd>
-              <dd className="mt-px text-[11px] leading-[14px] tabular-nums text-[#8c8c8e]">{percents[i]}%</dd>
+              <dd className="text-[0.8125rem] font-medium leading-[1rem] tabular-nums text-fg">{formatDuration(s.minutes)}</dd>
+              <dd className="mt-px text-[0.6875rem] leading-[0.875rem] tabular-nums text-[#8c8c8e]">{percents[i]}%</dd>
             </div>
           ))}
         </dl>

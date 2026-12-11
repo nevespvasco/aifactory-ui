@@ -123,10 +123,10 @@ export function AgentOrgChart({
   return (
     <section aria-label={title} className={cn("max-w-full", className)} style={{ width: layout.width }}>
       <header className="flex h-5 items-center">
-        <h3 className="text-[13.5px] font-medium text-fg">{title}</h3>
-        <span className="ml-auto flex items-center gap-[9px] text-[12.5px] text-subtle" aria-live="polite">
+        <h3 className="text-[0.84375rem] font-medium text-fg">{title}</h3>
+        <span className="ml-auto flex items-center gap-[0.5625rem] text-[0.78125rem] text-subtle" aria-live="polite">
           {waiting > 0 && (
-            <span className="animate-pop-in rounded-[5px] bg-[#3a2819] px-[7px] text-[12px] font-medium leading-[19px] text-[#f0a955]">
+            <span className="animate-pop-in rounded-[0.3125rem] bg-[#3a2819] px-[0.4375rem] text-[0.75rem] font-medium leading-[1.1875rem] text-[#f0a955]">
               {waiting} waiting
             </span>
           )}
@@ -136,7 +136,7 @@ export function AgentOrgChart({
         </span>
       </header>
 
-      <div className="relative mt-[18px]" style={{ height: layout.height }} role="tree">
+      <div className="relative mt-[1.125rem]" style={{ height: layout.height }} role="tree">
         <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" strokeWidth="1.25" strokeLinecap="round">
           {nodes.map((p) => {
             const c = layout.kids.get(p.id) ?? [];
@@ -198,7 +198,7 @@ export function AgentOrgChart({
               role="treeitem"
               aria-description={n.kind === "agent" ? status : undefined}
               className={cn(
-                "absolute rounded-[10px] bg-[#1c1c1e] shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_1px_2px_rgb(0_0_0/0.3)] transition-shadow duration-500",
+                "absolute rounded-[0.625rem] bg-[#1c1c1e] shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_1px_2px_rgb(0_0_0/0.3)] transition-shadow duration-500",
                 ask && "shadow-[0_0_0_1px_rgb(201_138_62/0.3),0_0_0_4px_rgb(201_138_62/0.08)]",
               )}
               style={{ left: p.x, top: p.y, width: W, height: H }}
@@ -206,7 +206,7 @@ export function AgentOrgChart({
               <button
                 type="button"
                 onClick={() => onNodeSelect?.(n)}
-                className="flex h-[52px] w-full items-center gap-[9px] rounded-[10px] pl-[10px] pr-2 text-left shadow-[inset_0_0_0_1px_rgb(255_255_255/0.04)] transition-[filter] duration-150 hover:brightness-110"
+                className="flex h-[3.25rem] w-full items-center gap-[0.5625rem] rounded-[0.625rem] pl-[0.625rem] pr-2 text-left shadow-[inset_0_0_0_1px_rgb(255_255_255/0.04)] transition-[filter] duration-150 hover:brightness-110"
                 style={{
                   background:
                     n.kind === "agent"
@@ -216,58 +216,58 @@ export function AgentOrgChart({
               >
                 <span className="relative shrink-0">
                   {n.kind === "person" ? (
-                    <span className="flex size-[30px] items-center justify-center overflow-hidden rounded-full bg-[#3a3a3e]">{n.avatar}</span>
+                    <span className="flex size-[1.875rem] items-center justify-center overflow-hidden rounded-full bg-[#3a3a3e]">{n.avatar}</span>
                   ) : (
                     <span
-                      className="flex size-[30px] items-center justify-center rounded-lg border"
+                      className="flex size-[1.875rem] items-center justify-center rounded-lg border"
                       style={{ background: `color-mix(in srgb, ${tint} 22%, #27272a)`, borderColor: `color-mix(in srgb, ${tint} 30%, #27272a)` }}
                     >
                       <span className={cn("flex", status === "working" && "animate-pulse-soft", status === "idle" && "opacity-60")}>{n.avatar}</span>
                     </span>
                   )}
                   {flagged && (
-                    <span className="absolute -right-[3px] -top-[3px] size-[9px] animate-pop-in rounded-full border-[1.5px] border-[#27272a] bg-[#f0a955]" />
+                    <span className="absolute -right-[0.1875rem] -top-[0.1875rem] size-[0.5625rem] animate-pop-in rounded-full border-[1.5px] border-[#27272a] bg-[#f0a955]" />
                   )}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[13.5px] font-medium leading-[17px] text-fg">{n.name}</span>
-                  <span className="flex items-center gap-[5px] text-[12px] leading-[16px] text-muted">
-                    {n.modelIcon && <span className="flex size-[11px] shrink-0 items-center justify-center">{n.modelIcon}</span>}
+                  <span className="block truncate text-[0.84375rem] font-medium leading-[1.0625rem] text-fg">{n.name}</span>
+                  <span className="flex items-center gap-[0.3125rem] text-[0.75rem] leading-[1rem] text-muted">
+                    {n.modelIcon && <span className="flex size-[0.6875rem] shrink-0 items-center justify-center">{n.modelIcon}</span>}
                     <span className="truncate">{n.subtitle}</span>
                   </span>
                 </span>
               </button>
 
-              <div className="flex h-[28.5px] items-center pl-[10px] pr-[10px]">
+              <div className="flex h-[1.78125rem] items-center pl-[0.625rem] pr-[0.625rem]">
                 {n.kind === "person" ? (
                   ask ? (
                     <button
                       type="button"
                       key="ask"
                       onClick={() => onEscalationOpen?.(ask, n)}
-                      className="-mx-1 flex h-[22px] flex-1 animate-fade-in items-center gap-[6px] rounded-[5px] px-1 text-[12px] font-medium text-[#f0a955] transition-colors hover:bg-[#3a2819]"
+                      className="-mx-1 flex h-[1.375rem] flex-1 animate-fade-in items-center gap-[0.375rem] rounded-[0.3125rem] px-1 text-[0.75rem] font-medium text-[#f0a955] transition-colors hover:bg-[#3a2819]"
                     >
                       <span
-                        className="flex size-[15px] items-center justify-center rounded-[4px] border [&>*]:scale-[0.62]"
+                        className="flex size-[0.9375rem] items-center justify-center rounded-[0.25rem] border [&>*]:scale-[0.62]"
                         style={{ background: `color-mix(in srgb, ${ask.color ?? AMBER} 22%, #27272a)`, borderColor: `color-mix(in srgb, ${ask.color ?? AMBER} 30%, #27272a)` }}
                       >
                         {ask.avatar}
                       </span>
                       {ask.name} asks
-                      <ArrowRight className="ml-auto size-[10px]" strokeWidth={2} />
+                      <ArrowRight className="ml-auto size-[0.625rem]" strokeWidth={2} />
                     </button>
                   ) : (
-                    <span className="flex items-center gap-[6px] text-[12px] text-muted">
-                      <span className="flex gap-[2px]">
+                    <span className="flex items-center gap-[0.375rem] text-[0.75rem] text-muted">
+                      <span className="flex gap-[0.125rem]">
                         {(leads ? kids : owned).map((k) =>
                           k.kind === "person" ? (
-                            <span key={k.id} className="-mr-[3px] flex size-[14px] items-center justify-center overflow-hidden rounded-full border border-[#1c1c1e] bg-[#3a3a3e] [&>*]:size-full">
+                            <span key={k.id} className="-mr-[0.1875rem] flex size-[0.875rem] items-center justify-center overflow-hidden rounded-full border border-[#1c1c1e] bg-[#3a3a3e] [&>*]:size-full">
                               {k.avatar}
                             </span>
                           ) : (
                             <span
                               key={k.id}
-                              className="flex size-[14px] items-center justify-center rounded-[4px] border [&>*]:scale-[0.6]"
+                              className="flex size-[0.875rem] items-center justify-center rounded-[0.25rem] border [&>*]:scale-[0.6]"
                               style={{ background: `color-mix(in srgb, ${k.color ?? "#888"} 22%, #27272a)`, borderColor: `color-mix(in srgb, ${k.color ?? "#888"} 30%, #27272a)` }}
                             >
                               {k.avatar}
@@ -275,7 +275,7 @@ export function AgentOrgChart({
                           ),
                         )}
                       </span>
-                      <span className={leads ? "ml-[3px]" : undefined}>
+                      <span className={leads ? "ml-[0.1875rem]" : undefined}>
                         {leads ? `Leads ${kids.length} people` : `Owns ${owned.length} ${owned.length === 1 ? "agent" : "agents"}`}
                       </span>
                     </span>
@@ -284,19 +284,19 @@ export function AgentOrgChart({
                   <>
                     <span className="flex items-center">
                       {n.tools?.map((t, i) => (
-                        <span key={i} className={cn("flex size-[16px] items-center justify-center rounded-[4.5px] border-[1.5px] border-[#1c1c1e] bg-white", i > 0 && "-ml-[3px]")}>
+                        <span key={i} className={cn("flex size-[1rem] items-center justify-center rounded-[0.28125rem] border-[1.5px] border-[#1c1c1e] bg-white", i > 0 && "-ml-[0.1875rem]")}>
                           {t}
                         </span>
                       ))}
-                      {!!n.moreTools && <span className="ml-[5px] text-[11px] text-subtle">+{n.moreTools}</span>}
+                      {!!n.moreTools && <span className="ml-[0.3125rem] text-[0.6875rem] text-subtle">+{n.moreTools}</span>}
                     </span>
                     <span
                       key={status}
                       className={cn(
-                        "ml-auto animate-fade-in text-[11.5px]",
+                        "ml-auto animate-fade-in text-[0.71875rem]",
                         status === "working" && "text-muted",
                         status === "idle" && "text-faint",
-                        status === "waiting" && "-mr-1 rounded-[4px] bg-[#3a2819] px-[5px] font-medium leading-[17px] text-[#f0a955]",
+                        status === "waiting" && "-mr-1 rounded-[0.25rem] bg-[#3a2819] px-[0.3125rem] font-medium leading-[1.0625rem] text-[#f0a955]",
                       )}
                     >
                       {status === "working" ? "Working" : status === "waiting" ? "Waiting" : "Idle"}

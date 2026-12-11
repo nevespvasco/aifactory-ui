@@ -252,7 +252,7 @@ export function RunControls({
   return (
     <section
       onKeyDown={onKeyDown}
-      className={cn("flex w-[520px] flex-col rounded-[14px] border border-line bg-[#1c1c1e] text-[13px] shadow-card", className)}
+      className={cn("flex w-[32.5rem] flex-col rounded-[0.875rem] border border-line bg-[#1c1c1e] text-[0.8125rem] shadow-card", className)}
     >
       {/* transcript */}
       <div
@@ -263,7 +263,7 @@ export function RunControls({
         aria-label="Conversation"
         aria-live="polite"
         aria-busy={active}
-        className="h-[208px] overflow-y-auto rounded-t-[14px] px-4 pb-0.5 pt-4 -outline-offset-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="h-[13rem] overflow-y-auto rounded-t-[0.875rem] px-4 pb-0.5 pt-4 -outline-offset-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={
           scrolled
             ? { maskImage: "linear-gradient(to bottom, transparent 0, #000 22px)", WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 22px)" }
@@ -271,16 +271,16 @@ export function RunControls({
         }
       >
         <div className="flex justify-end">
-          <p className="m-0 max-w-[400px] rounded-xl border border-line bg-[#252527] px-3 py-[6px] leading-5 text-fg">{prompt}</p>
+          <p className="m-0 max-w-[25rem] rounded-xl border border-line bg-[#252527] px-3 py-[0.375rem] leading-5 text-fg">{prompt}</p>
         </div>
-        <div className="mt-[14px] flex h-5 items-center gap-2 text-[12px]">
+        <div className="mt-[0.875rem] flex h-5 items-center gap-2 text-[0.75rem]">
           <span className="flex w-4 justify-center">{agentIcon ?? <PixelGrid live={active} />}</span>
           <span className="font-medium text-fg">{agentName}</span>
           <span className="text-subtle">{statusLabel}</span>
         </div>
-        <div className="pl-6 pt-[6px] leading-5 text-fg">
+        <div className="pl-6 pt-[0.375rem] leading-5 text-fg">
           {status === "thinking" && (
-            <span className="flex h-5 items-center gap-[5px]" aria-label="Thinking">
+            <span className="flex h-5 items-center gap-[0.3125rem]" aria-label="Thinking">
               {[0, 1, 2].map((i) => (
                 <span
                   key={i}
@@ -294,16 +294,16 @@ export function RunControls({
             shown.map((b, i) => {
               const last = i === shown.length - 1;
               return (
-                <p key={i} className={cn("m-0", i > 0 && "mt-5", b.steer && "mt-[18px] leading-[20px]")}>
+                <p key={i} className={cn("m-0", i > 0 && "mt-5", b.steer && "mt-[1.125rem] leading-[1.25rem]")}>
                   {b.steer && (
-                    <span className="mr-1.5 inline-flex h-[19px] translate-y-[-2px] items-center gap-1.5 rounded-full bg-info-bg pl-2 pr-2 align-middle text-[12px] font-medium text-[#5aa9f2] animate-pop-in">
+                    <span className="mr-1.5 inline-flex h-[1.1875rem] translate-y-[-0.125rem] items-center gap-1.5 rounded-full bg-info-bg pl-2 pr-2 align-middle text-[0.75rem] font-medium text-[#5aa9f2] animate-pop-in">
                       <CornerDownRight className="size-3" strokeWidth={1.75} />
                       {b.steer}
                     </span>
                   )}
                   {b.text}
                   {last && status === "writing" && (
-                    <span aria-hidden className="ml-1 inline-block h-[13px] w-[7px] translate-y-[2px] rounded-[2px] bg-muted" />
+                    <span aria-hidden className="ml-1 inline-block h-[0.8125rem] w-[0.4375rem] translate-y-[0.125rem] rounded-[0.125rem] bg-muted" />
                   )}
                 </p>
               );
@@ -311,10 +311,10 @@ export function RunControls({
         </div>
       </div>
       {/* run status line */}
-      <div className="flex h-11 items-center justify-between pl-10 pr-4 text-[12px] text-subtle">
+      <div className="flex h-11 items-center justify-between pl-10 pr-4 text-[0.75rem] text-subtle">
         {active ? (
           <span className="flex items-center gap-1.5">
-            <kbd className="inline-flex h-[17px] items-center rounded-[4px] border border-line-strong px-1 font-sans text-[10.5px] text-muted">
+            <kbd className="inline-flex h-[1.0625rem] items-center rounded-[0.25rem] border border-line-strong px-1 font-sans text-[0.65625rem] text-muted">
               Esc
             </kbd>
             to stop
@@ -329,7 +329,7 @@ export function RunControls({
                   onRetry();
                   if (autoPlay) setRun((r) => r + 1);
                 }}
-                className="-mr-1.5 inline-flex h-6 animate-fade-in items-center gap-1.5 rounded-md px-1.5 text-[12px] font-medium text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+                className="-mr-1.5 inline-flex h-6 animate-fade-in items-center gap-1.5 rounded-md px-1.5 text-[0.75rem] font-medium text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
               >
                 <RotateCw className="size-3.5" strokeWidth={1.5} />
                 Retry
@@ -339,14 +339,14 @@ export function RunControls({
         )}
       </div>
       {/* queue + composer */}
-      <div className="rounded-[14px] bg-[#232325] p-1 pt-0 shadow-[0_-1px_0_rgb(255_255_255/0.03)]">
+      <div className="rounded-[0.875rem] bg-[#232325] p-1 pt-0 shadow-[0_-1px_0_rgb(255_255_255/0.03)]">
         {queue.map((q, i) => (
-          <div key={q.id} className="flex h-10 items-center gap-2 pl-[11px] pr-1.5">
+          <div key={q.id} className="flex h-10 items-center gap-2 pl-[0.6875rem] pr-1.5">
             <svg viewBox="0 0 12 12" className="size-3 shrink-0 text-subtle" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden>
               <path d="M1.5 3.500h9M1.500 6h9M1.500 8.500h9" />
             </svg>
             <span className="flex-1 truncate text-fg">{q.text}</span>
-            {i === 0 && <span className="text-[12px] text-subtle">Next</span>}
+            {i === 0 && <span className="text-[0.75rem] text-subtle">Next</span>}
             <button
               type="button"
               aria-label={`Remove queued prompt: ${q.text}`}
@@ -370,7 +370,7 @@ export function RunControls({
             }}
             aria-label={active ? "Steer the agent" : "Message the agent"}
             placeholder={active ? steerPlaceholder : idlePlaceholder}
-            className="block h-[50px] w-full resize-none bg-transparent px-3 pt-[9px] leading-5 text-fg outline-none placeholder:text-subtle"
+            className="block h-[3.125rem] w-full resize-none bg-transparent px-3 pt-[0.5625rem] leading-5 text-fg outline-none placeholder:text-subtle"
           />
           <div className="flex h-11 items-center gap-1 px-2 pb-[1px]">
             {modes.length > 0 && (
@@ -386,7 +386,7 @@ export function RunControls({
                       onModeChange?.(m.value);
                     }}
                     className={cn(
-                      "h-full rounded-[7px] px-2.5 font-medium transition-colors duration-150",
+                      "h-full rounded-[0.4375rem] px-2.5 font-medium transition-colors duration-150",
                       mode === m.value ? "bg-[#19191b] text-fg shadow-[0_0_0_1px_rgb(255_255_255/0.07)]" : "text-muted hover:text-fg",
                     )}
                   >
@@ -406,7 +406,7 @@ export function RunControls({
                   <DropdownMenu.Content
                     align="start"
                     sideOffset={6}
-                    className="z-50 min-w-[160px] animate-pop-in rounded-lg border border-line bg-overlay p-1 text-[13px] shadow-overlay"
+                    className="z-50 min-w-[10rem] animate-pop-in rounded-lg border border-line bg-overlay p-1 text-[0.8125rem] shadow-overlay"
                   >
                     <DropdownMenu.RadioGroup
                       value={permission}
@@ -446,7 +446,7 @@ export function RunControls({
                 onClick={stop}
                 className="inline-flex size-7 items-center justify-center rounded-full bg-solid text-solid-fg transition-[background-color,transform] duration-150 hover:bg-solid-hover active:scale-[0.94]"
               >
-                <span className="size-[9px] rounded-[2px] bg-current" />
+                <span className="size-[0.5625rem] rounded-[0.125rem] bg-current" />
               </button>
             ) : (
               <button

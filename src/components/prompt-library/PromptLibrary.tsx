@@ -94,7 +94,7 @@ function parse(body: string): Part[] {
 }
 
 function Tag({ tone = "neutral", children }: { tone?: PromptLibraryTone; children: string }) {
-  return <span className={cn("shrink-0 rounded-[5px] px-1.5 text-xs font-medium leading-[18px]", tagTones[tone])}>{children}</span>;
+  return <span className={cn("shrink-0 rounded-[0.3125rem] px-1.5 text-xs font-medium leading-[1.125rem]", tagTones[tone])}>{children}</span>;
 }
 
 /** Template browser: pick a prompt, fill its inline fields, preview the result, then copy or use it. */
@@ -173,15 +173,15 @@ export function PromptLibrary({
   return (
     <section
       aria-label={title}
-      className={cn("w-[620px] overflow-hidden rounded-[14px] border border-line bg-[#1c1c1e] shadow-card", className)}
+      className={cn("w-[38.75rem] overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}
     >
-      <div className="flex h-[250px]">
-        <div className="flex w-[220px] shrink-0 flex-col border-r border-line px-2 pt-3">
-          <h3 className="flex items-baseline gap-1.5 px-2 text-[13px] font-medium leading-5 text-fg">
+      <div className="flex h-[15.625rem]">
+        <div className="flex w-[13.75rem] shrink-0 flex-col border-r border-line px-2 pt-3">
+          <h3 className="flex items-baseline gap-1.5 px-2 text-[0.8125rem] font-medium leading-5 text-fg">
             {title}
             <span className="text-xs font-normal tabular-nums text-faint">{templates.length}</span>
           </h3>
-          <label className="mt-2.5 flex h-7 items-center gap-2 rounded-[7px] border border-line bg-[#1f1f21] px-2 transition-colors duration-150 focus-within:border-line-strong">
+          <label className="mt-2.5 flex h-7 items-center gap-2 rounded-[0.4375rem] border border-line bg-[#1f1f21] px-2 transition-colors duration-150 focus-within:border-line-strong">
             <Search aria-hidden className="size-3.5 shrink-0 stroke-[1.75] text-muted" />
             <input
               type="search"
@@ -189,7 +189,7 @@ export function PromptLibrary({
               onChange={(event) => setQuery(event.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-subtle [&::-webkit-search-cancel-button]:hidden"
+              className="min-w-0 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle [&::-webkit-search-cancel-button]:hidden"
             />
           </label>
           <ToggleGroup.Root
@@ -205,7 +205,7 @@ export function PromptLibrary({
                 key={item.id}
                 value={item.id}
                 className={cn(
-                  "flex h-8 shrink-0 items-center justify-between gap-2 rounded-[7px] pl-2 pr-1.5 text-left text-[13px] text-[#a9a9ae]",
+                  "flex h-8 shrink-0 items-center justify-between gap-2 rounded-[0.4375rem] pl-2 pr-1.5 text-left text-[0.8125rem] text-[#a9a9ae]",
                   "transition-colors duration-200 hover:bg-white/[0.04] hover:text-fg data-[state=on]:bg-[#262628] data-[state=on]:text-fg",
                 )}
               >
@@ -213,21 +213,21 @@ export function PromptLibrary({
                 {item.tag && <Tag tone={item.tone}>{item.tag}</Tag>}
               </ToggleGroup.Item>
             ))}
-            {visible.length === 0 && <p className="px-2 py-1.5 text-[13px] text-subtle">{emptyLabel}</p>}
+            {visible.length === 0 && <p className="px-2 py-1.5 text-[0.8125rem] text-subtle">{emptyLabel}</p>}
           </ToggleGroup.Root>
         </div>
 
         {template && (
           <div key={template.id} className="min-w-0 flex-1 animate-fade-in px-4 pt-3">
             <div className="flex items-center gap-2">
-              <h4 className="min-w-0 flex-1 truncate text-[13px] font-medium leading-5 text-fg">{template.title}</h4>
+              <h4 className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium leading-5 text-fg">{template.title}</h4>
               {template.tag && <Tag tone={template.tone}>{template.tag}</Tag>}
-              <span aria-hidden className="flex gap-[3px]">
+              <span aria-hidden className="flex gap-[0.1875rem]">
                 {keys.map((key) => (
                   <span
                     key={key}
                     className={cn(
-                      "size-1.5 rounded-[2px] transition-colors duration-300",
+                      "size-1.5 rounded-[0.125rem] transition-colors duration-300",
                       valueOf(key).trim() ? "bg-[#4cb0fc]" : "bg-[#343437]",
                     )}
                   />
@@ -236,7 +236,7 @@ export function PromptLibrary({
               <span className="text-xs tabular-nums text-muted">{filledLabel(filled, keys.length)}</span>
             </div>
 
-            <p className="mt-[10px] text-[13px] leading-7 text-fg">
+            <p className="mt-[0.625rem] text-[0.8125rem] leading-7 text-fg">
               {parts.map((part, i) => {
                 if ("text" in part) return <Fragment key={i}>{part.text}</Fragment>;
                 const value = valueOf(part.key);
@@ -245,7 +245,7 @@ export function PromptLibrary({
                   <span
                     key={i}
                     className={cn(
-                      "relative inline-flex h-[22px] min-w-6 items-center rounded-[5px] border px-1.5 align-middle text-[13px] leading-5 transition-[background-color,border-color,min-width] duration-200",
+                      "relative inline-flex h-[1.375rem] min-w-6 items-center rounded-[0.3125rem] border px-1.5 align-middle text-[0.8125rem] leading-5 transition-[background-color,border-color,min-width] duration-200",
                       active === part.key
                         ? "min-w-12 border-[#34466e] bg-[#2a3a5e]"
                         : value
@@ -264,15 +264,15 @@ export function PromptLibrary({
                       onFocus={() => setActive(part.key)}
                       onBlur={() => setActive((current) => (current === part.key ? null : current))}
                       size={1}
-                      className="absolute inset-0 w-full min-w-0 -translate-y-px rounded-[5px] bg-transparent px-1.5 font-medium placeholder:font-normal text-[#dfe6f5] outline-none placeholder:text-subtle"
+                      className="absolute inset-0 w-full min-w-0 -translate-y-px rounded-[0.3125rem] bg-transparent px-1.5 font-medium placeholder:font-normal text-[#dfe6f5] outline-none placeholder:text-subtle"
                     />
                   </span>
                 );
               })}
             </p>
 
-            <p className="mt-[11px] text-[10.5px] font-medium uppercase leading-4 tracking-[0.06em] text-subtle">{previewLabel}</p>
-            <p className="mt-1 min-h-[76px] rounded-lg border border-line bg-[#232325] px-3 py-[7px] text-[13px] leading-5 text-muted">
+            <p className="mt-[0.6875rem] text-[0.65625rem] font-medium uppercase leading-4 tracking-[0.06em] text-subtle">{previewLabel}</p>
+            <p className="mt-1 min-h-[4.75rem] rounded-lg border border-line bg-[#232325] px-3 py-[0.4375rem] text-[0.8125rem] leading-5 text-muted">
               {parts.map((part, i) => {
                 if ("text" in part) return <Fragment key={i}>{part.text}</Fragment>;
                 const value = valueOf(part.key).trim();
@@ -281,7 +281,7 @@ export function PromptLibrary({
                   <span
                     key={i}
                     className={cn(
-                      "rounded-[4px] font-medium text-fg transition-[background-color,box-shadow] duration-300",
+                      "rounded-[0.25rem] font-medium text-fg transition-[background-color,box-shadow] duration-300",
                       active === part.key && "bg-[#2a3a5e] shadow-[0_0_0_2px_#2a3a5e]",
                     )}
                   >
@@ -303,7 +303,7 @@ export function PromptLibrary({
             setCopied(true);
             onCopy?.(rendered);
           }}
-          className="inline-flex h-7 items-center gap-2 rounded-md border border-line bg-[#1f1f21] px-2.5 text-[13px] font-medium text-fg transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97]"
+          className="inline-flex h-7 items-center gap-2 rounded-md border border-line bg-[#1f1f21] px-2.5 text-[0.8125rem] font-medium text-fg transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97]"
         >
           {copied ? (
             <Check aria-hidden className="size-3.5 animate-pop-in stroke-2 text-success" />
@@ -317,7 +317,7 @@ export function PromptLibrary({
           disabled={!ready}
           onClick={() => template && onUse?.(rendered, template.id)}
           className={cn(
-            "inline-flex h-7 items-center gap-2 rounded-md px-2.5 text-[13px] font-medium transition-[background-color,color,transform] duration-300 ease-out-quint active:scale-[0.97]",
+            "inline-flex h-7 items-center gap-2 rounded-md px-2.5 text-[0.8125rem] font-medium transition-[background-color,color,transform] duration-300 ease-out-quint active:scale-[0.97]",
             ready ? "bg-[#f0f0f0] text-solid-fg hover:bg-white" : "cursor-not-allowed bg-[#2a2a2c] text-[#8a8a8f]",
           )}
         >

@@ -112,24 +112,24 @@ export function AgentTrail({ title, agentName, agentIcon, steps, tick = true, cl
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className={cn("w-[360px] max-w-full rounded-[14px] border border-line bg-[#1c1c1e] px-4 pb-[10px] pt-[11px] shadow-card", className)}
+      className={cn("w-[22.5rem] max-w-full rounded-[0.875rem] border border-line bg-[#1c1c1e] px-4 pb-[0.625rem] pt-[0.6875rem] shadow-card", className)}
     >
-      <header className="flex h-[22px] items-center gap-3">
-        <h3 id={`${id}-title`} className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg">
+      <header className="flex h-[1.375rem] items-center gap-3">
+        <h3 id={`${id}-title`} className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-fg">
           {title}
         </h3>
         {agentName && (
-          <span className="inline-flex h-[22px] shrink-0 items-center gap-[7px] rounded-[6px] bg-[#252628] pl-[7px] pr-2 text-[12px] text-[#b5b5b7] [&_svg]:size-3">
+          <span className="inline-flex h-[1.375rem] shrink-0 items-center gap-[0.4375rem] rounded-[0.375rem] bg-[#252628] pl-[0.4375rem] pr-2 text-[0.75rem] text-[#b5b5b7] [&_svg]:size-3">
             {agentIcon}
             {agentName}
           </span>
         )}
-        <span className="shrink-0 text-[12px] tabular-nums text-[#909092]" aria-label={`${done} of ${steps.length} steps done`}>
+        <span className="shrink-0 text-[0.75rem] tabular-nums text-[#909092]" aria-label={`${done} of ${steps.length} steps done`}>
           {done}/{steps.length}
         </span>
       </header>
 
-      <ol className="mt-[7px]">
+      <ol className="mt-[0.4375rem]">
         {steps.map((step, i) => {
           const last = i === steps.length - 1;
           const subs = step.substeps ?? [];
@@ -142,7 +142,7 @@ export function AgentTrail({ title, agentName, agentIcon, steps, tick = true, cl
               {i > 0 && !(steps[i - 1]!.substeps?.length) && (
                 <span
                   aria-hidden
-                  className="absolute left-[8.25px] top-0 h-2 w-[1.5px] transition-colors duration-300"
+                  className="absolute left-[0.515625rem] top-0 h-2 w-[1.5px] transition-colors duration-300"
                   style={{ background: prevDone ? BLUE : LINE }}
                 />
               )}
@@ -150,13 +150,13 @@ export function AgentTrail({ title, agentName, agentIcon, steps, tick = true, cl
               {!last && !hasSubs && (
                 <span
                   aria-hidden
-                  className="absolute left-[8.25px] top-6 h-2 w-[1.5px] transition-colors duration-300"
+                  className="absolute left-[0.515625rem] top-6 h-2 w-[1.5px] transition-colors duration-300"
                   style={{ background: step.status === "done" ? BLUE : LINE }}
                 />
               )}
 
               <div className="flex h-8 items-center">
-                <span className="flex w-[18px] shrink-0 justify-center">
+                <span className="flex w-[1.125rem] shrink-0 justify-center">
                   <Node status={step.status} />
                 </span>
                 <span className="sr-only">{statusLabel[step.status]}: </span>
@@ -164,7 +164,7 @@ export function AgentTrail({ title, agentName, agentIcon, steps, tick = true, cl
                   <span
                     aria-hidden
                     className={cn(
-                      "ml-[13px] flex size-[22px] shrink-0 items-center justify-center rounded-full border border-line bg-[#19191b] text-fg [&_svg]:size-3",
+                      "ml-[0.8125rem] flex size-[1.375rem] shrink-0 items-center justify-center rounded-full border border-line bg-[#19191b] text-fg [&_svg]:size-3",
                       (step.status === "pending" || step.status === "approval") && "[&_svg]:opacity-60",
                     )}
                   >
@@ -173,7 +173,7 @@ export function AgentTrail({ title, agentName, agentIcon, steps, tick = true, cl
                 )}
                 <span
                   className={cn(
-                    "ml-[5px] min-w-0 flex-1 truncate text-[13px]",
+                    "ml-[0.3125rem] min-w-0 flex-1 truncate text-[0.8125rem]",
                     running ? "text-[#f2f2f4]" : step.status === "done" ? "text-[#b4b4b6]" : "text-[#909092]",
                   )}
                 >
@@ -182,7 +182,7 @@ export function AgentTrail({ title, agentName, agentIcon, steps, tick = true, cl
                 {running && step.activity && (
                   <span
                     key={step.activity}
-                    className="ml-2 shrink-0 animate-shimmer bg-clip-text text-[12px] font-medium text-transparent motion-reduce:animate-none"
+                    className="ml-2 shrink-0 animate-shimmer bg-clip-text text-[0.75rem] font-medium text-transparent motion-reduce:animate-none"
                     style={{
                       backgroundImage: `linear-gradient(90deg, ${BLUE} 35%, #25527d 50%, ${BLUE} 65%)`,
                       backgroundSize: "200% 100%",
@@ -192,29 +192,29 @@ export function AgentTrail({ title, agentName, agentIcon, steps, tick = true, cl
                   </span>
                 )}
                 {running && step.elapsedSeconds !== undefined && (
-                  <span className="ml-[7px] shrink-0 text-[12px] text-[#676769]">
+                  <span className="ml-[0.4375rem] shrink-0 text-[0.75rem] text-[#676769]">
                     <Timer seconds={step.elapsedSeconds} tick={tick} />
                   </span>
                 )}
                 {step.status === "done" && step.duration && (
-                  <span className="ml-2 shrink-0 text-[12px] tabular-nums text-[#676769]">{step.duration}</span>
+                  <span className="ml-2 shrink-0 text-[0.75rem] tabular-nums text-[#676769]">{step.duration}</span>
                 )}
                 {step.status === "approval" && (
-                  <span className="ml-2 inline-flex h-5 shrink-0 items-center rounded-[5px] bg-[#3b2e26] px-[7px] text-[12px] font-medium text-[#ffbb6d]">
+                  <span className="ml-2 inline-flex h-5 shrink-0 items-center rounded-[0.3125rem] bg-[#3b2e26] px-[0.4375rem] text-[0.75rem] font-medium text-[#ffbb6d]">
                     {step.badge ?? "Approval"}
                   </span>
                 )}
               </div>
 
               {hasSubs && (
-                <div className="relative py-[2px]">
+                <div className="relative py-[0.125rem]">
                   {/* branch line: curve out, run down, curve back */}
-                  <svg aria-hidden viewBox="0 0 24 15" className="absolute -top-2 left-0 h-[15px] w-6" fill="none">
+                  <svg aria-hidden viewBox="0 0 24 15" className="absolute -top-2 left-0 h-[0.9375rem] w-6" fill="none">
                     <path d="M9 0C9 9 21 5 21 15" stroke={LINE} strokeWidth="1.5" />
                   </svg>
-                  <span aria-hidden className="absolute left-[20.25px] top-[7px] w-[1.5px]" style={{ background: LINE, bottom: last ? 14 : 7 }} />
+                  <span aria-hidden className="absolute left-[1.265625rem] top-[0.4375rem] w-[1.5px]" style={{ background: LINE, bottom: last ? 14 : 7 }} />
                   {!last && (
-                    <svg aria-hidden viewBox="0 0 24 15" className="absolute -bottom-2 left-0 h-[15px] w-6" fill="none">
+                    <svg aria-hidden viewBox="0 0 24 15" className="absolute -bottom-2 left-0 h-[0.9375rem] w-6" fill="none">
                       <path d="M21 0C21 10 9 6 9 15" stroke={LINE} strokeWidth="1.5" />
                     </svg>
                   )}
@@ -251,16 +251,16 @@ export function AgentTrail({ title, agentName, agentIcon, steps, tick = true, cl
                             animate={{ height: 24, opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
                             transition={{ duration: 0.3, ease }}
-                            className="relative flex h-6 items-center overflow-visible pl-[38px]"
+                            className="relative flex h-6 items-center overflow-visible pl-[2.375rem]"
                           >
                             <span
                               aria-hidden
-                              className="absolute left-[19px] top-1/2 size-1 -translate-y-1/2 rounded-full transition-colors duration-300"
+                              className="absolute left-[1.1875rem] top-1/2 size-1 -translate-y-1/2 rounded-full transition-colors duration-300"
                               style={{ background: live ? BLUE : "#606062" }}
                             >
                               {live && !reduced && (
                                 <motion.span
-                                  className="absolute -inset-[3px] rounded-full border"
+                                  className="absolute -inset-[0.1875rem] rounded-full border"
                                   style={{ borderColor: BLUE }}
                                   animate={{ scale: [0.5, 1.5], opacity: [0.9, 0] }}
                                   transition={{ duration: 1.1, ease: "easeOut", repeat: Infinity, repeatDelay: 1.2 }}
@@ -269,13 +269,13 @@ export function AgentTrail({ title, agentName, agentIcon, steps, tick = true, cl
                             </span>
                             <span
                               className={cn(
-                                "min-w-0 flex-1 truncate text-[12px] transition-colors duration-300",
+                                "min-w-0 flex-1 truncate text-[0.75rem] transition-colors duration-300",
                                 live ? "text-[#b4b4b6]" : "text-[#929294]",
                               )}
                             >
                               {sub.label}
                             </span>
-                            {sub.meta && <span className="ml-2 shrink-0 text-[11px] tabular-nums text-[#676769]">{sub.meta}</span>}
+                            {sub.meta && <span className="ml-2 shrink-0 text-[0.6875rem] tabular-nums text-[#676769]">{sub.meta}</span>}
                           </motion.li>
                         );
                       })}

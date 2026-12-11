@@ -9,9 +9,9 @@ export interface SwitchProps extends Omit<ComponentPropsWithoutRef<typeof Switch
   size?: SwitchSize;
 }
 
-const trackSizes: Record<SwitchSize, string> = { sm: "h-4 w-[26px]", md: "h-5 w-8" };
+const trackSizes: Record<SwitchSize, string> = { sm: "h-4 w-[1.625rem]", md: "h-5 w-8" };
 const thumbSizes: Record<SwitchSize, string> = {
-  sm: "size-3 data-[state=checked]:translate-x-[10px]",
+  sm: "size-3 data-[state=checked]:translate-x-[0.625rem]",
   md: "size-4 data-[state=checked]:translate-x-3",
 };
 
@@ -60,7 +60,7 @@ export function SwitchField({ label, id, className, size = "sm", ...props }: Swi
       <Switch id={switchId} size={size} {...props} />
       <label
         htmlFor={switchId}
-        className={cn("cursor-pointer select-none text-[13px] text-fg", props.disabled && "cursor-not-allowed text-subtle")}
+        className={cn("cursor-pointer select-none text-[0.8125rem] text-fg", props.disabled && "cursor-not-allowed text-subtle")}
       >
         {label}
       </label>
@@ -106,7 +106,7 @@ export function SwitchList({ items, values, onCheckedChange, compact, className,
     <div
       role="group"
       aria-label={props["aria-label"]}
-      className={cn("w-[400px] max-w-full rounded-xl border border-line bg-sunken px-4 py-1 shadow-card", className)}
+      className={cn("w-[25rem] max-w-full rounded-xl border border-line bg-sunken px-4 py-1 shadow-card", className)}
     >
       {items.map((item, i) => {
         const id = `${base}-${item.id}`;
@@ -115,7 +115,7 @@ export function SwitchList({ items, values, onCheckedChange, compact, className,
             key={item.id}
             className={cn(
               "flex items-center justify-between gap-4 transition-[padding] duration-200 ease-out-quint",
-              compact ? "py-2" : "py-[11px]",
+              compact ? "py-2" : "py-[0.6875rem]",
               i > 0 && "border-t border-line",
             )}
           >
@@ -124,14 +124,14 @@ export function SwitchList({ items, values, onCheckedChange, compact, className,
                 id={`${id}-l`}
                 htmlFor={id}
                 className={cn(
-                  "block cursor-pointer text-[13px] leading-5",
+                  "block cursor-pointer text-[0.8125rem] leading-5",
                   item.disabled ? "cursor-not-allowed text-subtle" : "text-fg",
                 )}
               >
                 {item.label}
               </label>
               {item.description && !compact ? (
-                <p id={`${id}-d`} className={cn("text-xs leading-[18px]", item.disabled ? "text-faint" : "text-subtle")}>
+                <p id={`${id}-d`} className={cn("text-xs leading-[1.125rem]", item.disabled ? "text-faint" : "text-subtle")}>
                   {item.description}
                 </p>
               ) : null}

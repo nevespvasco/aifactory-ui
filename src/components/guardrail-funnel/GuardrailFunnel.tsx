@@ -327,19 +327,19 @@ export function GuardrailFunnel({
   return (
     <section
       aria-label={title}
-      className={cn("w-[520px] max-w-full rounded-xl border border-line bg-surface px-4 pt-3.5 pb-4", className)}
+      className={cn("w-[32.5rem] max-w-full rounded-xl border border-line bg-surface px-4 pt-3.5 pb-4", className)}
     >
       <header className="flex h-6 items-center gap-2.5">
-        <h3 className="text-[13px] font-medium text-fg">{title}</h3>
+        <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
         {agent && (
-          <span className="inline-flex h-[22px] items-center gap-1.5 rounded-md bg-overlay px-1.5 text-[11.5px] text-muted [&_svg]:size-3.5">
+          <span className="inline-flex h-[1.375rem] items-center gap-1.5 rounded-md bg-overlay px-1.5 text-[0.71875rem] text-muted [&_svg]:size-3.5">
             {agent.icon}
             {agent.label}
           </span>
         )}
         <div className="ml-auto flex items-center gap-1">
           {live && (
-            <span className="mr-1 inline-flex items-center gap-1.5 text-[11.5px] text-muted">
+            <span className="mr-1 inline-flex items-center gap-1.5 text-[0.71875rem] text-muted">
               <span className="relative flex size-1.5">
                 {play && <span className="absolute inset-0 animate-ping rounded-full bg-[#5ccd8b] opacity-50" />}
                 <span className="relative size-1.5 rounded-full bg-[#5ccd8b]" />
@@ -362,7 +362,7 @@ export function GuardrailFunnel({
               <ToggleGroup.Item
                 key={r}
                 value={r}
-                className="h-[22px] rounded-md px-2 text-[11.5px] font-medium text-muted transition-colors duration-150 hover:text-fg data-[state=on]:bg-white/[0.08] data-[state=on]:text-fg disabled:opacity-45"
+                className="h-[1.375rem] rounded-md px-2 text-[0.71875rem] font-medium text-muted transition-colors duration-150 hover:text-fg data-[state=on]:bg-white/[0.08] data-[state=on]:text-fg disabled:opacity-45"
               >
                 {r}
               </ToggleGroup.Item>
@@ -391,18 +391,18 @@ export function GuardrailFunnel({
               className="-mx-2 grid h-10 grid-cols-[190px_229px_1fr] items-center rounded-lg px-2 text-left transition-colors duration-150 hover:bg-white/[0.035] data-[state=on]:bg-line"
             >
               <span className="flex min-w-0 items-start gap-1">
-                <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center [&_svg]:size-[15px] [&_svg]:stroke-[1.75]" style={{ color: s.color }}>
+                <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.75]" style={{ color: s.color }}>
                   {s.icon}
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-[12px] leading-4 text-fg">{s.label}</span>
-                  <span className="truncate text-[11px] leading-4 text-subtle">{caption(s, i)}</span>
+                  <span className="truncate text-[0.75rem] leading-4 text-fg">{s.label}</span>
+                  <span className="truncate text-[0.6875rem] leading-4 text-subtle">{caption(s, i)}</span>
                 </span>
               </span>
               <span aria-hidden />
               <span className="flex flex-col items-end">
-                <span className="text-[12px] leading-4 font-medium tabular-nums text-fg">{formatValue(values[i])}</span>
-                <span className="text-[11px] leading-4 tabular-nums text-subtle">{pct(values[i])}</span>
+                <span className="text-[0.75rem] leading-4 font-medium tabular-nums text-fg">{formatValue(values[i])}</span>
+                <span className="text-[0.6875rem] leading-4 tabular-nums text-subtle">{pct(values[i])}</span>
               </span>
             </ToggleGroup.Item>
           ))}
@@ -413,7 +413,7 @@ export function GuardrailFunnel({
           width={LANE}
           height={height}
           viewBox={`0 0 ${LANE} ${height}`}
-          className="pointer-events-none absolute top-0 left-[190px] overflow-visible"
+          className="pointer-events-none absolute top-0 left-[11.875rem] overflow-visible"
         >
           <motion.polygon
             points={silhouette}
@@ -460,8 +460,8 @@ export function GuardrailFunnel({
       {currentStage && (
         <div className="mt-2 border-t border-line pt-3">
           <div className="flex items-baseline gap-2">
-            <h4 className="text-[13px] font-medium text-fg">{currentStage.label}</h4>
-            {currentStage.description && <span className="text-[11px] text-subtle">{currentStage.description}</span>}
+            <h4 className="text-[0.8125rem] font-medium text-fg">{currentStage.label}</h4>
+            {currentStage.description && <span className="text-[0.6875rem] text-subtle">{currentStage.description}</span>}
           </div>
           {currentStage.events && currentStage.events.length > 0 ? (
             <ul className="mt-2.5 flex flex-col gap-1.5">
@@ -470,14 +470,14 @@ export function GuardrailFunnel({
                   key={e.id}
                   className="flex h-12 items-center gap-3 rounded-lg border border-white/[0.03] bg-overlay pr-1.5 pl-2.5"
                 >
-                  <span className="flex size-[22px] shrink-0 items-center justify-center overflow-hidden rounded-md bg-white [&_svg]:size-3.5">
+                  <span className="flex size-[1.375rem] shrink-0 items-center justify-center overflow-hidden rounded-md bg-white [&_svg]:size-3.5">
                     {e.icon}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <code className="truncate font-mono text-[11px] leading-[18px] text-fg">
+                    <code className="truncate font-mono text-[0.6875rem] leading-[1.125rem] text-fg">
                       {e.code.map((seg, k) =>
                         seg.highlight ? (
-                          <span key={k} className="rounded-[4px] bg-[#45311f] px-1 py-px text-[#e9a86a]">
+                          <span key={k} className="rounded-[0.25rem] bg-[#45311f] px-1 py-px text-[#e9a86a]">
                             {seg.text}
                           </span>
                         ) : (
@@ -485,7 +485,7 @@ export function GuardrailFunnel({
                         ),
                       )}
                     </code>
-                    <span className="truncate text-[11px] leading-4 text-muted">
+                    <span className="truncate text-[0.6875rem] leading-4 text-muted">
                       {e.reason}
                       <span className="ml-2 text-subtle">{e.time}</span>
                     </span>
@@ -494,7 +494,7 @@ export function GuardrailFunnel({
                     <Button
                       size="sm"
                       variant="secondary"
-                      className="h-6 shrink-0 px-2 text-[12px]"
+                      className="h-6 shrink-0 px-2 text-[0.75rem]"
                       onClick={() => onAction?.(e, currentStage)}
                     >
                       {e.action}
@@ -504,7 +504,7 @@ export function GuardrailFunnel({
               ))}
             </ul>
           ) : (
-            <p className="mt-2.5 text-[12px] text-subtle">{emptyLabel}</p>
+            <p className="mt-2.5 text-[0.75rem] text-subtle">{emptyLabel}</p>
           )}
         </div>
       )}

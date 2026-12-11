@@ -189,7 +189,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
           bump(delta);
         }
       }}
-      className="flex size-6 items-center justify-center rounded-sm text-subtle transition-colors duration-150 ease-out-quint hover:text-fg active:text-fg disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-[18px] [&_svg]:stroke-[1.5]"
+      className="flex size-6 items-center justify-center rounded-sm text-subtle transition-colors duration-150 ease-out-quint hover:text-fg active:text-fg disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]"
     >
       {icon}
     </button>
@@ -198,7 +198,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", disabled && "opacity-60", className)}>
       {label && (
-        <label htmlFor={inputId} className="text-[13px] font-medium leading-5 text-fg">
+        <label htmlFor={inputId} className="text-[0.8125rem] font-medium leading-5 text-fg">
           {label}
         </label>
       )}

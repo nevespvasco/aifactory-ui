@@ -113,7 +113,7 @@ function elbow(x1: number, y1: number, tx: number, x2: number, y2: number) {
 const Spinner = ({ className }: { className?: string }) => (
   <span
     aria-hidden
-    className={cn("inline-block size-[9px] animate-spin rounded-full border-[1.5px] border-current border-r-transparent", className)}
+    className={cn("inline-block size-[0.5625rem] animate-spin rounded-full border-[1.5px] border-current border-r-transparent", className)}
     style={{ animationDuration: "0.9s" }}
   />
 );
@@ -121,7 +121,7 @@ const Spinner = ({ className }: { className?: string }) => (
 const Tile = ({ children, className }: { children?: ReactNode; className?: string }) => (
   <span
     className={cn(
-      "grid size-[15px] shrink-0 place-items-center rounded-[4px] bg-[#232325] ring-1 ring-white/[0.04] [&_svg]:size-3",
+      "grid size-[0.9375rem] shrink-0 place-items-center rounded-[0.25rem] bg-[#232325] ring-1 ring-white/[0.04] [&_svg]:size-3",
       className,
     )}
   >
@@ -132,7 +132,7 @@ const Tile = ({ children, className }: { children?: ReactNode; className?: strin
 const StatusPill = ({ tone, children }: { tone: "info" | "danger"; children: ReactNode }) => (
   <span
     className={cn(
-      "inline-flex h-4 items-center gap-1 rounded-[4px] px-1 text-[11px] leading-none font-medium",
+      "inline-flex h-4 items-center gap-1 rounded-[0.25rem] px-1 text-[0.6875rem] leading-none font-medium",
       tone === "info" ? "bg-[#15365f] text-[#79b8ff]" : "bg-[#4a2423] text-[#f2908a]",
     )}
   >
@@ -214,11 +214,11 @@ export function ToolAccessMap({
   const coderRight = CODER_X + CODER_W;
 
   return (
-    <div className={cn("w-[675px] max-w-full text-fg", className)}>
-      <div className="flex h-5 items-center gap-[9px]">
+    <div className={cn("w-[42.1875rem] max-w-full text-fg", className)}>
+      <div className="flex h-5 items-center gap-[0.5625rem]">
         <HeaderGlyph />
-        <h3 className="text-[13px] font-medium">{title}</h3>
-        <div className="ml-auto flex items-center gap-[22px] text-[12px] text-muted tabular-nums">
+        <h3 className="text-[0.8125rem] font-medium">{title}</h3>
+        <div className="ml-auto flex items-center gap-[1.375rem] text-[0.75rem] text-muted tabular-nums">
           <AnimatePresence>
             {running > 0 && (
               <motion.span
@@ -227,7 +227,7 @@ export function ToolAccessMap({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: reduce ? 0 : 0.2 }}
-                className="inline-flex h-[18px] items-center gap-[5px] rounded-[5px] bg-[#15365f] px-[7px] text-[11px] font-medium text-[#79b8ff]"
+                className="inline-flex h-[1.125rem] items-center gap-[0.3125rem] rounded-[0.3125rem] bg-[#15365f] px-[0.4375rem] text-[0.6875rem] font-medium text-[#79b8ff]"
                 aria-live="polite"
               >
                 <Spinner />
@@ -248,27 +248,27 @@ export function ToolAccessMap({
           value={activeAgentId}
           onValueChange={(v) => v && onAgentChange?.(v)}
           aria-label="Agent"
-          className="mt-[10px] flex gap-[5px]"
+          className="mt-[0.625rem] flex gap-[0.3125rem]"
         >
           {agents.map((a) => (
             <ToggleGroup.Item
               key={a.id}
               value={a.id}
               className={cn(
-                "flex h-7 items-center gap-[7px] rounded-[7px] pr-3 pl-[5px] text-[12.5px] transition-colors duration-150",
+                "flex h-7 items-center gap-[0.4375rem] rounded-[0.4375rem] pr-3 pl-[0.3125rem] text-[0.78125rem] transition-colors duration-150",
                 "bg-[#2e2e30] text-muted hover:bg-[#363639] hover:text-fg-soft",
                 "data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg data-[state=on]:ring-1 data-[state=on]:ring-white/[0.06]",
                 "disabled:opacity-45",
               )}
             >
-              <Tile className="size-[18px] bg-[#232325]">{a.icon}</Tile>
+              <Tile className="size-[1.125rem] bg-[#232325]">{a.icon}</Tile>
               {a.name}
             </ToggleGroup.Item>
           ))}
         </ToggleGroup.Root>
       )}
 
-      <div className="relative mt-[17px]" style={{ height: H }}>
+      <div className="relative mt-[1.0625rem]" style={{ height: H }}>
         <svg className="pointer-events-none absolute inset-0 overflow-visible" width={W} height={H} aria-hidden fill="none">
           {rest.map((t, i) =>
             t.granted ? null : (
@@ -321,23 +321,23 @@ export function ToolAccessMap({
         ))}
 
         <div
-          className="absolute rounded-xl border border-white/[0.07] bg-[#1c1c1e] px-[10px] pt-[11px]"
+          className="absolute rounded-xl border border-white/[0.07] bg-[#1c1c1e] px-[0.625rem] pt-[0.6875rem]"
           style={{ left: CODER_X, top: cy - CODER_H / 2, width: CODER_W, height: CODER_H }}
         >
           <div className="flex items-start gap-2">
-            <Tile className="mt-[3px] size-[22px] rounded-md [&_svg]:size-[14px]">{agent.icon}</Tile>
+            <Tile className="mt-[0.1875rem] size-[1.375rem] rounded-md [&_svg]:size-[0.875rem]">{agent.icon}</Tile>
             <div className="min-w-0 flex-1">
-              <div className="text-[13.5px] leading-[19px] font-medium">{agent.name}</div>
-              {agent.model && <div className="text-[11.5px] leading-[13px] text-subtle">{agent.model}</div>}
+              <div className="text-[0.84375rem] leading-[1.1875rem] font-medium">{agent.name}</div>
+              {agent.model && <div className="text-[0.71875rem] leading-[0.8125rem] text-subtle">{agent.model}</div>}
             </div>
             {agent.status && (
-              <span className="inline-flex h-[18px] items-center gap-[5px] rounded-[5px] bg-[#15365f] px-[6px] text-[12px] font-medium text-[#79b8ff]">
+              <span className="inline-flex h-[1.125rem] items-center gap-[0.3125rem] rounded-[0.3125rem] bg-[#15365f] px-[0.375rem] text-[0.75rem] font-medium text-[#79b8ff]">
                 {agent.busy && <Spinner />}
                 {agent.status}
               </span>
             )}
           </div>
-          {agent.task && <p className="mt-[7px] text-[12px] leading-[15px] text-fg-soft">{agent.task}</p>}
+          {agent.task && <p className="mt-[0.4375rem] text-[0.75rem] leading-[0.9375rem] text-fg-soft">{agent.task}</p>}
         </div>
       </div>
     </div>
@@ -364,20 +364,20 @@ function ToolCard({
       {...(onSelect ? { type: "button" as const, onClick: () => onSelect(tool.id) } : {})}
       aria-description={tool.granted ? undefined : "no access"}
       className={cn(
-        "absolute flex flex-col rounded-[10px] border bg-[#1c1c1e] pt-[6px] pr-[10px] pl-[9px] text-left",
+        "absolute flex flex-col rounded-[0.625rem] border bg-[#1c1c1e] pt-[0.375rem] pr-[0.625rem] pl-[0.5625rem] text-left",
         tool.granted ? "border-white/[0.07]" : "border-white/[0.05] bg-transparent",
         onSelect && "transition-colors duration-150 hover:bg-[#232325]",
       )}
       style={{ left: x, top: y, width: w, height: CARD_H }}
     >
-      <div className={cn("flex items-center gap-[6px]", !tool.granted && "opacity-45")}>
+      <div className={cn("flex items-center gap-[0.375rem]", !tool.granted && "opacity-45")}>
         <Tile className={cn(!tool.granted && "bg-transparent ring-0")}>{tool.icon}</Tile>
-        <span className="text-[12px] leading-4 font-medium">{tool.name}</span>
+        <span className="text-[0.75rem] leading-4 font-medium">{tool.name}</span>
         {(tool.calls ?? 0) > 0 && (
-          <span className="ml-auto text-[11px] text-subtle tabular-nums">{tool.calls}×</span>
+          <span className="ml-auto text-[0.6875rem] text-subtle tabular-nums">{tool.calls}×</span>
         )}
       </div>
-      <div className={cn("mt-[2px] pl-[22px] text-[11px] leading-4 whitespace-nowrap text-subtle", !tool.granted && "opacity-60")}>
+      <div className={cn("mt-[0.125rem] pl-[1.375rem] text-[0.6875rem] leading-4 whitespace-nowrap text-subtle", !tool.granted && "opacity-60")}>
         {tool.status === "running" ? (
           <StatusPill tone="info">Running</StatusPill>
         ) : tool.status === "failed" ? (

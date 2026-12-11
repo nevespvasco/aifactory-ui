@@ -106,15 +106,15 @@ function Card({ t }: { t: Testimonial }) {
           ))}
         </div>
       )}
-      <blockquote className="text-[15px] leading-[22px] text-fg">{t.quote}</blockquote>
+      <blockquote className="text-[0.9375rem] leading-[1.375rem] text-fg">{t.quote}</blockquote>
       <figcaption className="mt-5 flex items-center gap-3">
         <Avatar name={t.name} src={t.avatarSrc} tone={t.tone} size="md" />
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[14px] font-medium leading-5 text-fg">
+          <p className="flex items-center gap-1.5 text-[0.875rem] font-medium leading-5 text-fg">
             {t.name}
             {t.verified && <BadgeCheck aria-label="Verified" className="size-3.5 text-subtle" />}
           </p>
-          <p className="text-[13px] leading-[18px] text-muted">{t.role}</p>
+          <p className="text-[0.8125rem] leading-[1.125rem] text-muted">{t.role}</p>
         </div>
       </figcaption>
     </figure>
@@ -125,12 +125,12 @@ function Card({ t }: { t: Testimonial }) {
 export function TestimonialWall({ eyebrow, title, columns, height = 497, pauseOnHover = true, className }: TestimonialWallProps) {
   const reduced = useReducedMotion();
   return (
-    <section className={cn("flex w-[806px] flex-col items-center", className)}>
+    <section className={cn("flex w-[50.375rem] flex-col items-center", className)}>
       <style>{KEYFRAMES}</style>
-      {eyebrow && <p className="text-[12px] font-medium uppercase leading-4 tracking-[0.08em] text-subtle">{eyebrow}</p>}
-      <h2 className="mt-3 text-[24px] font-medium leading-8 text-fg">{title}</h2>
+      {eyebrow && <p className="text-[0.75rem] font-medium uppercase leading-4 tracking-[0.08em] text-subtle">{eyebrow}</p>}
+      <h2 className="mt-3 text-[1.5rem] font-medium leading-8 text-fg">{title}</h2>
       <div
-        className={cn("group/wall mt-[28px] grid w-full grid-cols-3 gap-4 overflow-hidden", pauseOnHover && "hover:[--wall-play:paused]")}
+        className={cn("group/wall mt-[1.75rem] grid w-full grid-cols-3 gap-4 overflow-hidden", pauseOnHover && "hover:[--wall-play:paused]")}
         style={{
           height,
           maskImage: "linear-gradient(to bottom, transparent 0, #000 22%, #000 88%, transparent 100%)",

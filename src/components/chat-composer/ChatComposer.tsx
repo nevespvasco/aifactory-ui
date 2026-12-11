@@ -80,7 +80,7 @@ export interface ChatComposerProps {
 }
 
 const tool =
-  "inline-flex h-8 items-center gap-2 rounded-md px-1.5 text-[15px] text-muted transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-white/[0.05] hover:text-fg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
+  "inline-flex h-8 items-center gap-2 rounded-md px-1.5 text-[0.9375rem] text-muted transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-white/[0.05] hover:text-fg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[1.125rem] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
 
 /** Prompt composer with tool row, mode menu and a connected-apps footer. */
 export function ChatComposer({
@@ -149,7 +149,7 @@ export function ChatComposer({
   return (
     <div
       className={cn(
-        "w-full max-w-[680px] rounded-[19px] border border-line bg-[#18181a] shadow-card",
+        "w-full max-w-[42.5rem] rounded-[1.1875rem] border border-line bg-[#18181a] shadow-card",
         disabled && "opacity-60",
         className,
       )}
@@ -162,7 +162,7 @@ export function ChatComposer({
         onClick={(e) => {
           if (e.target === e.currentTarget) ref.current?.focus();
         }}
-        className="-m-px cursor-text rounded-[19px] border border-line bg-[#1c1c1e] transition-[border-color] duration-150 focus-within:border-line-strong"
+        className="-m-px cursor-text rounded-[1.1875rem] border border-line bg-[#1c1c1e] transition-[border-color] duration-150 focus-within:border-line-strong"
       >
         {header}
         <textarea
@@ -176,8 +176,8 @@ export function ChatComposer({
           onKeyDown={onKeyDown}
           style={minHeight !== undefined ? { minHeight } : undefined}
           className={cn(
-            "block w-full resize-none bg-transparent px-[17px] pb-2 text-[15.75px] leading-[22px] text-fg outline-none placeholder:text-subtle disabled:cursor-not-allowed",
-            size === "compact" ? "min-h-[64px] pt-4" : "min-h-[82px] pt-[19px]",
+            "block w-full resize-none bg-transparent px-[1.0625rem] pb-2 text-[0.984375rem] leading-[1.375rem] text-fg outline-none placeholder:text-subtle disabled:cursor-not-allowed",
+            size === "compact" ? "min-h-[4rem] pt-4" : "min-h-[5.125rem] pt-[1.1875rem]",
           )}
         />
         <div className="flex items-center gap-2 pb-3 pl-3 pr-3">
@@ -214,7 +214,7 @@ export function ChatComposer({
                 <DropdownMenu.Content
                   align="end"
                   sideOffset={6}
-                  className="z-50 min-w-[180px] animate-pop-in rounded-lg border border-line bg-overlay p-1 shadow-overlay"
+                  className="z-50 min-w-[11.25rem] animate-pop-in rounded-lg border border-line bg-overlay p-1 shadow-overlay"
                 >
                   <DropdownMenu.RadioGroup
                     value={currentMode}
@@ -227,11 +227,11 @@ export function ChatComposer({
                       <DropdownMenu.RadioItem
                         key={m.value}
                         value={m.value}
-                        className="flex cursor-default select-none items-center gap-3 rounded-sm px-2 py-1.5 text-[14px] text-fg-soft outline-none data-[highlighted]:bg-hover data-[highlighted]:text-fg"
+                        className="flex cursor-default select-none items-center gap-3 rounded-sm px-2 py-1.5 text-[0.875rem] text-fg-soft outline-none data-[highlighted]:bg-hover data-[highlighted]:text-fg"
                       >
                         <span className="flex-1">
                           {m.label}
-                          {m.description && <span className="block text-[12px] text-subtle">{m.description}</span>}
+                          {m.description && <span className="block text-[0.75rem] text-subtle">{m.description}</span>}
                         </span>
                         <DropdownMenu.ItemIndicator>
                           <Check className="size-3.5" />
@@ -253,26 +253,26 @@ export function ChatComposer({
             aria-label="Send message"
             disabled={!canSend}
             className={cn(
-              "ml-1 grid size-[34px] shrink-0 place-items-center rounded-[10px] transition-[background-color,color,transform] duration-200 ease-out-quint active:scale-[0.94]",
+              "ml-1 grid size-[2.125rem] shrink-0 place-items-center rounded-[0.625rem] transition-[background-color,color,transform] duration-200 ease-out-quint active:scale-[0.94]",
               canSend ? "bg-solid text-solid-fg hover:bg-solid-hover" : "bg-[#2a2a2c] text-subtle",
             )}
           >
             {sending ? (
               <span aria-hidden className="size-3.5 animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />
             ) : (
-              <ArrowUp className="size-[18px]" strokeWidth={1.5} />
+              <ArrowUp className="size-[1.125rem]" strokeWidth={1.5} />
             )}
           </button>
         </div>
       </form>
       {hasFooter && (
-        <div className="flex h-[42px] items-center justify-between pl-[6px] pr-[7px]">
+        <div className="flex h-[2.625rem] items-center justify-between pl-[0.375rem] pr-[0.4375rem]">
           {workspaceLabel ? (
             <button
               type="button"
               disabled={disabled}
               onClick={onWorkspace}
-              className="flex h-7 items-center gap-2.5 rounded-md px-2 text-[13.5px] text-muted transition-colors duration-150 hover:bg-white/[0.05] hover:text-fg disabled:pointer-events-none [&_svg]:size-[18px]"
+              className="flex h-7 items-center gap-2.5 rounded-md px-2 text-[0.84375rem] text-muted transition-colors duration-150 hover:bg-white/[0.05] hover:text-fg disabled:pointer-events-none [&_svg]:size-[1.125rem]"
             >
               {workspaceIcon}
               {workspaceLabel}
@@ -286,7 +286,7 @@ export function ChatComposer({
               disabled={disabled}
               onClick={onConnect}
               aria-label={[connectLabel, apps.map((a) => a.label).join(", ")].filter(Boolean).join(": ")}
-              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[13.5px] text-muted transition-colors duration-150 hover:bg-white/[0.05] hover:text-fg disabled:pointer-events-none"
+              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.84375rem] text-muted transition-colors duration-150 hover:bg-white/[0.05] hover:text-fg disabled:pointer-events-none"
             >
               {connectLabel && <span className="mr-1.5">{connectLabel}</span>}
               {apps.map((a) => (

@@ -184,28 +184,28 @@ function TaskCard({ layoutId, task, percent, part, past, lifted, appear, reduced
   const desc = `${task.agent} · ${task.description}`;
   const body = (
     <>
-      <div className="flex h-[18px] items-center gap-1.5">
-        <span className="grid size-[18px] shrink-0 place-items-center rounded-[5px] border border-line bg-[#151517] [&_svg]:size-[13px]">
+      <div className="flex h-[1.125rem] items-center gap-1.5">
+        <span className="grid size-[1.125rem] shrink-0 place-items-center rounded-[0.3125rem] border border-line bg-[#151517] [&_svg]:size-[0.8125rem]">
           {task.icon}
         </span>
-        <span className="min-w-0 flex-1 truncate text-[11.75px] font-medium leading-[18px] text-fg">{task.title}</span>
+        <span className="min-w-0 flex-1 truncate text-[0.734375rem] font-medium leading-[1.125rem] text-fg">{task.title}</span>
         {part && (
-          <span className="shrink-0 text-[10.5px] tabular-nums text-subtle">
+          <span className="shrink-0 text-[0.65625rem] tabular-nums text-subtle">
             {part[0]}/{part[1]}
           </span>
         )}
       </div>
-      <p className="truncate pl-6 text-[10.75px] leading-[18px] text-[#8a8a8c]">{desc}</p>
-      <div className="flex h-[18px] items-center pl-6 text-[11px] tabular-nums text-[#b4b4b8]">
+      <p className="truncate pl-6 text-[0.671875rem] leading-[1.125rem] text-[#8a8a8c]">{desc}</p>
+      <div className="flex h-[1.125rem] items-center pl-6 text-[0.6875rem] tabular-nums text-[#b4b4b8]">
         <span className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden">
           {task.metrics?.map((m, i) => (
-            <span key={i} className="flex items-center gap-1 [&_svg]:size-[11px] [&_svg]:text-[#a4a4a8]" aria-label={m.label}>
+            <span key={i} className="flex items-center gap-1 [&_svg]:size-[0.6875rem] [&_svg]:text-[#a4a4a8]" aria-label={m.label}>
               {m.icon}
               {m.value}
             </span>
           ))}
         </span>
-        <span className="ml-2 shrink-0 rounded-[4px] bg-white/[0.07] px-1 text-[10.5px] leading-[13.5px] text-[#b4b4b8]">
+        <span className="ml-2 shrink-0 rounded-[0.25rem] bg-white/[0.07] px-1 text-[0.65625rem] leading-[0.84375rem] text-[#b4b4b8]">
           {Math.round(percent)}%
         </span>
       </div>
@@ -238,7 +238,7 @@ function TaskCard({ layoutId, task, percent, part, past, lifted, appear, reduced
           type="button"
           onClick={onActivate}
           aria-label={`Schedule ${task.title}`}
-          className="block w-full rounded-md px-1.5 pb-1 pt-[5px] text-left outline-none transition-colors hover:bg-white/[0.03] focus-visible:ring-2 focus-visible:ring-accent"
+          className="block w-full rounded-md px-1.5 pb-1 pt-[0.3125rem] text-left outline-none transition-colors hover:bg-white/[0.03] focus-visible:ring-2 focus-visible:ring-accent"
         >
           <motion.div layout="position" className="relative flex flex-col">
             {body}
@@ -247,7 +247,7 @@ function TaskCard({ layoutId, task, percent, part, past, lifted, appear, reduced
       ) : (
         <motion.div
           layout="position"
-          className={cn("relative flex flex-col px-1.5 pb-1 pt-[5px]", past && "opacity-50")}
+          className={cn("relative flex flex-col px-1.5 pb-1 pt-[0.3125rem]", past && "opacity-50")}
         >
           {body}
         </motion.div>
@@ -443,22 +443,22 @@ export function ScheduledRuns({
 
   return (
     <LayoutGroup id={groupId}>
-      <section className={cn("w-[804px] max-w-full select-none font-sans", className)}>
+      <section className={cn("w-[50.25rem] max-w-full select-none font-sans", className)}>
         {/* Toolbar */}
         <header className="flex h-7 items-center gap-3">
-          <h2 className="text-[15px] font-medium tracking-[-0.01em] text-fg">{title}</h2>
-          {subtitle && <span className="text-[11.5px] text-[#8a8a8c]">{subtitle}</span>}
+          <h2 className="text-[0.9375rem] font-medium tracking-[-0.01em] text-fg">{title}</h2>
+          {subtitle && <span className="text-[0.71875rem] text-[#8a8a8c]">{subtitle}</span>}
           <div className="ml-auto flex items-center">
             {agents.length > 0 && (
-              <ul className="mr-[13px] flex items-center" aria-label="Agents">
+              <ul className="mr-[0.8125rem] flex items-center" aria-label="Agents">
                 {agents.map((a, i) => (
                   <li
                     key={a.id}
                     title={a.label}
                     aria-label={a.label}
                     className={cn(
-                      "grid size-[26px] place-items-center rounded-md border border-line bg-[#1c1c1e] [&_svg]:size-[15px]",
-                      i > 0 && "-ml-[9px]",
+                      "grid size-[1.625rem] place-items-center rounded-md border border-line bg-[#1c1c1e] [&_svg]:size-[0.9375rem]",
+                      i > 0 && "-ml-[0.5625rem]",
                     )}
                   >
                     {a.icon}
@@ -466,24 +466,24 @@ export function ScheduledRuns({
                 ))}
               </ul>
             )}
-            <span className="mr-[13px] text-[12px] tabular-nums text-[#8a8a8c]">{formatTaskCount(total)}</span>
+            <span className="mr-[0.8125rem] text-[0.75rem] tabular-nums text-[#8a8a8c]">{formatTaskCount(total)}</span>
             <ToggleGroup.Root
               type="single"
               value={mode}
               onValueChange={setMode}
               aria-label="Scheduling mode"
-              className="flex h-7 items-center rounded-lg border border-line bg-[#2b2b2d] p-[2px]"
+              className="flex h-7 items-center rounded-lg border border-line bg-[#2b2b2d] p-[0.125rem]"
             >
               <ToggleGroup.Item
                 value="auto"
-                className="flex h-full items-center gap-1.5 rounded-md border border-transparent px-2.5 text-[12.5px] text-[#b5b5b7] transition-colors hover:text-fg data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg"
+                className="flex h-full items-center gap-1.5 rounded-md border border-transparent px-2.5 text-[0.78125rem] text-[#b5b5b7] transition-colors hover:text-fg data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg"
               >
-                <Sparkles className="size-[11px]" strokeWidth={1.75} aria-hidden />
+                <Sparkles className="size-[0.6875rem]" strokeWidth={1.75} aria-hidden />
                 Auto
               </ToggleGroup.Item>
               <ToggleGroup.Item
                 value="manual"
-                className="flex h-full items-center rounded-md border border-transparent px-2.5 text-[12.5px] text-[#b5b5b7] transition-colors hover:text-fg data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg"
+                className="flex h-full items-center rounded-md border border-transparent px-2.5 text-[0.78125rem] text-[#b5b5b7] transition-colors hover:text-fg data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg"
               >
                 Manual
               </ToggleGroup.Item>
@@ -491,22 +491,22 @@ export function ScheduledRuns({
           </div>
         </header>
 
-        <div className="mt-[13px] flex">
+        <div className="mt-[0.8125rem] flex">
           {/* Queue */}
           <aside
             aria-label={typeof queueLabel === "string" ? queueLabel : "To schedule"}
-            className="relative ml-px flex h-[509px] w-[218px] shrink-0 flex-col rounded-xl bg-[#121214] px-[3px]"
+            className="relative ml-px flex h-[31.8125rem] w-[13.625rem] shrink-0 flex-col rounded-xl bg-[#121214] px-[0.1875rem]"
           >
-            <div className="flex h-[37px] shrink-0 items-center justify-between pl-[9px] pr-[5px] pt-px">
-              <span className="text-[11.5px] text-[#8a8a8c]">{queueLabel}</span>
+            <div className="flex h-[2.3125rem] shrink-0 items-center justify-between pl-[0.5625rem] pr-[0.3125rem] pt-px">
+              <span className="text-[0.71875rem] text-[#8a8a8c]">{queueLabel}</span>
               <span
-                className="grid h-[18px] min-w-5 place-items-center rounded-[5px] bg-white/[0.07] px-1 text-[11px] tabular-nums text-[#b1b1b3]"
+                className="grid h-[1.125rem] min-w-5 place-items-center rounded-[0.3125rem] bg-white/[0.07] px-1 text-[0.6875rem] tabular-nums text-[#b1b1b3]"
                 aria-label={`${queue.length} to schedule`}
               >
                 {queue.length}
               </span>
             </div>
-            <ul className="flex flex-col gap-[13px]">
+            <ul className="flex flex-col gap-[0.8125rem]">
               {queue.map((t) => (
                 <li key={t.id} className="relative">
                   <TaskCard
@@ -524,7 +524,7 @@ export function ScheduledRuns({
               {queue.length === 0 && (
                 <motion.p
                   exit={{ opacity: 0 }}
-                  className="pointer-events-none absolute inset-0 grid animate-fade-in place-items-center text-[11.5px] text-[#5e5e62] [animation-delay:0.15s] [animation-duration:0.4s]"
+                  className="pointer-events-none absolute inset-0 grid animate-fade-in place-items-center text-[0.71875rem] text-[#5e5e62] [animation-delay:0.15s] [animation-duration:0.4s]"
                 >
                   {emptyLabel}
                 </motion.p>
@@ -544,10 +544,10 @@ export function ScheduledRuns({
             {days.map((d) => (
               <div
                 key={d.id}
-                className="mt-0.5 flex h-[26px] items-center gap-1 rounded-lg border border-line bg-[#252527] px-[7px]"
+                className="mt-0.5 flex h-[1.625rem] items-center gap-1 rounded-lg border border-line bg-[#252527] px-[0.4375rem]"
               >
-                <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#8d8d8f]">{d.weekday}</span>
-                <span className="text-[12.5px] font-medium text-[#b1b1b3]">{d.date}</span>
+                <span className="text-[0.625rem] font-medium uppercase tracking-[0.08em] text-[#8d8d8f]">{d.weekday}</span>
+                <span className="text-[0.78125rem] font-medium text-[#b1b1b3]">{d.date}</span>
               </div>
             ))}
             {sessions.map((time, si) => (
@@ -590,7 +590,7 @@ interface RowProps {
 function Row({ time, si, days, placed, merging, flying, closed, capacity, nowDayIndex, nowSession, reduced }: RowProps) {
   return (
     <>
-      <div className="pr-[3px] pt-[6px] text-right text-[11px] tabular-nums leading-4 text-[#68686c]">{time}</div>
+      <div className="pr-[0.1875rem] pt-[0.375rem] text-right text-[0.6875rem] tabular-nums leading-4 text-[#68686c]">{time}</div>
       {days.map((d, di) => {
         const id = slotId(d.id, si);
         const past = closed.has(id);
@@ -604,14 +604,14 @@ function Row({ time, si, days, placed, merging, flying, closed, capacity, nowDay
             key={id}
             role="group"
             aria-label={`${d.weekday} ${d.date} ${time}${past ? " (past)" : ""}`}
-            className="relative rounded-[10px] border border-line bg-[#252527]"
+            className="relative rounded-[0.625rem] border border-line bg-[#252527]"
           >
             {di === nowDayIndex && si === nowSession && (
-              <div aria-hidden className="pointer-events-none absolute -left-px -right-px -top-[3.5px] z-10 h-[2px] bg-[#e8706a]">
-                <span className="absolute -left-[5px] -top-[3.5px] size-[9px] rounded-full bg-[#ef6e68]" />
+              <div aria-hidden className="pointer-events-none absolute -left-px -right-px -top-[0.21875rem] z-10 h-[0.125rem] bg-[#e8706a]">
+                <span className="absolute -left-[0.3125rem] -top-[0.21875rem] size-[0.5625rem] rounded-full bg-[#ef6e68]" />
               </div>
             )}
-            <div className="flex flex-col gap-[3px] p-[3px]">
+            <div className="flex flex-col gap-[0.1875rem] p-[0.1875rem]">
               {cards.map((p) => {
                 const isMerging = merging === p.task.id;
                 return (
@@ -629,7 +629,7 @@ function Row({ time, si, days, placed, merging, flying, closed, capacity, nowDay
                 );
               })}
             </div>
-            <div className="absolute inset-x-[7px] bottom-2 h-1 overflow-hidden rounded-full bg-white/[0.06]">
+            <div className="absolute inset-x-[0.4375rem] bottom-2 h-1 overflow-hidden rounded-full bg-white/[0.06]">
               <motion.div
                 className="h-full rounded-full bg-white/[0.24]"
                 initial={false}

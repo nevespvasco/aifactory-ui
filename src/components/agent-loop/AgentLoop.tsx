@@ -169,12 +169,12 @@ export function AgentLoop({
   return (
     <section
       aria-label={title}
-      className={cn("w-[838px] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-6 pt-[22px] pb-[14px] shadow-card", className)}
+      className={cn("w-[52.375rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-6 pt-[1.375rem] pb-[0.875rem] shadow-card", className)}
     >
-      <header className="flex h-[22px] items-center gap-2 text-[12px] text-subtle">
-        <h3 className="text-[13.5px] font-medium text-fg">{title}</h3>
+      <header className="flex h-[1.375rem] items-center gap-2 text-[0.75rem] text-subtle">
+        <h3 className="text-[0.84375rem] font-medium text-fg">{title}</h3>
         {contextIcon && (
-          <span className="flex size-[17px] items-center justify-center rounded-[5px] border border-line bg-[#18181a]">
+          <span className="flex size-[1.0625rem] items-center justify-center rounded-[0.3125rem] border border-line bg-[#18181a]">
             {contextIcon}
           </span>
         )}
@@ -185,16 +185,16 @@ export function AgentLoop({
         <span
           aria-live="polite"
           className={cn(
-            "ml-1 flex h-[19px] items-center gap-[6px] rounded-[5px] px-[7px] text-[12px] font-medium",
+            "ml-1 flex h-[1.1875rem] items-center gap-[0.375rem] rounded-[0.3125rem] px-[0.4375rem] text-[0.75rem] font-medium",
             active ? "bg-[#1b2c4d] text-[#6ea6fb]" : now >= total ? "bg-[#1f3a2b] text-[#6fd39a]" : "bg-[#29292c] text-muted",
           )}
         >
-          <span className={cn("size-[6px] rounded-full bg-current opacity-80", active && "animate-pulse-soft")} />
+          <span className={cn("size-[0.375rem] rounded-full bg-current opacity-80", active && "animate-pulse-soft")} />
           {active ? `Running · ${active.stage.name}` : now >= total ? "Done" : "Idle"}
         </span>
       </header>
 
-      <div ref={rowRef} className="relative mt-[22px] flex" style={{ gap: GAP }}>
+      <div ref={rowRef} className="relative mt-[1.375rem] flex" style={{ gap: GAP }}>
         {view.map(({ stage, state, p, tokens }, i) => (
           <button
             key={stage.id}
@@ -203,26 +203,26 @@ export function AgentLoop({
             aria-current={state === "running" ? "step" : undefined}
             aria-description={state}
             className={cn(
-              "relative flex h-[92px] min-w-0 flex-1 flex-col items-stretch justify-start rounded-[10px] border px-3 pt-[11px] text-left transition-[background-color,border-color,box-shadow,color] duration-500 ease-out-quint",
+              "relative flex h-[5.75rem] min-w-0 flex-1 flex-col items-stretch justify-start rounded-[0.625rem] border px-3 pt-[0.6875rem] text-left transition-[background-color,border-color,box-shadow,color] duration-500 ease-out-quint",
               state === "running" &&
                 "border-[#35435e] bg-[linear-gradient(180deg,#25272f,#282d3a)] shadow-[0_4px_14px_-4px_rgb(0_0_0/0.5)] hover:border-[#44567a]",
               state === "done" && "border-transparent bg-[#262628] shadow-card hover:bg-[#2b2b2e]",
               state === "pending" && "border-line bg-[#202022] hover:bg-[#242426]",
             )}
           >
-            <span className="flex h-5 items-center gap-[7px]">
+            <span className="flex h-5 items-center gap-[0.4375rem]">
               {stage.icon && (
                 <span className={cn("flex size-3 items-center justify-center", state === "pending" && "opacity-60")}>
                   {stage.icon}
                 </span>
               )}
-              <span className={cn("text-[13px] font-medium", state === "pending" ? "text-muted" : "text-fg")}>
+              <span className={cn("text-[0.8125rem] font-medium", state === "pending" ? "text-muted" : "text-fg")}>
                 {stage.name}
               </span>
               {stage.agentIcon && (
                 <span
                   className={cn(
-                    "flex size-[17px] items-center justify-center rounded-[5px] border border-line bg-[#1b1b1d]",
+                    "flex size-[1.0625rem] items-center justify-center rounded-[0.3125rem] border border-line bg-[#1b1b1d]",
                     state === "pending" && "opacity-55",
                   )}
                 >
@@ -231,30 +231,30 @@ export function AgentLoop({
               )}
               <span className="ml-auto flex size-3 items-center justify-center">
                 {state === "done" && (
-                  <svg viewBox="0 0 12 12" className="size-[11px] animate-pop-in" aria-hidden>
+                  <svg viewBox="0 0 12 12" className="size-[0.6875rem] animate-pop-in" aria-hidden>
                     <circle cx="6" cy="6" r="5.5" fill="#a4a4a9" />
                     <path d="m3.600 6.100 1.700 1.700 3.100-3.400" stroke="#262628" strokeWidth="1.400" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 )}
-                {state === "pending" && <CircleDashed className="size-[11px] text-faint" strokeWidth={2} aria-hidden />}
+                {state === "pending" && <CircleDashed className="size-[0.6875rem] text-faint" strokeWidth={2} aria-hidden />}
               </span>
             </span>
-            <span className={cn("mt-[3px] block truncate text-[12px] leading-5", state === "pending" ? "text-subtle" : "text-muted")}>
+            <span className={cn("mt-[0.1875rem] block truncate text-[0.75rem] leading-5", state === "pending" ? "text-subtle" : "text-muted")}>
               {state === "pending" ? (stage.waitingText ?? "Waiting for its turn") : state === "running" ? stage.runningText : stage.doneText}
             </span>
-            <span className="mt-[2px] flex h-5 items-center justify-between">
-              <span className="text-[11px] tabular-nums text-subtle">
+            <span className="mt-[0.125rem] flex h-5 items-center justify-between">
+              <span className="text-[0.6875rem] tabular-nums text-subtle">
                 {state === "pending" ? "–" : `${fmtTokens(tokens)} tokens`}
               </span>
               {stage.tools && stage.tools.length > 0 && (
                 <span
                   className={cn(
-                    "flex h-[17px] items-center rounded-[5px] border border-line bg-[#1a1a1c] px-[3px]",
+                    "flex h-[1.0625rem] items-center rounded-[0.3125rem] border border-line bg-[#1a1a1c] px-[0.1875rem]",
                     state === "pending" && "opacity-55",
                   )}
                 >
                   {stage.tools.map((t, k) => (
-                    <span key={k} className={cn("flex size-[11px] items-center justify-center", k > 0 && "-ml-px")}>
+                    <span key={k} className={cn("flex size-[0.6875rem] items-center justify-center", k > 0 && "-ml-px")}>
                       {t}
                     </span>
                   ))}
@@ -268,13 +268,13 @@ export function AgentLoop({
                 aria-valuenow={Math.round(p * 100)}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                className="absolute inset-x-3 bottom-[8px] h-[3px] overflow-hidden rounded-full bg-white/[0.06]"
+                className="absolute inset-x-3 bottom-[0.5rem] h-[0.1875rem] overflow-hidden rounded-full bg-white/[0.06]"
               >
                 <span className="block h-full rounded-full bg-[linear-gradient(90deg,#3b6fd8,#5f95f5)]" style={{ width: `${Math.max(p * 100, 4)}%` }} />
               </span>
             )}
             {i < n - 1 && (
-              <svg aria-hidden viewBox="0 0 6 8" className="pointer-events-none absolute top-1/2 h-2 w-[6px] -translate-y-1/2 text-faint" style={{ right: -(GAP / 2) - 4 }}>
+              <svg aria-hidden viewBox="0 0 6 8" className="pointer-events-none absolute top-1/2 h-2 w-[0.375rem] -translate-y-1/2 text-faint" style={{ right: -(GAP / 2) - 4 }}>
                 <path d="M0 0l6 4-6 4Z" fill="currentColor" />
               </svg>
             )}
@@ -303,7 +303,7 @@ export function AgentLoop({
               <span
                 key={`${e.from}-${e.to}`}
                 className={cn(
-                  "absolute flex h-5 -translate-x-1/2 -translate-y-1/2 animate-fade-in items-center gap-[5px] whitespace-nowrap rounded-full border border-line bg-[#252527] px-[7px] text-[10.5px] [animation-delay:350ms] [animation-duration:400ms]",
+                  "absolute flex h-5 -translate-x-1/2 -translate-y-1/2 animate-fade-in items-center gap-[0.3125rem] whitespace-nowrap rounded-full border border-line bg-[#252527] px-[0.4375rem] text-[0.65625rem] [animation-delay:350ms] [animation-duration:400ms]",
                   (e.count ?? 0) > 0 ? "text-warning" : "text-subtle",
                 )}
                 style={{ left: (x0 + x1) / 2, top: 30 + 26 * k }}
@@ -317,11 +317,11 @@ export function AgentLoop({
       )}
 
       {artifacts.length > 0 && (
-        <div className="mt-[10px] border-t border-line pt-[19px]">
-          <h4 className="text-[12px] font-medium leading-5 text-fg">
-            Artifacts <span className="ml-[3px] font-normal text-subtle">{artifacts.length}</span>
+        <div className="mt-[0.625rem] border-t border-line pt-[1.1875rem]">
+          <h4 className="text-[0.75rem] font-medium leading-5 text-fg">
+            Artifacts <span className="ml-[0.1875rem] font-normal text-subtle">{artifacts.length}</span>
           </h4>
-          <ul className="mt-[14px] grid gap-[17px] px-[3px]" style={{ gridTemplateColumns: `repeat(${artifacts.length}, minmax(0, 1fr))` }}>
+          <ul className="mt-[0.875rem] grid gap-[1.0625rem] px-[0.1875rem]" style={{ gridTemplateColumns: `repeat(${artifacts.length}, minmax(0, 1fr))` }}>
             {artifacts.map((a) => {
               const owner = view.find((v) => v.stage.id === a.stageId);
               const ready = owner?.state === "done";
@@ -335,7 +335,7 @@ export function AgentLoop({
                   >
                     <span
                       className={cn(
-                        "relative block h-[89px] overflow-hidden rounded-lg border border-white/[0.03] bg-[#242426] transition-colors",
+                        "relative block h-[5.5625rem] overflow-hidden rounded-lg border border-white/[0.03] bg-[#242426] transition-colors",
                         ready && "group-hover:border-line-strong",
                       )}
                     >
@@ -343,7 +343,7 @@ export function AgentLoop({
                         <span className="absolute inset-0 animate-fade-in [animation-duration:400ms]">
                           {a.preview}
                           {a.badge && (
-                            <span className={cn("absolute right-[6px] top-[6px] rounded-[4px] px-[5px] text-[11px] font-medium leading-4", badgeTones[a.badgeTone ?? "success"])}>
+                            <span className={cn("absolute right-[0.375rem] top-[0.375rem] rounded-[0.25rem] px-[0.3125rem] text-[0.6875rem] font-medium leading-4", badgeTones[a.badgeTone ?? "success"])}>
                               {a.badge}
                             </span>
                           )}
@@ -352,15 +352,15 @@ export function AgentLoop({
                         <span aria-hidden className="absolute inset-0 animate-shimmer bg-[linear-gradient(110deg,transparent_35%,rgb(255_255_255/0.035)_50%,transparent_65%)] bg-[length:200%_100%] [animation-duration:2.6s]" />
                       )}
                     </span>
-                    <span className="mt-[9px] flex items-center gap-[6px] pl-[3px]">
+                    <span className="mt-[0.5625rem] flex items-center gap-[0.375rem] pl-[0.1875rem]">
                       {a.icon && (
-                        <span className="flex size-[17px] shrink-0 items-center justify-center rounded-[5px] border border-line bg-[#18181a]">
+                        <span className="flex size-[1.0625rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-line bg-[#18181a]">
                           {a.icon}
                         </span>
                       )}
-                      <span className="truncate text-[11.5px] font-medium leading-5 text-fg">{a.name}</span>
+                      <span className="truncate text-[0.71875rem] font-medium leading-5 text-fg">{a.name}</span>
                     </span>
-                    <span className="block truncate pl-[3px] text-[10.5px] leading-[18px] text-subtle">
+                    <span className="block truncate pl-[0.1875rem] text-[0.65625rem] leading-[1.125rem] text-subtle">
                       {ready ? a.kind : "Pending"} · {owner?.stage.name ?? a.stageId}
                     </span>
                   </button>

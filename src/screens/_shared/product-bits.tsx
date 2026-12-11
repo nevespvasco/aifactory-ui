@@ -18,7 +18,7 @@ const tones: Record<TagTone, string> = {
 /** Small tinted label ("Planning", "Won"). */
 export function ToneTag({ tone = "neutral", children, className }: { tone?: TagTone; children: ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex h-[22px] items-center rounded-[5px] px-[7px] text-[13px] leading-none", tones[tone], className)}>
+    <span className={cn("inline-flex h-[1.375rem] items-center rounded-[0.3125rem] px-[0.4375rem] text-[0.8125rem] leading-none", tones[tone], className)}>
       {children}
     </span>
   );

@@ -68,43 +68,43 @@ export function SettingsMembers(p: SettingsMembersProps) {
         <div className="grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-surface">
           {p.stats.map((s) => (
             <div key={s.label} className="px-4 py-3.5">
-              <div className="text-[13px] text-muted">{s.label}</div>
+              <div className="text-[0.8125rem] text-muted">{s.label}</div>
               <div className="mt-1 flex items-baseline gap-2">
-                <span className="text-[22px] font-medium leading-7 text-fg">{s.value}</span>
-                {s.suffix && <span className="text-[14px] text-muted">{s.suffix}</span>}
+                <span className="text-[1.375rem] font-medium leading-7 text-fg">{s.value}</span>
+                {s.suffix && <span className="text-[0.875rem] text-muted">{s.suffix}</span>}
               </div>
               {s.progress != null && (
-                <div className="mt-1 h-[3px] rounded-full bg-raised">
+                <div className="mt-1 h-[0.1875rem] rounded-full bg-raised">
                   <div className="h-full rounded-full bg-info" style={{ width: `${s.progress}%` }} />
                 </div>
               )}
-              <div className="mt-1 text-[13px] text-muted">{s.hint}</div>
+              <div className="mt-1 text-[0.8125rem] text-muted">{s.hint}</div>
             </div>
           ))}
         </div>
-        <div className="flex items-center gap-2.5 rounded-xl bg-info-bg/50 px-4 py-2.5 text-[14px] text-info">
+        <div className="flex items-center gap-2.5 rounded-xl bg-info-bg/50 px-4 py-2.5 text-[0.875rem] text-info">
           <Info className="size-4" />
           <span className="text-fg-soft [&_a]:font-medium [&_a]:text-info [&_a]:underline">{p.notice}</span>
         </div>
         <div className="flex items-center gap-2">
-          <label className="flex h-8 w-[232px] items-center gap-2 rounded-lg border border-line bg-surface px-3 text-muted focus-within:border-accent">
+          <label className="flex h-8 w-[14.5rem] items-center gap-2 rounded-lg border border-line bg-surface px-3 text-muted focus-within:border-accent">
             <Search className="size-4" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={p.searchPlaceholder} aria-label={p.searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-[#909096]" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={p.searchPlaceholder} aria-label={p.searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
           </label>
-          <PickSelect label={p.roleFilter.label} options={p.roleFilter.options} className="w-[100px]" />
+          <PickSelect label={p.roleFilter.label} options={p.roleFilter.options} className="w-[6.25rem]" />
           <Button size="sm" variant="ghost" leadingIcon={<Download />} className="ml-auto" onClick={p.onExport}>{p.exportLabel}</Button>
           <Button size="sm" leadingIcon={<UserPlus />} onClick={p.onInvite}>{p.inviteLabel}</Button>
         </div>
         <div className="overflow-hidden rounded-xl border border-line bg-surface">
-          <table className="w-full table-fixed text-left text-[14px]">
+          <table className="w-full table-fixed text-left text-[0.875rem]">
             <thead>
-              <tr className="h-[41px] border-b border-line text-[13px] font-normal text-muted">
-                <th className="w-[48px] pl-4"><span aria-hidden className="block size-4 rounded-[4px] border border-line-strong" /><span className="sr-only">Select</span></th>
+              <tr className="h-[2.5625rem] border-b border-line text-[0.8125rem] font-normal text-muted">
+                <th className="w-[3rem] pl-4"><span aria-hidden className="block size-4 rounded-[0.25rem] border border-line-strong" /><span className="sr-only">Select</span></th>
                 <th className="font-normal">{p.columns.name}</th>
-                <th className="w-[134px] font-normal">{p.columns.role}</th>
-                <th className="w-[100px] font-normal">{p.columns.plan}</th>
-                <th className="w-[158px] font-normal">{p.columns.usage}</th>
-                <th className="w-[56px]"><span className="sr-only">Actions</span></th>
+                <th className="w-[8.375rem] font-normal">{p.columns.role}</th>
+                <th className="w-[6.25rem] font-normal">{p.columns.plan}</th>
+                <th className="w-[9.875rem] font-normal">{p.columns.usage}</th>
+                <th className="w-[3.5rem]"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -112,8 +112,8 @@ export function SettingsMembers(p: SettingsMembersProps) {
                 const Icon = roleIcon[m.role];
                 const hot = (m.usage ?? 0) > 75;
                 return (
-                  <tr key={m.id} className="h-[59px] hover:bg-white/[0.02]">
-                    <td className="pl-4"><span className="block size-4 rounded-[4px] border border-line-strong" /></td>
+                  <tr key={m.id} className="h-[3.6875rem] hover:bg-white/[0.02]">
+                    <td className="pl-4"><span className="block size-4 rounded-[0.25rem] border border-line-strong" /></td>
                     <td>
                       <div className="flex items-center gap-3">
                         {m.invited ? (
@@ -126,7 +126,7 @@ export function SettingsMembers(p: SettingsMembersProps) {
                         ) : (
                           <div className="min-w-0">
                             <div className="font-medium leading-5 text-fg">{m.name} {m.you && <span className="font-normal text-muted">{m.you}</span>}</div>
-                            <div className="text-[13px] leading-4 text-muted">{m.email}</div>
+                            <div className="text-[0.8125rem] leading-4 text-muted">{m.email}</div>
                           </div>
                         )}
                       </div>
@@ -137,7 +137,7 @@ export function SettingsMembers(p: SettingsMembersProps) {
                         label={m.name}
                         options={p.planOptions}
                         defaultValue={m.plan}
-                        className={cn("h-7 w-fit gap-1 px-2 text-[13px]", m.plan === "business" && "border-transparent bg-info-bg text-info")}
+                        className={cn("h-7 w-fit gap-1 px-2 text-[0.8125rem]", m.plan === "business" && "border-transparent bg-info-bg text-info")}
                       />
                     </td>
                     <td>
@@ -145,8 +145,8 @@ export function SettingsMembers(p: SettingsMembersProps) {
                         <span className="text-muted">—</span>
                       ) : (
                         <div className="flex items-center gap-3">
-                          <div className="h-[3px] w-[82px] rounded-full bg-raised"><div className={cn("h-full rounded-full", hot ? "bg-warning" : "bg-fg-soft")} style={{ width: `${m.usage}%` }} /></div>
-                          <span className="text-[13px] text-fg-soft">{m.usage}%</span>
+                          <div className="h-[0.1875rem] w-[5.125rem] rounded-full bg-raised"><div className={cn("h-full rounded-full", hot ? "bg-warning" : "bg-fg-soft")} style={{ width: `${m.usage}%` }} /></div>
+                          <span className="text-[0.8125rem] text-fg-soft">{m.usage}%</span>
                         </div>
                       )}
                     </td>

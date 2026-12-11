@@ -113,7 +113,7 @@ export function RegionSelect({ options, value, onValueChange, className, "aria-l
       <Select.Trigger
         aria-label={label}
         className={cn(
-          "inline-flex h-[27px] select-none items-center gap-1.5 rounded-full bg-[#1f1f22] pl-3.5 pr-2.5 text-[15px] text-fg shadow-[0_0_0_1px_rgba(255,255,255,0.07),0_4px_10px_-2px_rgba(0,0,0,0.5)] " +
+          "inline-flex h-[1.6875rem] select-none items-center gap-1.5 rounded-full bg-[#1f1f22] pl-3.5 pr-2.5 text-[0.9375rem] text-fg shadow-[0_0_0_1px_rgba(255,255,255,0.07),0_4px_10px_-2px_rgba(0,0,0,0.5)] " +
             "outline-none transition-colors hover:bg-[#28282b] focus-visible:ring-2 focus-visible:ring-accent/60 data-[disabled]:opacity-45",
           className,
         )}
@@ -130,7 +130,7 @@ export function RegionSelect({ options, value, onValueChange, className, "aria-l
               <Select.Item
                 key={o.value}
                 value={o.value}
-                className="relative flex h-8 cursor-default select-none items-center rounded-md px-3 text-[14px] text-fg outline-none data-[highlighted]:bg-[#2c2c30] data-[state=checked]:text-white"
+                className="relative flex h-8 cursor-default select-none items-center rounded-md px-3 text-[0.875rem] text-fg outline-none data-[highlighted]:bg-[#2c2c30] data-[state=checked]:text-white"
               >
                 <Select.ItemText>{o.label}</Select.ItemText>
               </Select.Item>

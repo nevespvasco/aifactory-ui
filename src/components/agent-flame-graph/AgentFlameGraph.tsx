@@ -251,7 +251,7 @@ export function AgentFlameGraph({
 
   return (
     <div
-      className={cn("w-[759px] max-w-full animate-[flame-in_0.5s_var(--ease-out-quint)_both] rounded-[14px] border border-line bg-[#1c1c1e] text-[13px] leading-5", className)}
+      className={cn("w-[47.4375rem] max-w-full animate-[flame-in_0.5s_var(--ease-out-quint)_both] rounded-[0.875rem] border border-line bg-[#1c1c1e] text-[0.8125rem] leading-5", className)}
       onKeyDown={(e) => {
         if (e.key === "Escape" && zoomId) setZoomId(null);
       }}
@@ -261,15 +261,15 @@ export function AgentFlameGraph({
       <div className="flex h-16 items-center justify-between border-b border-line px-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className="truncate text-sm font-medium leading-[18px] text-fg">{title}</h3>
+            <h3 className="truncate text-sm font-medium leading-[1.125rem] text-fg">{title}</h3>
             {live && (
-              <span className="inline-flex h-[17px] items-center gap-[5px] rounded-[4px] bg-[#14324e] px-1.5 text-xs font-medium text-[#6db1f5]">
-                <span aria-hidden className="size-[5px] animate-pulse-soft rounded-full bg-current" />
+              <span className="inline-flex h-[1.0625rem] items-center gap-[0.3125rem] rounded-[0.25rem] bg-[#14324e] px-1.5 text-xs font-medium text-[#6db1f5]">
+                <span aria-hidden className="size-[0.3125rem] animate-pulse-soft rounded-full bg-current" />
                 Live
               </span>
             )}
           </div>
-          <p className="mt-px truncate text-xs leading-[17px] tracking-[0.01em] text-subtle tabular-nums">
+          <p className="mt-px truncate text-xs leading-[1.0625rem] tracking-[0.01em] text-subtle tabular-nums">
             {formatDuration(now)}
             {tokens !== undefined && <> · {formatTokens(totalTokens)} tokens</>}
             {cost !== undefined && <> · {formatCost(totalCost)}</>}
@@ -286,7 +286,7 @@ export function AgentFlameGraph({
             <ToggleGroup.Item
               key={m}
               value={m}
-              className="h-6 w-[65px] rounded-[6px] text-xs font-medium capitalize text-fg-soft transition-colors duration-150 hover:text-fg data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg data-[state=on]:shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_1px_2px_rgb(0_0_0/0.4)]"
+              className="h-6 w-[4.0625rem] rounded-[0.375rem] text-xs font-medium capitalize text-fg-soft transition-colors duration-150 hover:text-fg data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg data-[state=on]:shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_1px_2px_rgb(0_0_0/0.4)]"
             >
               {m}
             </ToggleGroup.Item>
@@ -294,15 +294,15 @@ export function AgentFlameGraph({
         </ToggleGroup.Root>
       </div>
 
-      <div className="flex h-[42.5px] items-center pl-[17px] pr-4">
-        <nav aria-label="Zoom" className="flex min-w-0 items-center text-[13px]">
+      <div className="flex h-[2.65625rem] items-center pl-[1.0625rem] pr-4">
+        <nav aria-label="Zoom" className="flex min-w-0 items-center text-[0.8125rem]">
           <button
             type="button"
             onClick={() => setZoomId(null)}
             aria-current={zoomed ? undefined : "page"}
             className="-ml-1 flex h-6 items-center gap-2 rounded-sm px-1 font-medium text-fg transition-colors duration-150 hover:bg-white/5"
           >
-            <Play aria-hidden className="size-[11px] text-muted" strokeWidth={2} />
+            <Play aria-hidden className="size-[0.6875rem] text-muted" strokeWidth={2} />
             {rootLabel}
           </button>
           {zoomed ? (
@@ -316,9 +316,9 @@ export function AgentFlameGraph({
         </nav>
         <label
           htmlFor={searchId}
-          className="ml-auto flex h-7 w-[200px] shrink-0 items-center gap-[7px] rounded-md bg-[#29292b] pl-[9px] pr-2 transition-shadow duration-150 focus-within:shadow-[0_0_0_1px_rgb(255_255_255/0.16)]"
+          className="ml-auto flex h-7 w-[12.5rem] shrink-0 items-center gap-[0.4375rem] rounded-md bg-[#29292b] pl-[0.5625rem] pr-2 transition-shadow duration-150 focus-within:shadow-[0_0_0_1px_rgb(255_255_255/0.16)]"
         >
-          <Search aria-hidden className="size-[14px] shrink-0 text-muted" strokeWidth={1.75} />
+          <Search aria-hidden className="size-[0.875rem] shrink-0 text-muted" strokeWidth={1.75} />
           <input
             id={searchId}
             type="search"
@@ -326,7 +326,7 @@ export function AgentFlameGraph({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-subtle [&::-webkit-search-cancel-button]:hidden"
+            className="h-full min-w-0 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle [&::-webkit-search-cancel-button]:hidden"
           />
         </label>
       </div>
@@ -335,13 +335,13 @@ export function AgentFlameGraph({
         ref={plotRef}
         role="group"
         aria-label={`${typeof title === "string" ? title : "Run"} flame graph`}
-        className="relative mx-3 mb-[13px] mt-[2px] overflow-hidden border-l border-[#343437]"
+        className="relative mx-3 mb-[0.8125rem] mt-[0.125rem] overflow-hidden border-l border-[#343437]"
         style={{ height: AXIS + rows * ROW + 21.5 }}
       >
         {ticks.map((t) => (
           <div key={`${step}-${t}`} aria-hidden className="absolute inset-y-0 animate-fade-in" style={{ left: x(t) - 1 }}>
             {t > view[0] + 0.001 && <div className="absolute inset-y-0 left-0 w-px bg-[#262628]" />}
-            <span className="absolute left-[5px] top-0 whitespace-nowrap text-xs leading-[18px] text-subtle tabular-nums">
+            <span className="absolute left-[0.3125rem] top-0 whitespace-nowrap text-xs leading-[1.125rem] text-subtle tabular-nums">
               {t === 0 ? "0" : formatMetric(metric === "time" ? t : t * unit)}
             </span>
           </div>
@@ -369,7 +369,7 @@ export function AgentFlameGraph({
               }}
               className={cn(
                 "absolute flex items-center overflow-hidden border text-left transition-[opacity,filter] duration-200 hover:brightness-125 focus-visible:z-10 focus-visible:outline-offset-0",
-                w < 12 ? "rounded-[3px]" : "rounded-[5px]",
+                w < 12 ? "rounded-[0.1875rem]" : "rounded-[0.3125rem]",
                 kindStyle[s.kind],
                 l.live && s.kind === "model" && "bg-linear-to-r from-[#2c2b45] to-[#3f3d6c]",
                 l.live && s.kind === "agent" && "bg-linear-to-r from-[#2c2c2e] from-60% to-[#39393c]",
@@ -379,17 +379,17 @@ export function AgentFlameGraph({
               style={{ left, width: w, top: AXIS + l.depth * ROW, height: BAR }}
             >
               {showContent && (
-                <span className="flex min-w-0 flex-1 items-center gap-[5px] pl-[5px] pr-1">
+                <span className="flex min-w-0 flex-1 items-center gap-[0.3125rem] pl-[0.3125rem] pr-1">
                   {s.kind === "agent" && s.glyph ? (
                     <PixelGlyph rows={s.glyph} pulse={l.live} />
                   ) : s.icon ? (
                     <span className="flex size-3 shrink-0 items-center justify-center [&_svg]:size-3">{s.icon}</span>
                   ) : null}
-                  {s.label && <span className="truncate text-xs leading-[18px]">{s.label}</span>}
+                  {s.label && <span className="truncate text-xs leading-[1.125rem]">{s.label}</span>}
                 </span>
               )}
               {showChip && (
-                <span className="mr-[2px] shrink-0 rounded-[3px] bg-[#1d1d1f] px-[5px] text-xs leading-4 tracking-[0.02em] text-fg-soft/90 tabular-nums">
+                <span className="mr-[0.125rem] shrink-0 rounded-[0.1875rem] bg-[#1d1d1f] px-[0.3125rem] text-xs leading-4 tracking-[0.02em] text-fg-soft/90 tabular-nums">
                   {value}
                 </span>
               )}
@@ -399,7 +399,7 @@ export function AgentFlameGraph({
 
         {live && x(now) >= 0 && x(now) <= width && (
           <div aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-[#4470d8]/80" style={{ left: x(now) - 0.5 }}>
-            <span className="absolute -left-[2px] top-[19.5px] size-[5px] rounded-full bg-[#4d84ea]" />
+            <span className="absolute -left-[0.125rem] top-[1.21875rem] size-[0.3125rem] rounded-full bg-[#4d84ea]" />
           </div>
         )}
       </div>

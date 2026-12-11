@@ -34,7 +34,7 @@ export interface DialogContentProps extends Omit<ComponentPropsWithoutRef<typeof
   overlayClassName?: string;
 }
 
-const widths = { sm: "w-[380px]", md: "w-[480px]", lg: "w-[600px]" };
+const widths = { sm: "w-[23.75rem]", md: "w-[30rem]", lg: "w-[37.5rem]" };
 
 /** Modal surface with heading, optional description, body and footer. */
 export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(function DialogContent(
@@ -55,7 +55,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
           ref={ref}
           {...(description ? {} : { "aria-describedby": undefined })}
           className={cn(
-            "relative max-w-full rounded-2xl border border-line bg-surface px-5 pt-[15px] pb-[15px] shadow-overlay outline-none",
+            "relative max-w-full rounded-2xl border border-line bg-surface px-5 pt-[0.9375rem] pb-[0.9375rem] shadow-overlay outline-none",
             "data-[state=open]:animate-pop-in",
             widths[size],
             className,
@@ -68,14 +68,14 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
           tabIndex={-1}
           {...props}
         >
-          <RadixDialog.Title className="pr-8 text-[15px] leading-[22px] font-medium text-fg">{title}</RadixDialog.Title>
+          <RadixDialog.Title className="pr-8 text-[0.9375rem] leading-[1.375rem] font-medium text-fg">{title}</RadixDialog.Title>
           {description && (
-            <RadixDialog.Description className="mt-1 -mb-0.5 text-[13px] leading-5 text-muted">{description}</RadixDialog.Description>
+            <RadixDialog.Description className="mt-1 -mb-0.5 text-[0.8125rem] leading-5 text-muted">{description}</RadixDialog.Description>
           )}
           {!hideClose && (
             <RadixDialog.Close
               aria-label={closeLabel}
-              className="absolute top-[13px] right-3.5 grid size-6 place-items-center rounded-sm text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+              className="absolute top-[0.8125rem] right-3.5 grid size-6 place-items-center rounded-sm text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
             >
               <X className="size-3.5" strokeWidth={1.75} />
             </RadixDialog.Close>

@@ -218,19 +218,19 @@ export function ParallelAttempts({
   });
 
   return (
-    <section className={cn("w-[722px] max-w-full", className)} aria-label={`${title}: ${task}`}>
+    <section className={cn("w-[45.125rem] max-w-full", className)} aria-label={`${title}: ${task}`}>
       <style>{"@keyframes pa-sweep{0%{transform:translateX(-62%)}48%,100%{transform:translateX(62%)}}"}</style>
-      <header className="mb-4 flex h-5 items-center gap-2 pr-0.5 pl-[3.5px] text-[13px]">
+      <header className="mb-4 flex h-5 items-center gap-2 pr-0.5 pl-[0.21875rem] text-[0.8125rem]">
         {icon ?? <StackMark />}
         <span className="font-medium text-fg">{title}</span>
         <span className="min-w-0 flex-1 truncate text-[#858488]">{task}</span>
         <span className="shrink-0 text-xs text-[#858488] tabular-nums" aria-live="polite">
           <span className="font-medium text-fg">{done}</span> of {attempts.length} done
         </span>
-        <span className="ml-[5px] shrink-0 font-medium text-fg tabular-nums">{money(total)}</span>
+        <span className="ml-[0.3125rem] shrink-0 font-medium text-fg tabular-nums">{money(total)}</span>
       </header>
 
-      <ul className="flex flex-col gap-[7px]">
+      <ul className="flex flex-col gap-[0.4375rem]">
         {rows.map(({ a, r }, i) => {
           const Comp = onSelectAttempt ? "button" : "div";
           const tone =
@@ -240,7 +240,7 @@ export function ParallelAttempts({
               <Comp
                 {...(onSelectAttempt ? { type: "button" as const, onClick: () => onSelectAttempt(a.id) } : {})}
                 className={cn(
-                  "flex h-[63px] w-full items-center rounded-xl border border-line bg-surface pr-[17px] pl-[11px] text-left",
+                  "flex h-[3.9375rem] w-full items-center rounded-xl border border-line bg-surface pr-[1.0625rem] pl-[0.6875rem] text-left",
                   onSelectAttempt &&
                     "cursor-pointer transition-colors duration-150 ease-out-quint hover:bg-[#212023] disabled:pointer-events-none disabled:opacity-45",
                 )}
@@ -248,13 +248,13 @@ export function ParallelAttempts({
                 <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-white/[0.06] bg-[#222124] shadow-card [&_svg]:size-3.5">
                   {a.icon}
                 </span>
-                <span className="ml-3.5 flex w-[278px] min-w-0 shrink-0 flex-col">
-                  <span className="flex h-5 min-w-0 items-center text-[13px]">
-                    <span className="max-w-[90px] shrink-0 truncate font-medium text-fg">{a.model}</span>
-                    <span aria-hidden className="mx-[7px] text-subtle">·</span>
+                <span className="ml-3.5 flex w-[17.375rem] min-w-0 shrink-0 flex-col">
+                  <span className="flex h-5 min-w-0 items-center text-[0.8125rem]">
+                    <span className="max-w-[5.625rem] shrink-0 truncate font-medium text-fg">{a.model}</span>
+                    <span aria-hidden className="mx-[0.4375rem] text-subtle">·</span>
                     <span className="min-w-0 truncate text-[#858488]">{a.approach}</span>
                   </span>
-                  <span className="relative h-[18px] text-xs leading-[18px]">
+                  <span className="relative h-[1.125rem] text-xs leading-[1.125rem]">
                     <AnimatePresence initial={false}>
                       <motion.span
                         key={r.outcome ? "outcome" : "live"}
@@ -271,7 +271,7 @@ export function ParallelAttempts({
                 <span className="ml-5 flex flex-1 items-center">
                   <Bar value={r.progress} status={r.status} shimmer={!reduce} delay={-i * 0.55} />
                 </span>
-                <span className="flex w-[108px] shrink-0 flex-col items-end text-[13px] leading-[18px] tabular-nums">
+                <span className="flex w-[6.75rem] shrink-0 flex-col items-end text-[0.8125rem] leading-[1.125rem] tabular-nums">
                   <span
                     className={cn(
                       "h-5 leading-5 transition-colors duration-150",

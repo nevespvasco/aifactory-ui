@@ -54,8 +54,8 @@ export function GhostedChat({ heading, messages, receipt, receiptAt = 3500, auto
 
   const last = messages.length - 1;
   return (
-    <div className={cn("flex w-[384px] flex-col items-end", className)}>
-      <p className="mb-[12px] w-full text-center text-[13px] text-subtle">{heading}</p>
+    <div className={cn("flex w-[24rem] flex-col items-end", className)}>
+      <p className="mb-[0.75rem] w-full text-center text-[0.8125rem] text-subtle">{heading}</p>
       <AnimatePresence initial={false}>
         {messages.map((m, i) =>
           t >= m.at ? (
@@ -64,13 +64,13 @@ export function GhostedChat({ heading, messages, receipt, receiptAt = 3500, auto
               initial={{ opacity: 0, filter: "blur(6px)", y: 8 }}
               animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className={cn("relative mt-2 max-w-[274px]", i === 0 && "mt-[17px]")}
+              className={cn("relative mt-2 max-w-[17.125rem]", i === 0 && "mt-[1.0625rem]")}
             >
               {m.glow && <SoftGlow className="-bottom-2 left-1/2 h-4 w-[70%] -translate-x-1/2" colors={["#d0607a", "#6a5adf"]} blur={9} opacity={0.5} />}
               <p
                 className={cn(
-                  "relative rounded-[18px] px-[15px] py-[9px] text-[15px] leading-5 shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_4px_10px_rgb(0_0_0/0.35)]",
-                  m.kind === "sent" ? "rounded-br-[6px] bg-[#2a2a2d] text-fg" : "rounded-bl-[6px] bg-[#252527] text-[#c9c9cd]",
+                  "relative rounded-[1.125rem] px-[0.9375rem] py-[0.5625rem] text-[0.9375rem] leading-5 shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_4px_10px_rgb(0_0_0/0.35)]",
+                  m.kind === "sent" ? "rounded-br-[0.375rem] bg-[#2a2a2d] text-fg" : "rounded-bl-[0.375rem] bg-[#252527] text-[#c9c9cd]",
                 )}
               >
                 {m.text}
@@ -81,7 +81,7 @@ export function GhostedChat({ heading, messages, receipt, receiptAt = 3500, auto
       </AnimatePresence>
       {receipt && (
         <motion.p
-          className="mt-[9px] pr-px text-[12px] text-[#909096]"
+          className="mt-[0.5625rem] pr-px text-[0.75rem] text-[#909096]"
           initial={false}
           animate={{ opacity: t >= receiptAt && t >= (messages[last]?.at ?? 0) ? 1 : 0 }}
           transition={{ duration: 0.4 }}

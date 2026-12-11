@@ -115,16 +115,16 @@ function Glyphs({ agents, more }: { agents: GuardAgent[]; more?: number }) {
           <PixelGlyph pattern={a.glyph} color={a.color} size={13} />
         </GlyphTile>
       ))}
-      {more ? <span className="ml-0.5 text-[13px] text-muted">+{more}</span> : null}
+      {more ? <span className="ml-0.5 text-[0.8125rem] text-muted">+{more}</span> : null}
     </span>
   );
 }
 
 function CatchLine({ c }: { c: GuardCatch }) {
   return (
-    <span className="text-[14px] leading-5 text-fg">
+    <span className="text-[0.875rem] leading-5 text-fg">
       {c.before}
-      <span className="mx-0.5 rounded-[4px] bg-warning-bg px-1 text-warning">{c.amount}</span>
+      <span className="mx-0.5 rounded-[0.25rem] bg-warning-bg px-1 text-warning">{c.amount}</span>
       {c.after}
     </span>
   );
@@ -139,7 +139,7 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
   const rule = p.rules.find((r) => r.id === sel) ?? p.rules[0]!;
   const d = p.detail;
   const age = (a: number) => (a + Math.floor(t) <= 0 ? p.labels.now : `${a + Math.floor(t)}s ago`);
-  const COLS = "grid-cols-[289px_93px_205px_60px_104px_1fr] pl-[11px] pr-[15px]";
+  const COLS = "grid-cols-[289px_93px_205px_60px_104px_1fr] pl-[0.6875rem] pr-[0.9375rem]";
 
   return (
     <AgentFrame
@@ -150,21 +150,21 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
       aside={
         <DetailPanel tab={rule.name} tabIcon={rule.icon}>
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 text-muted [&_svg]:size-[18px] [&_svg]:stroke-[1.5]">{rule.icon}</span>
+            <span className="mt-0.5 text-muted [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">{rule.icon}</span>
             <div className="min-w-0 flex-1">
-              <div className="text-[15px] font-medium text-fg">{rule.name}</div>
-              <div className="text-[13px] leading-[18px] text-muted">{d.description}</div>
+              <div className="text-[0.9375rem] font-medium text-fg">{rule.name}</div>
+              <div className="text-[0.8125rem] leading-[1.125rem] text-muted">{d.description}</div>
             </div>
             <Switch size="sm" aria-label={rule.name} checked={on[rule.id]} onCheckedChange={(v) => { setOn((o) => ({ ...o, [rule.id]: v })); p.onToggleRule?.(rule.id, v); }} />
           </div>
-          <dl className="mt-3 flex flex-col text-[14px]">
-            <div className="flex min-h-8 items-center"><dt className="w-[78px] text-muted">{d.when}</dt><dd><code className="rounded-md bg-raised px-2 py-0.5 text-[13px] text-fg">{d.whenCode}</code></dd></div>
-            <div className="flex min-h-8 items-center"><dt className="w-[78px] text-muted">{d.then}</dt><dd className="text-fg">{d.thenText}</dd></div>
-            <div className="flex min-h-8 items-center"><dt className="w-[78px] text-muted">{d.agents}</dt><dd className="flex items-center gap-1.5 text-fg"><GlyphTile className="size-5 border-0 bg-transparent"><PixelGlyph pattern={["101", "010", "101"]} color="#2cb59a" size={13} /></GlyphTile>{d.agentName}</dd></div>
-            <div className="flex min-h-8 items-center"><dt className="w-[78px] text-muted">{d.caught}</dt><dd className="text-fg">{rule.count + Math.floor((rule.perSecond ?? 0) * t)} <span className="text-[13px] text-[#909096]">{d.caughtText}</span></dd></div>
+          <dl className="mt-3 flex flex-col text-[0.875rem]">
+            <div className="flex min-h-8 items-center"><dt className="w-[4.875rem] text-muted">{d.when}</dt><dd><code className="rounded-md bg-raised px-2 py-0.5 text-[0.8125rem] text-fg">{d.whenCode}</code></dd></div>
+            <div className="flex min-h-8 items-center"><dt className="w-[4.875rem] text-muted">{d.then}</dt><dd className="text-fg">{d.thenText}</dd></div>
+            <div className="flex min-h-8 items-center"><dt className="w-[4.875rem] text-muted">{d.agents}</dt><dd className="flex items-center gap-1.5 text-fg"><GlyphTile className="size-5 border-0 bg-transparent"><PixelGlyph pattern={["101", "010", "101"]} color="#2cb59a" size={13} /></GlyphTile>{d.agentName}</dd></div>
+            <div className="flex min-h-8 items-center"><dt className="w-[4.875rem] text-muted">{d.caught}</dt><dd className="text-fg">{rule.count + Math.floor((rule.perSecond ?? 0) * t)} <span className="text-[0.8125rem] text-[#909096]">{d.caughtText}</span></dd></div>
           </dl>
           <SegmentedControl
-            className="mt-3 h-8 w-full [&_button]:h-full [&_button]:grow [&_button]:basis-0 [&_button]:justify-center [&_button]:text-[13px]"
+            className="mt-3 h-8 w-full [&_button]:h-full [&_button]:grow [&_button]:basis-0 [&_button]:justify-center [&_button]:text-[0.8125rem]"
             variant="track"
             aria-label={rule.name}
             value={mode}
@@ -172,14 +172,14 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
             options={[{ value: "enforce", label: d.modes.enforce }, { value: "monitor", label: d.modes.monitor }]}
           />
           <div className="mt-3 rounded-lg border border-warning/25 bg-warning-bg px-3 pb-3 pt-2.5">
-            <div className="flex items-center gap-1.5 text-[13px] text-fg">
+            <div className="flex items-center gap-1.5 text-[0.8125rem] text-fg">
               <PixelGlyph pattern={["101", "010", "101"]} color="#2cb59a" size={13} />
               {d.approval.agent}
               <span className="text-[#909096]">{age(d.approval.age)}</span>
             </div>
-            <p className="mt-2 text-[14px] leading-5 text-warning">
+            <p className="mt-2 text-[0.875rem] leading-5 text-warning">
               {d.approval.before}
-              <span className="mx-0.5 rounded-[4px] bg-warning/20 px-1 text-warning">{d.approval.amount}</span>
+              <span className="mx-0.5 rounded-[0.25rem] bg-warning/20 px-1 text-warning">{d.approval.amount}</span>
               {d.approval.after}
             </p>
             <div className="mt-2.5 flex justify-end gap-2">
@@ -189,13 +189,13 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
           </div>
           <div className="mt-4 flex items-center justify-between">
             <Caption>{d.testTitle}</Caption>
-            <button type="button" className="text-[13px] text-muted hover:text-fg">{d.tryExample}</button>
+            <button type="button" className="text-[0.8125rem] text-muted hover:text-fg">{d.tryExample}</button>
           </div>
-          <textarea aria-label={d.testTitle} placeholder={d.testPlaceholder} rows={2} className="mt-2 block w-full resize-none rounded-lg border border-line bg-sunken px-3 py-2 text-[14px] leading-5 text-fg outline-none placeholder:text-[#909096] focus-visible:border-line-strong" />
+          <textarea aria-label={d.testTitle} placeholder={d.testPlaceholder} rows={2} className="mt-2 block w-full resize-none rounded-lg border border-line bg-sunken px-3 py-2 text-[0.875rem] leading-5 text-fg outline-none placeholder:text-[#909096] focus-visible:border-line-strong" />
           <Caption className="mt-4">{d.latestTitle}</Caption>
           <ul className="mt-2 flex flex-col gap-3">
             {d.latest.map((c) => (
-              <li key={c.id} className="grid grid-cols-[auto_1fr_auto] gap-x-2 gap-y-0.5 text-[13px]">
+              <li key={c.id} className="grid grid-cols-[auto_1fr_auto] gap-x-2 gap-y-0.5 text-[0.8125rem]">
                 <PixelGlyph pattern={["101", "010", "101"]} color="#2cb59a" size={13} className="mt-1" />
                 <span className="flex items-center gap-2 text-fg">{c.agent}<span className="text-[#909096]">{age(c.age)}</span></span>
                 <span className="text-fg">{c.outcome}</span>
@@ -208,22 +208,22 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
       }
     >
       <div className="flex h-full flex-col">
-        <header className="flex h-[60px] shrink-0 items-start justify-between pl-[18px] pr-[11px] pt-[15px]">
-          <span className="text-[14px] font-medium text-fg">{p.title}</span>
+        <header className="flex h-[3.75rem] shrink-0 items-start justify-between pl-[1.125rem] pr-[0.6875rem] pt-[0.9375rem]">
+          <span className="text-[0.875rem] font-medium text-fg">{p.title}</span>
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 text-[14px] text-muted"><span className="size-1.5 rounded-full bg-success" />{p.labels.live}</span>
+            <span className="inline-flex items-center gap-1.5 text-[0.875rem] text-muted"><span className="size-1.5 rounded-full bg-success" />{p.labels.live}</span>
             <Button variant="secondary" size="sm" leadingIcon={<Plus />}>{p.labels.newRule}</Button>
           </div>
         </header>
-        <div className="px-[33px]">
-          <div className="flex items-center justify-between text-[14px]">
+        <div className="px-[2.0625rem]">
+          <div className="flex items-center justify-between text-[0.875rem]">
             <span className="text-muted"><span className="text-fg">{fmt(p.checks.value + Math.floor(p.checks.perSecond * t))}</span> {p.checks.suffix}</span>
-            <span className="rounded-md bg-warning-bg px-2 text-[12px] leading-[22px] text-warning">{p.needsYou}</span>
+            <span className="rounded-md bg-warning-bg px-2 text-[0.75rem] leading-[1.375rem] text-warning">{p.needsYou}</span>
           </div>
           <div className="mt-2 flex h-1 gap-px overflow-hidden rounded-full" aria-hidden>
             {p.counters.map((c) => <span key={c.id} style={{ flex: c.share, background: c.color }} />)}
           </div>
-          <ul className="mt-3 flex items-center gap-5 text-[13px] text-muted">
+          <ul className="mt-3 flex items-center gap-5 text-[0.8125rem] text-muted">
             {p.counters.map((c) => (
               <li key={c.id} className="flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full" style={{ background: c.color }} />
@@ -234,7 +234,7 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
           </ul>
         </div>
         <div role="table" className="mt-5 min-h-0 flex-1 overflow-y-auto px-5">
-          <div role="row" className={cn("grid h-9 items-center whitespace-nowrap text-[13px] text-[#909096]", COLS)}>
+          <div role="row" className={cn("grid h-9 items-center whitespace-nowrap text-[0.8125rem] text-[#909096]", COLS)}>
             <span role="columnheader">{p.columns.rule}</span>
             <span role="columnheader">{p.columns.agents}</span>
             <span role="columnheader">{p.columns.last60}</span>
@@ -250,23 +250,23 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
               aria-selected={r.id === sel}
               onClick={() => setSel(r.id)}
               onKeyDown={(e) => { if (e.key === "Enter") setSel(r.id); }}
-              className={cn("grid h-[59px] cursor-pointer items-center rounded-lg border-t border-line/60 transition-colors hover:bg-white/[0.03]", COLS, r.id === sel && "bg-white/[0.04]")}
+              className={cn("grid h-[3.6875rem] cursor-pointer items-center rounded-lg border-t border-line/60 transition-colors hover:bg-white/[0.03]", COLS, r.id === sel && "bg-white/[0.04]")}
             >
               <div role="cell" className="flex min-w-0 items-center gap-3 pr-4">
-                <span className="text-muted [&_svg]:size-[18px] [&_svg]:stroke-[1.5]">{r.icon}</span>
+                <span className="text-muted [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">{r.icon}</span>
                 <div className="min-w-0">
-                  <div className="truncate text-[14px] text-fg">{r.name}</div>
-                  <div className="truncate text-[13px] text-muted">{r.description}</div>
+                  <div className="truncate text-[0.875rem] text-fg">{r.name}</div>
+                  <div className="truncate text-[0.8125rem] text-muted">{r.description}</div>
                 </div>
               </div>
               <div role="cell"><Glyphs agents={r.agents} more={r.moreAgents} /></div>
-              <div role="cell" className="relative h-4 w-[178px]">
+              <div role="cell" className="relative h-4 w-[11.125rem]">
                 {r.dots.map((x, i) => (
-                  <span key={i} className="absolute top-1/2 size-[6px] -translate-y-1/2 rounded-full" style={{ left: `${x}%`, background: dotColor[r.action], opacity: 0.9 }} />
+                  <span key={i} className="absolute top-1/2 size-[0.375rem] -translate-y-1/2 rounded-full" style={{ left: `${x}%`, background: dotColor[r.action], opacity: 0.9 }} />
                 ))}
               </div>
-              <div role="cell" className="text-right text-[14px] text-fg">{r.count + Math.floor((r.perSecond ?? 0) * t)}</div>
-              <div role="cell" className="pl-5"><span className={cn("inline-flex h-6 items-center rounded-[5px] px-2 text-[13px]", chip[r.action])}>{p.actionLabels[r.action]}</span></div>
+              <div role="cell" className="text-right text-[0.875rem] text-fg">{r.count + Math.floor((r.perSecond ?? 0) * t)}</div>
+              <div role="cell" className="pl-5"><span className={cn("inline-flex h-6 items-center rounded-[0.3125rem] px-2 text-[0.8125rem]", chip[r.action])}>{p.actionLabels[r.action]}</span></div>
               <div role="cell" className="flex justify-end pr-1" onClick={(e) => e.stopPropagation()}>
                 <Switch size="sm" aria-label={r.name} checked={on[r.id]} onCheckedChange={(v) => { setOn((o) => ({ ...o, [r.id]: v })); p.onToggleRule?.(r.id, v); }} />
               </div>

@@ -89,8 +89,8 @@ function ControlSelect({
   const [value, setValue] = useState(control.value);
   const current = control.options.some((o) => o.value === control.value) ? control.value : value;
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-      <label id={id} className="px-0.5 text-[12px] leading-4 text-muted">
+    <div className="flex min-w-0 flex-1 flex-col gap-[0.1875rem]">
+      <label id={id} className="px-0.5 text-[0.75rem] leading-4 text-muted">
         {control.label}
       </label>
       <Select.Root
@@ -102,7 +102,7 @@ function ControlSelect({
       >
         <Select.Trigger
           aria-labelledby={id}
-          className="group flex h-7 w-full items-center justify-between rounded-sm bg-[#232325] pl-2.5 pr-1.5 text-[13px] font-medium text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.03)] transition-colors duration-150 hover:bg-hover data-[state=open]:bg-hover"
+          className="group flex h-7 w-full items-center justify-between rounded-sm bg-[#232325] pl-2.5 pr-1.5 text-[0.8125rem] font-medium text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.03)] transition-colors duration-150 hover:bg-hover data-[state=open]:bg-hover"
         >
           <Select.Value />
           <Select.Icon>
@@ -120,7 +120,7 @@ function ControlSelect({
                 <Select.Item
                   key={o.value}
                   value={o.value}
-                  className="flex h-7 cursor-default select-none items-center justify-between gap-3 rounded-sm px-2 text-[13px] text-fg-soft outline-none data-[highlighted]:bg-hover data-[highlighted]:text-fg"
+                  className="flex h-7 cursor-default select-none items-center justify-between gap-3 rounded-sm px-2 text-[0.8125rem] text-fg-soft outline-none data-[highlighted]:bg-hover data-[highlighted]:text-fg"
                 >
                   <Select.ItemText>{o.label}</Select.ItemText>
                   <Select.ItemIndicator>
@@ -162,14 +162,14 @@ export function BreakdownChart({
   return (
     <section
       aria-label={title}
-      className={cn("w-[560px] overflow-hidden rounded-lg border border-line bg-[#1c1c1e] text-fg", className)}
+      className={cn("w-[35rem] overflow-hidden rounded-lg border border-line bg-[#1c1c1e] text-fg", className)}
     >
       <div className="px-4 pt-4">
         <header className="flex items-baseline justify-between">
-          <h3 className="text-[15px] font-medium leading-5">{title}</h3>
-          <p className="text-[15px] font-medium leading-5 tabular-nums">
+          <h3 className="text-[0.9375rem] font-medium leading-5">{title}</h3>
+          <p className="text-[0.9375rem] font-medium leading-5 tabular-nums">
             {grand.toLocaleString("en-US")}
-            {unit && <span className="ml-1 text-[12px] font-normal text-muted">{unit}</span>}
+            {unit && <span className="ml-1 text-[0.75rem] font-normal text-muted">{unit}</span>}
           </p>
         </header>
         {controls.length > 0 && (
@@ -200,7 +200,7 @@ export function BreakdownChart({
                 >
                   <div
                     className={cn(
-                      "flex w-3 flex-col-reverse gap-px overflow-hidden rounded-t-[3px] transition-[height,opacity] duration-500 ease-out-quint",
+                      "flex w-3 flex-col-reverse gap-px overflow-hidden rounded-t-[0.1875rem] transition-[height,opacity] duration-500 ease-out-quint",
                       active && active !== r.id && "opacity-40",
                     )}
                     style={{ height: (sums[ri] / top) * CHART_H }}
@@ -215,7 +215,7 @@ export function BreakdownChart({
               ))}
             </div>
           </div>
-          <div className="relative w-6 shrink-0 text-right text-[11px] leading-none text-subtle tabular-nums" style={{ height: CHART_H }}>
+          <div className="relative w-6 shrink-0 text-right text-[0.6875rem] leading-none text-subtle tabular-nums" style={{ height: CHART_H }}>
             {tickValues.map((t, i) => (
               <span key={t} className="absolute right-0 -translate-y-1/2" style={{ top: (i / ticks) * CHART_H }}>
                 {t}
@@ -228,7 +228,7 @@ export function BreakdownChart({
             <div
               key={r.id}
               className={cn(
-                "flex h-10 flex-1 items-center justify-center text-fg-soft transition-opacity duration-150 [&_svg]:size-[14px] [&_svg]:stroke-[1.6]",
+                "flex h-10 flex-1 items-center justify-center text-fg-soft transition-opacity duration-150 [&_svg]:size-[0.875rem] [&_svg]:stroke-[1.6]",
                 active && active !== r.id && "opacity-40",
               )}
             >
@@ -240,12 +240,12 @@ export function BreakdownChart({
 
       {/* Table */}
       <div role="table" aria-label={`${title} breakdown`} className="grid gap-x-5 border-t border-line" style={{ gridTemplateColumns: grid }}>
-        <div role="row" className="col-span-full grid h-8 grid-cols-subgrid items-center px-4 text-[10px] font-medium uppercase tracking-[0.04em] text-muted">
+        <div role="row" className="col-span-full grid h-8 grid-cols-subgrid items-center px-4 text-[0.625rem] font-medium uppercase tracking-[0.04em] text-muted">
           <span role="columnheader">{rowHeader}</span>
           <span role="columnheader" className="text-right">{totalHeader}</span>
           {segments.map((s) => (
             <span role="columnheader" key={s.id} className="flex items-center justify-end gap-1.5">
-              <span className="size-2 rounded-[2px]" style={{ background: s.color }} />
+              <span className="size-2 rounded-[0.125rem]" style={{ background: s.color }} />
               {s.label}
             </span>
           ))}
@@ -268,11 +268,11 @@ export function BreakdownChart({
                 }
               }}
               className={cn(
-                "col-span-full grid h-9 grid-cols-subgrid items-center border-t border-line px-4 text-[14px] text-fg-soft outline-none transition-colors duration-150 focus-visible:bg-raised",
+                "col-span-full grid h-9 grid-cols-subgrid items-center border-t border-line px-4 text-[0.875rem] text-fg-soft outline-none transition-colors duration-150 focus-visible:bg-raised",
                 active === r.id && "bg-[#222224]",
               )}
             >
-              <span role="cell" className="flex min-w-0 items-center gap-2.5 [&_svg]:size-[14px] [&_svg]:shrink-0 [&_svg]:stroke-[1.6]">
+              <span role="cell" className="flex min-w-0 items-center gap-2.5 [&_svg]:size-[0.875rem] [&_svg]:shrink-0 [&_svg]:stroke-[1.6]">
                 {r.icon}
                 <span className="truncate">{r.label}</span>
               </span>

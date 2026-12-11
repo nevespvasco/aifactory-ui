@@ -67,22 +67,22 @@ export function AgentTeam({ prompt, members, autoPlay = true, hold = 4.5, typeMs
 
   const typing = n < prompt.length;
   return (
-    <div className={cn("relative h-[320px] w-[560px]", className)}>
+    <div className={cn("relative h-[20rem] w-[35rem]", className)}>
       <SoftGlow
-        className="top-[24px] left-[96px] h-[58px] w-[366px] transition-opacity duration-700"
+        className="top-[1.5rem] left-[6rem] h-[3.625rem] w-[22.875rem] transition-opacity duration-700"
         colors={["#8a3a5e", "#4a3fa8"]}
         blur={20}
         opacity={shown ? 0.4 : 0}
       />
-      <div className="absolute top-[30px] left-[101px] flex h-[47px] w-[355px] items-center rounded-full bg-[#27272a] pr-[7px] pl-[21px] shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_6px_16px_rgb(0_0_0/0.4)]">
-        <span className="text-[15px] text-fg">
+      <div className="absolute top-[1.875rem] left-[6.3125rem] flex h-[2.9375rem] w-[22.1875rem] items-center rounded-full bg-[#27272a] pr-[0.4375rem] pl-[1.3125rem] shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_6px_16px_rgb(0_0_0/0.4)]">
+        <span className="text-[0.9375rem] text-fg">
           {prompt.slice(0, n)}
-          <span aria-hidden className={cn("ml-px inline-block h-[17px] w-px translate-y-[3px] bg-fg", !typing && "motion-safe:animate-pulse")} />
+          <span aria-hidden className={cn("ml-px inline-block h-[1.0625rem] w-px translate-y-[0.1875rem] bg-fg", !typing && "motion-safe:animate-pulse")} />
         </span>
         <button
           type="button"
           aria-label="Send"
-          className="ml-auto grid size-[34px] place-items-center rounded-full bg-[#2f66f3] text-white transition-colors hover:bg-[#3d74ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f66f3]"
+          className="ml-auto grid size-[2.125rem] place-items-center rounded-full bg-[#2f66f3] text-white transition-colors hover:bg-[#3d74ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f66f3]"
         >
           <ArrowUp className="size-4" aria-hidden />
         </button>
@@ -104,22 +104,22 @@ export function AgentTeam({ prompt, members, autoPlay = true, hold = 4.5, typeMs
       {members.slice(0, 3).map((m, i) => (
         <motion.div
           key={m.role}
-          className="absolute top-[161px] flex w-[200px] -translate-x-1/2 flex-col items-center"
+          className="absolute top-[10.0625rem] flex w-[12.5rem] -translate-x-1/2 flex-col items-center"
           style={{ left: X[i] }}
           initial={false}
           animate={{ opacity: shown ? 1 : 0, y: shown ? 0 : 8, scale: shown ? 1 : 0.9 }}
           transition={{ duration: 0.45, delay: shown ? 0.15 + i * 0.1 : 0, ease: [0.22, 1, 0.36, 1] }}
         >
           <PortraitAvatar tone={m.tone} size={64} online label={m.role} />
-          <div className="mt-[22px] flex h-[26px] items-center gap-2 rounded-full bg-[#27272a] pr-3 pl-0.5 shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_4px_10px_rgb(0_0_0/0.35)]">
+          <div className="mt-[1.375rem] flex h-[1.625rem] items-center gap-2 rounded-full bg-[#27272a] pr-3 pl-0.5 shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_4px_10px_rgb(0_0_0/0.35)]">
             <span className="flex -space-x-1.5">
               {m.apps.map((a, k) => (
-                <span key={k} className="grid size-[22px] place-items-center rounded-full bg-[#ececee] text-[13px] ring-1 ring-[#27272a]">
+                <span key={k} className="grid size-[1.375rem] place-items-center rounded-full bg-[#ececee] text-[0.8125rem] ring-1 ring-[#27272a]">
                   {a}
                 </span>
               ))}
             </span>
-            <span className="text-[12px] text-fg-soft">{m.role}</span>
+            <span className="text-[0.75rem] text-fg-soft">{m.role}</span>
           </div>
         </motion.div>
       ))}

@@ -78,11 +78,11 @@ export interface DropdownMenuProps {
 }
 
 const surface =
-  "z-50 min-w-[168px] rounded-xl border border-line-strong bg-[#1f1f21] p-[3.5px] shadow-overlay " +
+  "z-50 min-w-[10.5rem] rounded-xl border border-line-strong bg-[#1f1f21] p-[0.21875rem] shadow-overlay " +
   "origin-[var(--radix-dropdown-menu-content-transform-origin)] data-[state=open]:animate-pop-in";
 
 const itemClass =
-  "relative flex h-[33px] cursor-default select-none items-center gap-[9px] rounded-lg pl-[10px] pr-[11px] text-[13px] text-muted outline-none " +
+  "relative flex h-[2.0625rem] cursor-default select-none items-center gap-[0.5625rem] rounded-lg pl-[0.625rem] pr-[0.6875rem] text-[0.8125rem] text-muted outline-none " +
   "transition-colors duration-100 data-[highlighted]:bg-hover data-[highlighted]:text-fg data-[state=open]:bg-hover " +
   "data-[disabled]:pointer-events-none data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.6]";
 
@@ -93,11 +93,11 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
     <>
       {items.map((entry, i) => {
         if (entry.type === "separator") {
-          return <Radix.Separator key={entry.id ?? `sep-${i}`} className="mx-[6.5px] my-[4.5px] h-px bg-line-strong" />;
+          return <Radix.Separator key={entry.id ?? `sep-${i}`} className="mx-[0.40625rem] my-[0.28125rem] h-px bg-line-strong" />;
         }
         if (entry.type === "label") {
           return (
-            <Radix.Label key={entry.id ?? `label-${i}`} className="px-[10px] pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.06em] text-subtle">
+            <Radix.Label key={entry.id ?? `label-${i}`} className="px-[0.625rem] pb-1 pt-2 text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-subtle">
               {entry.label}
             </Radix.Label>
           );
@@ -128,7 +128,7 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
               {inner}
               <span aria-hidden className="grid size-4 place-items-center">
                 <Radix.ItemIndicator>
-                  <Check className="!size-[14px] text-fg" />
+                  <Check className="!size-[0.875rem] text-fg" />
                 </Radix.ItemIndicator>
               </span>
             </Radix.CheckboxItem>
@@ -139,7 +139,7 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
             <Radix.Sub key={entry.id}>
               <Radix.SubTrigger disabled={entry.disabled} className={cn(itemClass, danger && dangerClass)}>
                 {inner}
-                <ChevronRight aria-hidden className="!size-[14px] text-subtle" />
+                <ChevronRight aria-hidden className="!size-[0.875rem] text-subtle" />
               </Radix.SubTrigger>
               <Radix.Portal>
                 <Radix.SubContent sideOffset={6} alignOffset={-4} className={surface}>
@@ -160,7 +160,7 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
             }}
           >
             {inner}
-            {entry.shortcut && <span className="pl-4 text-[12px] tracking-[0.04em] text-subtle">{entry.shortcut}</span>}
+            {entry.shortcut && <span className="pl-4 text-[0.75rem] tracking-[0.04em] text-subtle">{entry.shortcut}</span>}
           </Radix.Item>
         );
       })}

@@ -73,7 +73,7 @@ function SpendChart(p: Pick<AgentUsageScreenProps, "spendLine" | "projection" | 
   const proj = [last, ...p.projection].map(([x, y]) => `${X(x)},${Y(y)}`).join(" ");
   return (
     <div className="relative">
-      <svg viewBox="0 0 660 130" className="h-[190px] w-full" role="img" aria-label="Spend over the month">
+      <svg viewBox="0 0 660 130" className="h-[11.875rem] w-full" role="img" aria-label="Spend over the month">
         <defs>
           <linearGradient id="us-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#4c9eeb" stopOpacity=".22" /><stop offset="1" stopColor="#4c9eeb" stopOpacity="0" /></linearGradient>
         </defs>
@@ -84,8 +84,8 @@ function SpendChart(p: Pick<AgentUsageScreenProps, "spendLine" | "projection" | 
         <line x1={X(last[0])} x2={X(last[0])} y1={Y(last[1])} y2="120" stroke="rgb(255 255 255 / .2)" strokeDasharray="2 3" />
         <circle cx={X(last[0])} cy={Y(last[1])} r="3.2" fill="#18181a" stroke="#4c9eeb" strokeWidth="1.5" />
       </svg>
-      <span className="absolute right-0 top-0 text-[12px] text-muted">{p.budgetLabel}</span>
-      <div className="flex justify-between text-[12px] text-[#909096]">{p.xLabels.map((l) => <span key={l}>{l}</span>)}</div>
+      <span className="absolute right-0 top-0 text-[0.75rem] text-muted">{p.budgetLabel}</span>
+      <div className="flex justify-between text-[0.75rem] text-[#909096]">{p.xLabels.map((l) => <span key={l}>{l}</span>)}</div>
     </div>
   );
 }
@@ -101,27 +101,27 @@ export function AgentUsageScreen(p: AgentUsageScreenProps) {
       nav={p.nav}
       activeId={p.activeNav}
       asideWidth={389}
-      header={<span className="px-1 text-[14px] font-medium text-fg">{p.title} <span className="ml-1.5 font-normal text-muted">{p.period}</span></span>}
-      contentClassName="px-[60px] pb-6 pt-4"
+      header={<span className="px-1 text-[0.875rem] font-medium text-fg">{p.title} <span className="ml-1.5 font-normal text-muted">{p.period}</span></span>}
+      contentClassName="px-[3.75rem] pb-6 pt-4"
       aside={
         <div className="flex h-full flex-col">
           <AsideBar title={d.tab} icon={<ColorDot color={d.color} />} />
-          <div className="min-h-0 flex-1 overflow-y-auto px-[19px] pb-4 pt-3">
-            <div className="flex items-center gap-2 text-[17px] font-medium text-fg"><ColorDot color={d.color} />{d.tab}</div>
-            <div className="mt-1 flex items-baseline gap-2"><span className="text-[26px] font-medium leading-8 text-fg">{d.spent}</span><span className="text-[14px] text-muted">{d.of}</span></div>
-            <div className="text-[13px] text-warning">{d.change}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-[1.1875rem] pb-4 pt-3">
+            <div className="flex items-center gap-2 text-[1.0625rem] font-medium text-fg"><ColorDot color={d.color} />{d.tab}</div>
+            <div className="mt-1 flex items-baseline gap-2"><span className="text-[1.625rem] font-medium leading-8 text-fg">{d.spent}</span><span className="text-[0.875rem] text-muted">{d.of}</span></div>
+            <div className="text-[0.8125rem] text-warning">{d.change}</div>
             <SectionLabel className="mt-6">{d.dayTitle}</SectionLabel>
-            <div className="mt-2 flex h-[76px] items-end gap-[3px]">
+            <div className="mt-2 flex h-[4.75rem] items-end gap-[0.1875rem]">
               {d.days.map((v, i) => <span key={i} className="flex-1 rounded-[1.5px] bg-[#e08a45]" style={{ height: `${(v / max) * 100}%` }} />)}
               {Array.from({ length: Math.max(0, 30 - d.days.length) }, (_, i) => <span key={`f${i}`} className="h-px flex-1 bg-white/10" />)}
             </div>
-            <div className="mt-1 text-[12px] text-[#909096]">{d.range}</div>
+            <div className="mt-1 text-[0.75rem] text-[#909096]">{d.range}</div>
             <SectionLabel className="mt-5">{d.costTitle}</SectionLabel>
             <ul className="mt-1">
               {d.costs.map((c) => (
                 <li key={c.name} className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-white/[0.03]">
-                  <div><div className="text-[14px] leading-5 text-fg">{c.name}</div><div className="text-[12.5px] text-muted">{c.runs}</div></div>
-                  <span className="text-[14px] text-fg">{c.cost}</span>
+                  <div><div className="text-[0.875rem] leading-5 text-fg">{c.name}</div><div className="text-[0.78125rem] text-muted">{c.runs}</div></div>
+                  <span className="text-[0.875rem] text-fg">{c.cost}</span>
                 </li>
               ))}
             </ul>
@@ -131,48 +131,48 @@ export function AgentUsageScreen(p: AgentUsageScreenProps) {
     >
       <div className="rounded-xl border border-line bg-surface">
         <div className="px-4 pt-3.5">
-          <div className="text-[13px] text-muted">{p.spentTitle}</div>
+          <div className="text-[0.8125rem] text-muted">{p.spentTitle}</div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-[28px] font-medium leading-9 text-fg">{p.spent}</span>
-            <span className="text-[13px] text-muted">{p.budgetText} · {p.budgetPct}</span>
-            <span className="ml-1 inline-flex h-5 items-center rounded-[5px] bg-info-bg px-1.5 text-[12px] text-info">{p.delta}</span>
+            <span className="text-[1.75rem] font-medium leading-9 text-fg">{p.spent}</span>
+            <span className="text-[0.8125rem] text-muted">{p.budgetText} · {p.budgetPct}</span>
+            <span className="ml-1 inline-flex h-5 items-center rounded-[0.3125rem] bg-info-bg px-1.5 text-[0.75rem] text-info">{p.delta}</span>
           </div>
-          <div className="text-[13px] text-muted">{p.onTrack}</div>
+          <div className="text-[0.8125rem] text-muted">{p.onTrack}</div>
           <div className="mt-2"><SpendChart spendLine={p.spendLine} projection={p.projection} xLabels={p.xLabels} budgetLabel={p.budgetLabel} /></div>
         </div>
         <div className="grid grid-cols-4 border-t border-line">
           {p.stats.map((s) => (
-            <div key={s.label} className="border-l border-line px-4 py-3 first:border-l-0"><div className="text-[12.5px] text-muted">{s.label}</div><div className="text-[15px] font-medium text-fg">{s.value}</div></div>
+            <div key={s.label} className="border-l border-line px-4 py-3 first:border-l-0"><div className="text-[0.78125rem] text-muted">{s.label}</div><div className="text-[0.9375rem] font-medium text-fg">{s.value}</div></div>
           ))}
         </div>
       </div>
 
       <div className="mb-2 mt-8 flex items-center justify-between px-1">
-        <span className="text-[14px] text-muted">{p.whereTitle}</span>
+        <span className="text-[0.875rem] text-muted">{p.whereTitle}</span>
         <SegmentedControl variant="track" options={p.views} value={view} onValueChange={setView} />
       </div>
       <div className="rounded-xl bg-surface p-1">
         {p.rows.map((r, i) => (
-          <button key={r.id} type="button" className={cn("flex h-[46px] w-full items-center gap-3 px-3.5 text-left text-[14px] text-fg hover:bg-white/[0.03] rounded-lg")}>
+          <button key={r.id} type="button" className={cn("flex h-[2.875rem] w-full items-center gap-3 px-3.5 text-left text-[0.875rem] text-fg hover:bg-white/[0.03] rounded-lg")}>
             <ColorDot color={r.color} />
-            <span className="w-[160px]">{r.name}</span>
+            <span className="w-[10rem]">{r.name}</span>
             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised"><span className="block h-full rounded-full" style={{ width: `${r.bar * 100}%`, background: r.color }} /></span>
-            <span className="w-[64px] text-right">{r.cost}</span>
-            <span className="w-9 text-right text-[12.5px] text-muted">{r.share}</span>
-            <span className={cn("w-12 text-right text-[12.5px]", r.up ? "text-warning" : "text-muted")}>{r.change}</span>
+            <span className="w-[4rem] text-right">{r.cost}</span>
+            <span className="w-9 text-right text-[0.78125rem] text-muted">{r.share}</span>
+            <span className={cn("w-12 text-right text-[0.78125rem]", r.up ? "text-warning" : "text-muted")}>{r.change}</span>
             <ChevronRight className="size-3.5 text-[#909096]" />
           </button>
         ))}
       </div>
 
-      <div className="mb-2 mt-7 px-1 text-[14px] text-muted">{p.lookTitle}</div>
+      <div className="mb-2 mt-7 px-1 text-[0.875rem] text-muted">{p.lookTitle}</div>
       <div>
         {p.notes.map((n, i) => (
           <div key={n.id} className={cn("flex items-center gap-3 px-3 py-2.5", i > 0 && "mt-0.5")}>
             <span className="inline-flex size-7 items-center justify-center rounded-md bg-raised text-muted [&_svg]:size-4">{n.icon}</span>
-            <div className="min-w-0 flex-1"><div className="text-[14px] leading-5 text-fg">{n.title}</div><div className="truncate text-[13px] leading-5 text-muted">{n.text}</div></div>
-            <span className="inline-flex h-5 items-center rounded-[5px] bg-warning-bg px-1.5 text-[12px] text-warning">{n.badge}</span>
-            <button type="button" className="h-7 rounded-md border border-line px-2.5 text-[13px] text-fg hover:bg-raised">{n.open}</button>
+            <div className="min-w-0 flex-1"><div className="text-[0.875rem] leading-5 text-fg">{n.title}</div><div className="truncate text-[0.8125rem] leading-5 text-muted">{n.text}</div></div>
+            <span className="inline-flex h-5 items-center rounded-[0.3125rem] bg-warning-bg px-1.5 text-[0.75rem] text-warning">{n.badge}</span>
+            <button type="button" className="h-7 rounded-md border border-line px-2.5 text-[0.8125rem] text-fg hover:bg-raised">{n.open}</button>
           </div>
         ))}
       </div>

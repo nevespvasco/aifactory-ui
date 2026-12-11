@@ -221,12 +221,12 @@ export function TokenForecast({
   return (
     <section
       className={cn(
-        "w-[570px] max-w-full rounded-xl border border-line bg-surface p-4 pt-3 shadow-card",
+        "w-[35.625rem] max-w-full rounded-xl border border-line bg-surface p-4 pt-3 shadow-card",
         className,
       )}
       aria-label={title}
     >
-      <header className="flex h-[26px] items-center justify-between">
+      <header className="flex h-[1.625rem] items-center justify-between">
         <h3 className="ml-0.5 text-base font-medium tracking-[-0.005em] text-fg">{title}</h3>
         {ranges.length > 0 && (
           <ToggleGroup.Root
@@ -244,7 +244,7 @@ export function TokenForecast({
               <ToggleGroup.Item
                 key={r.value}
                 value={r.value}
-                className="h-[26px] rounded-md px-2.5 text-[13px] text-muted transition-colors duration-150 hover:text-fg-soft disabled:opacity-45 data-[state=on]:bg-[#303032] data-[state=on]:font-medium data-[state=on]:text-fg"
+                className="h-[1.625rem] rounded-md px-2.5 text-[0.8125rem] text-muted transition-colors duration-150 hover:text-fg-soft disabled:opacity-45 data-[state=on]:bg-[#303032] data-[state=on]:font-medium data-[state=on]:text-fg"
               >
                 {r.label}
               </ToggleGroup.Item>
@@ -315,7 +315,7 @@ export function TokenForecast({
         {geo.grid.map((v) => (
           <g key={v}>
             <line x1={PL} x2={PR} y1={geo.y(v)} y2={geo.y(v)} stroke="#fff" strokeOpacity={0.09} strokeWidth={0.5} />
-            <text x={33} y={geo.y(v)} dy="0.35em" textAnchor="end" className="fill-muted text-[11px]">
+            <text x={33} y={geo.y(v)} dy="0.35em" textAnchor="end" className="fill-muted text-[0.6875rem]">
               {formatValue(v)}
             </text>
           </g>
@@ -327,7 +327,7 @@ export function TokenForecast({
             y={LABEL_Y}
             dy="0.35em"
             textAnchor="middle"
-            className="fill-muted text-[11px]"
+            className="fill-muted text-[0.6875rem]"
           >
             {tk.label}
           </text>
@@ -435,10 +435,10 @@ export function TokenForecast({
       </svg>
 
       {stats.length > 0 && (
-        <dl className="mt-[18.5px] grid gap-2" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
+        <dl className="mt-[1.15625rem] grid gap-2" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
           {stats.map((s) => (
             <div key={s.label} className="rounded-lg bg-raised px-3 py-2.5">
-              <dt className="text-[13px] leading-[18px] text-fg-soft">{s.label}</dt>
+              <dt className="text-[0.8125rem] leading-[1.125rem] text-fg-soft">{s.label}</dt>
               <dd className="flex items-baseline gap-1.5 leading-7">
                 <span
                   className={cn(
@@ -450,7 +450,7 @@ export function TokenForecast({
                 </span>
                 {s.unit && <span className="text-xs text-muted">{s.unit}</span>}
                 {s.badge && (
-                  <span className="ml-0.5 self-center rounded-[5px] bg-[#463426] px-1.5 text-xs leading-[19px] text-[#f7a967]">
+                  <span className="ml-0.5 self-center rounded-[0.3125rem] bg-[#463426] px-1.5 text-xs leading-[1.1875rem] text-[#f7a967]">
                     {s.badge}
                   </span>
                 )}

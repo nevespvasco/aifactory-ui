@@ -110,8 +110,8 @@ export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed =
             <div className="flex items-center gap-3">
               <GlyphTile className="size-7"><PixelGlyph pattern={sel.glyph} color={sel.color} /></GlyphTile>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[15px] font-medium text-fg">{sel.name}</div>
-                {d && <div className="truncate text-[13px] text-muted">{d.agent}</div>}
+                <div className="truncate text-[0.9375rem] font-medium text-fg">{sel.name}</div>
+                {d && <div className="truncate text-[0.8125rem] text-muted">{d.agent}</div>}
               </div>
               <Badge variant={selState === "needs" ? "warning" : "info"}>{selState === "needs" ? labels.needsYou : labels.running}</Badge>
             </div>
@@ -124,11 +124,11 @@ export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed =
                   <KeyValue label={labels.took}>{labels.soFar(Math.max(0, Math.round(now - sel.start)))}</KeyValue>
                   <KeyValue label={labels.trigger}>{d.trigger}</KeyValue>
                   <KeyValue label={labels.cost}>
-                    {d.cost} <span className="text-[13px] text-[#909096]">{d.tokens}</span>
+                    {d.cost} <span className="text-[0.8125rem] text-[#909096]">{d.tokens}</span>
                   </KeyValue>
                 </div>
                 {selState === "needs" && d.approval && (
-                  <div className="mt-3 rounded-lg border border-warning/30 bg-warning-bg p-3 text-[14px] leading-5 text-warning">
+                  <div className="mt-3 rounded-lg border border-warning/30 bg-warning-bg p-3 text-[0.875rem] leading-5 text-warning">
                     {d.approval}
                     <div className="mt-2 flex justify-end gap-2">
                       <Button variant="secondary" size="sm" onClick={() => { setDecided((p) => ({ ...p, [sel.id]: "rejected" })); onReject?.(sel.id); }}>{labels.reject}</Button>
@@ -141,7 +141,7 @@ export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed =
                   {d.steps.map((s, i) => {
                     const st = i < done ? "done" : i === done ? (selState === "needs" ? "needs" : "run") : "todo";
                     return (
-                      <li key={s} className="flex h-8 items-center gap-2.5 px-1 text-[14px]">
+                      <li key={s} className="flex h-8 items-center gap-2.5 px-1 text-[0.875rem]">
                         <span
                           className={cn(
                             "size-2 rounded-full border",
@@ -152,8 +152,8 @@ export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed =
                           )}
                         />
                         <span className={cn("flex-1", st === "todo" ? "text-[#909096]" : "text-fg")}>{s}</span>
-                        {st === "run" && <span className="text-[13px] text-info">{labels.running}</span>}
-                        {st === "needs" && <span className="text-[13px] text-warning">{labels.needsYou}</span>}
+                        {st === "run" && <span className="text-[0.8125rem] text-info">{labels.running}</span>}
+                        {st === "needs" && <span className="text-[0.8125rem] text-warning">{labels.needsYou}</span>}
                       </li>
                     );
                   })}
@@ -161,7 +161,7 @@ export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed =
                 {d.handoffFrom && (
                   <>
                     <Caption className="mt-4">{labels.handoffs}</Caption>
-                    <div className="mt-2 flex h-8 items-center gap-2 px-1 text-[14px] text-fg">
+                    <div className="mt-2 flex h-8 items-center gap-2 px-1 text-[0.875rem] text-fg">
                       <ChevronLeft className="size-3.5 text-[#909096]" />
                       <span className="flex-1 truncate">{d.handoffFrom}</span>
                       <Check className="size-3.5 text-[#909096]" />
@@ -175,10 +175,10 @@ export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed =
       }
     >
       <div className="flex h-full flex-col">
-        <header className="flex h-[46px] shrink-0 items-center justify-between px-5">
-          <span className="text-[14px] font-medium text-fg">{title}</span>
+        <header className="flex h-[2.875rem] shrink-0 items-center justify-between px-5">
+          <span className="text-[0.875rem] font-medium text-fg">{title}</span>
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 text-[14px] text-muted">
+            <span className="inline-flex items-center gap-1.5 text-[0.875rem] text-muted">
               <span className="size-1.5 rounded-full bg-success" />
               {labels.live}
             </span>
@@ -189,11 +189,11 @@ export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed =
           <div className="absolute inset-y-0 left-0 right-0 overflow-hidden" style={{ left: 280 }} aria-hidden>
             {ticks.map((t) => (
               <div key={t} className="absolute inset-y-0 border-l border-dashed border-white/[0.06]" style={{ left: x(t) - 280 }}>
-                <span className="absolute left-0 top-[16px] -translate-x-1/2 whitespace-nowrap text-[13px] text-[#909096]">{hms(t)}</span>
+                <span className="absolute left-0 top-[1rem] -translate-x-1/2 whitespace-nowrap text-[0.8125rem] text-[#909096]">{hms(t)}</span>
               </div>
             ))}
           </div>
-          <div className="relative pt-[44px]" role="list">
+          <div className="relative pt-[2.75rem]" role="list">
             {visible.map((j) => {
               const st = state(j);
               const dur = j.duration ?? Math.max(0, now - j.start);
@@ -204,17 +204,17 @@ export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed =
                 <div
                   key={j.id}
                   role="listitem"
-                  className={cn("relative flex h-[34px] cursor-pointer items-center hover:bg-white/[0.03]", sel?.id === j.id && "bg-white/[0.035]")}
+                  className={cn("relative flex h-[2.125rem] cursor-pointer items-center hover:bg-white/[0.03]", sel?.id === j.id && "bg-white/[0.035]")}
                   onClick={() => setPicked(j.id)}
                 >
-                  <button type="button" onClick={() => setPicked(j.id)} className="flex items-center gap-2.5 px-3 text-[14px] text-fg" style={{ width: 280 }}>
+                  <button type="button" onClick={() => setPicked(j.id)} className="flex items-center gap-2.5 px-3 text-[0.875rem] text-fg" style={{ width: 280 }}>
                     <GlyphTile className="size-6"><PixelGlyph pattern={j.glyph} color={j.color} /></GlyphTile>
                     <span className="truncate">{j.name}</span>
                   </button>
                   <div className="absolute inset-y-0 overflow-hidden" style={{ left: 280, right: 0 }}>
                     <div className="absolute top-1/2 flex -translate-y-1/2 items-center" style={{ left: left - 280 }}>
                       <div
-                        className={cn("relative h-[14px] overflow-hidden rounded-[5px] border", st === "pending" && "border-dashed")}
+                        className={cn("relative h-[0.875rem] overflow-hidden rounded-[0.3125rem] border", st === "pending" && "border-dashed")}
                         style={{
                           width: w,
                           borderColor: st === "needs" ? hex("#f5a524", 0.8) : st === "pending" ? "#ffffff22" : hex(j.color, 0.45),
@@ -224,7 +224,7 @@ export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed =
                         {st === "running" && <div className="absolute inset-y-0 left-0" style={{ width: `${p * 100}%`, background: hex(j.color, 0.55) }} />}
                       </div>
                       <span
-                        className={cn("ml-2 whitespace-nowrap text-[13px]", st === "running" ? "text-info" : st === "needs" ? "text-warning" : "rounded-md bg-white/[0.04] px-1.5 text-muted")}
+                        className={cn("ml-2 whitespace-nowrap text-[0.8125rem]", st === "running" ? "text-info" : st === "needs" ? "text-warning" : "rounded-md bg-white/[0.04] px-1.5 text-muted")}
                       >
                         {st === "running" ? `${Math.round(p * 100)}%` : st === "needs" ? labels.needsYou.toLowerCase() : st === "pending" ? (j.start - now < 0.5 ? labels.now : labels.inSeconds(Math.ceil(j.start - now))) : `${Math.round(dur)}s`}
                       </span>
@@ -234,8 +234,8 @@ export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed =
               );
             })}
           </div>
-          <div className="pointer-events-none absolute bottom-0 top-[40px]" style={{ left: NOW_X }}>
-            <span className="absolute -left-[3px] -top-[3px] size-[7px] rounded-full bg-info" />
+          <div className="pointer-events-none absolute bottom-0 top-[2.5rem]" style={{ left: NOW_X }}>
+            <span className="absolute -left-[0.1875rem] -top-[0.1875rem] size-[0.4375rem] rounded-full bg-info" />
             <span className="block h-full w-px bg-info" />
           </div>
         </div>

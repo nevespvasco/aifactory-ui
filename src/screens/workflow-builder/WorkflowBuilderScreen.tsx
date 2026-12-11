@@ -91,23 +91,23 @@ function Port({ x, y }: { x: number; y: number }) {
 function Node({ n }: { n: FlowNodeData }) {
   return (
     <div className="absolute" style={{ left: n.x, top: n.y, width: NODE_W }}>
-      <span className={cn("absolute -top-[16px] left-0 z-10 inline-flex h-[18px] items-center rounded-[5px] border px-[7px] text-[10.5px] font-medium uppercase leading-none tracking-[0.06em]", tagTone[n.kind])}>
+      <span className={cn("absolute -top-[1rem] left-0 z-10 inline-flex h-[1.125rem] items-center rounded-[0.3125rem] border px-[0.4375rem] text-[0.65625rem] font-medium uppercase leading-none tracking-[0.06em]", tagTone[n.kind])}>
         {n.kindLabel}
       </span>
-      <article className="rounded-xl border border-line bg-surface px-3 pb-[10px] pt-3" style={{ height: NODE_H }}>
+      <article className="rounded-xl border border-line bg-surface px-3 pb-[0.625rem] pt-3" style={{ height: NODE_H }}>
         <div className="flex items-center gap-3">
-          <span className={cn("inline-flex size-[18px] shrink-0 items-center justify-center [&_svg]:size-[18px] [&_svg]:stroke-[1.5]", n.badge?.tone === "danger" ? "text-danger" : "text-fg-soft")}>{n.icon}</span>
-          <h3 className="min-w-0 flex-1 truncate text-[14px] font-medium leading-5 text-fg">{n.title}</h3>
+          <span className={cn("inline-flex size-[1.125rem] shrink-0 items-center justify-center [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]", n.badge?.tone === "danger" ? "text-danger" : "text-fg-soft")}>{n.icon}</span>
+          <h3 className="min-w-0 flex-1 truncate text-[0.875rem] font-medium leading-5 text-fg">{n.title}</h3>
           {n.badge && (
-            <span className={cn("inline-flex h-[18px] shrink-0 items-center rounded-[5px] px-[5px] text-[11px] leading-none", n.badge.tone === "danger" ? "bg-danger-bg text-danger" : "bg-raised text-muted")}>{n.badge.text}</span>
+            <span className={cn("inline-flex h-[1.125rem] shrink-0 items-center rounded-[0.3125rem] px-[0.3125rem] text-[0.6875rem] leading-none", n.badge.tone === "danger" ? "bg-danger-bg text-danger" : "bg-raised text-muted")}>{n.badge.text}</span>
           )}
         </div>
-        <p className={cn("mt-[5px] truncate pl-[30px] text-[13px] leading-5", n.descriptionDanger ? "text-danger" : "text-muted")}>{n.description}</p>
-        {n.code && <div className="mt-[7px] truncate rounded-md bg-[#232325] px-2 py-[6px] font-mono text-[11.5px] leading-4 text-muted">{n.code}</div>}
+        <p className={cn("mt-[0.3125rem] truncate pl-[1.875rem] text-[0.8125rem] leading-5", n.descriptionDanger ? "text-danger" : "text-muted")}>{n.description}</p>
+        {n.code && <div className="mt-[0.4375rem] truncate rounded-md bg-[#232325] px-2 py-[0.375rem] font-mono text-[0.71875rem] leading-4 text-muted">{n.code}</div>}
         {n.chips && (
-          <div className="mt-[7px] flex gap-1">
+          <div className="mt-[0.4375rem] flex gap-1">
             {n.chips.map((c) => (
-              <span key={c.label} className={cn("inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12.5px] [&_svg]:size-3", c.accent ? "bg-[#382b45] text-[#c9a4f5]" : "bg-[#232325] text-fg-soft")}>
+              <span key={c.label} className={cn("inline-flex h-7 items-center gap-1 rounded-md px-2 text-[0.78125rem] [&_svg]:size-3", c.accent ? "bg-[#382b45] text-[#c9a4f5]" : "bg-[#232325] text-fg-soft")}>
                 {c.icon}
                 {c.label}
               </span>
@@ -124,7 +124,7 @@ export function WorkflowBuilderScreen(p: WorkflowBuilderScreenProps) {
   const [zoom, setZoom] = useState(p.zoom ?? 94);
   const [tool, setTool] = useState<"add" | "pointer" | "comment">("pointer");
   const byId = Object.fromEntries(p.nodes.map((n) => [n.id, n]));
-  const toolBtn = "inline-flex size-[29px] items-center justify-center rounded-lg text-fg-soft transition-colors hover:bg-white/[0.06] hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5]";
+  const toolBtn = "inline-flex size-[1.8125rem] items-center justify-center rounded-lg text-fg-soft transition-colors hover:bg-white/[0.06] hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5]";
   return (
     <ProductApp workspace={p.workspace} nav={p.nav} active={p.active} contentClassName="overflow-hidden">
       <div className="relative h-full overflow-hidden bg-[radial-gradient(#2c2c2f_1px,transparent_1px)] [background-position:10px_10px] [background-size:20px_20px]">
@@ -179,35 +179,35 @@ export function WorkflowBuilderScreen(p: WorkflowBuilderScreenProps) {
           ))}
         </div>
 
-        <div className="absolute left-[14px] top-[14px] flex items-center gap-2">
-          <div className="flex h-[39px] items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-[14px] text-fg">
-            <span className="inline-flex size-[18px] items-center justify-center rounded-[5px] bg-raised text-[11px]">{p.crumbs.workspace[0]}</span>
+        <div className="absolute left-[0.875rem] top-[0.875rem] flex items-center gap-2">
+          <div className="flex h-[2.4375rem] items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-[0.875rem] text-fg">
+            <span className="inline-flex size-[1.125rem] items-center justify-center rounded-[0.3125rem] bg-raised text-[0.6875rem]">{p.crumbs.workspace[0]}</span>
             {p.crumbs.workspace}
-            <span className="rounded-[5px] bg-[#1f3352] px-1.5 py-[2px] text-[10.5px] font-medium uppercase tracking-[0.04em] text-[#58aef5]">{p.crumbs.team}</span>
+            <span className="rounded-[0.3125rem] bg-[#1f3352] px-1.5 py-[0.125rem] text-[0.65625rem] font-medium uppercase tracking-[0.04em] text-[#58aef5]">{p.crumbs.team}</span>
             <ChevronDown className="size-3.5 text-muted" />
             <span className="mx-1 text-faint">/</span>
             {p.crumbs.flow}
             <ChevronDown className="size-3.5 text-muted" />
             <span className="mx-1 text-faint">/</span>
             {p.crumbs.branch}
-            <span className="rounded-[5px] bg-raised px-1.5 py-[2px] text-[10.5px] font-medium uppercase tracking-[0.04em] text-muted">{p.crumbs.env}</span>
+            <span className="rounded-[0.3125rem] bg-raised px-1.5 py-[0.125rem] text-[0.65625rem] font-medium uppercase tracking-[0.04em] text-muted">{p.crumbs.env}</span>
             <ChevronDown className="size-3.5 text-muted" />
           </div>
-          <Button variant="primary" size="sm" className="h-[29px]" leadingIcon={<Rocket className="!size-4" />} onClick={p.onPublish}>
+          <Button variant="primary" size="sm" className="h-[1.8125rem]" leadingIcon={<Rocket className="!size-4" />} onClick={p.onPublish}>
             {p.publish}
           </Button>
         </div>
 
-        <aside aria-label={p.library.title} className="absolute left-[14px] top-[61px] bottom-[16px] w-[230px] overflow-hidden rounded-xl border border-line bg-[#1c1c1e] px-[14px] pt-[8px]">
-          <div className="flex h-7 items-center justify-between text-[14px] font-medium text-fg">
+        <aside aria-label={p.library.title} className="absolute left-[0.875rem] top-[3.8125rem] bottom-[1rem] w-[14.375rem] overflow-hidden rounded-xl border border-line bg-[#1c1c1e] px-[0.875rem] pt-[0.5rem]">
+          <div className="flex h-7 items-center justify-between text-[0.875rem] font-medium text-fg">
             {p.library.title}
             <button type="button" aria-label="Close panel" className="inline-flex size-6 items-center justify-center rounded-md text-muted hover:bg-white/[0.06] hover:text-fg">
               <X className="size-4" />
             </button>
           </div>
           {p.library.sections.map((s, i) => (
-            <section key={s.id} className={cn(i > 0 && "mt-[8px] border-t border-line pt-[11px]", i === 0 && "mt-[3px]")}>
-              <h4 className="flex items-baseline gap-1.5 px-1 pb-[7px] text-[11px] uppercase leading-4 tracking-[0.06em] text-[#909096]">
+            <section key={s.id} className={cn(i > 0 && "mt-[0.5rem] border-t border-line pt-[0.6875rem]", i === 0 && "mt-[0.1875rem]")}>
+              <h4 className="flex items-baseline gap-1.5 px-1 pb-[0.4375rem] text-[0.6875rem] uppercase leading-4 tracking-[0.06em] text-[#909096]">
                 {s.label}
                 <span className="tracking-normal">{s.items.length}</span>
               </h4>
@@ -217,7 +217,7 @@ export function WorkflowBuilderScreen(p: WorkflowBuilderScreenProps) {
                     <button
                       type="button"
                       onClick={() => p.onAddNode?.(it.id)}
-                      className="flex h-[31.6px] w-full items-center gap-3 rounded-md px-1 text-left text-[14px] text-fg-soft transition-colors hover:bg-white/[0.05] hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5] [&_svg]:text-muted"
+                      className="flex h-[1.975rem] w-full items-center gap-3 rounded-md px-1 text-left text-[0.875rem] text-fg-soft transition-colors hover:bg-white/[0.05] hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5] [&_svg]:text-muted"
                     >
                       {it.icon}
                       {it.label}
@@ -229,7 +229,7 @@ export function WorkflowBuilderScreen(p: WorkflowBuilderScreenProps) {
           ))}
         </aside>
 
-        <div role="toolbar" aria-label="Canvas" className="absolute bottom-[14px] left-1/2 flex h-[34px] -translate-x-[8%] items-center gap-[6px] px-[5px] rounded-xl border border-line bg-surface py-[2px] shadow-card">
+        <div role="toolbar" aria-label="Canvas" className="absolute bottom-[0.875rem] left-1/2 flex h-[2.125rem] -translate-x-[8%] items-center gap-[0.375rem] px-[0.3125rem] rounded-xl border border-line bg-surface py-[0.125rem] shadow-card">
           <button type="button" aria-label="Add node" aria-pressed={tool === "add"} onClick={() => setTool("add")} className={cn(toolBtn, tool === "add" && "bg-accent text-[#0d1624] [&_svg]:!stroke-2")}>
             <Plus />
           </button>
@@ -246,11 +246,11 @@ export function WorkflowBuilderScreen(p: WorkflowBuilderScreenProps) {
           <button type="button" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(40, z - 10))} className={toolBtn}>
             <Minus />
           </button>
-          <span className="w-9 text-center text-[13px] tabular-nums text-muted">{zoom}%</span>
+          <span className="w-9 text-center text-[0.8125rem] tabular-nums text-muted">{zoom}%</span>
           <button type="button" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(200, z + 10))} className={toolBtn}>
             <Plus />
           </button>
-          <button type="button" aria-label="Run" className="ml-1 inline-flex size-[29px] items-center justify-center rounded-lg bg-accent text-[#0d1624] transition-colors hover:brightness-110">
+          <button type="button" aria-label="Run" className="ml-1 inline-flex size-[1.8125rem] items-center justify-center rounded-lg bg-accent text-[#0d1624] transition-colors hover:brightness-110">
             <Play className="size-4 fill-current" />
           </button>
         </div>

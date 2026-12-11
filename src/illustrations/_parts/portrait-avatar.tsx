@@ -31,7 +31,7 @@ export function PortraitAvatar({ tone = "rose", size = 64, label, online, classN
     <span
       role="img"
       aria-label={label ?? "Avatar"}
-      className={cn("relative inline-flex shrink-0 rounded-full bg-[#1c1c1f] p-[2.5px] shadow-[0_2px_8px_rgb(0_0_0/0.45)] ring-1 ring-white/10", className)}
+      className={cn("relative inline-flex shrink-0 rounded-full bg-[#1c1c1f] p-[0.15625rem] shadow-[0_2px_8px_rgb(0_0_0/0.45)] ring-1 ring-white/10", className)}
       style={{ width: size + 5, height: size + 5 }}
     >
       <svg viewBox="0 0 64 64" width={size} height={size} className="rounded-full" aria-hidden>
@@ -48,7 +48,7 @@ export function PortraitAvatar({ tone = "rose", size = 64, label, online, classN
         <path d="M20.500 27c-1-10 5-15 12-15 8 0 13 5 11.500 15-1-5-3-8-6-9-4 2-10 2-13 0-2 2-4 5-4.500 9z" fill={t.hair} />
       </svg>
       {online ? (
-        <span className="absolute -right-[3px] -bottom-[3px] grid size-[18px] place-items-center rounded-full bg-[#1c2a21] shadow-[0_0_0_1.5px_#1f2023]">
+        <span className="absolute -right-[0.1875rem] -bottom-[0.1875rem] grid size-[1.125rem] place-items-center rounded-full bg-[#1c2a21] shadow-[0_0_0_1.5px_#1f2023]">
           <span className="size-2 rounded-full bg-[#2fcf6a]" />
         </span>
       ) : null}

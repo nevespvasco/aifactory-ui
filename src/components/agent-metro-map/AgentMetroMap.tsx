@@ -213,9 +213,9 @@ export function AgentMetroMap({
       className={cn("max-w-full rounded-2xl border border-line bg-[#1c1c1e] shadow-card", className)}
       style={{ width: model.width - 1 }}
     >
-      <div className="px-[22px] pt-5">
-        {title && <h3 className="text-[14px] font-medium leading-5 text-fg">{title}</h3>}
-        <ul className="mt-[8px] flex flex-wrap gap-[6px]" aria-label="Lines">
+      <div className="px-[1.375rem] pt-5">
+        {title && <h3 className="text-[0.875rem] font-medium leading-5 text-fg">{title}</h3>}
+        <ul className="mt-[0.5rem] flex flex-wrap gap-[0.375rem]" aria-label="Lines">
           {lines.map((l) => (
             <li key={l.id}>
               <button
@@ -223,15 +223,15 @@ export function AgentMetroMap({
                 aria-pressed={focusLine === l.id}
                 onClick={() => setFocusLine((v) => (v === l.id ? null : l.id))}
                 className={cn(
-                  "flex h-7 items-center gap-[7px] rounded-lg bg-[#262628] pl-[9px] pr-[8px] text-[12px] font-medium text-fg-soft shadow-button transition-[background-color,opacity,color] duration-150 hover:bg-[#2e2e31] hover:text-fg",
+                  "flex h-7 items-center gap-[0.4375rem] rounded-lg bg-[#262628] pl-[0.5625rem] pr-[0.5rem] text-[0.75rem] font-medium text-fg-soft shadow-button transition-[background-color,opacity,color] duration-150 hover:bg-[#2e2e31] hover:text-fg",
                   focusLine === l.id && "bg-[#2e2e31] text-fg",
                   dimmed(l.id) && "opacity-50",
                 )}
               >
-                <span className="h-[2.5px] w-3 rounded-full" style={{ background: l.color }} />
+                <span className="h-[0.15625rem] w-3 rounded-full" style={{ background: l.color }} />
                 {l.name}
                 {l.icon && (
-                  <span className="flex size-[18px] items-center justify-center rounded-[5px] border border-line bg-[#1c1c1e]">
+                  <span className="flex size-[1.125rem] items-center justify-center rounded-[0.3125rem] border border-line bg-[#1c1c1e]">
                     {l.icon}
                   </span>
                 )}
@@ -296,7 +296,7 @@ export function AgentMetroMap({
                   x={lab.x}
                   y={lab.y}
                   textAnchor={lab.anchor}
-                  className={cn("select-none text-[12px] font-medium transition-[fill] duration-300 group-hover:fill-[#ececee]", hit ? "fill-[#ececee]" : "fill-[#77777c]")}
+                  className={cn("select-none text-[0.75rem] font-medium transition-[fill] duration-300 group-hover:fill-[#ececee]", hit ? "fill-[#ececee]" : "fill-[#77777c]")}
                 >
                   {s.label}
                 </text>
@@ -311,7 +311,7 @@ export function AgentMetroMap({
             <span
               key={b.line.id}
               aria-hidden
-              className={cn("pointer-events-none absolute grid size-5 -translate-x-1/2 -translate-y-1/2 grid-cols-3 place-items-center gap-px rounded-[6px] border p-[4.5px] shadow-[0_2px_6px_rgb(0_0_0/0.4)] transition-opacity duration-200", dimmed(b.line.id) && "opacity-30")}
+              className={cn("pointer-events-none absolute grid size-5 -translate-x-1/2 -translate-y-1/2 grid-cols-3 place-items-center gap-px rounded-[0.375rem] border p-[0.28125rem] shadow-[0_2px_6px_rgb(0_0_0/0.4)] transition-opacity duration-200", dimmed(b.line.id) && "opacity-30")}
               style={{
                 left: p.x,
                 top: p.y,
@@ -323,7 +323,7 @@ export function AgentMetroMap({
               {Array.from({ length: 9 }, (_, i) => (
                 <span
                   key={i}
-                  className="size-[2px] rounded-[0.5px] animate-pulse-soft"
+                  className="size-[0.125rem] rounded-[0.5px] animate-pulse-soft"
                   style={{ background: b.line.color, animationDelay: `${((i * 7) % 9) * -0.18}s` }}
                 />
               ))}

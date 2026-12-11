@@ -29,17 +29,17 @@ export function InspectBox({ x, y, w, h, label, labelAlign = "left", size, sizeX
   return (
     <div aria-hidden className="pointer-events-none absolute" style={{ left: x, top: y, width: w, height: h, ...style }}>
       <div className="absolute inset-0 border border-[#2f6fe0]" />
-      <div className="absolute inset-x-0 top-0 h-[10px]" style={{ background: hatch }} />
-      <div className="absolute inset-x-0 bottom-0 h-[10px]" style={{ background: hatch }} />
+      <div className="absolute inset-x-0 top-0 h-[0.625rem]" style={{ background: hatch }} />
+      <div className="absolute inset-x-0 bottom-0 h-[0.625rem]" style={{ background: hatch }} />
       {label ? (
-        <span className={`absolute -top-[19px] ${labelAlign === "right" ? "right-2" : "left-0"} flex h-4 items-center gap-1 rounded-[3px] bg-[#2f6fe0] px-1.5 text-[10px] font-medium text-white`}>
-          <span className="size-2 rounded-[2px] border border-white/80" />
+        <span className={`absolute -top-[1.1875rem] ${labelAlign === "right" ? "right-2" : "left-0"} flex h-4 items-center gap-1 rounded-[0.1875rem] bg-[#2f6fe0] px-1.5 text-[0.625rem] font-medium text-white`}>
+          <span className="size-2 rounded-[0.125rem] border border-white/80" />
           {label}
         </span>
       ) : null}
-      <span className="absolute -top-[7px] left-1/2 grid h-[13px] min-w-[16px] place-items-center rounded-[3px] bg-[#2f6fe0] px-1 text-[9px] font-semibold text-white">{padding}</span>
-      <span className="absolute top-1/2 -left-[8px] grid h-[13px] min-w-[16px] -translate-y-1/2 place-items-center rounded-[3px] bg-[#2f6fe0] px-1 text-[9px] font-semibold text-white">{padding}</span>
-      {size ? <span style={sizeX === undefined ? { right: 32 } : { left: sizeX }} className="absolute top-full mt-0.5 rounded-[3px] bg-[#2f6fe0]/70 px-1.5 py-px text-[10px] font-medium whitespace-nowrap text-white/80">{size}</span> : null}
+      <span className="absolute -top-[0.4375rem] left-1/2 grid h-[0.8125rem] min-w-[1rem] place-items-center rounded-[0.1875rem] bg-[#2f6fe0] px-1 text-[0.5625rem] font-semibold text-white">{padding}</span>
+      <span className="absolute top-1/2 -left-[0.5rem] grid h-[0.8125rem] min-w-[1rem] -translate-y-1/2 place-items-center rounded-[0.1875rem] bg-[#2f6fe0] px-1 text-[0.5625rem] font-semibold text-white">{padding}</span>
+      {size ? <span style={sizeX === undefined ? { right: 32 } : { left: sizeX }} className="absolute top-full mt-0.5 rounded-[0.1875rem] bg-[#2f6fe0]/70 px-1.5 py-px text-[0.625rem] font-medium whitespace-nowrap text-white/80">{size}</span> : null}
       {children}
     </div>
   );
@@ -50,7 +50,7 @@ export function InspectGuide({ x, y, h }: { x: number; y: number; h: number }) {
   return (
     <div aria-hidden className="pointer-events-none absolute" style={{ left: x, top: y, height: h }}>
       <div className="h-full border-l border-dashed border-[#e0453a]" />
-      <span className="absolute top-0 -left-[7px] grid h-[13px] min-w-[16px] place-items-center rounded-[3px] bg-[#c8372d] text-[9px] font-semibold text-white">0</span>
+      <span className="absolute top-0 -left-[0.4375rem] grid h-[0.8125rem] min-w-[1rem] place-items-center rounded-[0.1875rem] bg-[#c8372d] text-[0.5625rem] font-semibold text-white">0</span>
     </div>
   );
 }

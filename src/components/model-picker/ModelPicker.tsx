@@ -95,14 +95,14 @@ function useTween(target: number, duration = 450) {
 
 function Meter({ score, active, label }: { score: number; active: boolean; label: string }) {
   return (
-    <span role="img" aria-label={`${label} ${score} of 5`} className="flex w-[40.5px] gap-[2px]">
+    <span role="img" aria-label={`${label} ${score} of 5`} className="flex w-[2.53125rem] gap-[0.125rem]">
       {Array.from({ length: 5 }, (_, i) => {
         const on = i < score;
         return (
           <span
             key={i}
             className={cn(
-              "h-[3.5px] flex-1 rounded-[1px] transition-colors duration-300",
+              "h-[0.21875rem] flex-1 rounded-[1px] transition-colors duration-300",
               on ? (active ? "bg-[#4aa3f0]" : "bg-[#56565b]") : active ? "bg-[#3d3d42]" : "bg-[#313134]",
             )}
             style={{ transitionDelay: active ? `${i * 45}ms` : "0ms" }}
@@ -117,7 +117,7 @@ const Tile = ({ children, dim }: { children: ReactNode; dim?: boolean }) => (
   <span
     aria-hidden
     className={cn(
-      "flex size-5 shrink-0 items-center justify-center rounded-[5px] border border-line bg-raised text-[10.5px] font-semibold transition-colors [&_svg]:size-3",
+      "flex size-5 shrink-0 items-center justify-center rounded-[0.3125rem] border border-line bg-raised text-[0.65625rem] font-semibold transition-colors [&_svg]:size-3",
       dim ? "text-muted" : "text-fg",
     )}
   >
@@ -184,7 +184,7 @@ export function ModelPicker({
   };
 
   return (
-    <div className={cn("w-[360px] max-w-full rounded-[14px] border border-line bg-surface shadow-card", disabled && "opacity-50", className)}>
+    <div className={cn("w-[22.5rem] max-w-full rounded-[0.875rem] border border-line bg-surface shadow-card", disabled && "opacity-50", className)}>
       <textarea
         rows={1}
         value={prompt}
@@ -198,9 +198,9 @@ export function ModelPicker({
         }}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="block h-[46px] w-full resize-none bg-transparent px-[14px] pb-0 pt-[13px] text-[13px] leading-5 text-fg outline-none placeholder:text-subtle"
+        className="block h-[2.875rem] w-full resize-none bg-transparent px-[0.875rem] pb-0 pt-[0.8125rem] text-[0.8125rem] leading-5 text-fg outline-none placeholder:text-subtle"
       />
-      <div className="flex items-center justify-between px-[10px] pb-[10px]">
+      <div className="flex items-center justify-between px-[0.625rem] pb-[0.625rem]">
         <Popover.Root
           open={open}
           onOpenChange={(o) => {
@@ -210,7 +210,7 @@ export function ModelPicker({
         >
           <Popover.Trigger
             disabled={disabled}
-            className="group flex h-7 items-center gap-[7px] rounded-lg pl-1.5 pr-2 text-[13px] font-medium text-fg-soft transition-colors hover:bg-raised hover:text-fg data-[state=open]:bg-raised data-[state=open]:text-fg"
+            className="group flex h-7 items-center gap-[0.4375rem] rounded-lg pl-1.5 pr-2 text-[0.8125rem] font-medium text-fg-soft transition-colors hover:bg-raised hover:text-fg data-[state=open]:bg-raised data-[state=open]:text-fg"
           >
             <Tile>{selected?.badge}</Tile>
             {selected?.name}
@@ -225,13 +225,13 @@ export function ModelPicker({
                 e.preventDefault();
                 document.getElementById(listId)?.focus();
               }}
-              className="z-50 w-[320px] origin-[var(--radix-popover-content-transform-origin)] animate-pop-in rounded-xl border border-line bg-overlay shadow-overlay outline-none"
+              className="z-50 w-[20rem] origin-[var(--radix-popover-content-transform-origin)] animate-pop-in rounded-xl border border-line bg-overlay shadow-overlay outline-none"
             >
-              <div className="flex h-8 items-end px-3 pb-px text-[10px] font-medium uppercase tracking-[0.06em] text-muted">
+              <div className="flex h-8 items-end px-3 pb-px text-[0.625rem] font-medium uppercase tracking-[0.06em] text-muted">
                 <span className="flex-1">{modelLabel}</span>
-                <span className="flex gap-[7.5px]">
+                <span className="flex gap-[0.46875rem]">
                   {metrics.map((m) => (
-                    <span key={m.id} className="w-[40.5px] whitespace-nowrap text-center">
+                    <span key={m.id} className="w-[2.53125rem] whitespace-nowrap text-center">
                       <span className="-mx-2">{m.label}</span>
                     </span>
                   ))}
@@ -261,22 +261,22 @@ export function ModelPicker({
                       onMouseEnter={() => setHighlight(m.id)}
                       onClick={() => choose(m.id)}
                       className={cn(
-                        "flex h-12 cursor-default items-center gap-[10px] rounded-lg px-2 transition-colors duration-150",
+                        "flex h-12 cursor-default items-center gap-[0.625rem] rounded-lg px-2 transition-colors duration-150",
                         isHighlighted && "bg-raised",
                       )}
                     >
                       <Tile dim={dim}>{m.badge}</Tile>
                       <span className="min-w-0 flex-1">
-                        <span className={cn("flex items-center gap-1.5 text-[13px] font-medium leading-[18px] transition-colors", dim ? "text-muted" : "text-fg")}>
+                        <span className={cn("flex items-center gap-1.5 text-[0.8125rem] font-medium leading-[1.125rem] transition-colors", dim ? "text-muted" : "text-fg")}>
                           {m.name}
                           {isSelected && <Check aria-hidden className="size-3.5 text-[#4aa3f0]" strokeWidth={2} />}
                         </span>
-                        <span className={cn("block truncate text-xs leading-[18px] transition-colors", dim ? "text-subtle" : "text-muted")}>
+                        <span className={cn("block truncate text-xs leading-[1.125rem] transition-colors", dim ? "text-subtle" : "text-muted")}>
                           {m.description}
                         </span>
                       </span>
                       {m.scores ? (
-                        <span className="flex gap-[7.5px]">
+                        <span className="flex gap-[0.46875rem]">
                           {metrics.map((metric) => (
                             <Meter key={metric.id} label={metric.label} score={m.scores?.[metric.id] ?? 0} active={isActive} />
                           ))}
@@ -294,7 +294,7 @@ export function ModelPicker({
               {options.length > 0 && (
                 <div className="border-t border-line px-3 py-1">
                   {options.map((o) => (
-                    <label key={o.id} className="flex h-8 items-center gap-[10px] text-[13px] text-fg">
+                    <label key={o.id} className="flex h-8 items-center gap-[0.625rem] text-[0.8125rem] text-fg">
                       <span className="flex size-5 items-center justify-center text-muted [&_svg]:size-4 [&_svg]:stroke-[1.5]">{o.icon}</span>
                       <span className="flex-1">{o.label}</span>
                       <Switch.Root
@@ -303,9 +303,9 @@ export function ModelPicker({
                           setChecked((c) => ({ ...c, [o.id]: v }));
                           onOptionChange?.(o.id, v);
                         }}
-                        className="relative h-4 w-[26px] shrink-0 rounded-[5px] bg-[#4a4a50] transition-colors duration-200 data-[state=checked]:bg-[#4a9bee]"
+                        className="relative h-4 w-[1.625rem] shrink-0 rounded-[0.3125rem] bg-[#4a4a50] transition-colors duration-200 data-[state=checked]:bg-[#4a9bee]"
                       >
-                        <Switch.Thumb className="block size-3 translate-x-0.5 rounded-[3.5px] bg-white shadow-sm transition-transform duration-200 ease-out-quint data-[state=checked]:translate-x-3" />
+                        <Switch.Thumb className="block size-3 translate-x-0.5 rounded-[0.21875rem] bg-white shadow-sm transition-transform duration-200 ease-out-quint data-[state=checked]:translate-x-3" />
                       </Switch.Root>
                     </label>
                   ))}
@@ -326,13 +326,13 @@ export function ModelPicker({
                     </>
                   )}
                 </p>
-                <span aria-hidden className="flex gap-[3px] text-muted">
-                  <kbd className="flex h-5 items-center rounded-[5px] border border-line px-1">
-                    <ArrowUp className="size-[11px]" />
-                    <ArrowDown className="-ml-0.5 size-[11px]" />
+                <span aria-hidden className="flex gap-[0.1875rem] text-muted">
+                  <kbd className="flex h-5 items-center rounded-[0.3125rem] border border-line px-1">
+                    <ArrowUp className="size-[0.6875rem]" />
+                    <ArrowDown className="-ml-0.5 size-[0.6875rem]" />
                   </kbd>
-                  <kbd className="flex size-5 items-center justify-center rounded-[5px] border border-line">
-                    <CornerDownLeft className="size-[9px]" />
+                  <kbd className="flex size-5 items-center justify-center rounded-[0.3125rem] border border-line">
+                    <CornerDownLeft className="size-[0.5625rem]" />
                   </kbd>
                 </span>
               </div>
@@ -344,7 +344,7 @@ export function ModelPicker({
           aria-label="Send"
           disabled={disabled}
           onClick={submit}
-          className="flex size-7 items-center justify-center rounded-[7px] bg-solid text-solid-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-solid-hover active:scale-95 disabled:pointer-events-none"
+          className="flex size-7 items-center justify-center rounded-[0.4375rem] bg-solid text-solid-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-solid-hover active:scale-95 disabled:pointer-events-none"
         >
           <ArrowUp className="size-4" strokeWidth={2} />
         </button>

@@ -23,17 +23,17 @@ const fadeMask =
 
 function Skeleton() {
   return (
-    <div className="absolute inset-x-1.5 bottom-0 top-[37px] overflow-hidden rounded-t-[10px] border border-b-0 border-white/[0.06] bg-[#202022]">
-      <div className="absolute left-[13px] top-[19px] size-[47px] rounded-[10px] bg-[#2e2e31]" />
-      <div className="absolute left-[75px] top-[22px] flex flex-col gap-[3.5px]">
-        <i className="block h-[9px] w-[230px] rounded-[3px] bg-[#2c2c2f]" />
-        <i className="block h-[9px] w-[230px] rounded-[3px] bg-[#2c2c2f]" />
-        <i className="block h-[9px] w-[54px] rounded-[3px] bg-[#2c2c2f]" />
+    <div className="absolute inset-x-1.5 bottom-0 top-[2.3125rem] overflow-hidden rounded-t-[0.625rem] border border-b-0 border-white/[0.06] bg-[#202022]">
+      <div className="absolute left-[0.8125rem] top-[1.1875rem] size-[2.9375rem] rounded-[0.625rem] bg-[#2e2e31]" />
+      <div className="absolute left-[4.6875rem] top-[1.375rem] flex flex-col gap-[0.21875rem]">
+        <i className="block h-[0.5625rem] w-[14.375rem] rounded-[0.1875rem] bg-[#2c2c2f]" />
+        <i className="block h-[0.5625rem] w-[14.375rem] rounded-[0.1875rem] bg-[#2c2c2f]" />
+        <i className="block h-[0.5625rem] w-[3.375rem] rounded-[0.1875rem] bg-[#2c2c2f]" />
       </div>
-      <div className="absolute left-[13px] top-[75px] flex flex-col gap-[3.5px]">
-        <i className="block h-[9px] w-[300px] rounded-[3px] bg-[#2c2c2f]" />
-        <i className="block h-[9px] w-[300px] rounded-[3px] bg-[#2c2c2f]" />
-        <i className="block h-[9px] w-[85px] rounded-[3px] bg-[#2c2c2f]" />
+      <div className="absolute left-[0.8125rem] top-[4.6875rem] flex flex-col gap-[0.21875rem]">
+        <i className="block h-[0.5625rem] w-[18.75rem] rounded-[0.1875rem] bg-[#2c2c2f]" />
+        <i className="block h-[0.5625rem] w-[18.75rem] rounded-[0.1875rem] bg-[#2c2c2f]" />
+        <i className="block h-[0.5625rem] w-[5.3125rem] rounded-[0.1875rem] bg-[#2c2c2f]" />
       </div>
     </div>
   );
@@ -80,9 +80,9 @@ export function TabOverload({
             animate={front && !reduced ? { opacity: [1, 0.92, 1] } : undefined}
             transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
           >
-            <div className="absolute left-[17px] top-[17px] flex gap-[6.5px]">
+            <div className="absolute left-[1.0625rem] top-[1.0625rem] flex gap-[0.40625rem]">
               {(front ? dots : ["#4d4d51", "#4d4d51", "#4d4d51"]).map((c, i) => (
-                <i key={i} className="block size-[9px] rounded-full" style={{ background: c }} />
+                <i key={i} className="block size-[0.5625rem] rounded-full" style={{ background: c }} />
               ))}
             </div>
             <Skeleton />

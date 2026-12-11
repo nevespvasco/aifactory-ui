@@ -53,7 +53,7 @@ export function SettingsPrivacy(p: SettingsPrivacyProps) {
           {p.toggles.map((t) => (
             <ToggleRow key={t.id} label={t.label} hint={t.hint} defaultChecked={t.checked}>
               {t.link && (
-                <a href="#privacy-policy" className="block text-[13px] text-fg-soft hover:text-fg">{t.link}</a>
+                <a href="#privacy-policy" className="block text-[0.8125rem] text-fg-soft hover:text-fg">{t.link}</a>
               )}
             </ToggleRow>
           ))}
@@ -72,21 +72,21 @@ export function SettingsPrivacy(p: SettingsPrivacyProps) {
       <section className="flex flex-col gap-2">
         <div className="flex items-end justify-between">
           <div>
-            <h2 className="text-[15px] font-medium leading-6 text-fg">{p.sessionsTitle}</h2>
-            <p className="text-[14px] text-muted">{p.sessionsDescription}</p>
+            <h2 className="text-[0.9375rem] font-medium leading-6 text-fg">{p.sessionsTitle}</h2>
+            <p className="text-[0.875rem] text-muted">{p.sessionsDescription}</p>
           </div>
           <Button size="sm" leadingIcon={p.signOutOthers.icon} onClick={p.onSignOutOthers}>{p.signOutOthers.label}</Button>
         </div>
         <SettingsCard>
           {p.sessions.map((s) => (
             <div key={s.id} className="flex items-center gap-3 px-4 py-3">
-              <span className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-raised text-muted [&_svg]:size-[18px] [&_svg]:stroke-[1.5]">{s.icon}</span>
+              <span className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-raised text-muted [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">{s.icon}</span>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 text-[14px] font-medium text-fg">
+                <div className="flex items-center gap-2 text-[0.875rem] font-medium text-fg">
                   {s.label}
                   {s.current && <Badge size="sm">{s.current}</Badge>}
                 </div>
-                <div className="text-[13px] text-muted">{s.detail}</div>
+                <div className="text-[0.8125rem] text-muted">{s.detail}</div>
               </div>
               {!s.current && <Button size="sm" variant="ghost" onClick={() => p.onSignOut?.(s.id)}>{p.signOutLabel}</Button>}
             </div>

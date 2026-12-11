@@ -99,20 +99,20 @@ function Tile({ tile, selected, onSelect }: { tile: MetricTile; selected: boolea
       aria-pressed={selected}
       disabled={!tile.series}
       className={cn(
-        "block h-[89px] rounded-[11px] border border-line bg-[#1c1c1e] px-[13px] pt-[13px] text-left transition-opacity duration-300 enabled:hover:opacity-90",
+        "block h-[5.5625rem] rounded-[0.6875rem] border border-line bg-[#1c1c1e] px-[0.8125rem] pt-[0.8125rem] text-left transition-opacity duration-300 enabled:hover:opacity-90",
         selected ? "opacity-100" : "opacity-45",
         "disabled:cursor-default",
       )}
     >
-      <span className="block text-[10.8px] leading-[14px] text-muted">{tile.label}</span>
-      <span className="mt-[4px] block text-[22.9px] font-normal leading-[26px] text-fg">{tile.format(shown)}</span>
+      <span className="block text-[0.675rem] leading-[0.875rem] text-muted">{tile.label}</span>
+      <span className="mt-[0.25rem] block text-[1.43125rem] font-normal leading-[1.625rem] text-fg">{tile.format(shown)}</span>
       <span
         className={cn(
-          "mt-[7px] inline-flex h-[16.5px] items-center gap-[4px] rounded-[5px] px-[7px] text-[11px] font-medium leading-none",
+          "mt-[0.4375rem] inline-flex h-[1.03125rem] items-center gap-[0.25rem] rounded-[0.3125rem] px-[0.4375rem] text-[0.6875rem] font-medium leading-none",
           good ? "bg-[#1f3328] text-[#5ec28a]" : "bg-[#3a2323] text-[#d96b63]",
         )}
       >
-        <svg aria-hidden viewBox="0 0 8 8" className="size-[5px]" fill="currentColor">
+        <svg aria-hidden viewBox="0 0 8 8" className="size-[0.3125rem]" fill="currentColor">
           <path d="M4 1 7.5 6.5h-7Z" />
         </svg>
         {tile.delta}
@@ -129,7 +129,7 @@ function Plot({ values, previous, type, yMax }: { values: number[]; previous?: n
   const line = (v: number[]) => v.map((p, i) => `${i ? "L" : "M"}${x(i, v.length).toFixed(1)} ${y(p).toFixed(1)}`).join("");
   const bw = (PW / values.length) * 0.62;
   return (
-    <svg viewBox={`0 0 ${PW} ${PH}`} width={PW} height={PH} className="absolute left-[45.5px] top-[52.5px] overflow-visible" role="img" aria-label="Chart">
+    <svg viewBox={`0 0 ${PW} ${PH}`} width={PW} height={PH} className="absolute left-[2.84375rem] top-[3.28125rem] overflow-visible" role="img" aria-label="Chart">
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor={BLUE} stopOpacity="0.24" />
@@ -161,17 +161,17 @@ function BarList({ list }: { list: RankedList }) {
   const max = Math.max(...list.rows.map((r) => r.value), 1);
   const reduced = useReducedMotion();
   return (
-    <section aria-label={list.title} className="h-[191px] rounded-[11px] border border-line bg-[#1c1c1e] px-[10px] pt-[11px]">
-      <header className="flex h-[17px] items-center justify-between px-[6px]">
-        <h3 className="text-[10.6px] font-medium text-fg">{list.title}</h3>
-        <span className="text-[8.3px] uppercase tracking-[0.06em] text-[#909096]">{list.caption}</span>
+    <section aria-label={list.title} className="h-[11.9375rem] rounded-[0.6875rem] border border-line bg-[#1c1c1e] px-[0.625rem] pt-[0.6875rem]">
+      <header className="flex h-[1.0625rem] items-center justify-between px-[0.375rem]">
+        <h3 className="text-[0.6625rem] font-medium text-fg">{list.title}</h3>
+        <span className="text-[0.51875rem] uppercase tracking-[0.06em] text-[#909096]">{list.caption}</span>
       </header>
-      <ul className="mt-[8px] flex flex-col gap-[3px]">
+      <ul className="mt-[0.5rem] flex flex-col gap-[0.1875rem]">
         {list.rows.map((r, i) => (
-          <li key={r.id} className="relative flex h-[26.5px] items-center justify-between px-[6px] text-[10.7px] text-fg-soft">
+          <li key={r.id} className="relative flex h-[1.65625rem] items-center justify-between px-[0.375rem] text-[0.66875rem] text-fg-soft">
             <motion.span
               aria-hidden
-              className="absolute inset-y-0 left-0 origin-left rounded-[6px] bg-[#232c37]"
+              className="absolute inset-y-0 left-0 origin-left rounded-[0.375rem] bg-[#232c37]"
               style={{ width: `${(r.value / max) * 100}%` }}
               initial={reduced ? false : { scaleX: 0 }}
               animate={{ scaleX: 1 }}
@@ -210,13 +210,13 @@ export function MetricsDashboard({
   const tile = tiles.find((t) => t.id === selected) ?? tiles[0];
   const values = useMemo(() => tile?.series ?? [], [tile]);
   return (
-    <div className={cn("w-full max-w-[722px]", className)}>
+    <div className={cn("w-full max-w-[45.125rem]", className)}>
       <header className="flex items-center justify-between">
         <div>
-          <h2 className="text-[12.15px] font-medium leading-4 text-fg">{title}</h2>
-          {subtitle && <p className="mt-[1.5px] text-[9.9px] leading-[14px] text-[#909096]">{subtitle}</p>}
+          <h2 className="text-[0.759375rem] font-medium leading-4 text-fg">{title}</h2>
+          {subtitle && <p className="mt-[1.5px] text-[0.61875rem] leading-[0.875rem] text-[#909096]">{subtitle}</p>}
         </div>
-        <div className="flex items-center gap-[5.5px]">
+        <div className="flex items-center gap-[0.34375rem]">
           <SegmentedControl
             variant="track"
             aria-label="Period"
@@ -224,59 +224,59 @@ export function MetricsDashboard({
             value={period}
             defaultValue={periods[1]?.value ?? periods[0]?.value}
             onValueChange={onPeriodChange}
-            className="[&>button]:h-[19px] [&>button]:px-[10px] [&>button]:text-[10.5px] !rounded-[8px] !p-[2px]"
+            className="[&>button]:h-[1.1875rem] [&>button]:px-[0.625rem] [&>button]:text-[0.65625rem] !rounded-[0.5rem] !p-[0.125rem]"
           />
-          <Button variant="secondary" size="sm" className="h-[23px] gap-[8px] rounded-[7px] px-[9px] text-[10.8px] [&_svg]:size-[12px]" leadingIcon={<Download />} onClick={onExport}>
+          <Button variant="secondary" size="sm" className="h-[1.4375rem] gap-[0.5rem] rounded-[0.4375rem] px-[0.5625rem] text-[0.675rem] [&_svg]:size-[0.75rem]" leadingIcon={<Download />} onClick={onExport}>
             {exportLabel}
           </Button>
         </div>
       </header>
 
-      <div className="mt-[9.5px] grid grid-cols-4 gap-[9.5px]">
+      <div className="mt-[0.59375rem] grid grid-cols-4 gap-[0.59375rem]">
         {tiles.map((t) => (
           <Tile key={t.id} tile={t} selected={t.id === tile?.id} onSelect={() => setSelected(t.id)} />
         ))}
       </div>
 
-      <section aria-label={`${tile?.label} over time`} className="relative mt-[9.5px] h-[250px] rounded-[11px] border border-line bg-[#1c1c1e]">
-        <div className="absolute inset-x-[13px] top-[13px] flex h-[23px] items-center justify-between">
-          <p className="flex items-center gap-[7px] text-[10.9px] font-medium text-fg">
-            <span aria-hidden className="size-[6px] rounded-full border-[1.5px] border-[#4aa8f5]" />
+      <section aria-label={`${tile?.label} over time`} className="relative mt-[0.59375rem] h-[15.625rem] rounded-[0.6875rem] border border-line bg-[#1c1c1e]">
+        <div className="absolute inset-x-[0.8125rem] top-[0.8125rem] flex h-[1.4375rem] items-center justify-between">
+          <p className="flex items-center gap-[0.4375rem] text-[0.68125rem] font-medium text-fg">
+            <span aria-hidden className="size-[0.375rem] rounded-full border-[1.5px] border-[#4aa8f5]" />
             {tile?.label}
           </p>
-          <div className="flex items-center gap-[12px]">
+          <div className="flex items-center gap-[0.75rem]">
             <ToggleGroup
               type="single"
               variant="toolbar"
               aria-label="Chart type"
               value={type}
               onValueChange={(v) => v && setType(v as "line" | "bar")}
-              className="h-[23px] rounded-[7px] bg-[#252527] p-[2px]"
+              className="h-[1.4375rem] rounded-[0.4375rem] bg-[#252527] p-[0.125rem]"
               items={[
                 { value: "line", icon: <TrendingUp />, ariaLabel: "Line chart" },
                 { value: "bar", icon: <ChartColumn />, ariaLabel: "Bar chart" },
               ]}
             />
-            <label className="flex cursor-pointer items-center gap-[7px] text-[10.7px] text-fg-soft">
-              <Switch size="sm" checked={compare} onCheckedChange={setCompare} aria-label={compareLabel} className="h-3 w-[23px] [&>span]:size-2 data-[state=checked]:[&>span]:translate-x-[11px]" />
+            <label className="flex cursor-pointer items-center gap-[0.4375rem] text-[0.66875rem] text-fg-soft">
+              <Switch size="sm" checked={compare} onCheckedChange={setCompare} aria-label={compareLabel} className="h-3 w-[1.4375rem] [&>span]:size-2 data-[state=checked]:[&>span]:translate-x-[0.6875rem]" />
               {compareLabel}
             </label>
           </div>
         </div>
         {[1, 0.5, 0].map((f) => (
-          <span key={f} className="absolute left-0 w-[37.5px] -translate-y-1/2 text-right text-[10.2px] leading-none text-[#909096]" style={{ top: 52.5 + PH - f * PH }}>
+          <span key={f} className="absolute left-0 w-[2.34375rem] -translate-y-1/2 text-right text-[0.6375rem] leading-none text-[#909096]" style={{ top: 52.5 + PH - f * PH }}>
             {formatTick(yMax * f)}
           </span>
         ))}
         <Plot values={values} previous={compare ? tile?.previous : undefined} type={type} yMax={yMax} />
-        <div className="absolute left-[45.5px] top-[222px] flex w-[663px] justify-between text-[10.5px] leading-[14px] text-[#909096]">
+        <div className="absolute left-[2.84375rem] top-[13.875rem] flex w-[41.4375rem] justify-between text-[0.65625rem] leading-[0.875rem] text-[#909096]">
           <span>{xLabels[0]}</span>
-          <span className="absolute left-[342px]">{xLabels[1]}</span>
+          <span className="absolute left-[21.375rem]">{xLabels[1]}</span>
           <span>{xLabels[2]}</span>
         </div>
       </section>
 
-      <div className="mt-[9.5px] grid grid-cols-2 gap-[9.5px]">
+      <div className="mt-[0.59375rem] grid grid-cols-2 gap-[0.59375rem]">
         {lists.map((l) => (
           <BarList key={l.title} list={l} />
         ))}

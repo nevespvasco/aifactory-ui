@@ -263,23 +263,23 @@ export function HandoffRelay({
       aria-label={title}
       className={cn(
         autoPlay && "animate-fade-in",
-        "w-[400px] overflow-hidden rounded-xl border border-line bg-surface shadow-card",
+        "w-[25rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card",
         className,
       )}
     >
-      <header className="flex items-start justify-between gap-3 px-4 pt-[14px]">
+      <header className="flex items-start justify-between gap-3 px-4 pt-[0.875rem]">
         <div className="min-w-0">
-          <h3 className="m-0 truncate text-[14px] font-medium leading-5 text-white">
+          <h3 className="m-0 truncate text-[0.875rem] font-medium leading-5 text-white">
             {title}
           </h3>
           {task && (
-            <p className="m-0 truncate text-[12px] leading-5 text-[#8c8c8f]">
+            <p className="m-0 truncate text-[0.75rem] leading-5 text-[#8c8c8f]">
               {task}
             </p>
           )}
         </div>
         <p
-          className="m-0 flex shrink-0 gap-2 text-[13px] leading-5 tabular-nums text-[#8c8c8f]"
+          className="m-0 flex shrink-0 gap-2 text-[0.8125rem] leading-5 tabular-nums text-[#8c8c8f]"
           aria-live="off"
         >
           <span>{time.toFixed(1)}s</span>
@@ -289,7 +289,7 @@ export function HandoffRelay({
 
       <ol
         aria-label="Agents"
-        className="m-0 mt-[27px] flex list-none justify-center px-0 pb-[26px]"
+        className="m-0 mt-[1.6875rem] flex list-none justify-center px-0 pb-[1.625rem]"
       >
         {agents.map((a, i) => {
           const state =
@@ -309,7 +309,7 @@ export function HandoffRelay({
               {i < agents.length - 1 && (
                 <span
                   aria-hidden
-                  className="absolute left-[calc(50%+25px)] top-[18px] h-[1.5px] w-[46px] overflow-hidden rounded-full"
+                  className="absolute left-[calc(50%+25px)] top-[1.125rem] h-[1.5px] w-[2.875rem] overflow-hidden rounded-full"
                   style={{ background: LINK_IDLE }}
                 >
                   <span
@@ -321,7 +321,7 @@ export function HandoffRelay({
                   />
                 </span>
               )}
-              <span className="grid size-[38px] place-items-center rounded-lg border border-line bg-surface shadow-card">
+              <span className="grid size-[2.375rem] place-items-center rounded-lg border border-line bg-surface shadow-card">
                 <Glyph
                   pattern={a.glyph}
                   color={reached ? a.color : PENDING_DOT}
@@ -330,7 +330,7 @@ export function HandoffRelay({
               </span>
               <span
                 className={cn(
-                  "mt-[9px] text-[13px] leading-[18px]",
+                  "mt-[0.5625rem] text-[0.8125rem] leading-[1.125rem]",
                   reached ? "text-fg" : "text-[#7f7f81]",
                   state === "active" &&
                     live &&
@@ -342,7 +342,7 @@ export function HandoffRelay({
               </span>
               <span
                 className={cn(
-                  "text-[12px] leading-4",
+                  "text-[0.75rem] leading-4",
                   reached ? "text-[#8c8c8f]" : "text-faint",
                 )}
               >
@@ -358,7 +358,7 @@ export function HandoffRelay({
           ref={listRef}
           aria-label="Relay log"
           aria-live="polite"
-          className="m-0 h-[176px] list-none overflow-y-auto px-4 py-2 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-8px),transparent)] [&::-webkit-scrollbar]:hidden"
+          className="m-0 h-[11rem] list-none overflow-y-auto px-4 py-2 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-8px),transparent)] [&::-webkit-scrollbar]:hidden"
         >
           {rows.map(({ e, from, to }, i) => {
             const handoff = e.handoffTo != null && agents[to];
@@ -366,13 +366,13 @@ export function HandoffRelay({
               <li
                 key={i}
                 className={cn(
-                  "flex h-8 items-center gap-2.5 text-[13px] leading-5",
+                  "flex h-8 items-center gap-2.5 text-[0.8125rem] leading-5",
                   !reduce &&
                     i >= mountCount.current &&
                     "animate-[fade-in_0.35s_var(--ease-out-quint)_both]",
                 )}
               >
-                <span className="grid size-5 shrink-0 place-items-center overflow-hidden rounded-[5px] border border-line bg-surface">
+                <span className="grid size-5 shrink-0 place-items-center overflow-hidden rounded-[0.3125rem] border border-line bg-surface">
                   {e.icon ??
                     (handoff ? (
                       <Glyph
@@ -395,7 +395,7 @@ export function HandoffRelay({
                     <>
                       <span className="text-fg">{agents[from]?.name}</span>
                       <span
-                        className="mx-2 text-[12px] text-subtle"
+                        className="mx-2 text-[0.75rem] text-subtle"
                         aria-label="to"
                       >
                         →
@@ -422,7 +422,7 @@ export function HandoffRelay({
 
       <footer className="flex h-11 items-center gap-2 border-t border-line pl-4 pr-2">
         <div
-          className="relative h-5 min-w-0 flex-1 text-[13px] leading-5"
+          className="relative h-5 min-w-0 flex-1 text-[0.8125rem] leading-5"
           aria-live="polite"
         >
           <p
@@ -456,7 +456,7 @@ export function HandoffRelay({
           iconOnly
           aria-label="Restart run"
           onClick={restart}
-          className="[&_svg]:size-[18px]"
+          className="[&_svg]:size-[1.125rem]"
         >
           <RotateCcw />
         </Button>
@@ -473,7 +473,7 @@ export function HandoffRelay({
               <Play fill="currentColor" strokeWidth={0} />
             )
           }
-          className="h-7 gap-1.5 px-2.5 text-[13px] [&_svg]:size-3.5"
+          className="h-7 gap-1.5 px-2.5 text-[0.8125rem] [&_svg]:size-3.5"
         >
           {done ? replayLabel : playing ? pauseLabel : resumeLabel}
         </Button>

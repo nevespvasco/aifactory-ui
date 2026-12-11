@@ -232,7 +232,7 @@ function Glyph({ agent, animated, className }: { agent: RepoMapAgent; animated: 
       {Array.from({ length: 9 }, (_, i) => (
         <span
           key={i}
-          className={cn("size-[3px] rounded-[0.5px]", animated && agent.glyph.includes(i) && "animate-pulse-soft")}
+          className={cn("size-[0.1875rem] rounded-[0.5px]", animated && agent.glyph.includes(i) && "animate-pulse-soft")}
           style={{
             backgroundColor: agent.glyph.includes(i) ? agent.color : "transparent",
             animationDelay: `${-((i * 7 + agent.id.length * 3) % 9) * 0.19}s`,
@@ -328,7 +328,7 @@ function Tile({
       )}
       {showLabel && (
         <span
-          className="relative block px-2 pt-[4px] text-[12px] leading-[15px] whitespace-nowrap"
+          className="relative block px-2 pt-[0.25rem] text-[0.75rem] leading-[0.9375rem] whitespace-nowrap"
           style={{ maskImage: "linear-gradient(to right, black calc(100% - 14px), transparent calc(100% - 2px))" }}
         >
           <span className={cn("block transition-colors duration-300", conflict ? "text-[#f5b878]" : "text-fg")}>
@@ -428,17 +428,17 @@ export function RepoMap({
   }, [agents, snap.tokens, layout]);
 
   return (
-    <div className={cn("flex w-[720px] max-w-full animate-fade-in flex-col", className)}>
+    <div className={cn("flex w-[45rem] max-w-full animate-fade-in flex-col", className)}>
       <div className="flex h-5 items-center gap-2">
         <Folder aria-hidden className="size-4 text-[#5b8def]" strokeWidth={1.75} />
-        <span className="text-[13.5px] font-semibold text-fg">{repo}</span>
+        <span className="text-[0.84375rem] font-semibold text-fg">{repo}</span>
         {branch && (
-          <span className="ml-0.5 inline-flex h-5 items-center gap-1 rounded-sm bg-[#2c2c2e] px-1.5 text-[12px] text-muted">
+          <span className="ml-0.5 inline-flex h-5 items-center gap-1 rounded-sm bg-[#2c2c2e] px-1.5 text-[0.75rem] text-muted">
             <GitBranch aria-hidden className="size-3" strokeWidth={1.75} />
             {branch}
           </span>
         )}
-        <span className="ml-auto flex items-center gap-2 text-[12px]" aria-live="polite">
+        <span className="ml-auto flex items-center gap-2 text-[0.75rem]" aria-live="polite">
           <AnimatePresence>
             {conflicts > 0 && (
               <motion.span
@@ -458,15 +458,15 @@ export function RepoMap({
         </span>
       </div>
 
-      <ul className="mt-[9px] flex gap-[5.5px]" aria-label="Agents">
+      <ul className="mt-[0.5625rem] flex gap-[0.34375rem]" aria-label="Agents">
         {agents.map((a) => (
           <li
             key={a.id}
-            className="flex h-[26px] items-center gap-2 rounded-md bg-[#2b2b2d] pr-1 pl-2.5 text-[12px] text-fg"
+            className="flex h-[1.625rem] items-center gap-2 rounded-md bg-[#2b2b2d] pr-1 pl-2.5 text-[0.75rem] text-fg"
           >
             <Glyph agent={a} animated={!reduced && !!snap.tokens[a.id] && !snap.tokens[a.id].done} />
             <span className="ml-0.5">{a.name}</span>
-            <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] bg-[#38383b] px-1 text-[11.5px] text-muted tabular-nums">
+            <span className="inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-[0.3125rem] bg-[#38383b] px-1 text-[0.71875rem] text-muted tabular-nums">
               {snap.counts[a.id] ?? 0}
             </span>
           </li>
@@ -475,7 +475,7 @@ export function RepoMap({
 
       <div
         ref={mapRef}
-        className="relative mt-[15px] h-[338px] rounded-xl border border-white/[0.035] bg-[#1c1c1e]"
+        className="relative mt-[0.9375rem] h-[21.125rem] rounded-xl border border-white/[0.035] bg-[#1c1c1e]"
         role="group"
         aria-label={`${repo} file map`}
       >
@@ -486,7 +486,7 @@ export function RepoMap({
               className="absolute rounded-md bg-[#212123]"
               style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
             >
-              <div className="h-[19px] truncate pl-[7px] text-[11.5px] leading-[19px] text-muted">{dir.name}</div>
+              <div className="h-[1.1875rem] truncate pl-[0.4375rem] text-[0.71875rem] leading-[1.1875rem] text-muted">{dir.name}</div>
             </div>
           ))}
         {size.w > 0 &&
@@ -513,7 +513,7 @@ export function RepoMap({
               <motion.span
                 key={a.id}
                 aria-hidden
-                className="pointer-events-none absolute top-0 left-0 grid place-items-center rounded-[5px] border"
+                className="pointer-events-none absolute top-0 left-0 grid place-items-center rounded-[0.3125rem] border"
                 style={{
                   width: TOKEN,
                   height: TOKEN,

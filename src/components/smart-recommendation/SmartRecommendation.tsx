@@ -50,7 +50,7 @@ export interface SmartRecommendationProps {
 
 function Sparkle() {
   return (
-    <svg viewBox="0 0 16 16" className="size-[18px] text-[#5aa9f2]" fill="currentColor" aria-hidden>
+    <svg viewBox="0 0 16 16" className="size-[1.125rem] text-[#5aa9f2]" fill="currentColor" aria-hidden>
       <path d="M6.6 1.6c.2 2.9 1.7 4.5 4.8 4.8-3.1.3-4.600 1.900-4.800 4.800-.2-2.900-1.700-4.500-4.800-4.800 3.100-.3 4.600-1.900 4.800-4.800Z" />
       <path d="M12.200 9.800c.1 1.400.8 2.100 2.200 2.200-1.400.1-2.100.8-2.200 2.200-.1-1.400-.8-2.100-2.200-2.200 1.400-.1 2.100-.8 2.200-2.200Z" />
     </svg>
@@ -104,7 +104,7 @@ export function SmartRecommendation({
   };
 
   return (
-    <section className={cn("w-[440px] overflow-hidden rounded-xl border border-line bg-surface text-[13px] shadow-card", className)}>
+    <section className={cn("w-[27.5rem] overflow-hidden rounded-xl border border-line bg-surface text-[0.8125rem] shadow-card", className)}>
       <h3 className="m-0">
         <button
           type="button"
@@ -134,14 +134,14 @@ export function SmartRecommendation({
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <p className="m-0 px-4 pb-[13px] pt-0 leading-[20.5px] text-muted [&_b]:font-medium [&_b]:text-fg [&_strong]:font-medium [&_strong]:text-fg">
+            <p className="m-0 px-4 pb-[0.8125rem] pt-0 leading-[1.28125rem] text-muted [&_b]:font-medium [&_b]:text-fg [&_strong]:font-medium [&_strong]:text-fg">
               {children}
             </p>
           </motion.div>
         )}
       </AnimatePresence>
       <footer className="flex h-12 items-center gap-2 border-t border-line pl-4 pr-2.5">
-        <span className="flex flex-1 items-center gap-2 whitespace-nowrap text-[12px] text-subtle">
+        <span className="flex flex-1 items-center gap-2 whitespace-nowrap text-[0.75rem] text-subtle">
           {signalLabel != null && (
             <>
               <SignalBars strength={signalStrength} />
@@ -152,7 +152,7 @@ export function SmartRecommendation({
         {alternatives && alternatives.length > 0 && (
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
-              <Button size="sm" className="bg-[#19191b] text-[13px]" disabled={disabled} leadingIcon={<ArrowUpDown className="!size-3.5 !text-muted" />}>
+              <Button size="sm" className="bg-[#19191b] text-[0.8125rem]" disabled={disabled} leadingIcon={<ArrowUpDown className="!size-3.5 !text-muted" />}>
                 {alternativesLabel}
               </Button>
             </DropdownMenu.Trigger>
@@ -160,7 +160,7 @@ export function SmartRecommendation({
               <DropdownMenu.Content
                 align="end"
                 sideOffset={6}
-                className="z-50 min-w-[240px] animate-pop-in rounded-lg border border-line bg-overlay p-1 shadow-overlay"
+                className="z-50 min-w-[15rem] animate-pop-in rounded-lg border border-line bg-overlay p-1 shadow-overlay"
               >
                 {alternatives.map((a) => (
                   <DropdownMenu.Item
@@ -170,7 +170,7 @@ export function SmartRecommendation({
                   >
                     <span className="flex-1">
                       <span className="block text-fg">{a.label}</span>
-                      {a.description && <span className="block text-[12px] leading-4 text-subtle">{a.description}</span>}
+                      {a.description && <span className="block text-[0.75rem] leading-4 text-subtle">{a.description}</span>}
                     </span>
                     {selectedAlternative === a.id && <Check className="mt-0.5 size-4 text-fg-soft" strokeWidth={1.5} />}
                   </DropdownMenu.Item>
@@ -179,7 +179,7 @@ export function SmartRecommendation({
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
         )}
-        <Button size="sm" variant="primary" className="text-[13px]" disabled={disabled} onClick={onAccept}>
+        <Button size="sm" variant="primary" className="text-[0.8125rem]" disabled={disabled} onClick={onAccept}>
           {acceptLabel}
         </Button>
       </footer>

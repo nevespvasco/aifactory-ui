@@ -49,7 +49,7 @@ export function ChatLayout({
           className={cn("flex min-w-0 shrink-0 flex-col", rail ? "border-r border-line" : "flex-1")}
         >
           <header className="flex h-12 shrink-0 items-center justify-between px-4">
-            <div className="flex items-center gap-2 text-[14px] font-medium text-fg [&_svg]:size-[18px] [&_svg]:stroke-[1.5]">
+            <div className="flex items-center gap-2 text-[0.875rem] font-medium text-fg [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">
               {titleIcon}
               {title}
             </div>

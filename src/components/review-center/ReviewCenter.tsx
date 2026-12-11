@@ -134,7 +134,7 @@ const toneClass: Record<CodeTone, string> = {
 const Kbd = ({ children, className }: { children: ReactNode; className?: string }) => (
   <kbd
     className={cn(
-      "inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-[4px] bg-white/[0.08] px-1 font-sans text-[11px] font-medium text-muted",
+      "inline-flex h-[1.0625rem] min-w-[1.0625rem] items-center justify-center rounded-[0.25rem] bg-white/[0.08] px-1 font-sans text-[0.6875rem] font-medium text-muted",
       className,
     )}
   >
@@ -185,7 +185,7 @@ function Token({ token, code, active, onActivate }: TokenProps) {
       onFocus={interactive ? (e) => onActivate(token.noteId!, e.currentTarget) : undefined}
       onBlur={interactive ? () => onActivate(null, null) : undefined}
       className={cn(
-        "rounded-[3px] outline-offset-1 transition-colors duration-150",
+        "rounded-[0.1875rem] outline-offset-1 transition-colors duration-150",
         code
           ? "bg-[#5a3e30] text-[#e5c2a1] shadow-[inset_0_0_0_1px_#8a5d3e]"
           : "bg-[#4a3626] px-[1px] text-[#efc59a] shadow-[inset_0_-1px_0_#b07a4a]",
@@ -213,18 +213,18 @@ function DiffView({
     <div className="overflow-hidden rounded-lg border border-line bg-[#1b1b1d]">
       {files.map((f, i) => (
         <div key={f.dir + f.name} className={cn(i > 0 && "border-t border-line")}>
-          <div className="flex h-9 items-center justify-between px-4 text-[13px]">
+          <div className="flex h-9 items-center justify-between px-4 text-[0.8125rem]">
             <span className="truncate">
               <span className="text-[#818183]">{f.dir}</span>
               <span className="text-fg">{f.name}</span>
             </span>
-            <span className="flex gap-2 font-mono text-[12.5px] tabular-nums">
+            <span className="flex gap-2 font-mono text-[0.78125rem] tabular-nums">
               <span className="text-[#77b08d]">+{f.added}</span>
               <span className="text-[#d0817b]">-{f.removed}</span>
             </span>
           </div>
           {f.lines && (
-            <div className="overflow-hidden border-t border-line pb-0.5 pt-2 font-mono text-[12.8px] leading-5">
+            <div className="overflow-hidden border-t border-line pb-0.5 pt-2 font-mono text-[0.8rem] leading-5">
               {f.lines.map((l, j) => (
                 <div
                   key={j}
@@ -237,15 +237,15 @@ function DiffView({
                   <span
                     aria-hidden
                     className={cn(
-                      "w-3.5 shrink-0 pl-[3px]",
+                      "w-3.5 shrink-0 pl-[0.1875rem]",
                       l.kind === "del" ? "text-[#d08c81]" : "text-[#73a991]",
                     )}
                   >
                     {l.kind === "del" ? "-" : l.kind === "add" ? "+" : " "}
                   </span>
-                  <span className="w-[17px] shrink-0 text-right text-[#78787a]">{l.number}</span>
+                  <span className="w-[1.0625rem] shrink-0 text-right text-[#78787a]">{l.number}</span>
                   <span className="sr-only">{l.kind === "del" ? "removed" : l.kind === "add" ? "added" : ""}</span>
-                  <span className="pl-[30px]">
+                  <span className="pl-[1.875rem]">
                     {l.tokens.map((t, k) => (
                       <Token key={k} token={t} code active={!!t.noteId && t.noteId === activeNote} onActivate={onActivate} />
                     ))}
@@ -270,15 +270,15 @@ function NotePopover({ note, anchor }: { note: ReviewNote; anchor: { x: number; 
       exit={{ opacity: 0, y: -2, scale: 0.98 }}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
       style={{ left: anchor.x - 150, top: anchor.y + 12 }}
-      className="pointer-events-none absolute z-20 w-[300px] rounded-xl border border-line-strong bg-[#212123] p-3 pt-2.5 shadow-overlay"
+      className="pointer-events-none absolute z-20 w-[18.75rem] rounded-xl border border-line-strong bg-[#212123] p-3 pt-2.5 shadow-overlay"
     >
-      <div className="flex items-center gap-1.5 text-[11.5px] font-medium tracking-[0.04em] text-[#e9b06a] uppercase">
+      <div className="flex items-center gap-1.5 text-[0.71875rem] font-medium tracking-[0.04em] text-[#e9b06a] uppercase">
         <TriangleAlert className="size-3.5" strokeWidth={1.75} />
         Agent's note
       </div>
-      <p className="mt-1 text-[13px] leading-5 text-fg">{note.text}</p>
+      <p className="mt-1 text-[0.8125rem] leading-5 text-fg">{note.text}</p>
       {note.chip && (
-        <span className="mt-2 inline-flex h-6 items-center rounded-md bg-white/[0.07] px-1.5 text-[12.5px] text-fg-soft">
+        <span className="mt-2 inline-flex h-6 items-center rounded-md bg-white/[0.07] px-1.5 text-[0.78125rem] text-fg-soft">
           {note.chip}
         </span>
       )}
@@ -325,27 +325,27 @@ function Detail({
         };
 
   return (
-    <div ref={wrapRef} className="relative pr-4 pl-[19px] pt-4 pb-4">
+    <div ref={wrapRef} className="relative pr-4 pl-[1.1875rem] pt-4 pb-4">
       <motion.div {...stagger(0)} className="flex items-center gap-3">
-        <span className="flex size-[33px] items-center justify-center rounded-lg border border-line bg-[#1f1f21] [&_svg]:size-[18px]">
+        <span className="flex size-[2.0625rem] items-center justify-center rounded-lg border border-line bg-[#1f1f21] [&_svg]:size-[1.125rem]">
           {item.icon}
         </span>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-[14px] font-medium text-fg">{item.agent.name}</span>
+            <span className="text-[0.875rem] font-medium text-fg">{item.agent.name}</span>
             {item.risks?.[0] && (
-              <span className={cn("rounded-[5px] px-1.5 py-px text-[12.5px] leading-5", riskClass[item.risks[0]])}>
+              <span className={cn("rounded-[0.3125rem] px-1.5 py-px text-[0.78125rem] leading-5", riskClass[item.risks[0]])}>
                 {riskLabel[item.risks[0]]}
               </span>
             )}
           </div>
-          <div className="text-[12.5px] leading-4 text-[#818183]">{item.agent.model}</div>
+          <div className="text-[0.78125rem] leading-4 text-[#818183]">{item.agent.model}</div>
         </div>
       </motion.div>
-      <motion.h3 {...stagger(1)} className="mt-[19px] text-[14.5px] font-medium text-fg">
+      <motion.h3 {...stagger(1)} className="mt-[1.1875rem] text-[0.90625rem] font-medium text-fg">
         {item.title}
       </motion.h3>
-      <motion.p {...stagger(2)} className="mt-[11px] max-w-[420px] text-[13px] leading-5 text-[#818183]">
+      <motion.p {...stagger(2)} className="mt-[0.6875rem] max-w-[26.25rem] text-[0.8125rem] leading-5 text-[#818183]">
         <span className="font-medium text-[#a2a2a4]">Why</span> {item.why}
       </motion.p>
       <motion.div {...stagger(3)} className="mt-4">
@@ -359,7 +359,7 @@ function Detail({
             }}
           />
         ) : (
-          <blockquote className="ml-[13px] border-l-2 border-line-strong pl-[14px] text-[13px] leading-[22px] text-fg">
+          <blockquote className="ml-[0.8125rem] border-l-2 border-line-strong pl-[0.875rem] text-[0.8125rem] leading-[1.375rem] text-fg">
             {item.content.tokens.map((t, k) => (
               <Token
                 key={k}
@@ -375,7 +375,7 @@ function Detail({
         )}
       </motion.div>
       {item.links && item.links.length > 0 && (
-        <motion.div {...stagger(4)} className="mt-3 flex items-center gap-4 text-[12.5px] text-[#818183]">
+        <motion.div {...stagger(4)} className="mt-3 flex items-center gap-4 text-[0.78125rem] text-[#818183]">
           {item.links.map((l) => {
             const inner = (
               <>
@@ -403,8 +403,8 @@ function Detail({
 /* ------------------------------------------------------------ component */
 
 const actionBtn =
-  "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 text-[13px] font-medium transition-colors duration-150 " +
-  "disabled:pointer-events-none [&_svg]:size-[15px] [&_svg]:stroke-[1.75]";
+  "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 text-[0.8125rem] font-medium transition-colors duration-150 " +
+  "disabled:pointer-events-none [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.75]";
 
 export function ReviewCenter({
   items: itemsProp,
@@ -556,21 +556,21 @@ export function ReviewCenter({
     <section
       aria-label={title}
       className={cn(
-        "flex h-[599px] w-[756px] flex-col overflow-hidden rounded-[14px] border border-line bg-[#1c1c1e] text-fg shadow-card",
+        "flex h-[37.4375rem] w-[47.25rem] flex-col overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] text-fg shadow-card",
         className,
       )}
     >
       {/* Header */}
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-4 text-[13px]">
-        <BadgeCheck className="size-[15px] text-[#74b0e4]" strokeWidth={1.75} />
-        <h2 className="text-[13.5px] font-medium text-fg">{title}</h2>
+      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-4 text-[0.8125rem]">
+        <BadgeCheck className="size-[0.9375rem] text-[#74b0e4]" strokeWidth={1.75} />
+        <h2 className="text-[0.84375rem] font-medium text-fg">{title}</h2>
         <div
           role="progressbar"
           aria-label="Reviewed"
           aria-valuemin={0}
           aria-valuemax={total}
           aria-valuenow={reviewed}
-          className="ml-1 h-[5px] w-20 overflow-hidden rounded-full bg-[#2a2a2c]"
+          className="ml-1 h-[0.3125rem] w-20 overflow-hidden rounded-full bg-[#2a2a2c]"
         >
           <motion.div
             className="h-full rounded-full bg-gradient-to-r from-[#2b3a49] to-[#6a8bab]"
@@ -620,20 +620,20 @@ export function ReviewCenter({
 
       <div className="flex min-h-0 flex-1">
         {/* Queue */}
-        <aside className="flex w-[267px] shrink-0 flex-col border-r border-line bg-canvas">
+        <aside className="flex w-[16.6875rem] shrink-0 flex-col border-r border-line bg-canvas">
           <ToggleGroup.Root
             type="single"
             value={filter}
             onValueChange={(v) => v && setFilter(v as ReviewFilter)}
             aria-label="Filter"
-            className="flex h-[41px] shrink-0 items-center gap-1 border-b border-line px-2"
+            className="flex h-[2.5625rem] shrink-0 items-center gap-1 border-b border-line px-2"
           >
             {tabs.map((t) => (
               <ToggleGroup.Item
                 key={t.value}
                 value={t.value}
                 className={cn(
-                  "inline-flex h-6 items-center gap-1.5 rounded-md border border-transparent px-[9px] text-[13px] text-[#878689] transition-colors hover:text-fg",
+                  "inline-flex h-6 items-center gap-1.5 rounded-md border border-transparent px-[0.5625rem] text-[0.8125rem] text-[#878689] transition-colors hover:text-fg",
                   "data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg",
                 )}
               >
@@ -666,13 +666,13 @@ export function ReviewCenter({
                         setActiveNote(null);
                       }}
                       className={cn(
-                        "flex h-14 w-full items-center gap-[9px] rounded-[10px] pr-2.5 pl-2 text-left transition-colors duration-150",
+                        "flex h-14 w-full items-center gap-[0.5625rem] rounded-[0.625rem] pr-2.5 pl-2 text-left transition-colors duration-150",
                         isSel ? "bg-[#2a2a2c]" : "hover:bg-[#252527]",
                       )}
                     >
                       <span
                         className={cn(
-                          "flex size-[26px] shrink-0 items-center justify-center rounded-md border border-line [&_svg]:size-4",
+                          "flex size-[1.625rem] shrink-0 items-center justify-center rounded-md border border-line [&_svg]:size-4",
                           isSel ? "bg-[#202022]" : "bg-[#19191b]",
                         )}
                       >
@@ -680,7 +680,7 @@ export function ReviewCenter({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline gap-2">
-                          <span className="min-w-0 flex-1 truncate text-[13px] leading-5 text-[#e6e6e8]">
+                          <span className="min-w-0 flex-1 truncate text-[0.8125rem] leading-5 text-[#e6e6e8]">
                             {it.title}
                           </span>
                           {isLeaving ? (
@@ -688,7 +688,7 @@ export function ReviewCenter({
                           ) : (
                             <span
                               className={cn(
-                                "text-[12.5px] tabular-nums",
+                                "text-[0.78125rem] tabular-nums",
                                 it.id === oldest?.id ? "text-[#efba88]" : "text-[#5f5f62]",
                               )}
                             >
@@ -696,7 +696,7 @@ export function ReviewCenter({
                             </span>
                           )}
                         </span>
-                        <span className="block truncate text-[12.5px] leading-[18px] text-[#88888a]">{it.kind}</span>
+                        <span className="block truncate text-[0.78125rem] leading-[1.125rem] text-[#88888a]">{it.kind}</span>
                       </span>
                     </button>
                   </motion.li>
@@ -742,8 +742,8 @@ export function ReviewCenter({
                       role="group"
                       aria-label="Why reject?"
                     >
-                      <div className="flex h-[50px] items-center gap-2">
-                        <span className="mr-1 text-[13.5px] text-[#a0a0a2]">Why?</span>
+                      <div className="flex h-[3.125rem] items-center gap-2">
+                        <span className="mr-1 text-[0.84375rem] text-[#a0a0a2]">Why?</span>
                         {rejectReasons.map((r, i) => (
                           <button
                             key={r}
@@ -759,7 +759,7 @@ export function ReviewCenter({
                       <button
                         type="button"
                         onClick={() => setReasonOpen(false)}
-                        className="-mt-1 rounded-sm text-[13px] text-[#5f5f62] hover:text-muted"
+                        className="-mt-1 rounded-sm text-[0.8125rem] text-[#5f5f62] hover:text-muted"
                       >
                         Esc
                       </button>
@@ -771,7 +771,7 @@ export function ReviewCenter({
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.15 }}
-                      className="flex h-[50px] items-center gap-[7px]"
+                      className="flex h-[3.125rem] items-center gap-[0.4375rem]"
                     >
                       <button
                         type="button"

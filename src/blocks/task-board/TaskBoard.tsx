@@ -79,7 +79,7 @@ const prio: Record<TaskPriority, { on: number; color: string }> = {
 function Priority({ level }: { level: TaskPriority }) {
   const { on, color } = prio[level];
   return (
-    <svg role="img" aria-label={`${level} priority`} viewBox="0 0 7 6" className="h-[6px] w-[7px]">
+    <svg role="img" aria-label={`${level} priority`} viewBox="0 0 7 6" className="h-[0.375rem] w-[0.4375rem]">
       {[0, 1, 2].map((i) => (
         <rect key={i} x={i * 2.5} y={4 - i * 2} width="1.6" height={2 + i * 2} rx=".4" fill={i < on ? color : "#44444a"} />
       ))}
@@ -95,22 +95,22 @@ function Card({ task, compact, onOpen }: { task: TaskCardData; compact: boolean;
         type="button"
         onClick={() => onOpen?.(task)}
         className={cn(
-          "relative block w-full rounded-[8px] border border-white/[0.04] bg-[#1c1c1e] text-left transition-colors hover:bg-[#202023]",
-          compact ? "h-[48px]" : "h-[87.5px]",
+          "relative block w-full rounded-[0.5rem] border border-white/[0.04] bg-[#1c1c1e] text-left transition-colors hover:bg-[#202023]",
+          compact ? "h-[3rem]" : "h-[5.46875rem]",
         )}
       >
-        <span className="absolute left-[9.5px] top-[11px]">
+        <span className="absolute left-[0.59375rem] top-[0.6875rem]">
           <Priority level={task.priority} />
         </span>
-        <span className="absolute left-[23px] right-[8px] top-[7.5px] line-clamp-2 text-[8.2px] font-medium leading-[12.5px] text-fg">{task.title}</span>
+        <span className="absolute left-[1.4375rem] right-[0.5rem] top-[0.46875rem] line-clamp-2 text-[0.5125rem] font-medium leading-[0.78125rem] text-fg">{task.title}</span>
         {!compact && (
           <>
-            <span className="absolute left-[23px] top-[36px] text-[7.95px] leading-[12px] text-[#85858a]">{meta}</span>
-            <span className="absolute left-[23px] top-[47.5px] flex items-center gap-[7px] text-[7.9px] leading-[12px] text-[#9b9ba0]">
+            <span className="absolute left-[1.4375rem] top-[2.25rem] text-[0.496875rem] leading-[0.75rem] text-[#85858a]">{meta}</span>
+            <span className="absolute left-[1.4375rem] top-[2.96875rem] flex items-center gap-[0.4375rem] text-[0.49375rem] leading-[0.75rem] text-[#9b9ba0]">
               {task.labels?.length ? (
                 task.labels.map((l) => (
-                  <span key={l.name} className="flex items-center gap-[3.5px]">
-                    <span aria-hidden className="size-[5px] rounded-full" style={{ background: l.color }} />
+                  <span key={l.name} className="flex items-center gap-[0.21875rem]">
+                    <span aria-hidden className="size-[0.3125rem] rounded-full" style={{ background: l.color }} />
                     {l.name}
                   </span>
                 ))
@@ -120,21 +120,21 @@ function Card({ task, compact, onOpen }: { task: TaskCardData; compact: boolean;
             </span>
           </>
         )}
-        <span className={cn("absolute inset-x-[8.5px] flex items-center justify-between", compact ? "bottom-[6px]" : "bottom-[6px]")}>
-          <span className="flex items-center gap-[4.5px] pl-[15px] text-[7.8px] leading-[12px] text-[#9b9ba0] [&_svg]:size-[6.5px] [&_svg]:stroke-[1.75]">
+        <span className={cn("absolute inset-x-[0.53125rem] flex items-center justify-between", compact ? "bottom-[0.375rem]" : "bottom-[0.375rem]")}>
+          <span className="flex items-center gap-[0.28125rem] pl-[0.9375rem] text-[0.4875rem] leading-[0.75rem] text-[#9b9ba0] [&_svg]:size-[0.40625rem] [&_svg]:stroke-[1.75]">
             {statusIcon[task.status]}
             {statusLabel[task.status]}
           </span>
-          <span className="flex items-center gap-[5px] text-[7.8px] text-[#909096] [&_svg]:size-[6.5px]">
+          <span className="flex items-center gap-[0.3125rem] text-[0.4875rem] text-[#909096] [&_svg]:size-[0.40625rem]">
             {task.pullRequest && (
-              <span className="flex items-center gap-[2.5px]">
+              <span className="flex items-center gap-[0.15625rem]">
                 <GitPullRequest />
                 {task.pullRequest}
               </span>
             )}
             {task.progress && (
-              <span className="flex items-center gap-[2.5px]">
-                <svg aria-hidden viewBox="0 0 10 10" className="size-[6px]">
+              <span className="flex items-center gap-[0.15625rem]">
+                <svg aria-hidden viewBox="0 0 10 10" className="size-[0.375rem]">
                   <circle cx="5" cy="5" r="3.8" fill="none" stroke="currentColor" strokeWidth="1.4" opacity=".4" />
                   <path d="M5 1.2A3.8 3.8 0 0 1 8.8 5" fill="none" stroke="currentColor" strokeWidth="1.4" />
                 </svg>
@@ -142,12 +142,12 @@ function Card({ task, compact, onOpen }: { task: TaskCardData; compact: boolean;
               </span>
             )}
             {task.due && (
-              <span className={cn("flex items-center gap-[2.5px]", task.due.tone === "warn" && "h-[10.5px] rounded-[3px] bg-[#3a2f17] px-[3.5px] text-[#e8b63c]")}>
+              <span className={cn("flex items-center gap-[0.15625rem]", task.due.tone === "warn" && "h-[0.65625rem] rounded-[0.1875rem] bg-[#3a2f17] px-[0.21875rem] text-[#e8b63c]")}>
                 <Clock />
                 {task.due.label}
               </span>
             )}
-            {task.assignee && <Avatar name={task.assignee.name} tone={task.assignee.tone ?? "neutral"} initials="" className="size-[12.5px]" />}
+            {task.assignee && <Avatar name={task.assignee.name} tone={task.assignee.tone ?? "neutral"} initials="" className="size-[0.78125rem]" />}
           </span>
         </span>
       </button>
@@ -175,13 +175,13 @@ export function TaskBoard({
     const q = query.trim().toLowerCase();
     return q ? tasks.filter((t) => `${t.key} ${t.title}`.toLowerCase().includes(q)) : tasks;
   }, [tasks, query]);
-  const ghost = "h-[18.5px] gap-[4px] rounded-[5px] px-[4px] text-[8px] [&_svg]:size-[8px]";
+  const ghost = "h-[1.15625rem] gap-[0.25rem] rounded-[0.3125rem] px-[0.25rem] text-[0.5rem] [&_svg]:size-[0.5rem]";
   return (
-    <section aria-label="Task board" className={cn("h-[356px] w-full max-w-[774px] rounded-[10px] border border-line bg-[#19191b] px-2", className)}>
-      <header className="flex h-[33px] items-center justify-between pl-[4.5px] pr-0">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-[6px] text-[8.1px] text-[#909096]">
+    <section aria-label="Task board" className={cn("h-[22.25rem] w-full max-w-[48.375rem] rounded-[0.625rem] border border-line bg-[#19191b] px-2", className)}>
+      <header className="flex h-[2.0625rem] items-center justify-between pl-[0.28125rem] pr-0">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-[0.375rem] text-[0.50625rem] text-[#909096]">
           {breadcrumb.map((b, i) => (
-            <span key={b} className="flex items-center gap-[6px]">
+            <span key={b} className="flex items-center gap-[0.375rem]">
               {i > 0 && <span aria-hidden>/</span>}
               <span className={cn(i === breadcrumb.length - 1 && "font-medium text-fg")}>{b}</span>
             </span>
@@ -191,22 +191,22 @@ export function TaskBoard({
             aria-pressed={starred}
             aria-label="Star"
             onClick={() => setStarred((s) => !s)}
-            className="ml-[2px] grid size-[10px] place-items-center text-muted transition-colors hover:text-fg"
+            className="ml-[0.125rem] grid size-[0.625rem] place-items-center text-muted transition-colors hover:text-fg"
           >
-            <Star className={cn("size-[8px]", starred && "fill-[#e8b63c] text-[#e8b63c]")} strokeWidth={1.5} />
+            <Star className={cn("size-[0.5rem]", starred && "fill-[#e8b63c] text-[#e8b63c]")} strokeWidth={1.5} />
           </button>
         </nav>
-        <div className="flex items-center gap-[7px]">
-          <span className="text-[8.5px] text-[#909096]">{countLabel ?? `${shown.length} tasks`}</span>
-          <label className="flex h-[18.5px] w-[124px] items-center gap-[5px] rounded-[5px] border border-line bg-[#1c1c1e] px-[6px] text-muted focus-within:border-line-strong">
-            <Search className="size-[8px]" strokeWidth={1.5} />
+        <div className="flex items-center gap-[0.4375rem]">
+          <span className="text-[0.53125rem] text-[#909096]">{countLabel ?? `${shown.length} tasks`}</span>
+          <label className="flex h-[1.15625rem] w-[7.75rem] items-center gap-[0.3125rem] rounded-[0.3125rem] border border-line bg-[#1c1c1e] px-[0.375rem] text-muted focus-within:border-line-strong">
+            <Search className="size-[0.5rem]" strokeWidth={1.5} />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="min-w-0 flex-1 bg-transparent text-[7.9px] text-fg outline-none placeholder:text-muted"
+              className="min-w-0 flex-1 bg-transparent text-[0.49375rem] text-fg outline-none placeholder:text-muted"
             />
           </label>
           <Button variant="ghost" size="sm" className={ghost} leadingIcon={<ListFilter />} onClick={onFilter}>
@@ -218,17 +218,17 @@ export function TaskBoard({
         </div>
       </header>
 
-      <div className="grid h-[316px] grid-cols-4 gap-2">
+      <div className="grid h-[19.75rem] grid-cols-4 gap-2">
         {columns.map((col) => {
           const items = shown.filter((t) => t.status === col.status);
           return (
-            <section key={col.status} aria-label={col.title} className="rounded-[10px] bg-[#1a1a1c] px-[2px]">
-              <h3 className="flex h-[25.5px] items-center justify-between px-[6px] text-[7.8px] font-medium uppercase tracking-[0.14em] text-[#909096] [&_svg]:size-[8px] [&_svg]:stroke-[1.5]">
+            <section key={col.status} aria-label={col.title} className="rounded-[0.625rem] bg-[#1a1a1c] px-[0.125rem]">
+              <h3 className="flex h-[1.59375rem] items-center justify-between px-[0.375rem] text-[0.4875rem] font-medium uppercase tracking-[0.14em] text-[#909096] [&_svg]:size-[0.5rem] [&_svg]:stroke-[1.5]">
                 <span aria-hidden className="text-muted">{statusIcon[col.status]}</span>
                 <span>{col.title}</span>
-                <span className="grid h-[11px] min-w-[12.5px] place-items-center rounded-[3px] bg-[#27272a] px-[2px] text-[7.8px] tracking-normal text-[#909096]">{items.length}</span>
+                <span className="grid h-[0.6875rem] min-w-[0.78125rem] place-items-center rounded-[0.1875rem] bg-[#27272a] px-[0.125rem] text-[0.4875rem] tracking-normal text-[#909096]">{items.length}</span>
               </h3>
-              <ul className="flex flex-col gap-[2.5px]">
+              <ul className="flex flex-col gap-[0.15625rem]">
                 {items.map((t) => (
                   <Card key={t.id} task={t} compact={compact} onOpen={onTaskOpen} />
                 ))}

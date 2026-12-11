@@ -106,9 +106,9 @@ export function PricingPlans({
   const [period, setPeriod] = useState<BillingPeriod>(defaultPeriod);
   const [open, setOpen] = useState(true);
   return (
-    <section className={cn("flex w-[1180px] flex-col items-center", className)} style={{ zoom: scale }}>
-      <h2 className="text-[30px] font-medium leading-9 text-fg">{title}</h2>
-      {description && <p className="mt-2 text-[14px] leading-5 text-muted">{description}</p>}
+    <section className={cn("flex w-[73.75rem] flex-col items-center", className)} style={{ zoom: scale }}>
+      <h2 className="text-[1.875rem] font-medium leading-9 text-fg">{title}</h2>
+      {description && <p className="mt-2 text-[0.875rem] leading-5 text-muted">{description}</p>}
       <div className="mt-6" style={{ zoom: 1.3 }}>
         <SegmentedControl
           variant="track"
@@ -132,7 +132,7 @@ export function PricingPlans({
             )}
           >
             <header className="flex h-6 items-center justify-between">
-              <h3 className="text-[14px] font-medium text-fg-soft">{p.name}</h3>
+              <h3 className="text-[0.875rem] font-medium text-fg-soft">{p.name}</h3>
               {p.badge && (
                 <Badge variant="info" style={{ zoom: 1.2 }}>
                   {p.badge}
@@ -140,20 +140,20 @@ export function PricingPlans({
               )}
             </header>
             <p className="mt-4 flex items-baseline gap-1.5 leading-9">
-              <span className="text-[32px] font-medium tracking-tight text-fg">${p.price[period]}</span>
-              <span className="text-[14px] text-muted">{priceSuffix}</span>
+              <span className="text-[2rem] font-medium tracking-tight text-fg">${p.price[period]}</span>
+              <span className="text-[0.875rem] text-muted">{priceSuffix}</span>
             </p>
-            <p className="text-[13px] leading-5 text-[#909096]">{billedLabels[period]}</p>
+            <p className="text-[0.8125rem] leading-5 text-[#909096]">{billedLabels[period]}</p>
             <Button
               variant={p.highlighted ? "primary" : "secondary"}
-              className={cn("mt-4 h-10 w-full text-[14px]", !p.highlighted && "bg-sunken")}
+              className={cn("mt-4 h-10 w-full text-[0.875rem]", !p.highlighted && "bg-sunken")}
               onClick={() => onSelect?.(p, period)}
             >
               {p.cta}
             </Button>
             <ul className="mt-5 border-t border-line pt-3">
               {p.metrics.map((m) => (
-                <li key={m.label} className="flex h-9 items-center gap-2.5 text-[15px]">
+                <li key={m.label} className="flex h-9 items-center gap-2.5 text-[0.9375rem]">
                   <span className="text-[#909096] [&_svg]:size-4 [&_svg]:stroke-[1.5]">{m.icon}</span>
                   <span className="text-muted">{m.label}</span>
                   <span className="ml-auto font-medium text-fg">{m.value}</span>
@@ -164,29 +164,29 @@ export function PricingPlans({
               type="button"
               aria-expanded={open}
               onClick={() => setOpen((o) => !o)}
-              className="mx-auto mt-1 flex h-8 items-center gap-1 rounded-md px-2 text-[14px] text-muted transition-colors hover:text-fg"
+              className="mx-auto mt-1 flex h-8 items-center gap-1 rounded-md px-2 text-[0.875rem] text-muted transition-colors hover:text-fg"
             >
               {open ? detailsLabels.hide : detailsLabels.show}
               <ChevronUp className={cn("size-3.5 transition-transform", !open && "rotate-180")} />
             </button>
             {open && (
               <div className="mt-2 border-t border-line pt-4">
-                <div className="flex items-center justify-between text-[12px] uppercase tracking-wide text-[#909096]">
+                <div className="flex items-center justify-between text-[0.75rem] uppercase tracking-wide text-[#909096]">
                   <span>{p.integrations.title}</span>
-                  <span className="normal-case tracking-normal text-[14px] text-muted">{p.integrations.cadence}</span>
+                  <span className="normal-case tracking-normal text-[0.875rem] text-muted">{p.integrations.cadence}</span>
                 </div>
                 <div className="mt-2 flex items-center justify-between">
                   <Badge variant="info" style={{ zoom: 1.2 }}>
                     {p.integrations.tag}
                   </Badge>
-                  <span className="text-[14px] text-muted">{p.integrations.allowance}</span>
+                  <span className="text-[0.875rem] text-muted">{p.integrations.allowance}</span>
                 </div>
                 <ul className="mt-3 flex gap-1">
                   {p.integrations.icons.map((i) => (
                     <li
                       key={i.name}
                       title={i.name}
-                      className="flex size-7 items-center justify-center rounded-md bg-[#262628] text-[16px]"
+                      className="flex size-7 items-center justify-center rounded-md bg-[#262628] text-[1rem]"
                     >
                       <span className="sr-only">{i.name}</span>
                       {i.icon}
@@ -197,7 +197,7 @@ export function PricingPlans({
                   {p.features.map((f) => (
                     <li
                       key={f.label}
-                      className={cn("flex h-[33px] items-center gap-3 text-[15px]", f.included ? "text-fg" : "text-[#909096]")}
+                      className={cn("flex h-[2.0625rem] items-center gap-3 text-[0.9375rem]", f.included ? "text-fg" : "text-[#909096]")}
                     >
                       {f.included ? <Check className="size-4 stroke-[1.5]" /> : <Minus className="size-4 stroke-[1.5]" />}
                       <span className="sr-only">{f.included ? "Included:" : "Not included:"}</span>
