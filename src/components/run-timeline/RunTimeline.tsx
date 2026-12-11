@@ -1,4 +1,4 @@
-import { Fragment, useId, type HTMLAttributes, type ReactNode } from "react";
+import { Fragment, useId, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Ban, Check, ChevronRight, Circle, LoaderCircle, Minus, Pause, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -40,6 +40,10 @@ export interface TimelineStep {
   note?: ReactNode;
   /** Content that opens under the row. Without it the row does not open. */
   body?: ReactNode;
+  /** Shown between the row and the children: a group's progress, a loop's counter. */
+  summary?: ReactNode;
+  /** Shown after the children: how a loop ended. */
+  footer?: ReactNode;
   /** Steps inside this one (a loop's passes, a parallel group's branches). */
   children?: TimelineStep[];
   /** Heading above this step among its siblings, printed when it changes ("Iteration 2"). */
@@ -117,6 +121,9 @@ function Item({ step, ctx, branch }: { step: TimelineStep; ctx: Ctx; branch?: bo
   const hasBody = step.body !== undefined && step.body !== null;
   const status = step.statusText ?? (step.status === "succeeded" ? null : ctx.text.status[step.status]);
   const panelId = `${ctx.base}-${reactId}`;
+  // A body is built the first time its row opens and kept, so closed rows of a long run cost nothing.
+  const [opened, setOpened] = useState(open);
+  if (open && !opened) setOpened(true);
   return (
     <li data-step-id={step.id} className="relative flex gap-2 pb-1 [&:last-child>[data-rail]]:hidden">
       <span data-rail aria-hidden className="absolute bottom-[-0.125rem] left-[0.5625rem] top-6 w-px bg-line-strong" />
@@ -151,14 +158,16 @@ function Item({ step, ctx, branch }: { step: TimelineStep; ctx: Ctx; branch?: bo
         {step.note && <p className="m-0 px-2.5 pb-1.5 text-[0.75rem] text-muted">{step.note}</p>}
         {hasBody && (
           <Collapse id={panelId} open={open}>
-            <div className="flex flex-col gap-2 border-t border-line px-2.5 py-2">{step.body}</div>
+            <div className="flex flex-col gap-2 border-t border-line px-2.5 py-2">{opened ? step.body : null}</div>
           </Collapse>
         )}
+        {step.summary && <div className="px-2.5 pb-1">{step.summary}</div>}
         {step.children && step.children.length > 0 && (
           <div className="px-2 pb-1.5 pt-0.5">
             <Steps steps={step.children} ctx={ctx} branches={step.branches} />
           </div>
         )}
+        {step.footer && <div className="px-2.5 pb-1.5">{step.footer}</div>}
       </div>
     </li>
   );

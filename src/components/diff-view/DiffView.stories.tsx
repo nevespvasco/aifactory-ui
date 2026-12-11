@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DiffView, type DiffRow } from "./DiffView";
+import { fn } from "storybook/test";
 
 const rows: DiffRow[] = [
   { kind: "ctx", oldLine: 1, newLine: 1, text: "export function greet() {" },
@@ -21,3 +22,5 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Overview: Story = {};
+
+export const ExpandableFolds: Story = { args: { onGapExpand: fn() } };
