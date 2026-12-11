@@ -3,6 +3,8 @@ import { RadioGroup } from "radix-ui";
 import { cn } from "@/lib/cn";
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
+  /** The element to render (default `div`): `section` for a titled region, `li` inside a list. */
+  as?: "div" | "section" | "article" | "aside" | "li";
   /** Adds hover feedback for clickable cards. */
   interactive?: boolean;
   /** Raised, selected appearance. */
@@ -11,16 +13,18 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 
 /** Surface container. Compose with `CardHeader`, `CardStats` and `CardFooter`. */
 export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
-  { interactive, selected, className, ...props },
+  { as = "div", interactive, selected, className, ...props },
   ref,
 ) {
+  // One element type for the checker: every allowed tag takes the same attributes.
+  const Tag = as as "div";
   return (
-    <div
+    <Tag
       ref={ref}
       data-selected={selected || undefined}
       className={cn(
-        "rounded-xl border border-line bg-[#1b1b1d] p-4 text-fg transition-[background-color,border-color] duration-150 ease-out-quint",
-        interactive && "cursor-pointer hover:bg-[#212123]",
+        "rounded-xl border border-line bg-surface p-4 text-fg transition-[background-color,border-color] duration-150 ease-out-quint",
+        interactive && "cursor-pointer hover:bg-hover",
         selected && "border-line-strong bg-raised",
         className,
       )}
@@ -146,7 +150,7 @@ export function CardOptionGroup({ label, options, value, defaultValue, onValueCh
             key={o.value}
             value={o.value}
             disabled={o.disabled}
-            className="min-w-0 flex-1 rounded-xl border border-line bg-[#1b1b1d] px-4 pb-[0.9375rem] pt-[0.9375rem] text-left transition-[background-color,border-color,transform] duration-200 ease-out-quint hover:bg-[#212123] active:scale-[0.985] disabled:pointer-events-none disabled:opacity-45 data-[state=checked]:border-line-strong data-[state=checked]:bg-raised"
+            className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-4 pb-[0.9375rem] pt-[0.9375rem] text-left transition-[background-color,border-color,transform] duration-200 ease-out-quint hover:bg-hover active:scale-[0.985] disabled:pointer-events-none disabled:opacity-45 data-[state=checked]:border-line-strong data-[state=checked]:bg-raised"
           >
             <span className="block truncate text-[0.8125rem] font-medium leading-[1.1875rem] text-fg">{o.title}</span>
             {o.description && <span className="mt-[0.1875rem] block truncate text-[0.8125rem] leading-[1.1875rem] text-muted">{o.description}</span>}
