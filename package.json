@@ -1,6 +1,6 @@
 {
-  "name": "dark-ui-kit",
-  "version": "0.1.0",
+  "name": "@nevespvasco/dark-ui-kit",
+  "version": "0.2.0",
   "private": true,
   "description": "Dark-theme React UI kit: 180 components, motion, illustrations, blocks and screens (React 19, Tailwind v4, Radix).",
   "license": "UNLICENSED",
@@ -67,5 +67,9 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
   }
 }
