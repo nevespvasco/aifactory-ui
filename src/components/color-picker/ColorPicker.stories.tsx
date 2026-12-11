@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { ColorPicker } from "./ColorPicker";
 
@@ -48,3 +49,34 @@ export const Overview: Story = {
 export const Closed: Story = { render: (args) => <ColorPicker {...args} /> };
 export const NoPresets: Story = { args: { presets: [], defaultOpen: true }, render: (args) => <div className="mb-48"><ColorPicker {...args} /></div> };
 export const Disabled: Story = { args: { disabled: true }, render: (args) => <ColorPicker {...args} /> };
+
+/** The app owns the colour and the open state. */
+export const Controlled: Story = {
+  args: { defaultValue: undefined },
+  render: (args) => {
+    const [value, setValue] = useState("#0A8CF5");
+    const [open, setOpen] = useState(true);
+    return (
+      <div className="mb-72 flex items-center gap-3">
+        <ColorPicker {...args} value={value} onValueChange={setValue} open={open} onOpenChange={setOpen} />
+        <button type="button" className="text-xs text-muted" onClick={() => setValue("#EC4899")}>Set pink from outside</button>
+      </div>
+    );
+  },
+};
+
+/** Every UI text through `labels`. */
+export const Translated: Story = {
+  args: {
+    defaultOpen: true,
+    labels: {
+      chooseColour: "Escolher cor",
+      saturationBrightness: "Saturação e brilho",
+      saturationBrightnessValue: (s, v) => `Saturação ${s}%, brilho ${v}%`,
+      hue: "Matiz",
+      hexColour: "Cor hexadecimal",
+      presetColours: "Cores predefinidas",
+    },
+  },
+  render: (args) => <div className="mb-72"><ColorPicker {...args} /></div>,
+};

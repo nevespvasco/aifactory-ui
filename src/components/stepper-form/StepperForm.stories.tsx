@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { StepperForm, type StepperStep } from "./StepperForm";
 
@@ -77,4 +78,23 @@ export const PlanStep: Story = {
 };
 export const ReviewStep: Story = {
   args: { defaultStep: 3, defaultValues: { name: "Northwind Studio", url: "northwind-studio", plan: "team" } },
+};
+
+/** The app owns the values and the visible step. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [values, setValues] = useState<Record<string, string>>({ name: "Northwind Studio", url: "northwind-studio" });
+    const [step, setStep] = useState(0);
+    return <StepperForm {...args} values={values} onValuesChange={setValues} step={step} onStepChange={setStep} />;
+  },
+};
+
+/** Every UI text through `labels`; the step and field copy is data. */
+export const Translated: Story = {
+  args: {
+    submitLabel: undefined,
+    defaultStep: 3,
+    defaultValues: { name: "Northwind Studio", url: "northwind-studio" },
+    labels: { steps: "Passos", notSet: "Por definir", continue: "Continuar", back: "Voltar", finish: "Criar espaço de trabalho" },
+  },
 };

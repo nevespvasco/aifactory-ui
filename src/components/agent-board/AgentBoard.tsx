@@ -50,6 +50,22 @@ export interface BoardUpdate {
   ref?: string;
 }
 
+/** Every UI text of the board, so it can be translated. */
+export interface AgentBoardLabels {
+  /** Accessible name of the agents row. */
+  agents: string;
+  /** Accessible name of the projects row. */
+  projects: string;
+  /** Accessible name of the outputs row. */
+  outputs: string;
+  /** Accessible name of an agent's status dot while it works. */
+  active: string;
+  /** Accessible name of an agent's status dot while it waits. */
+  idle: string;
+  /** Count of updates, e.g. "1 update" / "3 updates". */
+  updates: (count: number) => string;
+}
+
 export interface AgentBoardProps extends HTMLAttributes<HTMLDivElement> {
   /** Agents, one per column (top row). */
   agents: BoardAgent[];
@@ -81,6 +97,8 @@ export interface AgentBoardProps extends HTMLAttributes<HTMLDivElement> {
   onProjectSelect?: (project: BoardProject) => void;
   /** Called when an output tile is activated. */
   onOutputSelect?: (output: BoardOutput) => void;
+  /** Override any UI text. */
+  labels?: Partial<AgentBoardLabels>;
 }
 
 const COL_W = 185;
@@ -103,7 +121,14 @@ function spread(count: number, from: number, to: number) {
   return Array.from({ length: count }, (_, i) => from + ((to - from) * i) / (count - 1));
 }
 
-const plural = (n: number) => `${n} ${n === 1 ? "update" : "updates"}`;
+const defaultLabels: AgentBoardLabels = {
+  agents: "Agents",
+  projects: "Projects",
+  outputs: "Outputs",
+  active: "Active",
+  idle: "Idle",
+  updates: (n) => `${n} ${n === 1 ? "update" : "updates"}`,
+};
 
 function FolderIcon() {
   return (
@@ -213,9 +238,11 @@ export function AgentBoard({
   onAgentSelect,
   onProjectSelect,
   onOutputSelect,
+  labels: labelOverrides,
   className,
   ...props
 }: AgentBoardProps) {
+  const t = { ...defaultLabels, ...labelOverrides };
   const reduced = useReducedMotion();
   const play = autoPlay && !reduced && incoming.length > 0;
 
@@ -348,7 +375,7 @@ export function AgentBoard({
   return (
     <div {...props} className={cn("relative", className)} style={{ width, ...props.style }}>
       <style>{KEYFRAMES}</style>
-      <ul aria-label="Agents" style={grid}>
+      <ul aria-label={t.agents} style={grid}>
         {agents.map((a) => {
           const count = shown.filter((u) => u.agentId === a.id).length;
           const active = busy.includes(a.id);
@@ -367,12 +394,12 @@ export function AgentBoard({
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-[0.8125rem] font-medium leading-4 text-fg">{a.name}</span>
                   <span className="truncate text-xs leading-4 text-subtle">
-                    <Swap value={plural(count)} />
+                    <Swap value={t.updates(count)} />
                   </span>
                 </span>
                 <span
                   role="img"
-                  aria-label={active ? "Active" : "Idle"}
+                  aria-label={active ? t.active : t.idle}
                   className={cn(
                     "-mr-[0.3125rem] flex size-3 shrink-0 items-center justify-center rounded-full transition-colors duration-300",
                     active ? "bg-[#1f3d2c]" : "bg-transparent",
@@ -421,7 +448,7 @@ export function AgentBoard({
         })}
       </svg>
 
-      <ul aria-label="Projects" style={grid}>
+      <ul aria-label={t.projects} style={grid}>
         {projects.map((p) => {
           const mine = shown.filter((u) => u.projectId === p.id);
           const latest = mine[mine.length - 1];
@@ -502,7 +529,7 @@ export function AgentBoard({
                     ))}
                   </span>
                   <span className="text-xs tabular-nums text-subtle">
-                    <Swap align="right" value={plural(mine.length)} />
+                    <Swap align="right" value={t.updates(mine.length)} />
                   </span>
                 </div>
               </div>
@@ -533,7 +560,7 @@ export function AgentBoard({
         )}
       </svg>
 
-      <ul aria-label="Outputs" style={grid}>
+      <ul aria-label={t.outputs} style={grid}>
         {outputs.map((o) => {
           const mine = landed.filter((u) => u.outputId === o.id);
           const ref = mine[mine.length - 1]?.ref;

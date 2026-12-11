@@ -11,6 +11,7 @@ import {
 import { motion, useReducedMotion } from "motion/react";
 import { ChevronLeft, ChevronRight, LayoutGrid, List, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type FinderAgentStatus = "running" | "waiting" | "idle" | "done" | "failed";
 export type FinderView = "grid" | "list";
@@ -47,6 +48,44 @@ export interface FinderAgent {
   disabled?: boolean;
 }
 
+/** Every UI text of the window, so it can be translated. Entries with values are functions. */
+export interface AgentFinderLabels {
+  /** Accessible name of the back button. */
+  back: string;
+  /** Accessible name of the forward button. */
+  forward: string;
+  /** Accessible name of the grid / list toggle. */
+  view: string;
+  /** Grid option of the toggle. */
+  icons: string;
+  /** List option of the toggle. */
+  list: string;
+  /** Accessible name of the folder list, e.g. "Launch v2.4 agents". */
+  agentsOf: (title: string) => string;
+  /** Empty state when the search matches nothing. */
+  noMatch: (query: string) => string;
+  /** List header: name column. */
+  name: string;
+  /** List header: status column. */
+  statusColumn: string;
+  /** Accessible name of a progress bar, and list header: progress column. */
+  progress: string;
+  /** Text of a status, e.g. "Running". */
+  status: (status: FinderAgentStatus) => string;
+  /** Accessible name of a folder: its name and its status text (null without status). */
+  agentStatus: (name: string, status: string | null) => string;
+  /** Accessible name of the inspector. */
+  details: string;
+  /** Inspector subtitle of a selected agent without status. */
+  agent: string;
+  /** Inspector stats heading of a selected agent. */
+  thisAgent: string;
+  /** Inspector subtitle without selection, e.g. "4 agents, 2 running". */
+  agentSummary: (agents: number, running: number) => string;
+  /** Path bar status, e.g. "2 of 4 items, 1 running" (`shown` is set while a search filters). */
+  itemSummary: (items: number, running: number, shown?: number) => string;
+}
+
 export interface AgentFinderProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "onSelect"> {
   /** Name of the run (window title, inspector title and path bar). */
   title: string;
@@ -76,6 +115,8 @@ export interface AgentFinderProps extends Omit<HTMLAttributes<HTMLDivElement>, "
   onOpen?: (agent: FinderAgent) => void;
   /** Search text. Controlled. */
   query?: string;
+  /** Initial search text when uncontrolled. */
+  defaultQuery?: string;
   /** Called when the search text changes. */
   onQueryChange?: (query: string) => void;
   /** Search field placeholder. */
@@ -90,6 +131,12 @@ export interface AgentFinderProps extends Omit<HTMLAttributes<HTMLDivElement>, "
   tickMs?: number;
   /** Icon tint of the folders (front colour). */
   icon?: ReactNode;
+  /** Locale of the stat numbers. Defaults to English digits grouping (`1,234`). */
+  locale?: string;
+  /** Formats a numeric stat value; replaces `locale`. */
+  formatNumber?: (value: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<AgentFinderLabels>;
 }
 
 const STATUS_LABEL: Record<FinderAgentStatus, string> = {
@@ -99,13 +146,31 @@ const STATUS_LABEL: Record<FinderAgentStatus, string> = {
   done: "Done",
   failed: "Failed",
 };
+const defaultLabels: AgentFinderLabels = {
+  back: "Back",
+  forward: "Forward",
+  view: "View",
+  icons: "Icons",
+  list: "List",
+  agentsOf: (title) => `${title} agents`,
+  noMatch: (q) => `No agents match “${q}”.`,
+  name: "Name",
+  statusColumn: "Status",
+  progress: "Progress",
+  status: (s) => STATUS_LABEL[s],
+  agentStatus: (name, status) => `${name}${status ? `, ${status.toLowerCase()}` : ""}`,
+  details: "Details",
+  agent: "Agent",
+  thisAgent: "This agent",
+  agentSummary: (n, running) => `${n} ${n === 1 ? "agent" : "agents"}, ${running} running`,
+  itemSummary: (n, running, shown) => `${shown === undefined ? "" : `${shown} of `}${n} ${n === 1 ? "item" : "items"}, ${running} running`,
+};
 const STATUS_DOT: Partial<Record<FinderAgentStatus, string>> = {
   running: "#0a84ff",
   waiting: "#ff9f0a",
   failed: "#ff453a",
 };
 
-const fmt = (v: number | string) => (typeof v === "number" ? v.toLocaleString("en-US") : v);
 
 /** macOS-style folder with an embossed pixel glyph. Drawn on a 54x44 grid. */
 export function FinderFolder({
@@ -185,11 +250,11 @@ function StatusDot({ status, className }: { status?: FinderAgentStatus; classNam
   return <span aria-hidden className={cn("size-[0.34375rem] shrink-0 rounded-full", className)} style={{ background: c }} />;
 }
 
-function ProgressBar({ value, tickMs, live, className }: { value: number; tickMs: number; live: boolean; className?: string }) {
+function ProgressBar({ value, tickMs, live, label, className }: { value: number; tickMs: number; live: boolean; label: string; className?: string }) {
   return (
     <span
       role="progressbar"
-      aria-label="Progress"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(value * 100)}
@@ -206,7 +271,7 @@ function ProgressBar({ value, tickMs, live, className }: { value: number; tickMs
   );
 }
 
-function StatRows({ label, stats }: { label: string; stats: FinderStat[] }) {
+function StatRows({ label, stats, format }: { label: string; stats: FinderStat[]; format: (v: number | string) => string | number }) {
   if (!stats.length) return null;
   return (
     <div className="mt-[0.875rem] w-full text-left">
@@ -217,7 +282,7 @@ function StatRows({ label, stats }: { label: string; stats: FinderStat[] }) {
             <dt className="truncate text-[#7d7d83]">{s.label}</dt>
             <dd className={cn("flex shrink-0 items-center gap-1.5 tabular-nums", s.tone === "danger" ? "text-[#ff6259]" : "text-fg")}>
               {s.tone === "danger" && <span aria-hidden className="size-[0.34375rem] rounded-full bg-[#ff453a]" />}
-              {fmt(s.value)}
+              {format(s.value)}
             </dd>
           </div>
         ))}
@@ -245,6 +310,7 @@ export function AgentFinder({
   onSelect,
   onOpen,
   query: queryProp,
+  defaultQuery = "",
   onQueryChange,
   searchPlaceholder = "Search",
   onBack,
@@ -252,18 +318,20 @@ export function AgentFinder({
   autoPlay = true,
   tickMs = 1500,
   icon,
+  locale = "en",
+  formatNumber,
+  labels: labelOverrides,
   className,
   ...props
 }: AgentFinderProps) {
+  const t = { ...defaultLabels, ...labelOverrides };
+  const fmt = (v: number | string) => (typeof v === "number" ? (formatNumber ? formatNumber(v) : v.toLocaleString(locale)) : v);
   const reduced = useReducedMotion();
   const live = autoPlay && !reduced;
 
-  const [viewState, setViewState] = useState<FinderView>(defaultView);
-  const view = viewProp ?? viewState;
-  const [selState, setSelState] = useState<string | null>(defaultSelectedId);
-  const selectedId = selectedProp !== undefined ? selectedProp : selState;
-  const [queryState, setQueryState] = useState("");
-  const query = queryProp ?? queryState;
+  const [view, setView] = useControllableState<FinderView>({ value: viewProp, defaultValue: defaultView, onChange: onViewChange });
+  const [selectedId, select] = useControllableState<string | null>({ value: selectedProp, defaultValue: defaultSelectedId, onChange: onSelect });
+  const [query, setQuery] = useControllableState({ value: queryProp, defaultValue: defaultQuery, onChange: onQueryChange });
   const [ticks, setTicks] = useState(0);
 
   useEffect(() => {
@@ -285,15 +353,6 @@ export function AgentFinder({
 
   const running = agents.filter((a) => a.status === "running").length;
   const selected = agents.find((a) => a.id === selectedId) ?? null;
-
-  const select = (id: string | null) => {
-    if (selectedProp === undefined) setSelState(id);
-    if (id !== selectedId) onSelect?.(id);
-  };
-  const setView = (v: FinderView) => {
-    if (viewProp === undefined) setViewState(v);
-    if (v !== view) onViewChange?.(v);
-  };
 
   const itemRefs = useRef(new Map<string, HTMLElement>());
   const listRef = useRef<HTMLDivElement>(null);
@@ -339,7 +398,7 @@ export function AgentFinder({
     role: "option" as const,
     "aria-selected": a.id === selectedId,
     "aria-disabled": a.disabled || undefined,
-    "aria-label": `${a.name}${a.status ? `, ${STATUS_LABEL[a.status].toLowerCase()}` : ""}`,
+    "aria-label": t.agentStatus(a.name, a.status ? t.status(a.status) : null),
     tabIndex: a.id === tabId ? 0 : -1,
     onFocus: () => setFocusId(a.id),
     onClick: (e: React.MouseEvent) => {
@@ -364,21 +423,21 @@ export function AgentFinder({
     >
       {/* Toolbar */}
       <div className="flex h-[3.25rem] shrink-0 items-center border-b border-line pr-3 pl-2.5">
-        <button type="button" aria-label="Back" disabled={!onBack} onClick={onBack} className={navBtn}>
+        <button type="button" aria-label={t.back} disabled={!onBack} onClick={onBack} className={navBtn}>
           <ChevronLeft aria-hidden className="size-[1.125rem]" strokeWidth={1.75} />
         </button>
-        <button type="button" aria-label="Forward" disabled={!onForward} onClick={onForward} className={cn(navBtn, "ml-px")}>
+        <button type="button" aria-label={t.forward} disabled={!onForward} onClick={onForward} className={cn(navBtn, "ml-px")}>
           <ChevronRight aria-hidden className="size-[1.125rem]" strokeWidth={1.75} />
         </button>
         <div className="ml-[0.6875rem] min-w-0 flex-1">
           <h3 className="truncate text-[0.9375rem] leading-[1.125rem] font-semibold text-fg">{title}</h3>
           {subtitle && <p className="truncate text-[0.7rem] leading-[0.9375rem] text-[#7d7d83]">{subtitle}</p>}
         </div>
-        <div role="radiogroup" aria-label="View" className="ml-3 flex h-7 shrink-0 items-center gap-0.5 rounded-lg bg-[#2a2a2c] p-0.5">
+        <div role="radiogroup" aria-label={t.view} className="ml-3 flex h-7 shrink-0 items-center gap-0.5 rounded-lg bg-[#2a2a2c] p-0.5">
           {(
             [
-              ["grid", "Icons", LayoutGrid],
-              ["list", "List", List],
+              ["grid", t.icons, LayoutGrid],
+              ["list", t.list, List],
             ] as const
           ).map(([v, label, Icon]) => (
             <button
@@ -404,10 +463,7 @@ export function AgentFinder({
             aria-label={searchPlaceholder}
             placeholder={searchPlaceholder}
             value={query}
-            onChange={(e) => {
-              if (queryProp === undefined) setQueryState(e.target.value);
-              onQueryChange?.(e.target.value);
-            }}
+            onChange={(e) => setQuery(e.target.value)}
             className="w-full min-w-0 bg-transparent text-[0.84375rem] text-fg outline-none placeholder:text-[#8a8a8f] [&::-webkit-search-cancel-button]:hidden"
           />
         </label>
@@ -417,12 +473,12 @@ export function AgentFinder({
         {/* Folders */}
         <div className="min-w-0 flex-1 overflow-y-auto" onClick={() => select(null)}>
           {shown.length === 0 ? (
-            <p className="px-6 py-10 text-center text-[0.78125rem] text-subtle">No agents match “{query}”.</p>
+            <p className="px-6 py-10 text-center text-[0.78125rem] text-subtle">{t.noMatch(query)}</p>
           ) : view === "grid" ? (
             <div
               ref={listRef}
               role="listbox"
-              aria-label={`${title} agents`}
+              aria-label={t.agentsOf(title)}
               aria-orientation="horizontal"
               onKeyDown={onKeyDown}
               className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-y-4 px-4 pt-6 pb-4"
@@ -447,7 +503,7 @@ export function AgentFinder({
                     >
                       <FinderFolder pattern={a.pattern} pulse={run && live} />
                       <span className="mt-[0.5625rem] block h-1 w-[3.25rem]">
-                        {run && <ProgressBar value={progressOf(a)} tickMs={tickMs} live={live} />}
+                        {run && <ProgressBar value={progressOf(a)} tickMs={tickMs} live={live} label={t.progress} />}
                       </span>
                     </span>
                     <span
@@ -464,11 +520,11 @@ export function AgentFinder({
               })}
             </div>
           ) : (
-            <div ref={listRef} role="listbox" aria-label={`${title} agents`} onKeyDown={onKeyDown} className="p-2">
+            <div ref={listRef} role="listbox" aria-label={t.agentsOf(title)} onKeyDown={onKeyDown} className="p-2">
               <div aria-hidden className="flex h-7 items-center border-b border-line px-2.5 text-[0.71875rem] text-[#7d7d83]">
-                <span className="flex-1">Name</span>
-                <span className="w-[7.5rem]">Status</span>
-                <span className="w-[7rem]">Progress</span>
+                <span className="flex-1">{t.name}</span>
+                <span className="w-[7.5rem]">{t.statusColumn}</span>
+                <span className="w-[7rem]">{t.progress}</span>
               </div>
               {shown.map((a, i) => {
                 const sel = a.id === selectedId;
@@ -490,12 +546,12 @@ export function AgentFinder({
                     </span>
                     <span className={cn("flex w-[7.5rem] items-center gap-1.5", sel ? "text-white/90" : "text-muted")}>
                       <StatusDot status={a.status} className={sel ? "ring-1 ring-white/70" : undefined} />
-                      {a.status ? STATUS_LABEL[a.status] : "–"}
+                      {a.status ? t.status(a.status) : "–"}
                     </span>
                     <span className="flex w-[7rem] items-center gap-2">
                       {run ? (
                         <>
-                          <ProgressBar value={progressOf(a)} tickMs={tickMs} live={live} className={cn("w-[3.25rem]", sel && "bg-white/25 [&>span]:bg-white")} />
+                          <ProgressBar value={progressOf(a)} tickMs={tickMs} live={live} label={t.progress} className={cn("w-[3.25rem]", sel && "bg-white/25 [&>span]:bg-white")} />
                           <span className={cn("tabular-nums", sel ? "text-white/90" : "text-muted")}>{Math.round(progressOf(a) * 100)}%</span>
                         </>
                       ) : (
@@ -511,7 +567,7 @@ export function AgentFinder({
 
         {/* Inspector */}
         <aside
-          aria-label="Details"
+          aria-label={t.details}
           aria-live="off"
           className="flex w-[13.75rem] shrink-0 flex-col items-center overflow-y-auto border-l border-line px-4 pt-[2.8125rem] pb-3 text-center"
         >
@@ -532,17 +588,17 @@ export function AgentFinder({
             <h4 className="mt-[1.9375rem] w-full truncate text-[0.9375rem] leading-[1.25rem] font-semibold text-fg">{selected ? selected.name : title}</h4>
             <p className="w-full truncate text-[0.75rem] leading-[1.25rem] text-[#85858b]">
               {selected
-                ? `${selected.status ? STATUS_LABEL[selected.status] : "Agent"}${
+                ? `${selected.status ? t.status(selected.status) : t.agent}${
                     selected.status === "running" ? ` · ${Math.round(progressOf(selected) * 100)}%` : ""
                   }`
-                : `${agents.length} ${agents.length === 1 ? "agent" : "agents"}, ${running} running`}
+                : t.agentSummary(agents.length, running)}
             </p>
             {(selected ? selected.detail : subtitle) && (
               <p className="mt-2 w-[calc(100%+16px)] text-[0.75rem] leading-4 text-fg-soft">
                 {selected ? selected.detail : subtitle}
               </p>
             )}
-            <StatRows label={selected ? "This agent" : statsLabel} stats={liveStats(selected ? (selected.stats ?? []) : stats)} />
+            <StatRows label={selected ? t.thisAgent : statsLabel} stats={liveStats(selected ? (selected.stats ?? []) : stats)} format={fmt} />
           </motion.div>
         </aside>
       </div>
@@ -559,8 +615,7 @@ export function AgentFinder({
           </>
         )}
         <span role="status" className="ml-auto shrink-0 pl-3 text-[#77777d]">
-          {query.trim() && shown.length !== agents.length ? `${shown.length} of ` : ""}
-          {agents.length} {agents.length === 1 ? "item" : "items"}, {running} running
+          {t.itemSummary(agents.length, running, query.trim() && shown.length !== agents.length ? shown.length : undefined)}
         </span>
       </div>
     </div>

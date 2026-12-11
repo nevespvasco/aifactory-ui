@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useState, type HTMLAttributes, type ReactNode } from "react";
 import { ToggleGroup } from "radix-ui";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface ModelUsageVendor {
   /** Stable id. */
@@ -55,14 +56,28 @@ export interface ModelUsageTask {
   share: number;
 }
 
-export interface ModelUsageProps {
+/** Every piece of UI text, so the chart can be translated. The tasks heading is `tasksTitle`. */
+export interface ModelUsageLabels {
+  /** Accessible name of the card; `period` is the period caption. */
+  usage: (period: string) => string;
+  /** Accessible name of the measure switch. */
+  measure: string;
+  /** Accessible name of one vendor's bar; `value` is the series label (`"0"` when the vendor has no series). */
+  vendor: (name: string, value: string) => string;
+  /** Shown instead of the chart when there are no views. */
+  empty: string;
+}
+
+export interface ModelUsageProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
   /** Period caption before the total. */
   period: string;
   /** Vendors, left to right. */
   vendors: ModelUsageVendor[];
   /** Switchable measures. */
   views: ModelUsageView[];
-  /** Initially selected view id. */
+  /** Selected view id (controlled). */
+  view?: string;
+  /** Initially selected view id when uncontrolled. Defaults to the first view. */
   defaultView?: string;
   /** Called when the view changes. */
   onViewChange?: (id: string) => void;
@@ -70,8 +85,16 @@ export interface ModelUsageProps {
   tasksTitle?: string;
   /** Task mix across all vendors. */
   tasks?: ModelUsageTask[];
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<ModelUsageLabels>;
 }
+
+const defaultLabels: ModelUsageLabels = {
+  usage: (period) => `${period} usage`,
+  measure: "Measure",
+  vendor: (name, value) => `${name}: ${value}`,
+  empty: "No usage data",
+};
 
 const PLOT_H = 200;
 const TINTS = [1, 0.54, 0.33];
@@ -81,19 +104,35 @@ export function ModelUsage({
   period,
   vendors,
   views,
+  view: viewProp,
   defaultView,
   onViewChange,
   tasksTitle = "Tasks across all models",
   tasks = [],
+  labels: labelOverrides,
   className,
+  ...rest
 }: ModelUsageProps) {
+  const t = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
-  const [viewId, setViewId] = useState(defaultView ?? views[0]?.id);
+  const [viewId, setViewId] = useControllableState<string | undefined>({
+    value: viewProp,
+    defaultValue: defaultView ?? views[0]?.id,
+    onChange: (id) => id !== undefined && onViewChange?.(id),
+  });
   const view = views.find((v) => v.id === viewId) ?? views[0];
   const [hover, setHover] = useState<string | null>(null);
 
+  if (!view) {
+    return (
+      <section {...rest} className={cn("w-[35rem] max-w-full rounded-[0.875rem] border border-line bg-surface shadow-card", className)} aria-label={t.usage(period)}>
+        <p className="flex h-[3.875rem] items-center px-5 text-[0.8125rem] text-muted">{t.empty}</p>
+      </section>
+    );
+  }
+
   return (
-    <section className={cn("w-[35rem] max-w-full rounded-[0.875rem] border border-line bg-surface shadow-card", className)} aria-label={`${period} usage`}>
+    <section {...rest} className={cn("w-[35rem] max-w-full rounded-[0.875rem] border border-line bg-surface shadow-card", className)} aria-label={t.usage(period)}>
       <header className="flex h-[3.875rem] items-center gap-2 px-5">
         <p className="text-[0.8125rem] text-muted">{period}</p>
         <motion.p
@@ -121,9 +160,8 @@ export function ModelUsage({
           onValueChange={(v) => {
             if (!v) return;
             setViewId(v);
-            onViewChange?.(v);
           }}
-          aria-label="Measure"
+          aria-label={t.measure}
           className="ml-auto flex gap-0.5"
         >
           {views.map((v) => (
@@ -139,9 +177,9 @@ export function ModelUsage({
       </header>
 
       <div className="relative mx-5 mt-[0.71875rem]" style={{ height: PLOT_H + 46 }}>
-        {view.ticks.map((t) => (
-          <div key={t.value} className="absolute inset-x-0 flex h-4 items-center" style={{ top: PLOT_H - (t.value / view.max) * PLOT_H - 8 }}>
-            <span className="w-[2.09375rem] text-right text-xs tabular-nums text-subtle">{t.label}</span>
+        {view.ticks.map((tick) => (
+          <div key={tick.value} className="absolute inset-x-0 flex h-4 items-center" style={{ top: PLOT_H - (tick.value / view.max) * PLOT_H - 8 }}>
+            <span className="w-[2.09375rem] text-right text-xs tabular-nums text-subtle">{tick.label}</span>
             <span className="ml-[0.65625rem] h-px flex-1 bg-line" />
           </div>
         ))}
@@ -155,7 +193,7 @@ export function ModelUsage({
               <div
                 key={vendor.id}
                 role="listitem"
-                aria-label={`${vendor.name}: ${s?.label ?? "0"}`}
+                aria-label={t.vendor(vendor.name, s?.label ?? "0")}
                 className="relative w-16"
                 onMouseEnter={() => setHover(vendor.id)}
                 onMouseLeave={() => setHover(null)}
@@ -208,26 +246,26 @@ export function ModelUsage({
         <div className="mx-3 border-t border-line px-2 pb-[1.1875rem] pt-[0.8125rem]">
           <p className="text-xs leading-[1.125rem] text-subtle">{tasksTitle}</p>
           <ul className="mt-[0.6875rem] grid grid-cols-2 gap-x-[2.09375rem] gap-y-[0.625rem]">
-            {tasks.map((t) => (
-              <li key={t.id} className="flex h-5 items-center text-[0.8125rem]">
+            {tasks.map((task) => (
+              <li key={task.id} className="flex h-5 items-center text-[0.8125rem]">
                 <span
                   aria-hidden
                   className="flex size-5 items-center justify-center rounded-[0.3125rem] [&_svg]:size-3 [&_svg]:stroke-[1.75]"
-                  style={{ color: t.color, background: `color-mix(in srgb, ${t.color} 20%, transparent)` }}
+                  style={{ color: task.color, background: `color-mix(in srgb, ${task.color} 20%, transparent)` }}
                 >
-                  {t.icon}
+                  {task.icon}
                 </span>
-                <span className="ml-2 flex-1 text-fg-soft">{t.label}</span>
+                <span className="ml-2 flex-1 text-fg-soft">{task.label}</span>
                 <span aria-hidden className="h-[0.1875rem] w-14 overflow-hidden rounded-full bg-raised">
                   <motion.span
                     className="block h-full rounded-full"
-                    style={{ background: t.color }}
+                    style={{ background: task.color }}
                     initial={reduce ? false : { width: 0 }}
-                    animate={{ width: `${t.share}%` }}
+                    animate={{ width: `${task.share}%` }}
                     transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   />
                 </span>
-                <span className="w-[2.5625rem] text-right tabular-nums text-fg">{t.share}%</span>
+                <span className="w-[2.5625rem] text-right tabular-nums text-fg">{task.share}%</span>
               </li>
             ))}
           </ul>

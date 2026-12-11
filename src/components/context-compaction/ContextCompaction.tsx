@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { FileText, Grip, ScrollText, Search, Settings, Wrench } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type ContextItemKind = "system" | "definitions" | "you" | "agent" | "tool" | "file" | "summary";
 
@@ -27,7 +28,25 @@ export interface ContextLegendEntry {
   label: string;
 }
 
-export interface ContextCompactionProps {
+/** Every piece of UI text, so the meter can be translated. */
+export interface ContextCompactionLabels {
+  /** Accessible name of the meter. */
+  contextUsed: string;
+  /** Accessible name of the items list. */
+  contextItems: string;
+  /** Spoken value of the meter ("13K of 200K"). */
+  usageText: (used: string, limit: string) => string;
+  /** Usage line under the bar; `used` is the (styled) used count, `limit` the formatted window size. */
+  usage: (used: ReactNode, limit: string) => ReactNode;
+  /** What is left, plus the auto-compact point when `compactAt` is set ("187K left · compacts at 160K"). */
+  left: (left: string, compactsAt?: string) => string;
+  /** Default button label (when `compactLabel` is not set). */
+  compactNow: string;
+  /** Default legend entries (when `legend` is not set). */
+  legend: { you: string; agent: string; tool: string; file: string; summary: string };
+}
+
+export interface ContextCompactionProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Conversation title. */
   title: string;
   /** Model name shown in the chip. */
@@ -42,17 +61,22 @@ export interface ContextCompactionProps {
   autoPlay?: boolean;
   /** Summary that replaces the conversation items after compaction. */
   summary?: Pick<ContextItem, "label" | "tokens">;
-  /** Controlled compacted state. */
+  /** Compacted state (controlled). */
   compacted?: boolean;
+  /** Initial compacted state when uncontrolled. */
+  defaultCompacted?: boolean;
+  /** Called when the compacted state changes. */
+  onCompactedChange?: (compacted: boolean) => void;
   /** Called when "Compact now" is pressed. */
   onCompact?: () => void;
-  /** Legend entries. */
+  /** Legend entries (default built from `labels.legend`). */
   legend?: ContextLegendEntry[];
-  /** Button label. */
+  /** Button label (default `labels.compactNow`). */
   compactLabel?: string;
   /** Number of rows visible before the list scrolls. */
   visibleRows?: number;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<ContextCompactionLabels>;
 }
 
 export const contextKindColor: Record<ContextItemKind, string> = {
@@ -65,13 +89,19 @@ export const contextKindColor: Record<ContextItemKind, string> = {
   summary: "#74cf9a",
 };
 
-const defaultLegend: ContextLegendEntry[] = [
-  { kind: "you", label: "You" },
-  { kind: "agent", label: "Agent" },
-  { kind: "tool", label: "Tools" },
-  { kind: "file", label: "Files" },
-  { kind: "summary", label: "Summary" },
-];
+const defaultLabels: ContextCompactionLabels = {
+  contextUsed: "Context used",
+  contextItems: "Context items",
+  usageText: (used, limit) => `${used} of ${limit}`,
+  usage: (used, limit) => (
+    <>
+      {used} of {limit}
+    </>
+  ),
+  left: (left, compactsAt) => `${left} left${compactsAt !== undefined ? ` · compacts at ${compactsAt}` : ""}`,
+  compactNow: "Compact now",
+  legend: { you: "You", agent: "Agent", tool: "Tools", file: "Files", summary: "Summary" },
+};
 
 /** 13000 → "13K", 13400 → "13.4K", 400 → "400". */
 export function formatTokens(n: number) {
@@ -134,16 +164,28 @@ export function ContextCompaction({
   autoPlay = false,
   summary,
   compacted: compactedProp,
+  defaultCompacted = false,
+  onCompactedChange,
   onCompact,
-  legend = defaultLegend,
-  compactLabel = "Compact now",
+  legend: legendProp,
+  compactLabel: compactLabelProp,
   visibleRows = 7,
+  labels: labelOverrides,
   className,
+  ...rest
 }: ContextCompactionProps) {
   const reduce = useReducedMotion();
+  const t = { ...defaultLabels, ...labelOverrides };
+  const legend: ContextLegendEntry[] = legendProp ?? [
+    { kind: "you", label: t.legend.you },
+    { kind: "agent", label: t.legend.agent },
+    { kind: "tool", label: t.legend.tool },
+    { kind: "file", label: t.legend.file },
+    { kind: "summary", label: t.legend.summary },
+  ];
+  const compactLabel = compactLabelProp ?? t.compactNow;
   const [shown, setShown] = useState(() => (autoPlay ? items.filter((i) => !i.at).length : items.length));
-  const [inner, setInner] = useState(false);
-  const compacted = compactedProp ?? inner;
+  const [compacted, setCompacted] = useControllableState({ value: compactedProp, defaultValue: defaultCompacted, onChange: onCompactedChange });
   const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -171,7 +213,7 @@ export function ContextCompaction({
   }, [current.length, reduce]);
 
   return (
-    <section className={cn("w-[28.75rem] max-w-full rounded-xl border border-line bg-[#1c1c1e] px-4 pb-[0.625rem] pt-[0.9375rem]", className)}>
+    <section {...rest} className={cn("w-[28.75rem] max-w-full rounded-xl border border-line bg-[#1c1c1e] px-4 pb-[0.625rem] pt-[0.9375rem]", className)}>
       <header className="flex h-5 items-center gap-2">
         <h3 className="m-0 truncate text-[0.8125rem] font-medium text-fg">{title}</h3>
         {model && <span className="inline-flex h-5 shrink-0 items-center rounded-sm bg-[#29292b] px-1.5 text-[0.75rem] text-muted">{model}</span>}
@@ -181,11 +223,11 @@ export function ContextCompaction({
       <div
         className="relative mt-4"
         role="meter"
-        aria-label="Context used"
+        aria-label={t.contextUsed}
         aria-valuemin={0}
         aria-valuemax={limit}
         aria-valuenow={Math.round(total)}
-        aria-valuetext={`${formatTokens(total)} of ${formatTokens(limit)}`}
+        aria-valuetext={t.usageText(formatTokens(total), formatTokens(limit))}
       >
         <div className="flex h-[0.4375rem] gap-px overflow-hidden rounded-full bg-[#2a2a2c]">
           {current.map((it) => (
@@ -207,17 +249,17 @@ export function ContextCompaction({
       </div>
       <div className="mt-[0.625rem] flex h-4 items-center justify-between text-[0.75rem] text-subtle tabular-nums">
         <span>
-          <span className="font-semibold text-fg">{formatTokens(tweened)}</span> of {formatTokens(limit)}
+          {t.usage(<span className="font-semibold text-fg">{formatTokens(tweened)}</span>, formatTokens(limit))}
         </span>
         <span>
-          {formatTokens(Math.max(limit - tweened, 0))} left{compactAt !== undefined && ` · compacts at ${formatTokens(compactAt)}`}
+          {t.left(formatTokens(Math.max(limit - tweened, 0)), compactAt !== undefined ? formatTokens(compactAt) : undefined)}
         </span>
       </div>
 
       <ul
         ref={listRef}
         tabIndex={0}
-        aria-label="Context items"
+        aria-label={t.contextItems}
         className="m-0 mt-[0.625rem] list-none overflow-y-auto rounded-sm p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{ height: visibleRows * 32 }}
       >
@@ -255,7 +297,7 @@ export function ContextCompaction({
           type="button"
           disabled={!canCompact}
           onClick={() => {
-            setInner(true);
+            setCompacted(true);
             onCompact?.();
           }}
           className="h-7 rounded-md border border-line px-[0.625rem] text-[0.8125rem] font-medium text-fg transition-colors duration-150 hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"

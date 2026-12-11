@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { ChatComposer } from "./ChatComposer";
 
@@ -88,5 +89,50 @@ export const WithHeader: Story = {
   args: {
     size: "compact",
     header: <div className="px-[17px] pt-3 text-[13px] text-muted">Replying in #support</div>,
+  },
+};
+
+/** The app owns the text, the approval toggle and the mode, and learns about every change. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [text, setText] = useState("Summarise yesterday's support tickets");
+    const [approval, setApproval] = useState(true);
+    const [mode, setMode] = useState("fast");
+    return (
+      <ChatComposer
+        {...args}
+        value={text}
+        onValueChange={setText}
+        onSubmit={(v) => {
+          args.onSubmit?.(v);
+          setText("");
+        }}
+        approval={approval}
+        onApprovalChange={setApproval}
+        mode={mode}
+        onModeChange={setMode}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels` (and the texts that are props). */
+export const Translated: Story = {
+  args: {
+    placeholder: undefined,
+    approvalLabel: "Pedir aprovação",
+    workspaceLabel: "Trabalhar numa pasta",
+    connectLabel: "Ligar apps",
+    modes: [
+      { value: "auto", label: "Automático", description: "Escolhe o melhor modelo" },
+      { value: "fast", label: "Rápido", description: "Respostas curtas" },
+      { value: "deep", label: "Profundo", description: "Raciocínio mais longo" },
+    ],
+    labels: {
+      placeholder: "Comece por escrever...",
+      addAttachment: "Adicionar anexo",
+      dictate: "Ditar",
+      sendMessage: "Enviar mensagem",
+    },
   },
 };

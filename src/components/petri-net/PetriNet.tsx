@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Check, CircleCheck, Pause, Play, RotateCw } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 /** The agent that runs a transition: shown as a coloured dot-grid tile plus a name. */
 export interface PetriAgent {
@@ -59,13 +60,35 @@ export interface PetriTiming {
   loopDelay: number;
 }
 
-export interface PetriNetProps {
+/** Every piece of UI text, so the net can be translated. The per-phase status words are `statusLabels`, the input nouns `inputNoun`. */
+export interface PetriNetLabels {
+  /** Noun after the token counter and in each place's screen-reader text. */
+  tokens: (count: number) => string;
+  /** Word after the fired counter. */
+  fired: string;
+  /** Accessible name of the play button (shown while paused). */
+  play: string;
+  /** Accessible name of the pause button (shown while playing). */
+  pause: string;
+  /** Accessible name of the reset button. */
+  reset: string;
+  /** Accessible name of a transition card; `status` is the phase word, absent while idle. */
+  step: (label: string, agent: string, status?: string) => string;
+  /** Shown in place of the graph when there are no places. */
+  empty: string;
+}
+
+export interface PetriNetProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "children"> {
   /** Net title in the header. */
   title: string;
   places: PetriPlace[];
   transitions: PetriTransition[];
-  /** Run the simulation on mount. */
+  /** Run the simulation on mount (the initial value of `playing`). */
   autoPlay?: boolean;
+  /** Whether the simulation runs (controlled). */
+  playing?: boolean;
+  /** Initial `playing` when uncontrolled. Defaults to `autoPlay`. */
+  defaultPlaying?: boolean;
   /** Restart once the final place receives a token. */
   loop?: boolean;
   /** Phase durations in ms. */
@@ -82,8 +105,19 @@ export interface PetriNetProps {
   onPlayingChange?: (playing: boolean) => void;
   /** Called when the run is reset. */
   onReset?: () => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<PetriNetLabels>;
 }
+
+const defaultLabels: PetriNetLabels = {
+  tokens: (n) => (n === 1 ? "token" : "tokens"),
+  fired: "fired",
+  play: "Play",
+  pause: "Pause",
+  reset: "Reset",
+  step: (label, agent, status) => `${label}, ${agent}${status ? `, ${status}` : ""}`,
+  empty: "Nothing to show",
+};
 
 const DEFAULT_TIMING: PetriTiming = { start: 850, work: 1000, finish: 900, loopDelay: 2400 };
 const DEFAULT_LABELS: Record<Exclude<PetriPhase, "idle">, string> = {
@@ -292,7 +326,7 @@ function arcPath(sx: number, sy: number, ex: number, ey: number, vx: number) {
   return `M${sx} ${sy}H${vx - r}Q${vx} ${sy} ${vx} ${sy + d * r}V${ey - d * r}Q${vx} ${ey} ${vx + r} ${ey}H${ex}`;
 }
 
-function Arc({ d, ex, ey, active, reduce }: { d: string; ex: number; ey: number; active: boolean; reduce: boolean }) {
+function Arc({ d, ex, ey, active, reduce, cometId }: { d: string; ex: number; ey: number; active: boolean; reduce: boolean; cometId: string }) {
   return (
     <g>
       <path d={d} fill="none" strokeWidth={1} className={cn("transition-colors duration-300", active ? "stroke-[#3e5f9e]" : "stroke-[#3a3a3d]")} />
@@ -308,7 +342,7 @@ function Arc({ d, ex, ey, active, reduce }: { d: string; ex: number; ey: number;
         <motion.path
           d={d}
           fill="none"
-          stroke="url(#petri-comet)"
+          stroke={`url(#${cometId})`}
           strokeWidth={2}
           strokeLinecap="round"
           pathLength={1}
@@ -334,6 +368,8 @@ export function PetriNet({
   places,
   transitions,
   autoPlay = true,
+  playing: playingProp,
+  defaultPlaying,
   loop = true,
   timing: timingProp,
   statusLabels,
@@ -342,13 +378,18 @@ export function PetriNet({
   onComplete,
   onPlayingChange,
   onReset,
+  labels: labelOverrides,
   className,
+  style,
+  ...rest
 }: PetriNetProps) {
   const reduce = !!useReducedMotion();
+  const cometId = `${useId().replace(/:/g, "")}-comet`;
+  const t = { ...defaultLabels, ...labelOverrides };
   const timing = useMemo(() => ({ ...DEFAULT_TIMING, ...timingProp }), [timingProp]);
   const labels = { ...DEFAULT_LABELS, ...statusLabels };
   const [sim, setSim] = useState(() => initial(places, transitions));
-  const [playing, setPlaying] = useState(autoPlay);
+  const [playing, setPlaying] = useControllableState({ value: playingProp, defaultValue: defaultPlaying ?? autoPlay, onChange: onPlayingChange });
   const [runKey, setRunKey] = useState(0);
   const cb = useRef({ onFire, onComplete });
   cb.current = { onFire, onComplete };
@@ -391,20 +432,16 @@ export function PetriNet({
   const tokenCount = Object.values(sim.marking).reduce((a, b) => a + b, 0) + busy;
   const running = playing && (busy > 0 || sim.completeAt === null);
 
-  const width = Math.max(...places.map((p) => placeX(p.col))) + PLACE_X0;
-  const graphH = Math.max(...places.map((p) => rowY(p.row)), ...transitions.map((t) => rowY(t.row))) + 58.5;
+  const width = Math.max(0, ...places.map((p) => placeX(p.col))) + PLACE_X0;
+  const graphH = Math.max(0, ...places.map((p) => rowY(p.row)), ...transitions.map((tr) => rowY(tr.row))) + 58.5;
 
-  const togglePlay = () => {
-    setPlaying((p) => {
-      onPlayingChange?.(!p);
-      return !p;
-    });
-  };
+  const togglePlay = () => setPlaying((p) => !p);
 
   return (
     <div
+      {...rest}
       className={cn("relative overflow-hidden rounded-2xl border border-line bg-surface text-fg", className)}
-      style={{ width: width + 2 }}
+      style={{ ...style, width: width + 2 }}
     >
       <div className="flex items-center justify-between pr-[0.9375rem] pl-5" style={{ height: HEADER_H }}>
         <div className="flex items-center gap-2.5">
@@ -415,19 +452,19 @@ export function PetriNet({
           <span className="flex items-center gap-1.5" aria-live="polite">
             <TokensGlyph />
             <span className="font-medium text-fg tabular-nums">{tokenCount}</span>
-            {tokenCount === 1 ? "token" : "tokens"}
+            {t.tokens(tokenCount)}
           </span>
           <span className="ml-4 flex items-center gap-1.5">
             <CircleCheck className="size-[0.8125rem]" strokeWidth={1.75} />
             <span className="font-medium text-fg tabular-nums">
               {sim.fired}/{transitions.length}
             </span>
-            fired
+            {t.fired}
           </span>
           <button
             type="button"
             onClick={togglePlay}
-            aria-label={playing ? "Pause" : "Play"}
+            aria-label={playing ? t.pause : t.play}
             aria-pressed={!playing}
             className="ml-4 inline-flex size-6 items-center justify-center rounded-md text-fg-soft transition-colors hover:bg-raised hover:text-fg disabled:opacity-45"
           >
@@ -439,7 +476,7 @@ export function PetriNet({
               reset();
               onReset?.();
             }}
-            aria-label="Reset"
+            aria-label={t.reset}
             className="ml-1.5 inline-flex size-6 items-center justify-center rounded-md text-fg-soft transition-colors hover:bg-raised hover:text-fg"
           >
             <RotateCw className="size-[0.8125rem]" strokeWidth={2} />
@@ -450,7 +487,7 @@ export function PetriNet({
       <div className="relative" style={{ width, height: graphH }}>
         <svg width={width} height={graphH} className="absolute inset-0 overflow-visible" aria-hidden>
           <defs>
-            <linearGradient id="petri-comet" x1="0" x2="1" y1="0" y2="0">
+            <linearGradient id={cometId} x1="0" x2="1" y1="0" y2="0">
               <stop offset="0" stopColor="#5b8def" stopOpacity="0" />
               <stop offset="1" stopColor="#8fb4ff" />
             </linearGradient>
@@ -475,6 +512,7 @@ export function PetriNet({
                       ey={by}
                       active={phase === "starting" || phase === "working"}
                       reduce={reduce}
+                      cometId={cometId}
                     />
                   );
                 })}
@@ -492,6 +530,7 @@ export function PetriNet({
                       ey={ey}
                       active={phase === "finishing"}
                       reduce={reduce}
+                      cometId={cometId}
                     />
                   );
                 })}
@@ -529,6 +568,8 @@ export function PetriNet({
           })}
         </svg>
 
+        {places.length === 0 && <p className="px-5 pt-3 text-[0.75rem] text-subtle">{t.empty}</p>}
+
         {places.map((p) => (
           <span
             key={p.id}
@@ -537,7 +578,7 @@ export function PetriNet({
           >
             {p.label}
             <span className="sr-only">
-              {`, ${sim.marking[p.id] ?? 0} ${(sim.marking[p.id] ?? 0) === 1 ? "token" : "tokens"}`}
+              {`, ${sim.marking[p.id] ?? 0} ${t.tokens(sim.marking[p.id] ?? 0)}`}
             </span>
           </span>
         ))}
@@ -553,7 +594,7 @@ export function PetriNet({
             <div
               key={tr.id}
               role="group"
-              aria-label={`${tr.label}, ${tr.agent.name}${label ? `, ${label}` : ""}`}
+              aria-label={t.step(tr.label, tr.agent.name, label ?? undefined)}
               className="absolute overflow-hidden rounded-xl border border-line bg-surface"
               style={{ left: boxX(tr.col), top: rowY(tr.row) - BOX_H / 2, width: BOX_W, height: BOX_H }}
             >

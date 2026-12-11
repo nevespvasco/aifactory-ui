@@ -1,3 +1,4 @@
+import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { AgentCursors, type CursorAgent, type CursorComment, type CursorDocBlock } from "./AgentCursors";
@@ -148,6 +149,7 @@ const meta = {
     onAcceptAll: fn(),
     onAgentSelect: fn(),
     onReply: fn(),
+    onViewChange: fn(),
   },
   argTypes: {
     duration: { control: { type: "range", min: 6000, max: 20000, step: 500 } },
@@ -189,5 +191,45 @@ export const Minimal: Story = {
     table: undefined,
     comments: [],
     agents: agents.slice(0, 2).map(({ cost: _cost, ...a }) => a),
+  },
+};
+
+function ControlledDemo(args: ComponentProps<typeof AgentCursors>) {
+  const [view, setView] = useState<"doc" | "table">("table");
+  return (
+    <div>
+      <p className="mb-3 text-xs text-muted">View owned by the app: {view}</p>
+      <AgentCursors {...args} view={view} onViewChange={setView} />
+    </div>
+  );
+}
+
+/** The app owns the Doc / Table tab. */
+export const Controlled: Story = { args: { autoPlay: false }, render: (args) => <ControlledDemo {...args} /> };
+
+/** Portuguese UI text, spend in euros with a comma. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    tabLabels: { doc: "Documento", table: "Tabela" },
+    acceptLabel: "Aceitar tudo",
+    currency: "€",
+    locale: "pt-PT",
+    labels: {
+      view: "Vista",
+      agents: "Agentes",
+      here: "aqui",
+      away: "ausente",
+      agentStatus: (name, status) => `${name}: ${status}`,
+      agentTitle: (name, status) => `${name}${status ? ` – ${status}` : ""}`,
+      suggestions: (n) => `${n} ${n === 1 ? "sugestão" : "sugestões"}`,
+      present: (n) => `${n} presentes`,
+      commentBy: (name) => `Comentário de ${name}`,
+      now: "agora",
+      you: "Tu",
+      reply: "Responder",
+      sendReply: "Enviar resposta",
+      resolve: "Resolver",
+    },
   },
 };

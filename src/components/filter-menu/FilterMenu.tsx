@@ -1,8 +1,9 @@
-import { useCallback, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useRef, type HTMLAttributes, type KeyboardEvent } from "react";
 import { Checkbox, Collapsible } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowDown, ArrowUp, Check, ChevronRight, CornerDownLeft, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface FilterOption {
   /** Unique id within its group. */
@@ -27,8 +28,36 @@ export interface FilterGroup {
 /** Selected option ids keyed by group id. */
 export type FilterValue = Record<string, string[]>;
 
-export interface FilterMenuProps {
-  /** Panel heading. */
+/** Every piece of UI text, so the menu can be translated. */
+export interface FilterMenuLabels {
+  /** Panel heading (overridden by `title`). */
+  title: string;
+  /** Label of the reset button (overridden by `clearLabel`). */
+  clearAll: string;
+  /** Accessible name of the chip list. */
+  activeFilters: string;
+  /** Accessible name of a chip's remove button. */
+  removeFilter: (label: string) => string;
+  /** Count shown on a group header with selections, e.g. "2 filters". */
+  filterCount: (count: number) => string;
+  /** Keyboard hint after the arrow keys. */
+  toNavigate: string;
+  /** Keyboard hint after the enter key. */
+  toSelect: string;
+}
+
+const defaultLabels: FilterMenuLabels = {
+  title: "Filters",
+  clearAll: "Clear all",
+  activeFilters: "Active filters",
+  removeFilter: (label) => `Remove ${label}`,
+  filterCount: (n) => `${n} ${n === 1 ? "filter" : "filters"}`,
+  toNavigate: "to navigate",
+  toSelect: "to select",
+};
+
+export interface FilterMenuProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "defaultValue" | "onChange" | "children"> {
+  /** Panel heading. Defaults to `labels.title`. */
   title?: string;
   /** Filter groups. */
   groups: FilterGroup[];
@@ -38,15 +67,20 @@ export interface FilterMenuProps {
   defaultValue?: FilterValue;
   /** Called with the next selection. */
   onValueChange?: (value: FilterValue) => void;
-  /** Group ids expanded initially. */
+  /** Ids of the expanded groups (controlled). */
+  open?: string[];
+  /** Group ids expanded initially when uncontrolled. */
   defaultOpen?: string[];
-  /** Label of the reset button. */
+  /** Called with the ids of the expanded groups when a group opens or closes. */
+  onOpenChange?: (open: string[]) => void;
+  /** Label of the reset button. Defaults to `labels.clearAll`. */
   clearLabel?: string;
+  /** Override any UI text. */
+  labels?: Partial<FilterMenuLabels>;
   /** Called when "Clear all" is pressed (selection is also emptied). */
   onClearAll?: () => void;
   /** Shows the keyboard hint footer. */
   showHints?: boolean;
-  className?: string;
 }
 
 const Key = ({ children }: { children: React.ReactNode }) => (
@@ -57,30 +91,27 @@ const Key = ({ children }: { children: React.ReactNode }) => (
 
 /** Grouped, collapsible checkbox filters with removable chips for the active selection. */
 export function FilterMenu({
-  title = "Filters",
+  title,
   groups,
   value: valueProp,
   defaultValue,
   onValueChange,
+  open: openProp,
   defaultOpen,
-  clearLabel = "Clear all",
+  onOpenChange,
+  clearLabel,
+  labels,
   onClearAll,
   showHints = true,
   className,
+  ...rest
 }: FilterMenuProps) {
+  const t = { ...defaultLabels, ...labels };
+  const uid = useId();
   const reduce = useReducedMotion();
-  const [inner, setInner] = useState<FilterValue>(defaultValue ?? {});
-  const value = valueProp ?? inner;
-  const [open, setOpen] = useState<string[]>(defaultOpen ?? []);
+  const [value, commit] = useControllableState<FilterValue>({ value: valueProp, defaultValue: defaultValue ?? {}, onChange: onValueChange });
+  const [open, setOpen] = useControllableState<string[]>({ value: openProp, defaultValue: defaultOpen ?? [], onChange: onOpenChange });
   const listRef = useRef<HTMLDivElement>(null);
-
-  const commit = useCallback(
-    (next: FilterValue) => {
-      if (valueProp === undefined) setInner(next);
-      onValueChange?.(next);
-    },
-    [valueProp, onValueChange],
-  );
 
   const toggle = (groupId: string, optionId: string, on: boolean) => {
     const cur = value[groupId] ?? [];
@@ -105,10 +136,11 @@ export function FilterMenu({
   return (
     <div
       className={cn("w-[27.625rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
+      {...rest}
     >
       <div className="border-b border-line px-[1.125rem] pt-4 pb-[0.8125rem]">
         <div className="flex items-center justify-between">
-          <h3 className="text-[1rem] leading-6 font-medium text-fg">{title}</h3>
+          <h3 className="text-[1rem] leading-6 font-medium text-fg">{title ?? t.title}</h3>
           <button
             type="button"
             disabled={chips.length === 0}
@@ -118,13 +150,13 @@ export function FilterMenu({
             }}
             className="-mr-1 rounded-sm px-1.5 py-0.5 text-[0.875rem] text-muted transition-colors duration-150 hover:text-fg disabled:pointer-events-none disabled:opacity-40"
           >
-            {clearLabel}
+            {clearLabel ?? t.clearAll}
           </button>
         </div>
         <AnimatePresence initial={false}>
           {chips.length > 0 && (
             <motion.ul
-              aria-label="Active filters"
+              aria-label={t.activeFilters}
               initial={reduce ? false : { height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
               exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
@@ -145,7 +177,7 @@ export function FilterMenu({
                     {option.chipLabel ?? option.label}
                     <button
                       type="button"
-                      aria-label={`Remove ${option.chipLabel ?? option.label}`}
+                      aria-label={t.removeFilter(option.chipLabel ?? option.label)}
                       onClick={() => toggle(group, option.id, false)}
                       className="grid size-[1.125rem] place-items-center rounded-[0.25rem] text-muted transition-colors duration-150 hover:bg-hover hover:text-fg"
                     >
@@ -183,7 +215,7 @@ export function FilterMenu({
                 <span className="ml-0.5 text-[0.8125rem] text-subtle tabular-nums">{g.options.length}</span>
                 {count > 0 && (
                   <span className="ml-auto text-[0.8125rem] text-muted tabular-nums">
-                    {count} {count === 1 ? "filter" : "filters"}
+                    {t.filterCount(count)}
                   </span>
                 )}
               </Collapsible.Trigger>
@@ -201,7 +233,7 @@ export function FilterMenu({
                     >
                       {g.options.map((o) => {
                         const checked = value[g.id]?.includes(o.id) ?? false;
-                        const id = `fm-${g.id}-${o.id}`;
+                        const id = `${uid}-${g.id}-${o.id}`;
                         return (
                           <label
                             key={o.id}
@@ -247,10 +279,10 @@ export function FilterMenu({
         <div className="flex h-9 items-center gap-[0.1875rem] border-t border-line px-3 text-[0.8125rem] text-subtle">
           <Key><ArrowUp /></Key>
           <Key><ArrowDown /></Key>
-          <span className="ml-1.5">to navigate</span>
+          <span className="ml-1.5">{t.toNavigate}</span>
           <span className="ml-auto" />
           <Key><CornerDownLeft /></Key>
-          <span className="ml-1.5">to select</span>
+          <span className="ml-1.5">{t.toSelect}</span>
         </div>
       )}
     </div>

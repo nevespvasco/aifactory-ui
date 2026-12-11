@@ -1,8 +1,9 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, type HTMLAttributes, type ReactNode } from "react";
 import { Switch } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, ChevronsUpDown, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 interface FieldBase {
   /** Unique field id, passed to callbacks. */
@@ -41,7 +42,23 @@ export interface SelectField extends FieldBase {
 
 export type IntegrationField = ActionField | TextFieldDef | SelectField;
 
-export interface IntegrationSettingsProps {
+/** Every piece of UI text, so the card can be translated. */
+export interface IntegrationSettingsLabels {
+  /** Accessible name of the on/off switch. */
+  enable: (name: string) => string;
+  /** Accessible name of the check mark shown for a valid text field. */
+  valid: string;
+  /** Accessible name of the cross shown for an invalid text field. */
+  invalid: string;
+}
+
+const defaultLabels: IntegrationSettingsLabels = {
+  enable: (name) => `Enable ${name}`,
+  valid: "Valid",
+  invalid: "Invalid",
+};
+
+export interface IntegrationSettingsProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
   /** Brand mark of the integration. */
   icon: ReactNode;
   /** Integration name. */
@@ -58,11 +75,16 @@ export interface IntegrationSettingsProps {
   onEnabledChange?: (enabled: boolean) => void;
   /** Settings sections. */
   fields: IntegrationField[];
-  /** Called when a text or select field changes. */
-  onFieldChange?: (id: string, value: string) => void;
-  /** Called when an action field is pressed. */
-  onAction?: (id: string) => void;
-  className?: string;
+  /** Current values of the text and select fields keyed by field id (controlled). Without it each field starts from its `defaultValue`. */
+  values?: Record<string, string>;
+  /** Called with all values after a text or select field changes. */
+  onValuesChange?: (values: Record<string, string>) => void;
+  /** Called with the field id, the new value and the field when a text or select field changes. */
+  onFieldChange?: (id: string, value: string, field: TextFieldDef | SelectField) => void;
+  /** Called with the field id and the field when an action field is pressed. */
+  onAction?: (id: string, field: ActionField) => void;
+  /** Override any UI text. */
+  labels?: Partial<IntegrationSettingsLabels>;
 }
 
 const shell =
@@ -81,24 +103,30 @@ export function IntegrationSettings({
   defaultEnabled = true,
   onEnabledChange,
   fields,
+  values: valuesProp,
+  onValuesChange,
   onFieldChange,
   onAction,
+  labels,
   className,
+  ...rest
 }: IntegrationSettingsProps) {
   const uid = useId();
+  const t = { ...defaultLabels, ...labels };
   const reduce = useReducedMotion();
-  const [inner, setInner] = useState(defaultEnabled);
-  const enabled = enabledProp ?? inner;
-  const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(fields.filter((f) => f.kind !== "action").map((f) => [f.id, (f as TextFieldDef | SelectField).defaultValue ?? ""])),
-  );
-  const set = (id: string, v: string) => {
-    setValues((p) => ({ ...p, [id]: v }));
-    onFieldChange?.(id, v);
+  const [enabled, setEnabled] = useControllableState({ value: enabledProp, defaultValue: defaultEnabled, onChange: onEnabledChange });
+  const [values, setValues] = useControllableState<Record<string, string>>({
+    value: valuesProp,
+    defaultValue: Object.fromEntries(fields.filter((f) => f.kind !== "action").map((f) => [f.id, (f as TextFieldDef | SelectField).defaultValue ?? ""])),
+    onChange: onValuesChange,
+  });
+  const set = (f: TextFieldDef | SelectField, v: string) => {
+    setValues((p) => ({ ...p, [f.id]: v }));
+    onFieldChange?.(f.id, v, f);
   };
 
   return (
-    <section className={cn("w-[35.125rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
+    <section className={cn("w-[35.125rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)} {...rest}>
       <header className="flex h-[5rem] items-center gap-[0.875rem] pr-[1.125rem] pl-[1.0625rem]">
         <span className="grid size-[2.75rem] shrink-0 place-items-center rounded-[0.625rem] bg-sunken shadow-[0_0_0_1px_rgb(255_255_255/0.05)] [&_svg]:size-[1.875rem]">
           {icon}
@@ -114,11 +142,8 @@ export function IntegrationSettings({
         </div>
         <Switch.Root
           checked={enabled}
-          aria-label={`Enable ${name}`}
-          onCheckedChange={(c) => {
-            if (enabledProp === undefined) setInner(c);
-            onEnabledChange?.(c);
-          }}
+          aria-label={t.enable(name)}
+          onCheckedChange={setEnabled}
           className="relative h-[1.125rem] w-[2rem] shrink-0 rounded-full bg-hover transition-colors duration-200 ease-out-quint data-[state=checked]:bg-[#3d9df3]"
         >
           <Switch.Thumb className="block size-[0.8125rem] translate-x-[0.15625rem] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.35)] transition-transform duration-200 ease-spring data-[state=checked]:translate-x-[1.03125rem]" />
@@ -143,7 +168,7 @@ export function IntegrationSettings({
                     type="button"
                     disabled={!enabled}
                     aria-describedby={hintId}
-                    onClick={() => onAction?.(f.id)}
+                    onClick={() => onAction?.(f.id, f)}
                     className="flex h-9 w-full items-center rounded-md bg-raised px-[0.6875rem] text-left text-[0.90625rem] text-muted shadow-[0_0_0_1px_rgb(255_255_255/0.04)] transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-hover hover:text-fg active:scale-[0.995] disabled:pointer-events-none"
                   >
                     <span className="flex-1 truncate">{f.text}</span>
@@ -161,7 +186,7 @@ export function IntegrationSettings({
                       aria-invalid={valid === false || undefined}
                       aria-describedby={hintId}
                       spellCheck={false}
-                      onChange={(e) => set(f.id, e.target.value)}
+                      onChange={(e) => set(f, e.target.value)}
                       className="h-full min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-subtle"
                     />
                     <span className={trailing}>
@@ -177,7 +202,7 @@ export function IntegrationSettings({
                             transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
                             className={valid ? "text-success" : "text-danger"}
                           >
-                            {valid ? <Check aria-label="Valid" /> : <X aria-label="Invalid" />}
+                            {valid ? <Check aria-label={t.valid} /> : <X aria-label={t.invalid} />}
                           </motion.span>
                         )}
                       </AnimatePresence>
@@ -191,7 +216,7 @@ export function IntegrationSettings({
                       value={v}
                       disabled={!enabled}
                       aria-describedby={hintId}
-                      onChange={(e) => set(f.id, e.target.value)}
+                      onChange={(e) => set(f, e.target.value)}
                       className="absolute inset-0 cursor-pointer appearance-none rounded-md bg-transparent px-[0.625rem] pr-9 text-fg outline-none"
                     >
                       {f.options.map((o) => (

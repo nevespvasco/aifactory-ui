@@ -1,8 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ToggleGroup } from "radix-ui";
 import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/button";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 /** One stage of the guardrail pipeline. Stage 0 is the source, the last stage is the sink. */
 export interface GuardrailStage {
@@ -52,7 +53,15 @@ export interface GuardrailEvent {
   action?: string;
 }
 
-export interface GuardrailFunnelProps {
+/** Accessible names of the two toggle groups (the badge and empty text have `liveLabel` and `emptyLabel`). */
+export interface GuardrailFunnelLabels {
+  /** Name of the time-range toggle group. */
+  timeRange: string;
+  /** Name of the stage list. */
+  stages: string;
+}
+
+export interface GuardrailFunnelProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children" | "onSelect"> {
   /** Card title. */
   title: string;
   /** Agent chip next to the title. */
@@ -91,11 +100,18 @@ export interface GuardrailFunnelProps {
   dropScale?: number;
   /** Shown in the detail panel when the selected stage has no events. */
   emptyLabel?: string;
-  /** Number formatter. */
+  /** BCP-47 locale of the default number formatter (defaults to English). */
+  locale?: string;
+  /** Number formatter; overrides `locale`. */
   formatValue?: (value: number) => string;
-  /** Extra classes for the card. */
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<GuardrailFunnelLabels>;
 }
+
+// api-audit-ignore format the default locale is a single named constant, kept so counts render as before
+const DEFAULT_LOCALE = "en-US";
+
+const defaultLabels: GuardrailFunnelLabels = { timeRange: "Time range", stages: "Guardrail stages" };
 
 const LANE = 229;
 const ROW = 40;
@@ -103,8 +119,6 @@ const BAR_H = 17;
 const BAR_Y = 11.5;
 const FLOW = { fill: "#232f3b", stroke: "#334456" };
 const EASE = [0.22, 1, 0.36, 1] as const;
-
-const defaultFormat = (v: number) => v.toLocaleString("en-US");
 
 function mix(color: string, alpha: number) {
   return `color-mix(in srgb, ${color} ${Math.round(alpha * 100)}%, #1b1b1d)`;
@@ -272,19 +286,29 @@ export function GuardrailFunnel({
   animate = true,
   sweepInterval = 6000,
   dropScale = 1.83,
-  formatValue = defaultFormat,
+  locale = DEFAULT_LOCALE,
+  formatValue = (v: number) => v.toLocaleString(locale),
   emptyLabel = "Nothing stopped here.",
+  labels: labelOverrides,
   className,
+  ...rest
 }: GuardrailFunnelProps) {
+  const t = { ...defaultLabels, ...labelOverrides };
   const uid = useId().replace(/:/g, "");
   const reduced = useReducedMotion();
   const play = animate && !reduced;
 
-  const [rangeState, setRangeState] = useState(defaultRange ?? ranges[1] ?? ranges[0]);
-  const currentRange = range ?? rangeState;
+  const [currentRange, setCurrentRange] = useControllableState<string | undefined>({
+    value: range,
+    defaultValue: defaultRange ?? ranges[1] ?? ranges[0],
+    onChange: (v) => v !== undefined && onRangeChange?.(v),
+  });
   const firstWithEvents = stages.find((s) => s.events?.length)?.id ?? stages[0]?.id;
-  const [selState, setSelState] = useState(defaultSelected ?? firstWithEvents);
-  const current = selected ?? selState;
+  const [current, setCurrent] = useControllableState<string | undefined>({
+    value: selected,
+    defaultValue: defaultSelected ?? firstWithEvents,
+    onChange: (v) => v !== undefined && onSelect?.(v),
+  });
   const currentStage = stages.find((s) => s.id === current);
 
   const { values, sides } = useLiveCounts(stages, live, tickInterval, seed);
@@ -326,6 +350,7 @@ export function GuardrailFunnel({
 
   return (
     <section
+      {...rest}
       aria-label={title}
       className={cn("w-[32.5rem] max-w-full rounded-xl border border-line bg-surface px-4 pt-3.5 pb-4", className)}
     >
@@ -349,12 +374,11 @@ export function GuardrailFunnel({
           )}
           <ToggleGroup.Root
             type="single"
-            aria-label="Time range"
+            aria-label={t.timeRange}
             value={currentRange}
             onValueChange={(v) => {
               if (!v) return;
-              setRangeState(v);
-              onRangeChange?.(v);
+              setCurrentRange(v);
             }}
             className="flex items-center gap-0.5"
           >
@@ -375,12 +399,11 @@ export function GuardrailFunnel({
         <ToggleGroup.Root
           type="single"
           orientation="vertical"
-          aria-label="Guardrail stages"
+          aria-label={t.stages}
           value={current}
           onValueChange={(v) => {
             if (!v) return;
-            setSelState(v);
-            onSelect?.(v);
+            setCurrent(v);
           }}
           className="flex flex-col"
         >

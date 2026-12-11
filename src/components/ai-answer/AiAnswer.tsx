@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { Check, ChevronRight, Copy, RotateCw, Sparkles, Square, ThumbsDown, ThumbsUp } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type AiAnswerStatus = "reading" | "writing" | "done";
 
@@ -33,7 +34,37 @@ export type AnswerBlock =
   | { type: "paragraph"; content: AnswerInline[] }
   | { type: "list"; items: AnswerInline[][] };
 
-export interface AiAnswerProps {
+/** Every piece of UI text, so the card can be translated. */
+export interface AiAnswerLabels {
+  /** Accessible name of the source cards list. */
+  sources: string;
+  /** Caption of the "+N" source card. */
+  more: string;
+  /** Status line while reading; `count` is the (styled) number of sources. */
+  reading: (count: ReactNode) => ReactNode;
+  /** Status line while writing. */
+  writing: string;
+  /** Status line once done. */
+  answer: string;
+  /** Heading of the follow-up suggestions. */
+  related: string;
+  /** Stop button while streaming. */
+  stop: string;
+  /** Accessible name of the copy button. */
+  copyAnswer: string;
+  /** Accessible name of the copy button right after copying. */
+  copied: string;
+  /** Accessible name of the regenerate button. */
+  regenerate: string;
+  /** Accessible name of the thumbs-up button. */
+  goodAnswer: string;
+  /** Accessible name of the thumbs-down button. */
+  badAnswer: string;
+  /** Footer note replacing `footnote` after the answer was stopped. */
+  stopped: string;
+}
+
+export interface AiAnswerProps extends Omit<HTMLAttributes<HTMLElement>, "children" | "onCopy"> {
   /** The question being answered. */
   question: string;
   /** Sources consulted, in citation order. */
@@ -56,12 +87,18 @@ export interface AiAnswerProps {
   footnote?: string;
   /** Stop button while streaming. */
   onStop?: () => void;
-  /** Copy action. Defaults to copying the plain-text answer. */
+  /** Called with the plain-text answer after the built-in copy to the clipboard (it runs in addition, never instead). */
   onCopy?: (text: string) => void;
   /** Regenerate action. */
   onRegenerate?: () => void;
-  /** Thumbs up / down; `null` when the vote is cleared. */
+  /** Thumbs up / down; `null` when the vote is cleared. Also the change callback of `vote`. */
   onFeedback?: (value: "up" | "down" | null) => void;
+  /** Current vote (controlled); `null` for no vote. */
+  vote?: "up" | "down" | null;
+  /** Initial vote when uncontrolled. */
+  defaultVote?: "up" | "down" | null;
+  /** Override any UI text. */
+  labels?: Partial<AiAnswerLabels>;
   /** A citation chip was activated. */
   onCitationClick?: (citation: AnswerCitation) => void;
   /** A source card was activated (cards with `href` are links instead). */
@@ -70,7 +107,6 @@ export interface AiAnswerProps {
   onShowAllSources?: () => void;
   /** A related question was chosen. */
   onRelatedSelect?: (question: string) => void;
-  className?: string;
 }
 
 type Token = { kind: "text"; text: string; bold: boolean } | { kind: "cite"; citation: AnswerCitation };
@@ -101,6 +137,26 @@ const plain = (blocks: AnswerBlock[]) =>
     })
     .join("\n\n");
 
+const defaultLabels: AiAnswerLabels = {
+  sources: "Sources",
+  more: "more",
+  reading: (count) => (
+    <>
+      Reading {count} sources
+    </>
+  ),
+  writing: "Writing",
+  answer: "Answer",
+  related: "Related",
+  stop: "Stop",
+  copyAnswer: "Copy answer",
+  copied: "Copied",
+  regenerate: "Regenerate",
+  goodAnswer: "Good answer",
+  badAnswer: "Bad answer",
+  stopped: "Stopped",
+};
+
 const iconButton =
   "flex size-7 items-center justify-center rounded-md text-[#8e8e90] transition-[color,background-color,transform] duration-150 ease-out-quint " +
   "hover:bg-raised hover:text-fg active:scale-[0.94] aria-pressed:text-fg [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.75]";
@@ -125,9 +181,14 @@ export function AiAnswer({
   onSourceClick,
   onShowAllSources,
   onRelatedSelect,
+  vote: voteProp,
+  defaultVote = null,
+  labels: labelOverrides,
   className,
+  ...rest
 }: AiAnswerProps) {
   const id = useId();
+  const t = { ...defaultLabels, ...labelOverrides };
   const reduced = useReducedMotion();
   const tokenBlocks = useMemo(
     () => blocks.map((b) => (b.type === "paragraph" ? [tokenize(b.content)] : b.items.map(tokenize))),
@@ -135,10 +196,13 @@ export function AiAnswer({
   );
   const total = useMemo(() => tokenBlocks.reduce((n, b) => n + b.reduce((m, t) => m + t.length, 0), 0), [tokenBlocks]);
 
-  const [phase, setPhase] = useState<AiAnswerStatus>(autoPlay ? "reading" : statusProp);
-  const [revealed, setRevealed] = useState(autoPlay ? 0 : total);
+  // Animation phases stay internal; `autoPlay` / `status` only choose where they start.
+  const startPhase: AiAnswerStatus = autoPlay ? "reading" : statusProp;
+  const startRevealed = autoPlay ? 0 : total;
+  const [phase, setPhase] = useState<AiAnswerStatus>(startPhase);
+  const [revealed, setRevealed] = useState(startRevealed);
   const [stopped, setStopped] = useState(false);
-  const [vote, setVote] = useState<"up" | "down" | null>(null);
+  const [vote, setVote] = useControllableState<"up" | "down" | null>({ value: voteProp, defaultValue: defaultVote, onChange: onFeedback });
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -179,16 +243,14 @@ export function AiAnswer({
   };
   const copy = () => {
     const text = plain(blocks);
-    if (onCopy) onCopy(text);
-    else void navigator.clipboard?.writeText(text).catch(() => undefined);
+    void navigator.clipboard?.writeText(text).catch(() => undefined);
+    onCopy?.(text);
     setCopied(true);
     clearTimeout(copyTimer.current);
     copyTimer.current = setTimeout(() => setCopied(false), 1400);
   };
   const feedback = (v: "up" | "down") => {
-    const next = vote === v ? null : v;
-    setVote(next);
-    onFeedback?.(next);
+    setVote(vote === v ? null : v);
   };
 
   let cursor = 0;
@@ -223,6 +285,7 @@ export function AiAnswer({
 
   return (
     <article
+      {...rest}
       aria-labelledby={`${id}-q`}
       aria-busy={busy}
       className={cn("w-[40rem] max-w-full overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}
@@ -233,7 +296,7 @@ export function AiAnswer({
           {question}
         </h3>
 
-        <ul className="mt-[0.9375rem] flex min-h-[4.8125rem] gap-2" aria-label="Sources">
+        <ul className="mt-[0.9375rem] flex min-h-[4.8125rem] gap-2" aria-label={t.sources}>
           {shown.map((s, i) => {
             const inner = (
               <>
@@ -274,7 +337,7 @@ export function AiAnswer({
                 className={cn(sourceCard, "flex w-[3.25rem] flex-col justify-between")}
               >
                 <span className="text-[0.8125rem] font-medium leading-[1.125rem] text-fg">+{more}</span>
-                <span className="text-[0.75rem] leading-[1.125rem] text-[#9b9ba0]">more</span>
+                <span className="text-[0.75rem] leading-[1.125rem] text-[#9b9ba0]">{t.more}</span>
               </button>
             </li>
           )}
@@ -284,13 +347,11 @@ export function AiAnswer({
           <Sparkles className={cn("size-[0.8125rem] fill-[#47b1ff] text-[#47b1ff]", busy && "animate-pulse-soft")} strokeWidth={1.5} aria-hidden />
           <span key={phase} className="animate-fade-in">
             {phase === "reading" ? (
-              <>
-                Reading <span className="text-[#c4c4c8]">{sources.length}</span> sources
-              </>
+              t.reading(<span className="text-[#c4c4c8]">{sources.length}</span>)
             ) : phase === "writing" ? (
-              "Writing"
+              t.writing
             ) : (
-              "Answer"
+              t.answer
             )}
           </span>
         </p>
@@ -323,7 +384,7 @@ export function AiAnswer({
 
         {phase === "done" && !stopped && related.length > 0 && (
           <div className={cn("mt-[1.125rem]", autoPlay && "animate-fade-in")} style={{ animationDuration: "0.4s" }}>
-            <p className="text-[0.65625rem] font-medium uppercase tracking-[0.06em] text-[#8e8e90]">Related</p>
+            <p className="text-[0.65625rem] font-medium uppercase tracking-[0.06em] text-[#8e8e90]">{t.related}</p>
             <ul className="mt-[0.125rem]">
               {related.map((r) => (
                 <li key={r} className="border-t border-line">
@@ -350,25 +411,25 @@ export function AiAnswer({
             className="inline-flex h-7 items-center gap-[0.5625rem] rounded-md px-[0.4375rem] text-[0.8125rem] font-medium text-fg transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97]"
           >
             <Square className="size-[0.4375rem] fill-current" strokeWidth={0} aria-hidden />
-            Stop
+            {t.stop}
           </button>
         ) : (
           <div className={cn("flex w-full items-center gap-[0.125rem]", autoPlay && "animate-fade-in")}>
-            <button type="button" onClick={copy} aria-label={copied ? "Copied" : "Copy answer"} className={iconButton}>
+            <button type="button" onClick={copy} aria-label={copied ? t.copied : t.copyAnswer} className={iconButton}>
               {copied ? <Check /> : <Copy className="fill-current/20" />}
             </button>
             {onRegenerate && (
-              <button type="button" onClick={onRegenerate} aria-label="Regenerate" className={iconButton}>
+              <button type="button" onClick={onRegenerate} aria-label={t.regenerate} className={iconButton}>
                 <RotateCw />
               </button>
             )}
-            <button type="button" onClick={() => feedback("up")} aria-label="Good answer" aria-pressed={vote === "up"} className={iconButton}>
+            <button type="button" onClick={() => feedback("up")} aria-label={t.goodAnswer} aria-pressed={vote === "up"} className={iconButton}>
               <ThumbsUp className={cn(vote === "up" ? "fill-current" : "fill-current/25")} />
             </button>
-            <button type="button" onClick={() => feedback("down")} aria-label="Bad answer" aria-pressed={vote === "down"} className={iconButton}>
+            <button type="button" onClick={() => feedback("down")} aria-label={t.badAnswer} aria-pressed={vote === "down"} className={iconButton}>
               <ThumbsDown className={cn(vote === "down" ? "fill-current" : "fill-current/25")} />
             </button>
-            {footnote && <span className="ml-auto pr-[0.1875rem] text-[0.78125rem] text-[#8e8e90]">{stopped ? "Stopped" : footnote}</span>}
+            {footnote && <span className="ml-auto pr-[0.1875rem] text-[0.78125rem] text-[#8e8e90]">{stopped ? t.stopped : footnote}</span>}
           </div>
         )}
       </footer>

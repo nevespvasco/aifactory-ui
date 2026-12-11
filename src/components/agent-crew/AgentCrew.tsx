@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, ChevronDown, CornerDownRight, Folder } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type CrewAgentStatus = "idle" | "working" | "done";
 
@@ -61,22 +62,40 @@ export interface CrewStep {
   updates: Record<string, CrewAgentState>;
 }
 
-export interface AgentCrewProps {
+/** Every UI text of the crew, so it can be translated. Entries with values are functions. */
+export interface AgentCrewLabels {
+  /** Accessible name of an agent's context bar. */
+  contextUsed: string;
+  /** Header count of working agents, e.g. "2 working". */
+  working: (count: number) => string;
+  /** Header count of all agents, e.g. "4 agents". */
+  agents: (count: number) => string;
+  /** Status pill text while an agent works. */
+  statusWorking: string;
+  /** Status pill text once an agent is done. */
+  statusDone: string;
+  /** Status pill text while an agent is idle. */
+  statusIdle: string;
+}
+
+export interface AgentCrewProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   /** Run title shown in the header. */
   title: string;
   /** Root (lead) agent with its delegation tree. */
   lead: CrewAgent;
   /** Scripted state changes played over time. */
   steps?: CrewStep[];
-  /** Play `steps` on mount. When false the crew renders at `defaultStep`. */
+  /** Play `steps` on mount. When false the crew renders at `defaultStep`. Ignored while `step` is set. */
   autoPlay?: boolean;
-  /** Number of steps already applied on first render (0 = initial state). */
+  /** Number of steps applied (controlled). While set, the built-in playback stays off and the app moves the crew along. */
+  step?: number;
+  /** Number of steps already applied on first render when uncontrolled (0 = initial state). */
   defaultStep?: number;
   /** Restart the script after the last step. */
   loop?: boolean;
   /** Pause after the last step before looping, in ms. */
   loopDelay?: number;
-  /** Called with the number of applied steps whenever it changes. */
+  /** Called with the number of applied steps whenever it changes (playback, loop restart). */
   onStepChange?: (step: number) => void;
   /** Called when the title button is activated. */
   onTitleClick?: () => void;
@@ -84,8 +103,10 @@ export interface AgentCrewProps {
   onAgentSelect?: (id: string) => void;
   /** Disables all cards and the title button. */
   disabled?: boolean;
-  /** Extra classes on the root. */
-  className?: string;
+  /** Formats a token count, e.g. 36000 -> "36k". */
+  formatTokens?: (tokens: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<AgentCrewLabels>;
 }
 
 const W = 208;
@@ -100,9 +121,18 @@ const R = 6;
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-function formatTokens(n: number) {
+function defaultFormatTokens(n: number) {
   return n < 1000 ? String(n) : `${Math.round(n / 1000)}k`;
 }
+
+const defaultLabels: AgentCrewLabels = {
+  contextUsed: "Context used",
+  working: (n) => `${n} working`,
+  agents: (n) => `${n} agents`,
+  statusWorking: "Working",
+  statusDone: "Done",
+  statusIdle: "Idle",
+};
 
 interface Placed {
   agent: CrewAgent;
@@ -207,6 +237,7 @@ export function AgentCrew({
   lead,
   steps = [],
   autoPlay = true,
+  step: stepProp,
   defaultStep = 0,
   loop = false,
   loopDelay = 2400,
@@ -214,21 +245,64 @@ export function AgentCrew({
   onTitleClick,
   onAgentSelect,
   disabled,
+  formatTokens = defaultFormatTokens,
+  labels: labelOverrides,
   className,
+  style,
+  ...rest
 }: AgentCrewProps) {
+  const t = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const { placed, edges, width, height } = useMemo(() => layout(lead), [lead]);
-  const [step, setStep] = useState(() => Math.min(defaultStep, steps.length));
+  const [step, setStep] = useControllableState({
+    value: stepProp,
+    defaultValue: Math.min(defaultStep, steps.length),
+    onChange: onStepChange,
+  });
+  const playing = autoPlay && stepProp === undefined;
   const [run, setRun] = useState(0);
   const [signals, setSignals] = useState<Signal[]>([]);
   const signalKey = useRef(0);
-  const onStepChangeRef = useRef(onStepChange);
-  onStepChangeRef.current = onStepChange;
 
   const byId = useMemo(() => Object.fromEntries(placed.map((p) => [p.agent.id, p])), [placed]);
 
+  /** Hand-off pulses of one step: a light travels along the edge between the two agents. */
+  const emitSignals = (s: CrewStep): Signal[] => {
+    const fresh: Signal[] = [];
+    for (const [id, patch] of Object.entries(s.updates)) {
+      const from = patch.handoff?.from;
+      if (!from) continue;
+      const edge = edges.find((e) => (e.from === from && e.to === id) || (e.from === id && e.to === from));
+      if (!edge) continue;
+      const reverse = edge.to === from;
+      fresh.push({
+        key: ++signalKey.current,
+        edge,
+        reverse,
+        to: id,
+        side: reverse ? "bottom" : byId[id]?.compact ? "left" : "top",
+        color: byId[from]?.agent.color ?? edge.color,
+        duration: 0.2 + edge.length / 420,
+      });
+    }
+    return fresh;
+  };
+  const emitRef = useRef(emitSignals);
+  emitRef.current = emitSignals;
+
+  // Controlled steps: pulse the hand-offs of every step the app just applied.
+  const lastStep = useRef(step);
   useEffect(() => {
-    if (!autoPlay || steps.length === 0) return;
+    const prev = lastStep.current;
+    lastStep.current = step;
+    if (playing || step <= prev) return;
+    const fresh = steps.slice(prev, step).flatMap((s) => emitRef.current(s));
+    if (fresh.length) setSignals((cur) => [...cur.slice(-4), ...fresh]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
+  useEffect(() => {
+    if (!playing || steps.length === 0) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
     if (run > 0) {
       setStep(0);
@@ -238,24 +312,7 @@ export function AgentCrew({
       timers.push(
         setTimeout(() => {
           setStep(i + 1);
-          onStepChangeRef.current?.(i + 1);
-          const fresh: Signal[] = [];
-          for (const [id, patch] of Object.entries(s.updates)) {
-            const from = patch.handoff?.from;
-            if (!from) continue;
-            const edge = edges.find((e) => (e.from === from && e.to === id) || (e.from === id && e.to === from));
-            if (!edge) continue;
-            const reverse = edge.to === from;
-            fresh.push({
-              key: ++signalKey.current,
-              edge,
-              reverse,
-              to: id,
-              side: reverse ? "bottom" : byId[id]?.compact ? "left" : "top",
-              color: byId[from]?.agent.color ?? edge.color,
-              duration: 0.2 + edge.length / 420,
-            });
-          }
+          const fresh = emitSignals(s);
           if (fresh.length) setSignals((prev) => [...prev.slice(-4), ...fresh]);
         }, s.at),
       );
@@ -265,14 +322,15 @@ export function AgentCrew({
       timers.push(setTimeout(() => setRun((r) => r + 1), last + loopDelay));
     }
     return () => timers.forEach(clearTimeout);
-  }, [autoPlay, steps, loop, loopDelay, run, edges, byId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, steps, loop, loopDelay, run, edges, byId]);
 
   const state = useMemo(() => stateAt(lead, steps, step), [lead, steps, step]);
   const working = placed.filter((p) => state[p.agent.id]?.status === "working").length;
   const intro = autoPlay && !reduce;
 
   return (
-    <div className={cn("flex flex-col gap-5", className)} style={{ width: width + 34 }}>
+    <div {...rest} className={cn("flex flex-col gap-5", className)} style={{ width: width + 34, ...style }}>
       <div className="flex h-5 items-center justify-between">
         <button
           type="button"
@@ -285,8 +343,8 @@ export function AgentCrew({
           <ChevronDown aria-hidden className="size-3.5 text-subtle transition-colors group-hover:text-fg-soft" strokeWidth={1.75} />
         </button>
         <p className="flex gap-2.5 text-xs" aria-live="polite">
-          <span className="text-info">{working} working</span>
-          <span className="text-subtle">{placed.length} agents</span>
+          <span className="text-info">{t.working(working)}</span>
+          <span className="text-subtle">{t.agents(placed.length)}</span>
         </p>
       </div>
 
@@ -341,6 +399,8 @@ export function AgentCrew({
                 glow={reduce ? undefined : glow}
                 disabled={disabled}
                 onSelect={onAgentSelect}
+                labels={t}
+                formatTokens={formatTokens}
               />
             </motion.div>
           );
@@ -366,6 +426,8 @@ function AgentCard({
   glow,
   disabled,
   onSelect,
+  labels: t,
+  formatTokens,
 }: {
   agent: CrewAgent;
   state: CrewAgentState;
@@ -374,6 +436,8 @@ function AgentCard({
   glow?: Signal;
   disabled?: boolean;
   onSelect?: (id: string) => void;
+  labels: AgentCrewLabels;
+  formatTokens: (tokens: number) => string;
 }) {
   const status = state.status ?? "idle";
   const used = state.used ?? 0;
@@ -414,7 +478,7 @@ function AgentCard({
           <span className="truncate text-[0.8125rem] leading-[1.0625rem] font-medium text-fg">{agent.name}</span>
           {!compact && agent.model && <span className="truncate text-[0.6875rem] leading-[0.875rem] text-subtle">{agent.model}</span>}
         </span>
-        <StatusPill status={status} compact={compact} />
+        <StatusPill status={status} compact={compact} labels={t} />
       </span>
 
       <span className={cn("relative block h-5 truncate text-xs leading-5 text-muted", compact ? "-mt-1.5" : "-mt-px")}>
@@ -435,7 +499,7 @@ function AgentCard({
       <span className="relative mt-[0.1875rem] flex h-4 items-center gap-2">
         <span
           role="progressbar"
-          aria-label="Context used"
+          aria-label={t.contextUsed}
           aria-valuemin={0}
           aria-valuemax={agent.limit}
           aria-valuenow={used}
@@ -492,10 +556,10 @@ function AgentCard({
   );
 }
 
-function StatusPill({ status, compact }: { status: CrewAgentStatus; compact: boolean }) {
+function StatusPill({ status, compact, labels: t }: { status: CrewAgentStatus; compact: boolean; labels: AgentCrewLabels }) {
   const tone =
     status === "working" ? "bg-info-bg text-info" : status === "done" ? "bg-success-bg text-success" : "bg-raised text-muted";
-  const label = status === "working" ? "Working" : status === "done" ? "Done" : "Idle";
+  const label = status === "working" ? t.statusWorking : status === "done" ? t.statusDone : t.statusIdle;
   return (
     <span
       className={cn(

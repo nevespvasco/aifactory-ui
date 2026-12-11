@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type HTMLAttributes } from "react";
+import { useEffect, useMemo, type HTMLAttributes } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 /** One step of the run: its planned duration, dependencies and (when known) what actually happened. */
 export interface PlanStep {
@@ -21,6 +22,44 @@ export interface PlanStep {
   costRate?: number;
 }
 
+/** Every piece of UI text, so the chart can be translated. Durations arrive already formatted as `m:ss`. */
+export interface PlanVsActualLabels {
+  /** Header of the step-name column. */
+  step: string;
+  /** Header stat before the elapsed time. */
+  time: string;
+  /** Header stat before the running cost. */
+  cost: string;
+  /** Status badge when the run is on plan. */
+  onPlan: string;
+  /** Status badge when the run is ahead of plan, by `seconds`. */
+  ahead: (seconds: number) => string;
+  /** Status badge when the run is behind plan, by `seconds`. */
+  behind: (seconds: number) => string;
+  /** Chip at the forecast end; `time` is formatted. */
+  eta: (time: string) => string;
+  /** Chip at the planned end; `time` is formatted. */
+  planAt: (time: string) => string;
+  /** Legend entry of the planned bar. */
+  plan: string;
+  /** Legend entry of the actual bar. */
+  actual: string;
+  /** Legend entry of the over-plan segment. */
+  overPlan: string;
+  /** Badge after a step's time; `seconds` is signed (negative = faster than planned). */
+  delta: (seconds: number) => string;
+  /** Status words used in a row's accessible name. */
+  status: Record<"done" | "running" | "pending", string>;
+  /** Accessible name of a step row. */
+  row: (label: string, status: string, detail: string) => string;
+  /** Detail of a pending step. */
+  plannedDetail: (planned: string) => string;
+  /** Detail of a finished step. */
+  tookDetail: (elapsed: string, planned: string) => string;
+  /** Detail of a running step. */
+  runningDetail: (elapsed: string, planned: string) => string;
+}
+
 export interface PlanVsActualProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   /** Card title. */
   title: string;
@@ -32,6 +71,10 @@ export interface PlanVsActualProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   budget?: number;
   /** Elapsed run time in seconds. When set, the chart is controlled and `autoPlay` is ignored. */
   time?: number;
+  /** Initial run time in seconds when uncontrolled. Defaults to 0 while auto-playing, else the end of the run. */
+  defaultTime?: number;
+  /** Called as the run clock moves (about 60 times a second while auto-playing). */
+  onTimeChange?: (time: number) => void;
   /** Plays the run clock from 0 until the last recorded step finishes. */
   autoPlay?: boolean;
   /** Simulated seconds per real second while auto-playing. */
@@ -42,7 +85,18 @@ export interface PlanVsActualProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   tick?: number;
   /** Width of the step-name column in px. */
   labelWidth?: number;
+  /** Override any UI text. */
+  labels?: Partial<PlanVsActualLabels>;
+  /** BCP-47 locale of the default cost formatter (defaults to English). */
+  locale?: string;
+  /** ISO 4217 currency code of the default cost formatter (defaults to US dollars). */
+  currency?: string;
+  /** Formats the running cost and the budget; overrides `locale` and `currency`. */
+  formatCost?: (amount: number) => string;
 }
+
+// api-audit-ignore format the default locale is a single named constant, kept so the cost renders as before
+const DEFAULT_LOCALE = "en-US";
 
 /* ---------- helpers ---------- */
 
@@ -56,6 +110,26 @@ const fmtDelta = (d: number) => {
 };
 
 type Status = "done" | "running" | "pending";
+
+const defaultLabels: PlanVsActualLabels = {
+  step: "Step",
+  time: "Time",
+  cost: "Cost",
+  onPlan: "On plan",
+  ahead: (n) => `${n}s ahead`,
+  behind: (n) => `${n}s behind`,
+  eta: (t) => `ETA ${t}`,
+  planAt: (t) => `Plan ${t}`,
+  plan: "Plan",
+  actual: "Actual",
+  overPlan: "Over plan",
+  delta: (d) => fmtDelta(d),
+  status: { done: "done", running: "running", pending: "pending" },
+  row: (label, status, detail) => `${label}: ${status}, ${detail}`,
+  plannedDetail: (p) => `planned ${p}`,
+  tookDetail: (e, p) => `took ${e} of ${p} planned`,
+  runningDetail: (e, p) => `running for ${e} of ${p} planned`,
+};
 interface Computed {
   step: PlanStep;
   status: Status;
@@ -166,25 +240,33 @@ export function PlanVsActual({
   steps,
   budget,
   time,
+  defaultTime,
+  onTimeChange,
   autoPlay = true,
   speed = 10,
   axisMax,
   tick = 30,
   labelWidth = 218,
+  labels: labelOverrides,
+  locale = DEFAULT_LOCALE,
+  currency = "USD",
+  formatCost = (n: number) =>
+    new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }).format(n),
   className,
   ...props
 }: PlanVsActualProps) {
+  const l = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const runEnd = useMemo(
     () => Math.max(0, ...steps.map((s) => s.finishedAt ?? s.startedAt ?? 0)),
     [steps],
   );
   const controlled = time !== undefined;
-  const [clock, setClock] = useState(autoPlay ? 0 : runEnd);
+  const [now, setClock] = useControllableState({ value: time, defaultValue: defaultTime ?? (autoPlay ? 0 : runEnd), onChange: onTimeChange });
 
   useEffect(() => {
     if (controlled) return;
-    if (!autoPlay) { setClock(runEnd); return; }
+    if (!autoPlay) { setClock(defaultTime ?? runEnd); return; }
     setClock(0);
     const t0 = performance.now();
     const id = window.setInterval(() => {
@@ -193,9 +275,9 @@ export function PlanVsActual({
       if (t >= runEnd) window.clearInterval(id);
     }, 1000 / 60);
     return () => window.clearInterval(id);
-  }, [controlled, autoPlay, speed, runEnd]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [controlled, autoPlay, speed, runEnd, setClock]);
 
-  const now = controlled ? time : clock;
   const { rows, planTotal, eta, cost } = useMemo(() => compute(steps, now), [steps, now]);
   const max = axisMax ?? (Math.ceil(planTotal / tick) + 2) * tick;
   const x = (t: number) => `${(Math.min(Math.max(t, 0), max) / max) * 100}%`;
@@ -205,7 +287,7 @@ export function PlanVsActual({
   const offPlan = Math.abs(lead) >= 1;
   const etaShown = Math.ceil(eta - 1e-6);
   const diff = Math.abs(planTotal - etaShown);
-  const badge = !offPlan ? "On plan" : lead > 0 ? `${diff}s ahead` : `${diff}s behind`;
+  const badge = !offPlan ? l.onPlan : lead > 0 ? l.ahead(diff) : l.behind(diff);
 
   const fade = reduce ? { duration: 0 } : { duration: 0.3, ease: [0.22, 1, 0.36, 1] as const };
 
@@ -223,9 +305,9 @@ export function PlanVsActual({
         <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
         {subtitle && <span className="truncate text-[0.8125rem] text-muted">{subtitle}</span>}
         <div className="ml-auto flex items-center gap-[1.625rem]">
-          <Stat label="Time" value={fmt(now)} total={fmt(planTotal)} />
+          <Stat label={l.time} value={fmt(now)} total={fmt(planTotal)} />
           {budget !== undefined && (
-            <Stat label="Cost" value={`$${cost.toFixed(2)}`} total={`$${budget.toFixed(2)}`} />
+            <Stat label={l.cost} value={formatCost(cost)} total={formatCost(budget)} />
           )}
           <span
             role="status"
@@ -254,7 +336,7 @@ export function PlanVsActual({
         {/* Column header */}
         <div className="relative flex h-[1.875rem] items-center border-b border-line">
           <span className="pl-4 text-[0.6875rem] font-medium tracking-[0.06em] text-muted uppercase" style={{ width: labelWidth }}>
-            Step
+            {l.step}
           </span>
           <div className="relative h-full flex-1 mr-4" aria-hidden>
             {ticks.map((t) => (
@@ -281,10 +363,10 @@ export function PlanVsActual({
             const showDelta = r.status === "done" ? Math.abs(delta) >= 1 : r.status === "running" && delta >= 1;
             const desc =
               r.status === "pending"
-                ? `planned ${fmt(s.planned)}`
-                : `${r.status === "done" ? "took" : "running for"} ${fmt(elapsed)} of ${fmt(s.planned)} planned`;
+                ? l.plannedDetail(fmt(s.planned))
+                : (r.status === "done" ? l.tookDetail : l.runningDetail)(fmt(elapsed), fmt(s.planned));
             return (
-              <li key={s.id} className="relative flex h-8 items-center" aria-label={`${s.label}: ${r.status}, ${desc}`}>
+              <li key={s.id} className="relative flex h-8 items-center" aria-label={l.row(s.label, l.status[r.status], desc)}>
                 <div className="flex items-center gap-2.5 pl-4" style={{ width: labelWidth }}>
                   <span className="flex size-[0.875rem] items-center justify-center">
                     <StatusIcon status={r.status} />
@@ -343,7 +425,7 @@ export function PlanVsActual({
                           delta < 0 ? "bg-success-bg text-success" : "bg-warning-bg text-warning",
                         )}
                       >
-                        {fmtDelta(delta)}
+                        {l.delta(delta)}
                       </motion.span>
                     )}
                   </div>
@@ -356,13 +438,13 @@ export function PlanVsActual({
         {/* Footer / legend */}
         <div className="flex h-10 items-center gap-3.5 border-t border-line px-4 text-[0.75rem] text-muted">
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-[0.8125rem] rounded-[0.1875rem] border border-dashed border-white/40" /> Plan
+            <span className="h-2 w-[0.8125rem] rounded-[0.1875rem] border border-dashed border-white/40" /> {l.plan}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-[0.8125rem] rounded-[0.1875rem] bg-[#4a3d5e]" /> Actual
+            <span className="h-2 w-[0.8125rem] rounded-[0.1875rem] bg-[#4a3d5e]" /> {l.actual}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-[0.8125rem] rounded-[0.1875rem] bg-[#563e32]" /> Over plan
+            <span className="h-2 w-[0.8125rem] rounded-[0.1875rem] bg-[#563e32]" /> {l.overPlan}
           </span>
         </div>
 
@@ -408,7 +490,7 @@ export function PlanVsActual({
                   )}
                   style={{ left: `calc(${x(eta)} ${lead > 0 ? "- 1px" : "+ 2px"})` }}
                 >
-                  ETA {fmt(etaShown)}
+                  {l.eta(fmt(etaShown))}
                 </motion.span>
               )}
             </AnimatePresence>
@@ -419,7 +501,7 @@ export function PlanVsActual({
               animate={{ x: !offPlan ? "-50%" : lead > 0 ? "2px" : "calc(-100% - 1px)" }}
               transition={fade}
             >
-              Plan {fmt(planTotal)}
+              {l.planAt(fmt(planTotal))}
             </motion.span>
           </div>
         </div>

@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface RateLimitRun {
   /** Unique id. */
@@ -43,7 +44,27 @@ export interface RateLimitAutoPlay {
   delay?: number;
 }
 
-export interface RateLimitPlannerProps {
+/** Every piece of UI text the planner builds itself. The caption props (`nowLabel`, `runningLabel`, `addLabel`, `spreadLabel`) stay separate. Times arrive formatted as `HH:MM`. */
+export interface RateLimitPlannerLabels {
+  /** Status badge while the projected peak exceeds the limit. */
+  overLimit: (from: string, to: string) => string;
+  /** Status badge while the projected peak is at least 80% of the limit; `percent` is the peak. */
+  closeToLimit: (percent: number) => string;
+  /** Status badge while the projected peak is comfortably below the limit. */
+  underLimit: (percent: number) => string;
+  /** Chip above the chart's peak. */
+  peak: (value: number, time: string) => string;
+  /** Accessible name of a run's draggable bar. */
+  startTime: (name: string) => string;
+  /** Advice when the selected run pushes the day over the limit and a fitting start exists. */
+  takesOver: (name: string, overFrom: string, fits: string) => string;
+  /** Label of the button that moves the run to the fitting start. */
+  moveTo: (time: string) => string;
+  /** Footer sentence: where the projected peak lands. `paceDelta` is the planner's `paceDelta` (0 = no pace remark). */
+  projection: (percent: number, time: string, paceDelta: number) => string;
+}
+
+export interface RateLimitPlannerProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Card heading. */
   title: string;
   /** Line under the heading. */
@@ -64,8 +85,12 @@ export interface RateLimitPlannerProps {
   dayStart?: number;
   /** How far today's usage runs above plan (0.12 = 12%). */
   paceDelta?: number;
-  /** Initially selected run. */
+  /** Id of the selected run (controlled). */
+  selectedId?: string;
+  /** Initially selected run when uncontrolled. Defaults to the first run that is not running. */
   defaultSelectedId?: string;
+  /** Called when the selected run changes. */
+  onSelectedIdChange?: (id: string) => void;
   /** Step for dragging and arrow keys, in minutes. */
   step?: number;
   /** Label of the running state. */
@@ -84,9 +109,25 @@ export interface RateLimitPlannerProps {
   onSpreadOut?: () => void;
   /** Animates one run's start after mount (the self-playing demo of the recording). */
   autoPlay?: RateLimitAutoPlay;
-  /** Class for the card. */
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<RateLimitPlannerLabels>;
 }
+
+const defaultLabels: RateLimitPlannerLabels = {
+  overLimit: (from, to) => `Over limit · ${from}–${to}`,
+  closeToLimit: (pct) => `Close to limit · peak ${pct}%`,
+  underLimit: (pct) => `Under limit · peak ${pct}%`,
+  peak: (value, time) => `Peak ${value}k · ${time}`,
+  startTime: (name) => `${name} start time`,
+  takesOver: (name, from, fits) => `${name} takes the day over the limit at ${from}. It fits at ${fits}.`,
+  moveTo: (time) => `Move to ${time}`,
+  projection: (pct, time, pace) =>
+    `${
+      pace
+        ? `Today runs ${Math.round(Math.abs(pace) * 100)}% ${pace > 0 ? "above" : "below"} plan – at this pace the peak reaches `
+        : "The peak reaches "
+    }${pct}% of the limit at ${time}`,
+};
 
 const W = 548;
 const HOURS = 24;
@@ -124,7 +165,9 @@ export function RateLimitPlanner({
   marker,
   dayStart = 6,
   paceDelta = 0,
+  selectedId: selectedIdProp,
   defaultSelectedId,
+  onSelectedIdChange,
   step = 5,
   runningLabel = "Running",
   addLabel,
@@ -134,11 +177,18 @@ export function RateLimitPlanner({
   onAddRun,
   onSpreadOut,
   autoPlay,
+  labels: labelOverrides,
   className,
+  ...rest
 }: RateLimitPlannerProps) {
+  const t = { ...defaultLabels, ...labelOverrides };
   const uid = useId().replace(/:/g, "");
   const [starts, setStarts] = useState<Record<string, number>>(() => Object.fromEntries(runs.map((r) => [r.id, r.start])));
-  const [selectedId, setSelectedId] = useState(defaultSelectedId ?? runs.find((r) => !r.running)?.id ?? runs[0]?.id);
+  const [selectedId, setSelectedId] = useControllableState<string | undefined>({
+    value: selectedIdProp,
+    defaultValue: defaultSelectedId ?? runs.find((r) => !r.running)?.id ?? runs[0]?.id,
+    onChange: (id) => id !== undefined && onSelectedIdChange?.(id),
+  });
   const drag = useRef<{ id: string; x: number; start: number } | null>(null);
   const tween = useRef(0);
 
@@ -157,13 +207,13 @@ export function RateLimitPlanner({
     if (notify) onRunChange?.(id, next);
   };
 
-  const animateTo = (id: string, to: number, duration: number) => {
+  const animateTo = (id: string, to: number, duration: number, notify = true) => {
     cancelAnimationFrame(tween.current);
     const from = starts[id] ?? to;
     const t0 = performance.now();
     const tick = (time: number) => {
       const p = Math.min(1, (time - t0) / duration);
-      move(id, p === 1 ? to : from + (to - from) * p, p === 1);
+      move(id, p === 1 ? to : from + (to - from) * p, notify && p === 1);
       if (p < 1) tween.current = requestAnimationFrame(tick);
     };
     tween.current = requestAnimationFrame(tick);
@@ -172,7 +222,7 @@ export function RateLimitPlanner({
   useEffect(() => {
     if (!autoPlay) return;
     setSelectedId(autoPlay.runId);
-    const timer = window.setTimeout(() => animateTo(autoPlay.runId, autoPlay.to, autoPlay.duration), autoPlay.delay ?? 0);
+    const timer = window.setTimeout(() => animateTo(autoPlay.runId, autoPlay.to, autoPlay.duration, false), autoPlay.delay ?? 0);
     return () => {
       window.clearTimeout(timer);
       cancelAnimationFrame(tween.current);
@@ -258,11 +308,12 @@ export function RateLimitPlanner({
   };
 
   const status = over
-    ? `Over limit · ${fmtTime(model.overFrom)}–${fmtTime(model.overTo)}`
-    : `${ratio >= 0.8 ? "Close to limit" : "Under limit"} · peak ${Math.round(ratio * 100)}%`;
+    ? t.overLimit(fmtTime(model.overFrom), fmtTime(model.overTo))
+    : (ratio >= 0.8 ? t.closeToLimit : t.underLimit)(Math.round(ratio * 100));
 
   return (
     <section
+      {...rest}
       aria-label={title}
       className={cn("w-[47.5rem] rounded-[0.875rem] border border-line bg-[#1c1c1e] pb-[0.9375rem] pt-[1.0625rem] shadow-card", className)}
     >
@@ -384,7 +435,7 @@ export function RateLimitPlanner({
           )}
           style={{ left: Math.min(W - 60, Math.max(60, peakX)), top: peakY - 8 }}
         >
-          Peak {Math.round(model.peak)}k · {fmtTime(model.peakAt)}
+          {t.peak(Math.round(model.peak), fmtTime(model.peakAt))}
         </span>
       </div>
 
@@ -428,7 +479,7 @@ export function RateLimitPlanner({
               <div
                 role="slider"
                 tabIndex={run.running ? -1 : 0}
-                aria-label={`${run.name} start time`}
+                aria-label={t.startTime(run.name)}
                 aria-valuemin={dayStart * 60}
                 aria-valuemax={(dayStart + HOURS - run.duration) * 60}
                 aria-valuenow={Math.round(start * 60)}
@@ -479,22 +530,19 @@ export function RateLimitPlanner({
         {over && selected && model.fit !== null ? (
           <>
             <p className="min-w-0 flex-1 truncate">
-              {selected.name} takes the day over the limit at {fmtTime(model.overFrom)}. It fits at {fmtTime(model.fit)}.
+              {t.takesOver(selected.name, fmtTime(model.overFrom), fmtTime(model.fit))}
             </p>
             <button
               type="button"
               onClick={() => animateTo(selected.id, model.fit!, 450)}
               className="inline-flex h-7 animate-pop-in items-center rounded-md bg-[#f0f0f0] px-2.5 text-[0.8125rem] font-medium tabular-nums text-solid-fg transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.97]"
             >
-              Move to {fmtTime(model.fit)}
+              {t.moveTo(fmtTime(model.fit))}
             </button>
           </>
         ) : (
           <p className="min-w-0 flex-1 truncate tabular-nums">
-            {paceDelta
-              ? `Today runs ${Math.round(Math.abs(paceDelta) * 100)}% ${paceDelta > 0 ? "above" : "below"} plan – at this pace the peak reaches `
-              : "The peak reaches "}
-            {Math.round(ratio * (1 + paceDelta) * 100)}% of the limit at {fmtTime(model.peakAt)}
+            {t.projection(Math.round(ratio * (1 + paceDelta) * 100), fmtTime(model.peakAt), paceDelta)}
           </p>
         )}
       </div>

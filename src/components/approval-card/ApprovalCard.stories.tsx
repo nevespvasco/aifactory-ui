@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Mail, Sparkle, Trash2 } from "lucide-react";
-import { ApprovalCard } from "./ApprovalCard";
+import { ApprovalCard, type ApprovalStatus } from "./ApprovalCard";
 
 const meta = {
   title: "AI/Approval Card",
@@ -21,6 +22,7 @@ const meta = {
     onApprove: fn(),
     onDeny: fn(),
     onStatusChange: fn(),
+    onAlwaysAllowChange: fn(),
   },
   argTypes: {
     risk: { control: "inline-radio", options: ["low", "medium", "high"] },
@@ -76,3 +78,47 @@ export const HighRisk: Story = {
   },
 };
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The app owns the status and the checkbox, and learns about every change. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [status, setStatus] = useState<ApprovalStatus>("pending");
+    const [alwaysAllow, setAlwaysAllow] = useState(false);
+    return (
+      <ApprovalCard
+        {...args}
+        status={status}
+        onStatusChange={setStatus}
+        alwaysAllow={alwaysAllow}
+        onAlwaysAllowChange={setAlwaysAllow}
+        onApprove={undefined}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    title: "Enviar email de campanha",
+    description: "Novidades de outubro · Newsletter",
+    details: [
+      { label: "Assunto", value: "Novidades de outubro" },
+      { label: "Envio", value: "Hoje, 9:00" },
+    ],
+    labels: {
+      risk: { low: "Baixo", medium: "Médio", high: "Alto" },
+      riskSuffix: "risco",
+      moreRecipients: (n) => `+${n} mais`,
+      alwaysAllow: "Permitir sempre esta ação",
+      deny: "Recusar",
+      approve: "Aprovar",
+      escKey: "Esc",
+      ctrlKey: "Ctrl",
+      approving: "A aprovar",
+      approved: "Aprovado",
+      denied: "Recusado",
+      justNow: "agora mesmo",
+    },
+  },
+};

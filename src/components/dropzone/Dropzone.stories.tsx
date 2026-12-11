@@ -128,3 +128,28 @@ export const Interactive: Story = {
     );
   },
 };
+
+/** Every UI text through `labels`. The Interactive story above is the controlled setup (the app owns `files`). */
+export const Translated: Story = {
+  args: {
+    files: mixed,
+    description: "PDF, PNG, JPG e mais · até 25 MB cada",
+    labels: {
+      prompt: "Largue ficheiros aqui ou",
+      browse: "procure",
+      empty: "Ainda sem ficheiros",
+      release: (n) => `Largue para enviar ${n} ${n === 1 ? "ficheiro" : "ficheiros"}`,
+      files: "Ficheiros",
+      uploaded: "Enviado",
+      uploadFailed: "Falha no envio",
+      fileSize: (size) => `${size} MB`,
+      fileProgress: (uploaded, total) => `${uploaded} de ${total} MB`,
+      uploadOf: (name) => `Envio de ${name}`,
+      retry: (name) => `Tentar de novo ${name}`,
+      remove: (name) => `Remover ${name}`,
+      uploadingOf: (n, total) => `A enviar ${n} de ${total}`,
+      bytesOf: (uploaded, total) => `${uploaded} de ${total} MB`,
+      doneOf: (done, total) => `${done} de ${total} enviados`,
+    },
+  },
+};

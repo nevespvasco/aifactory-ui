@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { FlaskConical, Search, SquareTerminal } from "lucide-react";
 import { ContextCompaction, type ContextItem } from "./ContextCompaction";
@@ -50,6 +51,7 @@ const meta = {
     autoPlay: true,
     summary: { label: "Summary of the conversation so far", tokens: 4800 },
     onCompact: fn(),
+    onCompactedChange: fn(),
   },
 } satisfies Meta<typeof ContextCompaction>;
 
@@ -61,3 +63,34 @@ export const Overview: Story = {};
 export const Filled: Story = { args: { autoPlay: false } };
 export const Start: Story = { args: { autoPlay: false, items: items.slice(0, 2) } };
 export const Compacted: Story = { args: { autoPlay: false, compacted: true } };
+
+/** The app owns the compacted state and learns about it through `onCompactedChange`. */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: (args) => {
+    const [compacted, setCompacted] = useState(false);
+    return <ContextCompaction {...args} compacted={compacted} onCompactedChange={setCompacted} />;
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    title: "Corrigir o total do carrinho",
+    summary: { label: "Resumo da conversa até agora", tokens: 4800 },
+    labels: {
+      contextUsed: "Contexto usado",
+      contextItems: "Itens do contexto",
+      usageText: (used, limit) => `${used} de ${limit}`,
+      usage: (used, limit) => (
+        <>
+          {used} de {limit}
+        </>
+      ),
+      left: (left, compactsAt) => `${left} livres${compactsAt !== undefined ? ` · compacta aos ${compactsAt}` : ""}`,
+      compactNow: "Compactar agora",
+      legend: { you: "Você", agent: "Agente", tool: "Ferramentas", file: "Ficheiros", summary: "Resumo" },
+    },
+  },
+};

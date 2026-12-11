@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Combobox, type ComboboxOption } from "./Combobox";
 
 const reviewers: ComboboxOption[] = [
@@ -47,3 +47,39 @@ export const Closed: Story = {};
 export const Preselected: Story = { args: { defaultValue: ["maya", "sara"] } };
 export const Single: Story = { args: { multiple: false, label: "Reviewer", placeholder: "Pick a reviewer..." } };
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The app owns the selection, the search text and the open state. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [value, setValue] = useState<string[]>(["maya"]);
+    const [query, setQuery] = useState("");
+    const [open, setOpen] = useState(false);
+    return (
+      <div className="min-h-[360px]">
+        <Combobox {...args} value={value} onValueChange={setValue} query={query} onQueryChange={setQuery} open={open} onOpenChange={setOpen} />
+        <button type="button" className="mt-2 text-xs text-muted" onClick={() => setValue([])}>Clear from outside</button>
+      </div>
+    );
+  },
+};
+
+/** Every UI text through `labels`. */
+export const Translated: Story = {
+  args: {
+    label: "Revisores",
+    defaultOpen: true,
+    defaultValue: ["maya"],
+    labels: {
+      placeholder: "Adicionar revisores...",
+      emptyText: "Sem resultados",
+      selected: "selecionados",
+      remove: (label) => `Remover ${label}`,
+      closeOptions: "Fechar opções",
+      openOptions: "Abrir opções",
+      toMove: "para mover",
+      toToggle: "para alternar",
+    },
+    placeholder: undefined,
+  },
+  decorators: [(Story: () => ReactNode) => <div className="min-h-[420px]"><Story /></div>],
+};

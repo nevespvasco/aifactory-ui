@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { PetriNet, type PetriPlace, type PetriTransition } from "./PetriNet";
 
@@ -114,4 +115,31 @@ export const Paused: Story = { args: { autoPlay: false } };
 /** Fast simulation that runs once to completion. */
 export const RunOnce: Story = {
   args: { loop: false, timing: { start: 400, work: 500, finish: 400 } },
+};
+
+/** The app owns play/pause and learns about every toggle. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [playing, setPlaying] = useState(false);
+    return <PetriNet {...args} playing={playing} onPlayingChange={setPlaying} />;
+  },
+};
+
+/** Every UI text replaced through `labels`, `statusLabels` and `inputNoun`. */
+export const Translated: Story = {
+  args: {
+    title: "Lançar v2.4",
+    autoPlay: false,
+    statusLabels: { ready: "Pronto", starting: "A iniciar", working: "A trabalhar", finishing: "A concluir", done: "Concluído" },
+    inputNoun: ["entrada", "entradas"],
+    labels: {
+      tokens: (n) => (n === 1 ? "ficha" : "fichas"),
+      fired: "disparadas",
+      play: "Reproduzir",
+      pause: "Pausar",
+      reset: "Repor",
+      step: (label, agent, status) => `${label}, ${agent}${status ? `, ${status}` : ""}`,
+      empty: "Nada para mostrar",
+    },
+  },
 };

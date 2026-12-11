@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { CircleCheck, EyeOff, MessageSquareText, ShieldCheck, SquareArrowDown, Wrench } from "lucide-react";
 import { GuardrailFunnel, type GuardrailStage } from "./GuardrailFunnel";
@@ -125,3 +126,27 @@ export const Static: Story = { args: { live: false, animate: false } };
 
 /** A stage without stopped events shows the empty detail panel. */
 export const EmptyStage: Story = { args: { defaultSelected: "pii", live: false } };
+
+/** The app owns the time range and the selected stage. */
+export const Controlled: Story = {
+  args: { live: false, animate: false },
+  render: (args) => {
+    const [range, setRange] = useState("7d");
+    const [selected, setSelected] = useState("tool");
+    return <GuardrailFunnel {...args} range={range} onRangeChange={setRange} selected={selected} onSelect={setSelected} />;
+  },
+};
+
+/** Every UI text replaced through `labels`, numbers through `locale`. */
+export const Translated: Story = {
+  args: {
+    live: false,
+    animate: false,
+    title: "Barreiras de segurança",
+    liveLabel: "Em direto",
+    emptyLabel: "Nada foi bloqueado aqui.",
+    locale: "pt-PT",
+    defaultSelected: "pii",
+    labels: { timeRange: "Intervalo de tempo", stages: "Etapas das barreiras" },
+  },
+};

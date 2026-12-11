@@ -4,12 +4,14 @@ import {
   useMemo,
   useRef,
   useState,
+  type HTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { Popover } from "radix-ui";
 import { ChevronUp, Check, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface ComboboxOption {
   /** Unique value. */
@@ -26,8 +28,39 @@ export interface ComboboxOption {
   disabled?: boolean;
 }
 
+/** Every piece of UI text, so the combobox can be translated. */
+export interface ComboboxLabels {
+  /** Placeholder of the input (overridden by `placeholder`). */
+  placeholder: string;
+  /** Text shown when no option matches (overridden by `emptyText`). */
+  emptyText: string;
+  /** Noun after the selected count in the footer (overridden by `selectedLabel`). */
+  selected: string;
+  /** Accessible name of a chip's remove button. */
+  remove: (label: string) => string;
+  /** Accessible name of the toggle button while the list is open. */
+  closeOptions: string;
+  /** Accessible name of the toggle button while the list is closed. */
+  openOptions: string;
+  /** Footer hint after the arrow keys. */
+  toMove: string;
+  /** Footer hint after the enter key. */
+  toToggle: string;
+}
+
+const defaultLabels: ComboboxLabels = {
+  placeholder: "Search...",
+  emptyText: "No results",
+  selected: "selected",
+  remove: (label) => `Remove ${label}`,
+  closeOptions: "Close options",
+  openOptions: "Open options",
+  toMove: "to move",
+  toToggle: "to toggle",
+};
+
 /** Shared props so other components (e.g. a command menu) can build on the combobox. */
-export interface ComboboxProps {
+export interface ComboboxProps extends Omit<HTMLAttributes<HTMLDivElement>, "onChange" | "defaultValue" | "placeholder" | "children"> {
   /** Options to choose from. */
   options: ComboboxOption[];
   /** Controlled selected values. */
@@ -40,7 +73,7 @@ export interface ComboboxProps {
   multiple?: boolean;
   /** Field label shown above the input. */
   label?: ReactNode;
-  /** Placeholder of the input when nothing is typed. */
+  /** Placeholder of the input when nothing is typed. Defaults to `labels.placeholder`. */
   placeholder?: string;
   /** Controlled open state. */
   open?: boolean;
@@ -54,16 +87,16 @@ export interface ComboboxProps {
   onQueryChange?: (query: string) => void;
   /** Custom filter. Defaults to case-insensitive substring match on label and description. */
   filter?: (option: ComboboxOption, query: string) => boolean;
-  /** Text shown when no option matches. */
+  /** Text shown when no option matches. Defaults to `labels.emptyText`. */
   emptyText?: string;
-  /** Noun shown in the footer count, e.g. "selected". */
+  /** Noun shown in the footer count, e.g. "selected". Defaults to `labels.selected`. */
   selectedLabel?: string;
+  /** Override any UI text. */
+  labels?: Partial<ComboboxLabels>;
   /** Hide the keyboard-hint footer. */
   hideFooter?: boolean;
   /** Disables the whole control. */
   disabled?: boolean;
-  /** Class for the root element. */
-  className?: string;
 }
 
 const defaultFilter = (o: ComboboxOption, q: string) =>
@@ -74,7 +107,7 @@ const initials = (label: string) =>
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
+    .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
 
 const Kbd = ({ children }: { children: ReactNode }) => (
@@ -92,45 +125,31 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     onValueChange,
     multiple = true,
     label,
-    placeholder = "Search...",
+    placeholder,
     open: openProp,
     defaultOpen = false,
     onOpenChange,
     query: queryProp,
     onQueryChange,
     filter = defaultFilter,
-    emptyText = "No results",
-    selectedLabel = "selected",
+    emptyText,
+    selectedLabel,
+    labels,
     hideFooter,
     disabled,
     className,
+    ...rest
   },
   ref,
 ) {
   const uid = useId();
   const listId = `${uid}-list`;
-  const [valueState, setValueState] = useState(defaultValue);
-  const [openState, setOpenState] = useState(defaultOpen);
-  const [queryState, setQueryState] = useState("");
+  const t = { ...defaultLabels, ...labels };
+  const [value, setValue] = useControllableState<string[]>({ value: valueProp, defaultValue, onChange: onValueChange });
+  const [open, setOpen] = useControllableState({ value: openProp, defaultValue: defaultOpen, onChange: onOpenChange });
+  const [query, setQuery] = useControllableState({ value: queryProp, defaultValue: "", onChange: onQueryChange });
   const [active, setActive] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-
-  const value = valueProp ?? valueState;
-  const open = openProp ?? openState;
-  const query = queryProp ?? queryState;
-
-  const setOpen = (o: boolean) => {
-    setOpenState(o);
-    onOpenChange?.(o);
-  };
-  const setQuery = (q: string) => {
-    setQueryState(q);
-    onQueryChange?.(q);
-  };
-  const setValue = (v: string[]) => {
-    setValueState(v);
-    onValueChange?.(v);
-  };
 
   const visible = useMemo(() => (query ? options.filter((o) => filter(o, query)) : options), [options, query, filter]);
   const enabled = visible.filter((o) => !o.disabled);
@@ -216,7 +235,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   return (
     <Popover.Root open={open && !disabled} onOpenChange={setOpen}>
-      <div className={cn("flex w-[26.25rem] flex-col gap-1.5", className)}>
+      <div className={cn("flex w-[26.25rem] flex-col gap-1.5", className)} {...rest}>
         {label != null && (
           <label htmlFor={`${uid}-input`} className="text-xs font-medium text-muted">
             {label}
@@ -246,7 +265,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
                 <button
                   type="button"
                   tabIndex={-1}
-                  aria-label={`Remove ${o.label}`}
+                  aria-label={t.remove(o.label)}
                   onClick={() => setValue(value.filter((x) => x !== o.value))}
                   className="rounded-xs p-0.5 text-subtle hover:text-fg"
                 >
@@ -267,7 +286,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
               spellCheck={false}
               disabled={disabled}
               value={query}
-              placeholder={placeholder}
+              placeholder={placeholder ?? t.placeholder}
               onChange={(e) => {
                 setQuery(e.target.value);
                 if (!open) setOpen(true);
@@ -279,7 +298,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
               type="button"
               tabIndex={-1}
               disabled={disabled}
-              aria-label={open ? "Close options" : "Open options"}
+              aria-label={open ? t.closeOptions : t.openOptions}
               onClick={() => setOpen(!open)}
               className="-mr-1 rounded-sm p-1 text-muted hover:text-fg"
             >
@@ -311,7 +330,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
             aria-label={typeof label === "string" ? label : undefined}
             className="max-h-[18.75rem] overflow-y-auto p-[0.1875rem] [scrollbar-width:none]"
           >
-            {groups.length === 0 && <div className="px-3 py-6 text-center text-sm text-subtle">{emptyText}</div>}
+            {groups.length === 0 && <div className="px-3 py-6 text-center text-sm text-subtle">{emptyText ?? t.emptyText}</div>}
             {groups.map((g, gi) => (
               <div key={g.name ?? gi} role="group" aria-label={g.name}>
                 {g.name && (
@@ -358,14 +377,14 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           {!hideFooter && (
             <div className="flex h-8 shrink-0 items-center justify-between border-t border-line px-3 text-[0.75rem] text-subtle">
               <span aria-live="polite">
-                {value.length} {selectedLabel}
+                {value.length} {selectedLabel ?? t.selected}
               </span>
               <span className="flex items-center gap-1.5">
                 <Kbd>↑</Kbd>
                 <Kbd>↓</Kbd>
-                <span className="ml-0.5 mr-2.5">to move</span>
+                <span className="ml-0.5 mr-2.5">{t.toMove}</span>
                 <Kbd>↵</Kbd>
-                <span className="ml-0.5">to toggle</span>
+                <span className="ml-0.5">{t.toToggle}</span>
               </span>
             </div>
           )}

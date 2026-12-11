@@ -1,7 +1,8 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { FileText } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface DiffEdit {
   /** File path; the last segment is emphasised. */
@@ -16,7 +17,27 @@ export interface DiffEdit {
   removed: number;
 }
 
-export interface DiffTimelineProps {
+/** Every piece of UI text, so the chart can be translated. The status line before the first edit is `emptyLabel`. */
+export interface DiffTimelineLabels {
+  /** Accessible name of the card; `title` is the card title. */
+  timeline: (title: string) => string;
+  /** Prefix of the status line while a file is being edited. */
+  editing: string;
+  /** Header counter, e.g. "across 3 files". */
+  acrossFiles: (files: number) => string;
+  /** Accessible name of the chart image; `time` is the formatted playhead (e.g. `1:20`). */
+  chart: (added: number, removed: number, time: string) => string;
+  /** Accessible name of the per-file list. */
+  filesChanged: string;
+  /** Legend entry of the added line. */
+  added: string;
+  /** Legend entry of the removed line. */
+  removed: string;
+  /** Legend entry of the net line. */
+  net: string;
+}
+
+export interface DiffTimelineProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Who is editing. */
   title: string;
   /** Muted suffix after the title, e.g. "PR #214". */
@@ -43,8 +64,20 @@ export interface DiffTimelineProps {
   onTimeChange?: (time: number) => void;
   /** Called once the playhead reaches the end of the axis. */
   onComplete?: () => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<DiffTimelineLabels>;
 }
+
+const defaultLabels: DiffTimelineLabels = {
+  timeline: (title) => `${title} diff timeline`,
+  editing: "Editing",
+  acrossFiles: (n) => `across ${n} ${n === 1 ? "file" : "files"}`,
+  chart: (added, removed, time) => `${added} lines added and ${removed} removed after ${time}`,
+  filesChanged: "Files changed",
+  added: "Added",
+  removed: "Removed",
+  net: "Net",
+};
 
 const PW = 524;
 const PH = 156;
@@ -82,14 +115,21 @@ export function DiffTimeline({
   emptyLabel = "Waiting for the first edit…",
   onTimeChange,
   onComplete,
+  labels: labelOverrides,
   className,
+  ...rest
 }: DiffTimelineProps) {
+  const l = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const gid = useId();
-  const [inner, setInner] = useState(reduce && autoPlay ? duration : defaultTime);
-  const t = Math.min(duration, time ?? inner);
-  const cb = useRef({ onTimeChange, onComplete });
-  cb.current = { onTimeChange, onComplete };
+  const [inner, setInner] = useControllableState({
+    value: time,
+    defaultValue: reduce && autoPlay ? duration : defaultTime,
+    onChange: onTimeChange,
+  });
+  const t = Math.min(duration, inner);
+  const cb = useRef({ onComplete });
+  cb.current = { onComplete };
 
   useEffect(() => {
     if (!autoPlay || time !== undefined || reduce) return;
@@ -100,13 +140,12 @@ export function DiffTimeline({
       if (last >= 0) cur = Math.min(duration, cur + ((now - last) / 1000) * speed);
       last = now;
       setInner(cur);
-      cb.current.onTimeChange?.(cur);
       if (cur < duration) raf = requestAnimationFrame(tick);
       else cb.current.onComplete?.();
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [autoPlay, time, reduce, duration, speed, defaultTime]);
+  }, [autoPlay, time, reduce, duration, speed, defaultTime, setInner]);
 
   const x = (s: number) => (s / duration) * PW;
   const y = (v: number) => PH - (Math.min(v, yMax) / yMax) * PH;
@@ -149,7 +188,8 @@ export function DiffTimeline({
 
   return (
     <section
-      aria-label={`${title} diff timeline`}
+      {...rest}
+      aria-label={l.timeline(title)}
       className={cn("flex h-[32rem] w-[36.25rem] flex-col rounded-2xl border border-line bg-surface shadow-card", className)}
     >
       <header className="flex items-center gap-3 px-[1.0625rem] pt-[0.875rem]">
@@ -162,7 +202,7 @@ export function DiffTimeline({
           <p className="truncate text-[0.78125rem] leading-[1.0625rem] text-muted" aria-live="polite">
             {current ? (
               <>
-                Editing <Path path={current.file} />
+                {l.editing} <Path path={current.file} />
               </>
             ) : (
               emptyLabel
@@ -172,7 +212,7 @@ export function DiffTimeline({
         <span className="rounded-sm bg-success-bg px-1.5 text-[0.78125rem] leading-[1.3125rem] font-medium text-success tabular-nums">+{added}</span>
         <span className="-ml-1.5 rounded-sm bg-danger-bg px-1.5 text-[0.78125rem] leading-[1.3125rem] font-medium text-danger tabular-nums">−{removed}</span>
         <span className="-ml-1 text-[0.78125rem] text-muted">
-          across {files.length} {files.length === 1 ? "file" : "files"}
+          {l.acrossFiles(files.length)}
         </span>
       </header>
 
@@ -200,7 +240,7 @@ export function DiffTimeline({
           className="overflow-visible"
           fill="none"
           role="img"
-          aria-label={`${added} lines added and ${removed} removed after ${fmt(t)}`}
+          aria-label={l.chart(added, removed, fmt(t))}
         >
           <defs>
             <linearGradient id={`${gid}a`} x1="0" y1="0" x2="0" y2="1">
@@ -234,7 +274,7 @@ export function DiffTimeline({
         </svg>
       </div>
 
-      <ul className="mx-2 flex-1 list-none p-0" aria-label="Files changed">
+      <ul className="mx-2 flex-1 list-none p-0" aria-label={l.filesChanged}>
         {files.map((file) => {
           const mine = started.filter((e) => e.file === file);
           const a = Math.round(mine.reduce((n, e) => n + e.added * prog(e, t), 0));
@@ -275,15 +315,15 @@ export function DiffTimeline({
       <footer className="flex h-11 items-center gap-4 px-4 text-[0.78125rem] text-muted">
         <span className="flex items-center gap-1.5">
           <i className="h-0.5 w-3 rounded-full bg-success" />
-          Added
+          {l.added}
         </span>
         <span className="flex items-center gap-1.5">
           <i className="h-0.5 w-3 rounded-full bg-[#e8776c]" />
-          Removed
+          {l.removed}
         </span>
         <span className="flex items-center gap-1.5">
           <i className="h-px w-3 bg-subtle" />
-          Net <span className="text-fg tabular-nums">{added - removed >= 0 ? "+" : "−"}{Math.abs(added - removed)}</span>
+          {l.net} <span className="text-fg tabular-nums">{added - removed >= 0 ? "+" : "−"}{Math.abs(added - removed)}</span>
         </span>
       </footer>
     </section>

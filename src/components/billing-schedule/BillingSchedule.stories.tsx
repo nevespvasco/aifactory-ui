@@ -89,3 +89,43 @@ export const MultipleProducts: Story = {
 };
 
 export const Disabled: Story = { args: { disabled: true } };
+
+/** Every UI text through `labels`, dates and money through `locale`. The Overview story is already the controlled setup. */
+export const Translated: Story = {
+  args: {
+    title: "Criar um calendário de faturação",
+    phaseName: "Fase de arranque",
+    startDate: "2026-01-01",
+    locale: "pt-PT",
+    startDateLabel: "Data de início",
+    durationLabel: "Duração",
+    durationOptions: [
+      { value: "milestone", label: "Marco" },
+      { value: "1m", label: "1 mês" },
+      { value: "12m", label: "12 meses" },
+    ],
+    repeatOptions: [
+      { value: "once", label: "Uma vez", unit: "vez" },
+      { value: "monthly", label: "Mensal", unit: "mês" },
+    ],
+    timingOptions: [
+      { value: "advance", label: "Faturado antecipadamente" },
+      { value: "arrears", label: "Faturado no fim" },
+    ],
+    onRemoveProduct: fn(),
+    labels: {
+      to: "até",
+      name: "Nome",
+      repeats: "Repete",
+      price: "Preço",
+      repeatsOf: (product, option) => `${product} repete: ${option}`,
+      timingOf: (product, option) => `${product}: ${option}`,
+      removeProduct: (product) => `Remover ${product}`,
+      addProduct: "Adicionar produto",
+      addDiscount: "Adicionar desconto",
+      addMinimum: "Adicionar mínimo",
+      firstInvoice: "Primeira fatura",
+      phaseTotal: "Total da fase",
+    },
+  },
+};

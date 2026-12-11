@@ -60,3 +60,24 @@ export const NoConsensus: Story = { args: { autoPlay: false, rounds: [rounds[0]]
 
 /** Stricter quorum: every agent has to agree. */
 export const Unanimous: Story = { args: { autoPlay: false, quorum: 5 } };
+
+/** Portuguese UI text. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    title: "Consenso",
+    question: "Que base de dados para os eventos de analítica?",
+    noConsensusLabel: "Sem consenso",
+    consensusLabel: "Consenso",
+    dissents: [{ agentId: "security", note: "discorda – mantém os eventos dos clientes na nossa VPC" }],
+    labels: {
+      agents: "Agentes",
+      options: "Opções",
+      dissentingAgents: "Agentes dissidentes",
+      agentVote: (name, option) => `${name}${option ? `, votou ${option}` : ", à espera"}`,
+      agree: (c, n) => `${c}/${n} concordam`,
+      progress: (round, answered, n) => `Ronda ${round} · ${answered}/${n} responderam`,
+      votes: (n) => `${n} ${n === 1 ? "voto" : "votos"}`,
+    },
+  },
+};

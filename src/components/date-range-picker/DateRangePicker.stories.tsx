@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
-import { DateRangePicker, dateRangePresets } from "./DateRangePicker";
+import { DateRangePicker, dateRangePresets, type DateRange } from "./DateRangePicker";
 
 const today = new Date(2026, 11, 10);
 const compareOptions = [
@@ -21,6 +22,7 @@ const meta = {
     defaultValue: { from: new Date(2026, 10, 11), to: today },
     defaultOpen: true,
     onChange: fn(),
+    onValueChange: fn(),
     onApply: fn(),
     onCancel: fn(),
     onCompareChange: fn(),
@@ -54,3 +56,40 @@ export const WithoutCompare: Story = { args: { compareOptions: undefined } };
 export const SundayStart: Story = { args: { weekStartsOn: 0 } };
 export const Empty: Story = { args: { defaultValue: null, defaultOpen: false } };
 export const Disabled: Story = { args: { disabled: true, defaultOpen: false } };
+
+/** The app owns the applied range, the compare mode and the open state. */
+export const Controlled: Story = {
+  args: { defaultOpen: false },
+  render: (args) => {
+    const [value, setValue] = useState<DateRange | null>({ from: new Date(2026, 10, 11), to: today });
+    const [compare, setCompare] = useState("off");
+    const [open, setOpen] = useState(false);
+    return <DateRangePicker {...args} defaultValue={undefined} value={value} onValueChange={setValue} compare={compare} onCompareChange={setCompare} open={open} onOpenChange={setOpen} />;
+  },
+};
+
+/** Every UI text through `labels`, dates through `locale`. */
+export const Translated: Story = {
+  args: {
+    locale: "pt-PT",
+    presets: [
+      { id: "7d", label: "Últimos 7 dias", range: (t) => ({ from: new Date(t.getFullYear(), t.getMonth(), t.getDate() - 6), to: t }) },
+      { id: "custom", label: "Personalizado" },
+    ],
+    compareOptions: [
+      { value: "off", label: "Desligado" },
+      { value: "previous-period", label: "Período anterior" },
+    ],
+    labels: {
+      presets: "Predefinições",
+      compare: "Comparar",
+      placeholder: "Escolha um intervalo",
+      cancel: "Cancelar",
+      apply: "Aplicar",
+      day: "dia",
+      days: "dias",
+      previousMonth: "Mês anterior",
+      nextMonth: "Mês seguinte",
+    },
+  },
+};

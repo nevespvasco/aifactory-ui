@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { ChartColumn, Code, FlaskConical, Search } from "lucide-react";
 import { ModelUsage } from "./ModelUsage";
@@ -123,3 +124,24 @@ export const Overview: Story = {};
 export const Cost: Story = { args: { defaultView: "cost" } };
 
 export const WithoutTasks: Story = { args: { tasks: [] } };
+
+/** The app owns the selected measure. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [view, setView] = useState("requests");
+    return <ModelUsage {...args} view={view} onViewChange={setView} />;
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    tasksTitle: "Tarefas em todos os modelos",
+    labels: {
+      usage: (period) => `Utilização ${period}`,
+      measure: "Medida",
+      vendor: (name, value) => `${name}: ${value}`,
+      empty: "Sem dados de utilização",
+    },
+  },
+};

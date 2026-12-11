@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type FormHTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/button";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface StepperField {
   /** Key in the values object. */
@@ -48,28 +49,58 @@ export interface StepperAutoType {
   charDelay?: number;
 }
 
-export interface StepperFormProps {
+/** Every piece of UI text, so the form can be translated. */
+export interface StepperFormLabels {
+  /** Accessible name of the step bar. */
+  steps: string;
+  /** Review value of a field nobody filled in. */
+  notSet: string;
+  /** Forward button (overridden by `continueLabel`). */
+  continue: string;
+  /** Back button (overridden by `backLabel`). */
+  back: string;
+  /** Forward button on the last step (overridden by `submitLabel`). */
+  finish: string;
+  /** Shown instead of the card body when `steps` is empty. */
+  noSteps: string;
+}
+
+const defaultLabels: StepperFormLabels = {
+  steps: "Steps",
+  notSet: "Not set",
+  continue: "Continue",
+  back: "Back",
+  finish: "Finish",
+  noSteps: "No steps",
+};
+
+export interface StepperFormProps extends Omit<FormHTMLAttributes<HTMLFormElement>, "onSubmit" | "children"> {
   /** Steps, in order. */
   steps: StepperStep[];
-  /** Initial values keyed by field name. */
+  /** Field values keyed by field name (controlled). */
+  values?: Record<string, string>;
+  /** Initial values keyed by field name when uncontrolled. */
   defaultValues?: Record<string, string>;
-  /** Step shown first. */
+  /** Index of the visible step (controlled). */
+  step?: number;
+  /** Step shown first when uncontrolled. */
   defaultStep?: number;
-  /** Self-playing demo: types into a field as a user would. */
+  /** Self-playing demo: types into a field as a user would. Runs only while `values` is uncontrolled. */
   autoType?: StepperAutoType;
-  /** Label of the forward button. */
+  /** Label of the forward button. Defaults to `labels.continue`. */
   continueLabel?: string;
-  /** Label of the back button. */
+  /** Label of the back button. Defaults to `labels.back`. */
   backLabel?: string;
-  /** Label of the forward button on the last step. */
+  /** Label of the forward button on the last step. Defaults to `labels.finish`. */
   submitLabel?: string;
+  /** Override any UI text. */
+  labels?: Partial<StepperFormLabels>;
   /** Called whenever the visible step changes. */
   onStepChange?: (index: number) => void;
   /** Called whenever a value changes. */
   onValuesChange?: (values: Record<string, string>) => void;
   /** Called when the last step is confirmed. */
   onSubmit?: (values: Record<string, string>) => void;
-  className?: string;
 }
 
 /** Turns free text into a URL slug: lowercase letters, numbers and dashes. */
@@ -83,26 +114,34 @@ export const slugify = (s: string) =>
 /** Multi-step form card with a segmented progress header, per-step validation and a review step. */
 export function StepperForm({
   steps,
+  values: valuesProp,
   defaultValues,
+  step: stepProp,
   defaultStep = 0,
   autoType,
-  continueLabel = "Continue",
-  backLabel = "Back",
-  submitLabel = "Finish",
+  continueLabel,
+  backLabel,
+  submitLabel,
+  labels,
   onStepChange,
   onValuesChange,
   onSubmit,
   className,
+  ...rest
 }: StepperFormProps) {
   const uid = useId();
+  const t = { ...defaultLabels, ...labels };
   const reduce = useReducedMotion();
-  const [index, setIndex] = useState(Math.min(defaultStep, steps.length - 1));
+  const lastIndex = Math.max(0, steps.length - 1);
+  const [rawIndex, setIndex] = useControllableState({ value: stepProp, defaultValue: Math.min(defaultStep, lastIndex), onChange: onStepChange });
+  const index = Math.min(Math.max(0, rawIndex), lastIndex);
   const [dir, setDir] = useState(1);
-  const [values, setValues] = useState<Record<string, string>>(defaultValues ?? {});
+  const [values, setValues] = useControllableState<Record<string, string>>({ value: valuesProp, defaultValue: defaultValues ?? {}, onChange: onValuesChange });
   const touched = useRef<Set<string>>(new Set());
   const allFields = steps.flatMap((s) => s.fields ?? []);
   const step = steps[index];
   const last = index === steps.length - 1;
+  const valuesControlled = valuesProp !== undefined;
 
   const update = (name: string, v: string, byUser = true) => {
     if (byUser) touched.current.add(name);
@@ -111,7 +150,6 @@ export function StepperForm({
       for (const f of allFields) {
         if (f.slugOf === name && !touched.current.has(f.name)) next[f.name] = slugify(v);
       }
-      onValuesChange?.(next);
       return next;
     });
   };
@@ -119,7 +157,7 @@ export function StepperForm({
   updateRef.current = update;
 
   useEffect(() => {
-    if (!autoType) return;
+    if (!autoType || valuesControlled) return;
     if (reduce) {
       updateRef.current(autoType.field, autoType.text, false);
       return;
@@ -132,16 +170,15 @@ export function StepperForm({
     }, autoType.startDelay ?? 700);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoType?.field, autoType?.text, reduce]);
+  }, [autoType?.field, autoType?.text, reduce, valuesControlled]);
 
   const go = (to: number) => {
     if (to < 0 || to >= steps.length || to === index) return;
     setDir(to > index ? 1 : -1);
     setIndex(to);
-    onStepChange?.(to);
   };
 
-  const valid = (step.fields ?? []).every((f) => !f.required || (values[f.name] ?? "").trim() !== "");
+  const valid = (step?.fields ?? []).every((f) => !f.required || (values[f.name] ?? "").trim() !== "");
   const reachable = (i: number) => i <= index || steps.slice(0, i).every((s) => (s.fields ?? []).every((f) => !f.required || (values[f.name] ?? "").trim()));
 
   const submit = (e: FormEvent) => {
@@ -151,13 +188,23 @@ export function StepperForm({
     else go(index + 1);
   };
 
+  const card = "w-[30rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface shadow-card";
+  if (!step) {
+    return (
+      <form {...rest} onSubmit={(e) => e.preventDefault()} className={cn(card, className)}>
+        <p className="px-5 py-4 text-[0.8125rem] text-subtle">{t.noSteps}</p>
+      </form>
+    );
+  }
+
   return (
     <form
+      {...rest}
       onSubmit={submit}
       aria-labelledby={`${uid}-title`}
-      className={cn("w-[30rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
+      className={cn(card, className)}
     >
-      <ol className="flex gap-2 px-5 pt-4" aria-label="Steps">
+      <ol className="flex gap-2 px-5 pt-4" aria-label={t.steps}>
         {steps.map((s, i) => {
           const state = i === index ? "current" : i < index ? "done" : "todo";
           return (
@@ -227,7 +274,7 @@ export function StepperForm({
                           {f.options?.find((o) => o.value === values[f.name])?.label ?? values[f.name]}
                         </>
                       ) : (
-                        <span className="text-subtle">Not set</span>
+                        <span className="text-subtle">{t.notSet}</span>
                       )}
                     </dd>
                   </div>
@@ -241,13 +288,13 @@ export function StepperForm({
       <footer className="flex items-center justify-between gap-2 border-t border-line px-3 py-2.5">
         {index > 0 ? (
           <Button type="button" variant="ghost" size="sm" className="text-[0.8125rem]" onClick={() => go(index - 1)}>
-            {backLabel}
+            {backLabel ?? t.back}
           </Button>
         ) : (
           <span />
         )}
         <Button type="submit" variant="primary" size="sm" disabled={!valid} className="text-[0.8125rem]">
-          {last ? submitLabel : continueLabel}
+          {last ? (submitLabel ?? t.finish) : (continueLabel ?? t.continue)}
         </Button>
       </footer>
     </form>

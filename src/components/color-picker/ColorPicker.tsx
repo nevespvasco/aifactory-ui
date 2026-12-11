@@ -4,12 +4,14 @@ import {
   useEffect,
   useRef,
   useState,
+  type ButtonHTMLAttributes,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
 import { Popover } from "radix-ui";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 /* ---------------------------------------------------------------- colour math */
 
@@ -59,7 +61,33 @@ export function hsvToHex({ h, s, v }: Hsv): string {
 
 /* ------------------------------------------------------------------ component */
 
-export interface ColorPickerProps {
+/** Every piece of UI text, so the picker can be translated. */
+export interface ColorPickerLabels {
+  /** Accessible name of the trigger (overridden by `aria-label`); the hex value is appended. */
+  chooseColour: string;
+  /** Accessible name of the saturation / brightness area. */
+  saturationBrightness: string;
+  /** Spoken value of the saturation / brightness area; both arguments are percentages. */
+  saturationBrightnessValue: (saturation: number, brightness: number) => string;
+  /** Accessible name of the hue slider. */
+  hue: string;
+  /** Accessible name of the hex input. */
+  hexColour: string;
+  /** Accessible name of the preset swatch group. */
+  presetColours: string;
+}
+
+const defaultLabels: ColorPickerLabels = {
+  chooseColour: "Choose colour",
+  saturationBrightness: "Saturation and brightness",
+  saturationBrightnessValue: (s, v) => `Saturation ${s}%, brightness ${v}%`,
+  hue: "Hue",
+  hexColour: "Hex colour",
+  presetColours: "Preset colours",
+};
+
+export interface ColorPickerProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "value" | "defaultValue" | "onChange" | "children" | "aria-label"> {
   /** Controlled colour as `#RRGGBB`. */
   value?: string;
   /** Initial colour when uncontrolled. */
@@ -78,11 +106,12 @@ export interface ColorPickerProps {
   align?: "start" | "center" | "end";
   /** Disables the trigger. */
   disabled?: boolean;
-  /** Accessible name of the trigger. */
+  /** Accessible name of the trigger. Defaults to `labels.chooseColour`. */
   "aria-label"?: string;
+  /** Override any UI text. */
+  labels?: Partial<ColorPickerLabels>;
   /** Custom trigger content; defaults to a swatch plus the hex value. */
   trigger?: ReactNode;
-  className?: string;
 }
 
 const GRADIENT_THUMB = "pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.35),0_1px_3px_rgb(0_0_0/0.5)]";
@@ -120,13 +149,20 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
     align = "end",
     disabled,
     trigger,
+    labels,
     className,
-    "aria-label": ariaLabel = "Choose colour",
+    "aria-label": ariaLabelProp,
+    ...rest
   },
   ref,
 ) {
-  const [inner, setInner] = useState(() => normalizeHex(defaultValue) ?? "#000000");
-  const hex = normalizeHex(value ?? inner) ?? "#000000";
+  const t = { ...defaultLabels, ...labels };
+  const ariaLabel = ariaLabelProp ?? t.chooseColour;
+  const [hex, setHex] = useControllableState<string>({
+    value: value === undefined ? undefined : (normalizeHex(value) ?? "#000000"),
+    defaultValue: normalizeHex(defaultValue) ?? "#000000",
+    onChange: onValueChange,
+  });
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(hex));
   const [draft, setDraft] = useState<string | null>(null);
 
@@ -142,11 +178,9 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
   const commit = useCallback(
     (next: Hsv) => {
       setHsv(next);
-      const h = hsvToHex(next);
-      if (value === undefined) setInner(h);
-      if (h !== hex) onValueChange?.(h);
+      setHex(hsvToHex(next));
     },
-    [value, hex, onValueChange],
+    [setHex],
   );
 
   const area = useDrag((x, y) => commit({ ...hsv, s: x, v: 1 - y }));
@@ -183,6 +217,7 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
     <Popover.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>
         <button
+          {...rest}
           ref={ref}
           type="button"
           disabled={disabled}
@@ -212,11 +247,11 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
           <div
             role="slider"
             tabIndex={0}
-            aria-label="Saturation and brightness"
+            aria-label={t.saturationBrightness}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(hsv.s * 100)}
-            aria-valuetext={`Saturation ${Math.round(hsv.s * 100)}%, brightness ${Math.round(hsv.v * 100)}%`}
+            aria-valuetext={t.saturationBrightnessValue(Math.round(hsv.s * 100), Math.round(hsv.v * 100))}
             onKeyDown={areaKey}
             {...area}
             className="relative h-[9.1875rem] w-full cursor-crosshair touch-none rounded-md"
@@ -231,7 +266,7 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
           <div
             role="slider"
             tabIndex={0}
-            aria-label="Hue"
+            aria-label={t.hue}
             aria-valuemin={0}
             aria-valuemax={360}
             aria-valuenow={Math.round(hsv.h)}
@@ -258,7 +293,7 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
             <label className="flex h-7 min-w-0 flex-1 items-center rounded-lg border border-line bg-sunken px-2 font-mono text-xs focus-within:border-line-strong">
               <span aria-hidden className="text-subtle">#</span>
               <input
-                aria-label="Hex colour"
+                aria-label={t.hexColour}
                 spellCheck={false}
                 maxLength={7}
                 value={draft ?? hex.slice(1)}
@@ -274,7 +309,7 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
           </div>
 
           {presets.length > 0 && (
-            <div role="radiogroup" aria-label="Preset colours" className="mt-[0.4375rem] flex items-center gap-0.5 py-1">
+            <div role="radiogroup" aria-label={t.presetColours} className="mt-[0.4375rem] flex items-center gap-0.5 py-1">
               {presets.map((p) => {
                 const selected = normalizeHex(p) === hex;
                 return (

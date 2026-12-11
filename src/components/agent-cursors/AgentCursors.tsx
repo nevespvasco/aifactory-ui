@@ -13,6 +13,7 @@ import { Tabs } from "radix-ui";
 import { useReducedMotion } from "motion/react";
 import { Check, FileText } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 /* ------------------------------------------------------------------ types */
 
@@ -126,6 +127,38 @@ export interface CursorTable {
   rows: string[][];
 }
 
+/** Every UI text of the document, so it can be translated. Entries with values are functions. */
+export interface AgentCursorsLabels {
+  /** Accessible name of the Doc / Table tab list. */
+  view: string;
+  /** Accessible name of the agent avatars group. */
+  agents: string;
+  /** Status in an avatar's accessible name when the agent is here but has no status line. */
+  here: string;
+  /** Status in an avatar's accessible name when the agent has left. */
+  away: string;
+  /** Accessible name of an agent avatar, e.g. "Claude: Reading the intro". */
+  agentStatus: (name: string, status: string) => string;
+  /** Tooltip of an agent avatar. */
+  agentTitle: (name: string, status: string | null) => string;
+  /** Header count of pending suggestions, e.g. "2 suggestions". */
+  suggestions: (count: number) => string;
+  /** Header count of agents present, e.g. "3 here". */
+  present: (count: number) => string;
+  /** Accessible name of a comment pin and of its open thread. */
+  commentBy: (name: string) => string;
+  /** Timestamp of a comment without a `time`. */
+  now: string;
+  /** Author of the viewer's own replies. */
+  you: string;
+  /** Accessible name and placeholder of the reply field. */
+  reply: string;
+  /** Accessible name of the thread button while a reply is typed. */
+  sendReply: string;
+  /** Accessible name of the thread button while the reply is empty. */
+  resolve: string;
+}
+
 export interface AgentCursorsProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "defaultValue" | "dir"> {
   /** Breadcrumb of the document, e.g. "Product / Launches". */
   path: string;
@@ -137,8 +170,12 @@ export interface AgentCursorsProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   comments?: CursorComment[];
   /** Optional second view of the same content, shown in a "Table" tab. */
   table?: CursorTable;
-  /** Tab shown first. */
+  /** Tab shown (controlled). */
+  view?: "doc" | "table";
+  /** Tab shown first when uncontrolled. */
   defaultView?: "doc" | "table";
+  /** Called when the Doc / Table tab changes. */
+  onViewChange?: (view: "doc" | "table") => void;
   /** Tab labels. */
   tabLabels?: { doc: string; table: string };
   /** Plays the session. When false the document is shown at `time`. Keep `blocks`, `agents` and `comments` referentially stable: a new array restarts the session. */
@@ -151,6 +188,10 @@ export interface AgentCursorsProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   time?: number;
   /** Currency prefix of the spend. */
   currency?: string;
+  /** Locale of the spend number (two decimals). Without it the number is written with a `.` decimal point. */
+  locale?: string;
+  /** Formats a spend amount; replaces `currency` and `locale`. */
+  formatCost?: (amount: number) => string;
   /** Label of the accept button. */
   acceptLabel?: string;
   /** Factor between CSS px and the size shown on the resize badge. */
@@ -161,9 +202,28 @@ export interface AgentCursorsProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   onAgentSelect?: (agent: CursorAgent | null) => void;
   /** Called when a reply is sent in a comment thread. */
   onReply?: (commentId: string, text: string) => void;
+  /** Override any UI text. */
+  labels?: Partial<AgentCursorsLabels>;
 }
 
 /* ---------------------------------------------------------------- derive */
+
+const defaultLabels: AgentCursorsLabels = {
+  view: "View",
+  agents: "Agents",
+  here: "here",
+  away: "away",
+  agentStatus: (name, status) => `${name}: ${status}`,
+  agentTitle: (name, status) => `${name}${status ? ` – ${status}` : ""}`,
+  suggestions: (n) => `${n} ${n === 1 ? "suggestion" : "suggestions"}`,
+  present: (n) => `${n} here`,
+  commentBy: (name) => `Comment by ${name}`,
+  now: "now",
+  you: "You",
+  reply: "Reply",
+  sendReply: "Send reply",
+  resolve: "Resolve",
+};
 
 const TICK = 50;
 const key = (block: string, match: string) => `${block}\u0000${match}`;
@@ -297,6 +357,7 @@ function AgentAvatar({
   dimmed,
   pressed,
   spin,
+  labels: t,
   onClick,
 }: {
   agent: CursorAgent;
@@ -304,14 +365,15 @@ function AgentAvatar({
   dimmed: boolean;
   pressed: boolean;
   spin: boolean;
+  labels: AgentCursorsLabels;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       aria-pressed={pressed}
-      aria-label={`${agent.name}: ${state.present ? state.status || "here" : "away"}`}
-      title={`${agent.name}${state.present && state.status ? ` – ${state.status}` : ""}`}
+      aria-label={t.agentStatus(agent.name, state.present ? state.status || t.here : t.away)}
+      title={t.agentTitle(agent.name, state.present && state.status ? state.status : null)}
       disabled={!state.present}
       onClick={onClick}
       className={cn(
@@ -339,7 +401,7 @@ function AgentAvatar({
   );
 }
 
-function CursorLabel({ agent, state, currency }: { agent: CursorAgent; state: AgentState; currency: string }) {
+function CursorLabel({ agent, state, money }: { agent: CursorAgent; state: AgentState; money: (amount: number) => string }) {
   const muted = agent.tone === "muted";
   return (
     <div className="absolute top-[1.125rem] left-[0.875rem] isolate animate-slide-up whitespace-nowrap [animation-delay:120ms]">
@@ -350,8 +412,7 @@ function CursorLabel({ agent, state, currency }: { agent: CursorAgent; state: Ag
           <span className="text-[0.75rem] leading-[1.125rem] font-medium text-[#1b1b1d]">{agent.name}</span>
           {agent.cost && (
             <span className={cn("rounded-[0.25rem] px-[0.3125rem] text-[0.6875rem] leading-[1rem] text-[#2c2c2f] tabular-nums", muted ? "bg-[#bcbcc0]" : "bg-[#e6e6e9]")}>
-              {currency}
-              {state.cost.toFixed(2)}
+              {money(state.cost)}
             </span>
           )}
         </div>
@@ -378,21 +439,33 @@ export function AgentCursors({
   agents,
   comments = [],
   table,
+  view: viewProp,
   defaultView = "doc",
+  onViewChange,
   tabLabels = { doc: "Doc", table: "Table" },
   autoPlay = true,
   loop = true,
   duration,
   time,
+  // api-audit-ignore format default of the explicit `currency` prop; apps override it with `currency`, `locale` or `formatCost`.
   currency = "$",
+  locale,
+  formatCost,
   acceptLabel = "Accept all",
   pixelRatio = 2,
   onAcceptAll,
   onAgentSelect,
   onReply,
+  labels: labelOverrides,
   className,
   ...props
 }: AgentCursorsProps) {
+  const l = { ...defaultLabels, ...labelOverrides };
+  const [view, setView] = useControllableState<"doc" | "table">({ value: viewProp, defaultValue: defaultView, onChange: onViewChange });
+  const money = (amount: number) =>
+    formatCost
+      ? formatCost(amount)
+      : `${currency}${locale ? new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount) : amount.toFixed(2)}`;
   const reduced = useReducedMotion();
   const play = autoPlay && !reduced;
   const end = useMemo(() => scriptEnd(agents, comments), [agents, comments]);
@@ -596,9 +669,9 @@ export function AgentCursors({
   const ordered = [...agents].sort((p, q) => (states.get(p.id)?.joinedAt ?? 0) - (states.get(q.id)?.joinedAt ?? 0));
 
   return (
-    <Tabs.Root defaultValue={table ? defaultView : "doc"} {...props} className={cn("w-[43.875rem] max-w-full", className)}>
+    <Tabs.Root {...props} value={table ? view : "doc"} onValueChange={(v) => setView(v as "doc" | "table")} className={cn("w-[43.875rem] max-w-full", className)}>
       {table && (
-        <Tabs.List aria-label="View" className="mb-[0.3125rem] flex gap-1.5">
+        <Tabs.List aria-label={l.view} className="mb-[0.3125rem] flex gap-1.5">
           {(["doc", "table"] as const).map((v) => (
             <Tabs.Trigger
               key={v}
@@ -616,7 +689,7 @@ export function AgentCursors({
         <div className="flex h-11 items-center border-b border-line pr-[0.625rem] pl-4">
           <FileText aria-hidden className="size-[0.875rem] shrink-0 text-[#77777d]" strokeWidth={1.75} />
           <span className="ml-[0.5625rem] min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-[#8a8a90]">{path}</span>
-          <div role="group" aria-label="Agents" className="flex shrink-0 items-center gap-1">
+          <div role="group" aria-label={l.agents} className="flex shrink-0 items-center gap-1">
             {agents.map((a) => (
               <AgentAvatar
                 key={a.id}
@@ -628,6 +701,7 @@ export function AgentCursors({
                 dimmed={!!focus && focus !== a.id}
                 pressed={focus === a.id}
                 spin={play}
+                labels={l}
                 onClick={() => {
                   const next = focus === a.id ? null : a.id;
                   setFocus(next);
@@ -637,12 +711,11 @@ export function AgentCursors({
             ))}
           </div>
           <span role="status" className="ml-[0.5625rem] shrink-0 text-[0.78125rem] text-[#77777d] tabular-nums">
-            {suggestions > 0 ? `${suggestions} ${suggestions === 1 ? "suggestion" : "suggestions"}` : `${presentCount} here`}
+            {suggestions > 0 ? l.suggestions(suggestions) : l.present(presentCount)}
           </span>
           {hasCost && spend > 0 && (
             <span className="ml-2 shrink-0 text-[0.8125rem] font-semibold text-fg tabular-nums">
-              {currency}
-              {spend.toFixed(2)}
+              {money(spend)}
             </span>
           )}
           <button
@@ -757,7 +830,7 @@ export function AgentCursors({
               <button
                 key={c.id}
                 type="button"
-                aria-label={`Comment by ${a.name}`}
+                aria-label={l.commentBy(a.name)}
                 aria-expanded={false}
                 onClick={() => setOpenId(c.id)}
                 className={cn(
@@ -776,7 +849,7 @@ export function AgentCursors({
               <div
                 key={`${cycle}-${open.id}`}
                 role="dialog"
-                aria-label={`Comment by ${agentById(open.agentId)!.name}`}
+                aria-label={l.commentBy(agentById(open.agentId)!.name)}
                 onKeyDown={(e) => e.key === "Escape" && closeThread(open)}
                 className="absolute left-[1.125rem] z-30 w-[15.375rem] origin-top-left animate-pop-in rounded-[0.6875rem] bg-[#f8f8f9] p-[0.6875rem] pt-[0.5625rem] text-[#1b1b1d] shadow-[0_10px_30px_-6px_rgb(0_0_0/0.6),0_2px_6px_rgb(0_0_0/0.3)]"
                 style={{ top: pos[`c:${open.id}`].y - (open.match ? 20 : -18) }}
@@ -784,14 +857,14 @@ export function AgentCursors({
                 <div className="flex h-[1.125rem] items-center gap-2">
                   <span className="grid size-3 shrink-0 place-items-center [&>svg]:size-full">{agentById(open.agentId)!.icon}</span>
                   <span className="min-w-0 flex-1 truncate text-[0.78125rem] font-medium">{agentById(open.agentId)!.name}</span>
-                  <span className="text-[0.75rem] text-[#9a9aa0]">{open.time ?? "now"}</span>
+                  <span className="text-[0.75rem] text-[#9a9aa0]">{open.time ?? l.now}</span>
                 </div>
                 <p className="mt-1 min-h-[1.125rem] text-[0.78125rem] leading-[1.125rem] text-[#3a3a3f]">
                   {open.at != null && play ? open.text.slice(0, Math.max(0, Math.floor((t - open.at - 200) / 28))) : open.text}
                 </p>
                 {(replies[open.id] ?? []).map((r, i) => (
                   <p key={i} className="mt-1 border-t border-black/[0.07] pt-1 text-[0.78125rem] leading-[1.125rem] text-[#3a3a3f]">
-                    <span className="font-medium text-[#1b1b1d]">You</span> {r}
+                    <span className="font-medium text-[#1b1b1d]">{l.you}</span> {r}
                   </p>
                 ))}
                 <form
@@ -802,15 +875,15 @@ export function AgentCursors({
                   }}
                 >
                   <input
-                    aria-label="Reply"
-                    placeholder="Reply"
+                    aria-label={l.reply}
+                    placeholder={l.reply}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     className="h-7 min-w-0 flex-1 rounded-[0.4375rem] border border-[#cfcfd3] bg-[#e5e5e8] px-2 text-[0.8125rem] text-[#1b1b1d] outline-none placeholder:text-[#8e8e94] focus-visible:border-[#5b8def]"
                   />
                   <button
                     type="submit"
-                    aria-label={draft.trim() ? "Send reply" : "Resolve"}
+                    aria-label={draft.trim() ? l.sendReply : l.resolve}
                     onClick={(e) => {
                       if (!draft.trim()) {
                         e.preventDefault();
@@ -848,7 +921,7 @@ export function AgentCursors({
                 >
                   <div className="animate-pop-in">
                     <CursorArrow />
-                    <CursorLabel agent={a} state={st} currency={currency} />
+                    <CursorLabel agent={a} state={st} money={money} />
                   </div>
                 </div>
               );

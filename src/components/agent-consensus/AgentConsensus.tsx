@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type HTMLAttributes } from "react";
+import { useEffect, useId, useMemo, useState, type HTMLAttributes } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -35,6 +35,24 @@ export interface ConsensusDissent {
   note: string;
 }
 
+/** Every UI text of the vote, so it can be translated. Entries with values are functions. */
+export interface AgentConsensusLabels {
+  /** Accessible name of the agents list. */
+  agents: string;
+  /** Accessible name of the options list. */
+  options: string;
+  /** Accessible name of the dissent notes list. */
+  dissentingAgents: string;
+  /** Accessible name of an agent row: its vote, or `null` while it has not answered. */
+  agentVote: (name: string, option: string | null) => string;
+  /** Badge when consensus is reached, e.g. "4/5 agree". */
+  agree: (count: number, total: number) => string;
+  /** Progress while voting, e.g. "Round 1 · 2/5 answered". `round` starts at 1. */
+  progress: (round: number, answered: number, total: number) => string;
+  /** Vote count of an option, e.g. "1 vote" / "3 votes". */
+  votes: (count: number) => string;
+}
+
 export interface AgentConsensusProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   /** Heading shown before the question. */
   title?: string;
@@ -68,6 +86,8 @@ export interface AgentConsensusProps extends Omit<HTMLAttributes<HTMLDivElement>
   onOptionSelect?: (option: ConsensusOption) => void;
   /** Called every time a round resolves. `winnerId` is null without consensus. */
   onResolve?: (result: { round: number; winnerId: string | null }) => void;
+  /** Override any UI text. */
+  labels?: Partial<AgentConsensusLabels>;
 }
 
 const ROW_H = 36;
@@ -119,6 +139,16 @@ function ProgressPie({ value }: { value: number }) {
   );
 }
 
+const defaultLabels: AgentConsensusLabels = {
+  agents: "Agents",
+  options: "Options",
+  dissentingAgents: "Dissenting agents",
+  agentVote: (name, option) => `${name}${option ? `, voted ${option}` : ", waiting"}`,
+  agree: (c, n) => `${c}/${n} agree`,
+  progress: (round, answered, n) => `Round ${round} · ${answered}/${n} answered`,
+  votes: (n) => `${n} ${n === 1 ? "vote" : "votes"}`,
+};
+
 interface Phase {
   round: number;
   answered: number;
@@ -146,9 +176,12 @@ export function AgentConsensus({
   onAgentSelect,
   onOptionSelect,
   onResolve,
+  labels: labelOverrides,
   className,
   ...props
 }: AgentConsensusProps) {
+  const t = { ...defaultLabels, ...labelOverrides };
+  const glowId = `consensus-glow-${useId().replace(/[^\w-]/g, "")}`;
   const reduced = useReducedMotion();
   const play = autoPlay && !reduced && rounds.length > 0;
   const last = Math.max(rounds.length - 1, 0);
@@ -246,7 +279,7 @@ export function AgentConsensus({
     status = (
       <span className="inline-flex h-5 items-center gap-1 rounded-sm bg-success-bg px-1.5 text-[0.78125rem] font-medium text-[#4ade80]">
         <Check aria-hidden className="size-3" strokeWidth={2.5} />
-        {c}/{n} agree
+        {t.agree(c, n)}
       </span>
     );
   } else if (phase.resolved) {
@@ -260,7 +293,7 @@ export function AgentConsensus({
       <span className="inline-flex h-5 items-center gap-1.5 text-[0.78125rem] text-muted">
         <ProgressPie value={n ? phase.answered / n : 0} />
         <span className="tabular-nums">
-          Round {phase.round + 1} · {phase.answered}/{n} answered
+          {t.progress(phase.round + 1, phase.answered, n)}
         </span>
       </span>
     );
@@ -284,7 +317,7 @@ export function AgentConsensus({
       </div>
 
       <div className="relative mt-3.5" style={{ height: bodyH }}>
-        <ul aria-label="Agents" className="absolute left-0 flex flex-col" style={{ top: (bodyH - agentsH) / 2, width: AGENT_W, gap: ROW_GAP }}>
+        <ul aria-label={t.agents} className="absolute left-0 flex flex-col" style={{ top: (bodyH - agentsH) / 2, width: AGENT_W, gap: ROW_GAP }}>
           {agents.map((a) => {
             const vote = current.get(a.id);
             const voted = !!vote;
@@ -299,7 +332,7 @@ export function AgentConsensus({
                   onPointerLeave={() => setHover(null)}
                   onFocus={() => setHover({ kind: "agent", id: a.id })}
                   onBlur={() => setHover(null)}
-                  aria-label={`${a.name}${optLabel ? `, voted ${optLabel}` : ", waiting"}`}
+                  aria-label={t.agentVote(a.name, optLabel ?? null)}
                   className="flex w-full items-center gap-2.5 rounded-lg bg-[#252527] px-3 text-left text-[0.84375rem] font-medium transition-colors duration-300 ease-out-quint hover:bg-hover"
                   style={{ height: ROW_H }}
                 >
@@ -317,7 +350,7 @@ export function AgentConsensus({
           })}
         </ul>
 
-        <ul aria-label="Options" className="absolute right-0 flex flex-col" style={{ top: (bodyH - optsH) / 2, width: OPT_W, gap: OPT_GAP }}>
+        <ul aria-label={t.options} className="absolute right-0 flex flex-col" style={{ top: (bodyH - optsH) / 2, width: OPT_W, gap: OPT_GAP }}>
           {options.map((o) => {
             const voters = agents.filter((a) => current.get(a.id) === o.id);
             const won = winnerId === o.id;
@@ -368,7 +401,7 @@ export function AgentConsensus({
                       </span>
                     )}
                     <span className="tabular-nums">
-                      {voters.length} {voters.length === 1 ? "vote" : "votes"}
+                      {t.votes(voters.length)}
                     </span>
                     {o.detail && (
                       <>
@@ -387,7 +420,7 @@ export function AgentConsensus({
 
         <svg aria-hidden className="pointer-events-none absolute inset-0 overflow-visible" width={BODY_W} height={bodyH}>
           <defs>
-            <filter id="consensus-glow" x="-20%" y="-200%" width="140%" height="500%">
+            <filter id={glowId} x="-20%" y="-200%" width="140%" height="500%">
               <feGaussianBlur stdDeviation="2" />
             </filter>
           </defs>
@@ -414,7 +447,7 @@ export function AgentConsensus({
                       stroke={agent.color}
                       strokeWidth={4}
                       strokeLinecap="round"
-                      filter="url(#consensus-glow)"
+                      filter={`url(#${glowId})`}
                       initial={{ pathLength: 0, opacity: 0.9 }}
                       animate={{ pathLength: 1, opacity: 0, d }}
                       transition={{ pathLength: { duration: 0.6, ease: "easeInOut" }, opacity: { duration: 0.8, ease: "easeIn" }, d: { duration: 0.6, ease: EASE } }}
@@ -459,7 +492,7 @@ export function AgentConsensus({
         {shownDissents.length > 0 && (
           <motion.ul
             key="dissents"
-            aria-label="Dissenting agents"
+            aria-label={t.dissentingAgents}
             initial={play ? { height: 0, opacity: 0, filter: "blur(4px)" } : false}
             animate={{ height: "auto", opacity: 1, filter: "blur(0px)" }}
             exit={{ height: 0, opacity: 0 }}

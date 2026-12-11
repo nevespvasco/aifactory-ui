@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { DiffTimeline, type DiffEdit } from "./DiffTimeline";
 
@@ -58,3 +59,37 @@ export const Waiting: Story = { args: { autoPlay: false, time: 0 } };
 
 /** Playhead parked at 1:20, as late in the recording. */
 export const Scrubbed: Story = { args: { autoPlay: false, time: 80 } };
+
+/** The app owns the playhead (here a slider) and receives every change. */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: (args) => {
+    const [time, setTime] = useState(80);
+    return (
+      <div>
+        <DiffTimeline {...args} time={time} onTimeChange={setTime} />
+        <input type="range" min={0} max={240} value={time} onChange={(e) => setTime(Number(e.target.value))} aria-label="Playhead" className="mt-2 w-full" />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    time: 80,
+    title: "Agente de frontend",
+    emptyLabel: "A aguardar a primeira edição…",
+    labels: {
+      timeline: (title) => `Cronologia de alterações de ${title}`,
+      editing: "A editar",
+      acrossFiles: (n) => `em ${n} ${n === 1 ? "ficheiro" : "ficheiros"}`,
+      chart: (a, r, time) => `${a} linhas adicionadas e ${r} removidas após ${time}`,
+      filesChanged: "Ficheiros alterados",
+      added: "Adicionadas",
+      removed: "Removidas",
+      net: "Líquido",
+    },
+  },
+};

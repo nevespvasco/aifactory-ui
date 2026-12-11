@@ -1,7 +1,8 @@
-import { forwardRef, useMemo, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useMemo, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from "react";
 import { Popover } from "radix-ui";
 import { CalendarDays, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
 import {
   CalendarGrid,
@@ -9,10 +10,12 @@ import {
   addDays,
   addMonths,
   compareDays,
+  datePickerDefaultLocale,
   datePickerPopoverClass,
   isSameDay,
   startOfDay,
   startOfMonth,
+  type CalendarHeaderLabels,
   type WeekDay,
 } from "@/components/date-picker";
 
@@ -54,7 +57,7 @@ export const rangeDays = (r: DateRange): number =>
   Math.round((startOfDay(r.to).getTime() - startOfDay(r.from).getTime()) / 86_400_000) + 1;
 
 /** Formats a range as "Nov 11 – Dec 10, 2026" (years shown on both sides when they differ). */
-export function formatDateRange(range: DateRange, locale = "en-US"): string {
+export function formatDateRange(range: DateRange, locale = datePickerDefaultLocale): string {
   const md = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
   const mdy = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", year: "numeric" });
   const sameYear = range.from.getFullYear() === range.to.getFullYear();
@@ -142,12 +145,44 @@ const rangeGridClass = cn(
 /* DateRangePicker                                                     */
 /* ------------------------------------------------------------------ */
 
-export interface DateRangePickerProps {
+/** Every piece of UI text, so the picker can be translated. */
+export interface DateRangePickerLabels extends CalendarHeaderLabels {
+  /** Accessible name of the preset list. */
+  presets: string;
+  /** Label of the compare row (overridden by `compareLabel`). */
+  compare: string;
+  /** Trigger text when no range is applied (overridden by `placeholder`). */
+  placeholder: string;
+  /** Cancel button (overridden by `cancelLabel`). */
+  cancel: ReactNode;
+  /** Apply button (overridden by `applyLabel`). */
+  apply: ReactNode;
+  /** Unit after a one-day range (overridden by `dayLabels`). */
+  day: string;
+  /** Unit after a longer range (overridden by `dayLabels`). */
+  days: string;
+}
+
+const defaultLabels: DateRangePickerLabels = {
+  previousMonth: "Previous month",
+  nextMonth: "Next month",
+  presets: "Presets",
+  compare: "Compare",
+  placeholder: "Select a range",
+  cancel: "Cancel",
+  apply: "Apply",
+  day: "day",
+  days: "days",
+};
+
+export interface DateRangePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, "onChange" | "defaultValue" | "placeholder"> {
   /** Applied range (controlled). */
   value?: DateRange | null;
   /** Initial applied range when uncontrolled. */
   defaultValue?: DateRange | null;
   /** Called with the new range when the user presses Apply. */
+  onValueChange?: (range: DateRange) => void;
+  /** @deprecated Use `onValueChange`. Still called together with it. */
   onChange?: (range: DateRange) => void;
   /** Quick-select entries shown in the sidebar. An entry without `range` is the "Custom" fallback. */
   presets?: DateRangePreset[];
@@ -163,10 +198,14 @@ export interface DateRangePickerProps {
   onApply?: (range: DateRange, compare?: string) => void;
   /** Called when the user cancels. */
   onCancel?: () => void;
-  /** Label for the compare row. */
+  /** Label for the compare row. Defaults to `labels.compare`. */
   compareLabel?: string;
-  /** Text on the trigger when no range is applied. */
+  /** Text on the trigger when no range is applied. Defaults to `labels.placeholder`. */
   placeholder?: string;
+  /** Override any UI text. */
+  labels?: Partial<DateRangePickerLabels>;
+  /** Formats a range for the trigger and the summary line. Defaults to `formatDateRange` with `locale`. */
+  formatValue?: (range: DateRange) => string;
   /** Reference "today" (marked with a dot; useful for deterministic stories). */
   today?: Date;
   /** Earliest selectable day. */
@@ -187,19 +226,19 @@ export interface DateRangePickerProps {
   onOpenChange?: (open: boolean) => void;
   /** Popover alignment relative to the trigger. */
   align?: "start" | "center" | "end";
-  /** Label of the cancel button. */
+  /** Label of the cancel button. Defaults to `labels.cancel`. */
   cancelLabel?: ReactNode;
-  /** Label of the apply button. */
+  /** Label of the apply button. Defaults to `labels.apply`. */
   applyLabel?: ReactNode;
-  /** Unit label for the day count, `[singular, plural]`. */
+  /** Unit label for the day count, `[singular, plural]`. Defaults to `labels.day` / `labels.days`. */
   dayLabels?: [string, string];
-  className?: string;
 }
 
 /** Range picker: trigger plus a popover with presets, two calendars, an optional compare row and Cancel / Apply. */
 export function DateRangePicker({
   value: valueProp,
   defaultValue = null,
+  onValueChange,
   onChange,
   presets = [],
   compareOptions,
@@ -208,31 +247,48 @@ export function DateRangePicker({
   onCompareChange,
   onApply,
   onCancel,
-  compareLabel = "Compare",
-  placeholder = "Select a range",
+  compareLabel,
+  placeholder,
+  labels,
+  formatValue,
   today: todayProp,
   minDate,
   maxDate,
   weekStartsOn = 1,
-  locale = "en-US",
+  locale = datePickerDefaultLocale,
   disabled,
   open: openProp,
-  defaultOpen,
+  defaultOpen = false,
   onOpenChange,
   align = "start",
-  cancelLabel = "Cancel",
-  applyLabel = "Apply",
-  dayLabels = ["day", "days"],
+  cancelLabel,
+  applyLabel,
+  dayLabels,
   className,
+  ...rest
 }: DateRangePickerProps) {
+  const t = { ...defaultLabels, ...labels };
+  const fmt = formatValue ?? ((r: DateRange) => formatDateRange(r, locale));
   const today = useMemo(() => startOfDay(todayProp ?? new Date()), [todayProp]);
-  const [innerValue, setInnerValue] = useState<DateRange | null>(defaultValue);
-  const value = valueProp !== undefined ? valueProp : innerValue;
-  const [innerOpen, setInnerOpen] = useState(!!defaultOpen);
-  const open = openProp ?? innerOpen;
-  const [innerCompare, setInnerCompare] = useState(defaultCompare ?? compareOptions?.[0]?.value);
-  const compare = compareProp ?? innerCompare;
+  const [value, setValue] = useControllableState<DateRange | null>({
+    value: valueProp,
+    defaultValue,
+    onChange: (r) => {
+      if (!r) return;
+      onValueChange?.(r);
+      onChange?.(r);
+    },
+  });
+  const [open, setOpenState] = useControllableState({ value: openProp, defaultValue: defaultOpen, onChange: onOpenChange });
+  const [compare, setCompare] = useControllableState<string | undefined>({
+    value: compareProp,
+    defaultValue: defaultCompare ?? compareOptions?.[0]?.value,
+    onChange: (v) => {
+      if (v !== undefined) onCompareChange?.(v);
+    },
+  });
 
+  // api-audit-ignore mirror-state `draft` is the pending selection inside the popover; it is reset from `value` every time the popover opens
   const [draft, setDraft] = useState<DateRange | null>(value);
   const [anchor, setAnchor] = useState<Date | null>(null);
   const [hover, setHover] = useState<Date | null>(null);
@@ -250,8 +306,7 @@ export function DateRangePicker({
   };
   const setOpen = (o: boolean) => {
     if (o) resetTo(value);
-    setInnerOpen(o);
-    onOpenChange?.(o);
+    setOpenState(o);
   };
 
   const rightMonth = addMonths(leftMonth, 1);
@@ -322,11 +377,11 @@ export function DateRangePicker({
   const close = () => setOpen(false);
 
   return (
-    <div className={cn("inline-flex", className)}>
+    <div className={cn("inline-flex", className)} {...rest}>
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>
           <Trigger open={open} disabled={disabled}>
-            {value ? formatDateRange(value, locale) : <span className="text-subtle">{placeholder}</span>}
+            {value ? fmt(value) : <span className="text-subtle">{placeholder ?? t.placeholder}</span>}
           </Trigger>
         </Popover.Trigger>
         <Popover.Portal>
@@ -342,7 +397,7 @@ export function DateRangePicker({
           >
             <div className="flex">
               {presets.length > 0 && (
-                <div role="group" aria-label="Presets" className="flex w-[8.875rem] shrink-0 flex-col border-r border-line px-1 pt-1 pb-px">
+                <div role="group" aria-label={t.presets} className="flex w-[8.875rem] shrink-0 flex-col border-r border-line px-1 pt-1 pb-px">
                   {presets.map((p) => {
                     const active = activePreset?.id === p.id;
                     const custom = !p.range;
@@ -374,6 +429,7 @@ export function DateRangePicker({
                     className="-mx-[0.5625rem] mb-0"
                     month={leftMonth}
                     locale={locale}
+                    labels={t}
                     hideNext
                     onMonthChange={setLeftMonth}
                   />
@@ -384,6 +440,7 @@ export function DateRangePicker({
                     className="-mx-[0.5625rem] mb-0"
                     month={rightMonth}
                     locale={locale}
+                    labels={t}
                     hidePrev
                     onMonthChange={(m) => setLeftMonth(addMonths(m, -1))}
                   />
@@ -396,16 +453,16 @@ export function DateRangePicker({
                 <div className="flex h-5 items-baseline gap-2">
                   {draft && (
                     <>
-                      <span className="text-[0.8125rem] font-medium text-fg">{formatDateRange(draft, locale)}</span>
+                      <span className="text-[0.8125rem] font-medium text-fg">{fmt(draft)}</span>
                       <span className="text-[0.75rem] text-subtle">
-                        {rangeDays(draft)} {rangeDays(draft) === 1 ? dayLabels[0] : dayLabels[1]}
+                        {rangeDays(draft)} {rangeDays(draft) === 1 ? (dayLabels?.[0] ?? t.day) : (dayLabels?.[1] ?? t.days)}
                       </span>
                     </>
                   )}
                 </div>
                 {compareOptions && compareOptions.length > 0 && (
-                  <div role="radiogroup" aria-label={compareLabel} className="mt-[0.4375rem] flex items-center gap-1">
-                    <span className="mr-0.5 text-[0.8125rem] text-subtle">{compareLabel}</span>
+                  <div role="radiogroup" aria-label={compareLabel ?? t.compare} className="mt-[0.4375rem] flex items-center gap-1">
+                    <span className="mr-0.5 text-[0.8125rem] text-subtle">{compareLabel ?? t.compare}</span>
                     {compareOptions.map((o) => {
                       const on = compare === o.value;
                       return (
@@ -414,10 +471,7 @@ export function DateRangePicker({
                           type="button"
                           role="radio"
                           aria-checked={on}
-                          onClick={() => {
-                            setInnerCompare(o.value);
-                            onCompareChange?.(o.value);
-                          }}
+                          onClick={() => setCompare(o.value)}
                           className={cn(
                             "h-7 rounded-md border px-2.5 text-[0.8125rem] transition-colors duration-150",
                             on
@@ -442,7 +496,7 @@ export function DateRangePicker({
                     close();
                   }}
                 >
-                  {cancelLabel}
+                  {cancelLabel ?? t.cancel}
                 </Button>
                 <Button
                   size="sm"
@@ -450,13 +504,12 @@ export function DateRangePicker({
                   disabled={!complete}
                   onClick={() => {
                     if (!draft) return;
-                    setInnerValue(draft);
-                    onChange?.(draft);
+                    setValue(draft);
                     onApply?.(draft, compare);
                     close();
                   }}
                 >
-                  {applyLabel}
+                  {applyLabel ?? t.apply}
                 </Button>
               </div>
             </div>

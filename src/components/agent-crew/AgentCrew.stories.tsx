@@ -1,3 +1,4 @@
+import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { AgentCrew, type CrewAgent, type CrewStep, type CrewTool } from "./AgentCrew";
@@ -176,3 +177,40 @@ export const ReportedBack: Story = { args: { autoPlay: false, defaultStep: 3 } }
 export const Looping: Story = { args: { loop: true } };
 
 export const Disabled: Story = { args: { autoPlay: false, defaultStep: 3, disabled: true } };
+
+function ControlledDemo(args: ComponentProps<typeof AgentCrew>) {
+  const [step, setStep] = useState(1);
+  return (
+    <div>
+      <div className="mb-3 flex gap-2">
+        <button type="button" className="rounded-md bg-raised px-2 py-1 text-xs text-fg" onClick={() => setStep((n) => Math.max(0, n - 1))}>
+          Back
+        </button>
+        <button type="button" className="rounded-md bg-raised px-2 py-1 text-xs text-fg" onClick={() => setStep((n) => Math.min(steps.length, n + 1))}>
+          Next step ({step}/{steps.length})
+        </button>
+      </div>
+      <AgentCrew {...args} step={step} onStepChange={setStep} />
+    </div>
+  );
+}
+
+/** The app owns the applied step count and moves the crew along; the built-in playback stays off. */
+export const Controlled: Story = { render: (args) => <ControlledDemo {...args} /> };
+
+/** Portuguese UI text. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    defaultStep: 2,
+    title: "Corrigir o erro no checkout",
+    labels: {
+      contextUsed: "Contexto usado",
+      working: (n) => `${n} a trabalhar`,
+      agents: (n) => `${n} agentes`,
+      statusWorking: "A trabalhar",
+      statusDone: "Concluído",
+      statusIdle: "Inativo",
+    },
+  },
+};

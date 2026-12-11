@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { Checkbox } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, CornerDownLeft, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type ApprovalRisk = "low" | "medium" | "high";
 export type ApprovalStatus = "pending" | "approving" | "approved" | "denied";
@@ -21,7 +22,33 @@ export interface ApprovalDetail {
   value: ReactNode;
 }
 
-export interface ApprovalCardProps {
+/** Every piece of UI text, so the card can be translated. */
+export interface ApprovalCardLabels {
+  /** Name of each risk badge. */
+  risk: Record<ApprovalRisk, string>;
+  /** Word after the risk name ("Medium risk"). */
+  riskSuffix: string;
+  /** Count after the listed recipients ("+38 more"). */
+  moreRecipients: (count: number) => string;
+  /** Default label of the "always allow" checkbox (when `alwaysAllowLabel` is not set). */
+  alwaysAllow: string;
+  deny: string;
+  approve: string;
+  /** Keyboard hint on the deny button. */
+  escKey: string;
+  /** Modifier name in the keyboard hint on the approve button. */
+  ctrlKey: string;
+  /** Accessible name of the spinner while approving. */
+  approving: string;
+  /** Receipt word after approval. */
+  approved: string;
+  /** Receipt word after denial. */
+  denied: string;
+  /** Default `resolvedTime` shown after the receipt word. */
+  justNow: string;
+}
+
+export interface ApprovalCardProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   /** Action the agent wants to take. */
   title: string;
   /** One-line context under the title. */
@@ -36,10 +63,14 @@ export interface ApprovalCardProps {
   moreRecipients?: number;
   /** Key/value rows describing the action. */
   details?: ApprovalDetail[];
-  /** Label of the "always allow" checkbox. Pass `null` to hide it. */
+  /** Label of the "always allow" checkbox (default `labels.alwaysAllow`). Pass `null` to hide it. */
   alwaysAllowLabel?: string | null;
+  /** State of the "always allow" checkbox (controlled). */
+  alwaysAllow?: boolean;
   /** Initial state of the checkbox (uncontrolled). */
   defaultAlwaysAllow?: boolean;
+  /** Called when the "always allow" checkbox changes. */
+  onAlwaysAllowChange?: (alwaysAllow: boolean) => void;
   /** Controlled status. When omitted the card manages its own. */
   status?: ApprovalStatus;
   /** Initial status when uncontrolled. */
@@ -50,19 +81,35 @@ export interface ApprovalCardProps {
   onDeny?: () => void;
   /** Called whenever the status changes. */
   onStatusChange?: (status: ApprovalStatus) => void;
-  /** Text after the resolved state ("just now"). */
+  /** Text after the resolved state (default `labels.justNow`). */
   resolvedTime?: string;
   /** Listens for Ctrl/⌘+Enter (approve) and Esc (deny) while focus is inside the card. */
   shortcuts?: boolean;
   /** Disables all controls. */
   disabled?: boolean;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<ApprovalCardLabels>;
 }
 
-const riskStyles: Record<ApprovalRisk, { cls: string; label: string }> = {
-  low: { cls: "bg-[#1c2e22] text-[#7fcf9b]", label: "Low" },
-  medium: { cls: "bg-[#312e1f] text-[#efcd6b]", label: "Medium" },
-  high: { cls: "bg-[#3a2220] text-[#f59a8e]", label: "High" },
+const riskStyles: Record<ApprovalRisk, string> = {
+  low: "bg-[#1c2e22] text-[#7fcf9b]",
+  medium: "bg-[#312e1f] text-[#efcd6b]",
+  high: "bg-[#3a2220] text-[#f59a8e]",
+};
+
+const defaultLabels: ApprovalCardLabels = {
+  risk: { low: "Low", medium: "Medium", high: "High" },
+  riskSuffix: "risk",
+  moreRecipients: (n) => `+${n} more`,
+  alwaysAllow: "Always allow this action",
+  deny: "Deny",
+  approve: "Approve",
+  escKey: "Esc",
+  ctrlKey: "Ctrl",
+  approving: "Approving",
+  approved: "Approved",
+  denied: "Denied",
+  justNow: "just now",
 };
 const palette = ["#452b58", "#293e53", "#543928", "#254b32", "#4a2a3a", "#2c4a4d"];
 
@@ -77,23 +124,29 @@ export function ApprovalCard({
   recipients = [],
   moreRecipients = 0,
   details = [],
-  alwaysAllowLabel = "Always allow this action",
+  alwaysAllowLabel: alwaysAllowLabelProp,
+  alwaysAllow: alwaysAllowProp,
   defaultAlwaysAllow = false,
+  onAlwaysAllowChange,
   status: statusProp,
   defaultStatus = "pending",
   onApprove,
   onDeny,
   onStatusChange,
-  resolvedTime = "just now",
+  resolvedTime: resolvedTimeProp,
   shortcuts = true,
   disabled,
+  labels: labelOverrides,
   className,
+  ...rest
 }: ApprovalCardProps) {
   const id = useId();
   const reduced = useReducedMotion();
-  const [inner, setInner] = useState<ApprovalStatus>(defaultStatus);
-  const status = statusProp ?? inner;
-  const [alwaysAllow, setAlwaysAllow] = useState(defaultAlwaysAllow);
+  const t = { ...defaultLabels, ...labelOverrides };
+  const alwaysAllowLabel = alwaysAllowLabelProp === undefined ? t.alwaysAllow : alwaysAllowLabelProp;
+  const resolvedTime = resolvedTimeProp ?? t.justNow;
+  const [status, setStatusState] = useControllableState<ApprovalStatus>({ value: statusProp, defaultValue: defaultStatus, onChange: onStatusChange });
+  const [alwaysAllow, setAlwaysAllow] = useControllableState({ value: alwaysAllowProp, defaultValue: defaultAlwaysAllow, onChange: onAlwaysAllowChange });
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -105,10 +158,9 @@ export function ApprovalCard({
   const setStatus = useCallback(
     (next: ApprovalStatus) => {
       if (!mounted.current) return;
-      setInner(next);
-      onStatusChange?.(next);
+      setStatusState(next);
     },
-    [onStatusChange],
+    [setStatusState],
   );
 
   const busy = status === "approving";
@@ -155,7 +207,7 @@ export function ApprovalCard({
       };
 
   return (
-    <div className={cn("w-[26.1875rem] max-w-full", className)} aria-live="polite">
+    <div {...rest} className={cn("w-[26.1875rem] max-w-full", className)} aria-live="polite">
       <AnimatePresence mode="wait" initial={false}>
         {resolved ? (
           <motion.div
@@ -181,7 +233,7 @@ export function ApprovalCard({
             </motion.span>
             <span className="min-w-0 flex-1 truncate text-[0.875rem] font-medium text-fg">{title}</span>
             <span className="shrink-0 text-[0.8125rem] text-[#919095]">
-              {status === "approved" ? "Approved" : "Denied"} · {resolvedTime}
+              {status === "approved" ? t.approved : t.denied} · {resolvedTime}
             </span>
           </motion.div>
         ) : (
@@ -211,11 +263,11 @@ export function ApprovalCard({
                 <span
                   className={cn(
                     "mt-px inline-flex h-[1.375rem] shrink-0 items-center gap-[0.5625rem] rounded-[0.375rem] px-[0.4375rem] text-[0.78125rem]",
-                    riskStyles[risk].cls,
+                    riskStyles[risk],
                   )}
                 >
-                  <span className="font-medium">{riskStyles[risk].label}</span>
-                  <span>risk</span>
+                  <span className="font-medium">{t.risk[risk]}</span>
+                  <span>{t.riskSuffix}</span>
                 </span>
               )}
             </div>
@@ -240,7 +292,7 @@ export function ApprovalCard({
                     </span>
                     <span className="ml-[0.6875rem] truncate text-[0.8125rem] text-fg">{recipients.map((r) => r.name).join(", ")}</span>
                     {moreRecipients > 0 && (
-                      <span className="ml-[0.4375rem] shrink-0 text-[0.8125rem] text-[#848486]">+{moreRecipients} more</span>
+                      <span className="ml-[0.4375rem] shrink-0 text-[0.8125rem] text-[#848486]">{t.moreRecipients(moreRecipients)}</span>
                     )}
                   </div>
                 )}
@@ -295,8 +347,8 @@ export function ApprovalCard({
                   onClick={deny}
                   className="inline-flex h-[2.0625rem] items-center gap-1.5 rounded-lg px-2 text-[0.8125rem] font-medium text-fg transition-[background-color,opacity,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
                 >
-                  Deny
-                  {shortcuts && <kbd className={cn(kbd, "bg-[#2c2c2e] font-sans text-[#919095]")}>Esc</kbd>}
+                  {t.deny}
+                  {shortcuts && <kbd className={cn(kbd, "bg-[#2c2c2e] font-sans text-[#919095]")}>{t.escKey}</kbd>}
                 </button>
                 <button
                   type="button"
@@ -305,19 +357,19 @@ export function ApprovalCard({
                   onClick={approve}
                   className="inline-flex h-[2.0625rem] items-center gap-1.5 rounded-[0.625rem] bg-solid pl-2.5 pr-2 text-[0.8125rem] font-medium text-solid-fg shadow-button transition-[background-color,transform] duration-150 ease-out-quint hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
                 >
-                  Approve
+                  {t.approve}
                   {busy ? (
                     <span className="flex h-5 w-[1.375rem] items-center justify-center">
                       <span
                         role="status"
-                        aria-label="Approving"
+                        aria-label={t.approving}
                         className="size-[0.8125rem] animate-spin rounded-full border-[1.75px] border-current border-l-transparent"
                       />
                     </span>
                   ) : (
                     shortcuts && (
                       <kbd className={cn(kbd, "bg-[#dbdbdb] font-sans text-[#6b6b6e]")}>
-                        Ctrl <CornerDownLeft className="size-[0.5625rem]" strokeWidth={2.25} />
+                        {t.ctrlKey} <CornerDownLeft className="size-[0.5625rem]" strokeWidth={2.25} />
                       </kbd>
                     )
                   )}

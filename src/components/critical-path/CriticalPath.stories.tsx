@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Globe, Terminal } from "lucide-react";
 import { CriticalPath, type CriticalPathAgent, type CriticalPathEdge, type CriticalPathSpan } from "./CriticalPath";
@@ -109,3 +110,29 @@ export const Overview: Story = {};
 /** Final state without the intro sweep. */
 export const Static: Story = { args: { autoPlay: false } };
 
+
+/** The app owns the dragged durations and learns about every resize and reset. */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: (args) => {
+    const [durations, setDurations] = useState<Record<string, number>>({ x1: 12 });
+    return <CriticalPath {...args} durations={durations} onDurationsChange={setDurations} />;
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    title: "Lançar v2.4",
+    agentColumnLabel: "Agente",
+    resetLabel: "Repor",
+    hint: "Experimente: arraste o fim de translate para a esquerda",
+    labels: {
+      subtitle: (n, busy, total) => `Caminho crítico · ${n} tarefas · ${busy} de ${total}`,
+      endOf: (name) => `Fim de ${name}`,
+      duration: (d) => `Duração ${d}`,
+      spanTitle: (label, d) => `${label} · ${d}`,
+    },
+  },
+};

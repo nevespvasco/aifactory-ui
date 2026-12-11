@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type HTMLAttributes } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 
@@ -16,7 +16,13 @@ export interface MeteringChartTick {
   label: string;
 }
 
-export interface MeteringChartProps {
+/** Every piece of UI text the chart builds itself (the badge, period and total captions have their own props). */
+export interface MeteringChartLabels {
+  /** Accessible name of the chart image. */
+  chart: (title: string, periods: number) => string;
+}
+
+export interface MeteringChartProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Meter name. */
   title: string;
   /** Badge next to the title while `live`. */
@@ -27,8 +33,16 @@ export interface MeteringChartProps {
   volumeLabel?: string;
   /** Running total at mount. Grows with the live bar. */
   volume: number;
-  /** Formats the running total. Defaults to a dollar amount. */
+  /** Formats the running total. Defaults to a whole amount in `currency`, formatted with `locale`. */
   formatVolume?: (value: number) => string;
+  /** BCP-47 locale of the default formatters (defaults to English). */
+  locale?: string;
+  /** ISO 4217 currency code of the default total (defaults to US dollars). */
+  currency?: string;
+  /** Formats a bar's value in its hover tooltip. Defaults to a whole number in `locale`. */
+  formatValue?: (value: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<MeteringChartLabels>;
   /** Additional static stats after the total. */
   stats?: MeteringChartStat[];
   /** One value per bar. The last bar is the current, still-filling period. */
@@ -49,8 +63,12 @@ export interface MeteringChartProps {
   unitPrice?: number;
   /** Called with the new value of the live bar on every update. */
   onTick?: (value: number) => void;
-  className?: string;
 }
+
+// api-audit-ignore format the default locale is a single named constant, kept so the chart renders as before
+const DEFAULT_LOCALE = "en-US";
+
+const defaultLabels: MeteringChartLabels = { chart: (title, n) => `${title}: ${n} periods` };
 
 const PLOT_H = 168;
 const PITCH = 21.5;
@@ -75,8 +93,6 @@ function barColor(t: number) {
   return STOPS[STOPS.length - 1][1].join(" ");
 }
 
-const defaultFormat = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
-
 /** Usage-metering bar chart whose last bar and running total fill up in real time. */
 export function MeteringChart({
   title,
@@ -84,7 +100,12 @@ export function MeteringChart({
   range,
   volumeLabel = "Total volume",
   volume,
-  formatVolume = defaultFormat,
+  locale = DEFAULT_LOCALE,
+  currency = "USD",
+  formatVolume = (v: number) =>
+    new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(Math.round(v)),
+  formatValue = (v: number) => Math.round(v).toLocaleString(locale),
+  labels: labelOverrides,
   stats = [],
   data,
   max,
@@ -96,7 +117,9 @@ export function MeteringChart({
   unitPrice = 0.7,
   onTick,
   className,
+  ...rest
 }: MeteringChartProps) {
+  const l = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const [added, setAdded] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
@@ -123,7 +146,7 @@ export function MeteringChart({
   const plotW = (data.length - 1) * PITCH + BAR_W;
 
   return (
-    <section className={cn("w-[32.5rem] max-w-full rounded-xl border border-line bg-surface p-4 shadow-card", className)} aria-label={title}>
+    <section {...rest} className={cn("w-[32.5rem] max-w-full rounded-xl border border-line bg-surface p-4 shadow-card", className)} aria-label={title}>
       <header className="flex h-[1.3125rem] items-center">
         <h3 className="text-[0.9375rem] font-medium text-fg">{title}</h3>
         {live && (
@@ -153,7 +176,7 @@ export function MeteringChart({
         ))}
       </dl>
 
-      <div className="relative mt-[1.5625rem]" style={{ height: PLOT_H + 22 }} role="img" aria-label={`${title}: ${data.length} periods`}>
+      <div className="relative mt-[1.5625rem]" style={{ height: PLOT_H + 22 }} role="img" aria-label={l.chart(title, data.length)}>
         {yTicks.map((t) => {
           const y = PLOT_H - (t.value / max) * PLOT_H;
           return (
@@ -180,7 +203,7 @@ export function MeteringChart({
                     className="pointer-events-none absolute z-10 -translate-y-1.5 whitespace-nowrap rounded-md border border-line bg-overlay px-1.5 py-0.5 text-[0.71875rem] tabular-nums text-fg shadow-overlay"
                     style={{ bottom: h }}
                   >
-                    {Math.round(v).toLocaleString("en-US")}
+                    {formatValue(v)}
                   </span>
                 )}
                 <motion.span

@@ -22,25 +22,87 @@ export interface DropzoneFile {
   error?: string;
 }
 
+/** Every piece of UI text, so the dropzone can be translated. Sizes arrive already formatted by `formatSize`. */
+export interface DropzoneLabels {
+  /** Idle prompt before the browse link (overridden by `prompt`). */
+  prompt: string;
+  /** Label of the browse link (overridden by `browseLabel`). */
+  browse: string;
+  /** Text shown when `files` is empty (overridden by `emptyText`). */
+  empty: string;
+  /** Prompt while files are dragged over (overridden by `releaseText`). */
+  release: (count: number) => string;
+  /** Accessible name of the file list. */
+  files: string;
+  /** Accessible name of the check mark on a finished file. */
+  uploaded: string;
+  /** Error line of a failed file without its own `error`. */
+  uploadFailed: string;
+  /** Size line of a finished file, e.g. "2.6 MB". */
+  fileSize: (size: string) => string;
+  /** Progress line of an uploading file, e.g. "1.7 of 2.6 MB". */
+  fileProgress: (uploaded: string, total: string) => string;
+  /** Accessible name of a file's progress bar. */
+  uploadOf: (name: string) => string;
+  /** Accessible name of a file's retry button. */
+  retry: (name: string) => string;
+  /** Accessible name of a file's remove button. */
+  remove: (name: string) => string;
+  /** First part of the footer while uploading, e.g. "Uploading 2 of 4". */
+  uploadingOf: (uploading: number, total: number) => string;
+  /** Second part of the footer while uploading, e.g. "3.1 of 8.5 MB". */
+  bytesOf: (uploaded: string, total: string) => string;
+  /** Footer when nothing is uploading, e.g. "1 of 4 uploaded". */
+  doneOf: (done: number, total: number) => string;
+  /** Type tag on the left illustration tile. */
+  pdf: string;
+  /** Type tag on the right illustration tile. */
+  png: string;
+}
+
+const defaultLabels: DropzoneLabels = {
+  prompt: "Drop files here or",
+  browse: "browse",
+  empty: "No files yet",
+  release: (n) => `Release to upload ${n} ${n === 1 ? "file" : "files"}`,
+  files: "Files",
+  uploaded: "Uploaded",
+  uploadFailed: "Upload failed",
+  fileSize: (size) => `${size} MB`,
+  fileProgress: (uploaded, total) => `${uploaded} of ${total} MB`,
+  uploadOf: (name) => `${name} upload`,
+  retry: (name) => `Retry ${name}`,
+  remove: (name) => `Remove ${name}`,
+  uploadingOf: (n, total) => `Uploading ${n} of ${total}`,
+  bytesOf: (uploaded, total) => `${uploaded} of ${total} MB`,
+  doneOf: (done, total) => `${done} of ${total} uploaded`,
+  pdf: "PDF",
+  png: "PNG",
+};
+
 export interface DropzoneProps extends Omit<HTMLAttributes<HTMLDivElement>, "onDrop" | "children"> {
   /** Files shown in the list. Upload progress is owned by the consumer. */
   files: DropzoneFile[];
   /** Called with the dropped or browsed files. */
   onFilesAdded?: (files: File[]) => void;
-  /** Called when a row's remove button is pressed. */
-  onRemove?: (id: string) => void;
-  /** Called when a failed row's retry button is pressed. */
-  onRetry?: (id: string) => void;
-  /** Idle prompt text before the browse link. */
+  /** Called with the row's id and file when its remove button is pressed. */
+  onRemove?: (id: string, file: DropzoneFile) => void;
+  /** Called with the row's id and file when a failed row's retry button is pressed. */
+  onRetry?: (id: string, file: DropzoneFile) => void;
+  /** Idle prompt text before the browse link. Defaults to `labels.prompt`. */
   prompt?: string;
-  /** Label of the browse link. */
+  /** Label of the browse link. Defaults to `labels.browse`. */
   browseLabel?: string;
   /** Supporting line under the prompt. */
   description?: ReactNode;
-  /** Text shown when `files` is empty. */
+  /** Text shown when `files` is empty. Defaults to `labels.empty`. */
   emptyText?: string;
-  /** Builds the prompt shown while files are dragged over. */
+  /** Builds the prompt shown while files are dragged over. Defaults to `labels.release`. */
   releaseText?: (count: number) => string;
+  /** Formats a byte count for the size lines (the unit comes from `labels`). Defaults to `formatMB`. */
+  formatSize?: (bytes: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<DropzoneLabels>;
   /** Value of the native input `accept` attribute. */
   accept?: string;
   /** Allow selecting several files. */
@@ -85,7 +147,7 @@ function FileGlyph({ name }: { name: string }) {
   );
 }
 
-function Hero({ active }: { active: boolean }) {
+function Hero({ active, labels }: { active: boolean; labels: DropzoneLabels }) {
   const tile = "absolute bottom-0 h-[2.125rem] w-[1.75rem] rounded-[0.375rem] border border-line-strong bg-canvas";
   return (
     <div aria-hidden className="relative h-[3rem] w-[4rem]">
@@ -96,7 +158,7 @@ function Hero({ active }: { active: boolean }) {
           active ? "-translate-x-[0.5rem] -rotate-[10deg]" : "-rotate-[6deg]",
         )}
       >
-        <span className="absolute inset-x-0 bottom-1.5 text-center text-[0.5rem] font-semibold text-[#e5604f]">PDF</span>
+        <span className="absolute inset-x-0 bottom-1.5 text-center text-[0.5rem] font-semibold text-[#e5604f]">{labels.pdf}</span>
       </div>
       <div
         className={cn(
@@ -105,7 +167,7 @@ function Hero({ active }: { active: boolean }) {
           active ? "translate-x-[0.5rem] rotate-[10deg]" : "rotate-[6deg]",
         )}
       >
-        <span className="absolute inset-x-0 bottom-1.5 text-center text-[0.5rem] font-semibold text-[#a45cf0]">PNG</span>
+        <span className="absolute inset-x-0 bottom-1.5 text-center text-[0.5rem] font-semibold text-[#a45cf0]">{labels.png}</span>
       </div>
       <div
         className={cn(
@@ -126,11 +188,13 @@ export function Dropzone({
   onFilesAdded,
   onRemove,
   onRetry,
-  prompt = "Drop files here or",
-  browseLabel = "browse",
+  prompt,
+  browseLabel,
   description,
-  emptyText = "No files yet",
-  releaseText = (n) => `Release to upload ${n} ${n === 1 ? "file" : "files"}`,
+  emptyText,
+  releaseText,
+  formatSize = formatMB,
+  labels,
   accept,
   multiple = true,
   dragging,
@@ -139,6 +203,7 @@ export function Dropzone({
   className,
   ...props
 }: DropzoneProps) {
+  const t = { ...defaultLabels, ...labels };
   const reduce = useReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);
   const depth = useRef(0);
@@ -209,14 +274,14 @@ export function Dropzone({
             disabled && "pointer-events-none opacity-45",
           )}
         >
-          <Hero active={active} />
+          <Hero active={active} labels={t} />
           <div className="flex flex-col items-center gap-0.5" id={descId}>
             <p className={cn("text-[0.875rem] font-medium leading-5", active ? "text-fg" : "text-fg-soft")}>
               {active ? (
-                releaseText(shownCount)
+                (releaseText ?? t.release)(shownCount)
               ) : (
                 <>
-                  {prompt} <span className="text-[#4a9de0]">{browseLabel}</span>
+                  {prompt ?? t.prompt} <span className="text-[#4a9de0]">{browseLabel ?? t.browse}</span>
                 </>
               )}
             </p>
@@ -240,9 +305,9 @@ export function Dropzone({
       </div>
 
       {files.length === 0 ? (
-        <p className="border-t border-line px-[1.0625rem] py-3 text-[0.8125rem] text-subtle">{emptyText}</p>
+        <p className="border-t border-line px-[1.0625rem] py-3 text-[0.8125rem] text-subtle">{emptyText ?? t.empty}</p>
       ) : (
-        <ul aria-label="Files" className="px-2">
+        <ul aria-label={t.files} className="px-2">
           <AnimatePresence initial={false}>
             {files.map((f) => {
               const pct = f.size ? Math.min(100, ((f.uploaded ?? 0) / f.size) * 100) : 0;
@@ -265,7 +330,7 @@ export function Dropzone({
                         {f.status === "done" && (
                           <span
                             role="img"
-                            aria-label="Uploaded"
+                            aria-label={t.uploaded}
                             className="grid size-3 shrink-0 place-items-center rounded-full bg-success text-canvas [&_svg]:size-2 [&_svg]:stroke-[3.5]"
                           >
                             <Check />
@@ -276,15 +341,15 @@ export function Dropzone({
                         className={cn("text-[0.8125rem] leading-4", f.error || f.status === "error" ? "text-danger-strong" : "text-muted")}
                       >
                         {f.status === "error"
-                          ? (f.error ?? "Upload failed")
+                          ? (f.error ?? t.uploadFailed)
                           : f.status === "done"
-                            ? `${formatMB(f.size)} MB`
-                            : `${formatMB(f.uploaded ?? 0)} of ${formatMB(f.size)} MB${f.hint ? ` · ${f.hint}` : ""}`}
+                            ? t.fileSize(formatSize(f.size))
+                            : `${t.fileProgress(formatSize(f.uploaded ?? 0), formatSize(f.size))}${f.hint ? ` · ${f.hint}` : ""}`}
                       </p>
                       {showBar && (
                         <div
                           role="progressbar"
-                          aria-label={`${f.name} upload`}
+                          aria-label={t.uploadOf(f.name)}
                           aria-valuemin={0}
                           aria-valuemax={100}
                           aria-valuenow={Math.round(pct)}
@@ -304,8 +369,8 @@ export function Dropzone({
                       {f.status === "error" && onRetry && (f.uploaded ?? 0) > 0 && (
                         <button
                           type="button"
-                          aria-label={`Retry ${f.name}`}
-                          onClick={() => onRetry(f.id)}
+                          aria-label={t.retry(f.name)}
+                          onClick={() => onRetry(f.id, f)}
                           className="grid size-6 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-raised hover:text-fg [&_svg]:size-3.5 [&_svg]:stroke-[1.5]"
                         >
                           <RotateCw />
@@ -313,8 +378,8 @@ export function Dropzone({
                       )}
                       <button
                         type="button"
-                        aria-label={`Remove ${f.name}`}
-                        onClick={() => onRemove?.(f.id)}
+                        aria-label={t.remove(f.name)}
+                        onClick={() => onRemove?.(f.id, f)}
                         className="grid size-6 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-raised hover:text-fg [&_svg]:size-3.5 [&_svg]:stroke-[1.5]"
                       >
                         <X />
@@ -335,12 +400,12 @@ export function Dropzone({
         >
           {uploading.length > 0 ? (
             <>
-              Uploading {uploading.length} of {files.length} <span className="mx-1.5 text-faint">·</span>
-              {formatMB(upBytes)} of {formatMB(upTotal)} MB
+              {t.uploadingOf(uploading.length, files.length)} <span className="mx-1.5 text-faint">·</span>
+              {t.bytesOf(formatSize(upBytes), formatSize(upTotal))}
             </>
           ) : (
             <>
-              {done} of {files.length} uploaded
+              {t.doneOf(done, files.length)}
             </>
           )}
         </p>

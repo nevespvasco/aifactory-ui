@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type HTMLAttributes,
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -11,6 +12,7 @@ import {
 import { motion, useReducedMotion } from "motion/react";
 import { RotateCcw } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 /* ------------------------------------------------------------------------------------------------
  * Types
@@ -70,7 +72,19 @@ export interface CriticalPathEdge {
   fromPort?: boolean;
 }
 
-export interface CriticalPathProps {
+/** Every piece of UI text the chart builds itself (the reset button and agent column have their own props). */
+export interface CriticalPathLabels {
+  /** Computed subtitle; `busy` and `total` are already formatted durations (e.g. `1m 52s`). */
+  subtitle: (spans: number, busy: string, total: string) => string;
+  /** Accessible name of a span's resize handle; `name` is the span label or id. */
+  endOf: (name: string) => string;
+  /** Value text of a resize handle; `duration` is already formatted. */
+  duration: (duration: string) => string;
+  /** Tooltip of a span block; `duration` is already formatted. */
+  spanTitle: (label: string, duration: string) => string;
+}
+
+export interface CriticalPathProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children" | "onAnimationStart" | "onDrag" | "onDragStart" | "onDragEnd"> {
   /** Run title shown in the header. */
   title: string;
   /** Rows, top to bottom. */
@@ -97,7 +111,14 @@ export interface CriticalPathProps {
   onSpanChange?: (spanId: string, end: number) => void;
   /** Called when Reset is pressed. */
   onReset?: () => void;
-  className?: string;
+  /** Dragged durations in seconds by span id (controlled). Missing spans keep their original duration. */
+  durations?: Record<string, number>;
+  /** Initial dragged durations when uncontrolled. */
+  defaultDurations?: Record<string, number>;
+  /** Called with the next durations when a span is resized or the chart is reset. */
+  onDurationsChange?: (durations: Record<string, number>) => void;
+  /** Override any UI text. */
+  labels?: Partial<CriticalPathLabels>;
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -227,6 +248,15 @@ const barStyles: Record<CriticalPathSpanKind, { base: string; critical: string }
   },
 };
 
+const defaultLabels: CriticalPathLabels = {
+  subtitle: (spans, busy, total) => `Critical path · ${spans} spans · ${busy} of ${total}`,
+  endOf: (name) => `End of ${name}`,
+  duration: (d) => `Duration ${d}`,
+  spanTitle: (label, d) => `${label} · ${d}`,
+};
+
+const NO_DURATIONS: Record<string, number> = {};
+
 /* ------------------------------------------------------------------------------------------------
  * Component
  * ---------------------------------------------------------------------------------------------- */
@@ -250,11 +280,21 @@ export function CriticalPath({
   autoPlay = true,
   onSpanChange,
   onReset,
+  durations: durationsProp,
+  defaultDurations = NO_DURATIONS,
+  onDurationsChange,
+  labels: labelOverrides,
   className,
+  ...rest
 }: CriticalPathProps) {
+  const t = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const animate = autoPlay && !reduce;
-  const [durations, setDurations] = useState<Record<string, number>>({});
+  const [durations, setDurations] = useControllableState<Record<string, number>>({
+    value: durationsProp,
+    defaultValue: defaultDurations,
+    onChange: onDurationsChange,
+  });
   const [introDone, setIntroDone] = useState(!animate);
   useEffect(() => {
     if (introDone) return;
@@ -354,16 +394,16 @@ export function CriticalPath({
   });
 
   const placedList = spans.map((s) => placed.get(s.id)!);
-  const resolvedSubtitle =
-    subtitle ?? `Critical path · ${critical.size} spans · ${formatDuration(busy)} of ${formatDuration(total)}`;
+  const resolvedSubtitle = subtitle ?? t.subtitle(critical.size, formatDuration(busy), formatDuration(total));
 
   const reset = () => {
-    setDurations({});
+    if (Object.keys(durations).length) setDurations({});
     onReset?.();
   };
 
   return (
     <motion.section
+      {...rest}
       aria-label={title}
       initial={animate ? { opacity: 0 } : false}
       animate={{ opacity: 1 }}
@@ -496,7 +536,7 @@ export function CriticalPath({
             return (
               <motion.div
                 key={s.id}
-                title={s.label ? `${s.label} · ${formatDuration(s.end - s.start)}` : undefined}
+                title={s.label ? t.spanTitle(s.label, formatDuration(s.end - s.start)) : undefined}
                 initial={animate ? { clipPath: "inset(0px 100% 0px 0px)" } : false}
                 animate={{ clipPath: "inset(0px 0% 0px 0px)" }}
                 transition={{ delay: animate ? delay : 0, duration: BAR_DUR, ease: [0.22, 1, 0.36, 1] }}
@@ -559,11 +599,11 @@ export function CriticalPath({
                 key={s.id}
                 role="slider"
                 tabIndex={0}
-                aria-label={`End of ${s.label ?? s.id}`}
+                aria-label={t.endOf(s.label ?? s.id)}
                 aria-valuemin={Math.round(s.start + MIN_DURATION)}
                 aria-valuemax={Math.round(domain)}
                 aria-valuenow={Math.round(s.end)}
-                aria-valuetext={`Duration ${formatDuration(s.end - s.start)}`}
+                aria-valuetext={t.duration(formatDuration(s.end - s.start))}
                 onPointerDown={(e) => onHandleDown(e, s)}
                 onPointerMove={(e) => onHandleMove(e, s)}
                 onPointerUp={onHandleUp}

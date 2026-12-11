@@ -2,7 +2,7 @@
  * Story-only helpers: simplified stand-ins for third-party marks seen in the recording.
  * The component never imports these; it receives icons through `icon` / `model` props.
  */
-import type { SVGProps } from "react";
+import { useId, type SVGProps } from "react";
 
 type P = SVGProps<SVGSVGElement>;
 const base = (p: P) => ({ width: "1em", height: "1em", viewBox: "0 0 16 16", "aria-hidden": true, ...p }) as P;
@@ -35,16 +35,19 @@ export const GeminiIcon = (p: P) => (
     <path d="M8 1c.5 3.800 3.200 6.500 7 7-3.800.5-6.500 3.200-7 7-.5-3.800-3.200-6.500-7-7 3.800-.5 6.500-3.200 7-7z" fill="#4a8cff" />
   </svg>
 );
-export const LinearIcon = (p: P) => (
+export const LinearIcon = (p: P) => {
+  const clipId = useId();
+  return (
   <svg {...base(p)}>
     <defs>
-      <clipPath id="cp-linear-clip">
+      <clipPath id={clipId}>
         <circle cx="8" cy="8" r="6.6" />
       </clipPath>
     </defs>
     <circle cx="8" cy="8" r="6.6" fill="#5e6ad2" />
-    <g clipPath="url(#cp-linear-clip)" stroke="#1d2030" strokeWidth="1.1">
+    <g clipPath={`url(#${clipId})`} stroke="#1d2030" strokeWidth="1.1">
       <path d="M0 6 10 16M0 2.5l13.5 13.5M2.5 0 16 13.5M6 0l10 10" />
     </g>
   </svg>
 );
+};

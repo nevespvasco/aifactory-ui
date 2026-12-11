@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
-import { FilterMenu, type FilterGroup } from "./FilterMenu";
+import { FilterMenu, type FilterGroup, type FilterValue } from "./FilterMenu";
 
 const groups: FilterGroup[] = [
   {
@@ -47,6 +48,7 @@ const meta = {
     defaultOpen: ["stage"],
     onValueChange: fn(),
     onClearAll: fn(),
+    onOpenChange: fn(),
   },
 } satisfies Meta<typeof FilterMenu>;
 
@@ -58,3 +60,30 @@ export const Overview: Story = {};
 
 export const Empty: Story = { args: { defaultValue: {}, defaultOpen: [] } };
 export const AllExpanded: Story = { args: { defaultOpen: ["stage", "deal", "region"] } };
+
+/** The app owns the selection and which groups are expanded. */
+export const Controlled: Story = {
+  args: { defaultValue: undefined, defaultOpen: undefined },
+  render: (args) => {
+    const [value, setValue] = useState<FilterValue>({ stage: ["qualified"] });
+    const [open, setOpen] = useState<string[]>(["stage", "region"]);
+    return <FilterMenu {...args} value={value} onValueChange={setValue} open={open} onOpenChange={setOpen} />;
+  },
+};
+
+/** Every UI text through `labels`. */
+export const Translated: Story = {
+  args: {
+    title: undefined,
+    groups: groups.map((g) => ({ ...g, label: { stage: "Fase", deal: "Valor do negócio", region: "Região" }[g.id] ?? g.label })),
+    labels: {
+      title: "Filtros",
+      clearAll: "Limpar tudo",
+      activeFilters: "Filtros ativos",
+      removeFilter: (label) => `Remover ${label}`,
+      filterCount: (n) => `${n} ${n === 1 ? "filtro" : "filtros"}`,
+      toNavigate: "para navegar",
+      toSelect: "para selecionar",
+    },
+  },
+};

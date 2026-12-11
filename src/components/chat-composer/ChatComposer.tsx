@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import { ArrowUp, Check, ChevronDown, Hand, Mic, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface ComposerMode {
   /** Mode value. */
@@ -21,7 +22,19 @@ export interface ComposerApp {
   icon: ReactNode;
 }
 
-export interface ChatComposerProps {
+/** Every piece of UI text, so the composer can be translated. */
+export interface ChatComposerLabels {
+  /** Default textarea placeholder and its accessible name (when `placeholder` is not set). */
+  placeholder: string;
+  /** Accessible name of the "+" button. */
+  addAttachment: string;
+  /** Accessible name of the microphone button. */
+  dictate: string;
+  /** Accessible name of the send button. */
+  sendMessage: string;
+}
+
+export interface ChatComposerProps extends Omit<HTMLAttributes<HTMLDivElement>, "defaultValue" | "onSubmit" | "placeholder" | "onChange"> {
   /** Message text (controlled). */
   value?: string;
   /** Initial text when uncontrolled. */
@@ -30,7 +43,7 @@ export interface ChatComposerProps {
   onValueChange?: (value: string) => void;
   /** Fired on Enter or the send button with the trimmed text. */
   onSubmit?: (value: string) => void;
-  /** Placeholder. */
+  /** Placeholder (default `labels.placeholder`). */
   placeholder?: string;
   /** Fired by the "+" button. */
   onAttach?: () => void;
@@ -76,8 +89,16 @@ export interface ChatComposerProps {
   disabled?: boolean;
   /** Shows a spinner in the send button and blocks sending. */
   sending?: boolean;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<ChatComposerLabels>;
 }
+
+const defaultLabels: ChatComposerLabels = {
+  placeholder: "Start by typing...",
+  addAttachment: "Add attachment",
+  dictate: "Dictate",
+  sendMessage: "Send message",
+};
 
 const tool =
   "inline-flex h-8 items-center gap-2 rounded-md px-1.5 text-[0.9375rem] text-muted transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-white/[0.05] hover:text-fg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[1.125rem] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
@@ -88,7 +109,7 @@ export function ChatComposer({
   defaultValue = "",
   onValueChange,
   onSubmit,
-  placeholder = "Start by typing...",
+  placeholder: placeholderProp,
   onAttach,
   approvalLabel,
   approvalIconOnly,
@@ -111,14 +132,15 @@ export function ChatComposer({
   onConnect,
   disabled,
   sending,
+  labels: labelOverrides,
   className,
+  ...rest
 }: ChatComposerProps) {
-  const [inner, setInner] = useState(defaultValue);
-  const text = value ?? inner;
-  const [innerApproval, setInnerApproval] = useState(defaultApproval);
-  const approvalOn = approval ?? innerApproval;
-  const [innerMode, setInnerMode] = useState(defaultMode ?? modes[0]?.value);
-  const currentMode = mode ?? innerMode;
+  const t = { ...defaultLabels, ...labelOverrides };
+  const placeholder = placeholderProp ?? t.placeholder;
+  const [text, setText] = useControllableState({ value, defaultValue, onChange: onValueChange });
+  const [approvalOn, setApprovalOn] = useControllableState({ value: approval, defaultValue: defaultApproval, onChange: onApprovalChange });
+  const [currentMode, setCurrentMode] = useControllableState<string | undefined>({ value: mode, defaultValue: defaultMode ?? modes[0]?.value, onChange: (m) => m !== undefined && onModeChange?.(m) });
   const ref = useRef<HTMLTextAreaElement>(null);
   const canSend = text.trim().length > 0 && !disabled && !sending;
   const hasFooter = workspaceLabel || connectLabel || apps.length > 0;
@@ -130,14 +152,10 @@ export function ChatComposer({
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   }, [text]);
 
-  const update = (v: string) => {
-    setInner(v);
-    onValueChange?.(v);
-  };
   const submit = () => {
     if (!canSend) return;
     onSubmit?.(text.trim());
-    if (value === undefined) setInner("");
+    if (value === undefined) setText("");
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -148,6 +166,7 @@ export function ChatComposer({
 
   return (
     <div
+      {...rest}
       className={cn(
         "w-full max-w-[42.5rem] rounded-[1.1875rem] border border-line bg-[#18181a] shadow-card",
         disabled && "opacity-60",
@@ -172,7 +191,7 @@ export function ChatComposer({
           disabled={disabled}
           placeholder={placeholder}
           aria-label={placeholder}
-          onChange={(e) => update(e.target.value)}
+          onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
           style={minHeight !== undefined ? { minHeight } : undefined}
           className={cn(
@@ -182,7 +201,7 @@ export function ChatComposer({
         />
         <div className="flex items-center gap-2 pb-3 pl-3 pr-3">
           {onAttach && (
-            <button type="button" aria-label="Add attachment" disabled={disabled} onClick={onAttach} className={cn(tool, "w-8 justify-center px-0")}>
+            <button type="button" aria-label={t.addAttachment} disabled={disabled} onClick={onAttach} className={cn(tool, "w-8 justify-center px-0")}>
               <Plus />
             </button>
           )}
@@ -193,10 +212,7 @@ export function ChatComposer({
               aria-label={approvalIconOnly ? approvalLabel : undefined}
               title={approvalIconOnly ? approvalLabel : undefined}
               disabled={disabled}
-              onClick={() => {
-                setInnerApproval(!approvalOn);
-                onApprovalChange?.(!approvalOn);
-              }}
+              onClick={() => setApprovalOn(!approvalOn)}
               className={cn(tool, "pr-2.5", approvalIconOnly && "gap-0", approvalOn && "bg-white/[0.07] text-fg")}
             >
               <Hand />
@@ -218,10 +234,7 @@ export function ChatComposer({
                 >
                   <DropdownMenu.RadioGroup
                     value={currentMode}
-                    onValueChange={(v) => {
-                      setInnerMode(v);
-                      onModeChange?.(v);
-                    }}
+                    onValueChange={setCurrentMode}
                   >
                     {modes.map((m) => (
                       <DropdownMenu.RadioItem
@@ -244,13 +257,13 @@ export function ChatComposer({
             </DropdownMenu.Root>
           )}
           {onVoice && (
-            <button type="button" aria-label="Dictate" disabled={disabled} onClick={onVoice} className={cn(tool, "w-8 justify-center px-0")}>
+            <button type="button" aria-label={t.dictate} disabled={disabled} onClick={onVoice} className={cn(tool, "w-8 justify-center px-0")}>
               <Mic />
             </button>
           )}
           <button
             type="submit"
-            aria-label="Send message"
+            aria-label={t.sendMessage}
             disabled={!canSend}
             className={cn(
               "ml-1 grid size-[2.125rem] shrink-0 place-items-center rounded-[0.625rem] transition-[background-color,color,transform] duration-200 ease-out-quint active:scale-[0.94]",

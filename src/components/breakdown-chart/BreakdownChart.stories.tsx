@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Ban, Clock, Eye, Inbox, Square } from "lucide-react";
 import { BreakdownChart } from "./BreakdownChart";
@@ -65,3 +66,36 @@ export const Overview: Story = {
 };
 
 export const NoControls: Story = { args: { controls: [], max: undefined } };
+
+/** The app owns every control value and learns about each change. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [values, setValues] = useState<Record<string, string>>({});
+    return (
+      <BreakdownChart
+        {...args}
+        controls={controls.map((c) => ({ ...c, value: values[c.id] ?? c.value }))}
+        onControlChange={(id, value) => {
+          setValues((v) => ({ ...v, [id]: value }));
+          args.onControlChange?.(id, value);
+        }}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`, numbers through `locale`. */
+export const Translated: Story = {
+  args: {
+    title: "Sprint 24",
+    total: 21200,
+    locale: "pt-PT",
+    unit: "tarefas",
+    rowHeader: "Estado",
+    totalHeader: "Total de tarefas",
+    labels: {
+      chart: (title, r) => `${title}: ${r.map((x) => `${x.label} ${x.total}`).join("; ")}`,
+      table: (title) => `Detalhe de ${title}`,
+    },
+  },
+};

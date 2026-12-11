@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { CitedAnswer, type CitedSource } from "./CitedAnswer";
 
@@ -85,3 +86,44 @@ export const Overview: Story = {};
 
 /** The state at the end of the recording: second source opened. */
 export const SourceOpen: Story = { args: { defaultSelected: "latency" } };
+
+/** The app owns which source is open. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [selected, setSelected] = useState<string | null>("weekly");
+    return (
+      <CitedAnswer
+        {...args}
+        selected={selected}
+        onSelectedChange={(id) => {
+          setSelected(id);
+          args.onSelectedChange?.(id);
+        }}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    summary: "3 fontes · 12 páginas lidas",
+    followUpLabel: "Perguntar mais",
+    defaultSelected: "latency",
+    labels: {
+      sources: "Fontes",
+      source: (position, name) => `Fonte ${position}: ${name}`,
+      sourcePanel: (name, title) => `${name}: ${title}`,
+      closeSource: "Fechar fonte",
+      openSource: "Abrir fonte",
+      copyQuote: "Copiar citação",
+      copied: "Copiado",
+      quoteFrom: "Citação de ",
+      backed: (backed, total) => (
+        <>
+          {backed} de {total} frases com fonte
+        </>
+      ),
+    },
+  },
+};

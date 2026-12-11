@@ -1,3 +1,4 @@
+import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { AgentBranches, type BranchAgent, type BranchFork, type BranchStep } from "./AgentBranches";
@@ -101,6 +102,7 @@ const meta = {
     contextWindow: 200_000,
     showContext: true,
     onPlayingChange: fn(),
+    onTimeChange: fn(),
     onStepSelect: fn(),
     onComplete: fn(),
   },
@@ -133,3 +135,50 @@ export const Merged: Story = { args: { autoPlay: false, startAt: 58 } };
 
 /** Single run from the start, without the previous run on the left and without the context panel. */
 export const SingleRun: Story = { args: { loop: false, startAt: 0, showContext: false } };
+
+function ControlledDemo(args: ComponentProps<typeof AgentBranches>) {
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(26.2);
+  return (
+    <div>
+      <input
+        type="range"
+        aria-label="Run clock"
+        min={0}
+        max={64}
+        step={0.1}
+        value={time % 64}
+        onChange={(e) => setTime(Number(e.target.value))}
+        className="mb-3 w-[772px]"
+      />
+      <AgentBranches {...args} playing={playing} onPlayingChange={setPlaying} time={time} onTimeChange={setTime} />
+    </div>
+  );
+}
+
+/** The app owns the play / pause flag and the run clock (here a slider above the timeline). */
+export const Controlled: Story = { render: (args) => <ControlledDemo {...args} /> };
+
+/** Portuguese UI text. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    startAt: 26.2,
+    nowLabel: "agora",
+    contextLabel: "Contexto",
+    labels: {
+      elapsed: "Tempo decorrido",
+      pause: "Pausar",
+      play: "Reproduzir",
+      subAgentsAtWork: (n) => `${n} sub-agente${n === 1 ? "" : "s"} a trabalhar`,
+      leadAtWork: (name) => `${name} a trabalhar`,
+      lead: "Líder",
+      tick: (s) => `−${s}s`,
+      timeline: (time, duration, status) => `Linha temporal em ${time} de ${duration}: ${status}`,
+      windowEach: (k) => `${k}k de janela cada`,
+      contextOf: (name) => `Contexto de ${name}`,
+      notStarted: "não iniciado",
+      tokensOf: (used, k) => `${used} de ${k}k`,
+    },
+  },
+};

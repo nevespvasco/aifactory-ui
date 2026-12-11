@@ -38,3 +38,18 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {};
 
 export const Static: Story = { args: { live: false, volume: 52287, data: [...meta.args.data.slice(0, 20), 1010] } };
+
+/** Every UI text replaced through `labels`; money and numbers formatted for another locale and currency. */
+export const Translated: Story = {
+  args: {
+    live: false,
+    title: "Chamadas à API",
+    liveLabel: "Em tempo real",
+    range: "1 set – 21 set",
+    volumeLabel: "Volume total",
+    locale: "pt-PT",
+    currency: "EUR",
+    stats: [{ label: "Total de eventos", value: "37 mil" }],
+    labels: { chart: (title, n) => `${title}: ${n} períodos` },
+  },
+};

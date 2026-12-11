@@ -1,11 +1,16 @@
-import { forwardRef, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { forwardRef, useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { Popover } from "radix-ui";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 /* ------------------------------------------------------------------ */
 /* Calendar math (local time, no date library)                         */
 /* ------------------------------------------------------------------ */
+
+// api-audit-ignore format the one place the fallback locale is written; every default below refers to it
+/** Locale the calendar pieces use when none is passed. */
+export const datePickerDefaultLocale = "en-US";
 
 /** 0 = Sunday ... 6 = Saturday. */
 export type WeekDay = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -39,19 +44,29 @@ export function getMonthGrid(month: Date, weekStartsOn: WeekDay = 0): Date[][] {
 }
 
 /** Short weekday names ordered from `weekStartsOn`. */
-export function getWeekdayLabels(weekStartsOn: WeekDay = 0, locale = "en-US", width: "narrow" | "short" = "short") {
+export function getWeekdayLabels(weekStartsOn: WeekDay = 0, locale = datePickerDefaultLocale, width: "narrow" | "short" = "short") {
   const fmt = new Intl.DateTimeFormat(locale, { weekday: width });
   // 2023-01-01 was a Sunday.
   return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2023, 0, 1 + ((i + weekStartsOn) % 7))));
 }
 
 /** Default value format, e.g. "Fri, Dec 11, 2026". */
-export const formatDate = (d: Date, locale = "en-US"): string =>
+export const formatDate = (d: Date, locale = datePickerDefaultLocale): string =>
   new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(d);
 
 /* ------------------------------------------------------------------ */
 /* Reusable calendar pieces                                            */
 /* ------------------------------------------------------------------ */
+
+/** UI text of the month header. */
+export interface CalendarHeaderLabels {
+  /** Accessible name of the previous-month button. */
+  previousMonth: string;
+  /** Accessible name of the next-month button. */
+  nextMonth: string;
+}
+
+const defaultHeaderLabels: CalendarHeaderLabels = { previousMonth: "Previous month", nextMonth: "Next month" };
 
 export interface CalendarHeaderProps {
   /** Any date inside the month being shown. */
@@ -68,6 +83,8 @@ export interface CalendarHeaderProps {
   prevDisabled?: boolean;
   /** Disables next-month navigation. */
   nextDisabled?: boolean;
+  /** Override the button names. */
+  labels?: Partial<CalendarHeaderLabels>;
   className?: string;
 }
 
@@ -79,19 +96,21 @@ const navBtn =
 export function CalendarHeader({
   month,
   onMonthChange,
-  locale = "en-US",
+  locale = datePickerDefaultLocale,
   hidePrev,
   hideNext,
   prevDisabled,
   nextDisabled,
+  labels,
   className,
 }: CalendarHeaderProps) {
+  const t = { ...defaultHeaderLabels, ...labels };
   const title = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(month);
   return (
     <div className={cn("mb-2 flex h-7 items-center justify-between", className)}>
       <button
         type="button"
-        aria-label="Previous month"
+        aria-label={t.previousMonth}
         className={cn(navBtn, hidePrev && "invisible")}
         disabled={prevDisabled}
         onClick={() => onMonthChange(addMonths(startOfMonth(month), -1))}
@@ -103,7 +122,7 @@ export function CalendarHeader({
       </div>
       <button
         type="button"
-        aria-label="Next month"
+        aria-label={t.nextMonth}
         className={cn(navBtn, hideNext && "invisible")}
         disabled={nextDisabled}
         onClick={() => onMonthChange(addMonths(startOfMonth(month), 1))}
@@ -164,7 +183,7 @@ export function CalendarGrid({
   isDisabled,
   today,
   weekStartsOn = 0,
-  locale = "en-US",
+  locale = datePickerDefaultLocale,
   showOutsideDays = true,
   autoFocus,
   className,
@@ -266,10 +285,12 @@ export interface CalendarPanelProps
   minDate?: Date;
   /** Latest navigable month bound. */
   maxDate?: Date;
+  /** Override the month button names. */
+  labels?: Partial<CalendarHeaderLabels>;
 }
 
 /** Header plus grid with built-in month / focus state. Used by `DatePicker`. */
-export function CalendarPanel({ defaultFocusedDate, minDate, maxDate, selected, today, locale, ...grid }: CalendarPanelProps) {
+export function CalendarPanel({ defaultFocusedDate, minDate, maxDate, selected, today, locale, labels, ...grid }: CalendarPanelProps) {
   const [focused, setFocused] = useState(() => startOfDay(defaultFocusedDate ?? selected ?? today ?? new Date()));
   const [month, setMonth] = useState(() => startOfMonth(focused));
   const move = (d: Date) => {
@@ -285,6 +306,7 @@ export function CalendarPanel({ defaultFocusedDate, minDate, maxDate, selected, 
       <CalendarHeader
         month={month}
         locale={locale}
+        labels={labels}
         onMonthChange={goMonth}
         prevDisabled={!!minDate && compareDays(addDays(month, -1), startOfDay(minDate)) < 0 && isSameMonth(month, minDate)}
         nextDisabled={!!maxDate && isSameMonth(month, maxDate)}
@@ -298,12 +320,22 @@ export function CalendarPanel({ defaultFocusedDate, minDate, maxDate, selected, 
 /* DatePicker                                                          */
 /* ------------------------------------------------------------------ */
 
-export interface DatePickerProps {
-  /** Selected date, or `null` / `undefined` for none (controlled). */
+/** Every piece of UI text, so the picker can be translated. */
+export interface DatePickerLabels extends CalendarHeaderLabels {
+  /** Trigger text when no date is selected (overridden by `placeholder`). */
+  placeholder: string;
+  /** Tag next to the label when `optional` is set. */
+  optional: string;
+}
+
+export interface DatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, "onChange" | "defaultValue" | "placeholder"> {
+  /** Selected date, or `null` for none. `undefined` leaves the picker uncontrolled. */
   value?: Date | null;
   /** Initial value when uncontrolled. */
   defaultValue?: Date | null;
   /** Called when the user picks a date (or clears it). */
+  onValueChange?: (value: Date | null) => void;
+  /** @deprecated Use `onValueChange`. Still called together with it. */
   onChange?: (value: Date | null) => void;
   /** Field label shown above the trigger. */
   label?: ReactNode;
@@ -311,8 +343,10 @@ export interface DatePickerProps {
   optional?: boolean;
   /** Helper text below the trigger. */
   description?: ReactNode;
-  /** Trigger text when no date is selected. */
+  /** Trigger text when no date is selected. Defaults to `labels.placeholder`. */
   placeholder?: string;
+  /** Override any UI text. */
+  labels?: Partial<DatePickerLabels>;
   /** Earliest selectable date. */
   minDate?: Date;
   /** Latest selectable date. */
@@ -339,7 +373,6 @@ export interface DatePickerProps {
   align?: "start" | "center" | "end";
   /** Allow clicking the selected date again to clear it. */
   clearable?: boolean;
-  className?: string;
   /** Id for the trigger button. */
   id?: string;
 }
@@ -373,55 +406,62 @@ export const datePickerPopoverClass =
   "z-50 rounded-xl border border-line bg-overlay p-3 shadow-overlay outline-none " +
   "data-[state=open]:animate-pop-in";
 
+const defaultLabels: DatePickerLabels = { ...defaultHeaderLabels, placeholder: "Select a date", optional: "Optional" };
+
 /** Single date picker: a field trigger that opens a calendar popover. */
 export function DatePicker({
   value: valueProp,
   defaultValue = null,
+  onValueChange,
   onChange,
   label,
   optional,
   description,
-  placeholder = "Select a date",
+  placeholder,
+  labels,
   minDate,
   maxDate,
   isDateDisabled,
   weekStartsOn = 0,
-  locale = "en-US",
+  locale = datePickerDefaultLocale,
   formatValue,
   today,
   disabled,
   open: openProp,
-  defaultOpen,
+  defaultOpen = false,
   onOpenChange,
   align = "start",
   clearable,
   className,
   id,
+  ...rest
 }: DatePickerProps) {
   const auto = useId();
   const triggerId = id ?? auto;
-  const [inner, setInner] = useState<Date | null>(defaultValue);
-  const [innerOpen, setInnerOpen] = useState(!!defaultOpen);
-  const value = valueProp !== undefined ? valueProp : inner;
-  const open = openProp ?? innerOpen;
-  const setOpen = (o: boolean) => {
-    setInnerOpen(o);
-    onOpenChange?.(o);
-  };
+  const t = { ...defaultLabels, ...labels };
+  const [value, setValue] = useControllableState<Date | null>({
+    value: valueProp,
+    defaultValue,
+    onChange: (v) => {
+      onValueChange?.(v);
+      onChange?.(v);
+    },
+  });
+  const [open, setOpen] = useControllableState({ value: openProp, defaultValue: defaultOpen, onChange: onOpenChange });
   const disabledFn = (d: Date) =>
     (!!minDate && compareDays(d, minDate) < 0) || (!!maxDate && compareDays(d, maxDate) > 0) || !!isDateDisabled?.(d);
 
   return (
-    <div className={cn("flex flex-col", className)}>
+    <div className={cn("flex flex-col", className)} {...rest}>
       {label && (
         <label htmlFor={triggerId} className="mb-1.5 flex items-baseline gap-2 text-[0.8125rem] font-medium text-fg">
           {label}
-          {optional && <span className="text-[0.75rem] font-normal text-subtle">Optional</span>}
+          {optional && <span className="text-[0.75rem] font-normal text-subtle">{t.optional}</span>}
         </label>
       )}
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>
-          <DatePickerTrigger id={triggerId} disabled={disabled} hasValue={!!value} placeholder={placeholder}>
+          <DatePickerTrigger id={triggerId} disabled={disabled} hasValue={!!value} placeholder={placeholder ?? t.placeholder}>
             {value && (formatValue ?? ((d) => formatDate(d, locale)))(value)}
           </DatePickerTrigger>
         </Popover.Trigger>
@@ -432,14 +472,14 @@ export function DatePicker({
               today={today}
               weekStartsOn={weekStartsOn}
               locale={locale}
+              labels={t}
               minDate={minDate}
               maxDate={maxDate}
               isDisabled={disabledFn}
               autoFocus
               onSelect={(d) => {
                 const next = clearable && isSameDay(d, value) ? null : d;
-                setInner(next);
-                onChange?.(next);
+                setValue(next);
                 setOpen(false);
               }}
             />

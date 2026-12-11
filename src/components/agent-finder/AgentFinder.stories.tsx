@@ -1,6 +1,7 @@
+import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { AgentFinder, type FinderAgent, type FinderStat } from "./AgentFinder";
+import { AgentFinder, type FinderAgent, type FinderStat, type FinderView } from "./AgentFinder";
 
 const agents: FinderAgent[] = [
   {
@@ -141,5 +142,47 @@ export const WithHistory: Story = {
     onBack: fn(),
     onForward: fn(),
     agents: agents.map((a) => (a.id === "release" ? { ...a, disabled: true } : a)),
+  },
+};
+
+function ControlledDemo(args: ComponentProps<typeof AgentFinder>) {
+  const [view, setView] = useState<FinderView>("list");
+  const [selectedId, setSelectedId] = useState<string | null>("coder");
+  const [query, setQuery] = useState("");
+  return <AgentFinder {...args} view={view} onViewChange={setView} selectedId={selectedId} onSelect={setSelectedId} query={query} onQueryChange={setQuery} />;
+}
+
+/** The app owns the view, the selection and the search text. */
+export const Controlled: Story = { args: { autoPlay: false }, render: (args) => <ControlledDemo {...args} /> };
+
+/** Portuguese UI text, numbers grouped the Portuguese way. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    defaultSelectedId: "coder",
+    title: "Lançamento v2.4",
+    subtitle: "Começou hoje, 08:52 · a correr há 1 h 48 min",
+    statsLabel: "Esta execução",
+    searchPlaceholder: "Pesquisar",
+    locale: "pt-PT",
+    labels: {
+      back: "Voltar",
+      forward: "Avançar",
+      view: "Vista",
+      icons: "Ícones",
+      list: "Lista",
+      agentsOf: (title) => `Agentes de ${title}`,
+      noMatch: (q) => `Nenhum agente corresponde a “${q}”.`,
+      name: "Nome",
+      statusColumn: "Estado",
+      progress: "Progresso",
+      status: (s) => ({ running: "A correr", waiting: "À espera", idle: "Inativo", done: "Concluído", failed: "Falhou" })[s],
+      agentStatus: (name, status) => `${name}${status ? `, ${status.toLowerCase()}` : ""}`,
+      details: "Detalhes",
+      agent: "Agente",
+      thisAgent: "Este agente",
+      agentSummary: (n, running) => `${n} ${n === 1 ? "agente" : "agentes"}, ${running} a correr`,
+      itemSummary: (n, running, shown) => `${shown === undefined ? "" : `${shown} de `}${n} ${n === 1 ? "item" : "itens"}, ${running} a correr`,
+    },
   },
 };

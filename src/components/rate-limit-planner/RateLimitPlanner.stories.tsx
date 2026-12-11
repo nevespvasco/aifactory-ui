@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { RateLimitPlanner, type RateLimitRun } from "./RateLimitPlanner";
 
@@ -45,6 +46,7 @@ const meta = {
     onRunChange: fn(),
     onAddRun: fn(),
     onSpreadOut: fn(),
+    onSelectedIdChange: fn(),
   },
   argTypes: { runs: { control: false }, spreadIcon: { control: false }, autoPlay: { control: false } },
 } satisfies Meta<typeof RateLimitPlanner>;
@@ -65,4 +67,37 @@ export const CloseToLimit: Story = {
 
 export const OverLimit: Story = {
   args: { runs: runs.map((r) => (r.id === "lead" ? { ...r, start: 14.75 } : r)) },
+};
+
+/** The app owns the selected run. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [selectedId, setSelectedId] = useState("report");
+    return <RateLimitPlanner {...args} selectedId={selectedId} onSelectedIdChange={setSelectedId} />;
+  },
+};
+
+/** Every UI text replaced through `labels` and the caption props. */
+export const Translated: Story = {
+  args: {
+    title: "Limite de pedidos",
+    subtitle: "4 execuções · 41M tokens · 120k / min",
+    nowLabel: "Agora",
+    runningLabel: "A decorrer",
+    addLabel: "Adicionar execução",
+    spreadLabel: "Distribuir",
+    marker: { time: 23, label: "Lote noturno" },
+    runs: runs.map((r) => (r.id === "lead" ? { ...r, start: 14.75 } : r)),
+    labels: {
+      overLimit: (from, to) => `Acima do limite · ${from}–${to}`,
+      closeToLimit: (pct) => `Perto do limite · pico ${pct}%`,
+      underLimit: (pct) => `Abaixo do limite · pico ${pct}%`,
+      peak: (value, time) => `Pico ${value}k · ${time}`,
+      startTime: (name) => `Hora de início de ${name}`,
+      takesOver: (name, from, fits) => `${name} ultrapassa o limite às ${from}. Cabe às ${fits}.`,
+      moveTo: (time) => `Mover para ${time}`,
+      projection: (pct, time, pace) =>
+        `${pace ? `Hoje está ${Math.round(Math.abs(pace) * 100)}% ${pace > 0 ? "acima" : "abaixo"} do plano – a este ritmo o pico chega a ` : "O pico chega a "}${pct}% do limite às ${time}`,
+    },
+  },
 };

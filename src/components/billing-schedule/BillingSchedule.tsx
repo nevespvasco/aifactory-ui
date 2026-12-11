@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import { ArrowRight, BadgePercent, Calendar, Check, ChevronDown, Plus, Repeat2, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -25,7 +25,34 @@ export interface BillingProduct {
   timing: string;
 }
 
-export interface BillingScheduleProps {
+/** Every piece of UI text, so the card can be translated. Entries with names are functions. */
+export interface BillingScheduleLabels {
+  /** Default label of the start date field (overridden by `startDateLabel`). */
+  startDate: string;
+  /** Default label of the duration field (overridden by `durationLabel`). */
+  duration: string;
+  /** Accessible name of the arrow between the start date and the duration. */
+  to: string;
+  /** Column heading of the product name. */
+  name: string;
+  /** Column heading of the cadence. */
+  repeats: string;
+  /** Column heading of the price. */
+  price: string;
+  /** Accessible name of a product's cadence menu. */
+  repeatsOf: (product: string, option: string) => string;
+  /** Accessible name of a product's timing menu. */
+  timingOf: (product: string, option: string) => string;
+  /** Accessible name of a product's remove button. */
+  removeProduct: (product: string) => string;
+  addProduct: string;
+  addDiscount: string;
+  addMinimum: string;
+  firstInvoice: string;
+  phaseTotal: string;
+}
+
+export interface BillingScheduleProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children" | "onDurationChange"> {
   /** Card heading. */
   title: string;
   /** Name of the phase being edited. */
@@ -51,9 +78,9 @@ export interface BillingScheduleProps {
   /** Choices for when a product is billed. */
   timingOptions: BillingOption[];
   /** Called when a product's cadence or timing changes. */
-  onProductChange?: (id: string, patch: Partial<Pick<BillingProduct, "repeats" | "timing">>) => void;
+  onProductChange?: (id: string, patch: Partial<Pick<BillingProduct, "repeats" | "timing">>, product: BillingProduct) => void;
   /** Called from the row's remove button. Omit to hide the button. */
-  onRemoveProduct?: (id: string) => void;
+  onRemoveProduct?: (id: string, product: BillingProduct) => void;
   /** "Add product" button. */
   onAddProduct?: () => void;
   /** "Add discount" button. */
@@ -66,11 +93,14 @@ export interface BillingScheduleProps {
   phaseTotal?: number;
   /** ISO 4217 currency code. */
   currency?: string;
-  /** BCP 47 locale for dates and money. */
+  /** BCP 47 locale for dates and money. Without it dates use `en-GB` and money `en-US` (the original look). */
   locale?: string;
+  /** Formats every amount. Defaults to `Intl.NumberFormat` with `currency` and `locale`. */
+  formatMoney?: (amount: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<BillingScheduleLabels>;
   /** Disables every control. */
   disabled?: boolean;
-  className?: string;
 }
 
 const menuContent =
@@ -136,17 +166,34 @@ function MinimumIcon() {
   );
 }
 
+const defaultLabels: BillingScheduleLabels = {
+  startDate: "Start date",
+  duration: "Duration",
+  to: "to",
+  name: "Name",
+  repeats: "Repeats",
+  price: "Price",
+  repeatsOf: (product, option) => `${product} repeats: ${option}`,
+  timingOf: (product, option) => `${product}: ${option}`,
+  removeProduct: (product) => `Remove ${product}`,
+  addProduct: "Add product",
+  addDiscount: "Add discount",
+  addMinimum: "Add minimum",
+  firstInvoice: "First invoice",
+  phaseTotal: "Phase total",
+};
+
 /** Editor for one phase of a billing schedule: dates, line items and totals. */
 export function BillingSchedule({
   title,
   phaseName,
   startDate,
   onStartDateChange,
-  startDateLabel = "Start date",
+  startDateLabel,
   duration,
   durationOptions,
   onDurationChange,
-  durationLabel = "Duration",
+  durationLabel,
   products,
   repeatOptions,
   timingOptions,
@@ -158,20 +205,26 @@ export function BillingSchedule({
   firstInvoice,
   phaseTotal,
   currency = "USD",
-  locale = "en-GB",
+  locale,
+  formatMoney,
+  labels,
   disabled,
   className,
+  ...rest
 }: BillingScheduleProps) {
   const id = useId();
+  const t = { ...defaultLabels, ...labels };
   const dateRef = useRef<HTMLInputElement>(null);
   const [dateFocused, setDateFocused] = useState(false);
 
-  const money = (n: number) =>
-    new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: 2 }).format(n);
+  // api-audit-ignore format the two literals are the fallback locales used when `locale` is not passed (keeps the original output)
+  const money =
+    formatMoney ??
+    ((n: number) => new Intl.NumberFormat(locale ?? "en-US", { style: "currency", currency, minimumFractionDigits: 2 }).format(n));
   const parsed = new Date(`${startDate}T00:00:00`);
   const dateText = Number.isNaN(parsed.getTime())
     ? startDate
-    : new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(parsed);
+    : new Intl.DateTimeFormat(locale ?? "en-GB", { day: "numeric", month: "short", year: "numeric" }).format(parsed);
   const durationText = durationOptions.find((o) => o.value === duration)?.label ?? duration;
   const sum = products.reduce((t, p) => t + p.price, 0);
 
@@ -189,6 +242,7 @@ export function BillingSchedule({
     <section
       aria-labelledby={`${id}-title`}
       className={cn("w-[37.9375rem] max-w-full rounded-xl border border-line bg-surface shadow-card", className)}
+      {...rest}
     >
       <div className="px-[0.9375rem] pb-[0.9375rem] pt-[1.125rem]">
         <h3 id={`${id}-title`} className="text-[1rem] font-medium leading-[1.375rem] text-fg">
@@ -198,14 +252,14 @@ export function BillingSchedule({
           <span className="font-medium text-fg">{phaseName}</span>
           <span aria-hidden className="ml-3 mr-2 text-[#6f6f75]">·</span>
           {dateText}
-          <ArrowRight aria-label="to" className="mx-2 size-3 text-[#6f6f75]" strokeWidth={1.5} />
+          <ArrowRight aria-label={t.to} className="mx-2 size-3 text-[#6f6f75]" strokeWidth={1.5} />
           {durationText}
         </p>
 
         <div className="mt-[0.6875rem] grid grid-cols-2 gap-[0.6875rem]">
           <div>
             <label htmlFor={`${id}-date`} className="block text-[0.8125rem] leading-5 text-[#b6b6b8]">
-              {startDateLabel}
+              {startDateLabel ?? t.startDate}
             </label>
             <div className="relative mt-[0.3125rem]">
               <button
@@ -234,7 +288,7 @@ export function BillingSchedule({
           </div>
           <div>
             <label htmlFor={`${id}-duration`} className="block text-[0.8125rem] leading-5 text-[#b6b6b8]">
-              {durationLabel}
+              {durationLabel ?? t.duration}
             </label>
             <div className="mt-[0.3125rem]">
               <OptionMenu value={duration} options={durationOptions} onChange={onDurationChange}>
@@ -251,9 +305,9 @@ export function BillingSchedule({
       <table className="w-full table-fixed border-collapse">
         <thead>
           <tr className="h-[2.1875rem] border-y border-line text-left text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-[#8f8f91]">
-            <th scope="col" className="w-[13.25rem] pl-[0.9375rem] font-medium">Name</th>
-            <th scope="col" className="font-medium">Repeats</th>
-            <th scope="col" className="w-[14.375rem] pr-[3.125rem] text-right font-medium">Price</th>
+            <th scope="col" className="w-[13.25rem] pl-[0.9375rem] font-medium">{t.name}</th>
+            <th scope="col" className="font-medium">{t.repeats}</th>
+            <th scope="col" className="w-[14.375rem] pr-[3.125rem] text-right font-medium">{t.price}</th>
           </tr>
         </thead>
         <tbody>
@@ -269,11 +323,11 @@ export function BillingSchedule({
                   <OptionMenu
                     value={p.repeats}
                     options={repeatOptions}
-                    onChange={(v) => onProductChange?.(p.id, { repeats: v })}
+                    onChange={(v) => onProductChange?.(p.id, { repeats: v }, p)}
                   >
                     <DropdownMenu.Trigger
                       disabled={disabled}
-                      aria-label={`${p.name} repeats: ${repeat?.label ?? p.repeats}`}
+                      aria-label={t.repeatsOf(p.name, repeat?.label ?? p.repeats)}
                       className={cn(inlineTrigger, "h-7 gap-1.5 text-[0.875rem]")}
                     >
                       <Repeat2 className="size-[0.875rem] text-[#8f8f91]" strokeWidth={1.5} />
@@ -293,11 +347,11 @@ export function BillingSchedule({
                         align="end"
                         value={p.timing}
                         options={timingOptions}
-                        onChange={(v) => onProductChange?.(p.id, { timing: v })}
+                        onChange={(v) => onProductChange?.(p.id, { timing: v }, p)}
                       >
                         <DropdownMenu.Trigger
                           disabled={disabled}
-                          aria-label={`${p.name}: ${timing?.label ?? p.timing}`}
+                          aria-label={t.timingOf(p.name, timing?.label ?? p.timing)}
                           className={cn(inlineTrigger, "-mr-[1px] gap-2 text-[0.8125rem] leading-5 text-[#939395]")}
                         >
                           {timing?.label ?? p.timing}
@@ -309,8 +363,8 @@ export function BillingSchedule({
                       <button
                         type="button"
                         disabled={disabled}
-                        aria-label={`Remove ${p.name}`}
-                        onClick={() => onRemoveProduct(p.id)}
+                        aria-label={t.removeProduct(p.name)}
+                        onClick={() => onRemoveProduct(p.id, p)}
                         className="absolute -ml-7 inline-flex size-6 translate-x-[calc(100%+4px)] items-center justify-center rounded-sm text-[#8f8f91] opacity-0 transition-[opacity,color,background-color] duration-150 hover:bg-raised hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 disabled:pointer-events-none"
                       >
                         <Trash2 className="size-[0.875rem]" strokeWidth={1.5} />
@@ -327,26 +381,26 @@ export function BillingSchedule({
       <div className="flex h-[3.4375rem] items-center gap-2 border-b border-line px-[0.9375rem]">
         <button type="button" disabled={disabled} onClick={onAddProduct} className={actionButton}>
           <Plus />
-          Add product
+          {t.addProduct}
         </button>
         <span className="flex-1" />
         <button type="button" disabled={disabled} onClick={onAddDiscount} className={actionButton}>
           <BadgePercent />
-          Add discount
+          {t.addDiscount}
         </button>
         <button type="button" disabled={disabled} onClick={onAddMinimum} className={actionButton}>
           <MinimumIcon />
-          Add minimum
+          {t.addMinimum}
         </button>
       </div>
 
       <dl className="flex h-[3rem] items-center justify-between px-[0.9375rem]">
         <div className="flex items-baseline gap-[0.5625rem]">
-          <dt className="text-[0.8125rem] text-[#8f8f91]">First invoice</dt>
+          <dt className="text-[0.8125rem] text-[#8f8f91]">{t.firstInvoice}</dt>
           <dd className="text-[1.0625rem] font-medium tabular-nums text-fg">{money(firstInvoice ?? sum)}</dd>
         </div>
         <div className="flex items-baseline gap-[0.5625rem]">
-          <dt className="text-[0.8125rem] text-[#8f8f91]">Phase total</dt>
+          <dt className="text-[0.8125rem] text-[#8f8f91]">{t.phaseTotal}</dt>
           <dd className="text-[1.0625rem] font-medium tabular-nums text-fg">{money(phaseTotal ?? sum)}</dd>
         </div>
       </dl>

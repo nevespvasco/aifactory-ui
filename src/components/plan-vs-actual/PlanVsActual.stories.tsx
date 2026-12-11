@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { fn } from "storybook/test";
 import { PlanVsActual, type PlanStep } from "./PlanVsActual";
 
 /** The run in the recording: the brief finishes 3.5s early, the copy runs 5s over. */
@@ -16,7 +18,7 @@ const meta = {
   title: "Charts/Plan Vs Actual",
   component: PlanVsActual,
   tags: ["autodocs"],
-  args: { title: "Plan vs actual", subtitle: "Ship the pricing page", steps, budget: 1.03, autoPlay: true, speed: 10 },
+  args: { title: "Plan vs actual", subtitle: "Ship the pricing page", steps, budget: 1.03, autoPlay: true, speed: 10, onTimeChange: fn() },
   argTypes: {
     time: { control: { type: "range", min: 0, max: 180, step: 1 } },
     speed: { control: { type: "number", min: 1, max: 60 } },
@@ -46,5 +48,48 @@ export const Behind: Story = {
     steps: steps.map((s) =>
       s.id === "brief" ? { ...s, finishedAt: 26 } : s.id === "copy" || s.id === "layout" ? { ...s, startedAt: 26, finishedAt: undefined } : s.startedAt && s.startedAt > 60 ? { ...s, startedAt: undefined, finishedAt: undefined } : s,
     ),
+  },
+};
+
+/** The app owns the run clock (here a slider) and receives every change. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [time, setTime] = useState(60);
+    return (
+      <div>
+        <PlanVsActual {...args} time={time} onTimeChange={setTime} />
+        <input type="range" min={0} max={180} value={time} onChange={(e) => setTime(Number(e.target.value))} aria-label="Run time" className="mt-3 w-full" />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`, the cost through `locale` and `currency`. */
+export const Translated: Story = {
+  args: {
+    time: 70,
+    title: "Plano vs real",
+    subtitle: "Publicar a página de preços",
+    locale: "pt-PT",
+    currency: "EUR",
+    labels: {
+      step: "Passo",
+      time: "Tempo",
+      cost: "Custo",
+      onPlan: "Dentro do plano",
+      ahead: (n) => `${n}s adiantado`,
+      behind: (n) => `${n}s atrasado`,
+      eta: (t) => `Previsão ${t}`,
+      planAt: (t) => `Plano ${t}`,
+      plan: "Plano",
+      actual: "Real",
+      overPlan: "Acima do plano",
+      delta: (d) => (d < 0 ? `−${-Math.floor(d)}s` : `+${Math.floor(d)}s`),
+      status: { done: "concluído", running: "em curso", pending: "pendente" },
+      row: (label, status, detail) => `${label}: ${status}, ${detail}`,
+      plannedDetail: (p) => `previsto ${p}`,
+      tookDetail: (e, p) => `demorou ${e} de ${p} previstos`,
+      runningDetail: (e, p) => `a decorrer há ${e} de ${p} previstos`,
+    },
   },
 };

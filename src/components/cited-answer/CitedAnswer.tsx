@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, Check, Copy, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface CitedQuotePart {
   /** Text of this part of the quote. */
@@ -38,7 +39,29 @@ export interface CitedSegment {
   sources?: string[];
 }
 
-export interface CitedAnswerProps {
+/** Every piece of UI text, so the answer can be translated. */
+export interface CitedAnswerLabels {
+  /** Accessible name of the source chips list. */
+  sources: string;
+  /** Accessible name of a citation marker. */
+  source: (position: number, name: string) => string;
+  /** Accessible name of the open source panel. */
+  sourcePanel: (name: string, title: string) => string;
+  /** Accessible name of the panel's close button. */
+  closeSource: string;
+  /** Link / button that opens the original. */
+  openSource: string;
+  /** Copy button of the quote. */
+  copyQuote: string;
+  /** Copy button right after copying. */
+  copied: string;
+  /** Footer prefix while a source is open and nothing is hovered (keep its trailing space). */
+  quoteFrom: string;
+  /** Footer summary when no source is active; `backed` is the (styled) number of backed sentences. */
+  backed: (backed: ReactNode, total: number) => ReactNode;
+}
+
+export interface CitedAnswerProps extends Omit<HTMLAttributes<HTMLElement>, "children" | "onAnimationStart" | "onDrag" | "onDragStart" | "onDragEnd"> {
   /** Summary next to the favicon stack, e.g. "3 sources · 12 pages read". */
   summary?: string;
   /** Answer paragraphs, each a list of citable segments. */
@@ -59,8 +82,25 @@ export interface CitedAnswerProps {
   onCopyQuote?: (source: CitedSource) => void;
   /** Fired by "Open source" when the source has no `href`. */
   onOpenSource?: (source: CitedSource) => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<CitedAnswerLabels>;
 }
+
+const defaultLabels: CitedAnswerLabels = {
+  sources: "Sources",
+  source: (position, name) => `Source ${position}: ${name}`,
+  sourcePanel: (name, title) => `${name}: ${title}`,
+  closeSource: "Close source",
+  openSource: "Open source",
+  copyQuote: "Copy quote",
+  copied: "Copied",
+  quoteFrom: "Quote from ",
+  backed: (backed, total) => (
+    <>
+      {backed} of {total} sentences backed by a source
+    </>
+  ),
+};
 
 const tileTones = {
   neutral: "bg-[#333336] text-fg-soft",
@@ -98,11 +138,13 @@ export function CitedAnswer({
   onFollowUp,
   onCopyQuote,
   onOpenSource,
+  labels: labelOverrides,
   className,
+  ...rest
 }: CitedAnswerProps) {
   const reduce = useReducedMotion();
-  const [inner, setInner] = useState<string | null>(defaultSelected);
-  const open = selected !== undefined ? selected : inner;
+  const t = { ...defaultLabels, ...labelOverrides };
+  const [open, setOpen] = useControllableState<string | null>({ value: selected, defaultValue: defaultSelected, onChange: onSelectedChange });
   const [hover, setHover] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -115,9 +157,8 @@ export function CitedAnswer({
   const activeSource = byId(active);
 
   const select = (id: string | null) => {
-    setInner(id);
+    setOpen(id);
     setCopied(false);
-    onSelectedChange?.(id);
   };
   const toggle = (id: string) => select(open === id ? null : id);
   const hoverProps = (id: string) => ({
@@ -141,6 +182,7 @@ export function CitedAnswer({
 
   return (
     <motion.article
+      {...rest}
       initial={reduce ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
@@ -172,7 +214,7 @@ export function CitedAnswer({
                         <span key={id} className={cn("rounded-[0.25rem] py-[0.15625rem] pl-[0.25rem] transition-colors duration-200", on && HL)}>
                           <button
                             type="button"
-                            aria-label={`Source ${num(id)}: ${byId(id)?.name}`}
+                            aria-label={t.source(num(id), byId(id)?.name ?? "")}
                             aria-expanded={open === id}
                             onClick={() => toggle(id)}
                             {...hoverProps(id)}
@@ -194,7 +236,7 @@ export function CitedAnswer({
           ))}
         </div>
 
-        <ul aria-label="Sources" className="mt-[1.0625rem] flex flex-wrap gap-1">
+        <ul aria-label={t.sources} className="mt-[1.0625rem] flex flex-wrap gap-1">
           {sources.map((s) => {
             const mine = active === s.id;
             return (
@@ -229,7 +271,7 @@ export function CitedAnswer({
               transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
               className="overflow-hidden"
             >
-              <section aria-label={`${openSource.name}: ${openSource.title}`} className="mt-3 rounded-lg border border-line bg-[#1b1b1d] p-3 pb-[0.6875rem]">
+              <section aria-label={t.sourcePanel(openSource.name, openSource.title)} className="mt-3 rounded-lg border border-line bg-[#1b1b1d] p-3 pb-[0.6875rem]">
                 <div className="flex items-center gap-2">
                   <Favicon source={openSource} />
                   <p className="min-w-0 flex-1 truncate text-[0.78125rem] leading-5 text-muted">
@@ -241,7 +283,7 @@ export function CitedAnswer({
                   </span>
                   <button
                     type="button"
-                    aria-label="Close source"
+                    aria-label={t.closeSource}
                     onClick={() => select(null)}
                     className="-mr-1 grid size-6 place-items-center rounded-sm text-muted transition-colors hover:bg-raised hover:text-fg"
                   >
@@ -271,7 +313,7 @@ export function CitedAnswer({
                       className="flex h-7 items-center gap-2 rounded-md border border-line px-2.5 text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised"
                     >
                       <ArrowUpRight className="size-3.5 text-muted" strokeWidth={1.75} />
-                      Open source
+                      {t.openSource}
                     </a>
                   ) : (
                     <button
@@ -280,7 +322,7 @@ export function CitedAnswer({
                       className="flex h-7 items-center gap-2 rounded-md border border-line px-2.5 text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97]"
                     >
                       <ArrowUpRight className="size-3.5 text-muted" strokeWidth={1.75} />
-                      Open source
+                      {t.openSource}
                     </button>
                   )}
                   {openSource.quote && (
@@ -290,7 +332,7 @@ export function CitedAnswer({
                       className="flex h-7 items-center gap-2 rounded-md px-2.5 text-[0.8125rem] font-medium text-muted transition-colors hover:bg-raised hover:text-fg active:scale-[0.97]"
                     >
                       {copied ? <Check className="size-3.5 text-success" strokeWidth={2} /> : <Copy className="size-3.5" strokeWidth={1.75} />}
-                      <span aria-live="polite">{copied ? "Copied" : "Copy quote"}</span>
+                      <span aria-live="polite">{copied ? t.copied : t.copyQuote}</span>
                     </button>
                   )}
                 </div>
@@ -304,12 +346,12 @@ export function CitedAnswer({
         <p key={activeSource?.id ?? "none"} className="min-w-0 animate-fade-in truncate text-[0.71875rem] text-subtle">
           {activeSource ? (
             <>
-              {open === activeSource.id && !hover ? "Quote from " : null}
+              {open === activeSource.id && !hover ? t.quoteFrom : null}
               <span className="font-medium text-fg-soft">{activeSource.name}</span> · {activeSource.title}
             </>
           ) : (
             <>
-              <span className="font-medium text-fg-soft">{backed}</span> of {all.length} sentences backed by a source
+              {t.backed(<span className="font-medium text-fg-soft">{backed}</span>, all.length)}
             </>
           )}
         </p>

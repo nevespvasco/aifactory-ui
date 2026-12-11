@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { Pause, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface BranchAgent {
   /** Stable id, referenced by `leadId` and by lanes. */
@@ -44,6 +45,34 @@ export interface BranchFork {
   lanes: BranchLane[];
 }
 
+/** Every UI text of the timeline, so it can be translated. Entries with values are functions. */
+export interface AgentBranchesLabels {
+  /** Accessible name of the elapsed-time readout. */
+  elapsed: string;
+  /** Accessible name of the pause / play button while playing. */
+  pause: string;
+  /** Accessible name of the pause / play button while paused. */
+  play: string;
+  /** Header status while sub-agents work, e.g. "3 sub-agents at work". */
+  subAgentsAtWork: (count: number) => string;
+  /** Header status while only the lead works. */
+  leadAtWork: (name: string) => string;
+  /** Name used for the lead when it is not among `agents`. */
+  lead: string;
+  /** Axis tick text, e.g. "−15s" for 15 seconds before now. */
+  tick: (secondsBefore: number) => string;
+  /** Accessible description of the timeline. */
+  timeline: (time: string, duration: string, status: string) => string;
+  /** Note of the context panel when `contextNote` is not set, e.g. "200k window each". */
+  windowEach: (thousandTokens: number) => string;
+  /** Accessible name of an agent's context bar. */
+  contextOf: (name: string) => string;
+  /** Value text of a context bar before the agent has any context. */
+  notStarted: string;
+  /** Value text of a context bar, e.g. "84k of 200k". */
+  tokensOf: (used: string, thousandTokens: number) => string;
+}
+
 export interface AgentBranchesProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   /** Run title shown in the header. */
   title: ReactNode;
@@ -57,11 +86,15 @@ export interface AgentBranchesProps extends Omit<HTMLAttributes<HTMLDivElement>,
   forks: BranchFork[];
   /** Length of one run, in seconds. */
   duration: number;
-  /** Second of the run shown when the component mounts. */
+  /** Second of the run shown when the component mounts (and when this value changes). */
   startAt?: number;
+  /** Second of the run shown, controlled. Reported through `onTimeChange` on every animation frame while playing. */
+  time?: number;
+  /** Called with the new run clock (seconds, can exceed `duration` when looping) whenever it moves. */
+  onTimeChange?: (time: number) => void;
   /** Play the run: the timeline scrolls under the "now" line. */
   autoPlay?: boolean;
-  /** Controlled playing state (pause button). */
+  /** Controlled playing state (pause button). Uncontrolled it starts as `autoPlay`. */
   playing?: boolean;
   /** Called when the pause / play button is pressed. */
   onPlayingChange?: (playing: boolean) => void;
@@ -89,6 +122,8 @@ export interface AgentBranchesProps extends Omit<HTMLAttributes<HTMLDivElement>,
   onStepSelect?: (step: BranchStep, agent: BranchAgent) => void;
   /** Called once each time a run reaches its end. */
   onComplete?: () => void;
+  /** Override any UI text. */
+  labels?: Partial<AgentBranchesLabels>;
 }
 
 const W = 772;
@@ -105,8 +140,20 @@ const KEYFRAMES = `
 @keyframes agent-branches-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 `;
 
-const defaultStatus = (working: number, lead: BranchAgent | undefined) =>
-  working > 0 ? `${working} sub-agent${working === 1 ? "" : "s"} at work` : `${lead?.name ?? "Lead"} at work`;
+const defaultLabels: AgentBranchesLabels = {
+  elapsed: "Elapsed",
+  pause: "Pause",
+  play: "Play",
+  subAgentsAtWork: (n) => `${n} sub-agent${n === 1 ? "" : "s"} at work`,
+  leadAtWork: (name) => `${name} at work`,
+  lead: "Lead",
+  tick: (s) => `−${s}s`,
+  timeline: (time, duration, status) => `Timeline at ${time} of ${duration}: ${status}`,
+  windowEach: (k) => `${k}k window each`,
+  contextOf: (name) => `${name} context`,
+  notStarted: "not started",
+  tokensOf: (used, k) => `${used} of ${k}k`,
+};
 
 const clockText = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -162,6 +209,8 @@ export function AgentBranches({
   forks,
   duration,
   startAt = 0,
+  time: timeProp,
+  onTimeChange,
   autoPlay = true,
   playing: playingProp,
   onPlayingChange,
@@ -174,25 +223,36 @@ export function AgentBranches({
   contextLabel = "Context",
   contextWindow = 200_000,
   contextNote,
-  formatStatus = defaultStatus,
+  formatStatus,
   onStepSelect,
   onComplete,
+  labels: labelOverrides,
   className,
   ...props
 }: AgentBranchesProps) {
+  const l = { ...defaultLabels, ...labelOverrides };
   const reduced = useReducedMotion();
-  const [playingState, setPlayingState] = useState(autoPlay);
-  const playing = (playingProp ?? playingState) && !reduced;
-  const [clock, setClock] = useState(startAt);
+  const [playingRaw, setPlaying] = useControllableState({ value: playingProp, defaultValue: autoPlay, onChange: onPlayingChange });
+  const playing = playingRaw && !reduced;
+  const [clock, setClock] = useControllableState({ value: timeProp, defaultValue: startAt, onChange: onTimeChange });
   const mountedAt = useRef(0);
   if (mountedAt.current === 0) mountedAt.current = performance.now();
-  const clockRef = useRef(startAt);
+  const clockRef = useRef(clock);
+  if (timeProp !== undefined) clockRef.current = timeProp;
   const completeRef = useRef(onComplete);
   completeRef.current = onComplete;
 
+  // Jump to `startAt` when it changes (not on mount, and not while the clock is controlled).
+  const firstStart = useRef(true);
   useEffect(() => {
+    if (firstStart.current) {
+      firstStart.current = false;
+      return;
+    }
+    if (timeProp !== undefined) return;
     clockRef.current = startAt;
     setClock(startAt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startAt]);
 
   useEffect(() => {
@@ -402,12 +462,8 @@ export function AgentBranches({
   // Opens with the clock (not a CSS animation) so it also runs where the document timeline is paused.
   const trayP = playing ? Math.min(1, Math.max(0, (performance.now() - mountedAt.current - 300) / 450)) : 1;
   const trayOpen = 1 - Math.pow(1 - trayP, 3);
-  const toggle = () => {
-    const next = !(playingProp ?? playingState);
-    setPlayingState(next);
-    onPlayingChange?.(next);
-  };
-  const status = formatStatus(working, lead);
+  const toggle = () => setPlaying(!playingRaw);
+  const status = (formatStatus ?? ((n: number, ld: BranchAgent | undefined) => (n > 0 ? l.subAgentsAtWork(n) : l.leadAtWork(ld?.name ?? l.lead))))(working, lead);
 
   return (
     <div {...props} className={cn("relative", className)} style={{ width: W, ...props.style }}>
@@ -433,14 +489,14 @@ export function AgentBranches({
           </span>
           <span
             role="timer"
-            aria-label="Elapsed"
+            aria-label={l.elapsed}
             className="ml-auto rounded-md bg-[#2a2a2d] px-[0.4375rem] text-xs leading-[1.125rem] tabular-nums text-fg-soft"
           >
             {clockText(t)} / {clockText(duration)}
           </span>
           <button
             type="button"
-            aria-label={playing ? "Pause" : "Play"}
+            aria-label={playing ? l.pause : l.play}
             aria-pressed={!playing}
             onClick={toggle}
             className="ml-2.5 flex size-6 items-center justify-center rounded-md text-muted transition-colors duration-150 ease-out-quint hover:bg-hover hover:text-fg"
@@ -455,7 +511,7 @@ export function AgentBranches({
 
         <div
           role="img"
-          aria-label={`Timeline at ${clockText(t)} of ${clockText(duration)}: ${status}`}
+          aria-label={l.timeline(clockText(t), clockText(duration), status)}
           className="relative"
           style={{ height }}
         >
@@ -465,7 +521,7 @@ export function AgentBranches({
             return (
               <div key={s} aria-hidden>
                 <span className="absolute top-[0.4375rem] -translate-x-1/2 text-[0.6875rem] leading-4 tabular-nums text-subtle" style={{ left: tx }}>
-                  −{s}s
+                  {l.tick(s)}
                 </span>
                 <span
                   className="absolute w-px bg-[repeating-linear-gradient(to_bottom,rgb(255_255_255/0.09)_0_1px,transparent_1px_3px)]"
@@ -528,7 +584,7 @@ export function AgentBranches({
           <div className="absolute inset-x-0 bottom-0 px-4 pt-0.5" style={{ height: trayH }}>
             <div className="flex h-[1.9375rem] items-center justify-between pt-1 text-[0.6875rem]">
               <span className="text-muted">{contextLabel}</span>
-              <span className="text-subtle">{contextNote ?? `${Math.round(contextWindow / 1000)}k window each`}</span>
+              <span className="text-subtle">{contextNote ?? l.windowEach(Math.round(contextWindow / 1000))}</span>
             </div>
             <ul className="grid grid-cols-2 gap-x-6">
               {agents.map((a) => {
@@ -541,11 +597,11 @@ export function AgentBranches({
                     <span className="ml-2.5 w-[6.875rem] shrink-0 truncate text-muted">{a.name}</span>
                     <span
                       role="meter"
-                      aria-label={`${a.name} context`}
+                      aria-label={l.contextOf(a.name)}
                       aria-valuemin={0}
                       aria-valuemax={contextWindow}
                       aria-valuenow={Math.round(tokens ?? 0)}
-                      aria-valuetext={idle ? "not started" : `${text} of ${Math.round(contextWindow / 1000)}k`}
+                      aria-valuetext={idle ? l.notStarted : l.tokensOf(text, Math.round(contextWindow / 1000))}
                       className="h-[0.3125rem] min-w-0 flex-1 overflow-hidden rounded-full bg-[#2e2e31]"
                     >
                       <span

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Clock, KeyRound } from "lucide-react";
 import { IntegrationSettings } from "./IntegrationSettings";
@@ -25,6 +26,7 @@ const meta = {
     defaultEnabled: true,
     onEnabledChange: fn(),
     onFieldChange: fn(),
+    onValuesChange: fn(),
     onAction: fn(),
     fields: [
       { kind: "action", id: "api-key", label: "API key", text: "Generate a new API key", icon: <KeyRound className="fill-current" /> },
@@ -61,3 +63,33 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/components/integration-settings-dark.mp4`). */
 export const Overview: Story = {};
 export const Disabled: Story = { args: { defaultEnabled: false } };
+
+/** The app owns the switch and the field values. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [enabled, setEnabled] = useState(true);
+    const [values, setValues] = useState<Record<string, string>>({ site: "lumen-studio.com", tz: "berlin" });
+    return <IntegrationSettings {...args} defaultEnabled={undefined} enabled={enabled} onEnabledChange={setEnabled} values={values} onValuesChange={setValues} />;
+  },
+};
+
+/** Every UI text through `labels`; the field copy is data. */
+export const Translated: Story = {
+  args: {
+    name: "Loja Shopify",
+    description: "Ligada a 4 de março de 2026 às 09:12",
+    labels: { enable: (name) => `Ativar ${name}`, valid: "Válido", invalid: "Inválido" },
+    fields: [
+      { kind: "action", id: "api-key", label: "Chave de API", text: "Gerar uma nova chave de API", icon: <KeyRound className="fill-current" /> },
+      {
+        kind: "text",
+        id: "site",
+        label: "Endereço do site",
+        prefix: "https://",
+        defaultValue: "lumen-studio",
+        hint: "O domínio principal da sua loja",
+        validate: (v: string) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(v),
+      },
+    ],
+  },
+};

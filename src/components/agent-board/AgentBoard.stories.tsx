@@ -145,3 +145,19 @@ export const Settled: Story = { args: { autoPlay: false } };
 
 /** Keeps replaying the incoming updates. */
 export const Looping: Story = { args: { loop: true, initialDelayMs: 800, intervalMs: 600 } };
+
+/** Portuguese UI text. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    countLabel: "hoje",
+    labels: {
+      agents: "Agentes",
+      projects: "Projetos",
+      outputs: "Saídas",
+      active: "Ativo",
+      idle: "Inativo",
+      updates: (n) => `${n} ${n === 1 ? "atualização" : "atualizações"}`,
+    },
+  },
+};

@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Select } from "radix-ui";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -41,7 +41,15 @@ export interface BreakdownRow {
   values: number[];
 }
 
-export interface BreakdownChartProps {
+/** Every piece of UI text, so the chart can be translated. */
+export interface BreakdownChartLabels {
+  /** Accessible name of the chart image; `rows` carries each row's label and total. */
+  chart: (title: string, rows: { label: string; total: number }[]) => string;
+  /** Accessible name of the breakdown table. */
+  table: (title: string) => string;
+}
+
+export interface BreakdownChartProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Card title. */
   title: string;
   /** Headline total, top right. Defaults to the sum of all values. */
@@ -66,8 +74,21 @@ export interface BreakdownChartProps {
   ticks?: number;
   /** Fired when a row or bar is activated. */
   onRowSelect?: (id: string) => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<BreakdownChartLabels>;
+  /** BCP-47 locale for the headline total (defaults to English). */
+  locale?: string;
+  /** Formats the headline total; overrides `locale`. */
+  formatNumber?: (n: number) => string;
 }
+
+// api-audit-ignore format the default locale is a single named constant, kept so the headline total renders as before
+const DEFAULT_LOCALE = "en-US";
+
+const defaultLabels: BreakdownChartLabels = {
+  chart: (title, rows) => `${title}: ${rows.map((r) => `${r.label} ${r.total}`).join(", ")}`,
+  table: (title) => `${title} breakdown`,
+};
 
 const CHART_H = 196;
 
@@ -150,8 +171,13 @@ export function BreakdownChart({
   max,
   ticks = 5,
   onRowSelect,
+  labels: labelOverrides,
+  locale = DEFAULT_LOCALE,
+  formatNumber,
   className,
+  ...rest
 }: BreakdownChartProps) {
+  const t = { ...defaultLabels, ...labelOverrides };
   const [active, setActive] = useState<string | null>(null);
   const sums = rows.map((r) => r.values.reduce((a, b) => a + b, 0));
   const grand = total ?? sums.reduce((a, b) => a + b, 0);
@@ -161,6 +187,7 @@ export function BreakdownChart({
 
   return (
     <section
+      {...rest}
       aria-label={title}
       className={cn("w-[35rem] overflow-hidden rounded-lg border border-line bg-[#1c1c1e] text-fg", className)}
     >
@@ -168,7 +195,7 @@ export function BreakdownChart({
         <header className="flex items-baseline justify-between">
           <h3 className="text-[0.9375rem] font-medium leading-5">{title}</h3>
           <p className="text-[0.9375rem] font-medium leading-5 tabular-nums">
-            {grand.toLocaleString("en-US")}
+            {formatNumber ? formatNumber(grand) : grand.toLocaleString(locale)}
             {unit && <span className="ml-1 text-[0.75rem] font-normal text-muted">{unit}</span>}
           </p>
         </header>
@@ -181,7 +208,7 @@ export function BreakdownChart({
         )}
 
         {/* Chart */}
-        <div className="mt-5 flex" role="img" aria-label={`${title}: ${rows.map((r, i) => `${r.label} ${sums[i]}`).join(", ")}`}>
+        <div className="mt-5 flex" role="img" aria-label={t.chart(title, rows.map((r, i) => ({ label: r.label, total: sums[i]! })))}>
           <div className="relative min-w-0 flex-1" style={{ height: CHART_H }}>
             {tickValues.map((t, i) => (
               <div
@@ -239,7 +266,7 @@ export function BreakdownChart({
       </div>
 
       {/* Table */}
-      <div role="table" aria-label={`${title} breakdown`} className="grid gap-x-5 border-t border-line" style={{ gridTemplateColumns: grid }}>
+      <div role="table" aria-label={t.table(title)} className="grid gap-x-5 border-t border-line" style={{ gridTemplateColumns: grid }}>
         <div role="row" className="col-span-full grid h-8 grid-cols-subgrid items-center px-4 text-[0.625rem] font-medium uppercase tracking-[0.04em] text-muted">
           <span role="columnheader">{rowHeader}</span>
           <span role="columnheader" className="text-right">{totalHeader}</span>

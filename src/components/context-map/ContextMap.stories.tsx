@@ -55,3 +55,20 @@ export const Overview: Story = {};
 export const Filled: Story = { args: { autoPlay: false } };
 export const Start: Story = { args: { autoPlay: false, items: items.slice(0, 3) } };
 export const Clickable: Story = { args: { autoPlay: false, onItemClick: fn() } };
+
+/** Every UI text replaced through `labels`, `kindLabels` and `freeLabel`. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    onItemClick: fn(),
+    title: "Contexto",
+    note: "Ainda não compactado – depois de compactar, compare antes e depois aqui.",
+    freeLabel: "Livre",
+    kindLabels: { system: "Prompt de sistema", tools: "Ferramentas", memory: "Memória", file: "Ficheiro", chat: "Conversa", "tool-result": "Resultado" },
+    labels: {
+      map: (title, used, limit) => `${title}: ${used} de ${limit} usados`,
+      item: (label, size, kind) => `${label}, ${size}, ${kind}`,
+      freeItem: (free, size) => `${free}, ${size}`,
+    },
+  },
+};

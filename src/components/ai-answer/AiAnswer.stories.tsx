@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { AiAnswer, type AnswerBlock, type AnswerSource } from "./AiAnswer";
 import { AirbnbIcon, FlightsIcon, NotionIcon, SlackIcon, WikipediaIcon } from "../autonomy-dial/brandIcons";
@@ -57,6 +58,7 @@ const meta = {
     status: "done",
     autoPlay: false,
     onStop: fn(),
+    onCopy: fn(),
     onRegenerate: fn(),
     onFeedback: fn(),
     onCitationClick: fn(),
@@ -83,3 +85,44 @@ export const Overview: Story = {
 export const Done: Story = {};
 export const Reading: Story = { args: { status: "reading" } };
 export const Writing: Story = { args: { status: "writing" } };
+
+/** The app owns the vote and learns about every change through `onFeedback`. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [vote, setVote] = useState<"up" | "down" | null>("up");
+    return (
+      <AiAnswer
+        {...args}
+        vote={vote}
+        onFeedback={(v) => {
+          setVote(v);
+          args.onFeedback?.(v);
+        }}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    question: "Onde devemos fazer o offsite da equipa em Lisboa?",
+    footnote: "Respondido em 3,4 s",
+    related: ["Comparar as casas com o hotel", "Preparar uma agenda de três dias"],
+    labels: {
+      sources: "Fontes",
+      more: "mais",
+      reading: (count) => <>A ler {count} fontes</>,
+      writing: "A escrever",
+      answer: "Resposta",
+      related: "Relacionado",
+      stop: "Parar",
+      copyAnswer: "Copiar resposta",
+      copied: "Copiado",
+      regenerate: "Gerar de novo",
+      goodAnswer: "Boa resposta",
+      badAnswer: "Má resposta",
+      stopped: "Interrompido",
+    },
+  },
+};
