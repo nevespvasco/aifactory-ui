@@ -32,9 +32,10 @@ export interface ModelWheelProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
 }
 
 /** Offsets (still px) of rows from the centre row, and their look. */
-const Y = [0, 37.5, 67.5, 91];
-const SCALE = [1, 0.96, 0.8, 0.66];
-const BLUR = [0, 0, 1, 2];
+const Y = [0, 37.5, 67.5, 87.5];
+/** Outer rows are squashed (wider than tall) and sharp, like rows turning away on a drum. */
+const SCALE_X = [1, 0.98, 0.91, 0.92];
+const SCALE_Y = [1, 0.96, 0.77, 0.5];
 const ALPHA = [1, 0.58, 0.5, 0.22];
 /** Brand marks stay brighter than their labels. */
 const ICON_ALPHA = [1, 0.9, 0.42, 0.14];
@@ -62,7 +63,7 @@ export function ModelWheel({ items, active, defaultActive, initialIndex, autoPla
       {...a11y}
       {...rest}
       className={cn("relative shrink-0", className)}
-      style={{ ...style, width: 120 * K, height: 190 * K }}
+      style={{ ...style, width: 120 * K, height: 190 * K, clipPath: `inset(${95 * K - 99.75}px 0)` }}
     >
       {rows.map(({ i, d }) => {
         const a = Math.abs(d);
@@ -77,7 +78,7 @@ export function ModelWheel({ items, active, defaultActive, initialIndex, autoPla
             )}
             style={{ width: 108, height: 38, marginLeft: -54, marginTop: -19, x: 0 }}
             initial={false}
-            animate={{ y, scale: SCALE[a], filter: `blur(${BLUR[a]}px)` }}
+            animate={{ y, scaleX: SCALE_X[a], scaleY: SCALE_Y[a] }}
             transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 140, damping: 22 }}
           >
             <motion.span

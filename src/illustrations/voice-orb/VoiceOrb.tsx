@@ -44,7 +44,7 @@ const pts = Array.from({ length: N }, (_, i) => {
 const targets: Record<VoiceOrbState, { blue: number; flat: number; wave: number; spin: number }> = {
   idle: { blue: 0, flat: 0, wave: 0, spin: 0.25 },
   listening: { blue: 1, flat: 0, wave: 0.5, spin: 0.35 },
-  thinking: { blue: 0.5, flat: 1, wave: 0.2, spin: 1.1 },
+  thinking: { blue: 0.3, flat: 1, wave: 0.2, spin: 1.1 },
   speaking: { blue: 0.8, flat: 0, wave: 1, spin: 0.5 },
 };
 const defaultHold: Partial<Record<VoiceOrbState, number>> = { idle: 2000, listening: 3000 };
@@ -100,7 +100,7 @@ export function VoiceOrb({
     let ang = 0;
     let last = performance.now();
     let raf = 0;
-    const R = size * 0.47;
+    const R = size * 0.476;
     const [ar, ag, ab] = [1, 3, 5].map((k) => parseInt(accent.slice(k, k + 2), 16));
     const draw = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -123,14 +123,19 @@ export function VoiceOrb({
         const lon = Math.atan2(p.z, p.x);
         let rr = 1 + m.wave * 0.07 * Math.sin(lat * 6 - t * 4 + lon * 2);
         rr += m.flat * 0.05 * Math.sin(lon * 5 + t * 3);
-        let y = p.y * (1 - m.flat * 0.8);
+        let y = p.y * (1 - m.flat * 0.7);
         const x0 = p.x * rr;
         const z0 = p.z * rr;
         y = y * rr;
         if (m.flat > 0.01) {
+          // Thinking: the sphere opens into a ring. Every dot slides along its meridian to a belt whose
+          // outer rim sits at the equator and whose inner rim is reached by the polar dots.
           const hr = Math.hypot(x0, z0) || 1;
-          const s = 1 + m.flat * (0.18 / hr) * (1 - Math.abs(p.y));
-          return rot(x0 * s, y, z0 * s, ca, sa, ct, st, p.k);
+          const target = (1.04 - 0.1 * Math.abs(p.y)) * rr;
+          const s = (hr + (target - hr) * m.flat) / hr;
+          const dirX = hr > 1e-3 ? x0 : Math.cos(lon) * 1e-3;
+          const dirZ = hr > 1e-3 ? z0 : Math.sin(lon) * 1e-3;
+          return rot(dirX * s, y, dirZ * s, ca, sa, ct, st, p.k);
         }
         return rot(x0, y, z0, ca, sa, ct, st, p.k);
       });
@@ -144,9 +149,11 @@ export function VoiceOrb({
       }
       for (const p of list) {
         const depth = (p.z + 1) / 2;
-        const glow = m.blue * Math.min(1, Math.max(0, (Math.sin(p.x * 2.4 - p.y * 1.7 + t * 1.6 + p.k * 0.15) * 0.5 + 0.5 - 0.3) * 2.4));
-        const rad = (0.7 + depth * 1.4 + p.k * 0.05) * (1 + glow * 0.3) * (size / 152);
-        const a = 0.25 + depth * 0.75;
+        const glow = m.blue * Math.min(1, Math.max(0, (Math.sin(p.x * 2.4 - p.y * 1.7 + t * 1.6 + p.k * 0.15) * 0.5 + 0.5 - 0.45) * 2.4));
+        // Front-facing dots are uniform and bright; the far hemisphere shows as tiny dim specks between them.
+        const front = Math.min(1, Math.max(0, (depth - 0.45) / 0.3));
+        const rad = (0.6 + front * 1.2 + p.k * 0.01) * (1 + glow * 0.3) * (size / 152);
+        const a = 0.28 + front * 0.6;
         const rC = Math.round(215 + (ar - 215) * glow);
         const gC = Math.round(215 + (ag - 215) * glow);
         const bC = Math.round(220 + (ab - 220) * glow);
@@ -165,7 +172,7 @@ export function VoiceOrb({
   return (
     <div {...rest} className={cn("flex flex-col items-center", className)}>
       <canvas ref={canvas} role="img" aria-label={captions[current]} style={{ width: size, height: size }} />
-      <p aria-live="polite" className={cn("mt-[2rem] h-4 text-[0.8125rem] leading-4 transition-colors", current === "idle" || current === "thinking" ? "text-muted" : "text-fg")}>
+      <p aria-live="polite" className={cn("mt-[2.25rem] h-4 text-[0.8125rem] leading-4 transition-colors", current === "idle" || current === "thinking" ? "text-muted" : "text-fg")}>
         {captions[current]}
       </p>
       <ToggleGroup.Root
@@ -173,14 +180,14 @@ export function VoiceOrb({
         aria-label={groupLabel}
         value={current}
         onValueChange={(v) => v && setCurrent(v as VoiceOrbState)}
-        className="mt-[1.5rem] flex h-[2.25rem] items-center rounded-full bg-[#27272a] p-[0.1875rem]"
+        className="mt-[1.4375rem] flex h-[2.25rem] items-center rounded-full bg-[#27272a] p-[0.1875rem]"
       >
         {order.map((s) => (
           <ToggleGroup.Item
             key={s}
             value={s}
             className={cn(
-              "relative h-[1.875rem] rounded-full px-3 text-[0.875rem] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#7a8cff]/60",
+              "relative h-[1.875rem] rounded-full px-[0.8125rem] text-[0.8375rem] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#7a8cff]/60",
               s === current ? "text-fg" : "text-muted hover:text-fg-soft",
             )}
           >

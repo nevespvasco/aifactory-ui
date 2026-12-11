@@ -108,21 +108,21 @@ export function ProgressPill({ title, agent, stages, progress, defaultProgress, 
 
   const stage = [...stages].reverse().find((s) => value >= s.from) ?? stages[0];
   return (
-    <div {...rest} ref={fit.ref} className={cn("relative w-[29.375rem] pb-[4rem]", className)} style={{ maskImage: "linear-gradient(90deg,#000 78%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 78%,transparent)", ...style, ...fit.style }}>
-      <SoftGlow className="top-[4.75rem] left-[2.5rem] h-[2.5rem] w-[24.375rem]" colors={["#2f6aa8", "#5a3a86"]} blur={26} opacity={0.18} />
-      <div className="relative flex h-[5.125rem] items-center rounded-full bg-[#141416] pl-3 shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_16px_30px_-10px_rgb(0_0_0/0.6)]">
-        <span className="grid size-[3.5rem] shrink-0 place-items-center rounded-full bg-[#1c1c1f] shadow-[inset_0_-6px_10px_-4px_rgb(160_40_60/0.12),0_0_0_1px_rgb(255_255_255/0.04)]">{icon ?? <Grid />}</span>
-        <div className="ml-[0.9375rem] w-[15.625rem]" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
+    <div {...rest} ref={fit.ref} className={cn("relative w-[29.375rem] pb-[4rem]", className)} style={{ maskImage: "linear-gradient(90deg,#000 74%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 74%,transparent)", ...style, ...fit.style }}>
+      <SoftGlow className="top-[5.125rem] left-[2.5rem] h-[2.75rem] w-[24.375rem]" colors={["#2f6aa8", "#5a3a86"]} blur={26} opacity={0.3} />
+      <div className="relative flex h-[5.125rem] items-center rounded-full bg-[#161618] pl-3 shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_16px_30px_-10px_rgb(0_0_0/0.6)]">
+        <span className="grid size-[3.5rem] shrink-0 place-items-center rounded-full bg-[#212122] shadow-[0_0_0_1px_rgb(255_255_255/0.04)]">{icon ?? <Grid />}</span>
+        <div className="ml-[1rem] w-[15.75rem]" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
           <div className="flex items-baseline justify-between leading-[1.25rem]">
-            <p className="text-[1rem] text-fg">{title}</p>
+            <p className="text-[1rem] tracking-[-0.01em] text-fg">{title}</p>
             <NumberTicker value={Math.round(value)} format={(v) => `${v}%`} duration={0.35} className="text-[0.875rem] text-muted tabular-nums" />
           </div>
-          <p className="mt-0.5 flex items-center gap-1 text-[0.875rem] leading-5 text-subtle">
+          <p className="mt-px flex items-center gap-1 text-[0.875rem] leading-5 tracking-[-0.005em] text-subtle">
             <span>{agent} ·</span>
             {stage && <ShimmerLoader key={stage.label} text={stage.label} baseColor="#8a8a8f" highlightColor="#e4e4e6" duration={2.4} />}
           </p>
-          <div className="mt-[0.5rem] h-1 overflow-hidden rounded-full bg-[#323235]">
-            <div className="h-full rounded-full bg-gradient-to-r from-[#f1f1f3] to-[#b9b9bd]" style={{ width: `${value}%` }} />
+          <div className="mt-[0.5rem] h-[0.28125rem] overflow-hidden rounded-full bg-[#28282a]">
+            <div className="h-full rounded-full bg-gradient-to-r from-[#ececee] to-[#d6d6d9]" style={{ width: `${value}%` }} />
           </div>
         </div>
       </div>
