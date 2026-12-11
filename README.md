@@ -44,16 +44,38 @@ contains Tailwind's reset, the kit tokens, every utility the components use, and
 import "dark-ui-kit/styles.css";
 ```
 
-Apps that **already use Tailwind v4** should instead let their own Tailwind build generate the kit's classes, so the
-reset and utilities are not shipped twice:
+Apps that **already use Tailwind v4** should instead let their own Tailwind build generate the kit's classes, and ask
+for only the items they use. Each `dark-ui-kit/source/<name>.css` points Tailwind at that item's code plus the kit
+items it uses internally (e.g. `kpi-board` also pulls in `button` and `card`):
 
 ```css
 /* app.css */
 @import "tailwindcss";
 @import "dark-ui-kit/theme.css"; /* tokens: bg-surface, text-muted, rounded-xl, ease-out-quint, ... */
 @import "dark-ui-kit/fonts.css"; /* optional: Inter + JetBrains Mono */
-@source "../node_modules/dark-ui-kit/dist"; /* path from this CSS file to the package */
+
+@import "dark-ui-kit/source/button.css";
+@import "dark-ui-kit/source/badge.css";
+@import "dark-ui-kit/source/kpi-board.css";
 ```
+
+`<name>` is the item's folder name in kebab-case (`ls node_modules/dark-ui-kit/dist/source` lists all 297). Add the
+line whenever you start using another component; a component imported without its line renders unstyled.
+
+CSS size (gzip), measured with Tailwind 4.3.5 over all 297 items:
+
+| What the app loads | CSS |
+| --- | --- |
+| `styles.css` (everything, precompiled) | 41.5 kB |
+| Tailwind + `theme.css` + one `source/<name>.css` | 1.8 kB (smallest) to 10.2 kB (largest), median 3.9 kB, 90% under 8.8 kB |
+| `button` + `badge` + `kpi-board` | 4.8 kB |
+
+To generate classes for the whole kit anyway, use `@source "../node_modules/dark-ui-kit/dist";` instead of the
+per-item lines (same size as `styles.css`).
+
+JavaScript is already per component: a named import (`import { Button } from "dark-ui-kit"`) only bundles that
+component and what it imports. Note that components with animation pull in `motion`, a one-time cost of roughly 50 kB
+gzip shared by all of them.
 
 Either way the kit's base layer makes the page dark: `color-scheme: dark`, body background `#111111`, Inter 14px/20px.
 The kit tokens are then also available to the app's own markup (`bg-surface`, `text-fg-soft`, `border-line`, ...).
