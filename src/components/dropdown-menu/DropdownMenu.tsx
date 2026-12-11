@@ -11,8 +11,10 @@ export interface DropdownMenuItem {
   label: string;
   /** Leading icon (16px). */
   icon?: ReactNode;
-  /** Keyboard hint at the right edge, e.g. "⌘R". */
-  shortcut?: string;
+  /** Keyboard hint at the right edge, e.g. "⌘R" (text, or your own key caps). */
+  shortcut?: ReactNode;
+  /** A second, quieter line under the label for choices that are not self-explanatory. */
+  description?: ReactNode;
   /** Destructive styling. */
   danger?: boolean;
   /** Non-interactive, dimmed. */
@@ -73,12 +75,14 @@ export interface DropdownMenuProps {
   sideOffset?: number;
   /** Disables the trigger. */
   disabled?: boolean;
+  /** Content above the entries (a title, a search box). */
+  header?: ReactNode;
   /** Class for the menu surface. */
   contentClassName?: string;
 }
 
 const surface =
-  "z-50 min-w-[10.5rem] rounded-xl border border-line-strong bg-[#1f1f21] p-[0.21875rem] shadow-overlay " +
+  "z-50 min-w-[10.5rem] rounded-xl border border-line-strong bg-overlay p-[0.21875rem] shadow-overlay " +
   "origin-[var(--radix-dropdown-menu-content-transform-origin)] data-[state=open]:animate-pop-in";
 
 const itemClass =
@@ -86,7 +90,7 @@ const itemClass =
   "transition-colors duration-100 data-[highlighted]:bg-hover data-[highlighted]:text-fg data-[state=open]:bg-hover " +
   "data-[disabled]:pointer-events-none data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.6]";
 
-const dangerClass = "text-[#e8695f] data-[highlighted]:bg-[#3a2523] data-[highlighted]:text-[#f07f75]";
+const dangerClass = "text-danger data-[highlighted]:bg-danger-bg data-[highlighted]:text-danger-strong";
 
 function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (id: string) => void }) {
   return (
@@ -103,6 +107,7 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
           );
         }
         const danger = entry.type !== "checkbox" && entry.danger;
+        const description = entry.type === "checkbox" ? undefined : entry.description;
         const inner = (
           <>
             {entry.icon !== undefined && (
@@ -110,7 +115,10 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
                 {entry.icon}
               </span>
             )}
-            <span className="flex-1 truncate">{entry.label}</span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate">{entry.label}</span>
+              {description && <span className="truncate text-[0.75rem] text-subtle">{description}</span>}
+            </span>
           </>
         );
         if (entry.type === "checkbox") {
@@ -153,7 +161,7 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
           <Radix.Item
             key={entry.id}
             disabled={entry.disabled}
-            className={cn(itemClass, danger && dangerClass)}
+            className={cn(itemClass, description && "h-auto py-1.5", danger && dangerClass)}
             onSelect={() => {
               entry.onSelect?.();
               onSelect?.(entry.id);
@@ -180,6 +188,7 @@ export function DropdownMenu({
   align = "end",
   sideOffset = 5,
   disabled,
+  header,
   contentClassName,
 }: DropdownMenuProps) {
   return (
@@ -195,6 +204,7 @@ export function DropdownMenu({
           collisionPadding={8}
           className={cn(surface, contentClassName)}
         >
+          {header}
           <Entries items={items} onSelect={onSelect} />
         </Radix.Content>
       </Radix.Portal>
