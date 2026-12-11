@@ -213,7 +213,7 @@ export function ContextCompaction({
   }, [current.length, reduce]);
 
   return (
-    <section {...rest} className={cn("w-[28.75rem] max-w-full rounded-xl border border-line bg-[#1c1c1e] px-4 pb-[0.625rem] pt-[0.9375rem]", className)}>
+    <section {...rest} className={cn("@container w-[28.75rem] max-w-full rounded-xl border border-line bg-[#1c1c1e] px-4 pb-[0.625rem] pt-[0.9375rem]", className)}>
       <header className="flex h-5 items-center gap-2">
         <h3 className="m-0 truncate text-[0.8125rem] font-medium text-fg">{title}</h3>
         {model && <span className="inline-flex h-5 shrink-0 items-center rounded-sm bg-[#29292b] px-1.5 text-[0.75rem] text-muted">{model}</span>}
@@ -284,8 +284,8 @@ export function ContextCompaction({
         </AnimatePresence>
       </ul>
 
-      <footer className="mt-[0.375rem] flex items-center justify-between border-t border-line pt-2">
-        <ul className="m-0 flex list-none gap-[0.9375rem] p-0 pl-[0.1875rem] text-[0.75rem] text-subtle">
+      <footer className="mt-[0.375rem] flex items-center justify-between border-t border-line pt-2 @max-[26rem]:flex-wrap @max-[26rem]:gap-y-2">
+        <ul className="m-0 flex list-none gap-[0.9375rem] p-0 pl-[0.1875rem] text-[0.75rem] text-subtle @max-[26rem]:flex-wrap @max-[26rem]:gap-y-1">
           {legend.map((l) => (
             <li key={l.kind} className="flex items-center gap-[0.3125rem]">
               <span aria-hidden className="size-2 rounded-[0.125rem]" style={{ background: contextKindColor[l.kind] }} />

@@ -116,7 +116,7 @@ export const Controlled: Story = {
   render: function Render(args) {
     const [unit, setUnit] = useState<TokenFlowUnit>("tokens");
     return (
-      <div className="flex flex-col items-start gap-3">
+      <div className="flex max-w-full flex-col items-start gap-3">
         <TokenFlow {...args} unit={unit} onUnitChange={(u) => { setUnit(u); args.onUnitChange?.(u); }} />
         <button type="button" className="rounded-md bg-[#2a2a2c] px-3 py-1 text-[13px] text-fg" onClick={() => setUnit(unit === "tokens" ? "cost" : "tokens")}>
           Switch to {unit === "tokens" ? "cost" : "tokens"}

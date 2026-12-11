@@ -3,6 +3,7 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Check, CircleCheck, Pause, Play, RotateCw } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 /** The agent that runs a transition: shown as a coloured dot-grid tile plus a name. */
 export interface PetriAgent {
@@ -433,6 +434,7 @@ export function PetriNet({
   const running = playing && (busy > 0 || sim.completeAt === null);
 
   const width = Math.max(0, ...places.map((p) => placeX(p.col))) + PLACE_X0;
+  const fit = useFitScale<HTMLDivElement>(width + 2);
   const graphH = Math.max(0, ...places.map((p) => rowY(p.row)), ...transitions.map((tr) => rowY(tr.row))) + 58.5;
 
   const togglePlay = () => setPlaying((p) => !p);
@@ -440,8 +442,9 @@ export function PetriNet({
   return (
     <div
       {...rest}
+      ref={fit.ref}
       className={cn("relative overflow-hidden rounded-2xl border border-line bg-surface text-fg", className)}
-      style={{ ...style, width: width + 2 }}
+      style={{ ...style, width: width + 2, ...fit.style }}
     >
       <div className="flex items-center justify-between pr-[0.9375rem] pl-5" style={{ height: HEADER_H }}>
         <div className="flex items-center gap-2.5">

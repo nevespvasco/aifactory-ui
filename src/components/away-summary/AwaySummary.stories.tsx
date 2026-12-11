@@ -43,7 +43,7 @@ const AgentGlyph = () => (
 export const Overview: Story = {
   args: { updates },
   render: (args) => (
-    <div className="flex w-[600px] flex-col">
+    <div className="flex w-[600px] max-w-full flex-col">
       <p className="self-end rounded-full bg-[#2a2a2c] px-3 py-[7.5px] text-[13px] leading-5 text-fg">
         Get ingest onto staging today – ping me if you need anything.
       </p>

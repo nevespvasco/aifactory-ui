@@ -189,7 +189,7 @@ export function BreakdownChart({
     <section
       {...rest}
       aria-label={title}
-      className={cn("w-[35rem] overflow-hidden rounded-lg border border-line bg-[#1c1c1e] text-fg", className)}
+      className={cn("@container w-full max-w-[35rem] overflow-x-auto overflow-y-hidden rounded-lg border border-line bg-[#1c1c1e] text-fg", className)}
     >
       <div className="px-4 pt-4">
         <header className="flex items-baseline justify-between">
@@ -266,7 +266,7 @@ export function BreakdownChart({
       </div>
 
       {/* Table */}
-      <div role="table" aria-label={t.table(title)} className="grid gap-x-5 border-t border-line" style={{ gridTemplateColumns: grid }}>
+      <div role="table" aria-label={t.table(title)} className="grid gap-x-5 border-t border-line @max-[34rem]:w-max @max-[34rem]:min-w-full" style={{ gridTemplateColumns: grid }}>
         <div role="row" className="col-span-full grid h-8 grid-cols-subgrid items-center px-4 text-[0.625rem] font-medium uppercase tracking-[0.04em] text-muted">
           <span role="columnheader">{rowHeader}</span>
           <span role="columnheader" className="text-right">{totalHeader}</span>

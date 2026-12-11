@@ -88,7 +88,7 @@ export function ProgressTracker({
     <section
       aria-label={title}
       className={cn(
-        "w-[23.8125rem] rounded-[0.875rem] border border-line bg-[#1c1c1e] px-[1.125rem] pb-[0.4375rem] pt-[1.0625rem] shadow-card",
+        "w-[23.8125rem] max-w-full rounded-[0.875rem] border border-line bg-[#1c1c1e] px-[1.125rem] pb-[0.4375rem] pt-[1.0625rem] shadow-card",
         "transition-[opacity,transform] duration-350 ease-out-quint",
         mounted ? "translate-y-0 opacity-100" : "translate-y-2.5 opacity-0",
         className,

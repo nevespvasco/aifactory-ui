@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNo
 import { Clock, Gauge, MessageCircle, Mic, Pause, Play, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface VoiceSpeaker {
   /** Unique id referenced by segments. */
@@ -208,6 +209,7 @@ export function VoiceSession({
   className,
   ...props
 }: VoiceSessionProps) {
+  const fit = useFitScale<HTMLElement>(480);
   const text = { ...defaultLabels, ...labelOverrides, statuses: { ...defaultLabels.statuses, ...labelOverrides?.statuses } };
   const [clock, setClock] = useControllableState({ value: time, defaultValue: startAt, onChange: onTimeChange });
   const [paused, setPaused] = useControllableState({ value: pausedProp, defaultValue: defaultPaused ?? !autoPlay, onChange: onPausedChange });
@@ -279,7 +281,7 @@ export function VoiceSession({
   const chip = "flex h-[1.375rem] items-center gap-1 whitespace-nowrap rounded-sm bg-raised px-2 text-[0.78125rem] tabular-nums text-muted [&_svg]:size-3 [&_svg]:stroke-[1.75] [&_svg]:text-subtle";
 
   return (
-    <section {...props} className={cn("w-[30rem] rounded-xl border border-line bg-surface shadow-card", className)}>
+    <section {...props} ref={fit.ref} style={{ ...props.style, ...fit.style }} className={cn("w-[30rem] rounded-xl border border-line bg-surface shadow-card", className)}>
       <div className="px-5 pb-[2.0625rem] pt-5">
         <header className="flex h-5 items-center">
           {agent && <span aria-hidden className="mr-2.5 flex size-4 items-center justify-center">{agent.avatar}</span>}

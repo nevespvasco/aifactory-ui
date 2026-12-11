@@ -110,8 +110,8 @@ export function KpiChart({
   const flip = active !== null && active > (n - 1) / 2;
 
   return (
-    <section style={width === "full" || width === DEFAULT_W ? undefined : { width: width + 34 }}
-      className={cn(width === "full" ? "w-full" : width === DEFAULT_W && "w-[27.625rem]", "rounded-xl border border-line bg-surface shadow-card", className)}>
+    <section style={width === "full" || width === DEFAULT_W ? undefined : { width: width + 34, maxWidth: "100%" }}
+      className={cn(width === "full" ? "w-full" : width === DEFAULT_W && "w-[27.625rem] max-w-full", "rounded-xl border border-line bg-surface shadow-card", className)}>
       <div className="px-4 pt-[1.0625rem] pb-[0.5rem]">
         <h3 className="text-[0.90625rem] leading-[1.125rem] font-medium text-fg">{title}</h3>
         <div className="mt-[0.5rem] flex items-center gap-2">

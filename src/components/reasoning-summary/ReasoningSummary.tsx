@@ -217,7 +217,7 @@ export function ReasoningSummary({
     <section
       {...rest}
       aria-label={title}
-      className={cn("w-[26.3125rem] rounded-xl border border-line bg-surface text-[0.8125rem]", className)}
+      className={cn("@container w-full max-w-[26.3125rem] rounded-xl border border-line bg-surface text-[0.8125rem]", className)}
     >
       <div className="px-4 pb-[1.125rem] pt-[0.875rem]">
         <div className="flex h-5 items-center gap-2">

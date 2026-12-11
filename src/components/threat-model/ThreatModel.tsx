@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { ArrowRightLeft, Lock, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export type ThreatModelRisk = "danger" | "warning";
 /** Control on a data flow: an encrypted / authenticated hop, or a flagged risk. */
@@ -237,6 +238,7 @@ export function ThreatModel({
   const rows = Math.max(1, ...columns.map((c) => c.nodes.length));
   const width = columns.length * SLOT_W + (columns.length - 1) * COL_GAP;
   const height = TOP + (rows - 1) * ROW + NODE_H + 12;
+  const fit = useFitScale<HTMLDivElement>(width);
 
   const routed = useMemo(
     () =>
@@ -275,8 +277,9 @@ export function ThreatModel({
     <div
       role="figure"
       aria-label={label}
+      ref={fit.ref}
       className={cn("relative max-w-full shrink-0", className)}
-      style={{ width, height }}
+      style={{ width, height, ...fit.style }}
     >
       <style>{"@keyframes tm-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}"}</style>
       {columns.map((c, i) =>

@@ -123,7 +123,7 @@ function CodeBlock({ label, value, labels, onCodeCopy }: { label: string; value:
           {copied ? <Check className="text-success" /> : <Copy />}
         </button>
       </div>
-      <pre className="mt-[0.4375rem] overflow-x-auto rounded-lg border border-line bg-surface px-[0.8125rem] py-[0.625rem] font-mono text-[0.78125rem] leading-[1.34375rem] [scrollbar-width:none]">
+      <pre className="mt-[0.4375rem] overflow-x-auto rounded-lg border border-line bg-surface px-[0.8125rem] py-[0.625rem] font-mono text-[0.78125rem] leading-[1.34375rem] [scrollbar-width:none] max-[34rem]:whitespace-pre-wrap max-[34rem]:break-words">
         <Json value={value} />
       </pre>
     </div>

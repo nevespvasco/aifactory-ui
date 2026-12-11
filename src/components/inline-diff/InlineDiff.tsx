@@ -254,7 +254,7 @@ export function InlineDiff({
   };
 
   return (
-    <section {...rest} className={cn("w-[32.625rem] rounded-xl border border-line bg-surface shadow-card", className)}>
+    <section {...rest} className={cn("@container w-full max-w-[32.625rem] rounded-xl border border-line bg-surface shadow-card", className)}>
       <div ref={bodyRef} className="relative px-[1.125rem] pt-[1.0625rem] pb-[1.3125rem]">
         {title && (
           <header className="mb-[0.4375rem] flex items-center gap-[0.5rem] text-[0.84375rem] leading-[1.375rem] text-muted">
@@ -342,7 +342,7 @@ export function InlineDiff({
           )}
       </div>
 
-      <footer className="flex h-[3.1875rem] items-center gap-[0.625rem] border-t border-line pr-[0.5625rem] pl-[1.0625rem]">
+      <footer className="flex h-[3.1875rem] items-center gap-[0.625rem] border-t border-line pr-[0.5625rem] pl-[1.0625rem] @max-[32rem]:h-auto @max-[32rem]:flex-wrap @max-[32rem]:gap-y-2 @max-[32rem]:py-2">
         <span className="grid h-[1.4375rem] min-w-[1.4375rem] place-items-center rounded-[0.375rem] bg-raised px-1 text-[0.90625rem] font-medium text-fg-soft tabular-nums" aria-hidden>
           {pending.length}
         </span>

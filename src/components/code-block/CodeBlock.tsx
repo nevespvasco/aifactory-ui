@@ -111,7 +111,7 @@ export function CodeBlock({
   const gutter = String(lines.length).length;
 
   return (
-    <figure className={cn("m-0 overflow-hidden rounded-lg border border-line bg-code-bg", fluid ? "w-full" : "w-[30.25rem]", className)}>
+    <figure className={cn("m-0 overflow-x-auto overflow-y-hidden rounded-lg border border-line bg-code-bg", fluid ? "w-full" : "w-[30.25rem] max-w-full", className)}>
       {(title || copyable) && (
         <figcaption className="flex h-9 items-center justify-between border-b border-line pl-3.5 pr-1.5">
           <span className="truncate text-[0.75rem] text-muted">{title}</span>

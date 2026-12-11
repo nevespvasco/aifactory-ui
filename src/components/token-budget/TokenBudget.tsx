@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface TokenBudgetModel {
   /** Key referenced by `TokenBudgetRun.model`. */
@@ -131,9 +132,11 @@ export function TokenBudget({
   const over = visible.filter((r) => r.tokens > limit).length;
   const byId = useMemo(() => new Map(models.map((m) => [m.id, m])), [models]);
   const plotW = (maxBars - 1) * STEP + BAR_W + 10;
+  // the plot sits in a 456px content box at the reference width
+  const fit = useFitScale<HTMLDivElement>(456);
 
   return (
-    <section {...rest} className={cn("w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-0.5 shadow-card", className)}>
+    <section {...rest} className={cn("@container w-full max-w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-0.5 shadow-card", className)}>
       <header className="flex h-[3rem] items-center gap-2.5 pl-3 pr-2">
         {icon != null && (
           <span aria-hidden className="flex size-7 items-center justify-center rounded-md border border-line bg-surface text-success [&_svg]:size-3.5 [&_svg]:stroke-2">
@@ -155,26 +158,27 @@ export function TokenBudget({
       </header>
 
       <div className="rounded-xl border border-line bg-surface px-[1.125rem] pb-[0.875rem] pt-[0.8125rem]">
-        <div className="flex h-6 items-center">
+        <div className="flex h-6 items-center @max-[28rem]:h-auto @max-[28rem]:flex-wrap @max-[28rem]:justify-between @max-[28rem]:gap-x-3 @max-[28rem]:gap-y-1">
           <p className="flex items-baseline gap-1 whitespace-nowrap">
             <span className="text-[1.125rem] font-medium tabular-nums text-fg">{formatTokens(avg)}</span>
             <span className="text-xs text-muted">{text.avgPerRun}</span>
           </p>
-          <span aria-hidden className="ml-4 h-px flex-1 bg-gradient-to-r from-transparent to-line-strong" />
+          <span aria-hidden className="ml-4 h-px flex-1 bg-gradient-to-r from-transparent to-line-strong @max-[28rem]:hidden" />
           <span className="flex h-[1.375rem] items-center gap-1.5 rounded-sm border border-line bg-sunken px-2 text-[0.65625rem] font-medium uppercase tracking-[0.02em]">
             <span className="text-fg-soft">{text.limit}</span>
             <span className="text-faint">·</span>
             <span className="text-[#ec5fa8]">{formatTokens(limit)}</span>
           </span>
-          <span aria-hidden className="mr-4 h-px flex-1 bg-gradient-to-l from-transparent to-line-strong" />
+          <span aria-hidden className="mr-4 h-px flex-1 bg-gradient-to-l from-transparent to-line-strong @max-[28rem]:hidden" />
           <p className={cn("whitespace-nowrap text-[0.78125rem]", over ? "text-[#ec5fa8]" : "text-muted")} aria-live="polite">
             {over ? text.overBudget(over) : text.withinBudget}
           </p>
         </div>
 
         <div
+          ref={fit.ref}
           className="relative mt-2"
-          style={{ height: PLOT_H + HEAD + 8 }}
+          style={{ height: PLOT_H + HEAD + 8, ...fit.style }}
           role="img"
           aria-label={text.summary({ runs: visible.length, average: formatTokens(avg), limit: formatTokens(limit), over })}
         >

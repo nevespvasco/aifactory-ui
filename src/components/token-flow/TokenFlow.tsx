@@ -3,6 +3,7 @@ import { ToggleGroup } from "radix-ui";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export type TokenFlowUnit = "tokens" | "cost";
 
@@ -240,6 +241,7 @@ export function TokenFlow({
   const fmtHeadCost = formatCost ?? money.headCost;
   const fmtPrice = formatPrice ?? money.price;
   const [hover, setHover] = useState<string | null>(null);
+  const fit = useFitScale<HTMLDivElement>(WIDTH);
 
   const runEnd = useMemo(() => Math.max(0, ...links.map((l) => l.end ?? l.start ?? 0)), [links]);
   const clock = useRunClock(runEnd, autoPlay && progress === undefined && !reduced);
@@ -424,7 +426,7 @@ export function TokenFlow({
   };
 
   return (
-    <div {...rest} className={cn("flex flex-col text-fg", className)} style={{ width: WIDTH, ...style }}>
+    <div {...rest} ref={fit.ref} className={cn("flex flex-col text-fg", className)} style={{ width: WIDTH, ...style, ...fit.style }}>
       <div className="flex h-6 items-center">
         {icon ? <span className="mr-2 flex w-4 justify-center text-[0.8125rem] [&_svg]:size-[0.8125rem]">{icon}</span> : null}
         <h3 className="text-[0.8125rem] font-medium">{title}</h3>

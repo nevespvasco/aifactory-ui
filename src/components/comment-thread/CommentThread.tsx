@@ -213,7 +213,7 @@ export const CommentThread = forwardRef<HTMLDivElement, CommentThreadProps>(func
     <div
       ref={ref}
       className={cn(
-        "flex h-[23.8125rem] w-[26.25rem] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card",
+        "flex h-[23.8125rem] w-[26.25rem] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card",
         className,
       )}
       {...props}

@@ -199,7 +199,7 @@ export function ResponseStream({
   const fade = { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const };
 
   return (
-    <div className={cn("flex h-[20.625rem] w-[32.375rem] flex-col", className)} {...props}>
+    <div className={cn("@container flex h-[20.625rem] w-full max-w-[32.375rem] flex-col @max-[30rem]:h-auto @max-[30rem]:min-h-[20.625rem]", className)} {...props}>
       {prompt && (
         <div className="self-end rounded-xl border border-line bg-surface px-3 py-2 text-[0.8125rem] leading-5 text-fg">
           {prompt}

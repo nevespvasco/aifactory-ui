@@ -101,7 +101,7 @@ export function LatencyRange({
   const f = (v: number) => v.toFixed(1);
 
   return (
-    <section className={cn("w-[31.25rem] rounded-xl border border-line bg-overlay p-px shadow-card", className)}>
+    <section className={cn("@container w-[31.25rem] max-w-full rounded-xl border border-line bg-overlay p-px shadow-card", className)}>
       <header className="flex h-[3.0625rem] items-center gap-[0.625rem] pr-[0.5625rem] pl-[0.6875rem]">
         {icon && (
           <span className="grid size-7 shrink-0 place-items-center rounded-md bg-surface text-[#f0609a] shadow-[0_0_0_1px_rgb(255_255_255/0.05)] [&_svg]:size-[0.9375rem] [&_svg]:stroke-[2]">
@@ -121,8 +121,8 @@ export function LatencyRange({
         )}
       </header>
 
-      <div className="flex h-[9.375rem] rounded-[0.625rem] bg-surface shadow-[0_0_0_1px_rgb(255_255_255/0.05)]">
-        <div className="w-[12.375rem] shrink-0 border-r border-line pt-[2.3125rem] pl-[1.125rem]">
+      <div className="flex h-[9.375rem] @max-[30.5rem]:h-auto @max-[30.5rem]:flex-col rounded-[0.625rem] bg-surface shadow-[0_0_0_1px_rgb(255_255_255/0.05)]">
+        <div className="w-[12.375rem] shrink-0 border-r border-line pt-[2.3125rem] pl-[1.125rem] @max-[30.5rem]:w-full @max-[30.5rem]:border-r-0 @max-[30.5rem]:border-b @max-[30.5rem]:pt-[1.125rem] @max-[30.5rem]:pb-3">
           <p className="inline-flex h-[1.375rem] items-center gap-[0.3125rem] rounded-[0.3125rem] border border-line px-[0.4375rem] bg-sunken/40 text-[0.625rem] font-medium tracking-[0.05em] uppercase">
             <span className="text-fg-soft">{nowLabel}</span>
             <span className="text-faint">·</span>
@@ -139,7 +139,7 @@ export function LatencyRange({
         </div>
 
         <div
-          className="relative flex-1 overflow-hidden"
+          className="relative flex-1 overflow-hidden @max-[30.5rem]:h-[9.375rem] @max-[30.5rem]:flex-none"
           role="img"
           aria-label={`${title}: ${f(lo)} to ${f(hi)}${unit} ${caption.toLowerCase()} over ${visible[0]?.label}–${visible[visible.length - 1]?.label}, threshold ${f(threshold)}${unit}`}
         >

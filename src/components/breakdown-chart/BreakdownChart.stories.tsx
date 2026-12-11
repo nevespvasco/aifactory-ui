@@ -59,7 +59,7 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/components/breakdown-chart-dark.mp4`). */
 export const Overview: Story = {
   render: (args) => (
-    <div className="-mb-[110px] mt-[20px]">
+    <div className="-mb-[110px] mt-[20px] w-full max-w-[35rem]">
       <BreakdownChart {...args} />
     </div>
   ),

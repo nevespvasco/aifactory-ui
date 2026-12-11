@@ -56,7 +56,7 @@ export const Controlled: Story = {
   render: (args) => {
     const [time, setTime] = useState(60);
     return (
-      <div>
+      <div className="w-full max-w-[47.3125rem]">
         <PlanVsActual {...args} time={time} onTimeChange={setTime} />
         <input type="range" min={0} max={180} value={time} onChange={(e) => setTime(Number(e.target.value))} aria-label="Run time" className="mt-3 w-full" />
       </div>

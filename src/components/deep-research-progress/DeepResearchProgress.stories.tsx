@@ -123,7 +123,7 @@ const meta = {
   argTypes: { sources: { control: false }, sections: { control: false }, icon: { control: false }, model: { control: false } },
   decorators: [
     (Story) => (
-      <div className="flex min-h-[542px] items-center">
+      <div className="flex min-h-[542px] max-w-full items-center">
         <Story />
       </div>
     ),

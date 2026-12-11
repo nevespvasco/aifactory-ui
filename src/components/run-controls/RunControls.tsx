@@ -346,7 +346,7 @@ export function RunControls({
     <section
       {...props}
       onKeyDown={onKeyDown}
-      className={cn("flex w-[32.5rem] flex-col rounded-[0.875rem] border border-line bg-[#1c1c1e] text-[0.8125rem] shadow-card", className)}
+      className={cn("@container flex w-full max-w-[32.5rem] flex-col rounded-[0.875rem] border border-line bg-[#1c1c1e] text-[0.8125rem] shadow-card", className)}
     >
       {/* transcript */}
       <div

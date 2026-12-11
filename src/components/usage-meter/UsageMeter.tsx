@@ -205,10 +205,10 @@ export function UsageMeter({
       {...rest}
       value={cur.id}
       onValueChange={setPeriod}
-      className={cn("w-[28.75rem] rounded-xl border border-line bg-surface shadow-card", className)}
+      className={cn("@container w-[28.75rem] max-w-full rounded-xl border border-line bg-surface shadow-card", className)}
     >
       <div className="px-4 pt-4">
-        <div className="flex items-start justify-between">
+        <div className="flex items-start justify-between @max-[27rem]:flex-wrap @max-[27rem]:gap-y-2">
           <div className="min-w-0">
             <h3 className="mt-0.5 text-[0.9375rem] font-medium leading-5 text-fg">{name}</h3>
             {description != null && <p className="mt-px text-xs leading-[1.125rem] text-subtle">{description}</p>}

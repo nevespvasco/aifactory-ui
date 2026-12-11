@@ -352,12 +352,12 @@ export function GuardrailFunnel({
     <section
       {...rest}
       aria-label={title}
-      className={cn("w-[32.5rem] max-w-full rounded-xl border border-line bg-surface px-4 pt-3.5 pb-4", className)}
+      className={cn("@container w-[32.5rem] max-w-full rounded-xl border border-line bg-surface px-4 pt-3.5 pb-4", className)}
     >
-      <header className="flex h-6 items-center gap-2.5">
+      <header className="flex h-6 items-center gap-2.5 @max-[30rem]:h-auto @max-[30rem]:flex-wrap @max-[30rem]:gap-y-1.5">
         <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
         {agent && (
-          <span className="inline-flex h-[1.375rem] items-center gap-1.5 rounded-md bg-overlay px-1.5 text-[0.71875rem] text-muted [&_svg]:size-3.5">
+          <span className="inline-flex h-[1.375rem] items-center gap-1.5 whitespace-nowrap rounded-md bg-overlay px-1.5 text-[0.71875rem] text-muted [&_svg]:size-3.5">
             {agent.icon}
             {agent.label}
           </span>
@@ -411,7 +411,7 @@ export function GuardrailFunnel({
             <ToggleGroup.Item
               key={s.id}
               value={s.id}
-              className="-mx-2 grid h-10 grid-cols-[190px_229px_1fr] items-center rounded-lg px-2 text-left transition-colors duration-150 hover:bg-white/[0.035] data-[state=on]:bg-line"
+              className="-mx-2 grid h-10 grid-cols-[190px_229px_1fr] items-center @max-[30rem]:grid-cols-[8.125rem_4.375rem_1fr] rounded-lg px-2 text-left transition-colors duration-150 hover:bg-white/[0.035] data-[state=on]:bg-line"
             >
               <span className="flex min-w-0 items-start gap-1">
                 <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.75]" style={{ color: s.color }}>
@@ -436,7 +436,8 @@ export function GuardrailFunnel({
           width={LANE}
           height={height}
           viewBox={`0 0 ${LANE} ${height}`}
-          className="pointer-events-none absolute top-0 left-[11.875rem] overflow-visible"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute top-0 left-[11.875rem] overflow-visible @max-[30rem]:left-[8.125rem] @max-[30rem]:w-[4.375rem] @max-[30rem]:[&_*]:[vector-effect:non-scaling-stroke]"
         >
           <motion.polygon
             points={silhouette}

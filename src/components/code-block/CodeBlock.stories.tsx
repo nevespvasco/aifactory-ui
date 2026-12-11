@@ -30,7 +30,7 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/components/code-block-dark.mp4`). */
 export const Overview: Story = {
   render: (args) => (
-    <div className="flex flex-col gap-3">
+    <div className="flex max-w-full flex-col gap-3">
       <CodeBlock {...args} />
       <CodeBlock code={bash} language="bash" title="Bash" onCopy={args.onCopy} />
     </div>

@@ -181,7 +181,7 @@ export function TrendChart({
   const cur = ranges.find((r) => r.id === rangeId) ?? ranges[0];
   if (!cur) {
     return (
-      <div {...rest} className={cn("flex w-[36.25rem] flex-col gap-3", className)}>
+      <div {...rest} className={cn("@container flex w-full max-w-[36.25rem] flex-col gap-3", className)}>
         <section className="rounded-xl border border-line bg-surface px-4 pb-[0.8125rem] pt-[0.875rem] shadow-card">
           <h3 className="text-[0.8125rem] font-normal leading-5 text-muted">{title}</h3>
           <p className="mt-1.5 text-[0.8125rem] text-subtle">{text.empty}</p>
@@ -218,9 +218,9 @@ export function TrendChart({
   const a = active != null ? pts[active] : null;
 
   return (
-    <div {...rest} className={cn("flex w-[36.25rem] flex-col gap-3", className)}>
+    <div {...rest} className={cn("@container flex w-full max-w-[36.25rem] flex-col gap-3", className)}>
       <section className="rounded-xl border border-line bg-surface px-4 pb-[0.8125rem] pt-[0.875rem] shadow-card">
-        <div className="flex items-start justify-between">
+        <div className="flex items-start justify-between @max-[34rem]:flex-wrap @max-[34rem]:gap-y-3">
           <div>
             <h3 className="text-[0.8125rem] font-normal leading-5 text-muted">{title}</h3>
             <p className="mt-1.5 flex items-center gap-2">
@@ -239,7 +239,7 @@ export function TrendChart({
               )}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 @max-[34rem]:flex-wrap">
             <ToggleGroup.Root
               type="single"
               aria-label={text.chartType}
@@ -356,7 +356,7 @@ export function TrendChart({
       {metrics && metrics.length > 0 && (
         <div className="grid gap-[0.6875rem]" style={{ gridTemplateColumns: `repeat(${metrics.length}, minmax(0, 1fr))` }}>
           {metrics.map((m) => (
-            <section key={m.label} className="h-[7.5rem] rounded-xl border border-line bg-surface px-[0.875rem] pt-[0.625rem] shadow-card">
+            <section key={m.label} className="h-[7.5rem] rounded-xl border border-line bg-surface px-[0.875rem] pt-[0.625rem] shadow-card @max-[34rem]:h-auto @max-[34rem]:pb-[0.625rem]">
               <h4 className="text-[0.78125rem] font-normal leading-5 text-muted">{m.label}</h4>
               <p className="text-[0.9375rem] font-medium leading-6 tabular-nums text-fg">{m.value}</p>
               <Sparkline data={m.data} color={color} />

@@ -131,7 +131,7 @@ export function ToolActivity({
   const h = (tools.length - 1) * ROW + 7;
 
   return (
-    <section {...rest} className={cn("w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-0.5 shadow-card", className)}>
+    <section {...rest} className={cn("@container w-full max-w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-0.5 shadow-card", className)}>
       <header className="flex h-[3rem] items-center gap-2.5 pl-3 pr-2.5">
         {icon != null && (
           <span aria-hidden className="flex size-7 items-center justify-center rounded-md border border-line bg-surface text-[#f0995a] [&_svg]:size-3.5">
@@ -152,8 +152,8 @@ export function ToolActivity({
         )}
       </header>
 
-      <div className="flex h-[9.375rem] rounded-xl border border-line bg-surface">
-        <div className="flex w-[12.375rem] shrink-0 flex-col justify-center border-r border-line pl-[1.0625rem]">
+      <div className="flex h-[9.375rem] rounded-xl border border-line bg-surface @max-[30rem]:h-auto @max-[30rem]:flex-col">
+        <div className="flex w-[12.375rem] shrink-0 flex-col justify-center border-r border-line pl-[1.0625rem] @max-[30rem]:w-full @max-[30rem]:border-b @max-[30rem]:border-r-0 @max-[30rem]:py-4">
           <span className="flex h-[1.375rem] w-fit items-center gap-1.5 rounded-sm border border-line bg-sunken px-2 text-[0.65625rem] font-medium uppercase tracking-[0.06em]">
             <span className="text-fg-soft">{todayLabel}</span>
             <span className="text-faint">·</span>
@@ -168,7 +168,7 @@ export function ToolActivity({
           </p>
         </div>
 
-        <div className="relative flex-1">
+        <div className="relative flex-1 @max-[30rem]:h-[9.375rem] @max-[30rem]:flex-none">
           <div
             role="img"
             aria-label={text.summary({ total: count(total), days: days.length, tools: tools.map((t) => t.label) })}

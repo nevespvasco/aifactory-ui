@@ -186,7 +186,7 @@ export function CitedAnswer({
       initial={reduce ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className={cn("w-[27.5rem] rounded-xl border border-line bg-[#1c1c1e] text-fg", className)}
+      className={cn("w-full max-w-[27.5rem] rounded-xl border border-line bg-[#1c1c1e] text-fg", className)}
     >
       <div className="px-[1.1875rem] pb-[1.0625rem] pt-[0.875rem]">
         <header className="flex items-center gap-2">

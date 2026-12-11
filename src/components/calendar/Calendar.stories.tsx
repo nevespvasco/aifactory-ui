@@ -98,7 +98,7 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/components/calendar-dark.mp4`). */
 export const Overview: Story = {
   render: (args) => (
-    <div className="-mx-1 w-[854px]">
+    <div className="-mx-1 w-[854px] max-[893px]:max-w-[calc(100%+0.5rem)]">
       <Calendar {...args} />
     </div>
   ),
@@ -112,7 +112,7 @@ export const Controlled: Story = {
   render: (args) => {
     const [view, setView] = useState("week");
     return (
-      <div className="-mx-1 w-[854px]">
+      <div className="-mx-1 w-[854px] max-[893px]:max-w-[calc(100%+0.5rem)]">
         <Calendar {...args} view={view} onViewChange={setView} />
       </div>
     );

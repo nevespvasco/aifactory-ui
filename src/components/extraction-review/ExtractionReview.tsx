@@ -4,6 +4,7 @@ import { ToggleGroup } from "radix-ui";
 import { ArrowRight, Check, Flag } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export type ExtractionTone = "blue" | "purple" | "teal" | "orange" | "pink" | "green";
 
@@ -349,7 +350,8 @@ export function ExtractionReview({
   const lit = (i: number) => i < resolved || i === running;
 
   // Link geometry, measured from the DOM.
-  const rootRef = useRef<HTMLDivElement>(null);
+  const fit = useFitScale<HTMLDivElement>(750);
+  const rootRef = fit.ref;
   const sourceRef = useRef<HTMLElement>(null);
   const extractorRef = useRef<HTMLElement>(null);
   const detailRef = useRef<HTMLElement>(null);
@@ -362,22 +364,23 @@ export function ExtractionReview({
     if (!root || !src || !ex || !det) return;
     const r = root.getBoundingClientRect();
     const sr = src.getBoundingClientRect(), er = ex.getBoundingClientRect(), dr = det.getBoundingClientRect();
+    const k = fit.scale; // rects are in zoomed px while the links are drawn inside the zoomed root
     const left: Link[] = [];
     const right = new Map<string, Link>();
     for (const f of fields) {
       const row = rows.current.get(f.id);
       if (!row) continue;
       const rr = row.getBoundingClientRect();
-      const ry = (rr.top + rr.bottom) / 2 - r.top;
-      right.set(f.id, { id: f.id, x1: er.right - r.left, y1: ry, x2: dr.left - r.left, y2: dr.top - r.top + 13 });
+      const ry = ((rr.top + rr.bottom) / 2 - r.top) / k;
+      right.set(f.id, { id: f.id, x1: (er.right - r.left) / k, y1: ry, x2: (dr.left - r.left) / k, y2: (dr.top - r.top) / k + 13 });
       const m = marks.current.get(f.id);
       if (f.origin !== "input" || !m) continue;
       const mr = m.getClientRects();
       const last = mr[mr.length - 1] ?? m.getBoundingClientRect();
-      left.push({ id: f.id, x1: sr.right - r.left, y1: (last.top + last.bottom) / 2 - r.top, x2: er.left - r.left, y2: ry });
+      left.push({ id: f.id, x1: (sr.right - r.left) / k, y1: ((last.top + last.bottom) / 2 - r.top) / k, x2: (er.left - r.left) / k, y2: ry });
     }
     setGeo({ left, right });
-  }, [fields]);
+  }, [fields, fit.scale]);
 
   useLayoutEffect(() => {
     measure();
@@ -394,7 +397,7 @@ export function ExtractionReview({
   const rightLink = field ? geo.right.get(field.id) : undefined;
 
   return (
-    <div {...rest} ref={rootRef} className={cn("relative h-[21.75rem] w-[46.875rem] shrink-0 text-fg", className)}>
+    <div {...rest} ref={rootRef} style={{ ...rest.style, ...fit.style }} className={cn("relative h-[21.75rem] w-[46.875rem] shrink-0 text-fg", className)}>
       {/* Example tabs */}
       {examples.length > 0 && (
         <ToggleGroup.Root

@@ -24,7 +24,7 @@ export const Playground: Story = {};
 /** Mirrors the reference recording (`videos/components/thinking-loader-dark.mp4`). */
 export const Overview: Story = {
   render: (args) => (
-    <div className="flex w-[420px] flex-col items-end gap-[18px]">
+    <div className="flex w-full max-w-[420px] flex-col items-end gap-[18px]">
       <div className="rounded-[10px] bg-[#2a2a2c] px-3 py-2 text-[13px] leading-5 text-fg-soft">
         Which CRM fits a 10-person sales team best?
       </div>

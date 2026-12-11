@@ -294,17 +294,17 @@ export function PlanVsActual({
   return (
     <div
       className={cn(
-        "relative w-full max-w-[47.3125rem] overflow-hidden rounded-xl border border-line bg-surface text-fg",
+        "@container relative w-full max-w-[47.3125rem] overflow-y-hidden overflow-x-auto rounded-xl border border-line bg-surface text-fg",
         className,
       )}
       {...props}
     >
       {/* Header */}
-      <div className="flex h-[2.875rem] items-center gap-2.5 border-b border-line px-4">
+      <div className="flex h-[2.875rem] items-center gap-2.5 border-b border-line px-4 @max-[40rem]:h-auto @max-[40rem]:flex-wrap @max-[40rem]:py-2">
         <GanttIcon />
         <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
         {subtitle && <span className="truncate text-[0.8125rem] text-muted">{subtitle}</span>}
-        <div className="ml-auto flex items-center gap-[1.625rem]">
+        <div className="ml-auto flex items-center gap-[1.625rem] @max-[40rem]:ml-0 @max-[40rem]:w-full @max-[40rem]:flex-wrap @max-[40rem]:gap-x-4 @max-[40rem]:gap-y-1">
           <Stat label={l.time} value={fmt(now)} total={fmt(planTotal)} />
           {budget !== undefined && (
             <Stat label={l.cost} value={formatCost(cost)} total={formatCost(budget)} />
@@ -312,7 +312,7 @@ export function PlanVsActual({
           <span
             role="status"
             className={cn(
-              "-ml-[0.8125rem] inline-flex h-[1.375rem] min-w-[5.75rem] items-center justify-center rounded-md bg-hover px-2.5 text-[0.8125rem] transition-colors duration-300",
+              "-ml-[0.8125rem] @max-[40rem]:ml-0 inline-flex h-[1.375rem] min-w-[5.75rem] items-center justify-center rounded-md bg-hover px-2.5 text-[0.8125rem] transition-colors duration-300",
               !offPlan ? "text-fg-soft" : lead > 0 ? "text-success" : "text-warning",
             )}
           >
@@ -321,7 +321,7 @@ export function PlanVsActual({
         </div>
       </div>
 
-      <div className="relative">
+      <div className="relative @max-[40rem]:min-w-[36rem]">
         {/* Gridlines (behind rows) */}
         <div
           aria-hidden

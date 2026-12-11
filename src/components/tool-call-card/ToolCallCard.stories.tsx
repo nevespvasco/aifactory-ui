@@ -35,7 +35,7 @@ const steps: ToolCallStep[] = [
 ];
 
 const UserBubble = () => (
-  <p className="mb-[23px] ml-auto w-[404px] rounded-2xl rounded-br-[5px] bg-raised px-[14px] py-[9.5px] text-sm leading-[20.5px] text-fg">
+  <p className="mb-[23px] ml-auto w-full max-w-[404px] rounded-2xl rounded-br-[5px] bg-raised px-[14px] py-[9.5px] text-sm leading-[20.5px] text-fg">
     Compare CRM pricing for our 10-person team and check open deals.
   </p>
 );
@@ -48,7 +48,7 @@ const meta = {
   argTypes: { calls: { control: false }, steps: { control: false } },
   decorators: [
     (Story) => (
-      <div className="w-[460px]">
+      <div className="w-full max-w-[460px]">
         <UserBubble />
         <Story />
       </div>

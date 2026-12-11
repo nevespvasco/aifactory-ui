@@ -41,7 +41,7 @@ const meta = {
   argTypes: { edits: { control: false }, icon: { control: false }, time: { control: { type: "range", min: 0, max: 240, step: 1 } } },
   decorators: [
     (Story) => (
-      <div className="flex min-h-[542px] items-center">
+      <div className="flex min-h-[542px] max-w-full items-center">
         <Story />
       </div>
     ),

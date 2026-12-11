@@ -62,7 +62,7 @@ export function ChangeSummary({ title, period, icon, items, animate = true, onSe
         }
       : {};
   return (
-    <section aria-label={title} className={cn("w-[30rem] overflow-hidden rounded-xl border border-line bg-[#1b1b1d]", className)}>
+    <section aria-label={title} className={cn("@container w-[30rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1b1b1d]", className)}>
       <motion.header {...enter(0)} className="flex h-11 items-center gap-2.5 px-4">
         <span className="text-muted">{icon ?? <HeaderGlyph />}</span>
         <h3 className="flex-1 text-[0.8125rem] font-medium text-fg">{title}</h3>
@@ -73,7 +73,7 @@ export function ChangeSummary({ title, period, icon, items, animate = true, onSe
           const Arrow = arrows[item.direction];
           const body = (
             <>
-              <span className="w-[11.8125rem] shrink-0 truncate text-[0.8125rem] font-medium text-fg">{item.label}</span>
+              <span className="w-[11.8125rem] shrink-0 truncate @max-[26rem]:w-[7rem] text-[0.8125rem] font-medium text-fg">{item.label}</span>
               <span className={cn("grid size-5 shrink-0 place-items-center rounded-[0.3125rem]", tones[item.sentiment ?? "neutral"])}>
                 <Arrow className="size-3" strokeWidth={2} aria-hidden />
                 <span className="sr-only">

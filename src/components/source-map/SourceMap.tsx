@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 import { motion, useReducedMotion } from "motion/react";
 import { Pause, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export type SourceMapTone = "blue" | "purple" | "teal" | "orange" | "pink";
 
@@ -150,7 +151,10 @@ export function SourceMap({
   const indexOf = new Map(fields.map((f, i) => [f.id, i]));
 
   // Geometry of the links, measured from the DOM.
-  const rootRef = useRef<HTMLDivElement>(null);
+  // Design width: 23.375 + 4.5 + 20.5 rem. Narrower parents shrink the whole map with CSS zoom.
+  const fit = useFitScale<HTMLDivElement>(774);
+  const rootRef = fit.ref;
+  const k = fit.scale;
   const leftCardRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const marks = useRef(new Map<string, HTMLElement>());
@@ -162,19 +166,19 @@ export function SourceMap({
     const root = rootRef.current, left = leftCardRef.current, panel = panelRef.current;
     if (!root || !left || !panel) return;
     const r = root.getBoundingClientRect();
-    const x1 = left.getBoundingClientRect().right - r.left - 0.5;
-    const x2 = panel.getBoundingClientRect().left - r.left + 0.5;
+    const x1 = (left.getBoundingClientRect().right - r.left) / k - 0.5;
+    const x2 = (panel.getBoundingClientRect().left - r.left) / k + 0.5;
     const next: Link[] = [];
     for (const f of fields) {
       if (f.origin !== "input") continue;
       const m = marks.current.get(f.id), row = rows.current.get(f.id);
       if (!m || !row) continue;
       const mr = m.getBoundingClientRect(), rr = row.getBoundingClientRect();
-      next.push({ id: f.id, x1, y1: (mr.top + mr.bottom) / 2 - r.top, x2, y2: (rr.top + rr.bottom) / 2 - r.top });
+      next.push({ id: f.id, x1, y1: ((mr.top + mr.bottom) / 2 - r.top) / k, x2, y2: ((rr.top + rr.bottom) / 2 - r.top) / k });
     }
-    setSize({ w: r.width, h: r.height });
+    setSize({ w: r.width / k, h: r.height / k });
     setLinks(next);
-  }, [fields]);
+  }, [fields, k]);
 
   useLayoutEffect(() => {
     measure();
@@ -194,6 +198,7 @@ export function SourceMap({
     <motion.div
       ref={rootRef}
       className={cn("relative flex items-center gap-[4.5rem]", className)}
+      style={fit.style}
       initial={reduced ? false : { opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}

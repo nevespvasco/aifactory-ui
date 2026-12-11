@@ -207,10 +207,10 @@ export function PromptLibrary({
     <section
       {...rest}
       aria-label={title}
-      className={cn("w-[38.75rem] overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}
+      className={cn("@container w-full max-w-[38.75rem] overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}
     >
-      <div className="flex h-[15.625rem]">
-        <div className="flex w-[13.75rem] shrink-0 flex-col border-r border-line px-2 pt-3">
+      <div className="flex h-[15.625rem] @max-[32rem]:h-auto @max-[32rem]:flex-col">
+        <div className="flex w-[13.75rem] shrink-0 flex-col border-r border-line px-2 pt-3 @max-[32rem]:w-full @max-[32rem]:border-b @max-[32rem]:border-r-0 @max-[32rem]:pb-3">
           <h3 className="flex items-baseline gap-1.5 px-2 text-[0.8125rem] font-medium leading-5 text-fg">
             {title}
             <span className="text-xs font-normal tabular-nums text-faint">{templates.length}</span>
@@ -232,7 +232,7 @@ export function PromptLibrary({
             value={template?.id}
             onValueChange={(id) => id && select(id)}
             aria-label={title}
-            className="mt-2 flex flex-col gap-0.5 overflow-y-auto"
+            className="mt-2 flex flex-col gap-0.5 overflow-y-auto @max-[32rem]:max-h-40"
           >
             {visible.map((item) => (
               <ToggleGroup.Item
@@ -252,7 +252,7 @@ export function PromptLibrary({
         </div>
 
         {template && (
-          <div key={template.id} className="min-w-0 flex-1 animate-fade-in px-4 pt-3">
+          <div key={template.id} className="min-w-0 flex-1 animate-fade-in px-4 pt-3 @max-[32rem]:pb-3">
             <div className="flex items-center gap-2">
               <h4 className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium leading-5 text-fg">{template.title}</h4>
               {template.tag && <Tag tone={template.tone}>{template.tag}</Tag>}

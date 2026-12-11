@@ -176,7 +176,7 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
       ref={ref}
       aria-label={title}
       className={cn(
-        "flex h-[24.75rem] w-[25rem] flex-col overflow-hidden rounded-xl border border-[rgb(255_255_255/0.09)] bg-surface shadow-card",
+        "flex h-[24.75rem] w-[25rem] max-w-full flex-col overflow-hidden rounded-xl border border-[rgb(255_255_255/0.09)] bg-surface shadow-card",
         className,
       )}
       {...props}

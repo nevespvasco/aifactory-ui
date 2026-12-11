@@ -111,7 +111,7 @@ export const Controlled: Story = {
     const [time, setTime] = useState(24);
     const [collapsed, setCollapsed] = useState<string[]>(["writer"]);
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex w-full max-w-[47.25rem] flex-col gap-3">
         <TraceWaterfall
           {...args}
           time={time}

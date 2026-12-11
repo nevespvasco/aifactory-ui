@@ -112,7 +112,7 @@ const meta = {
   argTypes: { icon: { control: false }, items: { control: false }, demo: { control: false } },
   decorators: [
     (Story) => (
-      <div className="flex h-[342px] items-start">
+      <div className="flex h-[342px] max-w-full items-start">
         <Story />
       </div>
     ),

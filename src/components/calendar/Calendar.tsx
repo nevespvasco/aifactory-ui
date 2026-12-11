@@ -286,10 +286,10 @@ export function Calendar({
     <section
       {...rest}
       aria-label={title}
-      className={cn("flex w-full max-w-[53.375rem] flex-col overflow-hidden rounded-[0.875rem] border border-line bg-[#1b1b1d]", className)}
+      className={cn("@container flex w-full max-w-[53.375rem] flex-col overflow-x-auto overflow-y-hidden rounded-[0.875rem] border border-line bg-[#1b1b1d]", className)}
       style={{ ...style, height }}
     >
-      <header className="flex h-[2.3125rem] shrink-0 items-center justify-between pl-[0.8125rem] pr-[0.4375rem]">
+      <header className="flex h-[2.3125rem] shrink-0 items-center justify-between pl-[0.8125rem] pr-[0.4375rem] @max-[44rem]:sticky @max-[44rem]:left-0">
         <h3 className="text-[0.71875rem] font-medium leading-5 text-fg" aria-live="polite">
           {title}
         </h3>
@@ -330,7 +330,7 @@ export function Calendar({
         </div>
       </header>
 
-      <div className="flex h-[1.875rem] shrink-0 items-center border-b border-line pl-[4.25rem]" aria-hidden>
+      <div className="flex h-[1.875rem] shrink-0 items-center border-b border-line pl-[4.25rem] @max-[44rem]:min-w-[44rem]" aria-hidden>
         {days.map((d) => (
           <span
             key={d.id}
@@ -344,7 +344,7 @@ export function Calendar({
         ))}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] @max-[44rem]:min-w-[44rem] [&::-webkit-scrollbar]:hidden">
         <div className="relative flex" style={{ height: y(endHour) + PAD }}>
           <div className="relative w-[4.25rem] shrink-0">
             {hours.map((h) => (

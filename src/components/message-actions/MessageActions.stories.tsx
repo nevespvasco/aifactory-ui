@@ -23,7 +23,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="w-[400px] self-center rounded-xl border border-line bg-surface shadow-card">
+      <div className="w-[400px] max-w-full self-center rounded-xl border border-line bg-surface shadow-card">
         <div className="px-4 pt-4">
           <p className="ml-[55px] rounded-[10px] border border-line bg-raised px-[10px] py-[5px] text-[13px] leading-5 text-fg">
             Summarize the 2.4 release notes in one sentence.

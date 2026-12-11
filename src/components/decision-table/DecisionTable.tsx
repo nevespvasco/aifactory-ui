@@ -320,9 +320,9 @@ export function DecisionTable({
     <section
       {...rest}
       aria-label={title}
-      className={cn("w-[47.25rem] overflow-hidden rounded-2xl border border-line bg-surface shadow-card", className)}
+      className={cn("@container w-[47.25rem] max-w-full overflow-x-auto overflow-y-hidden rounded-2xl border border-line bg-surface shadow-card", className)}
     >
-      <header className="flex h-[3.0625rem] items-center gap-2.5 pt-0.5 pr-[0.9375rem] pl-5">
+      <header className="flex h-[3.0625rem] items-center gap-2.5 pt-0.5 pr-[0.9375rem] pl-5 @max-[47rem]:h-auto @max-[47rem]:flex-wrap @max-[47rem]:py-2">
         {icon && <span className="grid size-3 place-items-center text-accent [&_svg]:size-3">{icon}</span>}
         <h3 className="text-sm font-medium text-fg">{title}</h3>
         {version && <span className="rounded-sm bg-raised px-1.5 text-xs leading-5 text-muted">{version}</span>}
@@ -335,10 +335,10 @@ export function DecisionTable({
         </span>
       </header>
 
-      <div className="mx-[0.8125rem] flex h-16 items-center gap-2.5 rounded-xl border border-line bg-white/[0.03] px-3">
+      <div className="mx-[0.8125rem] flex h-16 items-center gap-2.5 rounded-xl border border-line bg-white/[0.03] px-3 @max-[47rem]:h-auto @max-[47rem]:flex-wrap @max-[47rem]:py-3">
         <motion.div
           key={current.id}
-          className="flex min-w-0 flex-1 items-center gap-2.5"
+          className="flex min-w-0 flex-1 items-center gap-2.5 @max-[47rem]:min-w-[12rem]"
           initial={reduce ? false : { opacity: 0, filter: "blur(4px)" }}
           animate={{ opacity: 1, filter: "blur(0px)" }}
           transition={{ duration: 0.5 }}
@@ -353,7 +353,7 @@ export function DecisionTable({
             </p>
           </div>
         </motion.div>
-        <dl key={current.id} className="flex gap-1.5">
+        <dl key={`${current.id}-inputs`} className="flex gap-1.5 @max-[47rem]:flex-wrap">
           {columns.map((col, i) => (
             <motion.div
               key={col.key}
@@ -369,8 +369,8 @@ export function DecisionTable({
         </dl>
       </div>
 
-      <div role="table" aria-label={t.rulesTable(title)} className="mx-[0.8125rem] mt-3 overflow-hidden rounded-xl border border-line">
-        <div role="row" className="grid h-[2.875rem] items-center border-b border-line" style={{ gridTemplateColumns: cols }}>
+      <div role="table" aria-label={t.rulesTable(title)} className="mx-[0.8125rem] mt-3 overflow-hidden rounded-xl border border-line @max-[47rem]:overflow-x-auto">
+        <div role="row" className="grid h-[2.875rem] items-center border-b border-line @max-[47rem]:min-w-[45rem]" style={{ gridTemplateColumns: cols }}>
           <span role="columnheader" className="pl-[0.8125rem] text-xs text-subtle" title={t.hitPolicy(hitPolicy)}>
             {hitPolicy[0]}
           </span>
@@ -398,7 +398,7 @@ export function DecisionTable({
               key={r}
               aria-selected={matched || undefined}
               className={cn(
-                "relative grid h-11 items-center border-b border-line transition-[background-color,opacity] duration-300 last:border-b-0",
+                "relative grid h-11 items-center border-b border-line transition-[background-color,opacity] duration-300 last:border-b-0 @max-[47rem]:min-w-[45rem]",
                 active && "bg-[#1f2a42]",
                 matched && "bg-[#263a30]",
                 skipped && "opacity-35",
@@ -448,7 +448,7 @@ export function DecisionTable({
         })}
       </div>
 
-      <footer className="mt-3 flex h-14 items-center justify-between border-t border-line pr-[0.8125rem] pl-[1.125rem]">
+      <footer className="mt-3 flex h-14 items-center justify-between border-t border-line pr-[0.8125rem] pl-[1.125rem] @max-[47rem]:h-auto @max-[47rem]:flex-wrap @max-[47rem]:gap-y-2 @max-[47rem]:py-3">
         <p aria-live="polite" className="flex items-center gap-2.5 text-[0.8125rem] text-subtle">
           {frame.matched ? (
             <motion.span

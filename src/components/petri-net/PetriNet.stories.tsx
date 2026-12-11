@@ -100,7 +100,7 @@ const meta = {
     timing: { control: "object" },
   },
   // The recording's stage is 894x640.
-  decorators: [(Story) => <div className="flex min-h-[544px] items-center justify-center">{Story()}</div>],
+  decorators: [(Story) => <div className="flex min-h-[544px] max-w-full items-center justify-center">{Story()}</div>],
 } satisfies Meta<typeof PetriNet>;
 
 export default meta;

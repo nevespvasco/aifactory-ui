@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface ModelRoute {
   /** Stable id. */
@@ -216,6 +217,8 @@ export function ModelRouter({
     setFallback((prev) => ({ ...prev, ...patch }));
   };
 
+  // 442 = the section content width at the reference size (480 - borders - padding).
+  const fit = useFitScale<HTMLDivElement>(442);
   const gap = routes.length > 1 ? Math.min(30, (FLOW_H - 30) / (routes.length - 1)) : 0;
   const y0 = FLOW_H / 2 - (gap * (routes.length - 1)) / 2;
 
@@ -267,7 +270,7 @@ export function ModelRouter({
         </ToggleGroup.Root>
       </div>
 
-      <div className="relative mt-[1.625rem]" style={{ height: FLOW_H }}>
+      <div ref={fit.ref} className="relative mt-[1.625rem] w-[27.625rem]" style={{ height: FLOW_H, ...fit.style }}>
         <svg aria-hidden width={FLOW_W} height={FLOW_H} viewBox={`0 0 ${FLOW_W} ${FLOW_H}`} className="absolute inset-0 overflow-visible">
           <defs>
             <filter id={glowId} x="-20%" y="-400%" width="140%" height="900%">

@@ -1,4 +1,4 @@
-import { useEffect, useState, type HTMLAttributes } from "react";
+import { useEffect, useState, type CSSProperties, type HTMLAttributes } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 
@@ -146,8 +146,8 @@ export function MeteringChart({
   const plotW = (data.length - 1) * PITCH + BAR_W;
 
   return (
-    <section {...rest} className={cn("w-[32.5rem] max-w-full rounded-xl border border-line bg-surface p-4 shadow-card", className)} aria-label={title}>
-      <header className="flex h-[1.3125rem] items-center">
+    <section {...rest} className={cn("@container w-[32.5rem] max-w-full rounded-xl border border-line bg-surface p-4 shadow-card", className)} aria-label={title}>
+      <header className="flex h-[1.3125rem] items-center @max-[30rem]:h-auto @max-[30rem]:flex-wrap @max-[30rem]:gap-y-1">
         <h3 className="text-[0.9375rem] font-medium text-fg">{title}</h3>
         {live && (
           <span className="ml-[0.625rem] flex h-5 items-center gap-[0.375rem] rounded-[0.3125rem] bg-[#3a2031] px-[0.4375rem] text-[0.78125rem] font-medium text-[#e668a4]">
@@ -161,7 +161,7 @@ export function MeteringChart({
         {range && <span className="ml-auto text-[0.78125rem] text-subtle">{range}</span>}
       </header>
 
-      <dl className="mt-[0.625rem] flex h-[1.3125rem] items-baseline gap-5 text-[0.8125rem]">
+      <dl className="mt-[0.625rem] flex h-[1.3125rem] items-baseline gap-5 text-[0.8125rem] @max-[30rem]:h-auto @max-[30rem]:flex-wrap @max-[30rem]:gap-x-4 @max-[30rem]:gap-y-1">
         <div className="flex items-baseline gap-[0.4375rem]">
           <dt className="text-muted">{volumeLabel}</dt>
           <dd className="text-[0.9375rem] font-medium tabular-nums text-fg" aria-live="off">
@@ -186,7 +186,7 @@ export function MeteringChart({
             </div>
           );
         })}
-        <div className="absolute bottom-[1.375rem] left-[2.5625rem] top-0" style={{ width: plotW }} onMouseLeave={() => setHover(null)}>
+        <div className="absolute bottom-[1.375rem] left-[2.5625rem] top-0 @max-[30rem]:right-0 @max-[30rem]:w-auto!" style={{ width: plotW, "--n": data.length } as CSSProperties} onMouseLeave={() => setHover(null)}>
           {values.map((v, i) => {
             const isLive = i === last;
             const rgb = barColor(i / Math.max(1, last - 1));
@@ -194,8 +194,8 @@ export function MeteringChart({
             return (
               <div
                 key={i}
-                className="absolute bottom-0 flex items-end justify-center"
-                style={{ left: i * PITCH - (PITCH - BAR_W) / 2, width: PITCH, height: PLOT_H }}
+                className="absolute bottom-0 flex items-end justify-center @max-[30rem]:left-[calc(var(--i)*100%/var(--n))]! @max-[30rem]:w-[calc(100%/var(--n))]!"
+                style={{ left: i * PITCH - (PITCH - BAR_W) / 2, width: PITCH, height: PLOT_H, "--i": i } as CSSProperties}
                 onMouseEnter={() => setHover(i)}
               >
                 {hover === i && (
@@ -207,7 +207,7 @@ export function MeteringChart({
                   </span>
                 )}
                 <motion.span
-                  className="block origin-bottom rounded-[0.1875rem] transition-[height,filter] duration-300 ease-out"
+                  className="block origin-bottom rounded-[0.1875rem] transition-[height,filter] duration-300 ease-out @max-[30rem]:w-[70%]!"
                   style={{
                     width: BAR_W,
                     height: h,
@@ -226,8 +226,8 @@ export function MeteringChart({
           {xTicks.map((t) => (
             <span
               key={t.index}
-              className="absolute top-[calc(100%+10px)] w-20 -translate-x-1/2 text-center text-xs text-subtle"
-              style={{ left: t.index * PITCH + BAR_W / 2 }}
+              className="absolute top-[calc(100%+10px)] w-20 -translate-x-1/2 text-center text-xs text-subtle @max-[30rem]:left-[calc((var(--i)+0.5)*100%/var(--n))]! @max-[30rem]:w-10"
+              style={{ left: t.index * PITCH + BAR_W / 2, "--i": t.index } as CSSProperties}
             >
               {t.label}
             </span>

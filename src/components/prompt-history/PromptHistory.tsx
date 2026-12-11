@@ -279,7 +279,7 @@ export function PromptHistory({
     <section
       {...rest}
       aria-label={title}
-      className={cn("w-[36.25rem] rounded-[0.875rem] border border-line bg-[#1c1c1e] pb-2.5 pl-[0.9375rem] pr-3 pt-[0.375rem] shadow-card", className)}
+      className={cn("w-[36.25rem] max-w-full rounded-[0.875rem] border border-line bg-[#1c1c1e] pb-2.5 pl-[0.9375rem] pr-3 pt-[0.375rem] shadow-card", className)}
     >
       <header className="flex h-[1.875rem] items-center gap-2">
         {icon && <span className="flex size-3.5 items-center justify-center text-subtle [&_svg]:size-3.5">{icon}</span>}

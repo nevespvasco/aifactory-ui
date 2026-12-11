@@ -115,7 +115,7 @@ export function SmartRecommendation({
   const toggle = () => setOpen(!open);
 
   return (
-    <section {...props} className={cn("w-[27.5rem] overflow-hidden rounded-xl border border-line bg-surface text-[0.8125rem] shadow-card", className)}>
+    <section {...props} className={cn("@container w-full max-w-[27.5rem] overflow-hidden rounded-xl border border-line bg-surface text-[0.8125rem] shadow-card", className)}>
       <h3 className="m-0">
         <button
           type="button"
@@ -151,7 +151,7 @@ export function SmartRecommendation({
           </motion.div>
         )}
       </AnimatePresence>
-      <footer className="flex h-12 items-center gap-2 border-t border-line pl-4 pr-2.5">
+      <footer className="flex h-12 items-center gap-2 border-t border-line pl-4 pr-2.5 @max-[26rem]:h-auto @max-[26rem]:flex-wrap @max-[26rem]:justify-end @max-[26rem]:py-2">
         <span className="flex flex-1 items-center gap-2 whitespace-nowrap text-[0.75rem] text-subtle">
           {signalLabel != null && (
             <>

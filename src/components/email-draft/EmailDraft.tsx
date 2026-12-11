@@ -188,7 +188,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
     <div
       ref={ref}
       className={cn(
-        "w-[32.5rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface text-[0.9375rem] text-fg",
+        "@container w-[32.5rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface text-[0.9375rem] text-fg",
         className,
       )}
       onKeyDown={(e) => {
@@ -208,7 +208,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
         {amount && <span className="pt-0.5 text-base font-medium leading-6">{amount}</span>}
       </div>
 
-      <div className="flex h-[3.4375rem] items-center gap-3 whitespace-nowrap border-t border-line px-4">
+      <div className="flex h-[3.4375rem] items-center gap-3 whitespace-nowrap border-t border-line px-4 @max-[30rem]:h-auto @max-[30rem]:flex-wrap @max-[30rem]:gap-y-1 @max-[30rem]:py-2">
         <span className="text-[0.875rem] text-subtle">{t.to}</span>
         <button
           type="button"
@@ -220,7 +220,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
           <ChevronDown className="size-3.5 text-muted" strokeWidth={1.5} />
         </button>
         {attachment && (
-          <div className="ml-auto flex items-center gap-1.5 text-[0.84375rem] text-fg-soft">
+          <div className="ml-auto flex items-center gap-1.5 text-[0.84375rem] text-fg-soft @max-[30rem]:ml-0">
             <Paperclip className="size-4 text-muted" strokeWidth={1.5} />
             <span>{attachment.name}</span>
             <button
@@ -254,7 +254,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
         )}
       </motion.p>
 
-      <motion.div {...fade(0.08)} className="flex items-center gap-2 px-4 pb-[0.6875rem] pt-[0.3125rem]">
+      <motion.div {...fade(0.08)} className="flex items-center gap-2 px-4 pb-[0.6875rem] pt-[0.3125rem] @max-[30rem]:flex-wrap">
         <ToggleGroup.Root
           type="single"
           value={current}
@@ -263,7 +263,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
             setCurrent(v);
           }}
           aria-label={t.tone}
-          className="flex items-center gap-2"
+          className="flex items-center gap-2 @max-[30rem]:flex-wrap"
         >
           {styles.map((s) => (
             <ToggleGroup.Item
@@ -281,7 +281,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
         {hint && <span className="ml-auto text-[0.8125rem] text-subtle">{hint}</span>}
       </motion.div>
 
-      <div className="flex h-14 items-center justify-between border-t border-line pl-4 pr-[0.625rem]">
+      <div className="flex h-14 items-center justify-between border-t border-line pl-4 pr-[0.625rem] @max-[30rem]:h-auto @max-[30rem]:flex-wrap @max-[30rem]:gap-y-2 @max-[30rem]:py-2">
         <div className="flex items-center gap-2 text-[0.875rem]">
           {agent && <span className="text-fg-soft">{agent}</span>}
           {status && <Badge badge={status} />}

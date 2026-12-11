@@ -404,7 +404,7 @@ export function TraceWaterfall({
   return (
     <div
       className={cn(
-        "w-[47.25rem] max-w-full overflow-hidden rounded-2xl border border-line bg-surface text-fg shadow-card",
+        "@container w-[47.25rem] max-w-full overflow-y-hidden overflow-x-auto rounded-2xl border border-line bg-surface text-fg shadow-card",
         className,
       )}
       {...props}
@@ -450,7 +450,7 @@ export function TraceWaterfall({
       </dl>
 
       {/* Waterfall */}
-      <div className="relative" role="tree" aria-label={typeof title === "string" ? text.spansOf(title) : text.spans}>
+      <div className="relative @max-[46rem]:min-w-[47.25rem]" role="tree" aria-label={typeof title === "string" ? text.spansOf(title) : text.spans}>
         {/* Grid lines, divider and playhead span header + body. */}
         <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0" style={{ left: SPAN_COL }}>
           <span className="absolute inset-y-0 left-0 w-px bg-line-strong" />

@@ -45,7 +45,7 @@ export const Overview: Story = {
     onApprove: fn(() => wait(700)),
   },
   render: (args) => (
-    <div className="flex h-[322px] w-[419px] flex-col gap-[15px]">
+    <div className="flex h-[322px] w-[419px] max-w-full flex-col gap-[15px]">
       <div className="flex items-center gap-[10px]">
         <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#eeeeee] text-[#1f1f21]">
           <Sparkle className="size-[10px] fill-current" strokeWidth={0} />

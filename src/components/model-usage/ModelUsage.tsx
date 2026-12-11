@@ -125,15 +125,15 @@ export function ModelUsage({
 
   if (!view) {
     return (
-      <section {...rest} className={cn("w-[35rem] max-w-full rounded-[0.875rem] border border-line bg-surface shadow-card", className)} aria-label={t.usage(period)}>
+      <section {...rest} className={cn("@container w-[35rem] max-w-full rounded-[0.875rem] border border-line bg-surface shadow-card", className)} aria-label={t.usage(period)}>
         <p className="flex h-[3.875rem] items-center px-5 text-[0.8125rem] text-muted">{t.empty}</p>
       </section>
     );
   }
 
   return (
-    <section {...rest} className={cn("w-[35rem] max-w-full rounded-[0.875rem] border border-line bg-surface shadow-card", className)} aria-label={t.usage(period)}>
-      <header className="flex h-[3.875rem] items-center gap-2 px-5">
+    <section {...rest} className={cn("@container w-[35rem] max-w-full rounded-[0.875rem] border border-line bg-surface shadow-card", className)} aria-label={t.usage(period)}>
+      <header className="flex h-[3.875rem] items-center gap-2 px-5 @max-[32rem]:h-auto @max-[32rem]:flex-wrap @max-[32rem]:py-3">
         <p className="text-[0.8125rem] text-muted">{period}</p>
         <motion.p
           key={view.total}
@@ -194,7 +194,7 @@ export function ModelUsage({
                 key={vendor.id}
                 role="listitem"
                 aria-label={t.vendor(vendor.name, s?.label ?? "0")}
-                className="relative w-16"
+                className="relative w-16 @max-[32rem]:w-14"
                 onMouseEnter={() => setHover(vendor.id)}
                 onMouseLeave={() => setHover(null)}
               >
@@ -232,7 +232,7 @@ export function ModelUsage({
                     );
                   })}
                 </div>
-                <span className="absolute bottom-[1.0625rem] left-1/2 flex h-5 -translate-x-1/2 items-center gap-[0.4375rem] whitespace-nowrap text-xs text-fg-soft">
+                <span className="absolute bottom-[1.0625rem] left-1/2 flex h-5 -translate-x-1/2 items-center gap-[0.4375rem] whitespace-nowrap text-xs text-fg-soft @max-[32rem]:bottom-1 @max-[32rem]:h-auto @max-[32rem]:flex-col @max-[32rem]:gap-0.5 @max-[32rem]:text-[0.6875rem]">
                   {vendor.icon && <span className="flex size-[0.875rem] items-center justify-center [&_svg]:size-[0.875rem]">{vendor.icon}</span>}
                   {vendor.name}
                 </span>
@@ -245,7 +245,7 @@ export function ModelUsage({
       {tasks.length > 0 && (
         <div className="mx-3 border-t border-line px-2 pb-[1.1875rem] pt-[0.8125rem]">
           <p className="text-xs leading-[1.125rem] text-subtle">{tasksTitle}</p>
-          <ul className="mt-[0.6875rem] grid grid-cols-2 gap-x-[2.09375rem] gap-y-[0.625rem]">
+          <ul className="mt-[0.6875rem] grid grid-cols-2 @max-[32rem]:grid-cols-1 gap-x-[2.09375rem] gap-y-[0.625rem]">
             {tasks.map((task) => (
               <li key={task.id} className="flex h-5 items-center text-[0.8125rem]">
                 <span

@@ -315,10 +315,10 @@ export function RateLimitPlanner({
     <section
       {...rest}
       aria-label={title}
-      className={cn("w-[47.5rem] rounded-[0.875rem] border border-line bg-[#1c1c1e] pb-[0.9375rem] pt-[1.0625rem] shadow-card", className)}
+      className={cn("@container w-full max-w-[47.5rem] overflow-x-auto rounded-[0.875rem] border border-line bg-[#1c1c1e] pb-[0.9375rem] pt-[1.0625rem] shadow-card", className)}
     >
-      <header className="flex items-start gap-2 px-4">
-        <div className="min-w-0 flex-1">
+      <header className="flex items-start gap-2 px-4 @max-[46rem]:flex-wrap">
+        <div className="min-w-0 flex-1 @max-[46rem]:basis-full">
           <h3 className="text-[0.9375rem] font-medium leading-[1.375rem] text-fg">{title}</h3>
           {subtitle && <p className="mt-px text-xs leading-5 text-muted">{subtitle}</p>}
         </div>

@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { Check, FileText, Globe, Quote, Square, Text } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface ResearchSource {
   id: string;
@@ -274,6 +275,7 @@ export function DeepResearchProgress({
   ...rest
 }: DeepResearchProgressProps) {
   const t = { ...defaultLabels, ...labelOverrides };
+  const fit = useFitScale<HTMLElement>(756);
   const uid = useId();
   const sourcesId = `${uid}-sources`;
   const reportId = `${uid}-report`;
@@ -350,7 +352,7 @@ export function DeepResearchProgress({
   }
 
   return (
-    <section {...rest} aria-label={title} className={cn("w-[47.25rem] rounded-2xl border border-line bg-surface shadow-card", className)}>
+    <section {...rest} ref={fit.ref} style={{ ...rest.style, ...fit.style }} aria-label={title} className={cn("w-[47.25rem] shrink-0 rounded-2xl border border-line bg-surface shadow-card", className)}>
       <header className="flex h-14 items-center gap-2 pr-[0.8125rem] pl-5">
         {icon && <span className="grid size-3 place-items-center text-accent [&_svg]:size-3">{icon}</span>}
         <h3 className="ml-0.5 text-[0.84375rem] font-medium text-fg">{title}</h3>

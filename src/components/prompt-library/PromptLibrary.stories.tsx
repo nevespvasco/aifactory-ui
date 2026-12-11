@@ -52,7 +52,7 @@ const meta = {
   argTypes: { templates: { control: false }, demo: { control: false } },
   decorators: [
     (Story) => (
-      <div className="flex h-[382px] items-start">
+      <div className="flex min-h-[382px] w-full max-w-[38.75rem] items-start">
         <Story />
       </div>
     ),

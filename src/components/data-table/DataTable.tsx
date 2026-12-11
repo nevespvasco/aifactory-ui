@@ -166,7 +166,7 @@ export function DataTable<T>({
   return (
     <div
       {...rest}
-      className={cn("w-[45.1875rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}
+      className={cn("@container w-[45.1875rem] max-w-full overflow-x-auto overflow-y-hidden rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}
     >
       {hasToolbar && (
         <div className="flex h-[3.25rem] items-center gap-2.5 border-b border-line px-4">
@@ -188,7 +188,7 @@ export function DataTable<T>({
           </div>
         </div>
       )}
-      <table aria-labelledby={title ? titleId : undefined} className="w-full table-fixed border-collapse text-left">
+      <table aria-labelledby={title ? titleId : undefined} className="w-full table-fixed border-collapse text-left @max-[44rem]:min-w-[40rem]">
         <colgroup>
           {selectable && <col style={{ width: 42 }} />}
           {columns.map((c) => (

@@ -109,7 +109,7 @@ export function WritingAssistant({
   const blob = "absolute rounded-full blur-[2.375rem] will-change-transform";
 
   return (
-    <section {...rest} className={cn("relative flex h-[25.0625rem] w-[23.75rem] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
+    <section {...rest} className={cn("relative flex h-[25.0625rem] w-full max-w-[23.75rem] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
       <style>{css}</style>
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 top-[3.75rem] overflow-hidden">
         <span className={blob} style={{ right: 20, bottom: -10, width: 230, height: 190, background: "rgba(150,90,170,.27)", animation: animated ? "wa-a 9s ease-in-out infinite" : undefined }} />

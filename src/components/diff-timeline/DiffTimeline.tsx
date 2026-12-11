@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { FileText } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface DiffEdit {
   /** File path; the last segment is emphasised. */
@@ -122,6 +123,7 @@ export function DiffTimeline({
   const l = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const gid = useId();
+  const fit = useFitScale<HTMLElement>(580);
   const [inner, setInner] = useControllableState({
     value: time,
     defaultValue: reduce && autoPlay ? duration : defaultTime,
@@ -189,6 +191,8 @@ export function DiffTimeline({
   return (
     <section
       {...rest}
+      ref={fit.ref}
+      style={{ ...rest.style, ...fit.style }}
       aria-label={l.timeline(title)}
       className={cn("flex h-[32rem] w-[36.25rem] flex-col rounded-2xl border border-line bg-surface shadow-card", className)}
     >
