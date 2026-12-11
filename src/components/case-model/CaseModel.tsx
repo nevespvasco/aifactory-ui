@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Tabs } from "radix-ui";
-import { Check, Clock, FileText, Flag, Folder, Pause, Play, RotateCcw } from "lucide-react";
+import { Check, Clock, FileText, Flag, Folder, Play, RotateCcw } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { useFitScale } from "@/lib/use-fit-scale";
@@ -16,6 +16,10 @@ export interface CaseTab {
   label: string;
   /** Colour of the folder tile. */
   tone?: CaseTone;
+  /** Stages of this case. Without it the case shows the top-level `stages`. */
+  stages?: CaseStage[];
+  /** Case file chips of this case. Without it the case shows the top-level `files`. */
+  files?: CaseFile[];
 }
 
 export interface CaseFile {
@@ -99,12 +103,14 @@ export interface CaseModelProps extends Omit<HTMLAttributes<HTMLDivElement>, "de
   caseId?: string;
   /** Initial case when uncontrolled. */
   defaultCaseId?: string;
-  /** Fired when another case tab is chosen. The run restarts. */
+  /** Fired when another case tab is chosen. The run restarts, and the stages and files swap to those of the chosen case. */
   onCaseChange?: (id: string) => void;
-  /** Case file chips, top right. */
+  /** Case file chips, top right. Used by every case that has no `files` of its own. */
   files?: CaseFile[];
-  /** Stages, left to right. */
-  stages: CaseStage[];
+  /** Stages, left to right. Used by every case that has no `stages` of its own. */
+  stages?: CaseStage[];
+  /** Least height in px of the stage columns. The panel is always at least as tall as the tallest case, so switching tabs does not make it jump. */
+  minStageHeight?: number;
   /** Runs the case on mount. Same as `defaultPlaying`; `defaultPlaying` wins when both are set. */
   autoPlay?: boolean;
   /** Controlled play state. While `true` the run advances; the app pauses or resumes it. */
@@ -197,6 +203,23 @@ function schedule(stages: CaseStage[], files: CaseFile[], startDelay: number) {
   return { timing: (id: string) => memo.get(id)!, availableAt, fileAt };
 }
 
+const NONE_STAGES: CaseStage[] = [];
+const NONE_FILES: CaseFile[] = [];
+
+/** Height of the stage columns for one set of stages. */
+function stagesHeight(stages: CaseStage[]) {
+  const tallest = stages.map((s) => s.items.reduce((y, item) => y + (item.kind === "task" ? TASK_H : MILE_H) + GAP, TOP) - GAP);
+  return Math.max(TOP, ...tallest) + 24;
+}
+
+/** Pause glyph with two thin solid bars, as in the recording (the lucide icon draws them as hollow outlines). */
+const PauseBars = () => (
+  <svg viewBox="0 0 12 12" aria-hidden fill="currentColor" stroke="none">
+    <rect x="3.625" y="2.75" width="1.5" height="6.5" rx="0.4" />
+    <rect x="6.875" y="2.75" width="1.5" height="6.5" rx="0.4" />
+  </svg>
+);
+
 function Diamond({ x, y, active }: { x: number; y: number; active: boolean }) {
   const s = active ? 4.6 : 3.6;
   return (
@@ -221,8 +244,9 @@ export function CaseModel({
   caseId,
   defaultCaseId,
   onCaseChange,
-  files = [],
-  stages,
+  files: filesProp,
+  stages: stagesProp,
+  minStageHeight = 0,
   autoPlay = true,
   playing: playingProp,
   defaultPlaying,
@@ -248,6 +272,9 @@ export function CaseModel({
   const [playing, setPlaying] = useControllableState({ value: playingProp, defaultValue: defaultPlaying ?? autoPlay, onChange: onPlayingChange });
   const [clock, setClock] = useState(0);
   const t = time ?? clock;
+  const activeCase = cases.find((c) => c.id === active);
+  const stages = activeCase?.stages ?? stagesProp ?? NONE_STAGES;
+  const files = activeCase?.files ?? filesProp ?? NONE_FILES;
   const plan = useMemo(() => schedule(stages, files, startDelay), [stages, files, startDelay]);
 
   const total = useMemo(() => {
@@ -262,6 +289,18 @@ export function CaseModel({
   }, [stages, plan]);
 
   const completed = useRef(false);
+
+  // A case that brings its own data starts over when the app moves to it from outside (a tab click already restarts).
+  const shownCase = useRef(active);
+  useEffect(() => {
+    if (shownCase.current === active) return;
+    shownCase.current = active;
+    if (activeCase?.stages || activeCase?.files) {
+      completed.current = false;
+      setClock(0);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
   useEffect(() => {
     if (!playing || time !== undefined) return;
     let raf = 0;
@@ -311,8 +350,11 @@ export function CaseModel({
     });
   });
   const boxes = new Map(layout.flat().map((b) => [b.item.id, b]));
-  const stageH = Math.max(...layout.map((col) => (col.length ? col[col.length - 1].y + col[col.length - 1].h : TOP))) + 24;
-  const W = stages.length * STAGE_W + (stages.length - 1) * STAGE_GAP;
+  // The panel is as tall and as wide as the biggest case, so switching tabs never makes it jump.
+  const sets = cases.some((c) => c.stages) ? [stages, ...cases.map((c) => c.stages ?? stagesProp ?? NONE_STAGES)] : [stages];
+  const stageH = Math.max(minStageHeight, ...sets.map(stagesHeight));
+  const columns = Math.max(1, ...sets.map((x) => x.length));
+  const W = columns * STAGE_W + (columns - 1) * STAGE_GAP;
   const fit = useFitScale<HTMLDivElement>(W + 28);
 
   const links: ReactNode[] = [];
@@ -370,6 +412,7 @@ export function CaseModel({
     <Tabs.Root
       value={active}
       onValueChange={(v) => {
+        shownCase.current = v;
         setActive(v);
         restart();
       }}
@@ -400,8 +443,8 @@ export function CaseModel({
             );
           })}
         </Tabs.List>
-        <div className="flex items-center gap-1 pb-[0.5rem]">
-          <ul aria-label={labels.caseFiles} className="mr-1.5 flex items-center gap-1">
+        <div className="flex items-center pb-[0.5rem]">
+          <ul aria-label={labels.caseFiles} className="mr-2 flex items-center gap-1">
             {files.map((f) => {
               const here = isAvailable(f.id);
               return (
@@ -421,16 +464,16 @@ export function CaseModel({
           </ul>
           <button
             type="button"
-            className={iconBtn}
+            className={cn(iconBtn, "text-[#89898d]")}
             aria-label={playing ? labels.pause : labels.play}
             disabled={time !== undefined || t >= total}
             onClick={() => setPlaying((p) => !p)}
           >
-            {playing ? <Pause /> : <Play />}
+            {playing ? <PauseBars /> : <Play />}
           </button>
           <button
             type="button"
-            className={iconBtn}
+            className={cn(iconBtn, "text-fg-soft")}
             aria-label={labels.restart}
             disabled={time !== undefined}
             onClick={() => {

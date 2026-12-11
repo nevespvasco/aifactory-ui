@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
 import { PulseGlyph } from "@/components/card";
-import { CaseModel, type CaseStage, type CaseTaskStatus } from "./CaseModel";
+import { CaseModel, type CaseFile, type CaseStage, type CaseTaskStatus } from "./CaseModel";
 
 const X = [true, false, true, false, true, false, true, false, true];
 const FULL = Array(9).fill(true);
@@ -30,6 +30,16 @@ const PayGlyph = () => (
     </text>
   </svg>
 );
+
+/**
+ * A photo avatar passed through `icon` as a plain <img>. The portrait is a generated stand-in (an inline SVG data URI),
+ * since the reference photo is not available as a file.
+ */
+// placeholder: photo not available as a file
+const PORTRAIT_SRC = `data:image/svg+xml;utf8,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#b9c4cf"/><path d="M6 50c0-11 8-17 18-17s18 6 18 17z" fill="#3b4a5a"/><ellipse cx="24" cy="21" rx="8" ry="9.5" fill="#d9b49a"/><path d="M15.5 19c0-8 4-11 8.500-11s8.500 3 8.500 11c-2-4-5-5-8.500-5s-6.500 1-8.500 5z" fill="#2b2420"/></svg>`,
+)}`;
+const Photo = () => <img src={PORTRAIT_SRC} alt="" width={24} height={24} />;
 
 const stages: CaseStage[] = [
   {
@@ -59,6 +69,41 @@ const stages: CaseStage[] = [
       { kind: "milestone", id: "settled", title: "Claim settled", requires: ["pay"] },
     ],
   },
+];
+
+/** Claim #4822 (roof damage): the same three stages with different tasks, files and a $6,150 payout. */
+const stages4822: CaseStage[] = [
+  {
+    id: "intake",
+    label: "Intake",
+    items: [
+      { kind: "task", id: "read", title: "Read the claim", subtitle: "Intake agent", icon: agent("#5b8def", X), requires: ["claim-form"], duration: 2.3 },
+      { kind: "task", id: "cover", title: "Check the cover", subtitle: "Policy agent", icon: agent("#a35ee8", FULL), requires: ["read"], duration: 2.3 },
+      { kind: "milestone", id: "covered", title: "Claim covered", requires: ["cover"] },
+    ],
+  },
+  {
+    id: "assessment",
+    label: "Assessment",
+    items: [
+      { kind: "task", id: "assess", title: "Assess the roof", subtitle: "Vision agent", icon: agent("#2ec9a9", ROWS), requires: ["roof-photos", "covered"], duration: 2.3 },
+      { kind: "task", id: "quote", title: "Check the quote", subtitle: "Estimate agent", icon: agent("#f2509b", ROWS), requires: ["assess", "roofer-quote"], duration: 2.3 },
+    ],
+  },
+  {
+    id: "settlement",
+    label: "Settlement",
+    items: [
+      { kind: "task", id: "approve", title: "Approve the payout", subtitle: "Jonas Weber", icon: <Photo />, requires: ["quote"], duration: 2.3 },
+      { kind: "task", id: "pay", title: "Pay out $6,150", subtitle: "Stripe", icon: <PayGlyph />, requires: ["approve"], duration: 1.5 },
+      { kind: "milestone", id: "settled", title: "Claim settled", requires: ["pay"] },
+    ],
+  },
+];
+const files4822: CaseFile[] = [
+  { id: "claim-form", label: "Claim form" },
+  { id: "roof-photos", label: "Roof photos", arrivesAt: 4.2 },
+  { id: "roofer-quote", label: "Roofer's quote", arrivesAt: 6.8 },
 ];
 
 const meta = {
@@ -91,6 +136,21 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/components/case-model-dark.mp4`). */
 export const Overview: Story = {};
 
+/**
+ * Each tab carries its own stages and files; choosing a tab swaps them and restarts the run. Opens on Claim #4822
+ * (reference screenshot): the panel is as tall as the tallest case, so it does not jump between tabs.
+ */
+export const PerCaseData: Story = {
+  args: {
+    defaultCaseId: "4822",
+    cases: [
+      { id: "4821", label: "Claim #4821", tone: "blue", stages, files: meta.args.files },
+      { id: "4822", label: "Claim #4822", tone: "purple", stages: stages4822, files: files4822 },
+      { id: "4819", label: "Claim #4819", tone: "pink", stages: stages4822, files: files4822 },
+    ],
+  },
+};
+
 /** Frozen mid-run: first task done, second working. */
 export const MidRun: Story = { args: { time: 3.9, autoPlay: false } };
 
@@ -105,7 +165,7 @@ export const Controlled: Story = {
     const [caseId, setCaseId] = useState("4822");
     const [playing, setPlaying] = useState(false);
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex w-full max-w-[753px] flex-col gap-4">
         <label className="flex items-center gap-2 text-[13px] text-fg">
           <input type="checkbox" checked={playing} onChange={(e) => setPlaying(e.target.checked)} />
           Playing
