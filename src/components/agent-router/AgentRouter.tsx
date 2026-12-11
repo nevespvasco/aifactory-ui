@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { CircleDashed, CornerDownRight, LoaderCircle } from "lucide-react";
+import { Popover } from "radix-ui";
+import { CircleDashed, CornerDownRight, LoaderCircle, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -7,6 +8,20 @@ import { useControllableState } from "@/lib/use-controllable-state";
 export interface RouterTag {
   label: string;
   tone?: "neutral" | "danger" | "warning";
+}
+
+/** One agent the router weighed for a request, shown in the details panel of the routed task. */
+export interface RouterCandidate {
+  /** Id of a specialist in `agents` (name, icon and colour come from it), or any other id for someone outside the map. */
+  id: string;
+  /** Name shown in the panel; defaults to the specialist's name, then the id. */
+  name?: string;
+  /** Glyph shown before the name; defaults to the specialist's icon. */
+  icon?: ReactNode;
+  /** Colour of the confidence bar; defaults to the specialist's colour. */
+  color?: string;
+  /** Router confidence for this candidate, 0–100. */
+  confidence: number;
 }
 
 export interface RouterRequest {
@@ -25,6 +40,10 @@ export interface RouterRequest {
   tags?: RouterTag[];
   /** What the receiving agent reports once it starts, e.g. "Refunding order #4821". */
   workingLabel?: string;
+  /** Agents the router weighed, best first. The routed task carries them into its details panel. */
+  candidates?: RouterCandidate[];
+  /** Why the router picked this agent; the last line of the details panel. */
+  reason?: string;
 }
 
 export interface RouterTask {
@@ -34,6 +53,12 @@ export interface RouterTask {
   icon?: ReactNode;
   confidence: number;
   tags?: RouterTag[];
+  /** First line of the message, shown in the details panel. */
+  body?: string;
+  /** Agents the router weighed, best first (details panel). */
+  candidates?: RouterCandidate[];
+  /** Why the router picked this agent (details panel). */
+  reason?: string;
 }
 
 export interface RouterAgent {
@@ -51,6 +76,8 @@ export interface RouterAgent {
   queued?: number;
   /** Load bar fill, 0–1. */
   load?: number;
+  /** What the agent is doing right now. While set it shows the busy tile and this line instead of the "waiting" one; work routed to it later replaces it. */
+  working?: string;
 }
 
 /** The last request the router handled, shown on the router card. */
@@ -95,6 +122,12 @@ export interface AgentRouterLabels {
   taskQueue: string;
   /** Task queue when it is empty. */
   noTasks: string;
+  /** Accessible name of the close button of the routing details panel. */
+  closeDetails: string;
+  /** Accessible name of the candidate list in the routing details panel. */
+  candidates: string;
+  /** Accessible reading of one candidate row, e.g. "Tech support: 90% match". */
+  candidateConfidence: (name: string, confidence: number) => string;
 }
 
 export interface AgentRouterProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -134,6 +167,16 @@ export interface AgentRouterProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   onRoute?: (request: RouterRequest, target: RouterAgent | "human") => void;
   /** Called when a task card in an agent's queue is activated. */
   onTaskSelect?: (task: RouterTask, agent: RouterAgent) => void;
+  /** Id of the task whose routing details are open, or `null` for none (controlled). Only tasks with `body`, `candidates` or `reason` have details. */
+  selectedTaskId?: string | null;
+  /** Task whose details are open before anything happens when uncontrolled. */
+  defaultSelectedTaskId?: string | null;
+  /** Called with the id of the task whose details open, or `null` when they close (× button, Esc, click outside or the same card again). */
+  onSelectedTaskChange?: (id: string | null) => void;
+  /** Seconds a specialist works on a routed request before it finishes: the work line and busy tile clear and the load goes back down. Omit and the work never finishes, as in the recording. */
+  workSeconds?: number;
+  /** Size the map to its real content, task queues included, instead of the recorded 417 px (the queues then push whatever follows down). */
+  fitContent?: boolean;
   /** Override any UI text. */
   labels?: Partial<AgentRouterLabels>;
 }
@@ -156,6 +199,9 @@ const defaultLabels: AgentRouterLabels = {
   taskQueueOf: (name) => `${name} task queue`,
   taskQueue: "Task queue",
   noTasks: "No tasks yet",
+  closeDetails: "Close details",
+  candidates: "Routing candidates",
+  candidateConfidence: (name, c) => `${name}: ${c}% match`,
 };
 
 const W = 760;
@@ -200,6 +246,130 @@ const Tags = ({ tags }: { tags?: RouterTag[] }) =>
     </span>
   ) : null;
 
+// The details panel is not portalled (it must scale with the map under `zoom`), so Radix's fixed positioning is replaced by plain
+// absolute offsets from the task card: beside it, 8px away, vertically centred.
+const PANEL_RIGHT =
+  "[&>[data-radix-popper-content-wrapper]]:[position:absolute!important] [&>[data-radix-popper-content-wrapper]]:[left:calc(100%+0.5rem)!important] [&>[data-radix-popper-content-wrapper]]:[top:50%!important] [&>[data-radix-popper-content-wrapper]]:[transform:translateY(-50%)!important]";
+const PANEL_LEFT =
+  "[&>[data-radix-popper-content-wrapper]]:[position:absolute!important] [&>[data-radix-popper-content-wrapper]]:[left:auto!important] [&>[data-radix-popper-content-wrapper]]:[right:calc(100%+0.5rem)!important] [&>[data-radix-popper-content-wrapper]]:[top:50%!important] [&>[data-radix-popper-content-wrapper]]:[transform:translateY(-50%)!important]";
+
+interface TaskItemProps {
+  task: RouterTask;
+  agent: RouterAgent;
+  agents: RouterAgent[];
+  humanLabel: string;
+  open: boolean;
+  /** Place the panel on the left of the card (last column, where the right side would leave the map). */
+  flip: boolean;
+  text: AgentRouterLabels;
+  onActivate: () => void;
+  onOpenChange: (open: boolean) => void;
+}
+
+const hasDetails = (t: RouterTask) => !!(t.body || t.reason || t.candidates?.length);
+
+function TaskItem({ task: t, agent: a, agents, humanLabel, open, flip, text, onActivate, onOpenChange }: TaskItemProps) {
+  const titleId = useId();
+  const details = hasDetails(t);
+  const button = useRef<HTMLButtonElement>(null);
+  // Focus only moves into the panel (and back) when the person opened it; a panel opened by the app leaves focus alone.
+  const byUser = useRef(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const top = Math.max(0, ...(t.candidates ?? []).map((c) => c.confidence));
+  return (
+    <Popover.Root open={open && details} onOpenChange={onOpenChange} modal={false}>
+      <Popover.Anchor asChild>
+        <li className={cn("relative animate-slide-up", flip ? PANEL_LEFT : PANEL_RIGHT)}>
+          <button
+            ref={button}
+            type="button"
+            aria-haspopup={details ? "dialog" : undefined}
+            aria-expanded={details ? open : undefined}
+            onClick={() => {
+              byUser.current = true;
+              onActivate();
+            }}
+            className="block h-[4.6875rem] w-full rounded-[0.625rem] border border-line bg-[#1c1c1e] px-[0.625rem] pt-[0.5rem] text-left align-top shadow-card transition-colors hover:bg-[#222224]"
+          >
+            <span className="block truncate text-[0.8125rem] font-medium leading-[1.0625rem] text-fg">{t.title}</span>
+            <span className="mt-[0.125rem] flex items-center gap-[0.375rem] text-[0.71875rem] leading-4 text-muted">
+              {t.icon && <span className="flex size-[0.6875rem] items-center justify-center [&>svg]:size-full">{t.icon}</span>}
+              <span className="truncate">{t.from}</span>
+              <span className="ml-auto tabular-nums text-fg-soft">{t.confidence}%</span>
+            </span>
+            <Tags tags={t.tags} />
+          </button>
+          <Popover.Content
+            ref={panel}
+            side={flip ? "left" : "right"}
+            sideOffset={8}
+            aria-labelledby={titleId}
+            onOpenAutoFocus={(e) => {
+              if (!byUser.current) e.preventDefault();
+            }}
+            onEscapeKeyDown={() => {
+              // Esc pressed inside the panel hands focus back to the card, whoever opened the panel.
+              if (panel.current?.contains(document.activeElement)) byUser.current = true;
+            }}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              if (byUser.current) button.current?.focus();
+              byUser.current = false;
+            }}
+            onInteractOutside={(e) => {
+              // The card itself toggles the panel; letting the outside-press close it first would reopen it on click.
+              if (button.current?.contains(e.target as Node)) e.preventDefault();
+            }}
+            className="relative z-50 w-[15.625rem] origin-[var(--radix-popover-content-transform-origin)] animate-pop-in rounded-xl border border-line bg-[#1c1c1e] pt-2 text-left shadow-overlay outline-none"
+          >
+            <Popover.Close
+              aria-label={text.closeDetails}
+              onClick={() => {
+                byUser.current = true;
+              }}
+              className="absolute right-[0.4375rem] top-[0.4375rem] flex size-5 items-center justify-center rounded-md text-muted transition-colors hover:bg-white/[0.06] hover:text-fg"
+            >
+              <X className="size-3" strokeWidth={1.5} aria-hidden />
+            </Popover.Close>
+            <h4 id={titleId} className="m-0 truncate px-2.5 pr-7 text-[0.8125rem] font-medium leading-[1.0625rem] text-fg">
+              {t.title}
+            </h4>
+            {t.body && <p className="m-0 mt-[0.5625rem] px-2.5 text-[0.78125rem] leading-4 text-fg-soft">{t.body}</p>}
+            {t.candidates?.length ? (
+              <ul aria-label={text.candidates} className="mx-2.5 mb-0 mt-[0.4375rem] list-none border-t border-line p-0 py-[0.3125rem]">
+                {t.candidates.map((c) => {
+                  const spec = agents.find((x) => x.id === c.id);
+                  const name = c.name ?? spec?.name ?? (c.id === "human" ? humanLabel : c.id);
+                  const color = c.color ?? spec?.color ?? "#6f6f75";
+                  const icon = c.icon ?? spec?.icon;
+                  return (
+                    <li key={c.id} className="grid h-7 grid-cols-[0.625rem_1fr_3.5rem_1.6875rem] items-center gap-x-2.5 pl-2.5 pr-[0.4375rem] text-[0.78125rem]">
+                      <span className="sr-only">{text.candidateConfidence(name, c.confidence)}</span>
+                      <span aria-hidden className="flex size-[0.625rem] items-center justify-center text-fg-soft [&>svg]:size-full">
+                        {icon}
+                      </span>
+                      <span aria-hidden className={cn("truncate", c.confidence === top ? "font-medium text-fg" : "text-fg-soft")}>
+                        {name}
+                      </span>
+                      <span aria-hidden className="h-[0.1875rem] overflow-hidden rounded-full bg-white/[0.07]">
+                        <span className="block h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, c.confidence))}%`, background: color }} />
+                      </span>
+                      <span aria-hidden className="text-right tabular-nums text-muted">
+                        {c.confidence}%
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+            {t.reason && <p className="mx-2.5 mb-0 mt-0 border-t border-line pb-2.5 pt-[0.5625rem] text-[0.78125rem] leading-4 text-muted">{t.reason}</p>}
+          </Popover.Content>
+        </li>
+      </Popover.Anchor>
+    </Popover.Root>
+  );
+}
+
 /** A router agent reading an inbox and handing each request to the specialist (or human) best placed to take it. */
 export function AgentRouter({
   title,
@@ -221,6 +391,11 @@ export function AgentRouter({
   humanLabel = "Human",
   onRoute,
   onTaskSelect,
+  selectedTaskId: selectedTaskProp,
+  defaultSelectedTaskId = null,
+  onSelectedTaskChange,
+  workSeconds,
+  fitContent = false,
   labels: labelOverrides,
   className,
   style,
@@ -238,9 +413,17 @@ export function AgentRouter({
   const playing = autoPlay && routedProp === undefined && lastRouted === undefined;
   const [added, setAdded] = useState<Record<string, RouterTask[]>>({});
   const [working, setWorking] = useState<Record<string, string>>({});
+  // Routed requests each specialist is still working on (drives the load bar and the busy tile).
+  const [pending, setPending] = useState<Record<string, number>>({});
+  const [selectedTask, setSelectedTask] = useControllableState<string | null>({ value: selectedTaskProp, defaultValue: defaultSelectedTaskId, onChange: onSelectedTaskChange });
   const [flash, setFlash] = useState<string | null>(null);
   const cb = useRef(onRoute);
   cb.current = onRoute;
+  const finishing = useRef<number[]>([]);
+  useEffect(() => {
+    const timers = finishing.current;
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, []);
 
   const request: RouterRequest | undefined = requests[index];
   useEffect(() => {
@@ -248,8 +431,11 @@ export function AgentRouter({
     if (!request) {
       if (!loop || !requests.length) return;
       const id = window.setTimeout(() => {
+        finishing.current.forEach((t) => window.clearTimeout(t));
+        finishing.current = [];
         setAdded({});
         setWorking({});
+        setPending({});
         setRouted(startRouted);
         setIndex(0);
       }, 2500);
@@ -260,9 +446,24 @@ export function AgentRouter({
         if (phase === "queued") return setPhase("routing");
         const target = agents.find((a) => a.id === request.routeTo);
         if (target) {
-          const task: RouterTask = { id: request.id, title: request.title, from: request.from, icon: request.icon, confidence: request.confidence, tags: request.tags };
+          const task: RouterTask = {
+            id: request.id,
+            title: request.title,
+            from: request.from,
+            icon: request.icon,
+            body: request.body,
+            confidence: request.confidence,
+            tags: request.tags,
+            candidates: request.candidates,
+            reason: request.reason,
+          };
           setAdded((m) => ({ ...m, [target.id]: [task, ...(m[target.id] ?? [])] }));
+          setPending((m) => ({ ...m, [target.id]: (m[target.id] ?? 0) + 1 }));
           if (request.workingLabel) setWorking((m) => ({ ...m, [target.id]: request.workingLabel! }));
+          if (workSeconds !== undefined) {
+            const agentId = target.id;
+            finishing.current.push(window.setTimeout(() => setPending((m) => ({ ...m, [agentId]: Math.max(0, (m[agentId] ?? 0) - 1) })), workSeconds * 1000));
+          }
         }
         setFlash(request.routeTo);
         setLast({ title: request.title, confidence: request.confidence });
@@ -299,7 +500,7 @@ export function AgentRouter({
         </span>
       </header>
 
-      <div ref={fit.ref} className="relative mt-4" style={{ height: 417, ...fit.style }}>
+      <div ref={fit.ref} className="relative mt-4" style={{ height: fitContent ? undefined : 417, ...fit.style }}>
         <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" strokeWidth="1.25">
           <path d={`M${mid} 95V136`} stroke={routing ? "#4a8be0" : LINE} className="transition-[stroke] duration-300" />
           <path d={`M${mid + 112} 194H${mid + 150}`} stroke={flash === "human" ? "#4a8be0" : LINE} />
@@ -386,75 +587,86 @@ export function AgentRouter({
         </span>
 
         {/* Specialists */}
-        {agents.map((a, i) => {
-          const tasks = [...(added[a.id] ?? []), ...(a.queue ?? [])];
-          const extra = (added[a.id] ?? []).length;
-          const queued = (a.queued ?? a.queue?.length ?? 0) + extra;
-          const busy = !!working[a.id];
-          return (
-            <div key={a.id} className="absolute" style={{ left: i * (colW + GAP), top: 291, width: colW }}>
-              <div className={cn(CARD, "relative h-[7.1875rem] transition-[border-color] duration-500", flash === a.id && "border-[#35527c]")}>
-                <div className="flex items-center gap-[0.5625rem]">
-                  <Tile className={busy ? "[&>*]:animate-pulse-soft" : undefined}>{a.icon}</Tile>
-                  <span className="min-w-0">
-                    <span className="block truncate text-[0.84375rem] font-medium leading-[1rem] text-fg">{a.name}</span>
-                    <span className="flex items-center gap-[0.25rem] text-[0.71875rem] leading-[0.875rem] text-muted">
-                      {a.modelIcon}
-                      {a.model}
+        <div className={fitContent ? "flex items-start" : "contents"} style={fitContent ? { paddingTop: 291, columnGap: GAP } : undefined}>
+          {agents.map((a, i) => {
+            const tasks = [...(added[a.id] ?? []), ...(a.queue ?? [])];
+            const extra = (added[a.id] ?? []).length;
+            const active = pending[a.id] ?? 0;
+            // Work routed here shows the busy tile while it lasts; a line the agent starts with (`working`) is only shown.
+            const routedBusy = active > 0 && !!working[a.id];
+            const doing = routedBusy ? working[a.id] : a.working;
+            const busy = !!doing;
+            const queued = (a.queued ?? a.queue?.length ?? 0) + extra + (routedBusy ? 1 : 0);
+            const open = tasks.some((t) => t.id === selectedTask);
+            return (
+              <div
+                key={a.id}
+                className={fitContent ? "relative shrink-0" : "absolute"}
+                style={fitContent ? { width: colW, zIndex: open ? 20 : undefined } : { left: i * (colW + GAP), top: 291, width: colW, zIndex: open ? 20 : undefined }}
+              >
+                <div className={cn(CARD, "relative h-[7.1875rem] transition-[border-color] duration-500", flash === a.id && "border-[#35527c]")}>
+                  <div className="flex items-center gap-[0.5625rem]">
+                    <Tile className={busy ? "[&>*]:animate-pulse-soft" : undefined}>{a.icon}</Tile>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[0.84375rem] font-medium leading-[1rem] text-fg">{a.name}</span>
+                      <span className="flex items-center gap-[0.25rem] text-[0.71875rem] leading-[0.875rem] text-muted">
+                        {a.modelIcon}
+                        {a.model}
+                      </span>
                     </span>
-                  </span>
-                  <span className="ml-auto flex size-[1.125rem] items-center justify-center rounded-[0.3125rem] bg-[#26262a]" role="img" aria-label={busy ? text.agentStatus.working : text.agentStatus.idle}>
-                    {busy ? <LoaderCircle className="size-[0.625rem] animate-spin text-[#5aa2f2]" strokeWidth={2.5} /> : <CircleDashed className="size-[0.625rem] text-muted" strokeWidth={2.25} />}
-                  </span>
+                    <span className={cn("ml-auto flex size-[1.125rem] items-center justify-center rounded-[0.3125rem] bg-[#2c2c2e]", busy && "bg-[#23313e]")} role="img" aria-label={busy ? text.agentStatus.working : text.agentStatus.idle}>
+                      {busy ? <LoaderCircle className="size-[0.625rem] animate-spin text-[#5aa2f2]" strokeWidth={2.5} /> : <CircleDashed className="size-[0.625rem] text-muted" strokeWidth={2.25} />}
+                    </span>
+                  </div>
+                  <p key={doing ?? "idle"} className="mt-[0.375rem] animate-fade-in truncate text-[0.78125rem] leading-5 text-fg-soft">{doing ?? text.waitingForWork}</p>
+                  <div className="mt-[0.1875rem] flex h-4 items-center gap-2">
+                    <span className="h-[0.15625rem] flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+                      <span
+                        className="block h-full rounded-full transition-[width] duration-700 ease-out-quint"
+                        style={{ width: `${Math.min(1, (a.load ?? 0.1) + active * 0.25) * 100}%`, background: a.color }}
+                      />
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap text-right text-[0.71875rem] tabular-nums text-subtle">{text.inQueueCount(queued)}</span>
+                  </div>
+                  <p className="mt-[0.375rem] flex items-center gap-[0.375rem] pl-[0.125rem] text-[0.71875rem] leading-4 text-subtle">
+                    <CornerDownRight className="size-[0.5625rem] shrink-0" strokeWidth={2} />
+                    <span className="truncate">{tasks[0]?.title ?? text.nothingYet}</span>
+                  </p>
                 </div>
-                <p key={working[a.id] ?? "idle"} className="mt-[0.375rem] animate-fade-in truncate text-[0.78125rem] leading-5 text-fg-soft">{working[a.id] ?? text.waitingForWork}</p>
-                <div className="mt-[0.1875rem] flex h-4 items-center gap-2">
-                  <span className="h-[0.15625rem] flex-1 overflow-hidden rounded-full bg-white/[0.07]">
-                    <span
-                      className="block h-full rounded-full transition-[width] duration-700 ease-out-quint"
-                      style={{ width: `${Math.min(1, (a.load ?? 0.1) + extra * 0.25) * 100}%`, background: a.color }}
-                    />
-                  </span>
-                  <span className="shrink-0 whitespace-nowrap text-right text-[0.71875rem] tabular-nums text-subtle">{text.inQueueCount(queued)}</span>
-                </div>
-                <p className="mt-[0.375rem] flex items-center gap-[0.375rem] pl-[0.125rem] text-[0.71875rem] leading-4 text-subtle">
-                  <CornerDownRight className="size-[0.5625rem] shrink-0" strokeWidth={2} />
-                  <span className="truncate">{tasks[0]?.title ?? text.nothingYet}</span>
-                </p>
-              </div>
 
-              <section aria-label={text.taskQueueOf(a.name)} className="mt-[0.6875rem] min-h-[10.625rem] rounded-xl bg-[#161618] p-1">
-                <header className="flex h-[1.375rem] items-center justify-between pl-2 pr-[0.3125rem] text-[0.78125rem] text-muted">
-                  {text.taskQueue}
-                  <span className="min-w-[1.125rem] rounded-[0.3125rem] bg-[#262628] px-[0.3125rem] text-center text-[0.71875rem] font-medium leading-[1.0625rem] tabular-nums text-fg-soft">{tasks.length}</span>
-                </header>
-                {tasks.length === 0 ? (
-                  <p className="pt-[1.125rem] text-center text-[0.78125rem] text-subtle">{text.noTasks}</p>
-                ) : (
-                  <ul className="flex flex-col gap-1">
-                    {tasks.map((t) => (
-                      <li key={t.id} className="animate-slide-up">
-                        <button
-                          type="button"
-                          onClick={() => onTaskSelect?.(t, a)}
-                          className="block h-[4.6875rem] w-full rounded-[0.625rem] border border-line bg-[#1c1c1e] px-[0.625rem] pt-[0.5rem] text-left align-top shadow-card transition-colors hover:bg-[#222224]"
-                        >
-                          <span className="block truncate text-[0.8125rem] font-medium leading-[1.0625rem] text-fg">{t.title}</span>
-                          <span className="mt-[0.125rem] flex items-center gap-[0.375rem] text-[0.71875rem] leading-4 text-muted">
-                            {t.icon && <span className="flex size-[0.6875rem] items-center justify-center [&>svg]:size-full">{t.icon}</span>}
-                            <span className="truncate">{t.from}</span>
-                            <span className="ml-auto tabular-nums text-fg-soft">{t.confidence}%</span>
-                          </span>
-                          <Tags tags={t.tags} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            </div>
-          );
-        })}
+                <section aria-label={text.taskQueueOf(a.name)} className="mt-[0.6875rem] min-h-[10.625rem] rounded-xl bg-[#161618] p-1">
+                  <header className="flex h-[1.375rem] items-center justify-between pl-2 pr-[0.3125rem] text-[0.78125rem] text-muted">
+                    {text.taskQueue}
+                    <span className="min-w-[1.125rem] rounded-[0.3125rem] bg-[#262628] px-[0.3125rem] text-center text-[0.71875rem] font-medium leading-[1.0625rem] tabular-nums text-fg-soft">{tasks.length}</span>
+                  </header>
+                  {tasks.length === 0 ? (
+                    <p className="pt-[1.125rem] text-center text-[0.78125rem] text-subtle">{text.noTasks}</p>
+                  ) : (
+                    <ul className="flex flex-col gap-1">
+                      {tasks.map((t) => (
+                        <TaskItem
+                          key={t.id}
+                          task={t}
+                          agent={a}
+                          agents={agents}
+                          humanLabel={humanLabel}
+                          open={selectedTask === t.id}
+                          flip={n > 1 && i === n - 1}
+                          text={text}
+                          onActivate={() => {
+                            onTaskSelect?.(t, a);
+                            if (hasDetails(t)) setSelectedTask(selectedTask === t.id ? null : t.id);
+                          }}
+                          onOpenChange={(o) => setSelectedTask(o ? t.id : null)}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
