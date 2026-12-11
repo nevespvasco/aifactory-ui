@@ -91,6 +91,35 @@ Every module is a separate file in `dist/`, so the app only bundles what it impo
 Next.js App Router (not tested yet): every module carries `"use client"`, so components can be rendered from server
 components, but non-component exports such as `cn` become client references there; call them from client code only.
 
+### 4. Drive them from your app
+
+Every item takes data in, reports actions out, lets you own its state and lets you translate its text:
+
+```tsx
+import { ApprovalGates, ReviewCenter, AgentPermissionsScreen } from "@nevespvasco/dark-ui-kit";
+
+// State you can own: `x` + `onXChange` (controlled) or `defaultX` (initial only).
+<ReviewCenter items={items} onItemsChange={setItems} selectedId={id} onSelectedIdChange={setId}
+  onApprove={(id, item) => api.approve(id)} onReject={(id, reason, item) => api.reject(id, reason)} />
+
+// Text: `labels` replaces any UI string (English by default); numbers and plurals are functions.
+<ApprovalGates gates={gates} labels={{ approve: "Aprovar", pageOf: (i, n) => `${i} de ${n}` }} />
+
+// Screens: `shell` wires the sidebar (navigation, search, user, translated items); `fluid` drops the fixed stage and zoom.
+<AgentPermissionsScreen {...data} shell={{ onNavigate: go, user: me, navLabels: { Inbox: "Entrada" }, fluid: true }} />
+```
+
+- **Callbacks** run in addition to the built-in behaviour, and receive the id and the item: `onApprove(id, item)`.
+- **Lists** (`items`, `gates`, `decided`, ...) stay uncontrolled until you pass the matching `onXChange`; then they are yours.
+- **Demos** (`autoPlay`, `script`) only run while the state is uncontrolled and never call action callbacks.
+- **Money and numbers** use `locale`, `currency` and a `formatX` prop instead of fixed `$` / `en-US`.
+- Every root accepts `className` and the usual HTML attributes. Illustrations are decorative (`aria-hidden`) unless you pass `label`.
+- **Renamed props keep their old name as a deprecated alias:** DatePicker and DateRangePicker `onChange` -> `onValueChange`,
+  `onPauseChange` -> `onPausedChange` (AgentQueue, AgentSteering), AgentRouter `initialRouted` / `initialLast` -> `defaultRouted` / `defaultLastRouted`,
+  ModelWheel and IntegrationFlow `initialIndex` -> `defaultActive`.
+
+The full contract is in `CONVENTIONS.md` ("Component API contract"); `node scripts/api-audit.mjs` checks it per item.
+
 ## Developing the kit
 
 | Command | What it does |
