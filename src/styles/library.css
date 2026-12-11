@@ -1,0 +1,9 @@
+/*
+ * Entry for the precompiled dist/styles.css (scripts/build-lib.mjs): theme + every utility the
+ * components use. Fonts are not inlined here; the build prepends @import "./fonts.css".
+ */
+@import "tailwindcss" source(none);
+@import "./theme.css";
+
+@source "../";
+@source not "../**/*.stories.tsx";
