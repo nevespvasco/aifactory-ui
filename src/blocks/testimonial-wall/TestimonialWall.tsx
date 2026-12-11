@@ -3,7 +3,7 @@
  * New marketing piece, data-driven: columns of testimonials drift vertically in alternating directions (CSS, reduced-motion aware).
  */
 import { useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
-import { BadgeCheck, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { Avatar, type AvatarTone } from "@/components/avatar";
 import { cn } from "@/lib/cn";
@@ -112,23 +112,28 @@ function Column({ c, reduced, text }: { c: TestimonialColumn; reduced: boolean |
 
 function Card({ t, text }: { t: Testimonial; text: TestimonialWallLabels }) {
   return (
-    <figure className="rounded-xl border border-line bg-[#1b1b1d] p-5">
+    <figure className="rounded-xl border border-line bg-[#1b1b1d] px-5 py-[1.1875rem]">
       {!!t.rating && (
-        <div role="img" aria-label={text.rating(t.rating)} className="mb-3 flex gap-1 text-subtle">
+        <div role="img" aria-label={text.rating(t.rating)} className="mb-[0.6875rem] flex gap-[0.1875rem] text-subtle">
           {Array.from({ length: 5 }, (_, i) => (
-            <Star key={i} className={cn("size-3", i < t.rating! ? "fill-current" : "opacity-30")} strokeWidth={1.5} />
+            <Star key={i} className={cn("size-2.5", i < t.rating! ? "fill-current" : "opacity-30")} strokeWidth={1.5} />
           ))}
         </div>
       )}
-      <blockquote className="text-[0.9375rem] leading-[1.375rem] text-fg">{t.quote}</blockquote>
-      <figcaption className="mt-5 flex items-center gap-3">
+      <blockquote className="text-[0.875rem] leading-[1.375rem] tracking-[-0.01em] text-pretty text-fg">{t.quote}</blockquote>
+      <figcaption className="mt-[1.0625rem] flex items-center gap-[0.5625rem]">
         <Avatar name={t.name} src={t.avatarSrc} tone={t.tone} size="md" />
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[0.875rem] font-medium leading-5 text-fg">
+          <p className="flex items-center gap-1.5 text-[0.8125rem] font-medium leading-[1.125rem] text-fg">
             {t.name}
-            {t.verified && <BadgeCheck aria-label={text.verified} className="size-3.5 text-subtle" />}
+            {t.verified && (
+              <svg role="img" aria-label={text.verified} viewBox="0 0 16 16" className="size-3.5 text-subtle">
+                <circle cx="8" cy="8" r="7.5" fill="currentColor" />
+                <path d="M4.8 8.2l2.2 2.2 4.2-4.4" fill="none" stroke="#1b1b1d" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
           </p>
-          <p className="text-[0.8125rem] leading-[1.125rem] text-muted">{t.role}</p>
+          <p className="text-[0.75rem] leading-[1.125rem] text-muted">{t.role}</p>
         </div>
       </figcaption>
     </figure>
@@ -142,8 +147,8 @@ export function TestimonialWall({ eyebrow, title, columns, height = 497, pauseOn
   return (
     <section {...rest} className={cn("flex w-[50.375rem] max-w-full flex-col items-center", className)}>
       <style>{KEYFRAMES}</style>
-      {eyebrow && <p className="text-[0.75rem] font-medium uppercase leading-4 tracking-[0.08em] text-subtle">{eyebrow}</p>}
-      <h2 className="mt-3 text-[1.5rem] font-medium leading-8 text-fg">{title}</h2>
+      {eyebrow && <p className="text-[0.625rem] font-medium uppercase leading-4 tracking-[0.05em] text-subtle">{eyebrow}</p>}
+      <h2 className="mt-1.5 text-[1.5rem] font-medium leading-8 tracking-[-0.01em] text-fg">{title}</h2>
       <div
         className={cn("group/wall mt-[1.75rem] grid w-full grid-cols-3 gap-4 overflow-hidden", pauseOnHover && "hover:[--wall-play:paused]")}
         style={{
