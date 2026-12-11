@@ -58,6 +58,9 @@ const css = `
 .gal-section { padding: 20px 24px 8px; }
 .gal-section h2 { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--color-fg-soft); }
 .gal-section h2 span { margin-left: 6px; color: var(--color-subtle); font-weight: 400; }
+.gal-section h2 { display: flex; align-items: baseline; }
+.gal-more { margin-left: auto; padding: 2px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--color-muted); font: inherit; font-size: 12px; font-weight: 400; cursor: pointer; }
+.gal-more:hover { background: var(--color-hover); color: var(--color-fg); }
 .gal-grid { display: grid; gap: 16px; }
 .gal-tile { display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none; }
 .gal-frame { position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-sunken); }
@@ -220,7 +223,14 @@ function Gallery() {
       {items && sections.length === 0 && <p className="gal-empty">Nothing matches “{query}”.</p>}
       {sections.map(([g, list]) => (
         <section key={g} className="gal-section">
-          <h2>{g}<span>{list.length}</span></h2>
+          <h2>
+            {g}<span>{list.length}</span>
+            {group === g ? (
+              <button className="gal-more" onClick={() => setGroup(null)}>← All sections</button>
+            ) : (
+              <button className="gal-more" onClick={() => { setGroup(g); window.scrollTo({ top: 0 }); }} aria-label={`Show all ${g}`}>Show all {g} →</button>
+            )}
+          </h2>
           <div className="gal-grid" style={{ gridTemplateColumns: `repeat(auto-fill, ${Math.round(STAGE_W * scale)}px)` }}>
             {list.map((i) => <Tile key={i.id} item={i} scale={scale} />)}
           </div>
