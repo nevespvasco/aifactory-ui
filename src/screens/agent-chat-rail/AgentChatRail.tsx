@@ -1,0 +1,148 @@
+/**
+ * Screen: agent chat with an icon rail + project list, a conversation with tool summaries and file chips, and a
+ * spreadsheet viewer panel. Reuses: _layouts (AppNav, screenRootClass/Style), _shared/chat-aside (ThreadColumn, AsideFrame),
+ * @/components/avatar, lucide-react. The rail + project list is a variant the AppShell cannot express (two sidebars).
+ */
+import type { ReactNode } from "react";
+import { Bell, Bold, Check, ChevronDown, FileSpreadsheet, Redo2, Search, Settings, Trash2, Type, Undo2, WrapText, ArrowDownAZ, Sheet } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { Avatar } from "@/components/avatar";
+import type { ChatComposerProps } from "@/components/chat-composer";
+import { AppNav, screenRootClass, screenRootStyle, type AppNavSection } from "../_layouts";
+import { AssistantMark } from "../_shared/chat-screens";
+import { AsideFrame, ThreadColumn, UserMessage, type AsideTab } from "../_shared/chat-aside";
+
+export interface RailIcon { id: string; label: string; icon: ReactNode; active?: boolean }
+export type RailMessage =
+  | { id: string; kind: "user"; text: string }
+  | { id: string; kind: "assistant"; name: string; time: string; tools: string; paragraphs: string[]; files?: { id: string; name: string; icon: ReactNode }[] };
+export interface AgentChatRailProps {
+  brand: string;
+  railIcons: RailIcon[];
+  userName: string;
+  panelTitle: string;
+  panel: AppNavSection[];
+  activeId: string;
+  messages: RailMessage[];
+  composer: ChatComposerProps;
+  tabs: AsideTab[];
+  activeTab: string;
+  file: { name: string; meta: string };
+  cell: { ref: string; value: string };
+  columns: string[];
+  rows: string[][];
+  /** Row count shown in the grid (empty rows are padded). */
+  rowCount: number;
+}
+
+const railBtn = "relative flex size-[34px] items-center justify-center rounded-lg text-muted transition-colors hover:text-fg [&_svg]:size-[18px] [&_svg]:stroke-[1.5]";
+
+/** Rail + project list + chat + spreadsheet. */
+export function AgentChatRail(p: AgentChatRailProps) {
+  const widths = [135, 100, 81, 90];
+  return (
+    <div className={cn(screenRootClass, "flex py-2 pr-2.5")} style={screenRootStyle}>
+      <aside className="flex w-[51px] shrink-0 flex-col items-center py-1">
+        <span className="mb-4 mt-0.5 flex size-[30px] items-center justify-center rounded-lg border border-line bg-surface text-[13px] font-medium text-fg">{p.brand}</span>
+        <div className="flex flex-col gap-1">
+          {p.railIcons.map((r) => (
+            <button key={r.id} type="button" aria-label={r.label} aria-current={r.active} className={cn(railBtn, r.active && "bg-surface text-fg")}>
+              {r.icon}
+            </button>
+          ))}
+        </div>
+        <div className="mt-auto flex flex-col items-center gap-2">
+          <button type="button" aria-label="Notifications" className={railBtn}>
+            <Bell />
+            <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-info" />
+          </button>
+          <button type="button" aria-label="Settings" className={railBtn}><Settings /></button>
+          <Avatar name={p.userName} initials="AM" size="sm" />
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-1 overflow-hidden rounded-xl border border-line-strong bg-[#141416]">
+        <section aria-label={p.panelTitle} className="flex w-[289px] shrink-0 flex-col border-r border-line pl-[14px] pr-1.5 pt-2.5">
+          <div className="mb-2 flex h-8 items-center justify-between px-2 text-[15px] font-medium text-fg">
+            <button type="button" className="flex items-center gap-1 rounded-md hover:text-fg-soft">
+              {p.panelTitle}
+              <ChevronDown className="size-3.5 text-muted" />
+            </button>
+            <button type="button" aria-label="Search" className="text-muted hover:text-fg"><Search className="size-[18px] stroke-[1.5]" /></button>
+          </div>
+          <AppNav sections={p.panel} activeId={p.activeId} />
+        </section>
+        <div className="min-w-0 flex-1 border-r border-line">
+          <ThreadColumn composer={p.composer} topPad={60} width={687}>
+            {p.messages.map((m, i) =>
+              m.kind === "user" ? (
+                <div key={m.id} className={cn("[&>div]:w-fit", i ? "mt-[22px]" : "")}><UserMessage>{m.text}</UserMessage></div>
+              ) : (
+                <div key={m.id} className="mt-[27px]">
+                  <p className="flex items-center gap-2 text-[14px]">
+                    <AssistantMark className="size-3.5" />
+                    <span className="font-medium text-fg">{m.name}</span>
+                    <span className="text-muted">{m.time}</span>
+                  </p>
+                  <p className="mt-[15px] flex items-center gap-2 text-[14px] text-muted"><Check className="size-4 text-success" />{m.tools}</p>
+                  {m.paragraphs.map((t, pi) => (
+                    <p key={t} className={cn("leading-6", pi === 0 ? "mt-4" : "mt-[14px]")}>{t}</p>
+                  ))}
+                  {m.files && (
+                    <ul className="mt-[14px] flex gap-2">
+                      {m.files.map((f) => (
+                        <li key={f.id} className="flex h-8 items-center gap-2 rounded-lg bg-surface px-2.5 text-[14px] [&_svg]:size-3.5">{f.icon}{f.name}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ),
+            )}
+          </ThreadColumn>
+        </div>
+        <div className="w-[431px] shrink-0">
+          <AsideFrame tabs={p.tabs} activeId={p.activeTab} bodyClassName="flex flex-col overflow-hidden rounded-tl-xl bg-[#18181a]">
+            <div className="flex items-center gap-3 px-4 pt-[25px]">
+              <span className="flex size-9 items-center justify-center rounded-lg bg-surface text-success"><FileSpreadsheet className="size-4" /></span>
+              <div>
+                <p className="text-[14px] font-medium leading-5 text-fg">{p.file.name}</p>
+                <p className="text-[13px] leading-5 text-muted">{p.file.meta}</p>
+              </div>
+            </div>
+            <div className="mt-[18px] flex items-center gap-3 px-4 text-[#909096] [&_svg]:size-[18px] [&_svg]:stroke-[1.5]">
+              <Undo2 /><Redo2 /><Bold className="text-muted" /><span className="flex items-center gap-0.5 text-muted"><Type /><ChevronDown className="!size-3" /></span><WrapText /><ArrowDownAZ />
+              <Sheet className="ml-1 text-muted" /><Sheet className="text-muted" /><span className="flex items-center text-muted"><Trash2 /><ChevronDown className="!size-3" /></span>
+            </div>
+            <div className="mx-4 mt-[22px] flex h-9 items-center rounded-lg border border-line bg-[#161618] text-[14px]">
+              <span className="w-[66px] border-r border-line text-center text-fg">{p.cell.ref}</span>
+              <span className="px-3 text-[#909096]">fx</span>
+              <span className="text-fg">{p.cell.value}</span>
+            </div>
+            <div className="mt-1 flex-1 overflow-hidden border-t border-line text-[13px] leading-7">
+              <div className="flex h-7 border-b border-line bg-[#1c1c1e] text-muted">
+                <span className="w-[35px] shrink-0" />
+                {p.columns.map((c, i) => (
+                  <span key={c} style={{ width: widths[i] }} className={cn("shrink-0 border-l border-line text-center", i === 0 && "bg-[#26354f] text-fg")}>{c}</span>
+                ))}
+              </div>
+              {Array.from({ length: p.rowCount }, (_, r) => (
+                <div key={r} className="flex h-7 border-b border-line">
+                  <span className={cn("w-[35px] shrink-0 bg-[#1c1c1e] text-center text-[13px] text-[#909096]", r === 1 && "bg-[#26354f] text-fg")}>{r + 1}</span>
+                  {p.columns.map((c, i) => (
+                    <span
+                      key={c}
+                      style={{ width: widths[i] }}
+                      className={cn("shrink-0 truncate border-l border-line px-2 text-fg", r === 0 && "text-fg-soft", r === 1 && i === 0 && "border border-[#8a8a90]")}
+                    >
+                      {p.rows[r]?.[i]}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </AsideFrame>
+        </div>
+      </div>
+    </div>
+  );
+}
+

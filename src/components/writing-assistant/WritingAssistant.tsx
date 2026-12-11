@@ -1,0 +1,177 @@
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowUp, Mic } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+export interface WritingAssistantMessage {
+  /** Unique id. */
+  id: string;
+  /** Who wrote it. */
+  role: "user" | "assistant";
+  /** Message body. */
+  content: ReactNode;
+}
+
+export interface WritingAssistantProps {
+  /** Assistant name. */
+  name: ReactNode;
+  /** Tagline under the name. */
+  tagline?: ReactNode;
+  /** Icon before the name. */
+  icon?: ReactNode;
+  /** Empty-state prompt above the suggestions. */
+  prompt?: ReactNode;
+  /** Suggestion chips. */
+  suggestions?: string[];
+  /** Conversation; the empty state shows while this is empty. */
+  messages?: WritingAssistantMessage[];
+  /** Input placeholder. */
+  placeholder?: string;
+  /** Controlled input value. */
+  value?: string;
+  /** Initial input value. */
+  defaultValue?: string;
+  /** Called on every input change. */
+  onValueChange?: (value: string) => void;
+  /** Called with the text when the user submits (Enter or the send button). */
+  onSubmit?: (text: string) => void;
+  /** Called when a chip is chosen; by default the chip text is also submitted. */
+  onSuggestion?: (text: string) => void;
+  /** Called when the mic button is pressed; the button is hidden when omitted. */
+  onVoice?: () => void;
+  /** Animate the background glow. */
+  animated?: boolean;
+  /** Disables input, chips and buttons. */
+  disabled?: boolean;
+  className?: string;
+}
+
+const css = `
+@keyframes wa-a{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(-70px,-30px) scale(1.15)}66%{transform:translate(-20px,40px) scale(.9)}}
+@keyframes wa-b{0%,100%{transform:translate(0,0) scale(1)}40%{transform:translate(90px,20px) scale(1.2)}70%{transform:translate(160px,-10px) scale(.95)}}
+@keyframes wa-c{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-60px,30px) scale(1.25)}}
+`;
+
+/** Compact writing-companion panel: empty state with suggestion chips over a drifting aurora, a message list and a prompt input. */
+export function WritingAssistant({
+  name,
+  tagline,
+  icon,
+  prompt,
+  suggestions = [],
+  messages = [],
+  placeholder = "Ask anything...",
+  value: valueProp,
+  defaultValue = "",
+  onValueChange,
+  onSubmit,
+  onSuggestion,
+  onVoice,
+  animated = true,
+  disabled,
+  className,
+}: WritingAssistantProps) {
+  const [state, setState] = useState(defaultValue);
+  const value = valueProp ?? state;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
+  const setValue = (v: string) => {
+    if (valueProp === undefined) setState(v);
+    onValueChange?.(v);
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const text = value.trim();
+    if (!text || disabled) return;
+    onSubmit?.(text);
+    setValue("");
+  };
+  const empty = messages.length === 0;
+  const blob = "absolute rounded-full blur-[38px] will-change-transform";
+
+  return (
+    <section className={cn("relative flex h-[401px] w-[380px] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
+      <style>{css}</style>
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 top-[60px] overflow-hidden">
+        <span className={blob} style={{ right: 20, bottom: -10, width: 230, height: 190, background: "rgba(150,90,170,.27)", animation: animated ? "wa-a 9s ease-in-out infinite" : undefined }} />
+        <span className={blob} style={{ left: -40, bottom: -70, width: 240, height: 150, background: "rgba(60,110,170,.3)", animation: animated ? "wa-b 11s ease-in-out infinite" : undefined }} />
+        <span className={blob} style={{ left: 110, bottom: 60, width: 200, height: 130, background: "rgba(170,70,110,.2)", animation: animated ? "wa-c 7s ease-in-out infinite" : undefined }} />
+      </div>
+
+      <header className="relative h-[60px] shrink-0 border-b border-line bg-surface px-4 pt-[11px]">
+        <h3 className="flex items-center gap-1 text-sm font-medium leading-5 text-fg">
+          {icon != null && <span aria-hidden className="flex size-[18px] items-center justify-center [&_svg]:size-4">{icon}</span>}
+          {name}
+        </h3>
+        {tagline != null && <p className="text-[12px] leading-[18px] text-muted">{tagline}</p>}
+      </header>
+
+      <div className="relative flex min-h-0 flex-1 flex-col justify-end px-4">
+        {empty ? (
+          <div className="pb-2.5">
+            {prompt != null && <p className="text-[15px] font-medium leading-5 text-fg">{prompt}</p>}
+            {suggestions.length > 0 && (
+              <ul className="mt-[14px] flex flex-wrap gap-[7px]">
+                {suggestions.map((s) => (
+                  <li key={s}>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => {
+                        if (onSuggestion) onSuggestion(s);
+                        else onSubmit?.(s);
+                        inputRef.current?.focus();
+                      }}
+                      className="h-[27px] rounded-sm border border-line bg-[#252528]/90 px-[9px] text-[13px] font-medium text-fg-soft transition-[background-color,color,transform] duration-150 hover:bg-hover hover:text-fg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+                    >
+                      {s}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <ol className="flex min-h-0 flex-col gap-2 overflow-y-auto py-3 [scrollbar-width:none]" aria-live="polite">
+            {messages.map((m) => (
+              <li
+                key={m.id}
+                className={cn(
+                  "max-w-[85%] animate-slide-up rounded-lg px-2.5 py-1.5 text-[13.5px] leading-5",
+                  m.role === "user" ? "self-end bg-hover text-fg" : "self-start text-fg-soft",
+                )}
+              >
+                <span className="sr-only">{m.role === "user" ? "You: " : "Assistant: "}</span>
+                {m.content}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+
+      <form onSubmit={submit} className="relative flex h-[49px] shrink-0 items-center gap-2 px-4">
+        <label htmlFor={inputId} className="sr-only">{placeholder}</label>
+        <input
+          id={inputId}
+          ref={inputRef}
+          value={value}
+          disabled={disabled}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder={placeholder}
+          autoComplete="off"
+          className="min-w-0 flex-1 bg-transparent text-[13.5px] text-fg outline-none placeholder:text-subtle disabled:opacity-45"
+        />
+        {value.trim() ? (
+          <button type="submit" disabled={disabled} aria-label="Send" className="flex size-6 items-center justify-center rounded-full bg-solid text-solid-fg transition-transform duration-150 hover:bg-solid-hover active:scale-95 disabled:opacity-45">
+            <ArrowUp className="size-3.5 stroke-2" />
+          </button>
+        ) : (
+          onVoice && (
+            <button type="button" onClick={onVoice} disabled={disabled} aria-label="Dictate" className="-mr-1 flex size-6 items-center justify-center rounded-sm text-muted transition-colors duration-150 hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-45">
+              <Mic className="size-3.5 stroke-[1.75]" />
+            </button>
+          )
+        )}
+      </form>
+    </section>
+  );
+}

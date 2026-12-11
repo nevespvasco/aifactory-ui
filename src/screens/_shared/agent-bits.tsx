@@ -1,0 +1,153 @@
+/**
+ * Small pieces shared by the agent-management screens: pill tabs with counts, detail key/value rows,
+ * section captions, status dots. Reuses: radix-ui Tabs, @/components/button.
+ */
+import { useState, type ReactNode } from "react";
+import { Select } from "radix-ui";
+import { Tabs, TabsList, TabsTrigger } from "@/components/tabs";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+export interface PillTab {
+  id: string;
+  label: string;
+  /** Muted count after the label. */
+  count?: number | string;
+  /** Count shown in the accent colour (needs attention). */
+  hot?: boolean;
+}
+
+export interface PillTabsProps {
+  tabs: PillTab[];
+  /** Controlled value. */
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (id: string) => void;
+  /** `pill` = filled active pill (activity, inbox); `underline` = underlined active tab (analytics). */
+  variant?: "pill" | "underline";
+  className?: string;
+  "aria-label"?: string;
+}
+
+/** Tab strip with optional counts (thin wrapper over `@/components/tabs`). */
+export function PillTabs({ tabs, value, defaultValue, onValueChange, variant = "pill", className, ...aria }: PillTabsProps) {
+  const [inner, setInner] = useState(defaultValue ?? tabs[0]?.id ?? "");
+  const cur = value ?? inner;
+  return (
+    <Tabs
+      variant={variant}
+      value={cur}
+      onValueChange={(v) => {
+        setInner(v);
+        onValueChange?.(v);
+      }}
+    >
+      <TabsList aria-label={aria["aria-label"]} className={className}>
+        {tabs.map((t) => (
+          <TabsTrigger key={t.id} value={t.id} count={t.count} hot={t.hot} aria-controls={undefined}>
+            {t.label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+}
+
+/** Muted caption above a block of a detail panel ("What happened"). */
+export function Caption({ children, count, className }: { children: ReactNode; count?: number | string; className?: string }) {
+  return (
+    <div className={cn("flex items-center gap-1.5 text-[13px] text-muted", className)}>
+      {children}
+      {count !== undefined && <span className="text-[#909096]">{count}</span>}
+    </div>
+  );
+}
+
+/** Label + value row of a detail panel. */
+export function KeyValue({ label, children, className, labelWidth = 72 }: { label: ReactNode; children: ReactNode; className?: string; labelWidth?: number }) {
+  return (
+    <div className={cn("flex min-h-8 items-center text-[14px]", className)}>
+      <span className="shrink-0 text-muted" style={{ width: labelWidth }}>
+        {label}
+      </span>
+      <span className="min-w-0 flex-1 text-fg">{children}</span>
+    </div>
+  );
+}
+
+/** Coloured status dot. */
+export function Dot({ className }: { className?: string }) {
+  return <span className={cn("inline-block size-1.5 shrink-0 rounded-full", className)} />;
+}
+
+/** 3x3 pixel-dot agent mark. `pattern` rows of 1/0, e.g. ["111","101","010"]. */
+export function PixelGlyph({ pattern, color, size = 14, className }: { pattern: string[]; color: string; size?: number; className?: string }) {
+  const rows = pattern.length;
+  const cols = Math.max(...pattern.map((r) => r.length));
+  const cell = size / (cols * 1.6);
+  const gap = cell * 0.6;
+  return (
+    <svg aria-hidden viewBox={`0 0 ${size} ${size}`} width={size} height={size} className={className}>
+      <g fill={color} transform={`translate(${(size - (cols * cell + (cols - 1) * gap)) / 2} ${(size - (rows * cell + (rows - 1) * gap)) / 2})`}>
+        {pattern.flatMap((row, y) =>
+          [...row].map((c, x) => (c === "1" ? <rect key={`${x}-${y}`} x={x * (cell + gap)} y={y * (cell + gap)} width={cell} height={cell} rx={cell * 0.2} /> : null)),
+        )}
+      </g>
+    </svg>
+  );
+}
+
+/** Rounded tile that holds a glyph (row icons). */
+export function GlyphTile({ children, className }: { children: ReactNode; className?: string }) {
+  return <span className={cn("inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-line bg-surface", className)}>{children}</span>;
+}
+
+export interface InlineSelectOption {
+  value: string;
+  label: string;
+  /** Colour of the dot before the label. */
+  dot?: string;
+}
+
+/** Borderless select used in dense settings rows (Radix Select). */
+export function InlineSelect({
+  options,
+  value,
+  onValueChange,
+  "aria-label": ariaLabel,
+  className,
+}: {
+  options: InlineSelectOption[];
+  value: string;
+  onValueChange?: (v: string) => void;
+  "aria-label": string;
+  className?: string;
+}) {
+  const cur = options.find((o) => o.value === value) ?? options[0]!;
+  return (
+    <Select.Root value={value} onValueChange={onValueChange}>
+      <Select.Trigger
+        aria-label={ariaLabel}
+        className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 text-[14px] text-fg transition-colors hover:bg-white/[0.05] data-[placeholder]:text-muted", className)}
+      >
+        {cur.dot && <span className="size-1.5 rounded-full" style={{ background: cur.dot }} />}
+        <Select.Value>{cur.label}</Select.Value>
+        <Select.Icon>
+          <ChevronDown className="size-3.5 text-[#909096]" />
+        </Select.Icon>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Content position="popper" sideOffset={4} className="z-50 min-w-[140px] rounded-lg border border-line-strong bg-raised p-1 shadow-overlay">
+          <Select.Viewport>
+            {options.map((o) => (
+              <Select.Item key={o.value} value={o.value} className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-[14px] text-fg outline-none data-[highlighted]:bg-white/[0.06]">
+                {o.dot && <span className="size-1.5 rounded-full" style={{ background: o.dot }} />}
+                <Select.ItemText>{o.label}</Select.ItemText>
+              </Select.Item>
+            ))}
+          </Select.Viewport>
+        </Select.Content>
+      </Select.Portal>
+    </Select.Root>
+  );
+}

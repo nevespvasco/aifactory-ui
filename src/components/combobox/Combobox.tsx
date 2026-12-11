@@ -1,0 +1,375 @@
+import {
+  forwardRef,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { Popover } from "radix-ui";
+import { ChevronUp, Check, X } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+export interface ComboboxOption {
+  /** Unique value. */
+  value: string;
+  /** Primary text, also used for filtering. */
+  label: string;
+  /** Secondary text shown after the label (also filtered). */
+  description?: string;
+  /** Section heading the option belongs to. Options with the same group are shown together. */
+  group?: string;
+  /** Initials in the avatar. Defaults to the first letters of `label`. Pass `null` to hide the avatar. */
+  avatar?: string | null;
+  /** Prevents selection. */
+  disabled?: boolean;
+}
+
+/** Shared props so other components (e.g. a command menu) can build on the combobox. */
+export interface ComboboxProps {
+  /** Options to choose from. */
+  options: ComboboxOption[];
+  /** Controlled selected values. */
+  value?: string[];
+  /** Initially selected values (uncontrolled). */
+  defaultValue?: string[];
+  /** Called with the new selection. */
+  onValueChange?: (value: string[]) => void;
+  /** Allow several selections; the list stays open after choosing. */
+  multiple?: boolean;
+  /** Field label shown above the input. */
+  label?: ReactNode;
+  /** Placeholder of the input when nothing is typed. */
+  placeholder?: string;
+  /** Controlled open state. */
+  open?: boolean;
+  /** Initial open state (uncontrolled). */
+  defaultOpen?: boolean;
+  /** Called when the list opens or closes. */
+  onOpenChange?: (open: boolean) => void;
+  /** Controlled search text. */
+  query?: string;
+  /** Called when the search text changes. */
+  onQueryChange?: (query: string) => void;
+  /** Custom filter. Defaults to case-insensitive substring match on label and description. */
+  filter?: (option: ComboboxOption, query: string) => boolean;
+  /** Text shown when no option matches. */
+  emptyText?: string;
+  /** Noun shown in the footer count, e.g. "selected". */
+  selectedLabel?: string;
+  /** Hide the keyboard-hint footer. */
+  hideFooter?: boolean;
+  /** Disables the whole control. */
+  disabled?: boolean;
+  /** Class for the root element. */
+  className?: string;
+}
+
+const defaultFilter = (o: ComboboxOption, q: string) =>
+  `${o.label} ${o.description ?? ""}`.toLowerCase().includes(q.trim().toLowerCase());
+
+const initials = (label: string) =>
+  label
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+
+const Kbd = ({ children }: { children: ReactNode }) => (
+  <kbd className="inline-flex size-[18px] items-center justify-center rounded-[4px] bg-raised font-sans text-[11px] text-muted">
+    {children}
+  </kbd>
+);
+
+export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Combobox(
+  {
+    options,
+    value: valueProp,
+    defaultValue = [],
+    onValueChange,
+    multiple = true,
+    label,
+    placeholder = "Search...",
+    open: openProp,
+    defaultOpen = false,
+    onOpenChange,
+    query: queryProp,
+    onQueryChange,
+    filter = defaultFilter,
+    emptyText = "No results",
+    selectedLabel = "selected",
+    hideFooter,
+    disabled,
+    className,
+  },
+  ref,
+) {
+  const uid = useId();
+  const listId = `${uid}-list`;
+  const [valueState, setValueState] = useState(defaultValue);
+  const [openState, setOpenState] = useState(defaultOpen);
+  const [queryState, setQueryState] = useState("");
+  const [active, setActive] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const value = valueProp ?? valueState;
+  const open = openProp ?? openState;
+  const query = queryProp ?? queryState;
+
+  const setOpen = (o: boolean) => {
+    setOpenState(o);
+    onOpenChange?.(o);
+  };
+  const setQuery = (q: string) => {
+    setQueryState(q);
+    onQueryChange?.(q);
+  };
+  const setValue = (v: string[]) => {
+    setValueState(v);
+    onValueChange?.(v);
+  };
+
+  const visible = useMemo(() => (query ? options.filter((o) => filter(o, query)) : options), [options, query, filter]);
+  const enabled = visible.filter((o) => !o.disabled);
+  const groups = useMemo(() => {
+    const out: { name?: string; items: ComboboxOption[] }[] = [];
+    for (const o of visible) {
+      let g = out.find((x) => x.name === o.group);
+      if (!g) out.push((g = { name: o.group, items: [] }));
+      g.items.push(o);
+    }
+    return out;
+  }, [visible]);
+
+  const activeValue = active && enabled.some((o) => o.value === active) ? active : (enabled[0]?.value ?? null);
+  const optId = (v: string) => `${uid}-opt-${v}`;
+
+  const toggle = (o: ComboboxOption) => {
+    if (o.disabled) return;
+    const on = value.includes(o.value);
+    if (multiple) setValue(on ? value.filter((x) => x !== o.value) : [...value, o.value]);
+    else {
+      setValue(on ? [] : [o.value]);
+      setQuery("");
+      setOpen(false);
+    }
+  };
+
+  const move = (delta: number) => {
+    if (!enabled.length) return;
+    const i = enabled.findIndex((o) => o.value === activeValue);
+    const next = enabled[(i + delta + enabled.length) % enabled.length]!;
+    setActive(next.value);
+    requestAnimationFrame(() =>
+      listRef.current?.querySelector(`[id="${CSS.escape(optId(next.value))}"]`)?.scrollIntoView({ block: "nearest" }),
+    );
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    switch (e.key) {
+      case "ArrowDown":
+        e.preventDefault();
+        if (!open) setOpen(true);
+        else move(1);
+        break;
+      case "ArrowUp":
+        e.preventDefault();
+        if (!open) setOpen(true);
+        else move(-1);
+        break;
+      case "Home":
+        if (open) {
+          e.preventDefault();
+          setActive(enabled[0]?.value ?? null);
+        }
+        break;
+      case "End":
+        if (open) {
+          e.preventDefault();
+          setActive(enabled[enabled.length - 1]?.value ?? null);
+        }
+        break;
+      case "Enter": {
+        if (!open) break;
+        e.preventDefault();
+        const o = enabled.find((x) => x.value === activeValue);
+        if (o) toggle(o);
+        break;
+      }
+      case "Escape":
+        if (open) {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(false);
+        } else if (query) setQuery("");
+        break;
+      case "Backspace":
+        if (!query && multiple && value.length) setValue(value.slice(0, -1));
+        break;
+    }
+  };
+
+  const selected = value.map((v) => options.find((o) => o.value === v)).filter(Boolean) as ComboboxOption[];
+
+  return (
+    <Popover.Root open={open && !disabled} onOpenChange={setOpen}>
+      <div className={cn("flex w-[420px] flex-col gap-1.5", className)}>
+        {label != null && (
+          <label htmlFor={`${uid}-input`} className="text-xs font-medium text-muted">
+            {label}
+          </label>
+        )}
+        <Popover.Anchor asChild>
+          <div
+            data-open={open || undefined}
+            data-disabled={disabled || undefined}
+            onMouseDown={(e) => {
+              if ((e.target as HTMLElement).closest("button")) return;
+              if (e.target !== e.currentTarget.querySelector("input")) e.preventDefault();
+              e.currentTarget.querySelector("input")?.focus();
+              if (!disabled) setOpen(true);
+            }}
+            className={cn(
+              "flex min-h-[34px] cursor-text items-center gap-1.5 rounded-lg border border-line bg-sunken px-2.5 py-1 transition-colors duration-150",
+              "hover:border-line-strong focus-within:border-line-strong data-[disabled]:pointer-events-none data-[disabled]:opacity-45",
+            )}
+          >
+            {selected.map((o) => (
+              <span
+                key={o.value}
+                className="inline-flex items-center gap-1 rounded-sm bg-raised py-0.5 pl-2 pr-1 text-[13px] text-fg"
+              >
+                {o.label}
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-label={`Remove ${o.label}`}
+                  onClick={() => setValue(value.filter((x) => x !== o.value))}
+                  className="rounded-xs p-0.5 text-subtle hover:text-fg"
+                >
+                  <X className="size-3" />
+                </button>
+              </span>
+            ))}
+            <input
+              ref={ref}
+              id={`${uid}-input`}
+              role="combobox"
+              aria-expanded={open}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-haspopup="listbox"
+              aria-activedescendant={open && activeValue ? optId(activeValue) : undefined}
+              autoComplete="off"
+              spellCheck={false}
+              disabled={disabled}
+              value={query}
+              placeholder={placeholder}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (!open) setOpen(true);
+              }}
+              onKeyDown={onKeyDown}
+              className="h-6 min-w-16 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-subtle"
+            />
+            <button
+              type="button"
+              tabIndex={-1}
+              disabled={disabled}
+              aria-label={open ? "Close options" : "Open options"}
+              onClick={() => setOpen(!open)}
+              className="-mr-1 rounded-sm p-1 text-muted hover:text-fg"
+            >
+              <ChevronUp
+                className={cn("size-4 transition-transform duration-200 ease-out-quint", !open && "rotate-180")}
+                strokeWidth={1.5}
+              />
+            </button>
+          </div>
+        </Popover.Anchor>
+      </div>
+
+      <Popover.Portal>
+        <Popover.Content
+          sideOffset={4}
+          align="start"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+          onInteractOutside={(e) => {
+            if ((e.target as HTMLElement).closest(`[id="${CSS.escape(uid)}-input"]`)) e.preventDefault();
+          }}
+          className="z-50 flex w-[var(--radix-popover-trigger-width)] flex-col overflow-hidden rounded-xl border border-line bg-overlay shadow-overlay outline-none data-[state=open]:animate-pop-in"
+        >
+          <div
+            ref={listRef}
+            id={listId}
+            role="listbox"
+            aria-multiselectable={multiple || undefined}
+            aria-label={typeof label === "string" ? label : undefined}
+            className="max-h-[300px] overflow-y-auto p-[3px] [scrollbar-width:none]"
+          >
+            {groups.length === 0 && <div className="px-3 py-6 text-center text-sm text-subtle">{emptyText}</div>}
+            {groups.map((g, gi) => (
+              <div key={g.name ?? gi} role="group" aria-label={g.name}>
+                {g.name && (
+                  <div aria-hidden className={cn("pl-2 pr-2.5 pb-0.5 text-[11px] font-medium uppercase text-subtle", gi === 0 ? "pt-[3px]" : "pt-1.5")}>
+                    {g.name}
+                  </div>
+                )}
+                {g.items.map((o) => {
+                  const on = value.includes(o.value);
+                  const isActive = o.value === activeValue;
+                  return (
+                    <div
+                      key={o.value}
+                      id={optId(o.value)}
+                      role="option"
+                      aria-selected={on}
+                      aria-disabled={o.disabled || undefined}
+                      data-active={isActive || undefined}
+                      onMouseMove={() => !o.disabled && setActive(o.value)}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => toggle(o)}
+                      className={cn(
+                        "flex h-8 cursor-default items-center gap-2 rounded-lg px-[11px] text-[13px] text-fg transition-colors duration-100",
+                        "data-[active]:bg-hover aria-disabled:opacity-45",
+                      )}
+                    >
+                      {o.avatar !== null && (
+                        <span
+                          aria-hidden
+                          className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-hover text-[8px] font-medium text-muted"
+                        >
+                          {o.avatar ?? initials(o.label)}
+                        </span>
+                      )}
+                      <span className="truncate">{o.label}</span>
+                      {o.description && <span className="truncate text-[12px] text-subtle">{o.description}</span>}
+                      {on && <Check aria-hidden className="ml-auto size-4 shrink-0 text-muted" strokeWidth={1.75} />}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+          {!hideFooter && (
+            <div className="flex h-8 shrink-0 items-center justify-between border-t border-line px-3 text-[12px] text-subtle">
+              <span aria-live="polite">
+                {value.length} {selectedLabel}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Kbd>↑</Kbd>
+                <Kbd>↓</Kbd>
+                <span className="ml-0.5 mr-2.5">to move</span>
+                <Kbd>↵</Kbd>
+                <span className="ml-0.5">to toggle</span>
+              </span>
+            </div>
+          )}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+});

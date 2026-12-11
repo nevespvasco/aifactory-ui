@@ -1,0 +1,258 @@
+/**
+ * Live run inspector: headline counters over a tree of agent cards whose tool rows fill in as the run plays.
+ * Reuses: TraceSpan (data shape of trace-waterfall) and MissionBadge (status chip of the mission blocks).
+ * The agent tree, mini timelines and connectors are block-specific markup.
+ */
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { ChevronDown } from "lucide-react";
+import type { TraceSpan } from "@/components/trace-waterfall";
+import { MissionBadge } from "../mission-control/MissionParts";
+import { cn } from "@/lib/cn";
+
+export interface InspectorSpan extends Omit<TraceSpan, "children"> {
+  /** One-line goal shown under the agent name (agents only). */
+  task?: string;
+  /** Draw as a watcher beside the root, linked with a dashed line, instead of a child below it. */
+  observer?: boolean;
+  children?: InspectorSpan[];
+}
+
+export interface RunInspectorProps {
+  /** Run title with its sparkle. */
+  title: ReactNode;
+  /** Root agent; its agent children form the second row. */
+  root: InspectorSpan;
+  /** Length of the whole run, in seconds (for the mini timelines of the root). */
+  initialTime?: number;
+  /** Play the run in real time. */
+  autoPlay?: boolean;
+  /** Run seconds per real second. */
+  speed?: number;
+  /** Controlled playhead in seconds; overrides `autoPlay`. */
+  time?: number;
+  /** Labels of the six counters: duration, cost, tokens, model calls, tool calls, errors. */
+  statLabels?: [string, string, string, string, string, string];
+  className?: string;
+}
+
+const CARD_W = 224.5;
+const GAP = 31;
+const OBSERVER_GAP = 42.5;
+const ROW_H = 19.1;
+const HEAD_H = 53.5;
+const FOOT_H = 31.5;
+const BLUE = "#5baef2";
+const BLOCK_W = 524;
+
+const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n));
+const secs = (n: number) => (n < 10 ? `${n.toFixed(1)}s` : `${Math.round(n)}s`);
+const cost = (n: number) => (n === 0 ? "$0" : `$${n.toFixed(2)}`);
+const kilo = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(Math.round(n)));
+
+const end = (s: InspectorSpan) => s.start + (s.duration ?? 0);
+const isAgent = (s: InspectorSpan) => s.kind === "agent";
+const leaves = (s: InspectorSpan): InspectorSpan[] => (s.children ?? []).flatMap((c) => (isAgent(c) ? leaves(c) : [c]));
+const progress = (s: InspectorSpan, t: number) => clamp((t - s.start) / Math.max(0.001, s.duration ?? 0.001));
+
+function useRunClock(initial: number, speed: number, play: boolean, controlled?: number) {
+  const reduced = useReducedMotion();
+  const [t, setT] = useState(initial);
+  useEffect(() => {
+    if (controlled !== undefined || !play || reduced) return;
+    const t0 = performance.now();
+    const id = setInterval(() => setT(initial + ((performance.now() - t0) / 1000) * speed), 50);
+    return () => clearInterval(id);
+  }, [initial, speed, play, controlled, reduced]);
+  return controlled ?? (reduced ? initial : t);
+}
+
+function Row({ span, owner, t }: { span: InspectorSpan; owner: InspectorSpan; t: number }) {
+  const span0 = Math.max(0.001, owner.duration ?? 1);
+  const a = clamp((span.start - owner.start) / span0);
+  const b = clamp((Math.min(t, end(span)) - owner.start) / span0);
+  const done = t >= end(span);
+  return (
+    <motion.li
+      initial={{ opacity: 0, y: 3 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+      className="flex h-[19.1px] items-center gap-[7px] px-[8px] text-[9.1px] text-[#9b9ba0]"
+    >
+      <span aria-hidden className="grid size-[9px] shrink-0 place-items-center [&>svg]:size-[9px]">{span.icon}</span>
+      <span className="min-w-0 flex-1 truncate">{span.name}{span.detail && span.kind === "tool" ? ` ${span.detail}` : ""}</span>
+      <span aria-hidden className="relative h-[4.5px] w-[45.5px] shrink-0 overflow-hidden rounded-full bg-[#252528]">
+        <span
+          className={cn("absolute inset-y-0 rounded-full", span.kind === "llm" ? "bg-[#6b5a85]" : "bg-[#3b5663]", !done && "shimmer-seg")}
+          style={{
+            left: `${a * 100}%`,
+            width: `${Math.max(4, (b - a) * 100)}%`,
+            backgroundImage: done ? undefined : "linear-gradient(90deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.55))",
+          }}
+        />
+      </span>
+      <span className="w-[22px] shrink-0 text-right text-[9.7px] tabular-nums text-[#909096]">{done ? secs(span.duration ?? 0) : "..."}</span>
+    </motion.li>
+  );
+}
+
+function AgentCard({ agent, t, subCount, rowsShown }: { agent: InspectorSpan; t: number; subCount: number; rowsShown?: number }) {
+  const own = (agent.children ?? []).filter((c) => !isAgent(c) && c.start <= t);
+  const rows = rowsShown !== undefined ? own.slice(0, rowsShown) : own;
+  const all = leaves(agent).filter((c) => c.start <= t);
+  const spent = all.reduce((n, s) => n + (s.cost ?? 0) * progress(s, t), 0);
+  return (
+    <div className="rounded-[10px] border border-line bg-[#1c1c1e] shadow-card" style={{ width: CARD_W, height: HEAD_H + rows.length * ROW_H + FOOT_H }}>
+      <div className="flex items-start gap-[6px] px-[7.5px] pt-[10.5px]">
+        <span aria-hidden className="grid size-[17.5px] shrink-0 place-items-center rounded-[5px] border border-line bg-[#1b1b1d] shadow-card [&>svg]:size-[11px]">{agent.icon}</span>
+        <span className="min-w-0 flex-1 pt-[1px]">
+          <span className="block truncate text-[10px] font-medium leading-[13px] text-fg">{agent.name}</span>
+          <span className="block truncate text-[8.6px] leading-[11px] text-[#8a8a8f]">{agent.detail}</span>
+        </span>
+        <MissionBadge status="running" className="-mt-[2px]" />
+      </div>
+      <p className="mt-[3.5px] truncate px-[7.5px] text-[9.3px] leading-[14px] text-[#b4b4b9]">{agent.task}</p>
+      <div className="mx-[4.5px] mt-[5px] border-t border-line" />
+      <ul className="mt-[0px]">
+        {rows.map((s) => (
+          <Row key={s.id} span={s} owner={agent} t={t} />
+        ))}
+      </ul>
+      <div className="mt-[7px] flex items-center justify-between px-[7.5px] text-[9.3px] leading-[12px] text-[#85858a]">
+        <span>
+          <span className="font-medium text-fg">{cost(spent)}</span> · {secs(Math.max(0, t - agent.start))}
+        </span>
+        {subCount > 0 && (
+          <span className="flex items-center gap-[2px]">
+            {subCount}
+            <ChevronDown className="size-[8px]" strokeWidth={1.75} />
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Multi-agent run view: the tree grows and the counters tick while the run plays. */
+export function RunInspector({
+  title,
+  root,
+  initialTime = 3.2,
+  autoPlay = true,
+  speed = 5.7,
+  time,
+  statLabels = ["Duration", "Cost", "Tokens", "Model calls", "Tool calls", "Errors"],
+  className,
+}: RunInspectorProps) {
+  const t = useRunClock(initialTime, speed, autoPlay, time);
+  const reduced = useReducedMotion();
+  const children = (root.children ?? []).filter(isAgent);
+  const observer = children.find((c) => c.observer);
+  const subs = children.filter((c) => !c.observer);
+  const shownSubs = subs.filter((c) => c.start <= t);
+  const showObs = observer && observer.start <= t;
+  const agentsShown = 1 + shownSubs.length + (showObs ? 1 : 0);
+
+  const everything = useMemo(() => leaves(root), [root]);
+  const started = everything.filter((s) => s.start <= t);
+  const totalCost = started.reduce((n, s) => n + (s.cost ?? 0) * progress(s, t), 0);
+  const tokens = started.reduce((n, s) => n + (s.tokens ?? 0) * (s.kind === "llm" ? 0.8 + 0.2 * progress(s, t) : progress(s, t)), 0);
+  const modelCalls = started.filter((s) => s.kind === "llm").length;
+  const watched = useMemo(() => leaves({ ...root, children: (root.children ?? []).filter((c) => !c.observer) }), [root]);
+  const toolCalls = watched.filter((s) => s.kind === "tool" && s.start <= t).length;
+  const errors = started.filter((s) => s.error).length;
+  const stats = [secs(t), cost(totalCost), kilo(tokens), String(modelCalls), String(toolCalls), String(errors)];
+
+  // Root centre, relative to the block: nudged right until the second row exists.
+  const centre = BLOCK_W / 2 - (shownSubs.length ? 12 : 0);
+  const rootX = centre - CARD_W / 2;
+  const rowTop = 152;
+  const rowX = (i: number, n: number) => centre + (i - (n - 1) / 2) * (CARD_W + GAP) - CARD_W / 2;
+  const rootRows = (root.children ?? []).filter((c) => !isAgent(c) && c.start <= t).length;
+  const rootH = HEAD_H + Math.min(1, rootRows) * ROW_H + FOOT_H;
+
+  return (
+    <section aria-label="Run inspector" className={cn("w-full max-w-[524px]", className)}>
+      <header className="flex h-5 items-center justify-between">
+        <h2 className="flex items-center gap-[7px] text-[10px] font-medium text-fg">
+          <svg aria-hidden viewBox="0 0 12 12" className="size-[8px] text-[#4aaaf6]" fill="currentColor">
+            <path d="M5 .8c.3 2.6 1.4 3.7 4 4-2.6.3-3.7 1.4-4 4-.3-2.6-1.4-3.7-4-4 2.6-.3 3.7-1.4 4-4Z" />
+            <circle cx="9.6" cy="9.6" r="1" />
+          </svg>
+          {title}
+        </h2>
+        <p className="flex items-center gap-[8px] text-[9.1px] text-[#909096]" role="status">
+          <span>{agentsShown} agents</span>
+          <span className="text-[#5baef2]">{agentsShown} running</span>
+          <span className="ml-[3px] font-medium text-fg">{cost(totalCost)}</span>
+        </p>
+      </header>
+
+      <dl className="mt-[9.5px] grid h-[45.5px] grid-cols-6 rounded-[10px] border border-line bg-[#1b1b1d] px-[16px] pt-[10px]">
+        {statLabels.map((l, i) => (
+          <div key={l}>
+            <dt className="text-[8.4px] leading-[11px] text-[#909096]">{l}</dt>
+            <dd className="mt-[2.5px] text-[10px] leading-[13px] tabular-nums text-fg-soft">{stats[i]}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="relative" style={{ height: 0 }}>
+        {/* connectors */}
+        <svg aria-hidden className="pointer-events-none absolute left-0 top-0 overflow-visible" width={BLOCK_W} height={rowTop} fill="none" strokeWidth={1.5} strokeLinecap="round">
+          {shownSubs.map((c, i) => {
+            const cx = rowX(i, shownSubs.length) + CARD_W / 2;
+            const y0 = 18.5 + rootH + 0;
+            const yb = 136.5;
+            const r = 5;
+            const dx = cx - centre;
+            const d =
+              Math.abs(dx) < 1
+                ? `M${centre} ${y0}V${rowTop}`
+                : `M${centre} ${y0}V${yb - r}Q${centre} ${yb} ${centre + Math.sign(dx) * r} ${yb}H${cx - Math.sign(dx) * r}Q${cx} ${yb} ${cx} ${yb + r}V${rowTop}`;
+            return (
+              <motion.path
+                key={c.id}
+                d={d}
+                stroke={BLUE}
+                initial={reduced ? false : { pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ pathLength: { duration: 0.5, ease: "easeInOut", delay: 0.1 }, opacity: { duration: 0.01 } }}
+              />
+            );
+          })}
+          {shownSubs.length > 0 && <circle cx={centre} cy={18.5 + rootH} r="3" fill="#1c1c1e" stroke={BLUE} />}
+          {showObs && (
+            <>
+              <line x1={rootX + CARD_W} x2={rootX + CARD_W + OBSERVER_GAP} y1={18.5 + 51.5} y2={18.5 + 51.5} stroke={BLUE} strokeDasharray="3 3" strokeWidth="1" />
+              <circle cx={rootX + CARD_W} cy={18.5 + 51.5} r="3" fill="#1c1c1e" stroke={BLUE} />
+            </>
+          )}
+        </svg>
+
+        <motion.div className="absolute left-0 top-0 w-full" layout={false}>
+          <div className="absolute" style={{ left: rootX, top: 18.5 }}>
+            <AgentCard agent={root} t={t} subCount={shownSubs.length} rowsShown={1} />
+          </div>
+          {showObs && observer && (
+            <motion.div initial={reduced ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="absolute" style={{ left: rootX + CARD_W + OBSERVER_GAP, top: 18.5 }}>
+              <AgentCard agent={observer} t={t} subCount={0} />
+            </motion.div>
+          )}
+          {shownSubs.map((c, i) => (
+            <motion.div
+              key={c.id}
+              initial={reduced ? false : { opacity: 0, y: 6, filter: "blur(4px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1], delay: 0.35 }}
+              className="absolute"
+              style={{ left: rowX(i, shownSubs.length), top: rowTop }}
+            >
+              <AgentCard agent={c} t={t} subCount={0} />
+            </motion.div>
+          ))}
+        </motion.div>
+      </div>
+    </section>
+  );
+}

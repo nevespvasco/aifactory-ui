@@ -1,0 +1,62 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
+import { AgentConsensus, type ConsensusAgent, type ConsensusOption, type ConsensusRound } from "./AgentConsensus";
+
+const agents: ConsensusAgent[] = [
+  { id: "architect", name: "Architect", color: "#2463d6", pattern: ["101", "101", "111"] },
+  { id: "cost", name: "Cost agent", color: "#8b5cf6", pattern: ["101", "111"] },
+  { id: "security", name: "Security agent", color: "#ec4899", pattern: ["111", "101"] },
+  { id: "data", name: "Data agent", color: "#f0883a", pattern: ["101", "111"] },
+  { id: "ops", name: "Ops agent", color: "#14a89a", pattern: ["010", "101", "010"] },
+];
+
+const options: ConsensusOption[] = [
+  { id: "clickhouse", label: "ClickHouse", detail: "column store" },
+  { id: "postgres", label: "Postgres + Timescale", detail: "self-hosted" },
+  { id: "bigquery", label: "BigQuery", detail: "managed" },
+];
+
+const rounds: ConsensusRound[] = [
+  { votes: { architect: "clickhouse", cost: "postgres", security: "postgres", data: "clickhouse", ops: "bigquery" } },
+  { votes: { architect: "clickhouse", cost: "clickhouse", security: "postgres", data: "clickhouse", ops: "clickhouse" } },
+];
+
+const meta = {
+  title: "Agents/Agent Consensus",
+  component: AgentConsensus,
+  tags: ["autodocs"],
+  args: {
+    title: "Consensus",
+    question: "Which database for the analytics events?",
+    agents,
+    options,
+    rounds,
+    dissents: [{ agentId: "security", note: "disagrees – keeps customer events inside our own VPC" }],
+    autoPlay: true,
+    loop: true,
+    stepMs: 750,
+    holdMs: 3000,
+    onAgentSelect: fn(),
+    onOptionSelect: fn(),
+    onResolve: fn(),
+  },
+  argTypes: {
+    stepMs: { control: { type: "range", min: 200, max: 2000, step: 50 } },
+    holdMs: { control: { type: "range", min: 500, max: 6000, step: 100 } },
+  },
+} satisfies Meta<typeof AgentConsensus>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Mirrors the reference recording (`videos/components/agent-consensus-dark.mp4`): round 1 splits, round 2 agrees. */
+export const Overview: Story = {};
+
+/** Final result, no animation. */
+export const Agreed: Story = { args: { autoPlay: false } };
+
+/** A single round that ends without a winner. */
+export const NoConsensus: Story = { args: { autoPlay: false, rounds: [rounds[0]] } };
+
+/** Stricter quorum: every agent has to agree. */
+export const Unanimous: Story = { args: { autoPlay: false, quorum: 5 } };

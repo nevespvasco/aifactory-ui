@@ -1,0 +1,115 @@
+// Reuses: @/motion/number-ticker (NumberTicker), @/motion/shimmer-loader (ShimmerLoader), _parts/soft-glow (SoftGlow).
+import { useEffect, useState, type ReactNode } from "react";
+import { useReducedMotion } from "motion/react";
+import { NumberTicker } from "@/motion/number-ticker";
+import { ShimmerLoader } from "@/motion/shimmer-loader";
+import { cn } from "@/lib/cn";
+import { SoftGlow } from "../_parts/soft-glow";
+
+export interface ProgressPillStage {
+  /** Percentage at which this stage starts. */
+  from: number;
+  /** Step label shown after the agent name. */
+  label: string;
+}
+
+export interface ProgressPillProps {
+  /** Job title. */
+  title: string;
+  /** Agent role shown before the step. */
+  agent: string;
+  /** Steps of the job, ordered by `from`. */
+  stages: ProgressPillStage[];
+  /** Controlled progress (0-100). Omit to let `autoPlay` drive it. */
+  progress?: number;
+  /** Time / percentage pairs the self-playing demo follows (seconds, percent). */
+  keyframes?: [number, number][];
+  /** Seconds the finished job rests before the demo restarts. */
+  hold?: number;
+  /** Self-play the progress. Off under `prefers-reduced-motion` (shows the last keyframe-free state). */
+  autoPlay?: boolean;
+  /** Glyph in the round badge; defaults to a 3x3 dot grid. */
+  icon?: ReactNode;
+  className?: string;
+}
+
+const defaultKeys: [number, number][] = [
+  [0, 6],
+  [1, 28],
+  [1.5, 33],
+  [2.2, 34],
+  [3, 41],
+  [4, 51],
+  [4.5, 56],
+  [5, 70],
+  [5.5, 76],
+  [7.5, 100],
+];
+
+function at(keys: [number, number][], t: number) {
+  for (let i = 1; i < keys.length; i++) {
+    if (t <= keys[i][0]) {
+      const [t0, v0] = keys[i - 1];
+      const [t1, v1] = keys[i];
+      return v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
+    }
+  }
+  return keys[keys.length - 1][1];
+}
+
+const Grid = () => (
+  <span aria-hidden className="grid grid-cols-3 gap-[2.5px]">
+    {Array.from({ length: 9 }, (_, i) => (
+      <span
+        key={i}
+        className="size-[4px] rounded-[1px] bg-[#4b82e8] motion-safe:animate-[pp-dot_1.6s_ease-in-out_infinite]"
+        style={{ animationDelay: `${((i % 3) + Math.floor(i / 3)) * 0.18}s` }}
+      />
+    ))}
+    <style>{`@keyframes pp-dot{0%,100%{opacity:.35}50%{opacity:1}}`}</style>
+  </span>
+);
+
+/** Floating status pill for a long-running agent job: title, current step, percentage and a progress bar. */
+export function ProgressPill({ title, agent, stages, progress, keyframes = defaultKeys, hold = 1.2, autoPlay = true, icon, className }: ProgressPillProps) {
+  const reduced = useReducedMotion();
+  const [pct, setPct] = useState(progress ?? keyframes[0][1]);
+  const play = progress === undefined && autoPlay && !reduced;
+  useEffect(() => {
+    if (!play) return;
+    const end = keyframes[keyframes.length - 1][0];
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = ((now - t0) / 1000) % (end + hold);
+      setPct(at(keyframes, Math.min(t, end)));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [play, keyframes, hold]);
+
+  const value = progress ?? pct;
+  const stage = [...stages].reverse().find((s) => value >= s.from) ?? stages[0];
+  return (
+    <div className={cn("relative w-[470px] pb-[64px]", className)} style={{ maskImage: "linear-gradient(90deg,#000 78%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 78%,transparent)" }}>
+      <SoftGlow className="top-[76px] left-[40px] h-[40px] w-[390px]" colors={["#2f6aa8", "#5a3a86"]} blur={26} opacity={0.18} />
+      <div className="relative flex h-[82px] items-center rounded-full bg-[#141416] pl-3 shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_16px_30px_-10px_rgb(0_0_0/0.6)]">
+        <span className="grid size-[56px] shrink-0 place-items-center rounded-full bg-[#1c1c1f] shadow-[inset_0_-6px_10px_-4px_rgb(160_40_60/0.12),0_0_0_1px_rgb(255_255_255/0.04)]">{icon ?? <Grid />}</span>
+        <div className="ml-[15px] w-[250px]" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
+          <div className="flex items-baseline justify-between leading-[20px]">
+            <p className="text-[16px] text-fg">{title}</p>
+            <NumberTicker value={Math.round(value)} format={(v) => `${v}%`} duration={0.35} className="text-[14px] text-muted tabular-nums" />
+          </div>
+          <p className="mt-0.5 flex items-center gap-1 text-[14px] leading-5 text-subtle">
+            <span>{agent} ·</span>
+            <ShimmerLoader key={stage.label} text={stage.label} baseColor="#8a8a8f" highlightColor="#e4e4e6" duration={2.4} />
+          </p>
+          <div className="mt-[8px] h-1 overflow-hidden rounded-full bg-[#323235]">
+            <div className="h-full rounded-full bg-gradient-to-r from-[#f1f1f3] to-[#b9b9bd]" style={{ width: `${value}%` }} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

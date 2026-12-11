@@ -1,0 +1,303 @@
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { DropdownMenu } from "radix-ui";
+import { ArrowUp, Check, ChevronDown, Hand, Mic, Plus } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+export interface ComposerMode {
+  /** Mode value. */
+  value: string;
+  /** Visible label. */
+  label: string;
+  /** Optional hint shown in the menu. */
+  description?: string;
+}
+
+export interface ComposerApp {
+  /** Stable id. */
+  id: string;
+  /** Accessible name of the app. */
+  label: string;
+  /** Brand mark. */
+  icon: ReactNode;
+}
+
+export interface ChatComposerProps {
+  /** Message text (controlled). */
+  value?: string;
+  /** Initial text when uncontrolled. */
+  defaultValue?: string;
+  /** Fired on every edit. */
+  onValueChange?: (value: string) => void;
+  /** Fired on Enter or the send button with the trimmed text. */
+  onSubmit?: (value: string) => void;
+  /** Placeholder. */
+  placeholder?: string;
+  /** Fired by the "+" button. */
+  onAttach?: () => void;
+  /** Label of the approval toggle. Hidden when omitted. */
+  approvalLabel?: string;
+  /** Shows the approval toggle as an icon only; `approvalLabel` stays as its accessible name (and tooltip). */
+  approvalIconOnly?: boolean;
+  /** `compact` uses a 64px textarea with 16px top padding; `default` is the 82px recording size. */
+  size?: "default" | "compact";
+  /** Overrides the textarea's minimum height, in px (the field still grows with its content up to 200px). */
+  minHeight?: number;
+  /** Optional row rendered inside the composer, above the textarea (context chips, attachments, a notice...). */
+  header?: ReactNode;
+  /** Approval toggle state (controlled). */
+  approval?: boolean;
+  /** Initial approval state. */
+  defaultApproval?: boolean;
+  /** Fired when the approval toggle flips. */
+  onApprovalChange?: (on: boolean) => void;
+  /** Mode menu options. */
+  modes?: ComposerMode[];
+  /** Selected mode (controlled). */
+  mode?: string;
+  /** Initial mode. */
+  defaultMode?: string;
+  /** Fired when the mode changes. */
+  onModeChange?: (mode: string) => void;
+  /** Fired by the microphone button. Hidden when omitted. */
+  onVoice?: () => void;
+  /** Footer: workspace action label. */
+  workspaceLabel?: string;
+  /** Footer: workspace icon. */
+  workspaceIcon?: ReactNode;
+  /** Footer: workspace action. */
+  onWorkspace?: () => void;
+  /** Footer: connect-apps label. */
+  connectLabel?: string;
+  /** Footer: app marks shown after the label. */
+  apps?: ComposerApp[];
+  /** Footer: connect-apps action. */
+  onConnect?: () => void;
+  /** Blocks all interaction. */
+  disabled?: boolean;
+  /** Shows a spinner in the send button and blocks sending. */
+  sending?: boolean;
+  className?: string;
+}
+
+const tool =
+  "inline-flex h-8 items-center gap-2 rounded-md px-1.5 text-[15px] text-muted transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-white/[0.05] hover:text-fg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
+
+/** Prompt composer with tool row, mode menu and a connected-apps footer. */
+export function ChatComposer({
+  value,
+  defaultValue = "",
+  onValueChange,
+  onSubmit,
+  placeholder = "Start by typing...",
+  onAttach,
+  approvalLabel,
+  approvalIconOnly,
+  size = "default",
+  minHeight,
+  header,
+  approval,
+  defaultApproval = false,
+  onApprovalChange,
+  modes = [],
+  mode,
+  defaultMode,
+  onModeChange,
+  onVoice,
+  workspaceLabel,
+  workspaceIcon,
+  onWorkspace,
+  connectLabel,
+  apps = [],
+  onConnect,
+  disabled,
+  sending,
+  className,
+}: ChatComposerProps) {
+  const [inner, setInner] = useState(defaultValue);
+  const text = value ?? inner;
+  const [innerApproval, setInnerApproval] = useState(defaultApproval);
+  const approvalOn = approval ?? innerApproval;
+  const [innerMode, setInnerMode] = useState(defaultMode ?? modes[0]?.value);
+  const currentMode = mode ?? innerMode;
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const canSend = text.trim().length > 0 && !disabled && !sending;
+  const hasFooter = workspaceLabel || connectLabel || apps.length > 0;
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "0px";
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+  }, [text]);
+
+  const update = (v: string) => {
+    setInner(v);
+    onValueChange?.(v);
+  };
+  const submit = () => {
+    if (!canSend) return;
+    onSubmit?.(text.trim());
+    if (value === undefined) setInner("");
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      submit();
+    }
+  };
+
+  return (
+    <div
+      className={cn(
+        "w-full max-w-[680px] rounded-[19px] border border-line bg-[#18181a] shadow-card",
+        disabled && "opacity-60",
+        className,
+      )}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) ref.current?.focus();
+        }}
+        className="-m-px cursor-text rounded-[19px] border border-line bg-[#1c1c1e] transition-[border-color] duration-150 focus-within:border-line-strong"
+      >
+        {header}
+        <textarea
+          ref={ref}
+          rows={1}
+          value={text}
+          disabled={disabled}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          onChange={(e) => update(e.target.value)}
+          onKeyDown={onKeyDown}
+          style={minHeight !== undefined ? { minHeight } : undefined}
+          className={cn(
+            "block w-full resize-none bg-transparent px-[17px] pb-2 text-[15.75px] leading-[22px] text-fg outline-none placeholder:text-subtle disabled:cursor-not-allowed",
+            size === "compact" ? "min-h-[64px] pt-4" : "min-h-[82px] pt-[19px]",
+          )}
+        />
+        <div className="flex items-center gap-2 pb-3 pl-3 pr-3">
+          {onAttach && (
+            <button type="button" aria-label="Add attachment" disabled={disabled} onClick={onAttach} className={cn(tool, "w-8 justify-center px-0")}>
+              <Plus />
+            </button>
+          )}
+          {approvalLabel && (
+            <button
+              type="button"
+              aria-pressed={approvalOn}
+              aria-label={approvalIconOnly ? approvalLabel : undefined}
+              title={approvalIconOnly ? approvalLabel : undefined}
+              disabled={disabled}
+              onClick={() => {
+                setInnerApproval(!approvalOn);
+                onApprovalChange?.(!approvalOn);
+              }}
+              className={cn(tool, "pr-2.5", approvalIconOnly && "gap-0", approvalOn && "bg-white/[0.07] text-fg")}
+            >
+              <Hand />
+              {!approvalIconOnly && approvalLabel}
+            </button>
+          )}
+          <span className="flex-1" />
+          {modes.length > 0 && (
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger disabled={disabled} className={cn(tool, "group gap-1.5 pl-2 font-normal text-fg")}>
+                {modes.find((m) => m.value === currentMode)?.label}
+                <ChevronDown className="!size-4 text-muted transition-transform duration-200 ease-out-quint group-data-[state=open]:rotate-180" />
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="end"
+                  sideOffset={6}
+                  className="z-50 min-w-[180px] animate-pop-in rounded-lg border border-line bg-overlay p-1 shadow-overlay"
+                >
+                  <DropdownMenu.RadioGroup
+                    value={currentMode}
+                    onValueChange={(v) => {
+                      setInnerMode(v);
+                      onModeChange?.(v);
+                    }}
+                  >
+                    {modes.map((m) => (
+                      <DropdownMenu.RadioItem
+                        key={m.value}
+                        value={m.value}
+                        className="flex cursor-default select-none items-center gap-3 rounded-sm px-2 py-1.5 text-[14px] text-fg-soft outline-none data-[highlighted]:bg-hover data-[highlighted]:text-fg"
+                      >
+                        <span className="flex-1">
+                          {m.label}
+                          {m.description && <span className="block text-[12px] text-subtle">{m.description}</span>}
+                        </span>
+                        <DropdownMenu.ItemIndicator>
+                          <Check className="size-3.5" />
+                        </DropdownMenu.ItemIndicator>
+                      </DropdownMenu.RadioItem>
+                    ))}
+                  </DropdownMenu.RadioGroup>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          )}
+          {onVoice && (
+            <button type="button" aria-label="Dictate" disabled={disabled} onClick={onVoice} className={cn(tool, "w-8 justify-center px-0")}>
+              <Mic />
+            </button>
+          )}
+          <button
+            type="submit"
+            aria-label="Send message"
+            disabled={!canSend}
+            className={cn(
+              "ml-1 grid size-[34px] shrink-0 place-items-center rounded-[10px] transition-[background-color,color,transform] duration-200 ease-out-quint active:scale-[0.94]",
+              canSend ? "bg-solid text-solid-fg hover:bg-solid-hover" : "bg-[#2a2a2c] text-subtle",
+            )}
+          >
+            {sending ? (
+              <span aria-hidden className="size-3.5 animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />
+            ) : (
+              <ArrowUp className="size-[18px]" strokeWidth={1.5} />
+            )}
+          </button>
+        </div>
+      </form>
+      {hasFooter && (
+        <div className="flex h-[42px] items-center justify-between pl-[6px] pr-[7px]">
+          {workspaceLabel ? (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={onWorkspace}
+              className="flex h-7 items-center gap-2.5 rounded-md px-2 text-[13.5px] text-muted transition-colors duration-150 hover:bg-white/[0.05] hover:text-fg disabled:pointer-events-none [&_svg]:size-[18px]"
+            >
+              {workspaceIcon}
+              {workspaceLabel}
+            </button>
+          ) : (
+            <span />
+          )}
+          {(connectLabel || apps.length > 0) && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={onConnect}
+              aria-label={[connectLabel, apps.map((a) => a.label).join(", ")].filter(Boolean).join(": ")}
+              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[13.5px] text-muted transition-colors duration-150 hover:bg-white/[0.05] hover:text-fg disabled:pointer-events-none"
+            >
+              {connectLabel && <span className="mr-1.5">{connectLabel}</span>}
+              {apps.map((a) => (
+                <span key={a.id} title={a.label} className="grid size-4 place-items-center [&_svg]:size-4">
+                  {a.icon}
+                </span>
+              ))}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

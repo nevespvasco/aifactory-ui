@@ -1,0 +1,59 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
+import { AgentMetroMap, type MetroLine, type MetroStation } from "./AgentMetroMap";
+import { ClaudeGlyph, GeminiGlyph, OpenAIGlyph } from "@/components/agent-lanes/story-icons";
+
+const stations: MetroStation[] = [
+  { id: "question", label: "Question", x: 0, y: 0 },
+  { id: "search", label: "Search", x: 1, y: 0 },
+  { id: "read-docs", label: "Read docs", x: 2, y: 0 },
+  { id: "branch", label: "Branch", x: 2, y: 1 },
+  { id: "write-fix", label: "Write fix", x: 3, y: 1, labelPosition: "bottom" },
+  { id: "tests", label: "Tests", x: 4, y: 1 },
+  { id: "production", label: "Production", x: 9, y: 1 },
+  { id: "brief", label: "Brief", x: 0, y: 2, labelPosition: "bottom" },
+  { id: "split", label: "Split work", x: 1, y: 2, labelPosition: "top-left" },
+  { id: "track", label: "Track", x: 3, y: 2, labelPosition: "bottom" },
+  { id: "review", label: "Review", x: 5, y: 2, labelPosition: "top-right" },
+  { id: "staging", label: "Staging", x: 6, y: 2, labelPosition: "bottom" },
+  { id: "sign-off", label: "Sign-off", x: 8, y: 2, labelPosition: "right" },
+  { id: "draft", label: "Draft notes", x: 2, y: 3, labelPosition: "bottom" },
+  { id: "screenshots", label: "Screenshots", x: 3, y: 3 },
+  { id: "proofread", label: "Proofread", x: 4, y: 3, labelPosition: "right" },
+  { id: "e2e", label: "E2E tests", x: 7, y: 3, labelPosition: "bottom" },
+  { id: "load", label: "Load test", x: 8, y: 3, labelPosition: "bottom" },
+  { id: "help", label: "Help article", x: 5, y: 4, labelPosition: "bottom" },
+  { id: "translate", label: "Translate", x: 6, y: 4 },
+  { id: "publish", label: "Publish docs", x: 7, y: 4, labelPosition: "bottom" },
+];
+
+const lines: MetroLine[] = [
+  { id: "planner", name: "Planner", color: "#4f86f0", icon: <ClaudeGlyph size={12} />, stops: ["brief", "split", "track", "review", "staging", "sign-off", "production"] },
+  { id: "coder", name: "Coder", color: "#a45bf0", icon: <OpenAIGlyph size={13} />, stops: ["split", "branch", "write-fix", "tests", "review"] },
+  { id: "writer", name: "Writer", color: "#2cc5a6", icon: <GeminiGlyph size={12} />, stops: ["split", "draft", "screenshots", "proofread", "review"] },
+  { id: "researcher", name: "Researcher", color: "#e8873a", icon: <ClaudeGlyph size={12} />, stops: ["question", "search", "read-docs", "write-fix"] },
+  { id: "qa", name: "QA", color: "#e0488c", icon: <OpenAIGlyph size={13} />, stops: ["review", { x: 6.1, y: 3 }, "e2e", "load", "sign-off"] },
+  { id: "support", name: "Support", color: "#5d6fd8", icon: <GeminiGlyph size={12} />, stops: ["proofread", "help", "translate", "publish"] },
+];
+
+const meta = {
+  title: "Agents/Agent Metro Map",
+  component: AgentMetroMap,
+  tags: ["autodocs"],
+  args: { title: "Ship v2.4", lines, stations, autoPlay: true, loop: false, onStationSelect: fn() },
+} satisfies Meta<typeof AgentMetroMap>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Mirrors the reference recording (`videos/components/agent-metro-map-dark.mp4`). */
+export const Overview: Story = {};
+
+/** Static: first hop finished (recording at ~3s). */
+export const FirstHop: Story = { args: { autoPlay: false, progress: 1 } };
+
+/** Static: trains fanning out of "Split work" (recording at ~3.75s). */
+export const FanOut: Story = { args: { autoPlay: false, progress: 1.45 } };
+
+/** Static: every agent has reached its terminus. */
+export const Complete: Story = { args: { autoPlay: false, progress: 99 } };

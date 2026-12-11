@@ -1,0 +1,186 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowRight } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+export interface ToolActivityTool {
+  /** Unique id. */
+  id: string;
+  /** Name, used for accessible labels. */
+  label: string;
+  /** Dot colour. */
+  color: string;
+}
+
+export interface ToolActivityDay {
+  /** Day label (shown under the column when `tick` is true). */
+  label: string;
+  /** Show the label on the axis. */
+  tick?: boolean;
+  /** Calls per tool, in `tools` order. */
+  counts: number[];
+}
+
+export interface ToolActivityProps {
+  /** Card title. */
+  title: ReactNode;
+  /** Icon in the header tile. */
+  icon?: ReactNode;
+  /** Tools, one row each. */
+  tools: ToolActivityTool[];
+  /** Days oldest first; the last one is "today". */
+  days: ToolActivityDay[];
+  /** Calls made before the charted window's last day (added to today's count for the headline). */
+  previousCalls?: number;
+  /** Simulate incoming calls on today's column. */
+  live?: boolean;
+  /** Ms between simulated calls. */
+  interval?: number;
+  /** Label of the today pill. */
+  todayLabel?: ReactNode;
+  /** Noun after the total. */
+  unit?: ReactNode;
+  /** Muted line under the total; defaults to "N days · N tools". */
+  caption?: ReactNode;
+  /** Label of the header action. */
+  actionLabel?: ReactNode;
+  /** Header action handler; the action is hidden when omitted. */
+  onAction?: () => void;
+  /** Disables the header action. */
+  disabled?: boolean;
+  className?: string;
+}
+
+const COL = 19.25;
+const ROW = 16.5;
+const OFF = "#2f2f32";
+
+/** Tool-call dot matrix (tools × days). While `live`, today's column lights up as calls arrive and the counters tick. */
+export function ToolActivity({
+  title,
+  icon,
+  tools,
+  days,
+  previousCalls = 0,
+  live = true,
+  interval = 190,
+  todayLabel = "Today",
+  unit = "calls",
+  caption,
+  actionLabel = "Open",
+  onAction,
+  disabled,
+  className,
+}: ToolActivityProps) {
+  const last = days.length - 1;
+  const [added, setAdded] = useState<number[]>(() => tools.map(() => 0));
+  const [pulse, setPulse] = useState<{ row: number; n: number } | null>(null);
+  const n = useRef(0);
+
+  useEffect(() => {
+    setAdded(tools.map(() => 0));
+    n.current = 0;
+  }, [tools, days]);
+
+  useEffect(() => {
+    if (!live) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const t = window.setInterval(() => {
+      const i = n.current++;
+      // deterministic pseudo-random row so the demo is repeatable
+      const row = Math.floor((((i * 2654435761) >>> 0) / 4294967296) * tools.length);
+      setAdded((prev) => prev.map((v, r) => (r === row ? v + 1 : v)));
+      setPulse({ row, n: i });
+    }, interval);
+    return () => window.clearInterval(t);
+  }, [live, interval, tools.length]);
+
+  const max = useMemo(() => tools.map((_, r) => Math.max(1, ...days.map((d) => d.counts[r] ?? 0))), [tools, days]);
+  const todayCounts = tools.map((_, r) => (days[last]?.counts[r] ?? 0) + (added[r] ?? 0));
+  const today = todayCounts.reduce((a, b) => a + b, 0);
+  const total = previousCalls + today;
+  const w = (days.length - 1) * COL + 7;
+  const h = (tools.length - 1) * ROW + 7;
+
+  return (
+    <section className={cn("w-[500px] rounded-[14px] border border-line bg-[#232325] p-0.5 shadow-card", className)}>
+      <header className="flex h-[48px] items-center gap-2.5 pl-3 pr-2.5">
+        {icon != null && (
+          <span aria-hidden className="flex size-7 items-center justify-center rounded-md border border-line bg-surface text-[#f0995a] [&_svg]:size-3.5">
+            {icon}
+          </span>
+        )}
+        <h3 className="mr-auto truncate text-sm font-medium text-fg">{title}</h3>
+        {onAction && (
+          <button
+            type="button"
+            onClick={onAction}
+            disabled={disabled}
+            className="inline-flex h-7 items-center gap-2 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[13px] font-medium text-fg transition-colors duration-150 hover:bg-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+          >
+            {actionLabel}
+            <ArrowRight aria-hidden className="size-3.5 stroke-[1.5] text-muted" />
+          </button>
+        )}
+      </header>
+
+      <div className="flex h-[150px] rounded-xl border border-line bg-surface">
+        <div className="flex w-[198px] shrink-0 flex-col justify-center border-r border-line pl-[17px]">
+          <span className="flex h-[22px] w-fit items-center gap-1.5 rounded-sm border border-line bg-sunken px-2 text-[10.5px] font-medium uppercase tracking-[0.06em]">
+            <span className="text-fg-soft">{todayLabel}</span>
+            <span className="text-faint">·</span>
+            <span className="tabular-nums text-[#ec5fa8]">{today}</span>
+          </span>
+          <p className="mt-[13px] flex items-baseline gap-1.5 text-[18px] leading-6" aria-live="off">
+            <span className="font-medium tabular-nums text-fg">{total.toLocaleString("en-US")}</span>
+            <span className="text-muted">{unit}</span>
+          </p>
+          <p className="mt-0.5 text-xs leading-5 text-subtle">
+            {caption ?? `${days.length} days · ${tools.length} tools`}
+          </p>
+        </div>
+
+        <div className="relative flex-1">
+          <div
+            role="img"
+            aria-label={`${total.toLocaleString("en-US")} calls over ${days.length} days across ${tools.map((t) => t.label).join(", ")}`}
+            className="absolute"
+            style={{ left: 19, top: 26, width: w, height: h }}
+          >
+            {days.map((day, c) =>
+              tools.map((tool, r) => {
+                const count = c === last ? todayCounts[r] : (day.counts[r] ?? 0);
+                const level = count <= 0 ? 0 : 0.35 + 0.65 * Math.min(1, count / max[r]);
+                const pulsing = c === last && pulse?.row === r;
+                return (
+                  <span
+                    key={`${c}-${r}`}
+                    className="absolute size-[7px] animate-[fade-in_0.4s_var(--ease-out-quint)_both] rounded-full"
+                    style={{ left: c * COL, top: r * ROW, background: OFF, animationDelay: `${c * 35}ms`, opacity: c === 0 ? 0.55 : 1 }}
+                  >
+                    <span
+                      key={pulsing ? pulse.n : "idle"}
+                      className={cn("absolute inset-0 rounded-full transition-opacity duration-300", pulsing && "animate-[ta-pulse_0.5s_var(--ease-out-quint)]")}
+                      style={{ background: tool.color, opacity: level }}
+                    />
+                  </span>
+                );
+              }),
+            )}
+          </div>
+          {days.map((day, c) =>
+            day.tick ? (
+              <span
+                key={day.label}
+                className="absolute w-8 -translate-x-1/2 text-center text-[10.5px] leading-none tabular-nums text-faint"
+                style={{ left: 19 + c * COL + 3.5, top: 116 }}
+              >
+                {day.label}
+              </span>
+            ) : null,
+          )}
+        </div>
+      </div>
+      <style>{"@keyframes ta-pulse{0%{transform:scale(1)}35%{transform:scale(1.7);opacity:1}100%{transform:scale(1)}}"}</style>
+    </section>
+  );
+}

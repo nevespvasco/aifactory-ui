@@ -1,0 +1,332 @@
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { Check, Clock, List, Loader, Play, Plus } from "lucide-react";
+import { Button } from "@/components/button";
+import { cn } from "@/lib/cn";
+
+export interface AgentPlanStep {
+  id: string;
+  title: string;
+  /** One-line detail under the title. */
+  description?: string;
+  /** Tool the step calls, shown as a mono chip. */
+  tool?: string;
+  /** How long the step takes when the plan runs, in seconds. */
+  duration?: number;
+}
+
+/** A scripted interaction, used to self-play the component (e.g. in a product tour). */
+export type AgentPlanScriptAction =
+  | { at: number; type: "move"; from: number; to: number }
+  | { at: number; type: "run" };
+
+export type AgentPlanPhase = "edit" | "running" | "done";
+
+export interface AgentPlanProps {
+  /** Goal the plan achieves. */
+  title: string;
+  /** Initial steps. The user can reorder, rename and add steps before running. */
+  steps: AgentPlanStep[];
+  /** Rough duration shown top right while editing, e.g. "~2 min". */
+  estimate?: string;
+  /** Phase to start in. */
+  defaultPhase?: AgentPlanPhase;
+  /** Timed actions (seconds after mount) that drive the plan without user input. */
+  script?: AgentPlanScriptAction[];
+  /** Hint in the footer while editing. */
+  hint?: string;
+  onStepsChange?: (steps: AgentPlanStep[]) => void;
+  onRun?: (steps: AgentPlanStep[]) => void;
+  onCancel?: () => void;
+  onComplete?: () => void;
+  className?: string;
+}
+
+const ROW = 54;
+const move = <T,>(list: T[], from: number, to: number) => {
+  const next = list.slice();
+  const [it] = next.splice(from, 1);
+  next.splice(to, 0, it);
+  return next;
+};
+
+/** A plan the user can reorder and rename before approving; once run, it becomes a live step timeline. */
+export function AgentPlan({
+  title,
+  steps: initial,
+  estimate,
+  defaultPhase = "edit",
+  script,
+  hint = "Drag to reorder · double-click to rename",
+  onStepsChange,
+  onRun,
+  onCancel,
+  onComplete,
+  className,
+}: AgentPlanProps) {
+  const [steps, setSteps] = useState(initial);
+  useEffect(() => setSteps(initial), [initial]);
+  const [phase, setPhase] = useState<AgentPlanPhase>(defaultPhase);
+  const [elapsed, setElapsed] = useState(0);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [drag, setDrag] = useState<{ id: string; from: number; dy: number } | null>(null);
+  const dragStart = useRef<{ y: number; id: string; from: number; active: boolean } | null>(null);
+  const stepsRef = useRef(steps);
+  stepsRef.current = steps;
+
+  const commit = (next: AgentPlanStep[]) => {
+    setSteps(next);
+    onStepsChange?.(next);
+  };
+  const run = () => {
+    if (phase !== "edit") return;
+    setEditing(null);
+    setElapsed(0);
+    setPhase("running");
+    onRun?.(stepsRef.current);
+  };
+
+  // Scripted self-play.
+  useEffect(() => {
+    if (!script?.length) return;
+    const ids = script.map((a) =>
+      window.setTimeout(() => {
+        if (a.type === "run") run();
+        else commit(move(stepsRef.current, a.from, a.to));
+      }, a.at * 1000),
+    );
+    return () => ids.forEach((id) => window.clearTimeout(id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [script]);
+
+  const durations = steps.map((s) => s.duration ?? 1.2);
+  const total = durations.reduce((a, b) => a + b, 0);
+  useEffect(() => {
+    if (phase !== "running") return;
+    const t0 = performance.now();
+    const id = window.setInterval(() => {
+      const t = (performance.now() - t0) / 1000;
+      if (t >= total) {
+        setElapsed(total);
+        setPhase("done");
+        onComplete?.();
+        window.clearInterval(id);
+      } else setElapsed(t);
+    }, 50);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, total]);
+
+  const t = phase === "done" ? total : elapsed;
+  let acc = 0;
+  const timing = durations.map((d) => {
+    const begin = acc;
+    acc += d;
+    return { state: phase === "edit" ? "idle" : t >= acc ? "done" : t >= begin ? "running" : "pending", spent: Math.max(0, Math.min(d, t - begin)) } as const;
+  });
+  const current = Math.min(steps.length, timing.filter((x) => x.state === "done").length + 1);
+
+  // Order preview while dragging.
+  const target = drag ? Math.max(0, Math.min(steps.length - 1, Math.round(drag.from + drag.dy / ROW))) : -1;
+  const slot = (i: number) => {
+    if (!drag) return i;
+    if (i === drag.from) return i;
+    if (drag.from < target && i > drag.from && i <= target) return i - 1;
+    if (drag.from > target && i < drag.from && i >= target) return i + 1;
+    return i;
+  };
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLLIElement>, id: string, from: number) => {
+    if (phase !== "edit" || editing || e.button !== 0) return;
+    dragStart.current = { y: e.clientY, id, from, active: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLLIElement>) => {
+    const s = dragStart.current;
+    if (!s) return;
+    const dy = e.clientY - s.y;
+    if (!s.active && Math.abs(dy) < 4) return;
+    s.active = true;
+    setDrag({ id: s.id, from: s.from, dy });
+  };
+  const onPointerUp = () => {
+    const s = dragStart.current;
+    dragStart.current = null;
+    if (s?.active && drag && target !== drag.from) commit(move(steps, drag.from, target));
+    setDrag(null);
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLLIElement>, i: number) => {
+    if (phase !== "edit" || editing || e.target !== e.currentTarget) return;
+    const dir = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+    if (dir && e.altKey && i + dir >= 0 && i + dir < steps.length) {
+      e.preventDefault();
+      commit(move(steps, i, i + dir));
+    } else if (dir) {
+      e.preventDefault();
+      (e.currentTarget.parentElement?.children[i + dir] as HTMLElement | undefined)?.focus();
+    } else if (e.key === "Enter" || e.key === "F2") {
+      e.preventDefault();
+      setEditing(steps[i].id);
+    }
+  };
+
+  const live = phase !== "edit";
+  // Keep DOM order stable (by id) so rows animate when the order changes.
+  const domOrder = steps.map((s, i) => ({ s, i })).sort((a, b) => (a.s.id < b.s.id ? -1 : 1));
+
+  return (
+    <section aria-label={title} className={cn("w-[440px] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}>
+      <header className="px-4 pt-[14px]">
+        <div className="flex h-5 items-center gap-2 text-[12px] text-muted">
+          <List className="size-[13px]" strokeWidth={1.75} aria-hidden />
+          <span>
+            Plan · {steps.length} {steps.length === 1 ? "step" : "steps"}
+          </span>
+          {estimate && (
+            <span className={cn("ml-auto flex items-center gap-[6px] transition-opacity duration-300", live && "opacity-0")}>
+              <Clock className="size-[12px]" strokeWidth={1.75} aria-hidden />
+              {estimate}
+            </span>
+          )}
+        </div>
+        <h3 className="mt-[4px] text-[15px] font-medium leading-5 text-fg">{title}</h3>
+      </header>
+
+      <ol
+        className="relative mt-[13px]"
+        style={{ height: steps.length * ROW }}
+        aria-label={live ? "Plan progress" : "Steps. Alt plus arrow keys reorder, Enter renames."}
+      >
+        {live && (
+          <span aria-hidden className="absolute left-[23.5px] top-[27px] w-px bg-line-strong" style={{ height: (steps.length - 1) * ROW }}>
+            <span
+              className="block w-full bg-[#3f82e0] transition-[height] duration-500 ease-out-quint"
+              style={{ height: Math.min(steps.length - 1, timing.filter((x) => x.state === "done").length) * ROW }}
+            />
+          </span>
+        )}
+        {domOrder.map(({ s, i }) => {
+          const dragging = drag?.id === s.id;
+          const st = timing[i];
+          return (
+            <li
+              key={s.id}
+              tabIndex={live ? -1 : 0}
+              aria-current={st.state === "running" ? "step" : undefined}
+              onPointerDown={(e) => onPointerDown(e, s.id, i)}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+              onKeyDown={(e) => onKeyDown(e, i)}
+              onDoubleClick={() => phase === "edit" && setEditing(s.id)}
+              className={cn(
+                "absolute inset-x-0 top-0 flex h-[54px] items-start rounded-lg pr-4 outline-offset-[-3px] transition-[transform,padding,background-color,box-shadow] duration-300 ease-out-quint",
+                live ? "pl-[14px]" : "cursor-grab touch-none select-none pl-[24px] hover:bg-white/[0.02]",
+                dragging && "z-10 cursor-grabbing bg-[#242426] shadow-overlay duration-0",
+              )}
+              style={{ transform: `translateY(${dragging ? drag.from * ROW + drag.dy : slot(i) * ROW}px)` }}
+            >
+              <span
+                className={cn(
+                  "relative mt-[6px] flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] tabular-nums text-muted transition-[border-color,background-color] duration-300",
+                  live ? "border-transparent bg-[#1c1c1e]" : "border-line-strong",
+                  live ? "mr-[10px]" : "mr-[11px]",
+                )}
+              >
+                {st.state === "running" ? (
+                  <Loader className="size-[13px] animate-spin text-[#5a9cf0] [animation-duration:1.4s]" strokeWidth={2.25} aria-label="Running" />
+                ) : st.state === "done" ? (
+                  <span className="flex size-4 animate-pop-in items-center justify-center rounded-full bg-[#4b96f2]">
+                    <Check className="size-[10px] text-white" strokeWidth={3} aria-label="Done" />
+                  </span>
+                ) : (
+                  i + 1
+                )}
+              </span>
+              <span className="min-w-0 flex-1 pt-[6px]">
+                {editing === s.id ? (
+                  <input
+                    autoFocus
+                    aria-label={`Rename step ${i + 1}`}
+                    defaultValue={s.title}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onBlur={(e) => {
+                      const v = e.currentTarget.value.trim();
+                      if (v && v !== s.title) commit(steps.map((x) => (x.id === s.id ? { ...x, title: v } : x)));
+                      setEditing(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                      if (e.key === "Escape") setEditing(null);
+                    }}
+                    className="-mx-[5px] -my-px block h-[22px] w-full rounded-[5px] border border-line-strong bg-[#161618] px-1 text-[13.5px] font-medium text-fg outline-none focus:border-accent"
+                  />
+                ) : (
+                  <span className={cn("block truncate text-[13.5px] font-medium leading-5 transition-colors duration-300", st.state === "pending" ? "text-fg-soft" : "text-[#e4e4e7]")}>
+                    {s.title}
+                  </span>
+                )}
+                <span className="flex items-center gap-2 text-[12px] leading-5 text-subtle">
+                  {s.description && <span className="truncate text-[#7d7d83]">{s.description}</span>}
+                  {s.tool && (
+                    <code className="shrink-0 rounded-[5px] bg-[#28282b] px-[5px] font-mono text-[11px] leading-4 text-muted">{s.tool}</code>
+                  )}
+                </span>
+              </span>
+              {live && st.state !== "pending" && (
+                <span className={cn("ml-2 animate-fade-in pt-[6px] text-[12px] tabular-nums leading-5", st.state === "running" ? "text-fg-soft" : "text-subtle")}>
+                  {st.spent.toFixed(1)}s
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out-quint", live ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]")}>
+        <div className="min-h-0 overflow-hidden">
+          <button
+            type="button"
+            tabIndex={live ? -1 : 0}
+            onClick={() => {
+              const id = `step-${Date.now()}`;
+              commit([...steps, { id, title: "New step" }]);
+              setEditing(id);
+            }}
+            className="ml-[24px] flex h-[34px] items-center gap-[17px] rounded-md pl-[5px] pr-3 text-[13px] text-subtle transition-colors hover:text-fg"
+          >
+            <Plus className="size-[11px]" strokeWidth={2} aria-hidden />
+            Add step
+          </button>
+        </div>
+      </div>
+
+      <footer className={cn("mt-[9px] flex h-[47px] items-center border-t border-line pl-4 pr-[9px]", live && "mt-[3px] pr-4")} aria-live="polite">
+        {live ? (
+          <span key="live" className="flex flex-1 animate-fade-in items-center gap-[10px] text-[13px] text-muted">
+            {phase === "running" ? (
+              <Loader className="size-[13px] animate-spin text-[#5a9cf0] [animation-duration:1.4s]" strokeWidth={2.25} aria-hidden />
+            ) : (
+              <Check className="size-[13px] text-[#6fd39a]" strokeWidth={2.5} aria-hidden />
+            )}
+            <span>
+              {phase === "running" ? "Running" : "Done"} · {phase === "running" ? current : steps.length} of {steps.length}
+            </span>
+            <span className="ml-auto text-[12px] tabular-nums text-subtle">{Math.max(1, Math.ceil(t))}s</span>
+          </span>
+        ) : (
+          <>
+            <span className="text-[12px] text-subtle">{hint}</span>
+            <span className="ml-auto flex items-center gap-2">
+              <Button variant="ghost" size="sm" className="border border-line bg-[#19191b] px-[11px] text-[13px] text-fg" onClick={onCancel}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" className="gap-[9px] pl-[10px] pr-[14px] text-[13px]" onClick={run} disabled={steps.length === 0} trailingIcon={<Play className="!size-[8px] fill-current" />}>
+                Run plan
+              </Button>
+            </span>
+          </>
+        )}
+      </footer>
+    </section>
+  );
+}

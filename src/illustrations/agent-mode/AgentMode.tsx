@@ -1,0 +1,57 @@
+// Reuses: @/motion/animated-gradient (AnimatedGradient), _parts/pointer-cursor (ArrowCursor).
+import type { ReactNode } from "react";
+import { Mic, Paperclip, Plus } from "lucide-react";
+import { AnimatedGradient } from "@/motion/animated-gradient";
+import { cn } from "@/lib/cn";
+import { ArrowCursor } from "../_parts/pointer-cursor";
+
+export interface AgentModeProps {
+  /** Placeholder of the composer. */
+  placeholder: string;
+  /** Label of the mode pill. */
+  mode: string;
+  /** Glyph of the mode pill. */
+  modeIcon?: ReactNode;
+  /** Gradient ramp behind the composer, darkest first. */
+  colors?: string[];
+  /** Show the pointer under the composer. */
+  cursor?: boolean;
+  /** Animate the gradient and blink the caret. Off under `prefers-reduced-motion`. */
+  autoPlay?: boolean;
+  className?: string;
+}
+
+const dots = (
+  <svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden>
+    <circle cx="5" cy="15.500" r="2" />
+    <circle cx="10" cy="9" r="2" />
+    <circle cx="15.500" cy="14" r="2" />
+    <circle cx="17" cy="6" r="2" />
+  </svg>
+);
+
+/** A large "Ask anything" composer floating on a blue gradient, with a mode pill and a pointer. */
+export function AgentMode({ placeholder, mode, modeIcon = dots, colors = ["#1a1b3a", "#23407f", "#3a4a9e", "#47409a"], cursor = true, autoPlay = true, className }: AgentModeProps) {
+  return (
+    <div className={cn("relative h-[520px] w-[894px] overflow-hidden rounded-[16px] bg-[#1a1b3a]", className)}>
+      <AnimatedGradient colors={colors} paused={!autoPlay} topFade={0.1} className="absolute inset-0" />
+      <div className="absolute top-[157px] left-[257px] h-[205px] w-[760px] rounded-[34px] bg-[#1f202c] shadow-[0_24px_40px_-10px_rgb(0_0_0/0.45)]">
+        <div className="absolute top-[34px] left-[39px] flex items-center text-[26px] leading-[34px] text-[#85868f]">
+          <span aria-hidden className="mr-[3px] -ml-[3px] inline-block h-8 w-px bg-white motion-safe:animate-[ui-caret_1.1s_steps(1)_infinite]" />
+          {placeholder}
+        </div>
+        <div className="absolute top-[121px] left-[28px] flex items-center gap-[10px] text-[#8c8d96]">
+          <Plus className="size-6" strokeWidth={1.5} aria-hidden />
+          <Paperclip className="mx-[14px] size-5" strokeWidth={1.5} aria-hidden />
+          <button type="button" className="flex h-[52px] items-center gap-3 rounded-full border border-[#3d3e4a] px-[18px] text-[18px] font-semibold text-[#b4b5bd] transition-colors hover:bg-white/5">
+            <span className="text-[#9a9ba5]">{modeIcon}</span>
+            {mode}
+          </button>
+          <Mic className="ml-[12px] size-[22px]" strokeWidth={1.5} aria-hidden />
+        </div>
+      </div>
+      {cursor && <ArrowCursor className="absolute top-[420px] left-[591px]" />}
+      <style>{`@keyframes ui-caret{0%,50%{opacity:1}50.01%,100%{opacity:0}}`}</style>
+    </div>
+  );
+}

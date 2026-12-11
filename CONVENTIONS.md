@@ -1,0 +1,97 @@
+# Conventions
+
+Every component is rebuilt from a screen recording in `videos/components/<name>-dark.mp4`
+(6s, 60fps, 1788x1040 = **2x** of an 894x520 CSS-px stage) plus 8 evenly spaced stills in
+`jpg/components/<name>-dark/1..8.jpg` (800x465, i.e. 0.895x CSS px).
+
+## Stack
+React 19 + TypeScript (strict), Tailwind v4 (tokens in `src/styles/globals.css` under `@theme`),
+`radix-ui` (unified package: `import { Dialog, Popover, Slot, ... } from "radix-ui"`) for accessible
+behaviour, `motion` (`import { motion, AnimatePresence } from "motion/react"`) for animation,
+`lucide-react` icons, Storybook 11 (`@storybook/react-vite`). No other dependencies: charts, graphs
+and diagrams are hand-written SVG.
+
+## Files
+```
+src/components/<kebab-name>/
+  <PascalName>.tsx          component(s), exported props types, JSDoc on every prop
+  <PascalName>.stories.tsx  stories
+  index.ts                  export * from "./<PascalName>";
+```
+`src/index.ts` is generated (`npm run gen:index`); never edit it. Reference implementation:
+`src/components/button/`. Import shared code with the `@/` alias (`@/lib/cn`,
+`@/components/button`). Reuse existing components where the recording clearly shows one
+(e.g. `Button`) but do not depend on components that may not exist yet; inline small pieces instead.
+
+## Styling
+- Use token utilities only: `bg-canvas|surface|sunken|raised|overlay|hover`, `text-fg|fg-soft|muted|subtle|faint`,
+  `border-line|line-strong`, `bg-solid text-solid-fg`, status `danger|success|warning|info|accent` (+`-bg`),
+  radii `rounded-sm|md|lg|xl|2xl` (6/8/10/12/16px), `shadow-button|card|overlay`, `ease-out-quint`, `ease-spring`.
+  If a recording needs a colour that has no token, use an arbitrary value (`bg-[#2a2a2d]`); do not edit `globals.css`.
+- Base text is Inter 14px/20px. Measure sizes from the full-res frames and halve them.
+- Every interactive element: visible hover, `:focus-visible` ring (global default exists), disabled state,
+  full keyboard support, correct ARIA (prefer Radix primitives over hand-rolled roles).
+- Animations must match the recording's timing and easing as closely as can be judged from frames.
+  Respect `prefers-reduced-motion` (a global override exists for CSS; use `useReducedMotion` for motion).
+- Components are data-driven: content shown in the recording goes in via props with typed data
+  structures; the story supplies the recording's exact copy as args. No hard-coded demo copy in components.
+- Self-playing demos in the recordings (streams, progress, graph pulses) are real component behaviour
+  driven by props/state (e.g. `autoPlay`, `status`), not story-only hacks.
+
+## Stories
+- `title: "<Group>/<Pascal Name>"`, group one of: `Primitives`, `Forms`, `Overlays`, `Navigation`,
+  `Data`, `Charts`, `AI`, `Agents`.
+- `tags: ["autodocs"]`, `satisfies Meta<typeof X>`, sensible `args`/`argTypes` controls,
+  `fn()` from `storybook/test` for every callback.
+- First story `Overview` reproduces the recording's composition 1:1 (same copy, same layout).
+  Then one story per variant/state the recording shows (hover-only states need no story).
+- The preview decorator already wraps stories in the 894x520 stage (`.ui-stage`, centred column).
+
+## Tools
+- `scripts/frames.sh components/<name> [fps]` → full-res frames in `.refs/components/<name>/` (2x scale).
+- `scripts/shot.sh <story-id>` → 1788x1040 PNG of a story in `.refs/shots/`, directly comparable to the frames
+  (Storybook must be running on :6006). `WAIT_MS=1500 scripts/shot.sh ...` to catch mid-animation.
+- `npx tsc --noEmit` must be clean for your files.
+
+## Extended scope (blocks, screens, motion, illustrations)
+Recordings under `videos/{motion,illustrations,blocks,screens}/` follow the same rules. Folder layout is identical
+(`src/<group>/<kebab-name>/{Pascal.tsx,Pascal.stories.tsx,index.ts}`), story groups `Motion`, `Illustrations`,
+`Blocks`, `Screens`. Blocks/screens compose existing components from `@/components/*` rather than re-implementing them.
+- Screens are recorded at **1788x1116 (894x558 CSS)**: set `parameters: { stage: "screen" }` in the story; for any
+  recording whose height differs, `scripts/diff.sh` automatically screenshots at the recording's own height.
+- Component recordings can also be taller than 520 (e.g. 546): trust `ffprobe`, not the 894x520 default.
+
+## Quality gate (numbers first, pictures only on failure)
+1. `scripts/diff.sh <story-id> <cat>/<name>` → best SSIM across all frames + best frame number.
+   **>=0.97 pass**, 0.93-0.97 review, <0.93 fix. (Animated items: also try `WAIT_MS=500|2500|5500`.)
+2. Only if < 0.97: `scripts/sheet.sh <story-id> <cat>/<name> <frame>` → one composite (ref | story | difference); open it once.
+3. Measure with DOM (`getBoundingClientRect`/computed style) rather than re-screenshotting.
+4. `node scripts/audit.mjs [filter]` (Storybook running) maintains `.refs/audit.csv`; it is the progress source of truth.
+
+### How `scripts/compare.mjs` measures (so numbers are trusted correctly)
+Many recordings are page captures: a docs toolbar (ending in a white "Copy" button) above a rounded canvas. `compare.mjs`
+anchors on that button, starts 14px below it, ignores a 30px side rim, estimates the background inside the canvas only,
+skips empty frames, then aligns both content bboxes and block-SSIM's the overlap. Perfect renders score ~0.99 vs the lossy
+video, but 1px text shifts cost ~0.2, so **geometry (|dW|,|dH| <= 4px) is the pass gate; the score only ranks work**.
+Status in `.refs/audit.csv`: pass = geometry ok and score >= 0.85; review = geometry ok or score >= 0.8; fix = otherwise.
+
+## Final tooling notes (measurement + workflow)
+- `scripts/recheck.sh <name> [WAIT_MS]`: re-shoot one item (any category) and print score + band differences. WAIT_MS >= 200 (0 hangs).
+- `scripts/bandcheck.mjs [name]`: row-by-row structural check (text rows/elements) that ignores <=2px video blur; reliable for
+  stacked layouts, not for multi-column/graph layouts (band pairing by order breaks there). Writes `.refs/bandcheck.csv` without args.
+- `scripts/lowt.json`: items whose content is nearly canvas-coloured use a lower bbox threshold (skeleton, tab-overload, model-menu).
+- Screens are compared FULL-FRAME (no bbox alignment) because they are full-bleed app screenshots; dW/dH are meaningless there.
+- `audit.mjs` re-reads and merges `.refs/audit.csv` before an atomic write, so several agents may audit concurrently.
+- Tailwind may not generate classes for brand-new files or new arbitrary values until `touch src/styles/globals.css` (mtime only).
+
+## Structure added for the extended scope
+- `src/screens/_layouts/`: AppShell, SettingsLayout, OnboardingLayout, ChatLayout. Screens render at native 1526x952 with
+  `zoom: 0.586` (the recordings show a UI designed ~1.7x their size): native px = recording CSS px / 0.586.
+- `src/screens/_shared/`, `src/illustrations/_parts/`: shared pieces (logos, tiles, beams, map, shells, charts). Edit with care:
+  several items import them; re-audit their users after a change.
+- Several blocks render at natural size inside a CSS `zoom` (prop `scale`), because their recordings are zoomed out.
+
+## Content that is NOT from the recordings
+Anything unreadable in a recording is marked in code, never presented as real data:
+`// placeholder: unreadable in recording`, `// placeholder: not shown in recording`, `// estimated from recording`,
+`// inferred from totals`, `// synthetic: not in recording`. Truncated text stays truncated (ellipsis), never "completed".

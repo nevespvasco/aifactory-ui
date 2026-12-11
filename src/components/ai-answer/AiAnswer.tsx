@@ -1,0 +1,377 @@
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useReducedMotion } from "motion/react";
+import { Check, ChevronRight, Copy, RotateCw, Sparkles, Square, ThumbsDown, ThumbsUp } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+export type AiAnswerStatus = "reading" | "writing" | "done";
+
+export interface AnswerSource {
+  /** Stable id, referenced by citations. */
+  id: string;
+  /** Where it comes from ("Notion"). */
+  name: string;
+  /** Mark of the source. */
+  icon?: ReactNode;
+  /** Document title. */
+  title: string;
+  /** Link target. */
+  href?: string;
+}
+
+/** Inline citation chip. */
+export interface AnswerCitation {
+  /** Chip text ("Notion +1"). */
+  cite: string;
+  /** Sources behind the chip. */
+  sourceIds?: string[];
+}
+
+/** Text (supports `**bold**`) or a citation chip. */
+export type AnswerInline = string | AnswerCitation;
+
+export type AnswerBlock =
+  | { type: "paragraph"; content: AnswerInline[] }
+  | { type: "list"; items: AnswerInline[][] };
+
+export interface AiAnswerProps {
+  /** The question being answered. */
+  question: string;
+  /** Sources consulted, in citation order. */
+  sources: AnswerSource[];
+  /** Source cards shown before the "+N more" card. */
+  maxSources?: number;
+  /** The answer. */
+  blocks: AnswerBlock[];
+  /** Follow-up suggestions shown when done. */
+  related?: string[];
+  /** Controlled phase. Ignored while `autoPlay` runs. */
+  status?: AiAnswerStatus;
+  /** Plays reading → writing → done on mount, streaming the answer word by word. */
+  autoPlay?: boolean;
+  /** Milliseconds spent "reading" during auto-play. */
+  readingMs?: number;
+  /** Streaming speed during auto-play. */
+  wordsPerSecond?: number;
+  /** Footer note once done ("Answered in 3.4s"). */
+  footnote?: string;
+  /** Stop button while streaming. */
+  onStop?: () => void;
+  /** Copy action. Defaults to copying the plain-text answer. */
+  onCopy?: (text: string) => void;
+  /** Regenerate action. */
+  onRegenerate?: () => void;
+  /** Thumbs up / down; `null` when the vote is cleared. */
+  onFeedback?: (value: "up" | "down" | null) => void;
+  /** A citation chip was activated. */
+  onCitationClick?: (citation: AnswerCitation) => void;
+  /** A source card was activated (cards with `href` are links instead). */
+  onSourceClick?: (source: AnswerSource) => void;
+  /** The "+N more" card was activated. */
+  onShowAllSources?: () => void;
+  /** A related question was chosen. */
+  onRelatedSelect?: (question: string) => void;
+  className?: string;
+}
+
+type Token = { kind: "text"; text: string; bold: boolean } | { kind: "cite"; citation: AnswerCitation };
+
+/** Splits inline content into streamable tokens (words and chips). */
+function tokenize(content: AnswerInline[]): Token[] {
+  const out: Token[] = [];
+  for (const part of content) {
+    if (typeof part !== "string") {
+      out.push({ kind: "cite", citation: part });
+      continue;
+    }
+    part.split(/(\*\*[^*]+\*\*)/).forEach((chunk) => {
+      if (!chunk) return;
+      const bold = chunk.startsWith("**") && chunk.endsWith("**");
+      const text = bold ? chunk.slice(2, -2) : chunk;
+      (text.match(/\s*\S+\s*/g) ?? [text]).forEach((w) => out.push({ kind: "text", text: w, bold }));
+    });
+  }
+  return out;
+}
+
+const plain = (blocks: AnswerBlock[]) =>
+  blocks
+    .map((b) => {
+      const line = (c: AnswerInline[]) => c.map((p) => (typeof p === "string" ? p.replace(/\*\*/g, "") : "")).join("").replace(/\s+([.,])/g, "$1").trim();
+      return b.type === "paragraph" ? line(b.content) : b.items.map((i) => `• ${line(i)}`).join("\n");
+    })
+    .join("\n\n");
+
+const iconButton =
+  "flex size-7 items-center justify-center rounded-md text-[#8e8e90] transition-[color,background-color,transform] duration-150 ease-out-quint " +
+  "hover:bg-raised hover:text-fg active:scale-[0.94] aria-pressed:text-fg [&_svg]:size-[15px] [&_svg]:stroke-[1.75]";
+
+/** Sourced answer card: reads sources, streams the answer with inline citations, then offers follow-ups. */
+export function AiAnswer({
+  question,
+  sources,
+  maxSources = 3,
+  blocks,
+  related = [],
+  status: statusProp = "done",
+  autoPlay = false,
+  readingMs = 1150,
+  wordsPerSecond = 30,
+  footnote,
+  onStop,
+  onCopy,
+  onRegenerate,
+  onFeedback,
+  onCitationClick,
+  onSourceClick,
+  onShowAllSources,
+  onRelatedSelect,
+  className,
+}: AiAnswerProps) {
+  const id = useId();
+  const reduced = useReducedMotion();
+  const tokenBlocks = useMemo(
+    () => blocks.map((b) => (b.type === "paragraph" ? [tokenize(b.content)] : b.items.map(tokenize))),
+    [blocks],
+  );
+  const total = useMemo(() => tokenBlocks.reduce((n, b) => n + b.reduce((m, t) => m + t.length, 0), 0), [tokenBlocks]);
+
+  const [phase, setPhase] = useState<AiAnswerStatus>(autoPlay ? "reading" : statusProp);
+  const [revealed, setRevealed] = useState(autoPlay ? 0 : total);
+  const [stopped, setStopped] = useState(false);
+  const [vote, setVote] = useState<"up" | "down" | null>(null);
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    if (!autoPlay) {
+      setPhase(statusProp);
+      setRevealed(total);
+      return;
+    }
+    setPhase("reading");
+    setRevealed(0);
+    setStopped(false);
+    const t = setTimeout(() => setPhase("writing"), readingMs);
+    return () => clearTimeout(t);
+  }, [autoPlay, statusProp, readingMs, total]);
+
+  useEffect(() => {
+    if (!autoPlay || phase !== "writing" || stopped) return;
+    if (revealed >= total) {
+      const t = setTimeout(() => setPhase("done"), 250);
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => setRevealed((r) => r + 1), 1000 / wordsPerSecond);
+    return () => clearTimeout(t);
+  }, [autoPlay, phase, revealed, total, wordsPerSecond, stopped]);
+
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
+
+  const streaming = autoPlay && phase === "writing";
+  const busy = phase !== "done";
+  const shown = sources.slice(0, maxSources);
+  const more = sources.length - shown.length;
+
+  const stop = () => {
+    setStopped(true);
+    setPhase("done");
+    onStop?.();
+  };
+  const copy = () => {
+    const text = plain(blocks);
+    if (onCopy) onCopy(text);
+    else void navigator.clipboard?.writeText(text).catch(() => undefined);
+    setCopied(true);
+    clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopied(false), 1400);
+  };
+  const feedback = (v: "up" | "down") => {
+    const next = vote === v ? null : v;
+    setVote(next);
+    onFeedback?.(next);
+  };
+
+  let cursor = 0;
+  const renderTokens = (tokens: Token[]) =>
+    tokens.map((t, i) => {
+      const index = cursor++;
+      if (index >= revealed) return null;
+      const node =
+        t.kind === "cite" ? (
+          <button
+            type="button"
+            onClick={() => onCitationClick?.(t.citation)}
+            className="mx-[3px] inline-flex h-[18px] -translate-y-px items-center rounded-[5px] border border-line bg-[#232325] px-[6px] align-middle text-[11px] font-normal text-[#9b9ba0] transition-colors duration-150 ease-out-quint hover:border-line-strong hover:bg-hover hover:text-fg"
+          >
+            {t.citation.cite}
+          </button>
+        ) : t.bold ? (
+          <strong className="font-medium text-fg">{t.text}</strong>
+        ) : (
+          t.text
+        );
+      return streaming && !reduced ? (
+        <span key={i} style={{ animation: "ai-answer-word 0.45s ease-out both" }}>
+          {node}
+        </span>
+      ) : (
+        <Fragment key={i}>{node}</Fragment>
+      );
+    });
+
+  const sourceCard = "min-w-0 rounded-[10px] border border-line bg-[#1c1c1e] p-[9px] pb-2 text-left transition-colors duration-150 ease-out-quint hover:border-line-strong hover:bg-[#222224]";
+
+  return (
+    <article
+      aria-labelledby={`${id}-q`}
+      aria-busy={busy}
+      className={cn("w-[640px] max-w-full overflow-hidden rounded-[14px] border border-line bg-[#1c1c1e] shadow-card", className)}
+    >
+      <style>{"@keyframes ai-answer-word{from{opacity:0;filter:blur(5px)}to{opacity:1;filter:blur(0)}}"}</style>
+      <div className="px-5 pb-[14px] pt-[21px]">
+        <h3 id={`${id}-q`} className="text-[15px] font-medium leading-[22px] text-fg">
+          {question}
+        </h3>
+
+        <ul className="mt-[15px] flex min-h-[77px] gap-2" aria-label="Sources">
+          {shown.map((s, i) => {
+            const inner = (
+              <>
+                <span className="flex items-center gap-[7px] text-[12px] leading-[18px] text-[#9b9ba0]">
+                  {s.icon && <span className="flex text-[14px] [&_svg]:size-[14px]" aria-hidden>{s.icon}</span>}
+                  <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                  <span className="text-[10.5px] tabular-nums text-[#5f5f64]">{i + 1}</span>
+                </span>
+                <span className="mt-[2px] line-clamp-2 text-[13px] font-medium leading-5 text-fg">{s.title}</span>
+              </>
+            );
+            return (
+              <li
+                key={s.id}
+                className={cn("flex min-w-0 flex-1", autoPlay && "animate-slide-up")}
+                style={autoPlay ? { animationDelay: `${260 + i * 130}ms`, animationDuration: "0.4s" } : undefined}
+              >
+                {s.href ? (
+                  <a href={s.href} target="_blank" rel="noreferrer" className={cn(sourceCard, "block w-full")}>
+                    {inner}
+                  </a>
+                ) : (
+                  <button type="button" onClick={() => onSourceClick?.(s)} className={cn(sourceCard, "w-full")}>
+                    {inner}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+          {more > 0 && (
+            <li
+              className={cn("flex shrink-0", autoPlay && "animate-slide-up")}
+              style={autoPlay ? { animationDelay: `${260 + shown.length * 130}ms`, animationDuration: "0.4s" } : undefined}
+            >
+              <button
+                type="button"
+                onClick={onShowAllSources}
+                className={cn(sourceCard, "flex w-[52px] flex-col justify-between")}
+              >
+                <span className="text-[13px] font-medium leading-[18px] text-fg">+{more}</span>
+                <span className="text-[12px] leading-[18px] text-[#9b9ba0]">more</span>
+              </button>
+            </li>
+          )}
+        </ul>
+
+        <p className="mt-[14px] flex h-5 items-center gap-[9px] text-[12px] text-[#9b9ba0]" role="status">
+          <Sparkles className={cn("size-[13px] fill-[#47b1ff] text-[#47b1ff]", busy && "animate-pulse-soft")} strokeWidth={1.5} aria-hidden />
+          <span key={phase} className="animate-fade-in">
+            {phase === "reading" ? (
+              <>
+                Reading <span className="text-[#c4c4c8]">{sources.length}</span> sources
+              </>
+            ) : phase === "writing" ? (
+              "Writing"
+            ) : (
+              "Answer"
+            )}
+          </span>
+        </p>
+
+        {phase !== "reading" && (
+          <div className="mt-[4px] space-y-2 text-[13px] leading-5 text-[#dcdcde]" aria-live={streaming ? "off" : undefined}>
+            {blocks.map((b, bi) => {
+              const groups = tokenBlocks[bi]!;
+              if (b.type === "paragraph") {
+                if (cursor >= revealed) return null;
+                return <p key={bi}>{renderTokens(groups[0]!)}</p>;
+              }
+              if (cursor >= revealed) return null;
+              return (
+                <ul key={bi} className="space-y-1">
+                  {groups.map((g, gi) => {
+                    if (cursor >= revealed) return null;
+                    return (
+                      <li key={gi} className="relative pl-5">
+                        <span aria-hidden className="absolute left-[7px] top-[8px] size-1 rounded-full bg-[#5f5f64]" />
+                        {renderTokens(g)}
+                      </li>
+                    );
+                  })}
+                </ul>
+              );
+            })}
+          </div>
+        )}
+
+        {phase === "done" && !stopped && related.length > 0 && (
+          <div className={cn("mt-[18px]", autoPlay && "animate-fade-in")} style={{ animationDuration: "0.4s" }}>
+            <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#8e8e90]">Related</p>
+            <ul className="mt-[2px]">
+              {related.map((r) => (
+                <li key={r} className="border-t border-line">
+                  <button
+                    type="button"
+                    onClick={() => onRelatedSelect?.(r)}
+                    className="group flex h-8 w-full items-center justify-between text-left text-[13px] text-[#c4c4c8] transition-colors duration-150 ease-out-quint hover:text-fg"
+                  >
+                    {r}
+                    <ChevronRight className="mr-1 size-[13px] text-[#5f5f64] transition-[transform,color] duration-150 ease-out-quint group-hover:translate-x-0.5 group-hover:text-fg" strokeWidth={1.75} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      <footer className="flex h-[43px] items-center border-t border-line px-[9px]">
+        {busy ? (
+          <button
+            type="button"
+            onClick={stop}
+            className="inline-flex h-7 items-center gap-[9px] rounded-md px-[7px] text-[13px] font-medium text-fg transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97]"
+          >
+            <Square className="size-[7px] fill-current" strokeWidth={0} aria-hidden />
+            Stop
+          </button>
+        ) : (
+          <div className={cn("flex w-full items-center gap-[2px]", autoPlay && "animate-fade-in")}>
+            <button type="button" onClick={copy} aria-label={copied ? "Copied" : "Copy answer"} className={iconButton}>
+              {copied ? <Check /> : <Copy className="fill-current/20" />}
+            </button>
+            {onRegenerate && (
+              <button type="button" onClick={onRegenerate} aria-label="Regenerate" className={iconButton}>
+                <RotateCw />
+              </button>
+            )}
+            <button type="button" onClick={() => feedback("up")} aria-label="Good answer" aria-pressed={vote === "up"} className={iconButton}>
+              <ThumbsUp className={cn(vote === "up" ? "fill-current" : "fill-current/25")} />
+            </button>
+            <button type="button" onClick={() => feedback("down")} aria-label="Bad answer" aria-pressed={vote === "down"} className={iconButton}>
+              <ThumbsDown className={cn(vote === "down" ? "fill-current" : "fill-current/25")} />
+            </button>
+            {footnote && <span className="ml-auto pr-[3px] text-[12.5px] text-[#8e8e90]">{stopped ? "Stopped" : footnote}</span>}
+          </div>
+        )}
+      </footer>
+    </article>
+  );
+}

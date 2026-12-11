@@ -1,0 +1,35 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { AppShellScreen, shellNav, shellTools } from "./AppShellScreen";
+
+const meta = {
+  title: "Screens/App Shell",
+  component: AppShellScreen,
+  tags: ["autodocs"],
+  parameters: { stage: "screen", layout: "fullscreen" },
+  args: {
+    workspace: "Acme",
+    userName: "Alex Morgan",
+    nav: shellNav,
+    activeId: "chat",
+    promo: { tab: "New in Acme", eyebrow: "New in Acme", title: "Shared folders", link: "Full changelog" },
+    progress: { title: "Getting started", percent: 13, status: "13% done", cta: "Great start!" },
+    emptyTitle: "Your page goes here",
+    emptyText: "The shell brings both sidebars and the scroll container – put any screen inside.",
+    tabLabel: "New tab",
+    urlPlaceholder: "Search or enter URL",
+    toolsLabel: "Tools",
+    tools: shellTools,
+    suggestedLabel: "Suggested",
+    suggestions: [
+      { id: "1", letter: "A", title: "GEO: Generative Engine Optimization", host: "arxiv.org" },
+      { id: "2", letter: "N", title: "Design tokens – naming guide", host: "notion.so" },
+      { id: "3", letter: "L", title: "Q3 launch checklist", host: "linear.app" },
+      { id: "4", letter: "S", title: "Q3 launch budget", host: "sheets.google.com" },
+    ],
+  },
+} satisfies Meta<typeof AppShellScreen>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Mirrors the reference recording (`videos/screens/app-shell-dark.mp4`). */
+export const Overview: Story = {};

@@ -1,0 +1,64 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Activity, Bell, Bug, CreditCard, Inbox, Layers, Mail, User, Settings2 } from "lucide-react";
+import { defaultFooter } from "../_shared/product-app";
+import { KanbanScreen, type KanbanTask } from "./KanbanScreen";
+
+const t = (id: string, title: string, description: string, status: KanbanTask["status"], comments: number, attachments?: number): KanbanTask => ({
+  id, title, description, status, comments, attachments,
+  statusLabel: { review: "Ready for review", progress: "In progress", attention: "Needs attention", fixed: "Fixed" }[status],
+});
+
+const meta = {
+  title: "Screens/Kanban",
+  component: KanbanScreen,
+  tags: ["autodocs"],
+  parameters: { stage: "screen" },
+  args: {
+    workspace: "Acme",
+    active: "Board",
+    footer: defaultFooter("Acme"),
+    nav: [
+      { items: [{ label: "Inbox", icon: Inbox, count: 3 }, { label: "Activity", icon: Bell, count: 2 }, { label: "My issues", icon: User }, { label: "Board", icon: Layers }, { label: "Projects", icon: Layers }] },
+      { label: "Problems", items: [{ label: "Password reset emails failing", icon: Mail }, { label: "Payments failing for some users", icon: CreditCard }, { label: "Dashboard loads slowly", icon: Bug }] },
+    ],
+    crumbs: ["Inbox", "Overview"],
+    labels: { filter: "Filter", sort: "Sort by", board: "Board", list: "List", newTask: "New task" },
+    tabs: [{ id: "all", label: "All tasks", count: 11 }, { id: "open", label: "Open", count: 9 }, { id: "done", label: "Completed", count: 2 }],
+    activeTab: "all",
+    columns: [
+      {
+        id: "low", label: "Low priority", tasks: [
+          t("l1", "Reset password flow issue", "Users who signed up with Google but later added a password can't…", "review", 32, 1),
+          t("l2", "Avatar upload ignores crop", "The cropped area is shown in the editor, but the full image is saved.", "progress", 8, 2),
+          t("l3", "Export settings to CSV", "Admins want to download the workspace settings as a CSV for…", "progress", 6, 1),
+        ],
+      },
+      {
+        id: "medium", label: "Medium priority", tasks: [
+          t("m1", "Session tokens expire too early", "Sessions end after 20 minutes instead of the expected 24 hours,…", "attention", 32, 1),
+          t("m2", "Broken password reset link", "Reset emails go out, but the magic link opens a 404 page.", "review", 32, 1),
+          t("m3", "Slow dashboard load", "The analytics dashboard takes 6–8 seconds to render.", "review", 14, 1),
+        ],
+      },
+      {
+        id: "high", label: "High priority", tasks: [
+          t("h1", "Checkout fails on Safari", "Customers on Safari 17 can't complete a purchase in the…", "attention", 32, 1),
+          t("h2", "Video calls drop after 10 minutes", "Calls with more than four people end without a warning after about…", "attention", 18, 2),
+          t("h3", "Webhook retries pile up", "Failed deliveries retry every second instead of backing off, and the…", "review", 9, 1),
+        ],
+      },
+      {
+        id: "done", label: "Completed", tasks: [
+          t("c1", "WebSocket disconnects", "Live updates stopped after the connection idled for a minute.", "fixed", 32),
+          t("c2", "Mobile app crash on login", "Order creation failed now and then, leaving people with lost carts.", "fixed", 32),
+        ],
+      },
+    ],
+  },
+  argTypes: { nav: { control: false }, columns: { control: false }, tabs: { control: false }, footer: { control: false } },
+} satisfies Meta<typeof KanbanScreen>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Mirrors the reference recording (`videos/screens/kanban-dark.mp4`). */
+export const Overview: Story = {};

@@ -1,0 +1,204 @@
+/**
+ * Screen: agent handoffs / run (Northwind). Swimlane of agents (steps as cards, orthogonal hand-off connectors,
+ * approval gate) that plays through its first steps, and a table of what changed hands between agents.
+ * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/{button,icon-button}, lucide-react.
+ */
+import { useMemo, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronRight, CircleDot, MoreHorizontal } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { Button } from "@/components/button";
+import { IconButton } from "@/components/icon-button";
+import { AgentFrame, navSection } from "../_shared/agent-frame";
+import { PixelGlyph } from "../_shared/agent-bits";
+import { useSimClock } from "../_shared/use-sim-clock";
+import type { ShellProgress, ShellPromo } from "../app-shell/AppShellScreen";
+
+export interface HandoffLane {
+  id: string;
+  name: string;
+  role: string;
+  color: string;
+  /** 3x3 glyph rows. */
+  glyph: string[];
+  /** Custom mark replacing the glyph. */
+  icon?: ReactNode;
+}
+
+export interface HandoffStep {
+  id: string;
+  lane: string;
+  kind?: "start" | "task" | "gate" | "end";
+  label?: string;
+  /** Left edge in native px inside the lanes area. */
+  x: number;
+  /** Clock seconds when the step becomes active / how long it runs (`Infinity` = keeps running). */
+  startAt: number;
+  duration: number;
+}
+
+export interface HandoffEdge {
+  from: string;
+  to: string;
+  /** x of the vertical segment, native px. */
+  bendX: number;
+}
+
+export interface HandoffRow {
+  id: string;
+  from: { name: string; color: string; glyph: string[] };
+  to: { name: string; color: string; glyph: string[] };
+  what: string;
+  state: string;
+  stateTone: "done" | "live";
+  at: string;
+  /** Clock second when the row appears. */
+  appearAt: number;
+}
+
+export interface AgentHandoffsScreenProps {
+  title: string;
+  lanes: HandoffLane[];
+  steps: HandoffStep[];
+  edges: HandoffEdge[];
+  rows: HandoffRow[];
+  columns: { from: string; to: string; what: string; state: string; at: string };
+  labels: { stop: string; more: string };
+  footer: { promo: ShellPromo; progress: ShellProgress };
+  autoPlay?: boolean;
+  /** Clock seconds at load. */
+  time?: number;
+  onStop?: () => void;
+}
+
+const LANE_H = 50.3;
+const TOP = 72;
+const BOX_W = 93;
+const BOX_H = 38;
+const cy = (laneIdx: number) => TOP + laneIdx * LANE_H + LANE_H / 2;
+
+/** Rounded orthogonal connector. */
+function path(x1: number, y1: number, bx: number, x2: number, y2: number) {
+  const r = 6;
+  if (Math.abs(y2 - y1) < 1) return `M${x1},${y1} H${x2}`;
+  const dy = y2 > y1 ? 1 : -1;
+  return `M${x1},${y1} H${bx - r} Q${bx},${y1} ${bx},${y1 + dy * r} V${y2 - dy * r} Q${bx},${y2} ${bx + r},${y2} H${x2}`;
+}
+
+/** Agent handoffs screen. */
+export function AgentHandoffsScreen({ title, lanes, steps, edges, rows, columns, labels, footer, autoPlay = true, time = 0, onStop }: AgentHandoffsScreenProps) {
+  const t = useSimClock(autoPlay, time, 1, 99);
+  const laneIdx = useMemo(() => Object.fromEntries(lanes.map((l, i) => [l.id, i])), [lanes]);
+  const laneById = useMemo(() => Object.fromEntries(lanes.map((l) => [l.id, l])), [lanes]);
+  const stepById = useMemo(() => Object.fromEntries(steps.map((s) => [s.id, s])), [steps]);
+  const status = (s: HandoffStep): "pending" | "running" | "done" => (t < s.startAt ? "pending" : t < s.startAt + s.duration ? "running" : "done");
+  const width = (s: HandoffStep) => (s.kind === "start" || s.kind === "end" ? 16 : s.kind === "gate" ? 20 : BOX_W);
+  const appear = (i: number) => t >= 0.25 + i * 0.14;
+  const runningLanes = new Set(steps.filter((s) => status(s) === "running").map((s) => s.lane));
+
+  return (
+    <AgentFrame brand="Northwind" activeId="Runs" nav={[navSection("a", ["Overview", "Agents", "Runs", "Workflows", "Tools"])]} footer={footer} contentClassName="overflow-y-auto">
+      <div className="relative">
+        <header className="flex h-[72px] items-start justify-between px-5 pt-4">
+          <span className="text-[16px] font-medium text-fg">{title}</span>
+          <div className="flex items-center gap-1.5">
+            <Button variant="secondary" size="sm" leadingIcon={<CircleDot />} onClick={onStop}>{labels.stop}</Button>
+            <IconButton aria-label={labels.more} variant="secondary" size="lg"><MoreHorizontal /></IconButton>
+          </div>
+        </header>
+        <div className="relative" style={{ height: lanes.length * LANE_H + 6 }}>
+          {lanes.map((l, i) => (
+            <div key={l.id} className="absolute inset-x-0 flex items-center border-b border-line/60" style={{ top: i * LANE_H, height: LANE_H }}>
+              <div className="flex w-[130px] items-center gap-2.5 pl-5">
+                {l.icon ?? <PixelGlyph pattern={runningLanes.has(l.id) ? ["111", "111", "111"] : l.glyph} color={l.color} size={16} />}
+                <div className="min-w-0 leading-[18px]">
+                  <div className="text-[14px] text-fg">{l.name}</div>
+                  <div className="truncate text-[12px] text-muted">{l.role}</div>
+                </div>
+              </div>
+            </div>
+          ))}
+          <svg className="absolute left-0 top-[-72px] overflow-visible" width="1000" height="600" aria-hidden>
+            {edges.map((e) => {
+              const a = stepById[e.from]!;
+              const b = stepById[e.to]!;
+              const ya = cy(laneIdx[a.lane]!);
+              const yb = cy(laneIdx[b.lane]!);
+              const done = status(b) !== "pending";
+              const col = laneById[a.lane]!.color;
+              return (
+                <path
+                  key={`${e.from}-${e.to}`}
+                  d={path(a.x + width(a), ya, e.bendX, b.x - 1, yb)}
+                  fill="none"
+                  stroke={done ? col : "#5a5a60"}
+                  strokeOpacity={done ? 0.8 : 0.7}
+                  strokeWidth="1.3"
+                  strokeDasharray={done ? undefined : "5 4"}
+                  style={{ transition: "stroke 300ms" }}
+                />
+              );
+            })}
+          </svg>
+          {steps.map((s, i) => {
+            const st = status(s);
+            const lane = laneById[s.lane]!;
+            const y = cy(laneIdx[s.lane]!) - TOP;
+            const visible = appear(i);
+            const common = { left: s.x, top: y, opacity: visible ? 1 : 0, transition: "opacity 250ms" } as const;
+            if (s.kind === "start" || s.kind === "end") {
+              return <span key={s.id} className={cn("absolute size-4 -translate-y-1/2 rounded-full border", st === "pending" ? "border-line-strong bg-raised" : "border-fg/40 bg-[#3a3a3e]")} style={common} />;
+            }
+            if (s.kind === "gate") {
+              return (
+                <div key={s.id} className="absolute" style={{ ...common, top: y }}>
+                  <span className="absolute -translate-y-1/2 rotate-45 border border-line-strong bg-[#3a3a3e]" style={{ width: 16, height: 16, left: 2, top: 0 }} />
+                  <span className="absolute left-1/2 top-[18px] -translate-x-1/2 whitespace-nowrap rounded-md bg-[#2a2a2d] px-2 py-0.5 text-[12px] text-muted">{s.label}</span>
+                </div>
+              );
+            }
+            return (
+              <div
+                key={s.id}
+                className={cn(
+                  "absolute flex -translate-y-1/2 items-center gap-1.5 rounded-lg border px-2 text-[13px] leading-[17px]",
+                  st === "pending" && "border-line bg-[#232325] text-muted",
+                  st === "done" && "border-line-strong bg-[#2b2b2e] text-fg",
+                  st === "running" && "text-fg",
+                )}
+                style={{
+                  ...common,
+                  width: BOX_W,
+                  height: BOX_H,
+                  ...(st === "running" ? { borderColor: `${lane.color}66`, background: `${lane.color}1f` } : st === "done" ? { background: `color-mix(in srgb, ${lane.color} 12%, #262628)` } : {}),
+                }}
+              >
+                {st === "done" && <Check className="size-3 shrink-0 stroke-[2]" style={{ color: lane.color }} />}
+                {st === "running" && <PixelGlyph pattern={["111", "111", "111"]} color={lane.color} size={12} className="shrink-0" />}
+                <span className={cn("line-clamp-2", st === "running" && "")}>{s.label}</span>
+                {st !== "running" && <span className="absolute -right-[3px] top-1/2 size-[5px] -translate-y-1/2 rounded-full border border-line-strong bg-sunken" />}
+              </div>
+            );
+          })}
+        </div>
+        <div role="table" className="mt-1 px-5">
+          <div role="row" className="grid h-[52px] grid-cols-[255px_280px_400px_150px_1fr] items-center text-[13px] text-[#909096]">
+            <span role="columnheader">{columns.from}</span>
+            <span role="columnheader">{columns.to}</span>
+            <span role="columnheader">{columns.what}</span>
+            <span role="columnheader">{columns.state}</span>
+            <span role="columnheader" className="text-right">{columns.at}</span>
+          </div>
+          {rows.filter((r) => t >= r.appearAt).map((r) => (
+            <div key={r.id} role="row" className="grid h-[47px] grid-cols-[255px_280px_400px_150px_1fr] items-center border-t border-line/60 text-[14px] text-fg hover:bg-white/[0.02]">
+              <span role="cell" className="flex items-center gap-2"><PixelGlyph pattern={r.from.glyph} color={r.from.color} size={16} />{r.from.name}</span>
+              <span role="cell" className="flex items-center gap-2"><ChevronRight className="size-3.5 text-[#909096]" /><PixelGlyph pattern={r.to.glyph} color={r.to.color} size={16} />{r.to.name}</span>
+              <span role="cell" className="text-muted">{r.what}</span>
+              <span role="cell"><span className={cn("rounded-full px-2.5 py-0.5 text-[12px]", r.stateTone === "live" ? "bg-info-bg text-info" : "bg-raised text-muted")}>{r.state}</span></span>
+              <span role="cell" className="flex items-center justify-end gap-3 text-muted">{r.at}<ChevronDown className="size-3.5 text-[#909096]" /></span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </AgentFrame>
+  );
+}

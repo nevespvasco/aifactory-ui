@@ -1,0 +1,91 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { fn } from "storybook/test";
+import { BillingSchedule, type BillingOption, type BillingProduct } from "./BillingSchedule";
+
+const durationOptions: BillingOption[] = [
+  { value: "milestone", label: "Milestone" },
+  { value: "1m", label: "1 month" },
+  { value: "3m", label: "3 months" },
+  { value: "12m", label: "12 months" },
+  { value: "forever", label: "Until cancelled" },
+];
+const repeatOptions: BillingOption[] = [
+  { value: "once", label: "Once", unit: "once" },
+  { value: "monthly", label: "Monthly", unit: "month" },
+  { value: "quarterly", label: "Quarterly", unit: "quarter" },
+  { value: "yearly", label: "Yearly", unit: "year" },
+];
+const timingOptions: BillingOption[] = [
+  { value: "advance", label: "Billed in advance" },
+  { value: "arrears", label: "Billed in arrears" },
+];
+const products: BillingProduct[] = [
+  { id: "setup", name: "Set-up fee", price: 4999, repeats: "once", timing: "advance" },
+];
+
+const meta = {
+  title: "Forms/Billing Schedule",
+  component: BillingSchedule,
+  tags: ["autodocs"],
+  args: {
+    title: "Create a billing schedule",
+    phaseName: "Build-out phase",
+    startDate: "2026-01-01",
+    duration: "milestone",
+    durationOptions,
+    repeatOptions,
+    timingOptions,
+    products,
+    currency: "USD",
+    disabled: false,
+    onStartDateChange: fn(),
+    onDurationChange: fn(),
+    onProductChange: fn(),
+    onAddProduct: fn(),
+    onAddDiscount: fn(),
+    onAddMinimum: fn(),
+  },
+} satisfies Meta<typeof BillingSchedule>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Mirrors the reference recording (`videos/components/billing-schedule-dark.mp4`); controls are live. */
+export const Overview: Story = {
+  render: function Render(args) {
+    const [startDate, setStartDate] = useState(args.startDate);
+    const [duration, setDuration] = useState(args.duration);
+    const [items, setItems] = useState(args.products);
+    return (
+      <BillingSchedule
+        {...args}
+        startDate={startDate}
+        duration={duration}
+        products={items}
+        onStartDateChange={(d) => { setStartDate(d); args.onStartDateChange?.(d); }}
+        onDurationChange={(d) => { setDuration(d); args.onDurationChange?.(d); }}
+        onProductChange={(id, patch) => {
+          setItems((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+          args.onProductChange?.(id, patch);
+        }}
+      />
+    );
+  },
+};
+
+export const MultipleProducts: Story = {
+  args: {
+    duration: "12m",
+    onRemoveProduct: fn(),
+    products: [
+      ...products,
+      { id: "platform", name: "Platform licence", price: 1200, repeats: "monthly", timing: "advance" },
+      { id: "support", name: "Priority support", price: 300, repeats: "monthly", timing: "arrears" },
+    ],
+    firstInvoice: 6199,
+    phaseTotal: 22999,
+  },
+};
+
+export const Disabled: Story = { args: { disabled: true } };

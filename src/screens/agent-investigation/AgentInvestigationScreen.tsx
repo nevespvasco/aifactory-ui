@@ -1,0 +1,332 @@
+/**
+ * Screen: agent investigation (Northwind). A multi-agent run drawn as a scrolling span chart (lead line, fan-out /
+ * join of sub-agents, "now" at the right edge) that replays in a loop, with per-agent context bars, a step list that
+ * follows the spans and a usage breakdown.
+ * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/{button,badge}, lucide-react.
+ */
+import { useMemo, type ReactNode } from "react";
+import { GitBranch, Pause, Play, Share2, RotateCcw } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { Button } from "@/components/button";
+import { AgentFrame, navSection } from "../_shared/agent-frame";
+import { PixelGlyph } from "../_shared/agent-bits";
+import { useSimClock } from "../_shared/use-sim-clock";
+
+export interface InvAgent {
+  id: string;
+  name: string;
+  /** Span colour. */
+  color: string;
+  /** Lighter text colour for labels. */
+  text: string;
+  glyph: string[];
+  /** Vertical slot under the lead line (0..2); omit for the lead. */
+  slot?: number;
+  lead?: boolean;
+  /** Context tokens (k) keyframes: [run second, k]. */
+  context: [number, number][];
+}
+
+export interface InvSpan {
+  id: string;
+  agent: string;
+  label: string;
+  /** Run seconds. */
+  start: number;
+  end: number;
+  failed?: boolean;
+  /** Extra text in the step list once finished ("1,284 events"). */
+  stat?: string;
+}
+
+export interface InvGroup {
+  /** Fan-out point on the lead line (run seconds). */
+  forkAt: number;
+  /** Join point (run seconds). */
+  joinAt: number;
+  /** Badge at the join ("3/3"). */
+  joinLabel: string;
+  /** Sub-agent ids that are spawned. */
+  agents: string[];
+}
+
+export interface AgentInvestigationScreenProps {
+  title: string;
+  status: string;
+  meta: string[];
+  runName: string;
+  agents: InvAgent[];
+  spans: InvSpan[];
+  groups: InvGroup[];
+  /** Loop length in run seconds, and the run's own length (shown as "0:26"). */
+  period: number;
+  runLength: number;
+  /** Run second at load and speed (run seconds per real second). */
+  startAt?: number;
+  speed?: number;
+  autoPlay?: boolean;
+  labels: {
+    replay: string;
+    share: string;
+    pause: string;
+    play: string;
+    now: string;
+    context: string;
+    contextHint: string;
+    steps: string;
+    usage: string;
+    byAgent: string;
+    working: (names: string[], subCount: number) => string;
+    running: string;
+    failed: string;
+  };
+  usage: {
+    model: string;
+    vendor: string;
+    icon: ReactNode;
+    total: string;
+    totalSuffix: string;
+    segments: { id: string; label: string; value: string; share: number; color: string }[];
+    byAgent: { agent: string; value: string; share: number; color: string }[];
+  };
+  /** Window shown in the chart, seconds. */
+  windowSeconds?: number;
+  onReplay?: () => void;
+  onShare?: () => void;
+}
+
+const PX = 50.6; // native px per second
+const NOWX = 1029;
+const LEAD_Y = 120;
+const SLOT_Y = [175, 230, 285];
+
+const hex = (c: string, a: number) => `${c}${Math.round(a * 255).toString(16).padStart(2, "0")}`;
+const clock = (s: number) => `0:${String(Math.floor(Math.max(0, s))).padStart(2, "0")}`;
+const lerp = (kf: [number, number][], r: number) => {
+  if (r <= kf[0]![0]) return 0;
+  for (let i = 1; i < kf.length; i++) {
+    const [r1, v1] = kf[i]!;
+    const [r0, v0] = kf[i - 1]!;
+    if (r <= r1) return v0 + ((v1 - v0) * (r - r0)) / (r1 - r0 || 1);
+  }
+  return kf[kf.length - 1]![1];
+};
+
+/** Agent investigation screen. */
+export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
+  const A = useSimClock(p.autoPlay ?? true, p.startAt ?? 0, p.speed ?? 4, 1e6, 60);
+  const cycle = Math.floor(A / p.period);
+  const r = A - cycle * p.period;
+  const byId = useMemo(() => Object.fromEntries(p.agents.map((a) => [a.id, a])), [p.agents]);
+  const lead = p.agents.find((a) => a.lead)!;
+  const x = (c: number, t: number) => NOWX - (A - (c * p.period + t)) * PX;
+
+  const status = (s: InvSpan) => (r < s.start ? "pending" : r < s.end ? "running" : s.failed ? "failed" : "done");
+  const running = p.spans.filter((s) => status(s) === "running");
+  const subCount = new Set(running.filter((s) => !byId[s.agent]!.lead).map((s) => s.agent)).size;
+  const runningLead = running.some((s) => byId[s.agent]!.lead);
+  const headline = subCount > 0 ? p.labels.working([], subCount) : runningLead ? p.labels.working([lead.name], 0) : "";
+
+  const cycles = [cycle - 1, cycle];
+
+  return (
+    <AgentFrame
+      brand="Northwind"
+      activeId="Runs"
+      nav={[navSection("a", ["Overview", "Agents", "Runs", "Workload", "Guardrails"])]}
+      contentClassName="overflow-y-auto"
+    >
+      <div className="relative">
+        <header className="flex h-[46px] items-center justify-between px-5">
+          <span className="text-[14px] font-medium text-fg">{p.title}</span>
+          <div className="flex items-center gap-1.5">
+            <Button variant="secondary" size="sm" leadingIcon={<RotateCcw />} onClick={p.onReplay}>{p.labels.replay}</Button>
+            <Button variant="secondary" size="sm" leadingIcon={<Share2 />} onClick={p.onShare}>{p.labels.share}</Button>
+          </div>
+        </header>
+        <div className="mx-auto w-[1052px]">
+          <div className="mt-2 flex items-center gap-3 text-[14px] text-muted">
+            <span className="rounded-md bg-warning-bg px-2 text-[13px] font-medium leading-6 text-warning">{p.status}</span>
+            {p.meta.map((m) => (
+              <span key={m} className="flex items-center gap-3"><span className="text-[#909096]">·</span>{m}</span>
+            ))}
+          </div>
+          <section className="mt-3 overflow-hidden rounded-xl border border-line bg-surface" style={{ height: 452 }} aria-label={p.runName}>
+            <div className="flex h-[54px] items-center justify-between px-4">
+              <div className="flex items-center gap-2.5 text-[14px]">
+                <GitBranch className="size-4 text-muted" />
+                <span className="font-medium text-fg">{p.runName}</span>
+                {headline && (
+                  <span className="flex items-center gap-1.5 text-muted"><span className="size-3 animate-spin rounded-full border-[1.5px] border-info border-r-transparent" />{headline}</span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="rounded-md bg-raised px-2 text-[13px] leading-6 text-fg">{clock(r)} / {clock(p.runLength)}</span>
+                <button type="button" aria-label={p.labels.pause} className="inline-flex size-6 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
+                  <Pause className="size-3.5 fill-current" />
+                </button>
+              </div>
+            </div>
+            <div className="relative overflow-hidden border-t border-line" style={{ height: 268 }} role="img" aria-label={p.runName}>
+              {[15, 10, 5].map((s) => (
+                <div key={s} className="absolute inset-y-0 border-l border-white/[0.05]" style={{ left: NOWX - s * PX }}>
+                  <span className="absolute left-0 top-[8px] -translate-x-1/2 text-[12px] text-[#909096]">−{s}s</span>
+                </div>
+              ))}
+              <span className="absolute top-[8px] -translate-x-1/2 rounded-[5px] bg-info-bg px-1.5 text-[11px] leading-[16px] text-info" style={{ left: NOWX }}>{p.labels.now}</span>
+              <div className="absolute inset-y-0 border-l border-info/70" style={{ left: NOWX }} />
+              <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-surface to-transparent" style={{ zIndex: 3 }} />
+              <svg className="absolute inset-0" width="100%" height="100%" aria-hidden>
+                <line x1="0" x2={NOWX} y1={LEAD_Y - 54} y2={LEAD_Y - 54} stroke={hex(lead.color, 0.55)} strokeDasharray="3 4" />
+                {cycles.flatMap((c) =>
+                  p.groups.map((g, gi) => {
+                    const fx = x(c, g.forkAt);
+                    const jx = x(c, g.joinAt);
+                    return g.agents.map((id, ai) => {
+                      const ag = byId[id]!;
+                      const mine = p.spans.filter((s) => s.agent === id && s.start >= g.forkAt && s.end <= g.joinAt + 0.5);
+                      if (!mine.length) return null;
+                      const y = SLOT_Y[ag.slot ?? 0]! - 54;
+                      const ly = LEAD_Y - 54;
+                      const first = x(c, mine[0]!.start);
+                      const last = x(c, mine[mine.length - 1]!.end);
+                      const fOff = ai * 8;
+                      const jOff = ai * 8;
+                      const col = hex(ag.color, 0.75);
+                      const started = c < cycle || r >= mine[0]!.start;
+                      const ended = c < cycle || r >= g.joinAt;
+                      return (
+                        <g key={`${c}-${gi}-${id}`} fill="none" strokeWidth="1.4" stroke={col} opacity={started ? 1 : 0.35}>
+                          <path d={`M${fx + fOff},${ly} V${y - 8} Q${fx + fOff},${y} ${fx + fOff + 8},${y} H${first}`} />
+                          <path d={`M${last},${y} H${jx + jOff - 8} Q${jx + jOff},${y} ${jx + jOff},${y - 8} V${ly}`} strokeDasharray={ended ? undefined : "4 4"} />
+                        </g>
+                      );
+                    });
+                  }),
+                )}
+                {cycles.flatMap((c) => p.groups.map((g, gi) => <circle key={`o-${c}-${gi}`} cx={x(c, g.forkAt)} cy={LEAD_Y - 54} r="4" fill="#1b1b1d" stroke={lead.color} strokeWidth="1.5" />))}
+              </svg>
+              {cycles.flatMap((c) =>
+                p.groups.map((g, gi) => (
+                  <span key={`j-${c}-${gi}`} className="absolute -translate-x-1/2 rounded-[4px] bg-info-bg px-1 text-[11px] leading-4 text-info" style={{ left: x(c, g.joinAt), top: LEAD_Y - 54 - 20 }}>{g.joinLabel}</span>
+                )),
+              )}
+              <span className="absolute flex items-center gap-2 text-[14px] text-fg" style={{ left: 27, top: LEAD_Y - 54 - 24 }}>
+                <PixelGlyph pattern={lead.glyph} color={lead.color} size={14} />
+                {lead.name}
+              </span>
+              {cycles.flatMap((c) =>
+                p.spans.map((s) => {
+                  const ag = byId[s.agent]!;
+                  const left = x(c, s.start);
+                  const w = (s.end - s.start) * PX;
+                  if (left + w < 0 || left > NOWX + 20) return null;
+                  const y = (ag.lead ? LEAD_Y : SLOT_Y[ag.slot ?? 0]!) - 54;
+                  const visibleNow = c < cycle || r >= s.start;
+                  const clipped = Math.min(w, Math.max(0, NOWX - left));
+                  const grp = p.groups.find((g) => !ag.lead && s.start >= g.forkAt && s.end <= g.joinAt + 0.5);
+                  const first = grp && p.spans.find((q) => q.agent === s.agent && q.start >= grp.forkAt)?.id === s.id;
+                  if (!visibleNow) return null;
+                  return (
+                    <div key={`${c}-${s.id}`}>
+                      {first && (
+                        <span className="absolute flex items-center gap-2 whitespace-nowrap text-[14px] text-fg" style={{ left: left + 8, top: y - 36 }}>
+                          <PixelGlyph pattern={ag.glyph} color={ag.color} size={14} />
+                          {ag.name}
+                        </span>
+                      )}
+                      <div
+                        className="absolute flex h-[24px] items-center overflow-hidden whitespace-nowrap rounded-md border px-2 text-[14px]"
+                        style={{
+                          left,
+                          top: y - 12,
+                          width: clipped,
+                          color: s.failed ? "#f2a29a" : ag.text,
+                          borderColor: s.failed ? "#8a4a42aa" : hex(ag.color, 0.35),
+                          background: s.failed ? "#4a2a2a" : hex(ag.color, 0.2),
+                        }}
+                      >
+                        {s.label}
+                      </div>
+                    </div>
+                  );
+                }),
+              )}
+            </div>
+            <div className="border-t border-line px-4 pt-3">
+              <div className="flex items-center justify-between text-[13px] text-muted">
+                <span className="text-fg">{p.labels.context}</span>
+                <span className="text-[#909096]">{p.labels.contextHint}</span>
+              </div>
+              <ul className="mt-2.5 grid grid-flow-col grid-cols-2 grid-rows-3 gap-x-6 gap-y-1.5">
+                {p.agents.map((a) => {
+                  const k = Math.round(lerp(a.context, r));
+                  return (
+                    <li key={a.id} className="flex h-[22px] items-center gap-2 text-[13px]">
+                      <PixelGlyph pattern={a.glyph} color={a.color} size={13} />
+                      <span className="w-[90px] truncate text-fg">{a.name}</span>
+                      <span className="h-1 flex-1 overflow-hidden rounded-full bg-raised"><span className="block h-full rounded-full" style={{ width: `${(k / 200) * 100}%`, background: a.color }} /></span>
+                      <span className="w-8 text-right text-muted">{k ? `${k}k` : "–"}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </section>
+          <div className="mt-6 grid grid-cols-2 gap-[13px] pb-8">
+            <section aria-label={p.labels.steps}>
+              <div className="flex items-center gap-2 text-[13px] text-muted">{p.labels.steps}<span className="text-[#909096]">{p.spans.length}</span></div>
+              <ul className="mt-2 overflow-hidden rounded-xl border border-line bg-surface">
+                {p.spans.map((s) => {
+                  const st = status(s);
+                  const ag = byId[s.agent]!;
+                  return (
+                    <li key={s.id} className={cn("flex h-[46px] items-center gap-2.5 border-b border-line/60 px-4 text-[14px] last:border-0", st === "pending" && "opacity-45")}>
+                      <PixelGlyph pattern={ag.glyph} color={ag.color} size={13} />
+                      <span className="text-fg">{s.label}</span>
+                      <span className="text-muted">{ag.name}</span>
+                      <span className="ml-auto text-[13px] text-muted">
+                        {st === "running" && <span className="rounded-md bg-info-bg px-2 py-0.5 text-[12px] text-info">{p.labels.running}</span>}
+                        {st === "failed" && <span className="rounded-md bg-danger-bg px-2 py-0.5 text-[12px] text-danger">{p.labels.failed}</span>}
+                        {(st === "done" || st === "pending") && `${(s.end - s.start).toFixed(1)}s${s.stat ? ` · ${s.stat}` : ""}`}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+            <section aria-label={p.labels.usage}>
+              <div className="text-[13px] text-muted">{p.labels.usage}</div>
+              <div className="mt-2 rounded-xl border border-line bg-surface p-4">
+                <div className="flex items-center gap-2.5 text-[14px] text-fg">
+                  <span className="[&_svg]:size-[18px]">{p.usage.icon}</span>
+                  <span className="leading-[18px]">{p.usage.model}<span className="block text-[13px] text-muted">{p.usage.vendor}</span></span>
+                </div>
+                <div className="mt-3 flex items-baseline gap-2"><span className="text-[22px] font-medium text-fg">{p.usage.total}</span><span className="text-[14px] text-muted">{p.usage.totalSuffix}</span></div>
+                <div className="mt-2 flex h-1.5 gap-px overflow-hidden rounded-full">{p.usage.segments.map((sg) => <span key={sg.id} style={{ flex: sg.share, background: sg.color }} />)}</div>
+                <ul className="mt-2.5 flex gap-4 text-[13px] text-muted">
+                  {p.usage.segments.map((sg) => <li key={sg.id} className="flex items-center gap-1.5"><span className="size-2 rounded-[3px]" style={{ background: sg.color }} />{sg.label}<span className="text-fg">{sg.value}</span></li>)}
+                </ul>
+                <div className="mt-4 text-[13px] text-muted">{p.labels.byAgent}</div>
+                <ul className="mt-1.5">
+                  {p.usage.byAgent.map((b) => {
+                    const ag = p.agents.find((a) => a.name === b.agent)!;
+                    return (
+                      <li key={b.agent} className="flex h-8 items-center gap-2.5 text-[14px] text-fg">
+                        <PixelGlyph pattern={ag.glyph} color={ag.color} size={13} />
+                        <span className="w-[110px]">{b.agent}</span>
+                        <span className="h-1 flex-1 overflow-hidden rounded-full bg-raised"><span className="block h-full rounded-full" style={{ width: `${b.share * 100}%`, background: b.color }} /></span>
+                        <span className="w-10 text-right">{b.value}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </AgentFrame>
+  );
+}
+void Play;

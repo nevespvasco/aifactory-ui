@@ -1,0 +1,420 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowUp, Check, Layers, Minus, Pause, Play, Plus, Sparkles, X } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+export interface AgentQueueJob {
+  /** Job title. */
+  title: string;
+  /** Mark of the integration the job touches. Defaults to a sparkle. */
+  icon?: ReactNode;
+  /** Tint of the job chip. */
+  tone?: "purple" | "blue";
+  /** Seconds of work once a worker picks it up. */
+  duration: number;
+  /** Shows a priority arrow. */
+  priority?: boolean;
+  /** The job ends in the Failed counter instead of Done. */
+  fails?: boolean;
+}
+
+export interface AgentQueueWorker {
+  id: string;
+  /** Model name. */
+  name: string;
+  /** Vendor mark. */
+  icon?: ReactNode;
+}
+
+export interface AgentQueueSample {
+  /** Queue depth at that second. */
+  depth: number;
+  /** Whether the queue was rate limited at that second (drawn as a shaded band). */
+  limited?: boolean;
+}
+
+export interface AgentQueueProps {
+  /** Queue name. */
+  name: string;
+  workers: AgentQueueWorker[];
+  /** Jobs that keep arriving, in order, cycling. */
+  jobs: AgentQueueJob[];
+  /** Jobs already waiting at mount. */
+  initialQueue?: AgentQueueJob[];
+  /** Jobs already running at mount, one per worker (with seconds already spent). */
+  initialRunning?: (AgentQueueJob & { elapsed?: number })[];
+  /** Depth history, one sample per second, oldest first. Its length is the chart window. */
+  history: AgentQueueSample[];
+  /** Counters at mount. */
+  initialDone?: number;
+  initialFailed?: number;
+  /** Jobs per minute at mount. */
+  throughput?: number;
+  /** p95 wait label. */
+  waitP95?: string;
+  /** Mean seconds between arrivals. */
+  arrivalInterval?: number;
+  /** Scripted upstream rate limits (seconds after mount). */
+  rateLimits?: { at: number; duration: number }[];
+  /** Run the simulation. */
+  autoPlay?: boolean;
+  /** Workers in use at mount (defaults to all). */
+  defaultConcurrency?: number;
+  /** Top of the depth axis. */
+  maxDepth?: number;
+  onPauseChange?: (paused: boolean) => void;
+  onConcurrencyChange?: (workers: number) => void;
+  className?: string;
+}
+
+interface Queued { key: number; job: AgentQueueJob; since: number }
+interface Run { key: number; job: AgentQueueJob; elapsed: number; finishedAt?: number }
+interface Sim {
+  t: number;
+  queue: Queued[];
+  running: (Run | null)[];
+  done: number;
+  failed: number;
+  completed: number;
+  limitedSeconds: number;
+  history: AgentQueueSample[];
+  nextArrival: number;
+  nextSample: number;
+  cursor: number;
+  seq: number;
+}
+
+const TICK = 0.1;
+const label = "text-[10.5px] font-medium uppercase tracking-[0.07em] text-subtle";
+const tones = {
+  purple: { fill: "#302a41", tile: "bg-[#3a3152] text-[#c2a5f5]", time: "text-muted" },
+  blue: { fill: "#1f2e47", tile: "bg-[#22344f] text-[#6aa8f5]", time: "text-[#5aa2f2]" },
+};
+
+const JobIcon = ({ job, size }: { job: AgentQueueJob; size: number }) => (
+  <span
+    className={cn("flex shrink-0 items-center justify-center rounded-[5px]", tones[job.tone ?? "purple"].tile)}
+    style={{ width: size, height: size }}
+  >
+    {job.icon ?? <Sparkles className="size-[62%]" strokeWidth={2} />}
+  </span>
+);
+
+/** Live view of a job queue feeding a pool of agent workers, with throughput stats and depth history. */
+export function AgentQueue({
+  name,
+  workers,
+  jobs,
+  initialQueue = [],
+  initialRunning = [],
+  history,
+  initialDone = 0,
+  initialFailed = 0,
+  throughput = 0,
+  waitP95 = "–",
+  arrivalInterval = 0.75,
+  rateLimits = [],
+  autoPlay = true,
+  defaultConcurrency,
+  maxDepth = 24,
+  onPauseChange,
+  onConcurrencyChange,
+  className,
+}: AgentQueueProps) {
+  const [paused, setPaused] = useState(false);
+  const [concurrency, setConcurrency] = useState(Math.min(defaultConcurrency ?? workers.length, workers.length));
+  const live = useRef({ paused, concurrency });
+  live.current = { paused, concurrency };
+
+  const init = useMemo<Sim>(
+    () => ({
+      t: 0,
+      queue: initialQueue.map((job, i) => ({ key: -100 + i, job, since: -1.6 + i * 0.4 })),
+      running: workers.map((_, i) => (initialRunning[i] ? { key: -200 + i, job: initialRunning[i], elapsed: initialRunning[i].elapsed ?? 0 } : null)),
+      done: initialDone,
+      failed: initialFailed,
+      completed: 0,
+      limitedSeconds: 0,
+      history,
+      nextArrival: arrivalInterval,
+      nextSample: 1,
+      cursor: 0,
+      seq: 0,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const [sim, setSim] = useState(init);
+  const ref = useRef(init);
+
+  useEffect(() => {
+    if (!autoPlay) return;
+    const t0 = performance.now();
+    const id = window.setInterval(() => {
+      const target = (performance.now() - t0) / 1000;
+      let s = ref.current;
+      // Fixed-step so the outcome does not depend on timer jitter.
+      while (s.t + TICK <= target) s = step(s);
+      if (s !== ref.current) {
+        ref.current = s;
+        setSim(s);
+      }
+    }, 50);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPlay]);
+
+  const limitAt = (t: number) => rateLimits.find((r) => t >= r.at && t < r.at + r.duration);
+
+  function step(prev: Sim): Sim {
+    const s: Sim = { ...prev, t: prev.t + TICK, queue: prev.queue.slice(), running: prev.running.slice() };
+    const limited = !!limitAt(s.t);
+    const { paused: userPaused, concurrency: n } = live.current;
+    if (limited) s.limitedSeconds += TICK;
+    s.running = s.running.map((r) => {
+      if (!r) return null;
+      if (r.finishedAt !== undefined) return s.t - r.finishedAt > 0.45 ? null : r;
+      if (limited) return r;
+      const elapsed = r.elapsed + TICK;
+      if (elapsed < r.job.duration) return { ...r, elapsed };
+      if (r.job.fails) s.failed += 1;
+      else s.done += 1;
+      s.completed += 1;
+      return { ...r, elapsed: r.job.duration, finishedAt: s.t };
+    });
+    if (!limited && !userPaused) {
+      for (let i = 0; i < Math.min(n, s.running.length); i++) {
+        if (!s.running[i] && s.queue.length) {
+          const q = s.queue.shift()!;
+          s.running[i] = { key: q.key, job: q.job, elapsed: 0 };
+        }
+      }
+    }
+    if (s.t >= s.nextArrival && jobs.length) {
+      s.queue.push({ key: s.seq, job: jobs[s.cursor % jobs.length], since: s.t });
+      s.cursor += 1;
+      s.seq += 1;
+      // Deterministic jitter (0.55x – 1.45x of the mean) so runs are reproducible.
+      const jitter = 0.55 + (((s.seq * 7919) % 97) / 97) * 0.9;
+      s.nextArrival = s.t + arrivalInterval * jitter * (limited ? 2.4 : 1);
+    }
+    if (s.t >= s.nextSample) {
+      s.nextSample += 1;
+      s.history = [...s.history.slice(1), { depth: s.queue.length, limited }];
+    }
+    return s;
+  }
+
+  const limit = limitAt(sim.t);
+  const active = sim.running.filter((r) => r && r.finishedAt === undefined).length;
+  const tp = Math.max(0, Math.round(throughput + sim.completed - sim.limitedSeconds / 1.6));
+
+  // Chart geometry.
+  const CW = 698;
+  const CH = 112;
+  const n = sim.history.length;
+  const px = (i: number) => (i / Math.max(1, n - 1)) * CW;
+  const py = (d: number) => CH - (Math.min(d, maxDepth) / maxDepth) * CH;
+  const line = sim.history
+    .map((p, i) => {
+      if (i === 0) return `M0 ${py(p.depth)}`;
+      const x0 = px(i - 1);
+      const x1 = px(i);
+      const m = (x0 + x1) / 2;
+      return `C${m} ${py(sim.history[i - 1].depth)} ${m} ${py(p.depth)} ${x1} ${py(p.depth)}`;
+    })
+    .join("");
+  const bands: [number, number][] = [];
+  sim.history.forEach((p, i) => {
+    if (!p.limited) return;
+    const lastBand = bands[bands.length - 1];
+    if (lastBand && lastBand[1] === i - 1) lastBand[1] = i;
+    else bands.push([i, i]);
+  });
+  const lastDepth = n ? sim.history[n - 1].depth : 0;
+
+  const stat = (k: string, v: ReactNode) => (
+    <div className="flex-1 border-l border-line pl-[17px] first:border-l-0 first:pl-[6px]">
+      <dt className={label}>{k}</dt>
+      <dd className="mt-[4px] text-[15px] font-medium leading-5 tabular-nums text-fg">{v}</dd>
+    </div>
+  );
+
+  return (
+    <section aria-label={`Queue ${name}`} className={cn("w-[756px] max-w-full rounded-2xl border border-line bg-[#1c1c1e] shadow-card", className)}>
+      <header className="flex h-[52px] items-center gap-2 border-b border-line pl-[17px] pr-[11px]">
+        <Layers className="size-[14px] text-[#4ea1f3]" strokeWidth={2} aria-hidden />
+        <h3 className="ml-[2px] text-[13.5px] font-medium text-fg">Queue</h3>
+        <span className="text-[13px] text-muted">{name}</span>
+        <span
+          role="status"
+          className={cn(
+            "flex h-[19px] items-center gap-[6px] rounded-[5px] px-[7px] text-[12px] font-medium tabular-nums transition-colors duration-300",
+            limit ? "bg-[#3a2819] text-[#f0a955]" : paused ? "bg-[#29292c] text-muted" : "bg-[#1b2f4d] text-[#5aa2f2]",
+          )}
+        >
+          <span className={cn("size-[5px] rounded-full bg-current", !limit && !paused && "animate-pulse-soft")} />
+          {limit ? `Rate limited · ${Math.max(1, Math.ceil(limit.at + limit.duration - sim.t))}s` : paused ? "Paused" : "Live"}
+        </span>
+        <button
+          type="button"
+          aria-pressed={paused}
+          onClick={() => {
+            setPaused(!paused);
+            onPauseChange?.(!paused);
+          }}
+          className="ml-auto flex h-7 items-center gap-[9px] rounded-lg border border-line bg-[#1e1e20] px-[9px] text-[13px] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97]"
+        >
+          {paused ? <Play className="size-[11px] fill-current" /> : <Pause className="size-[12px] text-fg-soft" strokeWidth={1.75} />}
+          {paused ? "Resume" : "Pause"}
+        </button>
+        <div role="group" aria-label="Workers" className="ml-[1px] flex h-7 items-center rounded-lg border border-line bg-[#1e1e20] px-[9px] text-[13px] font-medium text-fg">
+          <button
+            type="button"
+            aria-label="Fewer workers"
+            disabled={concurrency <= 1}
+            onClick={() => {
+              setConcurrency(concurrency - 1);
+              onConcurrencyChange?.(concurrency - 1);
+            }}
+            className="flex size-5 items-center justify-center rounded-sm text-muted transition-colors hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-40"
+          >
+            <Minus className="size-3" strokeWidth={1.75} />
+          </button>
+          <span className="w-[22px] text-center tabular-nums" aria-live="polite">{concurrency}</span>
+          <button
+            type="button"
+            aria-label="More workers"
+            disabled={concurrency >= workers.length}
+            onClick={() => {
+              setConcurrency(concurrency + 1);
+              onConcurrencyChange?.(concurrency + 1);
+            }}
+            className="flex size-5 items-center justify-center rounded-sm text-muted transition-colors hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-40"
+          >
+            <Plus className="size-3" strokeWidth={1.75} />
+          </button>
+        </div>
+      </header>
+
+      <dl className="flex h-[67.5px] items-center border-b border-line px-4">
+        {stat("Waiting", sim.queue.length)}
+        {stat("Running", <>{active}<span className="font-normal text-subtle">/{concurrency}</span></>)}
+        {stat("Throughput", <>{tp}<span className="font-normal text-muted">/min</span></>)}
+        {stat("Wait p95", waitP95)}
+      </dl>
+
+      <div className="flex h-[237px] gap-4 border-b border-line px-4 pt-[13px]">
+        <div className="w-[205px] shrink-0">
+          <p className={label}>
+            Queue <span className="ml-[3px] text-[12px] text-fg-soft">{sim.queue.length}</span>
+          </p>
+          {sim.queue.length === 0 ? (
+            <p className="flex h-[178px] items-center justify-center pl-2 text-[12.5px] text-faint">Nothing waiting</p>
+          ) : (
+            <ol className="mt-[7px] flex flex-col gap-1" aria-label="Waiting jobs">
+              {sim.queue.slice(0, 6).map((q) => (
+                <li key={q.key} className="flex h-[23px] w-[185px] animate-slide-up items-center gap-[7px] rounded-md border border-line bg-[#1e1e20] pl-1 pr-[6px]">
+                  <JobIcon job={q.job} size={15} />
+                  <span className="min-w-0 flex-1 truncate text-[11.5px] text-fg-soft">{q.job.title}</span>
+                  <span className="text-[11px] tabular-nums text-subtle">{Math.max(0, sim.t - q.since).toFixed(1)}s</span>
+                </li>
+              ))}
+              {sim.queue.length > 6 && <li className="pl-1 text-[11px] text-subtle">+{sim.queue.length - 6} more</li>}
+            </ol>
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <p className={label}>
+            Workers <span className="ml-[3px] text-[12px] text-fg-soft">{active}/{concurrency}</span>
+          </p>
+          <ul className="mt-[6.5px] flex flex-col gap-[6.5px]">
+            {workers.map((w, i) => {
+              const r = sim.running[i];
+              const off = i >= concurrency;
+              const tone = tones[r?.job.tone ?? "purple"];
+              return (
+                <li key={w.id} className={cn("flex h-[39.5px] items-center gap-2 rounded-lg border border-line bg-[#1e1e20] pl-[7px] pr-[6px] transition-opacity duration-300", off && "opacity-40")}>
+                  <span className="flex size-[25px] shrink-0 items-center justify-center rounded-md border border-line bg-[#19191b]">{w.icon}</span>
+                  <span className="w-[108px] shrink-0 truncate text-[13.5px] font-medium text-fg">{w.name}</span>
+                  <span className="relative flex h-[29px] min-w-0 flex-1 items-center overflow-hidden rounded-[7px] border border-line bg-[#212123]">
+                    {r ? (
+                      <span key={r.key} className="flex size-full animate-fade-in items-center gap-2 pl-[6px] pr-2">
+                        <span
+                          aria-hidden
+                          className="absolute inset-y-0 left-0 rounded-[6px] transition-[width] duration-100 ease-linear"
+                          style={{ width: `${(r.elapsed / r.job.duration) * 100}%`, background: tone.fill }}
+                        />
+                        <span className="relative"><JobIcon job={r.job} size={18} /></span>
+                        <span className="relative min-w-0 flex-1 truncate text-[12px] text-fg-soft">{r.job.title}</span>
+                        {r.job.priority && (
+                          <span className="relative flex size-[13px] items-center justify-center rounded-[4px] bg-[#3a2819] text-[#f0a955]">
+                            <ArrowUp className="size-[9px]" strokeWidth={2.5} aria-label="Priority" />
+                          </span>
+                        )}
+                        <span className={cn("relative text-[12px] tabular-nums", r.finishedAt !== undefined || limit ? "text-subtle" : tone.time)}>
+                          {r.finishedAt !== undefined ? (r.job.fails ? "Failed" : "Done") : limit ? "Paused" : `${r.elapsed.toFixed(1)}s`}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="pl-[10px] text-[12px] text-faint">{off ? "Off" : "Idle"}</span>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div className="ml-[8.5px] mt-[27px] flex w-[92px] shrink-0 flex-col gap-[9px]">
+          {(
+            [
+              ["Done", sim.done, <Check key="i" className="size-[11px]" strokeWidth={2.5} />, "bg-[#1f3a2b] text-[#6fd39a]", "text-fg"],
+              ["Failed", sim.failed, <X key="i" className="size-[11px]" strokeWidth={2.5} />, "bg-[#4a2224] text-[#ef6b5e]", "text-[#ef6b5e]"],
+            ] as const
+          ).map(([k, v, ic, tile, num]) => (
+            <div key={k} className="h-[84px] rounded-lg border border-line bg-[#1e1e20] px-3 pt-[12px]">
+              <p className={cn(label, "flex items-center gap-2")}>
+                <span key={v} className={cn("flex size-[19px] animate-pop-in items-center justify-center rounded-[5px]", tile)}>{ic}</span>
+                {k}
+              </p>
+              <p className={cn("mt-[15px] text-[21px] font-medium leading-6 tabular-nums", num)} aria-live="polite">{v}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="px-4 pb-[13px] pt-[13px]">
+        <p className={label}>Queue depth</p>
+        <div className="mt-[6px] flex">
+          <div className="relative w-[26px] shrink-0 text-[12px] tabular-nums text-subtle" style={{ height: CH }} aria-hidden>
+            <span className="absolute right-[15px] -top-[9px]">{maxDepth}</span>
+            <span className="absolute right-[9px] top-1/2 -translate-y-1/2">{maxDepth / 2}</span>
+            <span className="absolute right-[15px] -bottom-[8px]">0</span>
+          </div>
+          <svg width={CW} height={CH} viewBox={`0 0 ${CW} ${CH}`} className="max-w-full overflow-visible" role="img" aria-label={`Queue depth over the last ${n} seconds, currently ${lastDepth}`}>
+            <defs>
+              <linearGradient id="aq-fill" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stopColor="#8f6ad8" stopOpacity="0.05" />
+                <stop offset="1" stopColor="#8f6ad8" stopOpacity="0.3" />
+              </linearGradient>
+            </defs>
+            {bands.map(([a, b]) => (
+              <rect key={a} x={px(a)} width={Math.max(3, px(b) - px(a))} y={0} height={CH} fill="#2d2722" />
+            ))}
+            <line x1="0" x2={CW} y1="0.5" y2="0.5" stroke="rgb(255 255 255 / 0.05)" />
+            <line x1="0" x2={CW} y1={CH / 2} y2={CH / 2} stroke="rgb(255 255 255 / 0.22)" strokeDasharray="3 3" strokeWidth="0.75" />
+            <line x1="0" x2={CW} y1={CH - 0.5} y2={CH - 0.5} stroke="rgb(255 255 255 / 0.08)" />
+            <path d={`${line}L${CW} ${CH}L0 ${CH}Z`} fill="url(#aq-fill)" />
+            <path d={line} fill="none" stroke="#b488ee" strokeWidth="1.25" strokeLinejoin="round" />
+            <circle cx={CW} cy={py(lastDepth)} r="3.5" fill="#b488ee" stroke="#1c1c1e" strokeWidth="1.5" />
+          </svg>
+        </div>
+        <div className="mt-[5px] flex justify-between pl-[26px] text-[12px] text-subtle">
+          <span>{n}s ago</span>
+          <span>now</span>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,49 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
+import type { ReactNode } from "react";
+import { Combobox, type ComboboxOption } from "./Combobox";
+
+const reviewers: ComboboxOption[] = [
+  { value: "maya", label: "Maya Chen", description: "Product Designer", group: "Design" },
+  { value: "jonas", label: "Jonas Weber", description: "Design Lead", group: "Design" },
+  { value: "priya", label: "Priya Raman", description: "Brand Designer", group: "Design" },
+  { value: "sara", label: "Sara Okafor", description: "Staff Engineer", group: "Engineering" },
+  { value: "leo", label: "Leo Martins", description: "Frontend", group: "Engineering" },
+  { value: "nina", label: "Nina Petrova", description: "Backend", group: "Engineering" },
+  { value: "tom", label: "Tom Becker", description: "iOS", group: "Engineering" },
+  { value: "ana", label: "Ana Silva", description: "Product Manager", group: "Product" },
+  { value: "kai", label: "Kai Nakamura", description: "Product Analyst", group: "Product" },
+];
+
+const meta = {
+  title: "Forms/Combobox",
+  component: Combobox,
+  tags: ["autodocs"],
+  args: {
+    options: reviewers,
+    label: "Reviewers",
+    placeholder: "Add reviewers...",
+    multiple: true,
+    onValueChange: fn(),
+    onOpenChange: fn(),
+    onQueryChange: fn(),
+  },
+  argTypes: {
+    multiple: { control: "boolean" },
+    disabled: { control: "boolean" },
+    options: { control: false },
+  },
+} satisfies Meta<typeof Combobox>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Mirrors the reference recording (`videos/components/combobox-dark.mp4`). */
+export const Overview: Story = {
+  args: { defaultOpen: true },
+  decorators: [(Story: () => ReactNode) => <div className="fixed inset-x-0 top-[51px] flex justify-center"><Story /></div>],
+};
+export const Closed: Story = {};
+export const Preselected: Story = { args: { defaultValue: ["maya", "sara"] } };
+export const Single: Story = { args: { multiple: false, label: "Reviewer", placeholder: "Pick a reviewer..." } };
+export const Disabled: Story = { args: { disabled: true } };

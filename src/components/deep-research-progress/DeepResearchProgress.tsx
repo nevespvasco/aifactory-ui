@@ -1,0 +1,420 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { Check, FileText, Globe, Quote, Square, Text } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+export interface ResearchSource {
+  id: string;
+  title: string;
+  domain: string;
+  /** Site glyph (brand marks are passed in). */
+  icon?: ReactNode;
+  /** Section ids this source is cited in; the first one receives its words. */
+  feeds: string[];
+  /** Words the source contributes to its first section. */
+  words?: number;
+  /** Citations it adds. */
+  citations?: number;
+}
+
+export interface ResearchSection {
+  id: string;
+  title: string;
+  /** One-line summary shown once the section is written. */
+  summary?: string;
+}
+
+export interface DeepResearchProgressProps {
+  /** Agent name. */
+  title: string;
+  /** Glyph before the name. */
+  icon?: ReactNode;
+  /** Model chip. */
+  model?: { label: string; icon?: ReactNode };
+  /** Sources in reading order (grouped by the section they feed first). */
+  sources: ResearchSource[];
+  /** Report sections in writing order. */
+  sections: ResearchSection[];
+  /** Total sources found, if more than listed. */
+  totalSources?: number;
+  /** Number of sources already read (controlled when `autoPlay` is off). */
+  readCount?: number;
+  /** Elapsed seconds on the clock at mount. */
+  elapsed?: number;
+  /** Run the read → write simulation. */
+  autoPlay?: boolean;
+  /** Time spent reading one source, ms. */
+  readMs?: number;
+  /** Pause between sources / before a section is closed, ms. */
+  pauseMs?: number;
+  onStop?: () => void;
+  onComplete?: () => void;
+  className?: string;
+}
+
+const ROW = 36;
+const CARD = 61;
+const CARD_GAP = 6;
+
+function useTween(target: number, ms = 900) {
+  const reduce = useReducedMotion();
+  const [v, setV] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (reduce || from.current === target) {
+      from.current = target;
+      return setV(target);
+    }
+    const a = from.current;
+    let t0 = -1;
+    let raf = 0;
+    const tick = (t: number) => {
+      if (t0 < 0) t0 = t;
+      const p = Math.min(1, Math.max(0, (t - t0) / ms));
+      const cur = Math.round(a + (target - a) * p);
+      from.current = cur;
+      setV(cur);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms, reduce]);
+  return v;
+}
+
+const Spinner = ({ className }: { className?: string }) => (
+  <span aria-hidden className={cn("size-3 animate-spin rounded-full border-[1.5px] border-accent/30 border-l-accent", className)} />
+);
+
+const SiteIcon = ({ children, size = 24 }: { children: ReactNode; size?: number }) => (
+  <span
+    className="grid shrink-0 place-items-center overflow-hidden bg-white text-black [&_svg]:size-full"
+    style={{ width: size, height: size, borderRadius: size / 4 }}
+  >
+    {children}
+  </span>
+);
+
+function Stat({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className="text-subtle [&_svg]:size-3.5">{icon}</span>
+      <span className="text-muted">{label}</span>
+      <span className="ml-0.5 font-medium text-fg tabular-nums">{children}</span>
+    </span>
+  );
+}
+
+function SectionCard({
+  n,
+  section,
+  status,
+  words,
+  icons,
+  extra,
+}: {
+  n: number;
+  section: ResearchSection;
+  status: "waiting" | "writing" | "done";
+  words: number;
+  icons: ReactNode[];
+  extra: number;
+}) {
+  const shown = useTween(words);
+  return (
+    <li
+      aria-current={status === "writing" ? "step" : undefined}
+      className={cn(
+        "flex gap-2.5 rounded-xl border px-[11px] pt-[9px] transition-[border-color,background-color,box-shadow] duration-300",
+        status === "writing" ? "border-[#2c426b] bg-[#1c2230]/60" : "border-line",
+      )}
+      style={{ height: CARD }}
+    >
+      <span className="mt-0.5 grid size-4 shrink-0 place-items-center">
+        {status === "done" ? (
+          <motion.span
+            initial={{ scale: 0.4 }}
+            animate={{ scale: 1 }}
+            className="grid size-4 place-items-center rounded-full bg-[#2a5240] text-success"
+          >
+            <Check className="size-2.5" strokeWidth={3} />
+          </motion.span>
+        ) : status === "writing" ? (
+          <Spinner />
+        ) : (
+          <span aria-hidden className="size-3 rounded-full border-[1.5px] border-dashed border-subtle" />
+        )}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline gap-1.5 text-[13px] leading-5">
+          <span className="text-subtle tabular-nums">{n}</span>
+          <span className={cn("truncate font-medium", status === "waiting" ? "text-fg-soft" : "text-fg")}>{section.title}</span>
+          {words > 0 && <span className="ml-auto text-[12.5px] whitespace-nowrap text-muted tabular-nums">{shown} words</span>}
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <p className={cn("truncate text-[12.5px] leading-[22px]", status === "waiting" ? "text-subtle" : "text-muted")}>
+            {status === "done" ? section.summary : status === "writing" ? "Writing…" : "Waiting for sources"}
+          </p>
+          {icons.length > 0 && (
+            <span className={cn("flex shrink-0 items-center", status === "waiting" && "opacity-60")}>
+              <span className="flex -space-x-1.5">
+                {icons.map((ic, i) => (
+                  <motion.span
+                    key={i}
+                    initial={{ scale: 0.5, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    className="rounded-[5px] ring-2 ring-surface"
+                  >
+                    <SiteIcon size={18}>{ic}</SiteIcon>
+                  </motion.span>
+                ))}
+              </span>
+              {extra > 0 && <span className="ml-1.5 text-xs text-muted">+{extra}</span>}
+            </span>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/**
+ * Live progress of a deep-research run: sources being read on the left feed the report
+ * sections being written on the right, with running totals underneath.
+ */
+export function DeepResearchProgress({
+  title,
+  icon,
+  model,
+  sources,
+  sections,
+  totalSources,
+  readCount = 0,
+  elapsed = 0,
+  autoPlay = true,
+  readMs = 1400,
+  pauseMs = 700,
+  onStop,
+  onComplete,
+  className,
+}: DeepResearchProgressProps) {
+  const reduce = useReducedMotion();
+  const [read, setRead] = useState(readCount);
+  const [reading, setReading] = useState(false);
+  const [closed, setClosed] = useState(0);
+  const [stopped, setStopped] = useState(false);
+  const [secs, setSecs] = useState(elapsed);
+  const running = autoPlay && !stopped;
+
+  useEffect(() => {
+    if (!autoPlay) setRead(readCount);
+  }, [autoPlay, readCount]);
+
+  const primaryCount = (sid: string) => sources.filter((s) => s.feeds[0] === sid).length;
+  const primaryRead = (sid: string, upto: number) => sources.slice(0, upto).filter((s) => s.feeds[0] === sid).length;
+  // sections that have every primary source read; without autoplay they are closed immediately
+  let ready = 0;
+  while (ready < sections.length && primaryRead(sections[ready].id, read) >= primaryCount(sections[ready].id)) ready++;
+  const done = autoPlay ? Math.min(closed, ready) : ready;
+  const finished = done >= sections.length;
+
+  useEffect(() => {
+    if (!running || finished) return;
+    const t = setInterval(() => setSecs((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [running, finished]);
+
+  useEffect(() => {
+    if (!running) return;
+    if (finished) return onComplete?.();
+    let t: ReturnType<typeof setTimeout>;
+    if (done < ready) t = setTimeout(() => setClosed(done + 1), pauseMs * 1.4);
+    else if (reading)
+      t = setTimeout(() => {
+        setReading(false);
+        setRead((r) => r + 1);
+      }, readMs);
+    else if (read < sources.length) t = setTimeout(() => setReading(true), pauseMs);
+    else return;
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, finished, done, ready, reading, read, sources.length, readMs, pauseMs]);
+
+  const readSources = sources.slice(0, read);
+  const words = readSources.reduce((n, s) => n + (s.words ?? 0), 0);
+  const citations = readSources.reduce((n, s) => n + (s.citations ?? 0), 0);
+  const shownWords = useTween(words);
+  const shownCites = useTween(citations, 500);
+  const readingIdx = reading && read < sources.length ? read : -1;
+  const writingIdx = finished ? -1 : done;
+  const total = totalSources ?? sources.length;
+  const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+
+  // connector between the source being read and the section being written
+  let link: string | null = null;
+  let linkEnds: [number, number, number, number] | null = null;
+  if (readingIdx >= 0 && writingIdx >= 0) {
+    const y1 = readingIdx * ROW + ROW / 2;
+    const y2 = writingIdx * (CARD + CARD_GAP) + 19;
+    const x1 = 308;
+    const x2 = 337;
+    const mx = 322;
+    const s = y2 > y1 ? 1 : -1;
+    const r = Math.min(6, Math.abs(y2 - y1) / 2);
+    link = r < 1 ? `M${x1} ${y1}H${x2}` : `M${x1} ${y1}H${mx - r}Q${mx} ${y1} ${mx} ${y1 + s * r}V${y2 - s * r}Q${mx} ${y2} ${mx + r} ${y2}H${x2}`;
+    linkEnds = [x1, y1, x2, y2];
+  }
+
+  return (
+    <section aria-label={title} className={cn("w-[756px] rounded-2xl border border-line bg-surface shadow-card", className)}>
+      <header className="flex h-14 items-center gap-2 pr-[13px] pl-5">
+        {icon && <span className="grid size-3 place-items-center text-accent [&_svg]:size-3">{icon}</span>}
+        <h3 className="ml-0.5 text-[13.5px] font-medium text-fg">{title}</h3>
+        {model && (
+          <span className="flex h-[22px] items-center gap-1.5 rounded-sm bg-raised px-1.5 text-[12.5px] text-muted [&_svg]:size-3">
+            {model.icon}
+            {model.label}
+          </span>
+        )}
+        <span role="timer" className="ml-auto text-[12.5px] text-subtle tabular-nums">
+          {clock}
+        </span>
+        <button
+          type="button"
+          disabled={stopped || finished}
+          onClick={() => {
+            setStopped(true);
+            onStop?.();
+          }}
+          className="ml-1.5 flex h-7 items-center gap-2 rounded-md bg-surface px-3 text-[13.5px] font-medium text-fg shadow-button transition-[background-color,transform,opacity] duration-150 hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+        >
+          <Square className="size-2 fill-current" strokeWidth={0} aria-hidden />
+          {stopped ? "Stopped" : "Stop"}
+        </button>
+      </header>
+
+      <div className="relative flex gap-9 pr-[13px] pb-[14px] pl-[13px]">
+        <div className="w-[301px] shrink-0">
+          <div className="flex h-[26px] items-start justify-between pr-1.5 pl-[7px] text-[12.5px] text-muted">
+            <span id="drp-sources">Sources</span>
+            {readingIdx >= 0 && (
+              <motion.span
+                initial={reduce ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="mt-0.5 rounded-xs bg-info-bg px-1.5 text-[11px] leading-4 font-medium text-info"
+              >
+                Reading
+              </motion.span>
+            )}
+          </div>
+          <ul aria-labelledby="drp-sources" className="list-none p-0">
+            {sources.map((s, i) => {
+              const st = i < read ? "read" : i === readingIdx ? "reading" : "queued";
+              return (
+                <motion.li
+                  key={s.id}
+                  initial={reduce ? false : { opacity: 0 }}
+                  animate={{ opacity: st === "queued" ? 0.5 : 1 }}
+                  transition={{ duration: 0.4 }}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-md pr-3.5 pl-1.5 transition-colors duration-300",
+                    st === "reading" && "bg-[#1f2a42]",
+                  )}
+                  style={{ height: ROW }}
+                >
+                  <SiteIcon>{s.icon}</SiteIcon>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] leading-[15px] text-fg">{s.title}</span>
+                    <span className="block truncate text-xs leading-[15px] text-muted">{s.domain}</span>
+                  </span>
+                  {st === "read" && (
+                    <motion.span initial={reduce ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+                      <Check className="size-3 text-success" strokeWidth={2.25} aria-label="read" />
+                    </motion.span>
+                  )}
+                  {st === "reading" && <Spinner />}
+                </motion.li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex h-[26px] items-start gap-1.5 pl-1.5 text-[12.5px] text-muted">
+            <FileText className="mt-[3px] size-3.5 text-subtle" strokeWidth={1.5} aria-hidden />
+            <span id="drp-report">Report</span>
+          </div>
+          <ol aria-labelledby="drp-report" className="flex list-none flex-col p-0" style={{ gap: CARD_GAP }}>
+            {sections.map((sec, j) => {
+              const feeding = readSources.filter((s) => s.feeds.includes(sec.id));
+              return (
+                <SectionCard
+                  key={sec.id}
+                  n={j + 1}
+                  section={sec}
+                  status={j < done ? "done" : j === writingIdx ? "writing" : "waiting"}
+                  words={readSources.filter((s) => s.feeds[0] === sec.id).reduce((n, s) => n + (s.words ?? 0), 0)}
+                  icons={feeding.slice(-3).map((s) => s.icon)}
+                  extra={Math.max(0, feeding.length - 3)}
+                />
+              );
+            })}
+          </ol>
+        </div>
+
+        {link && linkEnds && (
+          <svg aria-hidden className="pointer-events-none absolute top-[26px] left-[13px] overflow-visible" width="1" height="1" fill="none">
+            <motion.path
+              d={link}
+              stroke="#4a7fd4"
+              strokeWidth={1.5}
+              initial={reduce ? false : { pathLength: 0, opacity: 0 }}
+              animate={{ pathLength: 1, opacity: 1 }}
+              transition={{ duration: 0.4 }}
+            />
+            <circle cx={linkEnds[0]} cy={linkEnds[1]} r={2.75} fill="#1b1b1d" stroke="#4a7fd4" strokeWidth={1.5} />
+            <circle cx={linkEnds[2]} cy={linkEnds[3]} r={2.75} fill="#1b1b1d" stroke="#4a7fd4" strokeWidth={1.5} />
+          </svg>
+        )}
+      </div>
+
+      <footer className="flex h-[52px] items-center gap-[18px] border-t border-line pr-[14px] pl-[18px] text-[12.5px]" aria-live="off">
+        <Stat icon={<Globe strokeWidth={1.5} />} label="Sources">
+          {read} <span className="font-normal text-subtle">/ {total}</span>
+        </Stat>
+        <Stat icon={<Quote strokeWidth={1.5} />} label="Citations">
+          {shownCites}
+        </Stat>
+        <Stat icon={<Text strokeWidth={1.5} />} label="Words">
+          {shownWords}
+        </Stat>
+        <span
+          className="ml-auto flex items-center gap-2"
+          role="progressbar"
+          aria-label="Sections written"
+          aria-valuemin={0}
+          aria-valuemax={sections.length}
+          aria-valuenow={done}
+        >
+          <svg viewBox="0 0 16 16" className={cn("size-3.5", running && !finished && "animate-spin-slow")} fill="none" aria-hidden>
+            <circle cx="8" cy="8" r="6" stroke="rgb(255 255 255 / 0.1)" strokeWidth="2" />
+            <circle
+              cx="8"
+              cy="8"
+              r="6"
+              stroke="var(--color-accent)"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeDasharray={`${Math.max(0.2, done / sections.length) * 37.7} 37.7`}
+              transform="rotate(-90 8 8)"
+            />
+          </svg>
+          <span className="font-medium text-fg tabular-nums">
+            {done}/{sections.length}
+          </span>
+          <span className="text-muted">sections</span>
+        </span>
+      </footer>
+    </section>
+  );
+}

@@ -1,0 +1,47 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Kbd, ShortcutList, type Shortcut } from "./Kbd";
+
+const meta = {
+  title: "Primitives/Kbd",
+  component: Kbd,
+  tags: ["autodocs"],
+  args: { keys: ["Ctrl", "K"], size: "md" },
+  argTypes: { size: { control: "inline-radio", options: ["sm", "md"] } },
+} satisfies Meta<typeof Kbd>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const shortcuts: Shortcut[] = [
+  { label: "Search runs and files", keys: { mac: ["⌘", "K"], win: ["Ctrl", "K"] } },
+  { label: "New task", keys: { mac: ["C"], win: ["C"] } },
+  { label: "Run the agent", keys: { mac: ["⌘", "↵"], win: ["Ctrl", "Enter"] } },
+  { label: "Stop the run", keys: { mac: ["⌘", "."], win: ["Ctrl", "."] } },
+  { label: "Approve and continue", keys: { mac: ["⌘", "⇧", "A"], win: ["Ctrl", "Shift", "A"] } },
+  { label: "Close the panel", keys: { mac: ["Esc"], win: ["Esc"] } },
+];
+
+const list = (defaultPlatform: string) => (
+  <div className="pb-10">
+  <ShortcutList
+    title="Keyboard shortcuts"
+    platforms={[
+      { id: "mac", label: "macOS" },
+      { id: "win", label: "Windows" },
+    ]}
+    defaultPlatform={defaultPlatform}
+    shortcuts={shortcuts}
+    footer={
+      <>
+        Press <Kbd size="sm" className="-mx-0.5 text-muted">?</Kbd> anytime to open this list
+      </>
+    }
+  />
+  </div>
+);
+
+/** Mirrors the reference recording (`videos/components/kbd-dark.mp4`). */
+export const Overview: Story = { render: () => list("win") };
+export const MacOS: Story = { render: () => list("mac") };
+export const Single: Story = { args: { keys: undefined, children: "Esc" } };
+export const Small: Story = { args: { size: "sm", keys: ["?"] } };
