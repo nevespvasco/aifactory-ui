@@ -6,6 +6,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { ArrowUpRight, Copy, Download, RotateCw, ThumbsUp } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import { Badge } from "@/components/badge";
 import { cn } from "@/lib/cn";
 import { useFitScale } from "@/lib/use-fit-scale";
@@ -109,7 +110,7 @@ type ValueFormat = (thousands: number, kind: "line" | "bar") => string;
 export interface RevenueChatProps extends HTMLAttributes<HTMLDivElement> {
   /** Thread. Items with `at` (ms) appear after that delay when `autoPlay` is on. */
   items: ChatItem[];
-  /** Reveal timed items and scroll to follow them. */
+  /** Reveal timed items and scroll to follow them. Under `prefers-reduced-motion: reduce` the full thread is shown at once instead. */
   autoPlay?: boolean;
   /** Viewport height in px. */
   height?: number;
@@ -334,7 +335,7 @@ function Actions({ text, onAction }: { text: RevenueChatLabels; onAction: (actio
 /** Analytics chat: user questions, answers with stat tiles and interactive charts, sources and follow-up suggestions. */
 export function RevenueChat({
   items,
-  autoPlay = false,
+  autoPlay: autoPlayProp = false,
   height = 643,
   onAsk,
   onChartAsk,
@@ -349,6 +350,9 @@ export function RevenueChat({
   ...rest
 }: RevenueChatProps) {
   const text = { ...defaultLabels, ...labels };
+  // Reduced motion: skip the timeline and show the settled thread at once (what `autoPlay={false}` renders), no scrolling.
+  const reduced = useReducedMotion();
+  const autoPlay = autoPlayProp && !reduced;
   const fit = useFitScale<HTMLDivElement>(COL);
   // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original "$150K" output).
   const symbol = useMemo(
@@ -383,7 +387,7 @@ export function RevenueChat({
   useEffect(() => {
     if (!autoPlay || !viewport.current || count < 2) return;
     const v = viewport.current;
-    v.scrollTo({ top: v.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    v.scrollTo({ top: v.scrollHeight, behavior: "smooth" });
   }, [count, shownKey, autoPlay]);
   return (
     <div
