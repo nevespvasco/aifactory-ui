@@ -17,7 +17,19 @@ const Grid = () => (
 const states: MachineState[] = [
   { id: "planning", label: "Planning", col: 0, row: 0, color: "#7a6cf0", tools: [linear, notion] },
   { id: "memory", label: "Recalling memory", col: 0, row: 1, color: "#7a6cf0", tools: [notion] },
-  { id: "tool", label: "Calling tool", col: 1, row: 0, color: "#2f9fe0", tools: [gh, linear, slack] },
+  {
+    id: "tool",
+    label: "Calling tool",
+    col: 1,
+    row: 0,
+    color: "#2f9fe0",
+    description: "Runs search_code, read_file or the test suite – retries once on a timeout.",
+    tools: [
+      { icon: gh, name: "GitHub", detail: "search_code, read_file" },
+      { icon: linear, name: "Linear", detail: "related issues" },
+      { icon: slack, name: "Slack", detail: "#billing" },
+    ],
+  },
   { id: "waiting", label: "Waiting for you", col: 1, row: 1, color: "#f0a030", marker: "clock", tools: [slack] },
   { id: "delegating", label: "Delegating", col: 1, row: 2, color: "#f0832e", tools: [<ClaudeGlyph size={11} />, gh] },
   { id: "reading", label: "Reading results", col: 2, row: 0, color: "#2fb89a", tools: [gh, notion] },
@@ -34,8 +46,8 @@ const transitions: MachineTransition[] = [
   { from: "planning", to: "waiting" },
   { from: "planning", to: "delegating" },
   { from: "waiting", to: "tool" },
-  { from: "tool", to: "tool" },
-  { from: "tool", to: "reading" },
+  { from: "tool", to: "tool", label: "timeout, retry" },
+  { from: "tool", to: "reading", label: "tool result" },
   { from: "delegating", to: "reading" },
   { from: "reading", to: "planning" },
   { from: "reading", to: "tests" },
@@ -110,5 +122,26 @@ export const Translated: Story = {
       visits: (seconds, visits) => `${seconds} s · ${visits}×`,
       count: (n) => <>{n}×</>,
     },
+  },
+};
+
+/**
+ * The "Calling tool" state is selected (reference screenshot, run at step 2): its panel lists the tools, time here, visits and
+ * outgoing transitions; states and edges that do not touch it are dimmed. The app owns `selectedState`; × and Esc report `null`.
+ */
+export const DetailOpen: Story = {
+  args: { autoPlay: false, step: 2, selectedState: "tool", onSelectedStateChange: fn() },
+  render: (args) => {
+    const [selected, setSelected] = useState<string | null>(args.selectedState ?? null);
+    return (
+      <AgentStateMachine
+        {...args}
+        selectedState={selected}
+        onSelectedStateChange={(id) => {
+          setSelected(id);
+          args.onSelectedStateChange?.(id);
+        }}
+      />
+    );
   },
 };
