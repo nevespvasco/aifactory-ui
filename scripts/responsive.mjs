@@ -95,7 +95,7 @@ const MEASURE = `(() => {
       off.push(sel(e) + ' [' + Math.round(r.left) + ',' + Math.round(r.right) + ']');
       offSet.add(e);
     }
-    if (r.width > 1 && /(hidden|clip)/.test(c.overflowX) && c.textOverflow !== 'ellipsis' && e.children.length === 0 && e.textContent.trim() && e.scrollWidth > e.clientWidth + 1 && c.whiteSpace === 'nowrap') {
+    if (e.clientWidth > 2 && /(hidden|clip)/.test(c.overflowX) && c.textOverflow !== 'ellipsis' && e.children.length === 0 && e.textContent.trim() && e.scrollWidth > e.clientWidth + 1 && c.whiteSpace === 'nowrap') {
       clipped.push(sel(e) + ' "' + e.textContent.trim().slice(0, 24) + '"');
     }
     if ((e.tagName === 'BUTTON' || e.tagName === 'A' || e.tagName === 'INPUT' || [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) && c.textOverflow !== 'ellipsis' && !e.closest('[aria-hidden="true"]') && !(e.parentElement && cutSet.has(e.parentElement))) {

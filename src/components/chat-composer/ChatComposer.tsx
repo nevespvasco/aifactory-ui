@@ -199,7 +199,7 @@ export function ChatComposer({
             size === "compact" ? "min-h-[4rem] pt-4" : "min-h-[5.125rem] pt-[1.1875rem]",
           )}
         />
-        <div className="flex items-center gap-2 pb-3 pl-3 pr-3">
+        <div className="flex flex-wrap items-center gap-2 pb-3 pl-3 pr-3">
           {onAttach && (
             <button type="button" aria-label={t.addAttachment} disabled={disabled} onClick={onAttach} className={cn(tool, "w-8 justify-center px-0")}>
               <Plus />

@@ -21,6 +21,7 @@ const meta = {
   title: "Screens/AI Chat Spend",
   component: AiChatSpend,
   tags: ["autodocs"],
+  excludeStories: ["chatComposer"],
   parameters: { stage: "screen" },
   args: {
     shell: railShell("A", railNav({ newChat: "New chat", folders: "Folders", integrations: "Integrations", projects: ["Q3 Campaign", "Brand assets", "Hiring", "Research"] })),

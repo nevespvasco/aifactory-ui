@@ -120,6 +120,36 @@ import { ApprovalGates, ReviewCenter, AgentPermissionsScreen } from "@nevespvasc
 
 The full contract is in `CONVENTIONS.md` ("Component API contract"); `node scripts/api-audit.mjs` checks it per item.
 
+### 5. Responsive behaviour
+
+Every item works from 375 to 1920 px, and at the width it was recorded at it renders exactly as before. Nothing changes above
+that width: items keep their size instead of stretching.
+
+- **Items adapt to their container, not the viewport.** Grids lose columns, rows wrap or stack, side panels move below the content, and wide
+  tables or timelines scroll sideways inside their own card. This relies on CSS container queries, so an item placed in a narrow sidebar of a wide
+  page adapts too. A few items only react once a parent has `@container` (for example `SegmentedControl` scrolls inside its box below 24 rem
+  when you wrap it in an element with the `@container` class).
+- **Artwork shrinks.** Illustrations, motion and diagrams (flame graphs, flow builders, maps) scale down to the parent's width with `useFitScale`,
+  also exported for your own fixed-size drawings:
+
+  ```tsx
+  const fit = useFitScale<HTMLDivElement>(720);               // 720 = the width you designed it at
+  <div ref={fit.ref} style={{ width: 720, ...fit.style }}>...</div>
+  ```
+
+- **Screens** render at their native 1526 x 952 size with `zoom` (the "stage") on wide viewports and switch to the fluid layout by themselves
+  below 880 px. In fluid mode the sidebar becomes the icon rail under 768 px of container width and the side panel stacks below the content.
+  To make every screen fluid at once, wrap your app:
+
+  ```tsx
+  import { ScreenLayoutProvider } from "@nevespvasco/dark-ui-kit";
+  <ScreenLayoutProvider fluid>{children}</ScreenLayoutProvider>
+  ```
+
+- **Checking it.** With Storybook running, `node scripts/responsive.mjs <story filter>` measures every story at 375 / 768 / 1280 / 1920 px
+  (page overflow, content outside the viewport, clipped text, console errors). Intentional exceptions are listed in `scripts/responsive-allow.json`.
+  Storybook's toolbar has a **Fluid** switch for screens.
+
 ## Developing the kit
 
 | Command | What it does |
