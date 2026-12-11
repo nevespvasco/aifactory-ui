@@ -90,7 +90,7 @@ function Shimmer({ active, children, className }: { active: boolean; children: R
 /** 3x3 dot grid; the dots twinkle while thinking. */
 function ThinkingIcon({ active }: { active: boolean }) {
   return (
-    <span aria-hidden className="grid size-[12.5px] grid-cols-3 gap-px">
+    <span aria-hidden className="grid size-[0.78125rem] grid-cols-3 gap-px">
       {Array.from({ length: 9 }, (_, i) => {
         const delay = (((Math.floor(i / 3) + (i % 3)) * 0.18 + ((i * 7) % 5) * 0.07) % 1.4).toFixed(2);
         return (
@@ -136,7 +136,7 @@ function StepDot({ state }: { state: "active" | "done" }) {
   return (
     <span
       aria-hidden
-      className="block size-[5px] rounded-[1.5px] animate-[thinking-state-pulse_1.1s_ease-in-out_infinite]"
+      className="block size-[0.3125rem] rounded-[1.5px] animate-[thinking-state-pulse_1.1s_ease-in-out_infinite]"
       style={{ backgroundColor: ACTIVE_BLUE }}
     />
   );
@@ -146,7 +146,7 @@ function SourceChip({ source }: { source: ThinkingSource }) {
   const body = (
     <>
       {source.icon && (
-        <span aria-hidden className="flex size-3.5 shrink-0 items-center justify-center overflow-hidden rounded-[3px]">
+        <span aria-hidden className="flex size-3.5 shrink-0 items-center justify-center overflow-hidden rounded-[0.1875rem]">
           {source.icon}
         </span>
       )}
@@ -154,7 +154,7 @@ function SourceChip({ source }: { source: ThinkingSource }) {
     </>
   );
   const cls =
-    "inline-flex h-[26.5px] max-w-full items-center gap-1.5 rounded-[6px] border border-line bg-[#1c1c1e] pl-1.5 pr-[7px] " +
+    "inline-flex h-[1.65625rem] max-w-full items-center gap-1.5 rounded-[0.375rem] border border-line bg-[#1c1c1e] pl-1.5 pr-[0.4375rem] " +
     "text-xs leading-none text-fg shadow-card";
   return source.href ? (
     <a
@@ -239,7 +239,7 @@ export function ThinkingState({
       role="status"
       aria-live="polite"
       aria-busy={!complete}
-      className={cn("flex w-full flex-col text-[13px] leading-5", className)}
+      className={cn("flex w-full flex-col text-[0.8125rem] leading-5", className)}
     >
       <style>{KEYFRAMES}</style>
       <div className={cn("flex h-5 items-center gap-2.5", animateIn && ENTER)}>
@@ -253,7 +253,7 @@ export function ThinkingState({
       </div>
 
       {(sources.length > 0 || searching) && (
-        <div className={cn("relative mt-[16.5px]", animateIn && ENTER)}>
+        <div className={cn("relative mt-[1.03125rem]", animateIn && ENTER)}>
           <div className="flex h-5 items-center gap-2.5">
             <span className="flex w-4 justify-center">
               <SearchGlobeIcon />
@@ -266,13 +266,13 @@ export function ThinkingState({
             <span
               aria-hidden
               className={cn(
-                "absolute bottom-[-9px] left-[7.5px] top-[22px] w-px origin-top bg-line-strong",
+                "absolute bottom-[-0.5625rem] left-[0.46875rem] top-[1.375rem] w-px origin-top bg-line-strong",
                 animateIn && "animate-[thinking-state-grow_0.4s_var(--ease-out-quint)_both]",
               )}
             />
           )}
           {chipCount > 0 && (
-            <ul className="mt-[9px] flex flex-wrap gap-x-[5px] gap-y-[5px] pl-[26px]" aria-label="Sources">
+            <ul className="mt-[0.5625rem] flex flex-wrap gap-x-[0.3125rem] gap-y-[0.3125rem] pl-[1.625rem]" aria-label="Sources">
               {visible.slice(0, shownChips).map((s) => (
                 <li key={s.id} className={cn("max-w-full", animateIn && ENTER)}>
                   <SourceChip source={s} />
@@ -280,7 +280,7 @@ export function ThinkingState({
               ))}
               {hidden > 0 && shownChips > visible.length && (
                 <li className={cn(animateIn && ENTER)}>
-                  <span className="inline-flex h-[26.5px] items-center rounded-[6px] border border-line bg-[#1c1c1e] px-2 text-xs leading-none text-fg-soft shadow-card">
+                  <span className="inline-flex h-[1.65625rem] items-center rounded-[0.375rem] border border-line bg-[#1c1c1e] px-2 text-xs leading-none text-fg-soft shadow-card">
                     {formatMore(hidden)}
                   </span>
                 </li>
@@ -291,13 +291,13 @@ export function ThinkingState({
       )}
 
       {!searching && steps.length > 0 && (
-        <ol className="mt-[14px] flex flex-col gap-3">
+        <ol className="mt-[0.875rem] flex flex-col gap-3">
           {steps.slice(0, Math.min(steps.length, step + 1)).map((s, i) => {
             const state = i === step ? "active" : "done";
             return (
               <li key={s.id} className={cn("relative flex h-5 items-center gap-2.5", animateIn && ENTER)}>
                 {i > 0 && (
-                  <span aria-hidden className="absolute left-[7.5px] top-[-12.5px] h-[7px] w-px bg-line-strong" />
+                  <span aria-hidden className="absolute left-[0.46875rem] top-[-0.78125rem] h-[0.4375rem] w-px bg-line-strong" />
                 )}
                 <span className="flex w-4 justify-center">
                   <StepDot state={state} />

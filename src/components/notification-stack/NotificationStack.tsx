@@ -67,7 +67,7 @@ export function NotificationStack({
     <div
       role="region"
       aria-label="Notifications"
-      className={cn("relative w-[380px] max-w-full", className)}
+      className={cn("relative w-[23.75rem] max-w-full", className)}
       style={{ paddingBottom: peek * 12 }}
     >
       <div className="grid">
@@ -84,13 +84,13 @@ export function NotificationStack({
                 animate={{ opacity: 1, y: depth * 12, scale: 1 - depth * 0.0485 }}
                 exit={reduce ? { opacity: 0 } : { opacity: 0, y: -18, scale: 0.97, transition: { duration: 0.22, ease: "easeIn" } }}
                 transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-                className="relative col-start-1 row-start-1 min-h-[170px] overflow-hidden rounded-[14px] border border-line bg-surface p-4 shadow-card"
+                className="relative col-start-1 row-start-1 min-h-[10.625rem] overflow-hidden rounded-[0.875rem] border border-line bg-surface p-4 shadow-card"
               >
                 <div className={cn("transition-opacity duration-300", !front && "opacity-0")}>
                   {decoration === undefined ? <Constellation /> : decoration}
                   <div className="relative flex h-5 items-center justify-between">
                     {n.badge ? (
-                      <span className="flex h-5 items-center rounded-[5px] border border-line bg-raised px-[6px] text-[10.5px] font-semibold tracking-[0.04em] text-muted">
+                      <span className="flex h-5 items-center rounded-[0.3125rem] border border-line bg-raised px-[0.375rem] text-[0.65625rem] font-semibold tracking-[0.04em] text-muted">
                         {n.badge}
                       </span>
                     ) : (
@@ -105,13 +105,13 @@ export function NotificationStack({
                       <X className="size-4" strokeWidth={1.5} />
                     </button>
                   </div>
-                  <h3 className="relative mt-[14px] text-[15px] font-medium leading-5 text-fg">{n.title}</h3>
-                  <p className="relative mt-1 max-w-[292px] text-[13px] leading-5 text-muted">{n.body}</p>
+                  <h3 className="relative mt-[0.875rem] text-[0.9375rem] font-medium leading-5 text-fg">{n.title}</h3>
+                  <p className="relative mt-1 max-w-[18.25rem] text-[0.8125rem] leading-5 text-muted">{n.body}</p>
                   {n.actionLabel && (
                     <button
                       type="button"
                       onClick={() => onAction?.(n.id)}
-                      className="relative mt-3 h-7 rounded-lg bg-raised px-[10px] text-[13px] font-medium text-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.97]"
+                      className="relative mt-3 h-7 rounded-lg bg-raised px-[0.625rem] text-[0.8125rem] font-medium text-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.97]"
                     >
                       {n.actionLabel}
                     </button>
@@ -122,7 +122,7 @@ export function NotificationStack({
           })}
         </AnimatePresence>
       </div>
-      {queue.length === 0 && <p className="py-6 text-center text-[13px] text-subtle">You're all caught up</p>}
+      {queue.length === 0 && <p className="py-6 text-center text-[0.8125rem] text-subtle">You're all caught up</p>}
     </div>
   );
 }

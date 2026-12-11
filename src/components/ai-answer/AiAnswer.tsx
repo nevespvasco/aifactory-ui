@@ -103,7 +103,7 @@ const plain = (blocks: AnswerBlock[]) =>
 
 const iconButton =
   "flex size-7 items-center justify-center rounded-md text-[#8e8e90] transition-[color,background-color,transform] duration-150 ease-out-quint " +
-  "hover:bg-raised hover:text-fg active:scale-[0.94] aria-pressed:text-fg [&_svg]:size-[15px] [&_svg]:stroke-[1.75]";
+  "hover:bg-raised hover:text-fg active:scale-[0.94] aria-pressed:text-fg [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.75]";
 
 /** Sourced answer card: reads sources, streams the answer with inline citations, then offers follow-ups. */
 export function AiAnswer({
@@ -201,7 +201,7 @@ export function AiAnswer({
           <button
             type="button"
             onClick={() => onCitationClick?.(t.citation)}
-            className="mx-[3px] inline-flex h-[18px] -translate-y-px items-center rounded-[5px] border border-line bg-[#232325] px-[6px] align-middle text-[11px] font-normal text-[#9b9ba0] transition-colors duration-150 ease-out-quint hover:border-line-strong hover:bg-hover hover:text-fg"
+            className="mx-[0.1875rem] inline-flex h-[1.125rem] -translate-y-px items-center rounded-[0.3125rem] border border-line bg-[#232325] px-[0.375rem] align-middle text-[0.6875rem] font-normal text-[#9b9ba0] transition-colors duration-150 ease-out-quint hover:border-line-strong hover:bg-hover hover:text-fg"
           >
             {t.citation.cite}
           </button>
@@ -219,30 +219,30 @@ export function AiAnswer({
       );
     });
 
-  const sourceCard = "min-w-0 rounded-[10px] border border-line bg-[#1c1c1e] p-[9px] pb-2 text-left transition-colors duration-150 ease-out-quint hover:border-line-strong hover:bg-[#222224]";
+  const sourceCard = "min-w-0 rounded-[0.625rem] border border-line bg-[#1c1c1e] p-[0.5625rem] pb-2 text-left transition-colors duration-150 ease-out-quint hover:border-line-strong hover:bg-[#222224]";
 
   return (
     <article
       aria-labelledby={`${id}-q`}
       aria-busy={busy}
-      className={cn("w-[640px] max-w-full overflow-hidden rounded-[14px] border border-line bg-[#1c1c1e] shadow-card", className)}
+      className={cn("w-[40rem] max-w-full overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}
     >
       <style>{"@keyframes ai-answer-word{from{opacity:0;filter:blur(5px)}to{opacity:1;filter:blur(0)}}"}</style>
-      <div className="px-5 pb-[14px] pt-[21px]">
-        <h3 id={`${id}-q`} className="text-[15px] font-medium leading-[22px] text-fg">
+      <div className="px-5 pb-[0.875rem] pt-[1.3125rem]">
+        <h3 id={`${id}-q`} className="text-[0.9375rem] font-medium leading-[1.375rem] text-fg">
           {question}
         </h3>
 
-        <ul className="mt-[15px] flex min-h-[77px] gap-2" aria-label="Sources">
+        <ul className="mt-[0.9375rem] flex min-h-[4.8125rem] gap-2" aria-label="Sources">
           {shown.map((s, i) => {
             const inner = (
               <>
-                <span className="flex items-center gap-[7px] text-[12px] leading-[18px] text-[#9b9ba0]">
-                  {s.icon && <span className="flex text-[14px] [&_svg]:size-[14px]" aria-hidden>{s.icon}</span>}
+                <span className="flex items-center gap-[0.4375rem] text-[0.75rem] leading-[1.125rem] text-[#9b9ba0]">
+                  {s.icon && <span className="flex text-[0.875rem] [&_svg]:size-[0.875rem]" aria-hidden>{s.icon}</span>}
                   <span className="min-w-0 flex-1 truncate">{s.name}</span>
-                  <span className="text-[10.5px] tabular-nums text-[#5f5f64]">{i + 1}</span>
+                  <span className="text-[0.65625rem] tabular-nums text-[#5f5f64]">{i + 1}</span>
                 </span>
-                <span className="mt-[2px] line-clamp-2 text-[13px] font-medium leading-5 text-fg">{s.title}</span>
+                <span className="mt-[0.125rem] line-clamp-2 text-[0.8125rem] font-medium leading-5 text-fg">{s.title}</span>
               </>
             );
             return (
@@ -271,17 +271,17 @@ export function AiAnswer({
               <button
                 type="button"
                 onClick={onShowAllSources}
-                className={cn(sourceCard, "flex w-[52px] flex-col justify-between")}
+                className={cn(sourceCard, "flex w-[3.25rem] flex-col justify-between")}
               >
-                <span className="text-[13px] font-medium leading-[18px] text-fg">+{more}</span>
-                <span className="text-[12px] leading-[18px] text-[#9b9ba0]">more</span>
+                <span className="text-[0.8125rem] font-medium leading-[1.125rem] text-fg">+{more}</span>
+                <span className="text-[0.75rem] leading-[1.125rem] text-[#9b9ba0]">more</span>
               </button>
             </li>
           )}
         </ul>
 
-        <p className="mt-[14px] flex h-5 items-center gap-[9px] text-[12px] text-[#9b9ba0]" role="status">
-          <Sparkles className={cn("size-[13px] fill-[#47b1ff] text-[#47b1ff]", busy && "animate-pulse-soft")} strokeWidth={1.5} aria-hidden />
+        <p className="mt-[0.875rem] flex h-5 items-center gap-[0.5625rem] text-[0.75rem] text-[#9b9ba0]" role="status">
+          <Sparkles className={cn("size-[0.8125rem] fill-[#47b1ff] text-[#47b1ff]", busy && "animate-pulse-soft")} strokeWidth={1.5} aria-hidden />
           <span key={phase} className="animate-fade-in">
             {phase === "reading" ? (
               <>
@@ -296,7 +296,7 @@ export function AiAnswer({
         </p>
 
         {phase !== "reading" && (
-          <div className="mt-[4px] space-y-2 text-[13px] leading-5 text-[#dcdcde]" aria-live={streaming ? "off" : undefined}>
+          <div className="mt-[0.25rem] space-y-2 text-[0.8125rem] leading-5 text-[#dcdcde]" aria-live={streaming ? "off" : undefined}>
             {blocks.map((b, bi) => {
               const groups = tokenBlocks[bi]!;
               if (b.type === "paragraph") {
@@ -310,7 +310,7 @@ export function AiAnswer({
                     if (cursor >= revealed) return null;
                     return (
                       <li key={gi} className="relative pl-5">
-                        <span aria-hidden className="absolute left-[7px] top-[8px] size-1 rounded-full bg-[#5f5f64]" />
+                        <span aria-hidden className="absolute left-[0.4375rem] top-[0.5rem] size-1 rounded-full bg-[#5f5f64]" />
                         {renderTokens(g)}
                       </li>
                     );
@@ -322,18 +322,18 @@ export function AiAnswer({
         )}
 
         {phase === "done" && !stopped && related.length > 0 && (
-          <div className={cn("mt-[18px]", autoPlay && "animate-fade-in")} style={{ animationDuration: "0.4s" }}>
-            <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#8e8e90]">Related</p>
-            <ul className="mt-[2px]">
+          <div className={cn("mt-[1.125rem]", autoPlay && "animate-fade-in")} style={{ animationDuration: "0.4s" }}>
+            <p className="text-[0.65625rem] font-medium uppercase tracking-[0.06em] text-[#8e8e90]">Related</p>
+            <ul className="mt-[0.125rem]">
               {related.map((r) => (
                 <li key={r} className="border-t border-line">
                   <button
                     type="button"
                     onClick={() => onRelatedSelect?.(r)}
-                    className="group flex h-8 w-full items-center justify-between text-left text-[13px] text-[#c4c4c8] transition-colors duration-150 ease-out-quint hover:text-fg"
+                    className="group flex h-8 w-full items-center justify-between text-left text-[0.8125rem] text-[#c4c4c8] transition-colors duration-150 ease-out-quint hover:text-fg"
                   >
                     {r}
-                    <ChevronRight className="mr-1 size-[13px] text-[#5f5f64] transition-[transform,color] duration-150 ease-out-quint group-hover:translate-x-0.5 group-hover:text-fg" strokeWidth={1.75} />
+                    <ChevronRight className="mr-1 size-[0.8125rem] text-[#5f5f64] transition-[transform,color] duration-150 ease-out-quint group-hover:translate-x-0.5 group-hover:text-fg" strokeWidth={1.75} />
                   </button>
                 </li>
               ))}
@@ -342,18 +342,18 @@ export function AiAnswer({
         )}
       </div>
 
-      <footer className="flex h-[43px] items-center border-t border-line px-[9px]">
+      <footer className="flex h-[2.6875rem] items-center border-t border-line px-[0.5625rem]">
         {busy ? (
           <button
             type="button"
             onClick={stop}
-            className="inline-flex h-7 items-center gap-[9px] rounded-md px-[7px] text-[13px] font-medium text-fg transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97]"
+            className="inline-flex h-7 items-center gap-[0.5625rem] rounded-md px-[0.4375rem] text-[0.8125rem] font-medium text-fg transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97]"
           >
-            <Square className="size-[7px] fill-current" strokeWidth={0} aria-hidden />
+            <Square className="size-[0.4375rem] fill-current" strokeWidth={0} aria-hidden />
             Stop
           </button>
         ) : (
-          <div className={cn("flex w-full items-center gap-[2px]", autoPlay && "animate-fade-in")}>
+          <div className={cn("flex w-full items-center gap-[0.125rem]", autoPlay && "animate-fade-in")}>
             <button type="button" onClick={copy} aria-label={copied ? "Copied" : "Copy answer"} className={iconButton}>
               {copied ? <Check /> : <Copy className="fill-current/20" />}
             </button>
@@ -368,7 +368,7 @@ export function AiAnswer({
             <button type="button" onClick={() => feedback("down")} aria-label="Bad answer" aria-pressed={vote === "down"} className={iconButton}>
               <ThumbsDown className={cn(vote === "down" ? "fill-current" : "fill-current/25")} />
             </button>
-            {footnote && <span className="ml-auto pr-[3px] text-[12.5px] text-[#8e8e90]">{stopped ? "Stopped" : footnote}</span>}
+            {footnote && <span className="ml-auto pr-[0.1875rem] text-[0.78125rem] text-[#8e8e90]">{stopped ? "Stopped" : footnote}</span>}
           </div>
         )}
       </footer>

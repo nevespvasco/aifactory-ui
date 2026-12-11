@@ -47,25 +47,25 @@ export function SettingsPreferences(p: SettingsPreferencesProps) {
         <div className="flex flex-col gap-3">
           <SettingsCard>
             <SettingsRow label={p.defaultModel.label} hint={p.defaultModel.hint}>
-              <PickSelect label={p.defaultModel.label} options={p.defaultModel.options} defaultValue={p.defaultModel.value} className="w-[210px]" />
+              <PickSelect label={p.defaultModel.label} options={p.defaultModel.options} defaultValue={p.defaultModel.value} className="w-[13.125rem]" />
             </SettingsRow>
             <div className="p-3">
               <div className="flex items-center gap-4 rounded-lg bg-raised/60 px-4 py-3">
                 <span className="inline-flex size-6 items-center justify-center text-muted [&_svg]:size-4">{p.auto.icon ?? <Wand2 />}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[14px] font-medium text-fg">{p.auto.title}</div>
-                  <div className="text-[13px] text-muted">{p.auto.description}</div>
+                  <div className="text-[0.875rem] font-medium text-fg">{p.auto.title}</div>
+                  <div className="text-[0.8125rem] text-muted">{p.auto.description}</div>
                 </div>
                 <Button size="sm" onClick={p.onAutoClick}>{p.auto.action}</Button>
               </div>
             </div>
             <SettingsRow label={p.imageModel.label} hint={p.imageModel.hint}>
-              <PickSelect label={p.imageModel.label} options={p.imageModel.options} defaultValue={p.imageModel.value} className="w-[210px]" />
+              <PickSelect label={p.imageModel.label} options={p.imageModel.options} defaultValue={p.imageModel.value} className="w-[13.125rem]" />
             </SettingsRow>
           </SettingsCard>
           <SettingsCard>
             <SettingsRow label={p.language.label} hint={p.language.hint}>
-              <PickSelect label={p.language.label} options={p.language.options} defaultValue={p.language.value} className="w-[160px]" />
+              <PickSelect label={p.language.label} options={p.language.options} defaultValue={p.language.value} className="w-[10rem]" />
             </SettingsRow>
             <SettingsRow label={p.appearance.label} hint={p.appearance.hint}>
               <SegmentedControl aria-label={p.appearance.label} variant="track" options={p.appearance.options} defaultValue={p.appearance.value} />
@@ -93,16 +93,16 @@ export function SettingsPreferences(p: SettingsPreferencesProps) {
               key={t.id}
               defaultChecked={t.checked}
               aria-label={t.title}
-              className="group flex h-[114px] flex-col items-start gap-0 rounded-xl border border-line bg-surface p-4 text-left outline-none transition-colors hover:bg-raised/60 data-[state=checked]:border-line-strong"
+              className="group flex h-[7.125rem] flex-col items-start gap-0 rounded-xl border border-line bg-surface p-4 text-left outline-none transition-colors hover:bg-raised/60 data-[state=checked]:border-line-strong"
             >
               <span className="flex w-full items-center justify-between text-muted [&_svg]:size-4 [&_svg]:stroke-[1.5]">
                 {t.icon}
-                <span className="inline-flex size-[18px] items-center justify-center rounded-[5px] border border-line-strong text-white group-data-[state=checked]:border-transparent group-data-[state=checked]:bg-info">
+                <span className="inline-flex size-[1.125rem] items-center justify-center rounded-[0.3125rem] border border-line-strong text-white group-data-[state=checked]:border-transparent group-data-[state=checked]:bg-info">
                   <CheckboxPrimitive.Indicator><Check className="!size-3 !stroke-[3]" /></CheckboxPrimitive.Indicator>
                 </span>
               </span>
-              <span className="mt-3 text-[14px] font-medium text-fg">{t.title}</span>
-              <span className="mt-0.5 text-[13px] leading-[18px] text-muted">{t.description}</span>
+              <span className="mt-3 text-[0.875rem] font-medium text-fg">{t.title}</span>
+              <span className="mt-0.5 text-[0.8125rem] leading-[1.125rem] text-muted">{t.description}</span>
             </CheckboxPrimitive.Root>
           ))}
         </div>

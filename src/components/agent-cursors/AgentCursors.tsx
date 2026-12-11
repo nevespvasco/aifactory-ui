@@ -315,7 +315,7 @@ function AgentAvatar({
       disabled={!state.present}
       onClick={onClick}
       className={cn(
-        "relative grid size-[23px] shrink-0 place-items-center rounded-full transition-[opacity,background-color] duration-300 ease-out-quint",
+        "relative grid size-[1.4375rem] shrink-0 place-items-center rounded-full transition-[opacity,background-color] duration-300 ease-out-quint",
         state.present ? "bg-[#29292b] hover:bg-[#343437]" : "opacity-45",
         dimmed && "opacity-40",
         pressed && "bg-[#3a3a3d]",
@@ -342,20 +342,20 @@ function AgentAvatar({
 function CursorLabel({ agent, state, currency }: { agent: CursorAgent; state: AgentState; currency: string }) {
   const muted = agent.tone === "muted";
   return (
-    <div className="absolute top-[18px] left-[14px] isolate animate-slide-up whitespace-nowrap [animation-delay:120ms]">
-      <span aria-hidden className="absolute inset-x-3 -bottom-1 -z-20 h-4 rounded-full bg-linear-to-r from-[#ff5aa5] via-[#9d6bff] to-[#4a8dff] opacity-60 blur-[7px]" />
-      <span aria-hidden className="absolute inset-0 -z-10 translate-y-[1.5px] rounded-[9px] bg-linear-to-r from-[#ff7ab6] via-[#a77bff] to-[#5b9bff]" />
-      <div className={cn("rounded-[9px] px-[9px] pt-[4px] pb-[5px] shadow-[0_4px_14px_rgb(0_0_0/0.35)]", muted ? "bg-[#cfcfd2]" : "bg-[#f8f8f9]")}>
+    <div className="absolute top-[1.125rem] left-[0.875rem] isolate animate-slide-up whitespace-nowrap [animation-delay:120ms]">
+      <span aria-hidden className="absolute inset-x-3 -bottom-1 -z-20 h-4 rounded-full bg-linear-to-r from-[#ff5aa5] via-[#9d6bff] to-[#4a8dff] opacity-60 blur-[0.4375rem]" />
+      <span aria-hidden className="absolute inset-0 -z-10 translate-y-[1.5px] rounded-[0.5625rem] bg-linear-to-r from-[#ff7ab6] via-[#a77bff] to-[#5b9bff]" />
+      <div className={cn("rounded-[0.5625rem] px-[0.5625rem] pt-[0.25rem] pb-[0.3125rem] shadow-[0_4px_14px_rgb(0_0_0/0.35)]", muted ? "bg-[#cfcfd2]" : "bg-[#f8f8f9]")}>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[12px] leading-[18px] font-medium text-[#1b1b1d]">{agent.name}</span>
+          <span className="text-[0.75rem] leading-[1.125rem] font-medium text-[#1b1b1d]">{agent.name}</span>
           {agent.cost && (
-            <span className={cn("rounded-[4px] px-[5px] text-[11px] leading-[16px] text-[#2c2c2f] tabular-nums", muted ? "bg-[#bcbcc0]" : "bg-[#e6e6e9]")}>
+            <span className={cn("rounded-[0.25rem] px-[0.3125rem] text-[0.6875rem] leading-[1rem] text-[#2c2c2f] tabular-nums", muted ? "bg-[#bcbcc0]" : "bg-[#e6e6e9]")}>
               {currency}
               {state.cost.toFixed(2)}
             </span>
           )}
         </div>
-        {state.status && <div className="text-[11.6px] leading-[16.5px] text-[#48484d]">{state.status}</div>}
+        {state.status && <div className="text-[0.725rem] leading-[1.03125rem] text-[#48484d]">{state.status}</div>}
       </div>
     </div>
   );
@@ -555,7 +555,7 @@ export function AgentCursors({
                   "no-underline transition-colors duration-500",
                   !accepted &&
                     edit.typed > 0 &&
-                    "rounded-[3px] bg-white/[0.08] text-white underline decoration-white/90 decoration-1 underline-offset-[3px]",
+                    "rounded-[0.1875rem] bg-white/[0.08] text-white underline decoration-white/90 decoration-1 underline-offset-[0.1875rem]",
                 )}
               >
                 {edit.text.slice(0, accepted ? edit.text.length : edit.typed)}
@@ -563,7 +563,7 @@ export function AgentCursors({
               {mk?.caret === "end" && <Caret />}
             </>
           ) : (
-            <span className={cn("rounded-[3px] transition-colors duration-200", mk?.selected && "bg-white/[0.14]")}>{f.m}</span>
+            <span className={cn("rounded-[0.1875rem] transition-colors duration-200", mk?.selected && "bg-white/[0.14]")}>{f.m}</span>
           )}
         </span>,
       );
@@ -596,14 +596,14 @@ export function AgentCursors({
   const ordered = [...agents].sort((p, q) => (states.get(p.id)?.joinedAt ?? 0) - (states.get(q.id)?.joinedAt ?? 0));
 
   return (
-    <Tabs.Root defaultValue={table ? defaultView : "doc"} {...props} className={cn("w-[702px] max-w-full", className)}>
+    <Tabs.Root defaultValue={table ? defaultView : "doc"} {...props} className={cn("w-[43.875rem] max-w-full", className)}>
       {table && (
-        <Tabs.List aria-label="View" className="mb-[5px] flex gap-1.5">
+        <Tabs.List aria-label="View" className="mb-[0.3125rem] flex gap-1.5">
           {(["doc", "table"] as const).map((v) => (
             <Tabs.Trigger
               key={v}
               value={v}
-              className="h-7 rounded-lg border border-transparent bg-[#29292b] px-[10px] text-[12.5px] font-medium text-[#8e8e94] transition-colors duration-150 ease-out-quint hover:text-fg data-[state=active]:border-line data-[state=active]:bg-[#1c1c1e] data-[state=active]:text-fg"
+              className="h-7 rounded-lg border border-transparent bg-[#29292b] px-[0.625rem] text-[0.78125rem] font-medium text-[#8e8e94] transition-colors duration-150 ease-out-quint hover:text-fg data-[state=active]:border-line data-[state=active]:bg-[#1c1c1e] data-[state=active]:text-fg"
             >
               {tabLabels[v]}
             </Tabs.Trigger>
@@ -613,9 +613,9 @@ export function AgentCursors({
 
       <div ref={rootRef} className="relative rounded-xl border border-line bg-[#1c1c1e]">
         {/* Header */}
-        <div className="flex h-11 items-center border-b border-line pr-[10px] pl-4">
-          <FileText aria-hidden className="size-[14px] shrink-0 text-[#77777d]" strokeWidth={1.75} />
-          <span className="ml-[9px] min-w-0 flex-1 truncate text-[13px] font-medium text-[#8a8a90]">{path}</span>
+        <div className="flex h-11 items-center border-b border-line pr-[0.625rem] pl-4">
+          <FileText aria-hidden className="size-[0.875rem] shrink-0 text-[#77777d]" strokeWidth={1.75} />
+          <span className="ml-[0.5625rem] min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-[#8a8a90]">{path}</span>
           <div role="group" aria-label="Agents" className="flex shrink-0 items-center gap-1">
             {agents.map((a) => (
               <AgentAvatar
@@ -636,11 +636,11 @@ export function AgentCursors({
               />
             ))}
           </div>
-          <span role="status" className="ml-[9px] shrink-0 text-[12.5px] text-[#77777d] tabular-nums">
+          <span role="status" className="ml-[0.5625rem] shrink-0 text-[0.78125rem] text-[#77777d] tabular-nums">
             {suggestions > 0 ? `${suggestions} ${suggestions === 1 ? "suggestion" : "suggestions"}` : `${presentCount} here`}
           </span>
           {hasCost && spend > 0 && (
-            <span className="ml-2 shrink-0 text-[13px] font-semibold text-fg tabular-nums">
+            <span className="ml-2 shrink-0 text-[0.8125rem] font-semibold text-fg tabular-nums">
               {currency}
               {spend.toFixed(2)}
             </span>
@@ -649,7 +649,7 @@ export function AgentCursors({
             type="button"
             disabled={!suggestions}
             onClick={acceptAll}
-            className="ml-2 h-7 shrink-0 rounded-lg bg-[#f4f4f5] px-[10px] text-[13px] font-medium text-[#1c1c1e] transition-[background-color,color,transform] duration-200 ease-out-quint hover:bg-white active:scale-[0.97] disabled:bg-[#38383b] disabled:text-[#6f6f75]"
+            className="ml-2 h-7 shrink-0 rounded-lg bg-[#f4f4f5] px-[0.625rem] text-[0.8125rem] font-medium text-[#1c1c1e] transition-[background-color,color,transform] duration-200 ease-out-quint hover:bg-white active:scale-[0.97] disabled:bg-[#38383b] disabled:text-[#6f6f75]"
           >
             {acceptLabel}
           </button>
@@ -659,8 +659,8 @@ export function AgentCursors({
         <Tabs.Content value="doc" className="outline-none">
           <div
             className={cn(
-              "px-[44px] pt-8 pb-7 transition-[opacity,filter] duration-300 ease-out-quint",
-              contentIn ? "opacity-100 blur-none" : "opacity-0 blur-[3px]",
+              "px-[2.75rem] pt-8 pb-7 transition-[opacity,filter] duration-300 ease-out-quint",
+              contentIn ? "opacity-100 blur-none" : "opacity-0 blur-[0.1875rem]",
             )}
           >
             {blocks.map((b, i) => {
@@ -668,7 +668,7 @@ export function AgentCursors({
               const gap = !prev
                 ? ""
                 : b.type === "heading"
-                  ? "mt-[26px]"
+                  ? "mt-[1.625rem]"
                   : prev.type === "heading"
                     ? prev.level === 2
                       ? "mt-2"
@@ -682,7 +682,7 @@ export function AgentCursors({
                     ref={setEl(`b:${b.id}`)}
                     className={cn(
                       gap,
-                      b.level === 2 ? "text-[14.5px] leading-[22px] font-medium" : "text-[20px] leading-7 font-medium tracking-[-0.012em]",
+                      b.level === 2 ? "text-[0.90625rem] leading-[1.375rem] font-medium" : "text-[1.25rem] leading-7 font-medium tracking-[-0.012em]",
                       b.muted ? "text-[#6c6c72]" : "text-[#f4f4f5]",
                     )}
                   >
@@ -695,7 +695,7 @@ export function AgentCursors({
                   <p
                     key={b.id}
                     ref={setEl(`b:${b.id}`)}
-                    className={cn(gap, "text-[13.5px] leading-[22px]", b.muted ? "text-[#66666c]" : "text-[#c2c2c7]")}
+                    className={cn(gap, "text-[0.84375rem] leading-[1.375rem]", b.muted ? "text-[#66666c]" : "text-[#c2c2c7]")}
                   >
                     {renderText(b.id, b.text)}
                   </p>
@@ -705,7 +705,7 @@ export function AgentCursors({
                   <pre
                     key={b.id}
                     ref={setEl(`b:${b.id}`)}
-                    className={cn(gap, "overflow-x-auto rounded-lg border border-line bg-[#222224] px-[14px] py-[11px] font-mono text-[12.5px] leading-[19px] text-[#c2c2c7]")}
+                    className={cn(gap, "overflow-x-auto rounded-lg border border-line bg-[#222224] px-[0.875rem] py-[0.6875rem] font-mono text-[0.78125rem] leading-[1.1875rem] text-[#c2c2c7]")}
                   >
                     <code>{renderText(b.id, b.code)}</code>
                   </pre>
@@ -724,25 +724,25 @@ export function AgentCursors({
                     <span
                       aria-hidden
                       className={cn(
-                        "pointer-events-none absolute -inset-px rounded-[3px] border-[1.5px] border-white/90 transition-opacity duration-150",
+                        "pointer-events-none absolute -inset-px rounded-[0.1875rem] border-[1.5px] border-white/90 transition-opacity duration-150",
                         f.selected ? "opacity-100" : "opacity-0",
                       )}
                     />
                     {f.handles && (
                       <>
                         {["-top-1 -left-1", "-top-1 -right-1", "-bottom-1 -left-1", "-bottom-1 -right-1"].map((p) => (
-                          <span key={p} aria-hidden className={cn("absolute size-2 rounded-[2.5px] border-[1.5px] border-white bg-[#232325]", p)} />
+                          <span key={p} aria-hidden className={cn("absolute size-2 rounded-[0.15625rem] border-[1.5px] border-white bg-[#232325]", p)} />
                         ))}
                         <span
                           aria-hidden
-                          className="absolute bottom-[11px] left-1/2 -translate-x-1/2 rounded-[4px] bg-white/80 px-[7px] text-[11px] leading-[18px] font-medium whitespace-nowrap text-white tabular-nums"
+                          className="absolute bottom-[0.6875rem] left-1/2 -translate-x-1/2 rounded-[0.25rem] bg-white/80 px-[0.4375rem] text-[0.6875rem] leading-[1.125rem] font-medium whitespace-nowrap text-white tabular-nums"
                         >
                           {Math.round(f.width * pixelRatio)} × {Math.round(b.height * pixelRatio)}
                         </span>
                       </>
                     )}
                   </div>
-                  {b.text && <p className="min-w-0 flex-1 text-[13.5px] leading-[22px] text-[#c2c2c7]">{renderText(b.id, b.text)}</p>}
+                  {b.text && <p className="min-w-0 flex-1 text-[0.84375rem] leading-[1.375rem] text-[#c2c2c7]">{renderText(b.id, b.text)}</p>}
                 </div>
               );
             })}
@@ -761,12 +761,12 @@ export function AgentCursors({
                 aria-expanded={false}
                 onClick={() => setOpenId(c.id)}
                 className={cn(
-                  "absolute left-[19px] grid size-7 place-items-center rounded-full rounded-bl-[5px] bg-[#f8f8f9] shadow-[0_2px_8px_rgb(0_0_0/0.4)] transition-[opacity,transform] duration-300 ease-out-quint hover:scale-110",
+                  "absolute left-[1.1875rem] grid size-7 place-items-center rounded-full rounded-bl-[0.3125rem] bg-[#f8f8f9] shadow-[0_2px_8px_rgb(0_0_0/0.4)] transition-[opacity,transform] duration-300 ease-out-quint hover:scale-110",
                   contentIn ? "opacity-100" : "opacity-50",
                 )}
                 style={{ top: p.y - 16 }}
               >
-                <span className="grid size-[13px] place-items-center [&>svg]:size-full">{a.icon}</span>
+                <span className="grid size-[0.8125rem] place-items-center [&>svg]:size-full">{a.icon}</span>
               </button>
             );
           })}
@@ -778,24 +778,24 @@ export function AgentCursors({
                 role="dialog"
                 aria-label={`Comment by ${agentById(open.agentId)!.name}`}
                 onKeyDown={(e) => e.key === "Escape" && closeThread(open)}
-                className="absolute left-[18px] z-30 w-[246px] origin-top-left animate-pop-in rounded-[11px] bg-[#f8f8f9] p-[11px] pt-[9px] text-[#1b1b1d] shadow-[0_10px_30px_-6px_rgb(0_0_0/0.6),0_2px_6px_rgb(0_0_0/0.3)]"
+                className="absolute left-[1.125rem] z-30 w-[15.375rem] origin-top-left animate-pop-in rounded-[0.6875rem] bg-[#f8f8f9] p-[0.6875rem] pt-[0.5625rem] text-[#1b1b1d] shadow-[0_10px_30px_-6px_rgb(0_0_0/0.6),0_2px_6px_rgb(0_0_0/0.3)]"
                 style={{ top: pos[`c:${open.id}`].y - (open.match ? 20 : -18) }}
               >
-                <div className="flex h-[18px] items-center gap-2">
+                <div className="flex h-[1.125rem] items-center gap-2">
                   <span className="grid size-3 shrink-0 place-items-center [&>svg]:size-full">{agentById(open.agentId)!.icon}</span>
-                  <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium">{agentById(open.agentId)!.name}</span>
-                  <span className="text-[12px] text-[#9a9aa0]">{open.time ?? "now"}</span>
+                  <span className="min-w-0 flex-1 truncate text-[0.78125rem] font-medium">{agentById(open.agentId)!.name}</span>
+                  <span className="text-[0.75rem] text-[#9a9aa0]">{open.time ?? "now"}</span>
                 </div>
-                <p className="mt-1 min-h-[18px] text-[12.5px] leading-[18px] text-[#3a3a3f]">
+                <p className="mt-1 min-h-[1.125rem] text-[0.78125rem] leading-[1.125rem] text-[#3a3a3f]">
                   {open.at != null && play ? open.text.slice(0, Math.max(0, Math.floor((t - open.at - 200) / 28))) : open.text}
                 </p>
                 {(replies[open.id] ?? []).map((r, i) => (
-                  <p key={i} className="mt-1 border-t border-black/[0.07] pt-1 text-[12.5px] leading-[18px] text-[#3a3a3f]">
+                  <p key={i} className="mt-1 border-t border-black/[0.07] pt-1 text-[0.78125rem] leading-[1.125rem] text-[#3a3a3f]">
                     <span className="font-medium text-[#1b1b1d]">You</span> {r}
                   </p>
                 ))}
                 <form
-                  className="mt-[9px] flex gap-1.5"
+                  className="mt-[0.5625rem] flex gap-1.5"
                   onSubmit={(e) => {
                     e.preventDefault();
                     sendReply(open);
@@ -806,7 +806,7 @@ export function AgentCursors({
                     placeholder="Reply"
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
-                    className="h-7 min-w-0 flex-1 rounded-[7px] border border-[#cfcfd3] bg-[#e5e5e8] px-2 text-[13px] text-[#1b1b1d] outline-none placeholder:text-[#8e8e94] focus-visible:border-[#5b8def]"
+                    className="h-7 min-w-0 flex-1 rounded-[0.4375rem] border border-[#cfcfd3] bg-[#e5e5e8] px-2 text-[0.8125rem] text-[#1b1b1d] outline-none placeholder:text-[#8e8e94] focus-visible:border-[#5b8def]"
                   />
                   <button
                     type="submit"
@@ -817,9 +817,9 @@ export function AgentCursors({
                         closeThread(open);
                       }
                     }}
-                    className="grid size-7 shrink-0 place-items-center rounded-[7px] bg-[#111113] text-white transition-[background-color,transform] duration-150 hover:bg-[#2a2a2d] active:scale-95"
+                    className="grid size-7 shrink-0 place-items-center rounded-[0.4375rem] bg-[#111113] text-white transition-[background-color,transform] duration-150 hover:bg-[#2a2a2d] active:scale-95"
                   >
-                    <Check aria-hidden className="size-[13px]" strokeWidth={2.5} />
+                    <Check aria-hidden className="size-[0.8125rem]" strokeWidth={2.5} />
                   </button>
                 </form>
               </div>
@@ -857,12 +857,12 @@ export function AgentCursors({
         </Tabs.Content>
 
         {table && (
-          <Tabs.Content value="table" className="px-[44px] pt-7 pb-7 outline-none">
-            <table className="w-full border-collapse text-left text-[13px]">
+          <Tabs.Content value="table" className="px-[2.75rem] pt-7 pb-7 outline-none">
+            <table className="w-full border-collapse text-left text-[0.8125rem]">
               <thead>
                 <tr>
                   {table.columns.map((c) => (
-                    <th key={c} scope="col" className="border-b border-line-strong px-3 py-2 text-[12px] font-medium text-[#8a8a90] first:pl-0">
+                    <th key={c} scope="col" className="border-b border-line-strong px-3 py-2 text-[0.75rem] font-medium text-[#8a8a90] first:pl-0">
                       {c}
                     </th>
                   ))}

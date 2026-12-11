@@ -176,14 +176,14 @@ export function AwaySummary({
     const label = t.actionLabel ?? meta.action;
     const primary = t.status === "needs-you";
     return (
-      <li key={t.id} className="flex h-12 items-center gap-[11px] pl-[14px] pr-[11px]">
-        <span className="-mt-[18px] flex">
+      <li key={t.id} className="flex h-12 items-center gap-[0.6875rem] pl-[0.875rem] pr-[0.6875rem]">
+        <span className="-mt-[1.125rem] flex">
           <StatusIcon status={t.status} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-medium leading-[18px] text-fg">{t.title}</p>
+          <p className="truncate text-[0.8125rem] font-medium leading-[1.125rem] text-fg">{t.title}</p>
           <p
-            className="animate-fade-in truncate text-[12px] leading-[18px] text-[#8e8e90]"
+            className="animate-fade-in truncate text-[0.75rem] leading-[1.125rem] text-[#8e8e90]"
             style={{ animationDuration: "0.4s", animationDelay: `${150 + i * 50}ms` }}
           >
             <Swap id={t.detail}>{t.detail}</Swap>
@@ -194,7 +194,7 @@ export function AwaySummary({
           onClick={() => onAction?.(t)}
           aria-label={`${label}: ${t.title}`}
           className={cn(
-            "inline-flex h-[26px] min-w-[60px] leading-none shrink-0 items-center justify-center rounded-md px-[10px] text-[12px] font-medium",
+            "inline-flex h-[1.625rem] min-w-[3.75rem] leading-none shrink-0 items-center justify-center rounded-md px-[0.625rem] text-[0.75rem] font-medium",
             "transition-[background-color,color,border-color,box-shadow,transform] duration-200 ease-out-quint active:scale-[0.97]",
             primary
               ? "border border-line bg-[#1c1c1e] text-fg shadow-button hover:bg-raised"
@@ -210,18 +210,18 @@ export function AwaySummary({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className={cn("w-[600px] max-w-full overflow-hidden rounded-[14px] border border-line bg-[#1c1c1e] shadow-card", className)}
+      className={cn("w-[37.5rem] max-w-full overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}
     >
-      <header className="flex h-[39px] items-center justify-between gap-4 border-b border-line pl-[14px] pr-[14px]">
-        <h3 id={`${id}-title`} className="truncate text-[13px] font-medium text-fg">
+      <header className="flex h-[2.4375rem] items-center justify-between gap-4 border-b border-line pl-[0.875rem] pr-[0.875rem]">
+        <h3 id={`${id}-title`} className="truncate text-[0.8125rem] font-medium text-fg">
           {title}
           {duration && <span className="font-normal text-[#8e8e90]"> · {duration}</span>}
         </h3>
-        <ul className="flex shrink-0 items-center text-[12px] text-[#8e8e90]" aria-live="polite">
+        <ul className="flex shrink-0 items-center text-[0.75rem] text-[#8e8e90]" aria-live="polite">
           {counts.map(([s, n], i) => (
             <li key={s} className="flex items-center">
-              {i > 0 && <span aria-hidden className="mx-[7px] text-[#5a5a5e]">·</span>}
-              <span aria-hidden className="mr-[9px] size-[5px] rounded-full" style={{ background: statusMeta[s].color }} />
+              {i > 0 && <span aria-hidden className="mx-[0.4375rem] text-[#5a5a5e]">·</span>}
+              <span aria-hidden className="mr-[0.5625rem] size-[0.3125rem] rounded-full" style={{ background: statusMeta[s].color }} />
               <Swap id={`${s}-${n}`} className="tabular-nums">
                 {n} {n === 1 ? statusMeta[s].one : statusMeta[s].many}
               </Swap>
@@ -230,7 +230,7 @@ export function AwaySummary({
         </ul>
       </header>
 
-      <ul className="pb-[3px] pt-[5px]">
+      <ul className="pb-[0.1875rem] pt-[0.3125rem]">
         {head.map(row)}
         <AnimatePresence initial={false}>
           {expanded && rest.length > 0 && (
@@ -249,14 +249,14 @@ export function AwaySummary({
       </ul>
 
       {(rest.length > 0 || onDismiss) && (
-        <footer className="flex h-[38px] items-center justify-between border-t border-line pl-[6px] pr-[7px]">
+        <footer className="flex h-[2.375rem] items-center justify-between border-t border-line pl-[0.375rem] pr-[0.4375rem]">
           {rest.length > 0 ? (
             <button
               type="button"
               aria-expanded={expanded}
               aria-controls={`${id}-rest`}
               onClick={toggle}
-              className="inline-flex h-[26px] items-center gap-[6px] rounded-md px-2 text-[12px] font-medium text-[#b5b5b7] transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg"
+              className="inline-flex h-[1.625rem] items-center gap-[0.375rem] rounded-md px-2 text-[0.75rem] font-medium text-[#b5b5b7] transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg"
             >
               {expanded ? "Show less" : `Show ${rest.length} more`}
               <ChevronDown
@@ -271,7 +271,7 @@ export function AwaySummary({
             <button
               type="button"
               onClick={onDismiss}
-              className="inline-flex h-[26px] items-center gap-[9px] rounded-md px-2 text-[12px] font-medium text-[#b5b5b7] transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg"
+              className="inline-flex h-[1.625rem] items-center gap-[0.5625rem] rounded-md px-2 text-[0.75rem] font-medium text-[#b5b5b7] transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg"
             >
               <Check className="size-3 text-[#8e8e90]" strokeWidth={1.75} />
               {dismissLabel}

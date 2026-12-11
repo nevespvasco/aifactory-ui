@@ -93,9 +93,9 @@ export function ModelUsage({
   const [hover, setHover] = useState<string | null>(null);
 
   return (
-    <section className={cn("w-[560px] max-w-full rounded-[14px] border border-line bg-surface shadow-card", className)} aria-label={`${period} usage`}>
-      <header className="flex h-[62px] items-center gap-2 px-5">
-        <p className="text-[13px] text-muted">{period}</p>
+    <section className={cn("w-[35rem] max-w-full rounded-[0.875rem] border border-line bg-surface shadow-card", className)} aria-label={`${period} usage`}>
+      <header className="flex h-[3.875rem] items-center gap-2 px-5">
+        <p className="text-[0.8125rem] text-muted">{period}</p>
         <motion.p
           key={view.total}
           initial={reduce ? false : { opacity: 0, y: 3 }}
@@ -108,7 +108,7 @@ export function ModelUsage({
         {view.delta && (
           <span
             className={cn(
-              "flex h-[22px] items-center rounded-md px-1.5 text-[12.5px]",
+              "flex h-[1.375rem] items-center rounded-md px-1.5 text-[0.78125rem]",
               view.deltaTone === "negative" ? "bg-danger-bg text-danger" : "bg-success-bg text-success",
             )}
           >
@@ -130,7 +130,7 @@ export function ModelUsage({
             <ToggleGroup.Item
               key={v.id}
               value={v.id}
-              className="h-[26px] rounded-[7px] px-[10px] text-[13px] text-muted transition-colors hover:text-fg data-[state=on]:bg-raised data-[state=on]:font-medium data-[state=on]:text-fg"
+              className="h-[1.625rem] rounded-[0.4375rem] px-[0.625rem] text-[0.8125rem] text-muted transition-colors hover:text-fg data-[state=on]:bg-raised data-[state=on]:font-medium data-[state=on]:text-fg"
             >
               {v.label}
             </ToggleGroup.Item>
@@ -138,14 +138,14 @@ export function ModelUsage({
         </ToggleGroup.Root>
       </header>
 
-      <div className="relative mx-5 mt-[11.5px]" style={{ height: PLOT_H + 46 }}>
+      <div className="relative mx-5 mt-[0.71875rem]" style={{ height: PLOT_H + 46 }}>
         {view.ticks.map((t) => (
           <div key={t.value} className="absolute inset-x-0 flex h-4 items-center" style={{ top: PLOT_H - (t.value / view.max) * PLOT_H - 8 }}>
-            <span className="w-[33.5px] text-right text-xs tabular-nums text-subtle">{t.label}</span>
-            <span className="ml-[10.5px] h-px flex-1 bg-line" />
+            <span className="w-[2.09375rem] text-right text-xs tabular-nums text-subtle">{t.label}</span>
+            <span className="ml-[0.65625rem] h-px flex-1 bg-line" />
           </div>
         ))}
-        <div className="absolute inset-y-0 left-[44px] right-0 flex justify-around px-[2px]" role="list">
+        <div className="absolute inset-y-0 left-[2.75rem] right-0 flex justify-around px-[0.125rem]" role="list">
           {vendors.map((vendor, vi) => {
             const s = view.series[vendor.id];
             const total = s ? s.segments.reduce((a, b) => a + b, 0) : 0;
@@ -168,7 +168,7 @@ export function ModelUsage({
                 >
                   {s?.label}
                 </motion.span>
-                <div className="absolute inset-x-0 bottom-[46px] overflow-hidden rounded-t-md" style={{ height: PLOT_H }}>
+                <div className="absolute inset-x-0 bottom-[2.875rem] overflow-hidden rounded-t-md" style={{ height: PLOT_H }}>
                   {s?.segments.map((value, si) => {
                     const h = (value / view.max) * PLOT_H;
                     const bottom = offset;
@@ -194,8 +194,8 @@ export function ModelUsage({
                     );
                   })}
                 </div>
-                <span className="absolute bottom-[17px] left-1/2 flex h-5 -translate-x-1/2 items-center gap-[7px] whitespace-nowrap text-xs text-fg-soft">
-                  {vendor.icon && <span className="flex size-[14px] items-center justify-center [&_svg]:size-[14px]">{vendor.icon}</span>}
+                <span className="absolute bottom-[1.0625rem] left-1/2 flex h-5 -translate-x-1/2 items-center gap-[0.4375rem] whitespace-nowrap text-xs text-fg-soft">
+                  {vendor.icon && <span className="flex size-[0.875rem] items-center justify-center [&_svg]:size-[0.875rem]">{vendor.icon}</span>}
                   {vendor.name}
                 </span>
               </div>
@@ -205,20 +205,20 @@ export function ModelUsage({
       </div>
 
       {tasks.length > 0 && (
-        <div className="mx-3 border-t border-line px-2 pb-[19px] pt-[13px]">
-          <p className="text-xs leading-[18px] text-subtle">{tasksTitle}</p>
-          <ul className="mt-[11px] grid grid-cols-2 gap-x-[33.5px] gap-y-[10px]">
+        <div className="mx-3 border-t border-line px-2 pb-[1.1875rem] pt-[0.8125rem]">
+          <p className="text-xs leading-[1.125rem] text-subtle">{tasksTitle}</p>
+          <ul className="mt-[0.6875rem] grid grid-cols-2 gap-x-[2.09375rem] gap-y-[0.625rem]">
             {tasks.map((t) => (
-              <li key={t.id} className="flex h-5 items-center text-[13px]">
+              <li key={t.id} className="flex h-5 items-center text-[0.8125rem]">
                 <span
                   aria-hidden
-                  className="flex size-5 items-center justify-center rounded-[5px] [&_svg]:size-3 [&_svg]:stroke-[1.75]"
+                  className="flex size-5 items-center justify-center rounded-[0.3125rem] [&_svg]:size-3 [&_svg]:stroke-[1.75]"
                   style={{ color: t.color, background: `color-mix(in srgb, ${t.color} 20%, transparent)` }}
                 >
                   {t.icon}
                 </span>
                 <span className="ml-2 flex-1 text-fg-soft">{t.label}</span>
-                <span aria-hidden className="h-[3px] w-14 overflow-hidden rounded-full bg-raised">
+                <span aria-hidden className="h-[0.1875rem] w-14 overflow-hidden rounded-full bg-raised">
                   <motion.span
                     className="block h-full rounded-full"
                     style={{ background: t.color }}
@@ -227,7 +227,7 @@ export function ModelUsage({
                     transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   />
                 </span>
-                <span className="w-[41px] text-right tabular-nums text-fg">{t.share}%</span>
+                <span className="w-[2.5625rem] text-right tabular-nums text-fg">{t.share}%</span>
               </li>
             ))}
           </ul>

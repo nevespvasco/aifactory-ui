@@ -10,7 +10,7 @@ import { ChatComposer, type ChatComposerProps } from "@/components/chat-composer
 import { AppShell, type AppNavSection, type AppShellProps } from "../_layouts";
 import { ShellProgressCard, ShellPromoCard, type ShellProgress, type ShellPromo } from "../app-shell/AppShellScreen";
 
-const ic = "size-[18px] stroke-[1.5]";
+const ic = "size-[1.125rem] stroke-[1.5]";
 
 export const FolderGlyph = () => (
   <svg viewBox="0 0 18 18" aria-hidden>
@@ -75,7 +75,7 @@ export interface AssistantSidebar {
 
 /** Builds the sidebar navigation of the assistant app from data. */
 export function buildAssistantNav(s: AssistantSidebar): AppNavSection[] {
-  const spacer = <span className="size-[18px]" />;
+  const spacer = <span className="size-[1.125rem]" />;
   return [
     {
       id: "main",
@@ -147,7 +147,7 @@ export function AssistantShell({ workspace, userName, sidebar, promo, progress, 
 export function PanelToggle({ label = "Toggle panel" }: { label?: string }) {
   return (
     <button type="button" aria-label={label} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
-      <PanelRight className="size-[18px] stroke-[1.5]" />
+      <PanelRight className="size-[1.125rem] stroke-[1.5]" />
     </button>
   );
 }
@@ -187,7 +187,7 @@ export function homeComposer(t: HomeComposerText, className?: string): ChatCompo
 /** Collapsed-rail data used by the chat screens with a centred conversation (rail icons + user). */
 export function railShell(brand: string, nav: AppNavSection[]): Omit<AppShellProps, "children"> {
   return {
-    brand: { name: brand, icon: <span className="inline-flex size-5 items-center justify-center rounded-md bg-surface text-[11px] font-medium text-fg">{brand}</span> },
+    brand: { name: brand, icon: <span className="inline-flex size-5 items-center justify-center rounded-md bg-surface text-[0.6875rem] font-medium text-fg">{brand}</span> },
     searchPlaceholder: "Search",
     user: { name: "Alex Morgan", initials: "AM" },
     nav,

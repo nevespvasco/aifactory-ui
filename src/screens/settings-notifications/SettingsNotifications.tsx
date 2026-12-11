@@ -38,20 +38,20 @@ export function SettingsNotifications(p: SettingsNotificationsProps) {
         <SettingsCard>
           <ToggleRow label={p.daily.label} hint={p.daily.hint} defaultChecked={p.daily.checked} />
           <SettingsRow label={p.sendAt.label} hint={p.sendAt.hint}>
-            <PickSelect label={p.sendAt.label} icon={p.sendAt.icon} options={p.sendAt.options} defaultValue={p.sendAt.value} className="w-[116px]" />
+            <PickSelect label={p.sendAt.label} icon={p.sendAt.icon} options={p.sendAt.options} defaultValue={p.sendAt.value} className="w-[7.25rem]" />
           </SettingsRow>
           <ToggleRow label={p.weekly.label} hint={p.weekly.hint} defaultChecked={p.weekly.checked} />
         </SettingsCard>
       </SettingsSection>
       <SettingsSection title={p.typesTitle} description={p.typesDescription}>
         <SettingsCard>
-          <div className="flex items-center justify-between px-4 py-2.5 text-[13px] text-muted">
+          <div className="flex items-center justify-between px-4 py-2.5 text-[0.8125rem] text-muted">
             <span>{p.headerLeft}</span>
             <span className="mr-10">{p.headerRight}</span>
           </div>
           {p.types.map((t) => (
             <SettingsRow key={t.id} label={t.label} hint={t.hint}>
-              <PickSelect label={t.label} options={p.channels} defaultValue={t.channel} className="w-[190px]" />
+              <PickSelect label={t.label} options={p.channels} defaultValue={t.channel} className="w-[11.875rem]" />
             </SettingsRow>
           ))}
         </SettingsCard>

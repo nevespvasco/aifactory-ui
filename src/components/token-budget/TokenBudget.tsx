@@ -106,8 +106,8 @@ export function TokenBudget({
   const plotW = (maxBars - 1) * STEP + BAR_W + 10;
 
   return (
-    <section className={cn("w-[500px] rounded-[14px] border border-line bg-[#232325] p-0.5 shadow-card", className)}>
-      <header className="flex h-[48px] items-center gap-2.5 pl-3 pr-2">
+    <section className={cn("w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-0.5 shadow-card", className)}>
+      <header className="flex h-[3rem] items-center gap-2.5 pl-3 pr-2">
         {icon != null && (
           <span aria-hidden className="flex size-7 items-center justify-center rounded-md border border-line bg-surface text-success [&_svg]:size-3.5 [&_svg]:stroke-2">
             {icon}
@@ -119,7 +119,7 @@ export function TokenBudget({
             type="button"
             onClick={onAction}
             disabled={disabled}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[13px] font-medium text-fg transition-colors duration-150 hover:bg-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[0.8125rem] font-medium text-fg transition-colors duration-150 hover:bg-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
           >
             {actionLabel}
             <ArrowRight aria-hidden className="size-3.5 stroke-[1.5] text-muted" />
@@ -127,20 +127,20 @@ export function TokenBudget({
         )}
       </header>
 
-      <div className="rounded-xl border border-line bg-surface px-[18px] pb-[14px] pt-[13px]">
+      <div className="rounded-xl border border-line bg-surface px-[1.125rem] pb-[0.875rem] pt-[0.8125rem]">
         <div className="flex h-6 items-center">
           <p className="flex items-baseline gap-1 whitespace-nowrap">
-            <span className="text-[18px] font-medium tabular-nums text-fg">{formatTokens(avg)}</span>
+            <span className="text-[1.125rem] font-medium tabular-nums text-fg">{formatTokens(avg)}</span>
             <span className="text-xs text-muted">avg / run</span>
           </p>
           <span aria-hidden className="ml-4 h-px flex-1 bg-gradient-to-r from-transparent to-line-strong" />
-          <span className="flex h-[22px] items-center gap-1.5 rounded-sm border border-line bg-sunken px-2 text-[10.5px] font-medium uppercase tracking-[0.02em]">
+          <span className="flex h-[1.375rem] items-center gap-1.5 rounded-sm border border-line bg-sunken px-2 text-[0.65625rem] font-medium uppercase tracking-[0.02em]">
             <span className="text-fg-soft">Limit</span>
             <span className="text-faint">·</span>
             <span className="text-[#ec5fa8]">{formatTokens(limit)}</span>
           </span>
           <span aria-hidden className="mr-4 h-px flex-1 bg-gradient-to-l from-transparent to-line-strong" />
-          <p className={cn("whitespace-nowrap text-[12.5px]", over ? "text-[#ec5fa8]" : "text-muted")} aria-live="polite">
+          <p className={cn("whitespace-nowrap text-[0.78125rem]", over ? "text-[#ec5fa8]" : "text-muted")} aria-live="polite">
             {over ? `${over} over budget` : "Within budget"}
           </p>
         </div>
@@ -151,10 +151,10 @@ export function TokenBudget({
           role="img"
           aria-label={`${visible.length} runs, average ${formatTokens(avg)} tokens, limit ${formatTokens(limit)}, ${over} over budget`}
         >
-          <span className="absolute left-0 text-[10.5px] leading-none text-[#ec5fa8]" style={{ top: HEAD - 4 }}>
+          <span className="absolute left-0 text-[0.65625rem] leading-none text-[#ec5fa8]" style={{ top: HEAD - 4 }}>
             {formatTokens(limit).toLowerCase()}
           </span>
-          <span className="absolute left-0 text-[10.5px] leading-none text-faint" style={{ top: HEAD + PLOT_H - 4 }}>0</span>
+          <span className="absolute left-0 text-[0.65625rem] leading-none text-faint" style={{ top: HEAD + PLOT_H - 4 }}>0</span>
           <div className="absolute overflow-hidden" style={{ left: 34, top: 0, width: plotW, height: HEAD + PLOT_H + 1 }}>
             <span className="absolute inset-x-0 h-px bg-[#ec5fa8]/70" style={{ top: HEAD }} />
             {shown.map((run, i) => {
@@ -191,10 +191,10 @@ export function TokenBudget({
           </div>
         </div>
 
-        <ul className="ml-[32px] mt-2.5 flex flex-wrap gap-x-4 gap-y-1">
+        <ul className="ml-[2rem] mt-2.5 flex flex-wrap gap-x-4 gap-y-1">
           {models.map((m) => (
             <li key={m.id} className="flex items-center gap-1.5 text-xs leading-4 text-muted">
-              <span aria-hidden className="size-2 rounded-[2px]" style={{ background: m.color }} />
+              <span aria-hidden className="size-2 rounded-[0.125rem]" style={{ background: m.color }} />
               {m.label}
             </li>
           ))}

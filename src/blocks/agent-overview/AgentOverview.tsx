@@ -36,7 +36,7 @@ function Cell({ children }: { children: ReactNode }) {
 /** Two-column dashboard of live agent widgets. */
 export function AgentOverview({ toolActivity, timeSplit, tokenBudget, latency, transit, runWindow, className }: AgentOverviewProps) {
   return (
-    <div className={cn("grid w-fit max-w-full grid-cols-[repeat(2,381.5px)] items-start gap-x-[10px] gap-y-[8px]", className)}>
+    <div className={cn("grid w-fit max-w-full grid-cols-[repeat(2,381.5px)] items-start gap-x-[0.625rem] gap-y-[0.5rem]", className)}>
       <Cell>
         <ToolActivity {...toolActivity} />
       </Cell>

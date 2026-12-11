@@ -69,8 +69,8 @@ function BarCard({ c }: { c: AiChatSpendProps["chart"] }) {
   const slot = (R - L) / c.bars.length;
   return (
     <>
-      <figure className="relative mt-[15px] h-[298px] rounded-xl border border-line bg-[#1b1b1d]">
-        <figcaption className="absolute left-[14px] top-[14px] flex h-6 items-center gap-2 text-[14px] text-muted">
+      <figure className="relative mt-[0.9375rem] h-[18.625rem] rounded-xl border border-line bg-[#1b1b1d]">
+        <figcaption className="absolute left-[0.875rem] top-[0.875rem] flex h-6 items-center gap-2 text-[0.875rem] text-muted">
           {c.period}
           <span className="font-medium text-fg">{c.total}</span>
           <Badge variant="success" size="md">{c.growth}</Badge>
@@ -95,7 +95,7 @@ function BarCard({ c }: { c: AiChatSpendProps["chart"] }) {
                 })}
                 <text x={cx} y={y(sum) - 10} fontSize="13" fill="#8a8a90" textAnchor="middle">{b.total}</text>
                 <foreignObject x={cx - 50} y="268" width="100" height="22">
-                  <div className="flex h-[22px] items-center justify-center gap-1.5 text-[13.5px] text-[#9b9ba0] [&_svg]:size-3">
+                  <div className="flex h-[1.375rem] items-center justify-center gap-1.5 text-[0.84375rem] text-[#9b9ba0] [&_svg]:size-3">
                     {b.icon}
                     {b.label}
                   </div>
@@ -115,23 +115,23 @@ function Lever({ l, value, onValue, saving, on, onToggle }: { l: SpendLever; val
     <li className="px-4 py-2.5">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-[14px] font-medium leading-5 text-fg">{l.title}</p>
-          <p className="text-[13px] leading-[18px] text-muted">{l.hint}</p>
+          <p className="text-[0.875rem] font-medium leading-5 text-fg">{l.title}</p>
+          <p className="text-[0.8125rem] leading-[1.125rem] text-muted">{l.hint}</p>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-[13px] text-danger">{saving}</span>
+          <span className="text-[0.8125rem] text-danger">{saving}</span>
           {l.toggle && <Switch size="sm" checked={on} onCheckedChange={onToggle} aria-label={l.title} className="data-[state=checked]:bg-[#2a7de1] data-[state=checked]:hover:bg-[#3b8cf0]" />}
         </div>
       </div>
       {!l.toggle && (
         <div className="mt-2 flex items-center gap-3">
           <Slider.Root value={[value]} onValueChange={([v]) => onValue(v ?? 0)} max={100} step={1} aria-label={l.title} className="relative flex h-4 flex-1 touch-none items-center">
-            <Slider.Track className="relative h-[3px] grow rounded-full bg-raised">
+            <Slider.Track className="relative h-[0.1875rem] grow rounded-full bg-raised">
               <Slider.Range className="absolute h-full rounded-full bg-[#2a7de1]" />
             </Slider.Track>
             <Slider.Thumb className="block size-3.5 rounded-full bg-white shadow-card outline-none focus-visible:ring-2 focus-visible:ring-info" />
           </Slider.Root>
-          <span className="w-9 text-right text-[13px] text-muted">{value}%</span>
+          <span className="w-9 text-right text-[0.8125rem] text-muted">{value}%</span>
         </div>
       )}
     </li>
@@ -168,14 +168,14 @@ function Planner(p: AiChatSpendProps) {
           { ...p.planTiles.save, value: saveShown },
         ]}
       />
-      <ul className="mt-[10px] divide-y divide-line rounded-xl border border-line bg-[#1b1b1d]">
+      <ul className="mt-[0.625rem] divide-y divide-line rounded-xl border border-line bg-[#1b1b1d]">
         {p.levers.map((l) => (
           <Lever key={l.id} l={l} value={vals[l.id] ?? 0} onValue={(v) => setVals((s) => ({ ...s, [l.id]: v }))} saving={fmtK(-savingOf(l))} on={on} onToggle={setOn} />
         ))}
       </ul>
-      <figure className="relative mt-[10px] h-[214px] rounded-xl border border-line bg-[#1b1b1d]">
-        <figcaption className="absolute left-3.5 top-3 text-[13px] leading-5 text-muted">{f.title}</figcaption>
-        <div className="absolute right-[15px] top-3 flex items-center gap-4 text-[13px] leading-5 text-muted">
+      <figure className="relative mt-[0.625rem] h-[13.375rem] rounded-xl border border-line bg-[#1b1b1d]">
+        <figcaption className="absolute left-3.5 top-3 text-[0.8125rem] leading-5 text-muted">{f.title}</figcaption>
+        <div className="absolute right-[0.9375rem] top-3 flex items-center gap-4 text-[0.8125rem] leading-5 text-muted">
           <span className="flex items-center gap-1.5"><span className="w-3 border-t border-dashed border-subtle" />{f.series[0]}</span>
           <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 rounded-full bg-[#2a7de1]" />{f.series[1]}</span>
         </div>
@@ -200,9 +200,9 @@ function Planner(p: AiChatSpendProps) {
           ))}
         </svg>
       </figure>
-      <div className="mt-[10px] flex h-8 items-center justify-between text-[13px] text-muted">
+      <div className="mt-[0.625rem] flex h-8 items-center justify-between text-[0.8125rem] text-muted">
         <span>{f.summary}</span>
-        <button type="button" onClick={p.onTurnIntoRules} className="h-8 rounded-lg bg-solid px-3 text-[14px] font-medium text-solid-fg transition-colors hover:bg-solid-hover">
+        <button type="button" onClick={p.onTurnIntoRules} className="h-8 rounded-lg bg-solid px-3 text-[0.875rem] font-medium text-solid-fg transition-colors hover:bg-solid-hover">
           {f.cta}
         </button>
       </div>
@@ -230,8 +230,8 @@ export function AiChatSpend(p: AiChatSpendProps) {
         <FollowUps items={p.followUps} onAsk={p.onAsk} />
         {showQ2 && <UserBubble>{p.followUpQuestion}</UserBubble>}
         {showReading && (
-          <p className="mt-[26px] flex items-center gap-3 text-[14px] leading-6 text-muted">
-            <span aria-hidden className="size-3.5 animate-pulse-soft rounded-[3px] bg-[#4a7fe0]/70" />
+          <p className="mt-[1.625rem] flex items-center gap-3 text-[0.875rem] leading-6 text-muted">
+            <span aria-hidden className="size-3.5 animate-pulse-soft rounded-[0.1875rem] bg-[#4a7fe0]/70" />
             {p.reading}
           </p>
         )}

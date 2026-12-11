@@ -34,7 +34,7 @@ export function SideFolder({
     <motion.div
       role="img"
       aria-label="Folder"
-      className={cn("relative h-[246px] w-[208px]", className)}
+      className={cn("relative h-[15.375rem] w-[13rem]", className)}
       initial={live ? { opacity: 0, scale: 0.97 } : false}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}

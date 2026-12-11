@@ -93,10 +93,10 @@ export function AgentActivityScreen({ tabs, rows, groups, selectedId, detail, la
       aside={
         <DetailPanel tab={current.title} tabIcon={<ClipboardList />}>
           <div className="flex items-center gap-3">
-            <span className="inline-flex size-[38px] shrink-0 items-center justify-center rounded-lg bg-white [&_svg]:size-6">{current.icon}</span>
+            <span className="inline-flex size-[2.375rem] shrink-0 items-center justify-center rounded-lg bg-white [&_svg]:size-6">{current.icon}</span>
             <div className="min-w-0">
-              <div className="truncate text-[17px] font-medium leading-6 text-fg">{current.title}</div>
-              <div className="text-[13px] text-muted">
+              <div className="truncate text-[1.0625rem] font-medium leading-6 text-fg">{current.title}</div>
+              <div className="text-[0.8125rem] text-muted">
                 {detail.app} · {detail.account}
               </div>
             </div>
@@ -116,26 +116,26 @@ export function AgentActivityScreen({ tabs, rows, groups, selectedId, detail, la
           <Caption className="mt-5">{labels.whatHappened}</Caption>
           <div className="mt-2 rounded-lg border border-line bg-sunken p-2.5">
             {detail.fields.map((f) => (
-              <div key={f.label} className="flex min-h-7 items-center text-[14px]">
-                <span className="w-[72px] shrink-0 pl-1 text-muted">{f.label}</span>
+              <div key={f.label} className="flex min-h-7 items-center text-[0.875rem]">
+                <span className="w-[4.5rem] shrink-0 pl-1 text-muted">{f.label}</span>
                 <span className="text-fg">{f.value}</span>
               </div>
             ))}
-            <p className="mt-2 border-l-2 border-line-strong pl-3 text-[13px] leading-5 text-muted">{detail.quote}</p>
+            <p className="mt-2 border-l-2 border-line-strong pl-3 text-[0.8125rem] leading-5 text-muted">{detail.quote}</p>
           </div>
           <Caption className="mt-5">{labels.whyCould}</Caption>
           <div className="mt-2 p-1">
-            <div className="flex items-center gap-2 text-[14px] text-fg">
+            <div className="flex items-center gap-2 text-[0.875rem] text-fg">
               <Dot className="bg-warning" />
               {detail.approvedLabel}
             </div>
-            <div className="mt-1 pl-0.5 text-[14px] text-muted">{detail.approvedText}</div>
-            <div className="mt-2 flex items-center justify-between text-[14px]">
+            <div className="mt-1 pl-0.5 text-[0.875rem] text-muted">{detail.approvedText}</div>
+            <div className="mt-2 flex items-center justify-between text-[0.875rem]">
               <span className="inline-flex items-center gap-2 text-fg">
                 <ArrowUpFromLine className="size-4 stroke-[1.5] text-muted" />
                 {detail.permission.label}
               </span>
-              <button type="button" className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[13px] text-muted hover:bg-white/[0.04] hover:text-fg">
+              <button type="button" className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[0.8125rem] text-muted hover:bg-white/[0.04] hover:text-fg">
                 {detail.permission.link}
                 <ChevronRight className="size-3.5" />
               </button>
@@ -144,8 +144,8 @@ export function AgentActivityScreen({ tabs, rows, groups, selectedId, detail, la
           <Caption className="mt-5">{labels.takingBack}</Caption>
           <div className="mt-2 flex items-center justify-between gap-3 p-1">
             <div>
-              <div className="text-[14px] text-fg">{detail.undo.title}</div>
-              <div className="text-[13px] text-[#909096]">{detail.undo.hint}</div>
+              <div className="text-[0.875rem] text-fg">{detail.undo.title}</div>
+              <div className="text-[0.8125rem] text-[#909096]">{detail.undo.hint}</div>
             </div>
             <Button variant="secondary" size="sm" leadingIcon={<Undo2 />} onClick={() => onUndo?.(current.id)}>
               {detail.undo.action}
@@ -155,20 +155,20 @@ export function AgentActivityScreen({ tabs, rows, groups, selectedId, detail, la
       }
     >
       <div className="flex h-full flex-col">
-        <header className="flex h-[46px] shrink-0 items-center gap-3 border-b border-line px-3">
-          <span className="px-2 text-[14px] font-medium text-fg">{labels.title}</span>
+        <header className="flex h-[2.875rem] shrink-0 items-center gap-3 border-b border-line px-3">
+          <span className="px-2 text-[0.875rem] font-medium text-fg">{labels.title}</span>
           <PillTabs tabs={tabs} value={filter} onValueChange={setFilter} aria-label={labels.title} />
-          <label className="ml-auto flex h-8 w-[232px] items-center gap-2 rounded-lg bg-surface px-2.5 text-[#909096] focus-within:ring-1 focus-within:ring-line-strong">
+          <label className="ml-auto flex h-8 w-[14.5rem] items-center gap-2 rounded-lg bg-surface px-2.5 text-[#909096] focus-within:ring-1 focus-within:ring-line-strong">
             <Search className="size-4 stroke-[1.5]" />
-            <input placeholder={labels.search} aria-label={labels.search} className="min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-[#909096]" />
+            <input placeholder={labels.search} aria-label={labels.search} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
           </label>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2.5 pt-[13px]">
+        <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2.5 pt-[0.8125rem]">
           {groups.map((g) => (
             <section key={g.id} className="mb-4">
-              <div className="mb-1.5 flex h-8 items-center gap-2 rounded-lg bg-[#1e1e1e] px-3 text-[14px] font-medium text-fg">
+              <div className="mb-1.5 flex h-8 items-center gap-2 rounded-lg bg-[#1e1e1e] px-3 text-[0.875rem] font-medium text-fg">
                 {g.id}
-                <span className="rounded-md bg-raised px-1.5 text-[12px] leading-[18px] text-muted">{g.count}</span>
+                <span className="rounded-md bg-raised px-1.5 text-[0.75rem] leading-[1.125rem] text-muted">{g.count}</span>
               </div>
               {shown
                 .filter((r) => r.group === g.id)
@@ -180,7 +180,7 @@ export function AgentActivityScreen({ tabs, rows, groups, selectedId, detail, la
                       onSelect?.(r.id);
                     }}
                     className={cn(
-                      "flex h-[61px] cursor-pointer items-center gap-3 rounded-lg px-3 transition-colors duration-150 hover:bg-white/[0.03]",
+                      "flex h-[3.8125rem] cursor-pointer items-center gap-3 rounded-lg px-3 transition-colors duration-150 hover:bg-white/[0.03]",
                       r.id === current.id && "bg-[#202022] hover:bg-[#202022]",
                     )}
                   >
@@ -197,11 +197,11 @@ export function AgentActivityScreen({ tabs, rows, groups, selectedId, detail, la
                       }}
                       className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-md"
                     >
-                      <span className="w-[42px] shrink-0 text-[14px] text-[#909096]">{r.time}</span>
-                      <span className="inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white text-[#18181a] [&_svg]:size-[22px]">{r.icon}</span>
+                      <span className="w-[2.625rem] shrink-0 text-[0.875rem] text-[#909096]">{r.time}</span>
+                      <span className="inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white text-[#18181a] [&_svg]:size-[1.375rem]">{r.icon}</span>
                       <div className={cn("min-w-0 flex-1", r.state === "undone" && "opacity-50")}>
-                        <div className={cn("truncate text-[14px] text-fg", r.state === "undone" && "line-through")}>{r.title}</div>
-                        <div className="flex items-center gap-1.5 text-[13px] text-muted">
+                        <div className={cn("truncate text-[0.875rem] text-fg", r.state === "undone" && "line-through")}>{r.title}</div>
+                        <div className="flex items-center gap-1.5 text-[0.8125rem] text-muted">
                           <Dot className={r.mode === "own" ? "bg-info" : "bg-warning"} />
                           {r.mode === "own" ? labels.own : labels.approved}
                           <span className="text-[#909096]">· {r.context}</span>
@@ -221,8 +221,8 @@ export function AgentActivityScreen({ tabs, rows, groups, selectedId, detail, la
                         {labels.undo}
                       </Button>
                     )}
-                    {r.state === "final" && <span className="inline-flex items-center gap-1.5 text-[13px] text-[#909096]"><ArrowUpFromLine className="size-3.5" />{labels.final}</span>}
-                    {r.state === "undone" && <span className="rounded-md bg-raised px-2 text-[12px] leading-[22px] text-muted">{labels.undone}</span>}
+                    {r.state === "final" && <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-[#909096]"><ArrowUpFromLine className="size-3.5" />{labels.final}</span>}
+                    {r.state === "undone" && <span className="rounded-md bg-raised px-2 text-[0.75rem] leading-[1.375rem] text-muted">{labels.undone}</span>}
                   </div>
                 ))}
             </section>

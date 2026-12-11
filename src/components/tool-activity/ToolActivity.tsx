@@ -102,8 +102,8 @@ export function ToolActivity({
   const h = (tools.length - 1) * ROW + 7;
 
   return (
-    <section className={cn("w-[500px] rounded-[14px] border border-line bg-[#232325] p-0.5 shadow-card", className)}>
-      <header className="flex h-[48px] items-center gap-2.5 pl-3 pr-2.5">
+    <section className={cn("w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-0.5 shadow-card", className)}>
+      <header className="flex h-[3rem] items-center gap-2.5 pl-3 pr-2.5">
         {icon != null && (
           <span aria-hidden className="flex size-7 items-center justify-center rounded-md border border-line bg-surface text-[#f0995a] [&_svg]:size-3.5">
             {icon}
@@ -115,7 +115,7 @@ export function ToolActivity({
             type="button"
             onClick={onAction}
             disabled={disabled}
-            className="inline-flex h-7 items-center gap-2 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[13px] font-medium text-fg transition-colors duration-150 hover:bg-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+            className="inline-flex h-7 items-center gap-2 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[0.8125rem] font-medium text-fg transition-colors duration-150 hover:bg-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
           >
             {actionLabel}
             <ArrowRight aria-hidden className="size-3.5 stroke-[1.5] text-muted" />
@@ -123,14 +123,14 @@ export function ToolActivity({
         )}
       </header>
 
-      <div className="flex h-[150px] rounded-xl border border-line bg-surface">
-        <div className="flex w-[198px] shrink-0 flex-col justify-center border-r border-line pl-[17px]">
-          <span className="flex h-[22px] w-fit items-center gap-1.5 rounded-sm border border-line bg-sunken px-2 text-[10.5px] font-medium uppercase tracking-[0.06em]">
+      <div className="flex h-[9.375rem] rounded-xl border border-line bg-surface">
+        <div className="flex w-[12.375rem] shrink-0 flex-col justify-center border-r border-line pl-[1.0625rem]">
+          <span className="flex h-[1.375rem] w-fit items-center gap-1.5 rounded-sm border border-line bg-sunken px-2 text-[0.65625rem] font-medium uppercase tracking-[0.06em]">
             <span className="text-fg-soft">{todayLabel}</span>
             <span className="text-faint">·</span>
             <span className="tabular-nums text-[#ec5fa8]">{today}</span>
           </span>
-          <p className="mt-[13px] flex items-baseline gap-1.5 text-[18px] leading-6" aria-live="off">
+          <p className="mt-[0.8125rem] flex items-baseline gap-1.5 text-[1.125rem] leading-6" aria-live="off">
             <span className="font-medium tabular-nums text-fg">{total.toLocaleString("en-US")}</span>
             <span className="text-muted">{unit}</span>
           </p>
@@ -154,7 +154,7 @@ export function ToolActivity({
                 return (
                   <span
                     key={`${c}-${r}`}
-                    className="absolute size-[7px] animate-[fade-in_0.4s_var(--ease-out-quint)_both] rounded-full"
+                    className="absolute size-[0.4375rem] animate-[fade-in_0.4s_var(--ease-out-quint)_both] rounded-full"
                     style={{ left: c * COL, top: r * ROW, background: OFF, animationDelay: `${c * 35}ms`, opacity: c === 0 ? 0.55 : 1 }}
                   >
                     <span
@@ -171,7 +171,7 @@ export function ToolActivity({
             day.tick ? (
               <span
                 key={day.label}
-                className="absolute w-8 -translate-x-1/2 text-center text-[10.5px] leading-none tabular-nums text-faint"
+                className="absolute w-8 -translate-x-1/2 text-center text-[0.65625rem] leading-none tabular-nums text-faint"
                 style={{ left: 19 + c * COL + 3.5, top: 116 }}
               >
                 {day.label}

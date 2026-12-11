@@ -81,14 +81,14 @@ export function OnboardingScreen(p: OnboardingScreenProps) {
     >
       <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-[#171719]">
         {p.tools.map((t) => (
-          <li key={t.id} className="flex h-[59px] items-center gap-3 px-3.5">
-            <span className="inline-flex size-[29px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-raised text-[18px]">{t.icon}</span>
+          <li key={t.id} className="flex h-[3.6875rem] items-center gap-3 px-3.5">
+            <span className="inline-flex size-[1.8125rem] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-raised text-[1.125rem]">{t.icon}</span>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 text-[14px] font-medium leading-5 text-fg">
+              <div className="flex items-center gap-2 text-[0.875rem] font-medium leading-5 text-fg">
                 {t.name}
                 {on[t.id] && <Badge variant="success" size="sm">{p.connectedLabel}</Badge>}
               </div>
-              <div className="truncate text-[13px] leading-4 text-muted">{t.description}</div>
+              <div className="truncate text-[0.8125rem] leading-4 text-muted">{t.description}</div>
             </div>
             <Switch
               aria-label={t.name}

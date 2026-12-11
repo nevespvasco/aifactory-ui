@@ -155,7 +155,7 @@ export function StepperForm({
     <form
       onSubmit={submit}
       aria-labelledby={`${uid}-title`}
-      className={cn("w-[480px] max-w-full overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
+      className={cn("w-[30rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
     >
       <ol className="flex gap-2 px-5 pt-4" aria-label="Steps">
         {steps.map((s, i) => {
@@ -180,7 +180,7 @@ export function StepperForm({
                 </span>
                 <span
                   className={cn(
-                    "mt-2 flex items-center gap-2.5 text-[10px] font-medium uppercase leading-4 tracking-[0.08em] transition-colors duration-200",
+                    "mt-2 flex items-center gap-2.5 text-[0.625rem] font-medium uppercase leading-4 tracking-[0.08em] transition-colors duration-200",
                     state === "current" ? "text-fg" : "text-subtle group-enabled:group-hover:text-muted",
                   )}
                 >
@@ -202,12 +202,12 @@ export function StepperForm({
             animate={{ opacity: 1, x: 0 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, x: dir * -16 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="px-5 pb-[18px] pt-5"
+            className="px-5 pb-[1.125rem] pt-5"
           >
-            <h2 id={`${uid}-title`} className="text-[15px] font-medium leading-5 text-fg">
+            <h2 id={`${uid}-title`} className="text-[0.9375rem] font-medium leading-5 text-fg">
               {step.title}
             </h2>
-            {step.description ? <p className="mt-1 text-[13px] leading-5 text-muted">{step.description}</p> : null}
+            {step.description ? <p className="mt-1 text-[0.8125rem] leading-5 text-muted">{step.description}</p> : null}
 
             {step.fields?.length ? (
               <div className="mt-4 flex flex-col gap-3.5">
@@ -218,7 +218,7 @@ export function StepperForm({
             ) : (
               <dl className="mt-3.5 divide-y divide-line rounded-md border border-line bg-[#18181a] px-3">
                 {allFields.map((f) => (
-                  <div key={f.name} className="flex items-baseline justify-between gap-4 py-2 text-[13px]">
+                  <div key={f.name} className="flex items-baseline justify-between gap-4 py-2 text-[0.8125rem]">
                     <dt className="text-muted">{f.label}</dt>
                     <dd className="truncate text-fg">
                       {values[f.name] ? (
@@ -240,13 +240,13 @@ export function StepperForm({
 
       <footer className="flex items-center justify-between gap-2 border-t border-line px-3 py-2.5">
         {index > 0 ? (
-          <Button type="button" variant="ghost" size="sm" className="text-[13px]" onClick={() => go(index - 1)}>
+          <Button type="button" variant="ghost" size="sm" className="text-[0.8125rem]" onClick={() => go(index - 1)}>
             {backLabel}
           </Button>
         ) : (
           <span />
         )}
-        <Button type="submit" variant="primary" size="sm" disabled={!valid} className="text-[13px]">
+        <Button type="submit" variant="primary" size="sm" disabled={!valid} className="text-[0.8125rem]">
           {last ? submitLabel : continueLabel}
         </Button>
       </footer>
@@ -267,7 +267,7 @@ function Field({ id, field, value, onChange }: { id: string; field: StepperField
             <label
               key={o.value}
               className={cn(
-                "flex cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-1.5 text-[13px] transition-colors duration-150",
+                "flex cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-1.5 text-[0.8125rem] transition-colors duration-150",
                 "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
                 value === o.value ? "border-line-strong bg-raised text-fg" : "border-line bg-[#18181a] text-fg-soft hover:border-line-strong",
               )}
@@ -296,7 +296,7 @@ function Field({ id, field, value, onChange }: { id: string; field: StepperField
       <label htmlFor={id}>{label}</label>
       <div
         className={cn(
-          "flex h-8 items-center rounded-md border border-line bg-[#18181a] px-2.5 text-[13px] transition-[border-color,box-shadow] duration-150 ease-out-quint",
+          "flex h-8 items-center rounded-md border border-line bg-[#18181a] px-2.5 text-[0.8125rem] transition-[border-color,box-shadow] duration-150 ease-out-quint",
           "hover:border-line-strong focus-within:border-line-strong focus-within:shadow-[0_0_0_3px_rgb(255_255_255/0.05)]",
         )}
       >

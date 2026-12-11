@@ -31,7 +31,7 @@ export function LogoTile({ size = 56, radius = 16, glow, className, style, child
       {glow && (
         <span
           aria-hidden
-          className="pointer-events-none absolute left-1/2 top-full h-4 w-3/4 -translate-x-1/2 -translate-y-1 rounded-full opacity-60 blur-[10px]"
+          className="pointer-events-none absolute left-1/2 top-full h-4 w-3/4 -translate-x-1/2 -translate-y-1 rounded-full opacity-60 blur-[0.625rem]"
           style={{ background: glow }}
         />
       )}

@@ -22,7 +22,7 @@ export interface OnboardingToneProps extends FlowChrome {
   onLogOut?: () => void;
 }
 
-const segment = "w-full [&>button]:h-8 [&>button]:flex-1 [&>button]:justify-center [&>button]:text-[14px] [&>button>span]:font-normal";
+const segment = "w-full [&>button]:h-8 [&>button]:flex-1 [&>button]:justify-center [&>button]:text-[0.875rem] [&>button>span]:font-normal";
 
 /** Onboarding step 3: name, tone, reply length and hand-over contact. */
 export function OnboardingTone({ title, subtitle, name, tone, length, handover, continueLabel, preview, onContinue, ...chrome }: OnboardingToneProps) {
@@ -44,10 +44,10 @@ export function OnboardingTone({ title, subtitle, name, tone, length, handover, 
         </PreviewShell>
       }
     >
-      <div className="flex flex-col gap-4 text-[14px]">
+      <div className="flex flex-col gap-4 text-[0.875rem]">
         <label className="flex flex-col gap-2 text-fg">
           <span className="font-medium">{name.label}</span>
-          <FieldInput value={nm} onChange={(e) => setNm(e.target.value)} className="h-[39px]" />
+          <FieldInput value={nm} onChange={(e) => setNm(e.target.value)} className="h-[2.4375rem]" />
         </label>
         <div className="flex flex-col gap-2">
           <span className="font-medium text-fg">{tone.label}</span>
@@ -61,11 +61,11 @@ export function OnboardingTone({ title, subtitle, name, tone, length, handover, 
           <div className="flex items-center justify-between">
             <div>
               <div className="font-medium text-fg">{handover.label}</div>
-              <div className="text-[13px] text-muted">{handover.hint}</div>
+              <div className="text-[0.8125rem] text-muted">{handover.hint}</div>
             </div>
             <Switch aria-label={handover.label} checked={on} onCheckedChange={setOn} />
           </div>
-          <FieldInput aria-label={handover.label} value={mail} disabled={!on} onChange={(e) => setMail(e.target.value)} className="h-[39px]" />
+          <FieldInput aria-label={handover.label} value={mail} disabled={!on} onChange={(e) => setMail(e.target.value)} className="h-[2.4375rem]" />
         </div>
         <FlowPrimary onClick={onContinue}>{continueLabel}</FlowPrimary>
       </div>

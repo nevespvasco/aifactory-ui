@@ -68,19 +68,19 @@ export function ProfileMenu({ name, email, avatar, items, onSelect, setup, onNex
   };
 
   return (
-    <div className={cn("w-[300px] overflow-hidden rounded-[14px] border border-line bg-[#1c1c1e] shadow-card", className)}>
-      <div className="flex items-center gap-3 px-3.5 py-[14px]">
+    <div className={cn("w-[18.75rem] overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}>
+      <div className="flex items-center gap-3 px-3.5 py-[0.875rem]">
         <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#222a35] text-[#5fafec]">
           {avatar ?? (
-            <svg aria-hidden viewBox="0 0 24 24" className="size-[22px] fill-current">
+            <svg aria-hidden viewBox="0 0 24 24" className="size-[1.375rem] fill-current">
               <circle cx="12" cy="7.5" r="4" />
               <path d="M4.5 19.5a7.5 6.5 0 0 1 15 0c0 .8-.6 1.5-1.5 1.5H6c-.9 0-1.5-.7-1.5-1.5Z" />
             </svg>
           )}
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-[15px] font-medium leading-5 text-fg">{name}</span>
-          {email && <span className="block truncate text-[13.5px] leading-[18px] text-[#7c7c82]">{email}</span>}
+          <span className="block truncate text-[0.9375rem] font-medium leading-5 text-fg">{name}</span>
+          {email && <span className="block truncate text-[0.84375rem] leading-[1.125rem] text-[#7c7c82]">{email}</span>}
         </span>
       </div>
 
@@ -89,7 +89,7 @@ export function ProfileMenu({ name, email, avatar, items, onSelect, setup, onNex
         role="menu"
         aria-label={name}
         onKeyDown={onKeyDown}
-        className="border-t border-line px-1.5 py-[5px]"
+        className="border-t border-line px-1.5 py-[0.3125rem]"
       >
         {items.map((item) => (
           <button
@@ -99,19 +99,19 @@ export function ProfileMenu({ name, email, avatar, items, onSelect, setup, onNex
             disabled={item.disabled}
             onClick={() => onSelect?.(item.id)}
             className={cn(
-              "flex h-[36.5px] w-full items-center gap-[11px] rounded-md px-2 text-left text-[15px] text-[#e2e2e5]",
+              "flex h-[2.28125rem] w-full items-center gap-[0.6875rem] rounded-md px-2 text-left text-[0.9375rem] text-[#e2e2e5]",
               "transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:bg-raised",
               "disabled:pointer-events-none disabled:opacity-45",
             )}
           >
             {item.icon && (
-              <span className="flex size-[18px] shrink-0 items-center justify-center text-[#85858a] [&_svg]:size-[18px] [&_svg]:stroke-[1.5]">
+              <span className="flex size-[1.125rem] shrink-0 items-center justify-center text-[#85858a] [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">
                 {item.icon}
               </span>
             )}
             <span className="min-w-0 flex-1 truncate">{item.label}</span>
             {item.badge && (
-              <span className="rounded-[5px] bg-danger-bg px-[7px] text-[13px] font-medium leading-5 text-danger">
+              <span className="rounded-[0.3125rem] bg-danger-bg px-[0.4375rem] text-[0.8125rem] font-medium leading-5 text-danger">
                 {item.badge}
               </span>
             )}
@@ -120,7 +120,7 @@ export function ProfileMenu({ name, email, avatar, items, onSelect, setup, onNex
       </div>
 
       {setup && (
-        <div className="border-t border-line px-3.5 pb-[7px] pt-2.5">
+        <div className="border-t border-line px-3.5 pb-[0.4375rem] pt-2.5">
           <div className="flex items-center justify-between text-sm">
             <span className="font-medium text-muted">{setup.label}</span>
             <span className="tabular-nums text-subtle">
@@ -133,7 +133,7 @@ export function ProfileMenu({ name, email, avatar, items, onSelect, setup, onNex
             aria-valuemin={0}
             aria-valuemax={setup.total}
             aria-valuenow={setup.completed}
-            className="mt-[9px] h-1 overflow-hidden rounded-full bg-[#323234]"
+            className="mt-[0.5625rem] h-1 overflow-hidden rounded-full bg-[#323234]"
           >
             <motion.div
               className="h-full rounded-full bg-[#4cb0fc]"
@@ -146,7 +146,7 @@ export function ProfileMenu({ name, email, avatar, items, onSelect, setup, onNex
             <button
               type="button"
               onClick={onNextStep}
-              className="group -mx-2 mt-2 flex h-8 w-[calc(100%+16px)] items-center gap-1 rounded-md px-2 text-left text-[15px] transition-colors duration-150 hover:bg-raised"
+              className="group -mx-2 mt-2 flex h-8 w-[calc(100%+16px)] items-center gap-1 rounded-md px-2 text-left text-[0.9375rem] transition-colors duration-150 hover:bg-raised"
             >
               {setup.nextPrefix && <span className="text-subtle">{setup.nextPrefix}</span>}
               <span className="min-w-0 flex-1 truncate text-[#e2e2e5] group-hover:text-fg">{setup.nextLabel}</span>

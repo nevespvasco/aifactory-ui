@@ -33,7 +33,7 @@ export interface DecisionInboxProps {
 /** Filled warning triangle used in the inbox header. */
 export function DecisionInboxIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 16 16" aria-hidden className={cn("size-[15px] shrink-0", className)}>
+    <svg viewBox="0 0 16 16" aria-hidden className={cn("size-[0.9375rem] shrink-0", className)}>
       <path
         d="M6.6 2.35a1.6 1.6 0 0 1 2.8 0l5.33 9.5A1.6 1.6 0 0 1 13.33 14.2H2.67a1.6 1.6 0 0 1-1.4-2.35z"
         fill="#e3c45f"
@@ -74,7 +74,7 @@ export function DecisionInbox({
     <section
       aria-label={typeof formatHeading(items.length) === "string" ? (formatHeading(items.length) as string) : undefined}
       className={cn(
-        "w-full max-w-[440px] overflow-hidden rounded-xl border border-white/[0.09] bg-[#1c1c1e] text-left",
+        "w-full max-w-[27.5rem] overflow-hidden rounded-xl border border-white/[0.09] bg-[#1c1c1e] text-left",
         disabled && "opacity-60",
         className,
       )}
@@ -83,7 +83,7 @@ export function DecisionInbox({
         <span className="flex animate-[fade-in_400ms_var(--ease-out-quint)_both]">
           <DecisionInboxIcon />
         </span>
-        <h2 role="status" aria-live="polite" className="min-w-0 truncate text-[13.3px] font-normal text-fg">
+        <h2 role="status" aria-live="polite" className="min-w-0 truncate text-[0.83125rem] font-normal text-fg">
           {items.length ? formatHeading(items.length) : emptyLabel}
         </h2>
       </header>
@@ -99,9 +99,9 @@ export function DecisionInbox({
               className="overflow-hidden border-t border-line"
             >
               <div className="px-4 pb-4 pt-3.5">
-                <h3 className="text-[13.1px] font-medium leading-5 text-fg">{d.question}</h3>
-                {d.detail && <p className="mt-[3px] truncate text-[13px] leading-[18px] text-muted">{d.detail}</p>}
-                <div role="group" aria-label={d.question} className="mt-[13px] flex flex-wrap items-center gap-2">
+                <h3 className="text-[0.81875rem] font-medium leading-5 text-fg">{d.question}</h3>
+                {d.detail && <p className="mt-[0.1875rem] truncate text-[0.8125rem] leading-[1.125rem] text-muted">{d.detail}</p>}
+                <div role="group" aria-label={d.question} className="mt-[0.8125rem] flex flex-wrap items-center gap-2">
                   {d.options.map((o) => (
                     <Button
                       key={o.id}
@@ -110,9 +110,9 @@ export function DecisionInbox({
                       disabled={disabled}
                       onClick={() => answer(d, o)}
                       className={cn(
-                        "h-7 px-2.5 text-[13.5px] shadow-none",
+                        "h-7 px-2.5 text-[0.84375rem] shadow-none",
                         !o.recommended &&
-                          "border border-line text-[13px] font-normal text-fg hover:bg-white/[0.05] hover:text-fg",
+                          "border border-line text-[0.8125rem] font-normal text-fg hover:bg-white/[0.05] hover:text-fg",
                       )}
                     >
                       {o.label}

@@ -45,7 +45,7 @@ export interface PaginationProps {
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 const pageBtn =
-  "inline-flex h-7 w-8 items-center justify-center rounded-md px-1 text-[13px] tabular-nums " +
+  "inline-flex h-7 w-8 items-center justify-center rounded-md px-1 text-[0.8125rem] tabular-nums " +
   "transition-colors duration-150 ease-out-quint disabled:pointer-events-none disabled:opacity-45";
 
 /** Table footer: rows-per-page select, range summary and numbered page buttons. */
@@ -70,7 +70,7 @@ export function Pagination({
   const options = pageSizeOptions.includes(pageSize) ? pageSizeOptions : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
 
   return (
-    <nav aria-label="Pagination" className={cn("flex h-12 items-center gap-4 pl-4 pr-2.5 text-[13px] text-muted", className)}>
+    <nav aria-label="Pagination" className={cn("flex h-12 items-center gap-4 pl-4 pr-2.5 text-[0.8125rem] text-muted", className)}>
       {pageSizeOptions.length > 0 && (
         <label className="flex items-center gap-2">
           <span>{pageSizeLabel}</span>
@@ -79,7 +79,7 @@ export function Pagination({
               value={pageSize}
               disabled={disabled}
               onChange={(e) => onPageSizeChange?.(Number(e.target.value))}
-              className="h-7 w-[62px] cursor-pointer appearance-none rounded-md border border-line-strong bg-sunken pl-2.5 pr-6 text-[13px] text-fg transition-colors duration-150 hover:bg-surface disabled:opacity-45"
+              className="h-7 w-[3.875rem] cursor-pointer appearance-none rounded-md border border-line-strong bg-sunken pl-2.5 pr-6 text-[0.8125rem] text-fg transition-colors duration-150 hover:bg-surface disabled:opacity-45"
             >
               {options.map((o) => (
                 <option key={o} value={o} className="bg-overlay">
@@ -118,7 +118,7 @@ export function Pagination({
               {it}
             </button>
           ) : (
-            <span key={it} aria-hidden className="inline-flex h-7 min-w-5 items-center justify-center text-[13px] text-subtle">
+            <span key={it} aria-hidden className="inline-flex h-7 min-w-5 items-center justify-center text-[0.8125rem] text-subtle">
               …
             </span>
           ),

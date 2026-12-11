@@ -86,31 +86,31 @@ export function WritingAssistant({
     setValue("");
   };
   const empty = messages.length === 0;
-  const blob = "absolute rounded-full blur-[38px] will-change-transform";
+  const blob = "absolute rounded-full blur-[2.375rem] will-change-transform";
 
   return (
-    <section className={cn("relative flex h-[401px] w-[380px] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
+    <section className={cn("relative flex h-[25.0625rem] w-[23.75rem] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
       <style>{css}</style>
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 top-[60px] overflow-hidden">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 top-[3.75rem] overflow-hidden">
         <span className={blob} style={{ right: 20, bottom: -10, width: 230, height: 190, background: "rgba(150,90,170,.27)", animation: animated ? "wa-a 9s ease-in-out infinite" : undefined }} />
         <span className={blob} style={{ left: -40, bottom: -70, width: 240, height: 150, background: "rgba(60,110,170,.3)", animation: animated ? "wa-b 11s ease-in-out infinite" : undefined }} />
         <span className={blob} style={{ left: 110, bottom: 60, width: 200, height: 130, background: "rgba(170,70,110,.2)", animation: animated ? "wa-c 7s ease-in-out infinite" : undefined }} />
       </div>
 
-      <header className="relative h-[60px] shrink-0 border-b border-line bg-surface px-4 pt-[11px]">
+      <header className="relative h-[3.75rem] shrink-0 border-b border-line bg-surface px-4 pt-[0.6875rem]">
         <h3 className="flex items-center gap-1 text-sm font-medium leading-5 text-fg">
-          {icon != null && <span aria-hidden className="flex size-[18px] items-center justify-center [&_svg]:size-4">{icon}</span>}
+          {icon != null && <span aria-hidden className="flex size-[1.125rem] items-center justify-center [&_svg]:size-4">{icon}</span>}
           {name}
         </h3>
-        {tagline != null && <p className="text-[12px] leading-[18px] text-muted">{tagline}</p>}
+        {tagline != null && <p className="text-[0.75rem] leading-[1.125rem] text-muted">{tagline}</p>}
       </header>
 
       <div className="relative flex min-h-0 flex-1 flex-col justify-end px-4">
         {empty ? (
           <div className="pb-2.5">
-            {prompt != null && <p className="text-[15px] font-medium leading-5 text-fg">{prompt}</p>}
+            {prompt != null && <p className="text-[0.9375rem] font-medium leading-5 text-fg">{prompt}</p>}
             {suggestions.length > 0 && (
-              <ul className="mt-[14px] flex flex-wrap gap-[7px]">
+              <ul className="mt-[0.875rem] flex flex-wrap gap-[0.4375rem]">
                 {suggestions.map((s) => (
                   <li key={s}>
                     <button
@@ -121,7 +121,7 @@ export function WritingAssistant({
                         else onSubmit?.(s);
                         inputRef.current?.focus();
                       }}
-                      className="h-[27px] rounded-sm border border-line bg-[#252528]/90 px-[9px] text-[13px] font-medium text-fg-soft transition-[background-color,color,transform] duration-150 hover:bg-hover hover:text-fg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+                      className="h-[1.6875rem] rounded-sm border border-line bg-[#252528]/90 px-[0.5625rem] text-[0.8125rem] font-medium text-fg-soft transition-[background-color,color,transform] duration-150 hover:bg-hover hover:text-fg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
                     >
                       {s}
                     </button>
@@ -136,7 +136,7 @@ export function WritingAssistant({
               <li
                 key={m.id}
                 className={cn(
-                  "max-w-[85%] animate-slide-up rounded-lg px-2.5 py-1.5 text-[13.5px] leading-5",
+                  "max-w-[85%] animate-slide-up rounded-lg px-2.5 py-1.5 text-[0.84375rem] leading-5",
                   m.role === "user" ? "self-end bg-hover text-fg" : "self-start text-fg-soft",
                 )}
               >
@@ -148,7 +148,7 @@ export function WritingAssistant({
         )}
       </div>
 
-      <form onSubmit={submit} className="relative flex h-[49px] shrink-0 items-center gap-2 px-4">
+      <form onSubmit={submit} className="relative flex h-[3.0625rem] shrink-0 items-center gap-2 px-4">
         <label htmlFor={inputId} className="sr-only">{placeholder}</label>
         <input
           id={inputId}
@@ -158,7 +158,7 @@ export function WritingAssistant({
           onChange={(e) => setValue(e.target.value)}
           placeholder={placeholder}
           autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent text-[13.5px] text-fg outline-none placeholder:text-subtle disabled:opacity-45"
+          className="min-w-0 flex-1 bg-transparent text-[0.84375rem] text-fg outline-none placeholder:text-subtle disabled:opacity-45"
         />
         {value.trim() ? (
           <button type="submit" disabled={disabled} aria-label="Send" className="flex size-6 items-center justify-center rounded-full bg-solid text-solid-fg transition-transform duration-150 hover:bg-solid-hover active:scale-95 disabled:opacity-45">

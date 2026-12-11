@@ -141,45 +141,45 @@ export function AgentLanes({
   return (
     <section
       aria-label={title}
-      className={cn("w-[760px] max-w-full rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}
+      className={cn("w-[47.5rem] max-w-full rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}
     >
-      <header className="flex h-[50px] items-center gap-[10px] border-b border-line pl-[19px] pr-[17px]">
-        {icon && <span className="mr-[2px] flex size-3 items-center justify-center">{icon}</span>}
-        <h3 className="text-[14px] font-medium text-fg">{title}</h3>
+      <header className="flex h-[3.125rem] items-center gap-[0.625rem] border-b border-line pl-[1.1875rem] pr-[1.0625rem]">
+        {icon && <span className="mr-[0.125rem] flex size-3 items-center justify-center">{icon}</span>}
+        <h3 className="text-[0.875rem] font-medium text-fg">{title}</h3>
         {running > 0 && (
-          <span className="flex items-center gap-1.5 text-[13px] text-muted">
-            <span className="size-[6px] rounded-full bg-[#4ea1f3]" />
+          <span className="flex items-center gap-1.5 text-[0.8125rem] text-muted">
+            <span className="size-[0.375rem] rounded-full bg-[#4ea1f3]" />
             {running} running
           </span>
         )}
         {needs > 0 && (
-          <span className="flex items-center gap-1.5 text-[13px] text-[#f0a955]">
-            <span className="size-[6px] rounded-full bg-[#b8824a]" />
+          <span className="flex items-center gap-1.5 text-[0.8125rem] text-[#f0a955]">
+            <span className="size-[0.375rem] rounded-full bg-[#b8824a]" />
             {needs} {needsLabel}
           </span>
         )}
         <button
           type="button"
           onClick={onRangeClick}
-          className="ml-auto h-5 rounded-sm bg-[#2a2a2d] px-2 text-[13px] leading-5 text-fg-soft transition-colors hover:bg-[#333337] hover:text-fg"
+          className="ml-auto h-5 rounded-sm bg-[#2a2a2d] px-2 text-[0.8125rem] leading-5 text-fg-soft transition-colors hover:bg-[#333337] hover:text-fg"
         >
           {rangeLabel ?? `Last ${windowMinutes}m`}
         </button>
       </header>
 
-      <div className="grid pb-3 pl-[15px] pr-[17px]" style={{ gridTemplateColumns: `${labelWidth}px 1fr` }}>
+      <div className="grid pb-3 pl-[0.9375rem] pr-[1.0625rem]" style={{ gridTemplateColumns: `${labelWidth}px 1fr` }}>
         <div />
-        <div className="relative h-[27px]" aria-hidden>
+        <div className="relative h-[1.6875rem]" aria-hidden>
           {ticks.map((m) => (
             <span
               key={m}
-              className="absolute top-[7px] -translate-x-1/2 text-[12px] leading-[14px] tracking-[0.02em] text-subtle"
+              className="absolute top-[0.4375rem] -translate-x-1/2 text-[0.75rem] leading-[0.875rem] tracking-[0.02em] text-subtle"
               style={{ left: x(m) }}
             >
               −{m}m
             </span>
           ))}
-          <span className="absolute right-0 top-[7px] rounded-[4px] bg-[#1b2f4d] px-[6px] text-[11px] font-medium leading-[14px] text-[#5aa2f2]">
+          <span className="absolute right-0 top-[0.4375rem] rounded-[0.25rem] bg-[#1b2f4d] px-[0.375rem] text-[0.6875rem] font-medium leading-[0.875rem] text-[#5aa2f2]">
             now
           </span>
         </div>
@@ -187,25 +187,25 @@ export function AgentLanes({
         <ul className="contents">
           {lanes.map((lane) => (
             <li key={lane.id} className="contents">
-              <div className="flex items-center gap-[10px]" style={{ height: ROW }}>
-                <span className="flex size-[26px] shrink-0 items-center justify-center rounded-md border border-line bg-[#18181a] shadow-card">
+              <div className="flex items-center gap-[0.625rem]" style={{ height: ROW }}>
+                <span className="flex size-[1.625rem] shrink-0 items-center justify-center rounded-md border border-line bg-[#18181a] shadow-card">
                   {lane.icon}
                 </span>
                 <span className="min-w-0">
-                  <span className="flex items-center gap-[7px]">
-                    <span className="truncate text-[14px] font-medium leading-[19px] text-fg">{lane.name}</span>
+                  <span className="flex items-center gap-[0.4375rem]">
+                    <span className="truncate text-[0.875rem] font-medium leading-[1.1875rem] text-fg">{lane.name}</span>
                     {lane.status === "idle" && (
-                      <span className="rounded-[4px] bg-[#2a2a2d] px-[5px] text-[12px] leading-[17px] text-muted">
+                      <span className="rounded-[0.25rem] bg-[#2a2a2d] px-[0.3125rem] text-[0.75rem] leading-[1.0625rem] text-muted">
                         {idleLabel}
                       </span>
                     )}
                     {lane.status === "needs-you" && (
-                      <span className="whitespace-nowrap rounded-[4px] bg-[#3a2819] px-[5px] text-[12px] leading-[17px] text-[#f0a955]">
+                      <span className="whitespace-nowrap rounded-[0.25rem] bg-[#3a2819] px-[0.3125rem] text-[0.75rem] leading-[1.0625rem] text-[#f0a955]">
                         {needsYouLabel}
                       </span>
                     )}
                   </span>
-                  <span className="block truncate text-[13px] leading-[19px] text-subtle">{lane.model}</span>
+                  <span className="block truncate text-[0.8125rem] leading-[1.1875rem] text-subtle">{lane.model}</span>
                 </span>
               </div>
               <div className="border-b border-line" style={{ height: ROW }} />
@@ -264,9 +264,9 @@ export function AgentLanes({
                   onClick={() => onTaskSelect?.(t, lane)}
                   aria-description={`${lane.name}, ${t.status}`}
                   className={cn(
-                    "absolute flex items-center gap-[4px] overflow-hidden whitespace-nowrap rounded-md pl-2 pr-1 text-left text-[12.5px] font-medium outline-offset-1 transition-colors duration-150",
+                    "absolute flex items-center gap-[0.25rem] overflow-hidden whitespace-nowrap rounded-md pl-2 pr-1 text-left text-[0.78125rem] font-medium outline-offset-1 transition-colors duration-150",
                     barTone[t.status],
-                    t.status === "running" && "rounded-r-[5px] border-r-2 border-[#4ea1f3]",
+                    t.status === "running" && "rounded-r-[0.3125rem] border-r-2 border-[#4ea1f3]",
                   )}
                   style={{ left: g.x0, width: Math.max(g.x1 - g.x0, 0), top: g.row * ROW + (ROW - BAR) / 2, height: BAR }}
                 >
@@ -277,14 +277,14 @@ export function AgentLanes({
                     />
                   )}
                   {t.icons?.map((ic, i) => (
-                    <span key={i} className="relative flex size-[13px] shrink-0 items-center justify-center">
+                    <span key={i} className="relative flex size-[0.8125rem] shrink-0 items-center justify-center">
                       {ic}
                     </span>
                   ))}
-                  <span className="relative ml-[3px] min-w-0 flex-1 truncate [text-overflow:clip]">{t.label}</span>
+                  <span className="relative ml-[0.1875rem] min-w-0 flex-1 truncate [text-overflow:clip]">{t.label}</span>
                   {t.status === "waiting" && open && (
-                    <span className="relative flex h-[21px] shrink-0 items-center gap-[5px] rounded-[5px] bg-[#2a2019] px-[6px] text-[11.5px] text-[#f0a955] animate-pulse-soft">
-                      <TriangleAlert className="size-[11px] fill-current" strokeWidth={0} />
+                    <span className="relative flex h-[1.3125rem] shrink-0 items-center gap-[0.3125rem] rounded-[0.3125rem] bg-[#2a2019] px-[0.375rem] text-[0.71875rem] text-[#f0a955] animate-pulse-soft">
+                      <TriangleAlert className="size-[0.6875rem] fill-current" strokeWidth={0} />
                       {needsYouLabel}
                     </span>
                   )}

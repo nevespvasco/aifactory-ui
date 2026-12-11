@@ -101,29 +101,29 @@ export function LatencyRange({
   const f = (v: number) => v.toFixed(1);
 
   return (
-    <section className={cn("w-[500px] rounded-xl border border-line bg-overlay p-px shadow-card", className)}>
-      <header className="flex h-[49px] items-center gap-[10px] pr-[9px] pl-[11px]">
+    <section className={cn("w-[31.25rem] rounded-xl border border-line bg-overlay p-px shadow-card", className)}>
+      <header className="flex h-[3.0625rem] items-center gap-[0.625rem] pr-[0.5625rem] pl-[0.6875rem]">
         {icon && (
-          <span className="grid size-7 shrink-0 place-items-center rounded-md bg-surface text-[#f0609a] shadow-[0_0_0_1px_rgb(255_255_255/0.05)] [&_svg]:size-[15px] [&_svg]:stroke-[2]">
+          <span className="grid size-7 shrink-0 place-items-center rounded-md bg-surface text-[#f0609a] shadow-[0_0_0_1px_rgb(255_255_255/0.05)] [&_svg]:size-[0.9375rem] [&_svg]:stroke-[2]">
             {icon}
           </span>
         )}
-        <h3 className="flex-1 truncate text-[14px] font-medium text-fg">{title}</h3>
+        <h3 className="flex-1 truncate text-[0.875rem] font-medium text-fg">{title}</h3>
         {onOpen && (
           <button
             type="button"
             onClick={onOpen}
-            className="group flex h-7 items-center gap-[7px] rounded-md bg-surface pr-[9px] pl-[11px] text-[13px] font-medium text-fg shadow-[0_0_0_1px_rgb(255_255_255/0.05)] transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97]"
+            className="group flex h-7 items-center gap-[0.4375rem] rounded-md bg-surface pr-[0.5625rem] pl-[0.6875rem] text-[0.8125rem] font-medium text-fg shadow-[0_0_0_1px_rgb(255_255_255/0.05)] transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97]"
           >
             {openLabel}
-            <ArrowRight className="size-[13px] stroke-[1.5] text-muted transition-transform duration-200 ease-out-quint group-hover:translate-x-0.5" />
+            <ArrowRight className="size-[0.8125rem] stroke-[1.5] text-muted transition-transform duration-200 ease-out-quint group-hover:translate-x-0.5" />
           </button>
         )}
       </header>
 
-      <div className="flex h-[150px] rounded-[10px] bg-surface shadow-[0_0_0_1px_rgb(255_255_255/0.05)]">
-        <div className="w-[198px] shrink-0 border-r border-line pt-[37px] pl-[18px]">
-          <p className="inline-flex h-[22px] items-center gap-[5px] rounded-[5px] border border-line px-[7px] bg-sunken/40 text-[10px] font-medium tracking-[0.05em] uppercase">
+      <div className="flex h-[9.375rem] rounded-[0.625rem] bg-surface shadow-[0_0_0_1px_rgb(255_255_255/0.05)]">
+        <div className="w-[12.375rem] shrink-0 border-r border-line pt-[2.3125rem] pl-[1.125rem]">
+          <p className="inline-flex h-[1.375rem] items-center gap-[0.3125rem] rounded-[0.3125rem] border border-line px-[0.4375rem] bg-sunken/40 text-[0.625rem] font-medium tracking-[0.05em] uppercase">
             <span className="text-fg-soft">{nowLabel}</span>
             <span className="text-faint">·</span>
             <span className="text-[#e9559a] tabular-nums">
@@ -131,11 +131,11 @@ export function LatencyRange({
               {unit}
             </span>
           </p>
-          <p className="mt-[12px] text-[17px] leading-6 font-medium text-fg tabular-nums" aria-live="polite">
+          <p className="mt-[0.75rem] text-[1.0625rem] leading-6 font-medium text-fg tabular-nums" aria-live="polite">
             {f(lo)} – {f(hi)}
             {unit}
           </p>
-          <p className="text-[12.5px] leading-[18px] text-subtle">{caption}</p>
+          <p className="text-[0.78125rem] leading-[1.125rem] text-subtle">{caption}</p>
         </div>
 
         <div
@@ -190,7 +190,7 @@ export function LatencyRange({
                         animate={{ opacity: isNow ? 1 : 0 }}
                         transition={{ duration: 0.35, delay: isNow && mounted ? 0.3 : 0 }}
                       />
-                      {clipped && <div className="absolute top-[3.5px] -left-1 h-[1.5px] w-4 -rotate-[24deg] bg-surface" />}
+                      {clipped && <div className="absolute top-[0.21875rem] -left-1 h-[1.5px] w-4 -rotate-[24deg] bg-surface" />}
                     </div>
                   </motion.div>
                 );
@@ -200,7 +200,7 @@ export function LatencyRange({
               (size - 1 - i) % labelEvery === 0 ? (
                 <span
                   key={i}
-                  className="absolute top-[120px] w-8 -translate-x-1/2 text-center text-[10px] leading-[14px] tracking-[0.04em] text-faint tabular-nums"
+                  className="absolute top-[7.5rem] w-8 -translate-x-1/2 text-center text-[0.625rem] leading-[0.875rem] tracking-[0.04em] text-faint tabular-nums"
                   style={{ left: 6 + i * STEP + BAR / 2 - (i === size - 1 ? 4 : 0) }}
                 >
                   {b.label}

@@ -1,0 +1,104 @@
+# dark-ui-kit
+
+Dark-theme React UI kit: 180 components, 11 motion pieces, 31 illustrations, 16 blocks and 58 screens.
+React 19, Tailwind v4, Radix and Motion. Browse everything in Storybook: `npm run storybook`.
+
+## Using it in another app
+
+Requirements: React 19 and a bundler that handles CSS imports (Vite, Next.js, webpack, Parcel...).
+Tailwind is **not** required in the app.
+
+### 1. Install
+
+The package is published privately to GitHub Packages as `@nevespvasco/dark-ui-kit` (only the compiled `dist/`, no
+sources). Point the scope at that registry in the app's `.npmrc`, and give npm a token that can read packages
+(a personal token with `read:packages` locally; `GITHUB_TOKEN` with `permissions: packages: read` in GitHub Actions):
+
+```ini
+# .npmrc
+@nevespvasco:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+```
+
+```bash
+npm i -D @nevespvasco/dark-ui-kit
+```
+
+**Publishing a version** (maintainer): bump `version`, remove `"private": true` from `package.json` (it is kept as a
+guard against accidental publishes), run `npm run build` and `npm publish`. Grant the consuming repositories access
+under the package settings on GitHub.
+
+**Local development against an app** (no registry): `npm pack` here (it builds first), then in the app
+`npm i ../dark-ui-kit/nevespvasco-dark-ui-kit-0.2.0.tgz`.
+
+### 2. Load the styles (once, at the app root)
+
+Apps **without** Tailwind (or that do not want to compile the kit's classes) import the precompiled stylesheet. It
+contains Tailwind's reset, the kit tokens, every utility the components use, and the Inter / JetBrains Mono fonts:
+
+```ts
+import "@nevespvasco/dark-ui-kit/styles.css";
+```
+
+Apps that **already use Tailwind v4** should instead let their own Tailwind build generate the kit's classes, and ask
+for only the items they use. Each `@nevespvasco/dark-ui-kit/source/<name>.css` points Tailwind at that item's code plus the kit
+items it uses internally (e.g. `kpi-board` also pulls in `button` and `card`):
+
+```css
+/* app.css */
+@import "tailwindcss";
+@import "@nevespvasco/dark-ui-kit/theme.css"; /* tokens: bg-surface, text-muted, rounded-xl, ease-out-quint, ... */
+@import "@nevespvasco/dark-ui-kit/fonts.css"; /* optional: Inter + JetBrains Mono */
+
+@import "@nevespvasco/dark-ui-kit/source/button.css";
+@import "@nevespvasco/dark-ui-kit/source/badge.css";
+@import "@nevespvasco/dark-ui-kit/source/kpi-board.css";
+```
+
+`<name>` is the item's folder name in kebab-case (`ls node_modules/@nevespvasco/dark-ui-kit/dist/source` lists all 297). Add the
+line whenever you start using another component; a component imported without its line renders unstyled.
+
+CSS size (gzip), measured with Tailwind 4.3.5 over all 297 items:
+
+| What the app loads | CSS |
+| --- | --- |
+| `styles.css` (everything, precompiled) | 41.5 kB |
+| Tailwind + `theme.css` + one `source/<name>.css` | 1.8 kB (smallest) to 10.2 kB (largest), median 3.9 kB, 90% under 8.8 kB |
+| `button` + `badge` + `kpi-board` | 4.8 kB |
+
+To generate classes for the whole kit anyway, use `@source "../node_modules/@nevespvasco/dark-ui-kit/dist";` instead of the
+per-item lines (same size as `styles.css`).
+
+JavaScript is already per component: a named import (`import { Button } from "@nevespvasco/dark-ui-kit"`) only bundles that
+component and what it imports. Note that components with animation pull in `motion`, a one-time cost of roughly 50 kB
+gzip shared by all of them.
+
+Either way the kit's base layer makes the page dark: `color-scheme: dark`, body background `#111111`, Inter 14px/20px.
+The kit tokens are then also available to the app's own markup (`bg-surface`, `text-fg-soft`, `border-line`, ...).
+
+### 3. Use the components
+
+```tsx
+import { Button, Badge, KpiBoard } from "@nevespvasco/dark-ui-kit";
+
+<Button variant="primary">Deploy</Button>
+<Badge variant="success" pulse>Running</Badge>
+```
+
+Every module is a separate file in `dist/`, so the app only bundles what it imports. Props are typed and documented
+(JSDoc); the Storybook stories show realistic data for each component.
+
+Next.js App Router (not tested yet): every module carries `"use client"`, so components can be rendered from server
+components, but non-component exports such as `cn` become client references there; call them from client code only.
+
+## Developing the kit
+
+| Command | What it does |
+| --- | --- |
+| `npm run storybook` | Storybook on :6006 |
+| `npm run build` | Package build into `dist/` (`scripts/build-lib.mjs`) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run gen:index` | Regenerates `src/index.ts` after adding a component |
+
+Releasing a version for the apps: bump `version` in `package.json`, commit, `git tag v0.x.y`, push the tag, and update
+the `#v0.x.y` in each app. See `CONVENTIONS.md` for how components are built and what the package build implies.

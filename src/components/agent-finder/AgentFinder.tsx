@@ -182,7 +182,7 @@ export function FinderFolder({
 function StatusDot({ status, className }: { status?: FinderAgentStatus; className?: string }) {
   const c = status ? STATUS_DOT[status] : undefined;
   if (!c) return null;
-  return <span aria-hidden className={cn("size-[5.5px] shrink-0 rounded-full", className)} style={{ background: c }} />;
+  return <span aria-hidden className={cn("size-[0.34375rem] shrink-0 rounded-full", className)} style={{ background: c }} />;
 }
 
 function ProgressBar({ value, tickMs, live, className }: { value: number; tickMs: number; live: boolean; className?: string }) {
@@ -209,14 +209,14 @@ function ProgressBar({ value, tickMs, live, className }: { value: number; tickMs
 function StatRows({ label, stats }: { label: string; stats: FinderStat[] }) {
   if (!stats.length) return null;
   return (
-    <div className="mt-[14px] w-full text-left">
-      <h4 className="pb-[5px] text-[12px] leading-[18px] font-semibold text-fg">{label}</h4>
+    <div className="mt-[0.875rem] w-full text-left">
+      <h4 className="pb-[0.3125rem] text-[0.75rem] leading-[1.125rem] font-semibold text-fg">{label}</h4>
       <dl>
         {stats.map((s) => (
-          <div key={s.label} className="flex h-[26px] items-center justify-between gap-3 border-t border-line text-[12px]">
+          <div key={s.label} className="flex h-[1.625rem] items-center justify-between gap-3 border-t border-line text-[0.75rem]">
             <dt className="truncate text-[#7d7d83]">{s.label}</dt>
             <dd className={cn("flex shrink-0 items-center gap-1.5 tabular-nums", s.tone === "danger" ? "text-[#ff6259]" : "text-fg")}>
-              {s.tone === "danger" && <span aria-hidden className="size-[5.5px] rounded-full bg-[#ff453a]" />}
+              {s.tone === "danger" && <span aria-hidden className="size-[0.34375rem] rounded-full bg-[#ff453a]" />}
               {fmt(s.value)}
             </dd>
           </div>
@@ -358,21 +358,21 @@ export function AgentFinder({
     <div
       {...props}
       className={cn(
-        "flex h-[440px] w-[804px] max-w-full flex-col overflow-hidden rounded-[18px] border border-line bg-[#1c1c1e]",
+        "flex h-[27.5rem] w-[50.25rem] max-w-full flex-col overflow-hidden rounded-[1.125rem] border border-line bg-[#1c1c1e]",
         className,
       )}
     >
       {/* Toolbar */}
-      <div className="flex h-[52px] shrink-0 items-center border-b border-line pr-3 pl-2.5">
+      <div className="flex h-[3.25rem] shrink-0 items-center border-b border-line pr-3 pl-2.5">
         <button type="button" aria-label="Back" disabled={!onBack} onClick={onBack} className={navBtn}>
-          <ChevronLeft aria-hidden className="size-[18px]" strokeWidth={1.75} />
+          <ChevronLeft aria-hidden className="size-[1.125rem]" strokeWidth={1.75} />
         </button>
         <button type="button" aria-label="Forward" disabled={!onForward} onClick={onForward} className={cn(navBtn, "ml-px")}>
-          <ChevronRight aria-hidden className="size-[18px]" strokeWidth={1.75} />
+          <ChevronRight aria-hidden className="size-[1.125rem]" strokeWidth={1.75} />
         </button>
-        <div className="ml-[11px] min-w-0 flex-1">
-          <h3 className="truncate text-[15px] leading-[18px] font-semibold text-fg">{title}</h3>
-          {subtitle && <p className="truncate text-[11.2px] leading-[15px] text-[#7d7d83]">{subtitle}</p>}
+        <div className="ml-[0.6875rem] min-w-0 flex-1">
+          <h3 className="truncate text-[0.9375rem] leading-[1.125rem] font-semibold text-fg">{title}</h3>
+          {subtitle && <p className="truncate text-[0.7rem] leading-[0.9375rem] text-[#7d7d83]">{subtitle}</p>}
         </div>
         <div role="radiogroup" aria-label="View" className="ml-3 flex h-7 shrink-0 items-center gap-0.5 rounded-lg bg-[#2a2a2c] p-0.5">
           {(
@@ -389,16 +389,16 @@ export function AgentFinder({
               aria-label={label}
               onClick={() => setView(v)}
               className={cn(
-                "grid h-6 w-[30px] place-items-center rounded-md transition-colors duration-150 ease-out-quint",
+                "grid h-6 w-[1.875rem] place-items-center rounded-md transition-colors duration-150 ease-out-quint",
                 view === v ? "bg-[#1c1c1e] text-fg" : "text-[#9b9ba0] hover:text-fg",
               )}
             >
-              <Icon aria-hidden className="size-[14px]" strokeWidth={1.75} />
+              <Icon aria-hidden className="size-[0.875rem]" strokeWidth={1.75} />
             </button>
           ))}
         </div>
-        <label className="ml-2.5 flex h-7 w-[170px] shrink-0 items-center gap-2 rounded-lg bg-[#2a2a2c] pr-2 pl-2.5 text-[#8a8a8f] transition-shadow focus-within:ring-2 focus-within:ring-accent">
-          <Search aria-hidden className="size-[11px] shrink-0" strokeWidth={2.25} />
+        <label className="ml-2.5 flex h-7 w-[10.625rem] shrink-0 items-center gap-2 rounded-lg bg-[#2a2a2c] pr-2 pl-2.5 text-[#8a8a8f] transition-shadow focus-within:ring-2 focus-within:ring-accent">
+          <Search aria-hidden className="size-[0.6875rem] shrink-0" strokeWidth={2.25} />
           <input
             type="search"
             aria-label={searchPlaceholder}
@@ -408,7 +408,7 @@ export function AgentFinder({
               if (queryProp === undefined) setQueryState(e.target.value);
               onQueryChange?.(e.target.value);
             }}
-            className="w-full min-w-0 bg-transparent text-[13.5px] text-fg outline-none placeholder:text-[#8a8a8f] [&::-webkit-search-cancel-button]:hidden"
+            className="w-full min-w-0 bg-transparent text-[0.84375rem] text-fg outline-none placeholder:text-[#8a8a8f] [&::-webkit-search-cancel-button]:hidden"
           />
         </label>
       </div>
@@ -417,7 +417,7 @@ export function AgentFinder({
         {/* Folders */}
         <div className="min-w-0 flex-1 overflow-y-auto" onClick={() => select(null)}>
           {shown.length === 0 ? (
-            <p className="px-6 py-10 text-center text-[12.5px] text-subtle">No agents match “{query}”.</p>
+            <p className="px-6 py-10 text-center text-[0.78125rem] text-subtle">No agents match “{query}”.</p>
           ) : view === "grid" ? (
             <div
               ref={listRef}
@@ -435,7 +435,7 @@ export function AgentFinder({
                     key={a.id}
                     {...itemProps(a)}
                     className={cn(
-                      "group flex h-[108px] cursor-default flex-col items-center rounded-lg pt-1.5 outline-offset-0 select-none",
+                      "group flex h-[6.75rem] cursor-default flex-col items-center rounded-lg pt-1.5 outline-offset-0 select-none",
                       a.disabled && "opacity-45",
                     )}
                   >
@@ -446,13 +446,13 @@ export function AgentFinder({
                       )}
                     >
                       <FinderFolder pattern={a.pattern} pulse={run && live} />
-                      <span className="mt-[9px] block h-1 w-[52px]">
+                      <span className="mt-[0.5625rem] block h-1 w-[3.25rem]">
                         {run && <ProgressBar value={progressOf(a)} tickMs={tickMs} live={live} />}
                       </span>
                     </span>
                     <span
                       className={cn(
-                        "mt-px flex max-w-full items-center gap-[5px] rounded-[5px] px-1.5 text-[12px] leading-[18px] transition-colors duration-150",
+                        "mt-px flex max-w-full items-center gap-[0.3125rem] rounded-[0.3125rem] px-1.5 text-[0.75rem] leading-[1.125rem] transition-colors duration-150",
                         sel ? "bg-[#0a5fd1] text-white" : "text-fg",
                       )}
                     >
@@ -465,10 +465,10 @@ export function AgentFinder({
             </div>
           ) : (
             <div ref={listRef} role="listbox" aria-label={`${title} agents`} onKeyDown={onKeyDown} className="p-2">
-              <div aria-hidden className="flex h-7 items-center border-b border-line px-2.5 text-[11.5px] text-[#7d7d83]">
+              <div aria-hidden className="flex h-7 items-center border-b border-line px-2.5 text-[0.71875rem] text-[#7d7d83]">
                 <span className="flex-1">Name</span>
-                <span className="w-[120px]">Status</span>
-                <span className="w-[112px]">Progress</span>
+                <span className="w-[7.5rem]">Status</span>
+                <span className="w-[7rem]">Progress</span>
               </div>
               {shown.map((a, i) => {
                 const sel = a.id === selectedId;
@@ -478,7 +478,7 @@ export function AgentFinder({
                     key={a.id}
                     {...itemProps(a)}
                     className={cn(
-                      "flex h-8 cursor-default items-center rounded-md px-2.5 text-[12.5px] outline-offset-[-2px] transition-colors duration-150 select-none",
+                      "flex h-8 cursor-default items-center rounded-md px-2.5 text-[0.78125rem] outline-offset-[-0.125rem] transition-colors duration-150 select-none",
                       sel ? "bg-[#0a5fd1] text-white" : cn("text-fg", i % 2 === 1 && "bg-white/[0.025]", !a.disabled && "hover:bg-white/[0.06]"),
                       a.disabled && "opacity-45",
                       i === 0 && "mt-1",
@@ -488,14 +488,14 @@ export function AgentFinder({
                       <FinderFolder pattern={a.pattern} pulse={run && live} size={22} />
                       <span className="truncate">{a.name}</span>
                     </span>
-                    <span className={cn("flex w-[120px] items-center gap-1.5", sel ? "text-white/90" : "text-muted")}>
+                    <span className={cn("flex w-[7.5rem] items-center gap-1.5", sel ? "text-white/90" : "text-muted")}>
                       <StatusDot status={a.status} className={sel ? "ring-1 ring-white/70" : undefined} />
                       {a.status ? STATUS_LABEL[a.status] : "–"}
                     </span>
-                    <span className="flex w-[112px] items-center gap-2">
+                    <span className="flex w-[7rem] items-center gap-2">
                       {run ? (
                         <>
-                          <ProgressBar value={progressOf(a)} tickMs={tickMs} live={live} className={cn("w-[52px]", sel && "bg-white/25 [&>span]:bg-white")} />
+                          <ProgressBar value={progressOf(a)} tickMs={tickMs} live={live} className={cn("w-[3.25rem]", sel && "bg-white/25 [&>span]:bg-white")} />
                           <span className={cn("tabular-nums", sel ? "text-white/90" : "text-muted")}>{Math.round(progressOf(a) * 100)}%</span>
                         </>
                       ) : (
@@ -513,7 +513,7 @@ export function AgentFinder({
         <aside
           aria-label="Details"
           aria-live="off"
-          className="flex w-[220px] shrink-0 flex-col items-center overflow-y-auto border-l border-line px-4 pt-[45px] pb-3 text-center"
+          className="flex w-[13.75rem] shrink-0 flex-col items-center overflow-y-auto border-l border-line px-4 pt-[2.8125rem] pb-3 text-center"
         >
           <motion.div
             key={selected?.id ?? "run"}
@@ -529,8 +529,8 @@ export function AgentFinder({
                 size={74}
               />
             )}
-            <h4 className="mt-[31px] w-full truncate text-[15px] leading-[20px] font-semibold text-fg">{selected ? selected.name : title}</h4>
-            <p className="w-full truncate text-[12px] leading-[20px] text-[#85858b]">
+            <h4 className="mt-[1.9375rem] w-full truncate text-[0.9375rem] leading-[1.25rem] font-semibold text-fg">{selected ? selected.name : title}</h4>
+            <p className="w-full truncate text-[0.75rem] leading-[1.25rem] text-[#85858b]">
               {selected
                 ? `${selected.status ? STATUS_LABEL[selected.status] : "Agent"}${
                     selected.status === "running" ? ` · ${Math.round(progressOf(selected) * 100)}%` : ""
@@ -538,7 +538,7 @@ export function AgentFinder({
                 : `${agents.length} ${agents.length === 1 ? "agent" : "agents"}, ${running} running`}
             </p>
             {(selected ? selected.detail : subtitle) && (
-              <p className="mt-2 w-[calc(100%+16px)] text-[12px] leading-4 text-fg-soft">
+              <p className="mt-2 w-[calc(100%+16px)] text-[0.75rem] leading-4 text-fg-soft">
                 {selected ? selected.detail : subtitle}
               </p>
             )}
@@ -548,7 +548,7 @@ export function AgentFinder({
       </div>
 
       {/* Path bar */}
-      <div className="flex h-[26px] shrink-0 items-center gap-[5px] border-t border-line pr-3 pl-[17px] text-[11px]">
+      <div className="flex h-[1.625rem] shrink-0 items-center gap-[0.3125rem] border-t border-line pr-3 pl-[1.0625rem] text-[0.6875rem]">
         <FinderFolder size={12} />
         <span className={cn("truncate", selected ? "text-[#7d7d83]" : "text-fg-soft")}>{title}</span>
         {selected && (

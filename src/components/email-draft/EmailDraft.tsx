@@ -99,7 +99,7 @@ function Badge({ badge, className }: { badge: EmailDraftBadge; className?: strin
   return (
     <span
       className={cn(
-        "inline-flex h-[22px] items-center whitespace-nowrap rounded-md px-2 text-[12.5px] leading-none",
+        "inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-md px-2 text-[0.78125rem] leading-none",
         tones[badge.tone ?? "neutral"],
         className,
       )}
@@ -155,7 +155,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
     <div
       ref={ref}
       className={cn(
-        "w-[520px] max-w-full overflow-hidden rounded-xl border border-line bg-surface text-[15px] text-fg",
+        "w-[32.5rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface text-[0.9375rem] text-fg",
         className,
       )}
       onKeyDown={(e) => {
@@ -164,30 +164,30 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
       }}
       {...props}
     >
-      <div className="flex items-start justify-between gap-4 px-4 pb-[9px] pt-3.5">
+      <div className="flex items-start justify-between gap-4 px-4 pb-[0.5625rem] pt-3.5">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h3 className="text-base font-medium leading-6">{title}</h3>
             {badge && <Badge badge={badge} />}
           </div>
-          {subtitle && <p className="mt-0.5 text-[13px] leading-5 text-muted">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-[0.8125rem] leading-5 text-muted">{subtitle}</p>}
         </div>
         {amount && <span className="pt-0.5 text-base font-medium leading-6">{amount}</span>}
       </div>
 
-      <div className="flex h-[55px] items-center gap-3 whitespace-nowrap border-t border-line px-4">
-        <span className="text-[14px] text-subtle">{toLabel}</span>
+      <div className="flex h-[3.4375rem] items-center gap-3 whitespace-nowrap border-t border-line px-4">
+        <span className="text-[0.875rem] text-subtle">{toLabel}</span>
         <button
           type="button"
           onClick={onRecipientClick}
-          className="flex h-[34px] items-center gap-1.5 rounded-lg border border-transparent px-3 text-[13.5px] transition-colors duration-150 ease-out-quint hover:bg-raised"
+          className="flex h-[2.125rem] items-center gap-1.5 rounded-lg border border-transparent px-3 text-[0.84375rem] transition-colors duration-150 ease-out-quint hover:bg-raised"
         >
           <span className="font-medium">{recipient.name}</span>
           <span className="text-muted">{recipient.email}</span>
           <ChevronDown className="size-3.5 text-muted" strokeWidth={1.5} />
         </button>
         {attachment && (
-          <div className="ml-auto flex items-center gap-1.5 text-[13.5px] text-fg-soft">
+          <div className="ml-auto flex items-center gap-1.5 text-[0.84375rem] text-fg-soft">
             <Paperclip className="size-4 text-muted" strokeWidth={1.5} />
             <span>{attachment.name}</span>
             <button
@@ -204,7 +204,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
 
       <motion.p
         {...fade(0)}
-        className="border-t border-line px-4 py-3 text-[14px] leading-[22px] text-fg-soft"
+        className="border-t border-line px-4 py-3 text-[0.875rem] leading-[1.375rem] text-fg-soft"
       >
         {body.map((seg, i) =>
           typeof seg === "string" ? (
@@ -221,7 +221,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
         )}
       </motion.p>
 
-      <motion.div {...fade(0.08)} className="flex items-center gap-2 px-4 pb-[11px] pt-[5px]">
+      <motion.div {...fade(0.08)} className="flex items-center gap-2 px-4 pb-[0.6875rem] pt-[0.3125rem]">
         <ToggleGroup.Root
           type="single"
           value={current}
@@ -237,20 +237,20 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
             <ToggleGroup.Item
               key={s.value}
               value={s.value}
-              className="h-[30px] rounded-lg border border-transparent px-3 text-[14px] text-muted transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg data-[state=on]:border-line-strong data-[state=on]:bg-[#2b2b2d] data-[state=on]:text-fg"
+              className="h-[1.875rem] rounded-lg border border-transparent px-3 text-[0.875rem] text-muted transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg data-[state=on]:border-line-strong data-[state=on]:bg-[#2b2b2d] data-[state=on]:text-fg"
             >
               {s.label}
             </ToggleGroup.Item>
           ))}
         </ToggleGroup.Root>
-        <Button variant="ghost" size="sm" iconOnly aria-label={editLabel} onClick={onEdit} className="size-[30px]">
+        <Button variant="ghost" size="sm" iconOnly aria-label={editLabel} onClick={onEdit} className="size-[1.875rem]">
           <Pencil className="!size-4 text-subtle" />
         </Button>
-        {hint && <span className="ml-auto text-[13px] text-subtle">{hint}</span>}
+        {hint && <span className="ml-auto text-[0.8125rem] text-subtle">{hint}</span>}
       </motion.div>
 
-      <div className="flex h-14 items-center justify-between border-t border-line pl-4 pr-[10px]">
-        <div className="flex items-center gap-2 text-[14px]">
+      <div className="flex h-14 items-center justify-between border-t border-line pl-4 pr-[0.625rem]">
+        <div className="flex items-center gap-2 text-[0.875rem]">
           {agent && <span className="text-fg-soft">{agent}</span>}
           {status && <Badge badge={status} />}
         </div>

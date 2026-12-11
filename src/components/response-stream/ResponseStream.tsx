@@ -86,7 +86,7 @@ function AgentMark({ active }: { active: boolean }) {
 }
 
 const ctrlBtn =
-  "inline-flex h-7 items-center gap-2 rounded-md bg-hover px-2.5 text-[13px] text-fg " +
+  "inline-flex h-7 items-center gap-2 rounded-md bg-hover px-2.5 text-[0.8125rem] text-fg " +
   "transition-[background-color,transform] duration-150 ease-out-quint hover:bg-[#353538] active:scale-[0.97] " +
   "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3 [&_svg]:shrink-0 [&_svg]:stroke-[2] [&_svg]:text-fg-soft";
 
@@ -180,22 +180,22 @@ export function ResponseStream({
   const fade = { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const };
 
   return (
-    <div className={cn("flex h-[330px] w-[518px] flex-col", className)} {...props}>
+    <div className={cn("flex h-[20.625rem] w-[32.375rem] flex-col", className)} {...props}>
       {prompt && (
-        <div className="self-end rounded-xl border border-line bg-surface px-3 py-2 text-[13px] leading-5 text-fg">
+        <div className="self-end rounded-xl border border-line bg-surface px-3 py-2 text-[0.8125rem] leading-5 text-fg">
           {prompt}
         </div>
       )}
 
-      <div className={cn("flex flex-col", prompt && "mt-[15px]")}>
+      <div className={cn("flex flex-col", prompt && "mt-[0.9375rem]")}>
         <div className="flex h-5 items-center gap-2.5">
           <AgentMark active={streaming} />
-          <span className="text-[13px] font-medium text-fg">{agentName}</span>
+          <span className="text-[0.8125rem] font-medium text-fg">{agentName}</span>
           <AnimatePresence initial={false}>
             {streaming && (
               <motion.span
                 key="writing"
-                className="text-[13px] text-muted"
+                className="text-[0.8125rem] text-muted"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -208,7 +208,7 @@ export function ResponseStream({
         </div>
 
         <p
-          className="mt-2 pl-[22px] text-[13px] leading-5 text-fg"
+          className="mt-2 pl-[1.375rem] text-[0.8125rem] leading-5 text-fg"
           aria-live="polite"
           aria-busy={streaming}
         >
@@ -225,19 +225,19 @@ export function ResponseStream({
           {streaming && (
             <motion.span
               aria-hidden
-              className="ml-1 inline-block h-4 w-[2px] translate-y-[3px] rounded-full bg-accent"
+              className="ml-1 inline-block h-4 w-[0.125rem] translate-y-[0.1875rem] rounded-full bg-accent"
               animate={reduce ? undefined : { opacity: [1, 1, 0.35, 1] }}
               transition={{ duration: 1, repeat: Infinity, ease: "easeInOut" }}
             />
           )}
         </p>
 
-        <div className="mt-2.5 pl-[22px]">
+        <div className="mt-2.5 pl-[1.375rem]">
           {streaming && (
             <button type="button" className={ctrlBtn} onClick={stop}>
               <Square />
               {labels.stop}
-              <kbd className="-mr-1 inline-flex h-[18px] items-center rounded-[4px] border border-line-strong px-1 font-sans text-[11px] text-muted">
+              <kbd className="-mr-1 inline-flex h-[1.125rem] items-center rounded-[0.25rem] border border-line-strong px-1 font-sans text-[0.6875rem] text-muted">
                 {labels.stopKey}
               </kbd>
             </button>
@@ -249,7 +249,7 @@ export function ResponseStream({
               transition={fade}
             >
               <div className="flex items-center gap-2">
-                <span className="text-[12px] leading-4 text-subtle">{labels.stopped}</span>
+                <span className="text-[0.75rem] leading-4 text-subtle">{labels.stopped}</span>
                 <span className="h-px flex-1 bg-line" />
               </div>
               <div className="mt-2.5 flex gap-2">

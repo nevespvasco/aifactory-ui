@@ -369,22 +369,22 @@ export function CriticalPath({
       animate={{ opacity: 1 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        "relative w-[756px] max-w-full overflow-hidden rounded-xl border border-white/[0.09] bg-surface text-fg",
+        "relative w-[47.25rem] max-w-full overflow-hidden rounded-xl border border-white/[0.09] bg-surface text-fg",
         className,
       )}
     >
       {/* Header */}
-      <header className="flex h-[60.5px] items-start justify-between border-b border-white/[0.06] pl-4 pr-3 pt-[12.5px]">
+      <header className="flex h-[3.78125rem] items-start justify-between border-b border-white/[0.06] pl-4 pr-3 pt-[0.78125rem]">
         <div className="min-w-0">
-          <h3 className="text-[13px] leading-[18px] font-medium text-fg">{title}</h3>
-          <p className="text-[12px] leading-4 text-muted" aria-live="polite">
+          <h3 className="text-[0.8125rem] leading-[1.125rem] font-medium text-fg">{title}</h3>
+          <p className="text-[0.75rem] leading-4 text-muted" aria-live="polite">
             {resolvedSubtitle}
           </p>
         </div>
         <button
           type="button"
           onClick={reset}
-          className="mt-[3px] inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] text-muted transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg [&_svg]:size-3"
+          className="mt-[0.1875rem] inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.8125rem] text-muted transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg [&_svg]:size-3"
         >
           <RotateCcw strokeWidth={1.75} aria-hidden />
           {resetLabel}
@@ -392,9 +392,9 @@ export function CriticalPath({
       </header>
 
       {/* Column header */}
-      <div className="relative flex h-[28.5px] border-b border-white/[0.06]">
+      <div className="relative flex h-[1.78125rem] border-b border-white/[0.06]">
         <div
-          className="flex shrink-0 items-center border-r border-white/[0.11] pl-4 text-[10px] font-medium tracking-[0.07em] text-subtle uppercase"
+          className="flex shrink-0 items-center border-r border-white/[0.11] pl-4 text-[0.625rem] font-medium tracking-[0.07em] text-subtle uppercase"
           style={{ width: AGENT_COL }}
         >
           {agentColumnLabel}
@@ -403,7 +403,7 @@ export function CriticalPath({
           {ticks.map((t) => (
             <span
               key={t}
-              className="absolute top-0 flex h-full items-center pl-[5px] text-[13px] text-muted"
+              className="absolute top-0 flex h-full items-center pl-[0.3125rem] text-[0.8125rem] text-muted"
               style={{ left: x(t) }}
             >
               <span className="absolute top-0 bottom-0 left-0 w-px bg-white/[0.04]" />
@@ -422,14 +422,14 @@ export function CriticalPath({
             style={{ top: i * ROW_H, height: ROW_H }}
           >
             <div
-              className="relative flex shrink-0 items-center gap-2.5 border-r border-white/[0.11] pr-[41px] pl-[18.5px]"
+              className="relative flex shrink-0 items-center gap-2.5 border-r border-white/[0.11] pr-[2.5625rem] pl-[1.15625rem]"
               style={{ width: AGENT_COL }}
             >
               <AgentDots color={a.color} pattern={a.pattern} />
-              <span className="min-w-0 truncate text-[13px] text-fg">{a.name}</span>
+              <span className="min-w-0 truncate text-[0.8125rem] text-fg">{a.name}</span>
               {a.model && (
                 <span
-                  className="absolute top-1/2 right-[21px] flex size-4 -translate-y-1/2 items-center justify-center text-fg-soft [&_svg]:size-4"
+                  className="absolute top-1/2 right-[1.3125rem] flex size-4 -translate-y-1/2 items-center justify-center text-fg-soft [&_svg]:size-4"
                   role={a.modelLabel ? "img" : undefined}
                   aria-label={a.modelLabel}
                   aria-hidden={a.modelLabel ? undefined : true}
@@ -501,7 +501,7 @@ export function CriticalPath({
                 animate={{ clipPath: "inset(0px 0% 0px 0px)" }}
                 transition={{ delay: animate ? delay : 0, duration: BAR_DUR, ease: [0.22, 1, 0.36, 1] }}
                 className={cn(
-                  "absolute flex items-center gap-[5px] overflow-hidden rounded-[4px] border px-[5px] text-[12px] leading-none whitespace-nowrap transition-[filter] duration-150 hover:brightness-125",
+                  "absolute flex items-center gap-[0.3125rem] overflow-hidden rounded-[0.25rem] border px-[0.3125rem] text-[0.75rem] leading-none whitespace-nowrap transition-[filter] duration-150 hover:brightness-125",
                   s.icon && !s.label && "justify-center px-0",
                   isCritical ? barStyles[kind].critical : barStyles[kind].base,
                 )}
@@ -569,10 +569,10 @@ export function CriticalPath({
                 onPointerUp={onHandleUp}
                 onPointerCancel={onHandleUp}
                 onKeyDown={(e) => onHandleKey(e, s)}
-                className="group absolute z-10 flex cursor-ew-resize touch-none items-center justify-center rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="group absolute z-10 flex cursor-ew-resize touch-none items-center justify-center rounded-[0.1875rem] outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 style={{ left: x(s.end) - 6, width: 12, top: rowY(s.row) - BAR_H / 2 - 2, height: BAR_H + 4 }}
               >
-                <span className="h-3 w-[3px] rounded-full bg-white/0 transition-colors duration-150 group-hover:bg-white/50 group-focus-visible:bg-white/60" />
+                <span className="h-3 w-[0.1875rem] rounded-full bg-white/0 transition-colors duration-150 group-hover:bg-white/50 group-focus-visible:bg-white/60" />
               </div>
             ))}
         </div>
@@ -580,7 +580,7 @@ export function CriticalPath({
 
       {/* Footer */}
       {hint && (
-        <div className="flex h-6 items-center text-[12px] text-subtle" style={{ paddingLeft: AGENT_COL }}>
+        <div className="flex h-6 items-center text-[0.75rem] text-subtle" style={{ paddingLeft: AGENT_COL }}>
           {hint}
         </div>
       )}

@@ -38,7 +38,7 @@ export function OnboardingBrand({ title, subtitle, placeholder, addLabel, names,
       glow
       preview={
         <PreviewShell offset={0}>
-          <PreviewSection title={preview.assistantTitle} className="mt-[120px]">
+          <PreviewSection title={preview.assistantTitle} className="mt-[7.5rem]">
             <PreviewAssistant name={preview.assistantName} status={preview.draft} greeting={preview.greeting} answersTo={names[1] ?? names[0] ?? ""} answersToLabel={preview.answersToLabel} />
           </PreviewSection>
           <PreviewSection title={preview.conversationsTitle}>

@@ -78,7 +78,7 @@ function Pill({ state, small, delay = 0 }: { state: "changed" | "conflict" | "ke
     <span
       className={cn(
         "relative block overflow-hidden rounded-full border transition-colors duration-300",
-        small ? "h-[5px] w-3" : "h-[8px] w-8",
+        small ? "h-[0.3125rem] w-3" : "h-[0.5rem] w-8",
         pillTone[state],
       )}
     >
@@ -95,7 +95,7 @@ function Pill({ state, small, delay = 0 }: { state: "changed" | "conflict" | "ke
 
 function AgentTile({ icon }: { icon?: ReactNode }) {
   return (
-    <span aria-hidden className="grid size-[18px] shrink-0 place-items-center rounded-[5px] border border-line bg-[#19191b] [&_svg]:size-3">
+    <span aria-hidden className="grid size-[1.125rem] shrink-0 place-items-center rounded-[0.3125rem] border border-line bg-[#19191b] [&_svg]:size-3">
       {icon}
     </span>
   );
@@ -156,27 +156,27 @@ export function ConflictRadar({
   const fileName = (p: string) => p.slice(p.lastIndexOf("/") + 1);
 
   return (
-    <section className={cn("w-[560px] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e]", className)}>
-      <header className="flex h-[52px] items-center gap-2.5 pl-4 pr-3">
+    <section className={cn("w-[35rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e]", className)}>
+      <header className="flex h-[3.25rem] items-center gap-2.5 pl-4 pr-3">
         <span aria-hidden className="text-[#4c9fe8] [&_svg]:size-4">{icon ?? <Radar />}</span>
-        <h3 className="m-0 flex-1 text-[13.25px] font-medium text-fg">{title}</h3>
-        <span role="status" className="inline-flex h-6 items-center rounded-md border border-line px-2 text-[12px] text-muted">
+        <h3 className="m-0 flex-1 text-[0.828125rem] font-medium text-fg">{title}</h3>
+        <span role="status" className="inline-flex h-6 items-center rounded-md border border-line px-2 text-[0.75rem] text-muted">
           {status}
         </span>
       </header>
 
       <div role="table" aria-label={title} className="border-t border-line">
         <div role="row" className="grid h-8 border-b border-line" style={{ gridTemplateColumns: cols }}>
-          <div role="columnheader" className="flex items-center gap-3 pl-4 text-[11px] text-subtle">
+          <div role="columnheader" className="flex items-center gap-3 pl-4 text-[0.6875rem] text-subtle">
             {(["changed", "conflict", "kept"] as const).map((k) => (
-              <span key={k} className="inline-flex items-center gap-[5px]">
+              <span key={k} className="inline-flex items-center gap-[0.3125rem]">
                 <Pill state={k} small />
                 {legend[k]}
               </span>
             ))}
           </div>
           {agents.map((a) => (
-            <div key={a.id} role="columnheader" className="flex items-center justify-center gap-1.5 border-l border-line text-[12px] text-muted">
+            <div key={a.id} role="columnheader" className="flex items-center justify-center gap-1.5 border-l border-line text-[0.75rem] text-muted">
               <AgentTile icon={a.icon} />
               {a.name}
             </div>
@@ -195,10 +195,10 @@ export function ConflictRadar({
               className={cn("relative grid h-9 border-b border-line transition-colors duration-300", conflicted && "bg-[#27221f]")}
               style={{ gridTemplateColumns: cols }}
             >
-              <div role="rowheader" className="flex min-w-0 items-center pl-[17px] text-[13px] font-normal">
+              <div role="rowheader" className="flex min-w-0 items-center pl-[1.0625rem] text-[0.8125rem] font-normal">
                 <span
                   aria-hidden
-                  className={cn("mr-[11px] size-[5px] shrink-0 rounded-full transition-colors duration-300", conflicted ? "bg-[#ffb15f]" : "bg-[#343436]")}
+                  className={cn("mr-[0.6875rem] size-[0.3125rem] shrink-0 rounded-full transition-colors duration-300", conflicted ? "bg-[#ffb15f]" : "bg-[#343436]")}
                 />
                 <span className="truncate">
                   <span className="text-subtle">{f.path.slice(0, slash)}</span>
@@ -210,7 +210,7 @@ export function ConflictRadar({
                 return (
                   <div key={a.id} role="cell" className="grid place-items-center border-l border-line">
                     {s === "empty" || s === "dropped" ? (
-                      <span className="size-[3px] rounded-full bg-[#343436]">
+                      <span className="size-[0.1875rem] rounded-full bg-[#343436]">
                         <span className="sr-only">{s === "dropped" ? "Dropped" : "No change"}</span>
                       </span>
                     ) : (
@@ -245,7 +245,7 @@ export function ConflictRadar({
         })}
       </div>
 
-      <div className="relative h-[164px]">
+      <div className="relative h-[10.25rem]">
         <AnimatePresence mode="wait" initial={false}>
           {active ? (
             <motion.div
@@ -254,14 +254,14 @@ export function ConflictRadar({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute inset-0 px-3 pb-4 pt-[14px]"
+              className="absolute inset-0 px-3 pb-4 pt-[0.875rem]"
             >
-              <p className="m-0 flex items-baseline gap-2 px-1 text-[12px] text-subtle">
-                <span className="text-[13.25px] font-medium text-fg">{pickLabel}</span>
+              <p className="m-0 flex items-baseline gap-2 px-1 text-[0.75rem] text-subtle">
+                <span className="text-[0.828125rem] font-medium text-fg">{pickLabel}</span>
                 {fileName(active.path)}
                 {conflicts?.[active.id]?.detail ? ` · ${conflicts[active.id].detail}` : ""}
               </p>
-              <div className="mt-[10px] grid gap-2" style={{ gridTemplateColumns: `repeat(${activeAgents.length}, minmax(0, 1fr))` }}>
+              <div className="mt-[0.625rem] grid gap-2" style={{ gridTemplateColumns: `repeat(${activeAgents.length}, minmax(0, 1fr))` }}>
                 {activeAgents.map((a) => (
                   <button
                     key={a.id}
@@ -270,13 +270,13 @@ export function ConflictRadar({
                       setInner((r) => ({ ...r, [active.id]: a.id }));
                       onResolve?.(active.id, a.id);
                     }}
-                    className="flex h-[104px] flex-col items-start rounded-lg border border-line bg-[#242326] px-3 pt-3 text-left transition-colors duration-150 hover:border-line-strong hover:bg-[#2a2a2d] active:scale-[0.99]"
+                    className="flex h-[6.5rem] flex-col items-start rounded-lg border border-line bg-[#242326] px-3 pt-3 text-left transition-colors duration-150 hover:border-line-strong hover:bg-[#2a2a2d] active:scale-[0.99]"
                   >
-                    <span className="flex items-center gap-2 text-[13px] font-medium text-fg">
+                    <span className="flex items-center gap-2 text-[0.8125rem] font-medium text-fg">
                       <AgentTile icon={a.icon} />
                       {a.name}
                     </span>
-                    <span className="mt-[8px] text-[12px] leading-[18px] text-[#a4a4a8]">{conflicts?.[active.id]?.summaries[a.id]}</span>
+                    <span className="mt-[0.5rem] text-[0.75rem] leading-[1.125rem] text-[#a4a4a8]">{conflicts?.[active.id]?.summaries[a.id]}</span>
                   </button>
                 ))}
               </div>
@@ -288,7 +288,7 @@ export function ConflictRadar({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="absolute inset-0 m-0 grid place-items-center text-[12px] text-[#808085]"
+              className="absolute inset-0 m-0 grid place-items-center text-[0.75rem] text-[#808085]"
             >
               {idleMessage ?? `Watching ${agents.length} agents for overlaps`}
             </motion.p>

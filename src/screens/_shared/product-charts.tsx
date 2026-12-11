@@ -40,7 +40,7 @@ export function LineChart({ series, yMax, yMin = 0, yTicks, xLabels, height, gut
   const y = (v: number) => height - ((v - yMin) / (yMax - yMin)) * height;
   return (
     <div className={cn("flex", className)}>
-      <div className="relative shrink-0 text-[12px] text-[#909096]" style={{ width: gutter, height }}>
+      <div className="relative shrink-0 text-[0.75rem] text-[#909096]" style={{ width: gutter, height }}>
         {yTicks.map((t) => (
           <span key={t.label} className="absolute left-0 -translate-y-1/2 leading-4" style={{ top: y(t.value) }}>
             {t.label}
@@ -65,7 +65,7 @@ export function LineChart({ series, yMax, yMin = 0, yTicks, xLabels, height, gut
             />
           ))}
         </svg>
-        <div className="mt-2 flex justify-between text-[12px] leading-4 text-[#909096]">
+        <div className="mt-2 flex justify-between text-[0.75rem] leading-4 text-[#909096]">
           {xLabels.map((l) => (
             <span key={l}>{l}</span>
           ))}
@@ -78,7 +78,7 @@ export function LineChart({ series, yMax, yMin = 0, yTicks, xLabels, height, gut
 /** Row of rounded vertical bars (KPI card decoration). Values 0-1. */
 export function Sparkbars({ values, color = "#8d8d92", className }: { values: number[]; color?: string; className?: string }) {
   return (
-    <div className={cn("flex h-8 items-end gap-[9px]", className)} aria-hidden>
+    <div className={cn("flex h-8 items-end gap-[0.5625rem]", className)} aria-hidden>
       {values.map((v, i) => (
         <span key={i} className="w-1.5 rounded-full" style={{ height: `${Math.round(v * 100)}%`, background: color, opacity: 0.55 + 0.45 * v }} />
       ))}
@@ -103,12 +103,12 @@ export function DeltaBadge({ children, down, tone = "success", className }: { ch
   return (
     <span
       className={cn(
-        "inline-flex h-5 items-center gap-1 rounded-[5px] px-1.5 text-[13px] leading-none tabular-nums",
+        "inline-flex h-5 items-center gap-1 rounded-[0.3125rem] px-1.5 text-[0.8125rem] leading-none tabular-nums",
         tone === "success" ? "bg-success-bg text-success" : "bg-danger-bg text-danger",
         className,
       )}
     >
-      <svg viewBox="0 0 8 8" className={cn("size-[7px] fill-current", down && "rotate-180")} aria-hidden><path d="M4 1 7.5 7h-7z" /></svg>
+      <svg viewBox="0 0 8 8" className={cn("size-[0.4375rem] fill-current", down && "rotate-180")} aria-hidden><path d="M4 1 7.5 7h-7z" /></svg>
       {children}
     </span>
   );

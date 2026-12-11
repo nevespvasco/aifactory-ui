@@ -175,7 +175,7 @@ export function TreeView({
             onFocus={() => setFocusId(node.id)}
             style={{ paddingLeft: 6 + depth * INDENT }}
             className={cn(
-              "relative mx-1.5 flex h-7 cursor-default select-none items-center rounded-md pr-1.5 text-[13px] outline-offset-[-2px] transition-colors duration-150",
+              "relative mx-1.5 flex h-7 cursor-default select-none items-center rounded-md pr-1.5 text-[0.8125rem] outline-offset-[-0.125rem] transition-colors duration-150",
               node.disabled ? "text-faint" : "text-fg hover:bg-raised/60",
               isSelected && "bg-hover hover:bg-hover",
             )}
@@ -189,11 +189,11 @@ export function TreeView({
                 open && "rotate-90",
               )}
             />
-            <span aria-hidden className={cn("ml-[5px] flex size-4 shrink-0 items-center justify-center [&_svg]:size-4 [&_svg]:stroke-[1.5]", node.disabled ? "text-faint" : isSelected ? "text-fg" : "text-muted")}>
+            <span aria-hidden className={cn("ml-[0.3125rem] flex size-4 shrink-0 items-center justify-center [&_svg]:size-4 [&_svg]:stroke-[1.5]", node.disabled ? "text-faint" : isSelected ? "text-fg" : "text-muted")}>
               {isFolder ? (open ? <FolderOpen /> : <Folder />) : (node.icon ?? <File />)}
             </span>
             <span className="ml-2 min-w-0 flex-1 truncate">{node.label}</span>
-            {node.meta != null && <span className="ml-2 shrink-0 text-[13px] text-muted">{node.meta}</span>}
+            {node.meta != null && <span className="ml-2 shrink-0 text-[0.8125rem] text-muted">{node.meta}</span>}
           </div>
           <AnimatePresence initial={false}>
             {open && (
@@ -215,11 +215,11 @@ export function TreeView({
     });
 
   return (
-    <div className={cn("w-[360px] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
+    <div className={cn("w-[22.5rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
       {(title != null || subtitle != null) && (
-        <div className="flex h-[46px] items-center gap-2 px-[14px] pt-px text-[13px]">
+        <div className="flex h-[2.875rem] items-center gap-2 px-[0.875rem] pt-px text-[0.8125rem]">
           {title != null && <span className="font-medium text-fg">{title}</span>}
-          {subtitle != null && <span className="text-[12px] text-subtle">{subtitle}</span>}
+          {subtitle != null && <span className="text-[0.75rem] text-subtle">{subtitle}</span>}
         </div>
       )}
       <div
@@ -231,7 +231,7 @@ export function TreeView({
       >
         {renderNodes(nodes, 0, null, [])}
       </div>
-      <div className="flex h-9 items-center border-t border-line px-[14px] text-[12px] text-subtle" aria-live="polite">
+      <div className="flex h-9 items-center border-t border-line px-[0.875rem] text-[0.75rem] text-subtle" aria-live="polite">
         <span className="truncate">{selectedPath ? selectedPath.join(" / ") : placeholder}</span>
       </div>
     </div>

@@ -300,25 +300,25 @@ export function HandoffSwimlanes({
     <section
       aria-label={title}
       className={cn(
-        "w-[805px] rounded-2xl border border-line bg-surface px-[18px] pb-[13px] shadow-card",
+        "w-[50.3125rem] rounded-2xl border border-line bg-surface px-[1.125rem] pb-[0.8125rem] shadow-card",
         className,
       )}
     >
-      <header className="flex h-12 items-center justify-between border-b border-line pt-[2px]">
-        <h3 className="m-0 truncate text-[13px] font-medium leading-5 text-white">{title}</h3>
+      <header className="flex h-12 items-center justify-between border-b border-line pt-[0.125rem]">
+        <h3 className="m-0 truncate text-[0.8125rem] font-medium leading-5 text-white">{title}</h3>
         <div className="flex items-center gap-2.5">
-          <span className="text-[12px] leading-5 tabular-nums text-[#8c8c8e]" aria-live="polite">
+          <span className="text-[0.75rem] leading-5 tabular-nums text-[#8c8c8e]" aria-live="polite">
             {formatProgress(doneCount, counted.length)}
           </span>
           <span
             className={cn(
-              "inline-flex h-5 items-center gap-[5px] rounded-[5px] px-[7px] text-[12px] leading-5",
+              "inline-flex h-5 items-center gap-[0.3125rem] rounded-[0.3125rem] px-[0.4375rem] text-[0.75rem] leading-5",
               finished ? "bg-success-bg text-success" : "bg-[#232b3e] text-[#8fadf5]",
             )}
           >
             <span
               aria-hidden
-              className={cn("size-[5px] rounded-full bg-current", !finished && !reduce && "animate-pulse-soft")}
+              className={cn("size-[0.3125rem] rounded-full bg-current", !finished && !reduce && "animate-pulse-soft")}
             />
             {badge}
           </span>
@@ -329,7 +329,7 @@ export function HandoffSwimlanes({
         {agents.map((a, i) => (
           <div
             key={a.id}
-            className={cn("flex items-center gap-[9.5px] pl-[3.5px]", i > 0 && "border-t border-line")}
+            className={cn("flex items-center gap-[0.59375rem] pl-[0.21875rem]", i > 0 && "border-t border-line")}
             style={{ height: LANE_H }}
           >
             <span className="grid w-3 shrink-0 place-items-center">
@@ -342,9 +342,9 @@ export function HandoffSwimlanes({
               )}
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className="max-w-[78px] truncate text-[12px] font-medium leading-[17px] text-fg">{a.name}</span>
+              <span className="max-w-[4.875rem] truncate text-[0.75rem] font-medium leading-[1.0625rem] text-fg">{a.name}</span>
               {a.role && (
-                <span className="max-w-[78px] truncate text-[12px] leading-[17px] text-[#87878c]">{a.role}</span>
+                <span className="max-w-[4.875rem] truncate text-[0.75rem] leading-[1.0625rem] text-[#87878c]">{a.role}</span>
               )}
             </span>
           </div>
@@ -454,7 +454,7 @@ export function HandoffSwimlanes({
               >
                 <span
                   className={cn(
-                    "mt-[2.5px] block rotate-45 rounded-[3px] transition-colors duration-200",
+                    "mt-[0.15625rem] block rotate-45 rounded-[0.1875rem] transition-colors duration-200",
                     st === "done" ? "bg-[#4a4a4d]" : "bg-[#2c2c2e]",
                     waiting && "animate-pulse-soft",
                   )}
@@ -467,7 +467,7 @@ export function HandoffSwimlanes({
                 {s.label && (
                   <span
                     className={cn(
-                      "mt-[3px] whitespace-nowrap rounded-[5px] px-[5px] text-[11px] leading-[18px] transition-colors",
+                      "mt-[0.1875rem] whitespace-nowrap rounded-[0.3125rem] px-[0.3125rem] text-[0.6875rem] leading-[1.125rem] transition-colors",
                       waiting
                         ? "bg-raised text-fg group-hover:bg-hover"
                         : st === "done"
@@ -475,7 +475,7 @@ export function HandoffSwimlanes({
                           : "bg-[#2f2f31] text-[#969698]",
                     )}
                   >
-                    {st === "done" && <Check aria-hidden className="mr-1 inline size-3 align-[-2px] text-success" />}
+                    {st === "done" && <Check aria-hidden className="mr-1 inline size-3 align-[-0.125rem] text-success" />}
                     {s.label}
                   </span>
                 )}
@@ -500,7 +500,7 @@ export function HandoffSwimlanes({
               key={s.id}
               aria-current={active ? "step" : undefined}
               className={cn(
-                "absolute overflow-hidden rounded-lg border px-2.5 py-[5px] text-[11.5px] leading-[14px] transition-[opacity,border-color,background-color,color,transform] duration-200 ease-out-quint",
+                "absolute overflow-hidden rounded-lg border px-2.5 py-[0.3125rem] text-[0.71875rem] leading-[0.875rem] transition-[opacity,border-color,background-color,color,transform] duration-200 ease-out-quint",
                 st === "hidden" && "scale-[0.97] opacity-0",
                 !active && "border-transparent",
                 st === "pending" && "bg-[#2c2c2e] text-[#949497]",
@@ -521,7 +521,7 @@ export function HandoffSwimlanes({
               )}
               <span className="relative line-clamp-2 break-words">
                 {active && (
-                  <span className="mr-[5px] inline-block align-[-0.5px]">
+                  <span className="mr-[0.3125rem] inline-block align-[-0.5px]">
                     <Glyph pattern="111111111" color={a.color} twinkle={!reduce} dot={2.4} gap={1.2} />
                   </span>
                 )}
@@ -529,7 +529,7 @@ export function HandoffSwimlanes({
                   <Check
                     aria-hidden
                     strokeWidth={2}
-                    className="mr-[5px] inline-block size-3 align-[-1.5px]"
+                    className="mr-[0.3125rem] inline-block size-3 align-[-1.5px]"
                     style={{ color: a.color }}
                   />
                 )}

@@ -60,8 +60,8 @@ function Node({ n, left, top }: { n: ToolNode; left: number; top: number }) {
       className={cn("absolute flex flex-col justify-center rounded-xl border px-3.5", n.idle ? "border-line bg-[#161618] text-muted" : "border-line-strong bg-surface")}
       style={{ left, top, width: W, height: 66 }}
     >
-      <div className="flex items-center gap-2 text-[14px] font-medium text-fg [&_svg]:size-4">{n.icon}{n.name}</div>
-      <div className="mt-0.5 flex items-center gap-2 text-[12.5px] text-muted">{n.calls}{n.detail && <span className="flex items-center gap-1"><Clock className="size-3" />{n.detail}</span>}</div>
+      <div className="flex items-center gap-2 text-[0.875rem] font-medium text-fg [&_svg]:size-4">{n.icon}{n.name}</div>
+      <div className="mt-0.5 flex items-center gap-2 text-[0.78125rem] text-muted">{n.calls}{n.detail && <span className="flex items-center gap-1"><Clock className="size-3" />{n.detail}</span>}</div>
       {n.marker && (
         <span className="absolute -right-1.5 -top-1.5 inline-flex size-4 items-center justify-center rounded-full border border-line-strong bg-sunken text-muted [&_svg]:size-2.5">
           {n.marker === "ask" ? <Hand /> : <X />}
@@ -85,11 +85,11 @@ export function AgentToolCallsScreen(p: AgentToolCallsScreenProps) {
       activeId={p.activeNav}
       header={
         <>
-          <span className="flex h-7 items-center gap-2 rounded-md px-1.5 text-[14px] font-medium text-fg hover:bg-white/[0.04]">
-            {p.agent.name}<span className="rounded-[4px] bg-raised px-1 text-[10px] font-medium tracking-wide text-muted">{p.agent.live}</span><ChevronDown className="size-3 text-[#909096]" />
+          <span className="flex h-7 items-center gap-2 rounded-md px-1.5 text-[0.875rem] font-medium text-fg hover:bg-white/[0.04]">
+            {p.agent.name}<span className="rounded-[0.25rem] bg-raised px-1 text-[0.625rem] font-medium tracking-wide text-muted">{p.agent.live}</span><ChevronDown className="size-3 text-[#909096]" />
           </span>
           <span className="text-muted">/</span>
-          <span className="flex h-7 items-center gap-1 rounded-md px-1.5 text-[14px] text-fg">{p.range}<ChevronDown className="size-3 text-[#909096]" /></span>
+          <span className="flex h-7 items-center gap-1 rounded-md px-1.5 text-[0.875rem] text-fg">{p.range}<ChevronDown className="size-3 text-[#909096]" /></span>
         </>
       }
       headerActions={
@@ -112,34 +112,34 @@ export function AgentToolCallsScreen(p: AgentToolCallsScreenProps) {
             </g>
             <circle cx="614" cy="214" r="4" fill="#161618" stroke="#3a6fb0" strokeWidth="1.5" />
           </svg>
-          <div className="absolute flex h-[67px] items-center gap-3 rounded-xl border border-line-strong bg-surface px-4" style={{ left: opsLeft, top: 147, width: 316 }}>
+          <div className="absolute flex h-[4.1875rem] items-center gap-3 rounded-xl border border-line-strong bg-surface px-4" style={{ left: opsLeft, top: 147, width: 316 }}>
             <span className="text-muted [&_svg]:size-5">{p.agent.icon}</span>
-            <div className="min-w-0 flex-1"><div className="text-[15px] font-medium leading-5 text-fg">{p.agent.name}</div><div className="flex items-center gap-1.5 text-[13px] text-muted [&_svg]:size-3.5">{p.agent.modelIcon}{p.agent.model}</div></div>
-            <span className="inline-flex h-6 items-center gap-1 rounded-md bg-warning-bg px-2 text-[12.5px] text-warning"><AlertTriangle className="size-3" />{p.agent.status}</span>
+            <div className="min-w-0 flex-1"><div className="text-[0.9375rem] font-medium leading-5 text-fg">{p.agent.name}</div><div className="flex items-center gap-1.5 text-[0.8125rem] text-muted [&_svg]:size-3.5">{p.agent.modelIcon}{p.agent.model}</div></div>
+            <span className="inline-flex h-6 items-center gap-1 rounded-md bg-warning-bg px-2 text-[0.78125rem] text-warning"><AlertTriangle className="size-3" />{p.agent.status}</span>
           </div>
           {p.toolsTop.map((n, i) => <Node key={n.id} n={n} left={LEFTS[i]!} top={ROW_TOP[0]!} />)}
           {p.toolsBottom.map((n, i) => <Node key={n.id} n={n} left={LEFTS[i]!} top={ROW_TOP[1]!} />)}
         </div>
 
-        <section className="h-[339px] shrink-0 overflow-hidden border-t border-line bg-[#141416]" aria-label="Tool calls">
+        <section className="h-[21.1875rem] shrink-0 overflow-hidden border-t border-line bg-[#141416]" aria-label="Tool calls">
           <div className="flex h-11 items-center justify-between px-3">
             <div role="tablist" className="flex items-center gap-1">
               {p.tabs.map((t) => (
                 <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-                  className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[14px]", tab === t.id ? "bg-raised text-fg" : "text-muted hover:bg-white/[0.04] hover:text-fg")}>
-                  {t.label}{t.count !== undefined && <span className="rounded-[4px] bg-danger-bg px-1 text-[11px] text-danger">{t.count}</span>}
+                  className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem]", tab === t.id ? "bg-raised text-fg" : "text-muted hover:bg-white/[0.04] hover:text-fg")}>
+                  {t.label}{t.count !== undefined && <span className="rounded-[0.25rem] bg-danger-bg px-1 text-[0.6875rem] text-danger">{t.count}</span>}
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-4 text-[13px] text-muted [&_svg]:size-3.5">
+            <div className="flex items-center gap-4 text-[0.8125rem] text-muted [&_svg]:size-3.5">
               {p.stats.map((s, i) => <span key={i} className="flex items-center gap-1.5">{s.icon}<span className="text-fg">{s.value}</span>{s.suffix}</span>)}
               <ChevronsUpDown className="size-3.5 text-[#909096]" />
             </div>
           </div>
-          <table className="w-full table-fixed border-collapse text-left text-[13px]">
+          <table className="w-full table-fixed border-collapse text-left text-[0.8125rem]">
             <colgroup><col style={{ width: 100 }} /><col style={{ width: 150 }} /><col /><col style={{ width: 130 }} /><col style={{ width: 90 }} /><col style={{ width: 90 }} /><col style={{ width: 110 }} /></colgroup>
             <thead>
-              <tr className="h-8 border-y border-line text-[11px] uppercase tracking-wider text-[#909096]">
+              <tr className="h-8 border-y border-line text-[0.6875rem] uppercase tracking-wider text-[#909096]">
                 {p.columns.map((c, i) => <th key={c} className={cn("px-2 font-normal", i === 0 && "pl-4", (i === 4 || i === 5) && "text-right")}>{c}</th>)}
               </tr>
             </thead>
@@ -148,11 +148,11 @@ export function AgentToolCallsScreen(p: AgentToolCallsScreenProps) {
                 <tr key={r.id} className="h-9 text-fg hover:bg-white/[0.03]">
                   <td className="pl-4 pr-2 tabular-nums text-muted">{r.time}</td>
                   <td className="px-2"><span className="flex items-center gap-2 [&_svg]:size-4">{r.icon}{r.tool}</span></td>
-                  <td className="truncate px-2 font-mono text-[12px] text-muted">{r.input}</td>
-                  <td className="px-2"><span className={cn("inline-flex h-5 items-center gap-1 rounded-md px-1.5 text-[12px]", statusStyle[r.status])}>{r.status === "done" && <Check className="size-3" />}{r.status === "needs" && <Hand className="size-3" />}{r.status === "failed" && <X className="size-3" />}{r.statusLabel}</span></td>
+                  <td className="truncate px-2 font-mono text-[0.75rem] text-muted">{r.input}</td>
+                  <td className="px-2"><span className={cn("inline-flex h-5 items-center gap-1 rounded-md px-1.5 text-[0.75rem]", statusStyle[r.status])}>{r.status === "done" && <Check className="size-3" />}{r.status === "needs" && <Hand className="size-3" />}{r.status === "failed" && <X className="size-3" />}{r.statusLabel}</span></td>
                   <td className="px-2 text-right tabular-nums">{r.duration}</td>
                   <td className="px-2 text-right tabular-nums">{r.tokens}</td>
-                  <td className="px-2 pl-4 font-mono text-[12px] text-muted">{r.run}</td>
+                  <td className="px-2 pl-4 font-mono text-[0.75rem] text-muted">{r.run}</td>
                 </tr>
               ))}
             </tbody>

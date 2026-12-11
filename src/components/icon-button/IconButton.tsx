@@ -1,7 +1,7 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export type IconButtonVariant = "secondary" | "ghost" | "solid";
+export type IconButtonVariant = "secondary" | "ghost" | "solid" | "danger";
 export type IconButtonSize = "sm" | "md" | "lg";
 
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label"> {
@@ -24,12 +24,13 @@ const variants: Record<IconButtonVariant, string> = {
     "bg-surface text-fg-soft shadow-[0_0_0_1px_rgb(255_255_255/0.07),0_1px_2px_rgb(0_0_0/0.3)] hover:bg-raised hover:text-fg",
   ghost: "text-muted hover:bg-raised hover:text-fg aria-pressed:bg-raised aria-pressed:text-fg",
   solid: "bg-solid text-solid-fg shadow-button hover:bg-solid-hover",
+  danger: "bg-danger-bg text-danger hover:bg-danger-bg-hover",
 };
 
 const sizes: Record<IconButtonSize, string> = {
-  sm: "size-6 rounded-sm [&_svg]:size-[14px]",
-  md: "size-7 rounded-md [&_svg]:size-[15px]",
-  lg: "size-8 rounded-md [&_svg]:size-[17px]",
+  sm: "size-6 rounded-sm [&_svg]:size-[0.875rem]",
+  md: "size-7 rounded-md [&_svg]:size-[0.9375rem]",
+  lg: "size-8 rounded-md [&_svg]:size-[1.0625rem]",
 };
 
 /** Square button holding a single icon. */

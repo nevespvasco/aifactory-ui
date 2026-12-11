@@ -120,7 +120,7 @@ function Avatar({ a }: { a: CalendarAttendee }) {
   return (
     <span
       title={a.name}
-      className="relative -ml-1.5 grid size-[19px] shrink-0 place-items-center overflow-hidden rounded-full bg-[#2b2b2e] text-[7.5px] font-semibold text-[var(--ev-accent)] ring-[1.5px] ring-[#1b1b1d] first:ml-0"
+      className="relative -ml-1.5 grid size-[1.1875rem] shrink-0 place-items-center overflow-hidden rounded-full bg-[#2b2b2e] text-[0.46875rem] font-semibold text-[var(--ev-accent)] ring-[1.5px] ring-[#1b1b1d] first:ml-0"
     >
       {a.avatar ?? (a.src ? <img src={a.src} alt="" className="size-full object-cover" /> : a.initials)}
     </span>
@@ -152,14 +152,14 @@ function EventCard({
       initial={reduce ? false : { opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: 0.08 + index * 0.045, ease: [0.22, 1, 0.36, 1] }}
-      className="absolute inset-x-[5px]"
+      className="absolute inset-x-[0.3125rem]"
       style={{ top, height, "--ev-accent": tone.accent } as CSSProperties}
     >
       <div
         onClick={() => onSelect?.(event.id)}
         className={cn(
-          "group relative flex size-full cursor-pointer flex-col overflow-hidden rounded-md pl-[13px] pr-1.5 text-left transition-[filter,transform] duration-150 ease-out-quint hover:brightness-[1.15] active:scale-[0.985]",
-          compact ? "justify-center" : "pb-[5px] pt-[5px]",
+          "group relative flex size-full cursor-pointer flex-col overflow-hidden rounded-md pl-[0.8125rem] pr-1.5 text-left transition-[filter,transform] duration-150 ease-out-quint hover:brightness-[1.15] active:scale-[0.985]",
+          compact ? "justify-center" : "pb-[0.3125rem] pt-[0.3125rem]",
         )}
         style={{
           background: tone.bg,
@@ -169,24 +169,24 @@ function EventCard({
         <button
           type="button"
           aria-label={[event.title, event.time].filter(Boolean).join(", ")}
-          className="absolute inset-0 rounded-md focus-visible:outline-offset-[-2px]"
+          className="absolute inset-0 rounded-md focus-visible:outline-offset-[-0.125rem]"
         />
         <span
           aria-hidden
-          className="absolute bottom-[5px] left-[5px] top-[5px] w-[2.5px] rounded-full"
+          className="absolute bottom-[0.3125rem] left-[0.3125rem] top-[0.3125rem] w-[0.15625rem] rounded-full"
           style={{ background: tone.bar }}
         />
         <span
-          className={cn("line-clamp-2 text-[10.5px] font-medium leading-[14px]", compact && "line-clamp-1")}
+          className={cn("line-clamp-2 text-[0.65625rem] font-medium leading-[0.875rem]", compact && "line-clamp-1")}
           style={{ color: event.tentative ? tone.accent : "#f1f1f3" }}
         >
           {event.title}
         </span>
         {!compact && event.time && (
-          <span className="truncate text-[10px] leading-[14px] text-white/55">{event.time}</span>
+          <span className="truncate text-[0.625rem] leading-[0.875rem] text-white/55">{event.time}</span>
         )}
         {!compact && shown.length > 0 && (
-          <span className="mt-[5px] flex items-center pl-px">
+          <span className="mt-[0.3125rem] flex items-center pl-px">
             {shown.map((a) => (
               <Avatar key={a.name} a={a} />
             ))}
@@ -197,7 +197,7 @@ function EventCard({
           <a
             href={event.joinHref}
             onClick={(e) => e.stopPropagation()}
-            className="relative mt-auto flex w-fit items-center gap-1.5 rounded-[3px] pt-1 text-[11px] font-medium leading-[14px] hover:underline [&_svg]:size-3 [&_svg]:shrink-0"
+            className="relative mt-auto flex w-fit items-center gap-1.5 rounded-[0.1875rem] pt-1 text-[0.6875rem] font-medium leading-[0.875rem] hover:underline [&_svg]:size-3 [&_svg]:shrink-0"
             style={{ color: tone.accent }}
           >
             {event.joinIcon}
@@ -246,14 +246,14 @@ export function Calendar({
   return (
     <section
       aria-label={title}
-      className={cn("flex w-full max-w-[854px] flex-col overflow-hidden rounded-[14px] border border-line bg-[#1b1b1d]", className)}
+      className={cn("flex w-full max-w-[53.375rem] flex-col overflow-hidden rounded-[0.875rem] border border-line bg-[#1b1b1d]", className)}
       style={{ height }}
     >
-      <header className="flex h-[37px] shrink-0 items-center justify-between pl-[13px] pr-[7px]">
-        <h3 className="text-[11.5px] font-medium leading-5 text-fg" aria-live="polite">
+      <header className="flex h-[2.3125rem] shrink-0 items-center justify-between pl-[0.8125rem] pr-[0.4375rem]">
+        <h3 className="text-[0.71875rem] font-medium leading-5 text-fg" aria-live="polite">
           {title}
         </h3>
-        <div className="flex items-center gap-[7px]">
+        <div className="flex items-center gap-[0.4375rem]">
           {views.length > 0 && (
             <ToggleGroup.Root
               type="single"
@@ -270,18 +270,18 @@ export function Calendar({
                 <ToggleGroup.Item
                   key={v.value}
                   value={v.value}
-                  className="h-[22px] rounded-[7px] px-[8.5px] text-[11.5px] font-medium text-muted transition-colors duration-150 hover:text-fg data-[state=on]:bg-[#1b1b1d] data-[state=on]:text-fg data-[state=on]:shadow-button"
+                  className="h-[1.375rem] rounded-[0.4375rem] px-[0.53125rem] text-[0.71875rem] font-medium text-muted transition-colors duration-150 hover:text-fg data-[state=on]:bg-[#1b1b1d] data-[state=on]:text-fg data-[state=on]:shadow-button"
                 >
                   {v.label}
                 </ToggleGroup.Item>
               ))}
             </ToggleGroup.Root>
           )}
-          <div className="flex items-center gap-[3px]">
+          <div className="flex items-center gap-[0.1875rem]">
             <button type="button" aria-label="Previous" onClick={onPrevious} className={cn(navBtn, "w-6")}>
               <ChevronLeft strokeWidth={1.75} />
             </button>
-            <button type="button" onClick={onToday} className={cn(navBtn, "px-2 text-[11.5px] font-medium")}>
+            <button type="button" onClick={onToday} className={cn(navBtn, "px-2 text-[0.71875rem] font-medium")}>
               {todayLabel}
             </button>
             <button type="button" aria-label="Next" onClick={onNext} className={cn(navBtn, "w-6")}>
@@ -291,12 +291,12 @@ export function Calendar({
         </div>
       </header>
 
-      <div className="flex h-[30px] shrink-0 items-center border-b border-line pl-[68px]" aria-hidden>
+      <div className="flex h-[1.875rem] shrink-0 items-center border-b border-line pl-[4.25rem]" aria-hidden>
         {days.map((d) => (
           <span
             key={d.id}
             className={cn(
-              "flex-1 text-center text-[10.5px] leading-4",
+              "flex-1 text-center text-[0.65625rem] leading-4",
               d.today ? "font-medium text-fg" : d.muted ? "text-faint" : "text-subtle",
             )}
           >
@@ -307,11 +307,11 @@ export function Calendar({
 
       <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="relative flex" style={{ height: y(endHour) + PAD }}>
-          <div className="relative w-[68px] shrink-0">
+          <div className="relative w-[4.25rem] shrink-0">
             {hours.map((h) => (
               <span
                 key={h}
-                className="absolute left-[13px] -translate-y-1/2 text-[10px] leading-none text-subtle tabular-nums"
+                className="absolute left-[0.8125rem] -translate-y-1/2 text-[0.625rem] leading-none text-subtle tabular-nums"
                 style={{ top: y(h) }}
               >
                 {formatHour(h)}
@@ -320,7 +320,7 @@ export function Calendar({
           </div>
           <div className="relative flex flex-1">
             {hours.map((h) => (
-              <span key={h} aria-hidden className="absolute -left-[7px] right-0 h-px bg-white/[0.045]" style={{ top: y(h) }} />
+              <span key={h} aria-hidden className="absolute -left-[0.4375rem] right-0 h-px bg-white/[0.045]" style={{ top: y(h) }} />
             ))}
             {days.map((d) => (
               <div key={d.id} role="group" aria-label={d.label} className="relative flex-1 border-l border-white/[0.045]">
@@ -341,7 +341,7 @@ export function Calendar({
                 })}
                 {now?.dayId === d.id && (
                   <div aria-hidden className="pointer-events-none absolute inset-x-0 z-10 flex items-center" style={{ top: y(now.time) }}>
-                    <span className="-ml-[2.5px] size-[5px] -translate-y-1/2 rounded-full bg-[#f5a3c9]" />
+                    <span className="-ml-[0.15625rem] size-[0.3125rem] -translate-y-1/2 rounded-full bg-[#f5a3c9]" />
                     <span className="ml-1 h-px flex-1 -translate-y-1/2 bg-[#f5a3c9]" />
                   </div>
                 )}

@@ -188,7 +188,7 @@ export function OtpInput({
             }}
             onBlur={() => setFocused(null)}
             className={cn(
-              "relative h-11 w-[42px] rounded-lg border bg-surface text-center text-[18px] font-normal text-fg caret-transparent outline-none",
+              "relative h-11 w-[2.625rem] rounded-lg border bg-surface text-center text-[1.125rem] font-normal text-fg caret-transparent outline-none",
               "transition-[background-color,border-color,color,box-shadow] duration-150 ease-out-quint",
               "border-line hover:border-line-strong disabled:pointer-events-none disabled:opacity-45",
               "focus:border-accent focus:bg-sunken focus:shadow-[0_0_0_2px_var(--color-accent-soft)]",
@@ -197,7 +197,7 @@ export function OtpInput({
             )}
           />
           {separatorAfter.includes(i + 1) && i < length - 1 && (
-            <span aria-hidden className="w-[9px] select-none text-center text-faint">–</span>
+            <span aria-hidden className="w-[0.5625rem] select-none text-center text-faint">–</span>
           )}
         </Fragment>
       ))}

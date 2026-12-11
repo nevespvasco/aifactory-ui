@@ -180,7 +180,7 @@ export function ContextMap({
   return (
     <section className={cn("max-w-full", className)} style={{ width }}>
       <header className="flex h-7 items-center gap-2.5">
-        <span aria-hidden className="ml-0.5 [&_svg]:size-[14px]">
+        <span aria-hidden className="ml-0.5 [&_svg]:size-[0.875rem]">
           {icon ?? (
             <svg viewBox="0 0 14 14">
               <rect x="1" y="1" width="6.5" height="12" rx="1.6" fill="#4da3f5" />
@@ -189,23 +189,23 @@ export function ContextMap({
             </svg>
           )}
         </span>
-        <h3 className="m-0 text-[13px] font-semibold text-fg">{title}</h3>
+        <h3 className="m-0 text-[0.8125rem] font-semibold text-fg">{title}</h3>
         {agent && (
           <button
             type="button"
             onClick={onAgentClick}
-            className="-ml-0.5 inline-flex h-7 items-center gap-2 rounded-lg border border-line pl-2 pr-1.5 text-[13px] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+            className="-ml-0.5 inline-flex h-7 items-center gap-2 rounded-lg border border-line pl-2 pr-1.5 text-[0.8125rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
           >
-            {agent.icon && <span aria-hidden className="[&_svg]:size-[14px]">{agent.icon}</span>}
+            {agent.icon && <span aria-hidden className="[&_svg]:size-[0.875rem]">{agent.icon}</span>}
             {agent.name}
-            <span className="rounded-[5px] bg-[#2c2c2f] px-1.5 text-[11.5px] leading-[18px] text-[#b4b4b8] tabular-nums">{fmt(limit)}</span>
+            <span className="rounded-[0.3125rem] bg-[#2c2c2f] px-1.5 text-[0.71875rem] leading-[1.125rem] text-[#b4b4b8] tabular-nums">{fmt(limit)}</span>
             <ChevronDown aria-hidden className="size-3" strokeWidth={2.2} />
           </button>
         )}
-        <span className="ml-auto text-[12.5px] tabular-nums text-subtle">
+        <span className="ml-auto text-[0.78125rem] tabular-nums text-subtle">
           <span className="font-medium text-fg">{fmt(shownUsed)}</span> / {fmt(limit)}
         </span>
-        <span className="rounded-[5px] bg-[#252427] px-1.5 text-[12px] font-medium leading-5 text-[#c4c4c8] tabular-nums">
+        <span className="rounded-[0.3125rem] bg-[#252427] px-1.5 text-[0.75rem] font-medium leading-5 text-[#c4c4c8] tabular-nums">
           {Math.round((shownUsed / limit) * 100)}%
         </span>
       </header>
@@ -213,7 +213,7 @@ export function ContextMap({
       <div
         role="list"
         aria-label={`${title}: ${fmt(used)} of ${fmt(limit)} used`}
-        className="relative mt-[11px] overflow-hidden rounded-xl border border-line bg-[#1b1a1d]"
+        className="relative mt-[0.6875rem] overflow-hidden rounded-xl border border-line bg-[#1b1a1d]"
         style={{ height }}
       >
         {current.map((it) => {
@@ -229,19 +229,19 @@ export function ContextMap({
               onClick={onItemClick ? () => onItemClick(it.id) : undefined}
               aria-label={`${it.label}, ${fmt(it.tokens)}, ${labels[it.kind]}`}
               className={cn(
-                "absolute animate-fade-in overflow-hidden rounded-lg border px-[9px] py-[7px] text-left",
+                "absolute animate-fade-in overflow-hidden rounded-lg border px-[0.5625rem] py-[0.4375rem] text-left",
                 move,
                 t.box,
                 onItemClick && "hover:brightness-125",
               )}
               style={{ left: r.x + g, top: r.y + g, width: Math.max(w, 0), height: Math.max(r.h - g * 2, 0) }}
             >
-              <span className={cn("flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium leading-[17px]", t.label)} style={fade}>
+              <span className={cn("flex items-center gap-1.5 whitespace-nowrap text-[0.8125rem] font-medium leading-[1.0625rem]", t.label)} style={fade}>
                 {it.icon && <span aria-hidden className="shrink-0 [&_svg]:size-3">{it.icon}</span>}
                 {it.label}
               </span>
               <span
-                className={cn("block whitespace-nowrap text-[12px] leading-[15px] tabular-nums transition-opacity duration-300", t.sub, r.h - g * 2 < 46 && "opacity-0")}
+                className={cn("block whitespace-nowrap text-[0.75rem] leading-[0.9375rem] tabular-nums transition-opacity duration-300", t.sub, r.h - g * 2 < 46 && "opacity-0")}
                 style={fade}
               >
                 {fmt(it.tokens)}
@@ -253,7 +253,7 @@ export function ContextMap({
         <div
           role="listitem"
           aria-label={`${freeLabel}, ${fmt(Math.max(limit - used, 0))}`}
-          className={cn("absolute overflow-hidden rounded-lg border border-dashed border-[#434347] px-[9px] py-[7px]", move)}
+          className={cn("absolute overflow-hidden rounded-lg border border-dashed border-[#434347] px-[0.5625rem] py-[0.4375rem]", move)}
           style={{
             left: pad + usedW + g,
             top: pad + g,
@@ -262,11 +262,11 @@ export function ContextMap({
             backgroundImage: "repeating-linear-gradient(135deg, transparent 0 8px, rgb(255 255 255 / 0.035) 8px 9px)",
           }}
         >
-          <span className="block text-[13px] font-medium leading-[17px] text-subtle">{freeLabel}</span>
-          <span className="block text-[12px] leading-[15px] text-faint tabular-nums">{fmt(Math.max(limit - shownUsed, 0))}</span>
+          <span className="block text-[0.8125rem] font-medium leading-[1.0625rem] text-subtle">{freeLabel}</span>
+          <span className="block text-[0.75rem] leading-[0.9375rem] text-faint tabular-nums">{fmt(Math.max(limit - shownUsed, 0))}</span>
         </div>
       </div>
-      {note && <p className="m-0 mt-[10px] text-[12px] text-subtle">{note}</p>}
+      {note && <p className="m-0 mt-[0.625rem] text-[0.75rem] text-subtle">{note}</p>}
     </section>
   );
 }

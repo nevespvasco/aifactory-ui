@@ -24,24 +24,24 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const variants: Record<BadgeVariant, string> = {
-  neutral: "bg-[#232325] text-[#b5b5b7]",
-  info: "bg-[#112a49] text-[#80bdfe]",
-  warning: "bg-[#372114] text-[#ffb963]",
-  success: "bg-[#132e1b] text-[#71ca94]",
-  danger: "bg-[#381b17] text-[#fa9485]",
+  neutral: "bg-overlay text-fg-soft",
+  info: "bg-info-bg text-info",
+  warning: "bg-warning-bg text-warning",
+  success: "bg-success-bg text-success",
+  danger: "bg-danger-bg text-danger",
   accent: "bg-[#2f253d] text-[#cbabf6]",
 };
 
 const sizes: Record<BadgeShape, Record<BadgeSize, string>> = {
   tag: {
-    sm: "h-[18px] gap-[5px] rounded-[5px] px-1.5 text-[11px]",
-    md: "h-5 gap-1.5 rounded-[6px] px-[7px] text-[12px]",
-    lg: "h-[22px] gap-1.5 rounded-[6px] px-2 text-[13px]",
+    sm: "h-[1.125rem] gap-[0.3125rem] rounded-[0.3125rem] px-1.5 text-[0.6875rem]",
+    md: "h-5 gap-1.5 rounded-[0.375rem] px-[0.4375rem] text-[0.75rem]",
+    lg: "h-[1.375rem] gap-1.5 rounded-[0.375rem] px-2 text-[0.8125rem]",
   },
   count: {
-    sm: "h-[18px] min-w-[18px] rounded-full px-[5px] text-[11px] tabular-nums",
-    md: "h-5 min-w-5 rounded-full px-1.5 text-[12px] tabular-nums",
-    lg: "h-[22px] min-w-[22px] rounded-full px-2 text-[13px] tabular-nums",
+    sm: "h-[1.125rem] min-w-[1.125rem] rounded-full px-[0.3125rem] text-[0.6875rem] tabular-nums",
+    md: "h-5 min-w-5 rounded-full px-1.5 text-[0.75rem] tabular-nums",
+    lg: "h-[1.375rem] min-w-[1.375rem] rounded-full px-2 text-[0.8125rem] tabular-nums",
   },
 };
 
@@ -71,7 +71,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
       {...props}
     >
       {showDot && (
-        <span aria-hidden className="relative inline-flex size-[5px] shrink-0">
+        <span aria-hidden className="relative inline-flex size-[0.3125rem] shrink-0">
           {pulse && !reduced && (
             <motion.span
               className="absolute inset-0 rounded-full bg-current"

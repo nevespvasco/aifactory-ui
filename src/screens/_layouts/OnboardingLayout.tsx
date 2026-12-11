@@ -99,7 +99,7 @@ export function OnboardingLayout({
       className={className}
       header={
         breadcrumb && (
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 pl-7 text-[14px]">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 pl-7 text-[0.875rem]">
             {breadcrumb.map((b, i) => (
               <span key={b} className="flex items-center gap-2">
                 {i > 0 && <span className="text-faint">/</span>}
@@ -110,15 +110,15 @@ export function OnboardingLayout({
         )
       }
     >
-      <div className="mx-auto flex w-[966px] gap-[68px] pt-4">
-        <div className="w-[262px] shrink-0 pt-1">
-          {eyebrow && <div className="text-[14px] text-muted">{eyebrow}</div>}
-          {heading && <h1 className="mt-1 text-[20px] font-medium leading-7 text-fg">{heading}</h1>}
-          {description && <p className="mt-0.5 text-[14px] text-muted">{description}</p>}
+      <div className="mx-auto flex w-[60.375rem] gap-[4.25rem] pt-4">
+        <div className="w-[16.375rem] shrink-0 pt-1">
+          {eyebrow && <div className="text-[0.875rem] text-muted">{eyebrow}</div>}
+          {heading && <h1 className="mt-1 text-[1.25rem] font-medium leading-7 text-fg">{heading}</h1>}
+          {description && <p className="mt-0.5 text-[0.875rem] text-muted">{description}</p>}
           <div className="mt-5 h-0.5 rounded-full bg-raised" role="progressbar" aria-label={progressLabel ?? "Setup progress"} aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount}>
             <div className="h-full rounded-full bg-fg-soft" style={{ width: `${(doneCount / total) * 100}%` }} />
           </div>
-          {progressLabel && <div className="mt-2 text-[13px] text-muted">{progressLabel}</div>}
+          {progressLabel && <div className="mt-2 text-[0.8125rem] text-muted">{progressLabel}</div>}
           <ol className="mt-3 flex flex-col gap-1">
             {steps.map((s) => (
               <li
@@ -135,8 +135,8 @@ export function OnboardingLayout({
                   {s.status === "done" && <Check className="size-3" />}
                 </span>
                 <div className="min-w-0">
-                  <div className="text-[14px] leading-5 text-fg">{s.title}</div>
-                  {s.meta && <div className="text-[13px] leading-4 text-muted">{s.meta}</div>}
+                  <div className="text-[0.875rem] leading-5 text-fg">{s.title}</div>
+                  {s.meta && <div className="text-[0.8125rem] leading-4 text-muted">{s.meta}</div>}
                 </div>
               </li>
             ))}
@@ -145,27 +145,27 @@ export function OnboardingLayout({
             <button
               type="button"
               onClick={help.onClick}
-              className="mt-6 flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-white/[0.04] [&_svg]:size-[18px] [&_svg]:stroke-[1.5]"
+              className="mt-6 flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-white/[0.04] [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]"
             >
               <span className="text-muted">{help.icon}</span>
               <span>
-                <span className="block text-[14px] leading-5 text-fg">{help.title}</span>
-                <span className="block text-[13px] leading-4 text-muted">{help.description}</span>
+                <span className="block text-[0.875rem] leading-5 text-fg">{help.title}</span>
+                <span className="block text-[0.8125rem] leading-4 text-muted">{help.description}</span>
               </span>
             </button>
           )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col pt-1">
-          <div className="text-[14px] text-muted">
+          <div className="text-[0.875rem] text-muted">
             {stepWord} {stepIndex + 1} of {total}
           </div>
-          <h2 className="mt-1 text-[22px] font-medium leading-8 text-fg">{title}</h2>
-          {subtitle && <p className="mt-1 text-[14px] text-muted">{subtitle}</p>}
+          <h2 className="mt-1 text-[1.375rem] font-medium leading-8 text-fg">{title}</h2>
+          {subtitle && <p className="mt-1 text-[0.875rem] text-muted">{subtitle}</p>}
           <div className="mt-4">{children}</div>
           {(skip || secondary || primary) && (
             <div className="mt-5 flex items-center justify-between">
               {skip ? (
-                <button type="button" onClick={skip.onClick} disabled={skip.disabled} className="text-[14px] text-muted transition-colors hover:text-fg disabled:opacity-45">
+                <button type="button" onClick={skip.onClick} disabled={skip.disabled} className="text-[0.875rem] text-muted transition-colors hover:text-fg disabled:opacity-45">
                   {skip.label}
                 </button>
               ) : (

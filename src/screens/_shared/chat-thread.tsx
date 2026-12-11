@@ -31,18 +31,18 @@ export function ThreadScroll({ watch, children, className }: { watch: unknown; c
 export function UserBubble({ children }: { children: ReactNode }) {
   return (
     <div className="mt-8 flex justify-end first:mt-0">
-      <p className="rounded-xl bg-[#2a2a2c] px-4 py-2 text-[14px] leading-[21px] text-fg">{children}</p>
+      <p className="rounded-xl bg-[#2a2a2c] px-4 py-2 text-[0.875rem] leading-[1.3125rem] text-fg">{children}</p>
     </div>
   );
 }
 
 export function AnswerRow({ children, caret }: { children: ReactNode; caret?: boolean }) {
   return (
-    <div className="mt-[27px] flex gap-3">
-      <AssistantMark className="mt-[7px]" />
-      <p className="text-[14px] leading-[22px] text-fg">
+    <div className="mt-[1.6875rem] flex gap-3">
+      <AssistantMark className="mt-[0.4375rem]" />
+      <p className="text-[0.875rem] leading-[1.375rem] text-fg">
         {children}
-        {caret && <span aria-hidden className="ml-0.5 inline-block h-3.5 w-[3px] translate-y-0.5 animate-pulse-soft bg-info" />}
+        {caret && <span aria-hidden className="ml-0.5 inline-block h-3.5 w-[0.1875rem] translate-y-0.5 animate-pulse-soft bg-info" />}
       </p>
     </div>
   );
@@ -56,12 +56,12 @@ export interface Tile {
 }
 export function StatTiles({ tiles, className }: { tiles: Tile[]; className?: string }) {
   return (
-    <ul className={cn("mt-4 grid grid-cols-3 gap-[10.5px]", className)}>
+    <ul className={cn("mt-4 grid grid-cols-3 gap-[0.65625rem]", className)}>
       {tiles.map((t) => (
-        <li key={t.label} className="h-[84px] rounded-xl border border-line bg-[#1b1b1d] px-4 pb-3 pt-[8px]">
-          <p className="text-[13px] leading-[18px] text-muted">{t.label}</p>
-          <p className="text-[22px] font-medium leading-7 text-fg">{t.value}</p>
-          <p className={cn("text-[13px] leading-[18px]", t.tone === "bad" ? "text-danger" : t.tone === "muted" ? "text-[#909096]" : "text-[#6fcf97]")}>{t.delta}</p>
+        <li key={t.label} className="h-[5.25rem] rounded-xl border border-line bg-[#1b1b1d] px-4 pb-3 pt-[0.5rem]">
+          <p className="text-[0.8125rem] leading-[1.125rem] text-muted">{t.label}</p>
+          <p className="text-[1.375rem] font-medium leading-7 text-fg">{t.value}</p>
+          <p className={cn("text-[0.8125rem] leading-[1.125rem]", t.tone === "bad" ? "text-danger" : t.tone === "muted" ? "text-[#909096]" : "text-[#6fcf97]")}>{t.delta}</p>
         </li>
       ))}
     </ul>
@@ -69,17 +69,17 @@ export function StatTiles({ tiles, className }: { tiles: Tile[]; className?: str
 }
 
 export function Hint({ children }: { children: ReactNode }) {
-  return <p className="mt-2 text-[13px] leading-5 text-[#909096]">{children}</p>;
+  return <p className="mt-2 text-[0.8125rem] leading-5 text-[#909096]">{children}</p>;
 }
 
 const act =
-  "flex size-7 items-center justify-center rounded-md text-[#909096] transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:bg-white/[0.06] [&_svg]:size-[15px] [&_svg]:stroke-[1.6]";
+  "flex size-7 items-center justify-center rounded-md text-[#909096] transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:bg-white/[0.06] [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.6]";
 export function SourcesBar({ from, sources }: { from: string; sources: string[] }) {
   return (
-    <div className="mt-4 flex items-center gap-2 text-[13px] text-muted">
+    <div className="mt-4 flex items-center gap-2 text-[0.8125rem] text-muted">
       {from}
       {sources.map((s) => (
-        <Badge key={s} variant="neutral" size="md" className="h-6 rounded-md px-2 text-[13px] font-normal">
+        <Badge key={s} variant="neutral" size="md" className="h-6 rounded-md px-2 text-[0.8125rem] font-normal">
           {s}
         </Badge>
       ))}
@@ -109,7 +109,7 @@ export function FollowUps({ items, onAsk }: { items: string[]; onAsk?: (q: strin
           <button
             type="button"
             onClick={() => onAsk?.(q)}
-            className="flex h-8 items-center gap-2 rounded-lg border border-line px-3 text-[14px] text-fg-soft transition-colors hover:border-line-strong hover:bg-white/[0.03] hover:text-fg"
+            className="flex h-8 items-center gap-2 rounded-lg border border-line px-3 text-[0.875rem] text-fg-soft transition-colors hover:border-line-strong hover:bg-white/[0.03] hover:text-fg"
           >
             {q}
             <ArrowUpRight className="size-3 text-[#909096]" />

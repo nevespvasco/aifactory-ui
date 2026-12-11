@@ -86,7 +86,7 @@ export function TeamInvite({ owner, member, invitee, autoPlay = true, time, clas
   const t = time ?? (run ? clock : 3.4);
   const f = frame(t);
   return (
-    <div className={cn("relative h-[300px] w-[480px]", className)}>
+    <div className={cn("relative h-[18.75rem] w-[30rem]", className)}>
       <svg className="absolute inset-0" width="480" height="300" fill="none" aria-hidden>
         <path d="M118 111C152 111 172 61 208 61" stroke="#505055" strokeWidth="1.8" />
         <path d="M118 113C150 113 160 192 198 192" stroke="#505055" strokeWidth="1.8" strokeDasharray="6 5" style={{ opacity: f.connected ? 0 : 1 }} />
@@ -100,7 +100,7 @@ export function TeamInvite({ owner, member, invitee, autoPlay = true, time, clas
       </div>
       <span
         aria-hidden
-        className="absolute grid size-[80px] place-items-center text-[#5a5a5f] transition-opacity duration-300"
+        className="absolute grid size-[5rem] place-items-center text-[#5a5a5f] transition-opacity duration-300"
         style={{ left: SLOT.x - 40, top: SLOT.y - 40, opacity: f.connected ? 0 : t >= 3.9 && t < 4.2 ? 0.6 : 1 }}
       >
         <svg className="absolute inset-0" width="80" height="80" viewBox="0 0 80 80" fill="none">

@@ -54,7 +54,7 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
       aria-invalid={bad || undefined}
       aria-describedby={describedBy}
       className={cn(
-        "peer group relative mt-0.5 grid size-4 shrink-0 place-items-center rounded-[4.5px] border bg-[#1f1f21] text-solid-fg outline-offset-2",
+        "peer group relative mt-0.5 grid size-4 shrink-0 place-items-center rounded-[0.28125rem] border bg-overlay text-solid-fg outline-offset-2",
         "transition-[background-color,border-color,transform] duration-150 ease-out-quint active:scale-90",
         "border-white/20 hover:border-white/35",
         "data-[state=checked]:border-solid data-[state=checked]:bg-solid data-[state=indeterminate]:border-solid data-[state=indeterminate]:bg-solid",
@@ -90,7 +90,7 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
         <label
           htmlFor={id}
           className={cn(
-            "block text-[13px] leading-5 text-fg",
+            "block text-[0.8125rem] leading-5 text-fg",
             variant === "card" && "font-medium after:absolute after:inset-0 after:content-['']",
             disabled ? "opacity-45" : "cursor-pointer",
           )}
@@ -99,12 +99,12 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
         </label>
       )}
       {description && (
-        <span id={`${id}-d`} className={cn("block text-[12px] leading-4 text-subtle", disabled && "opacity-45")}>
+        <span id={`${id}-d`} className={cn("block text-[0.75rem] leading-4 text-subtle", disabled && "opacity-45")}>
           {description}
         </span>
       )}
       {error && (
-        <span id={`${id}-e`} role="alert" className="mt-1 block animate-fade-in text-[12px] leading-4 text-danger">
+        <span id={`${id}-e`} role="alert" className="mt-1 block animate-fade-in text-[0.75rem] leading-4 text-danger">
           {error}
         </span>
       )}
@@ -115,8 +115,8 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
     return (
       <div
         className={cn(
-          "relative flex gap-2.5 rounded-lg border border-line bg-[#1f1f21] pl-3 pr-1.5 py-2.5 transition-[background-color,border-color] duration-150",
-          !disabled && "hover:border-line-strong hover:bg-[#232325]",
+          "relative flex gap-2.5 rounded-lg border border-line bg-overlay pl-3 pr-1.5 py-2.5 transition-[background-color,border-color] duration-150",
+          !disabled && "hover:border-line-strong hover:bg-raised",
           bad && "border-danger-line",
           className,
         )}
@@ -177,7 +177,7 @@ export function CheckboxGroup({ legend, allLabel, items, value, defaultValue = [
 
   return (
     <fieldset className={cn("m-0 min-w-0 border-0 p-0", className)} disabled={disabled}>
-      {legend && <legend className="mb-2.5 p-0 text-[13px] font-medium leading-5 text-fg">{legend}</legend>}
+      {legend && <legend className="mb-2.5 p-0 text-[0.8125rem] font-medium leading-5 text-fg">{legend}</legend>}
       <div className="flex flex-col gap-2.5">
         {allLabel && (
           <Checkbox
@@ -187,7 +187,7 @@ export function CheckboxGroup({ legend, allLabel, items, value, defaultValue = [
             onCheckedChange={(c) => set(c ? [...new Set([...current, ...enabled])] : current.filter((v) => !enabled.includes(v)))}
           />
         )}
-        <div className={cn("flex flex-col gap-2.5", allLabel && "pl-[26px]")}>
+        <div className={cn("flex flex-col gap-2.5", allLabel && "pl-[1.625rem]")}>
           {items.map((i) => (
             <Checkbox
               key={i.value}

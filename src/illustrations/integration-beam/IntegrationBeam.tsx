@@ -85,7 +85,7 @@ export function IntegrationBeam({
       <LogoTile
         size={72 * K}
         radius={20}
-        className="absolute text-white transition-shadow duration-500 [&_svg]:size-[34px]"
+        className="absolute text-white transition-shadow duration-500 [&_svg]:size-[2.125rem]"
         style={{
           left: px(364, OX),
           top: px(196, OY),
@@ -96,7 +96,7 @@ export function IntegrationBeam({
       </LogoTile>
       <div
         role="status"
-        className="absolute flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1d1d20] px-3 text-[13px] text-fg-soft shadow-[0_0_0_1px_rgba(255,255,255,0.06)]"
+        className="absolute flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1d1d20] px-3 text-[0.8125rem] text-fg-soft shadow-[0_0_0_1px_rgba(255,255,255,0.06)]"
         style={{ left: px(400, OX), top: px(279, OY), transform: "translateX(-50%)" }}
       >
         <span className="size-1.5 rounded-full" style={{ background: accent }} />

@@ -74,10 +74,10 @@ export function AgentGallery({
   const x = W / 2 - ACTIVE_W / 2 - index * (TILE_W + GAP);
   const active = agents[index];
   return (
-    <section className={cn("w-[1277px] overflow-hidden", className)} style={{ zoom: scale }}>
+    <section className={cn("w-[79.8125rem] overflow-hidden", className)} style={{ zoom: scale }}>
       <header className="mx-auto flex flex-col items-center text-center">
-        <h2 className="text-[26px] font-medium leading-8 text-fg">{title}</h2>
-        {description && <p className="mt-2 max-w-[340px] text-[14px] leading-5 text-muted">{description}</p>}
+        <h2 className="text-[1.625rem] font-medium leading-8 text-fg">{title}</h2>
+        {description && <p className="mt-2 max-w-[21.25rem] text-[0.875rem] leading-5 text-muted">{description}</p>}
       </header>
       <div className="relative mt-10" style={{ height: CARD_H }}>
         <motion.ul
@@ -99,7 +99,7 @@ export function AgentGallery({
                 style={cardBg(a.tint)}
               >
                 {on ? (
-                  <div className="absolute inset-x-[50px] top-[47px] h-full">{a.view}</div>
+                  <div className="absolute inset-x-[3.125rem] top-[2.9375rem] h-full">{a.view}</div>
                 ) : (
                   <button
                     type="button"
@@ -107,7 +107,7 @@ export function AgentGallery({
                     aria-label={`Show ${a.label}`}
                     className="absolute inset-0 flex items-end justify-center pb-8 transition-colors hover:bg-white/[0.04]"
                   >
-                    <span className="text-[15px] text-fg-soft [text-orientation:mixed] [writing-mode:vertical-rl] rotate-180">{a.label}</span>
+                    <span className="text-[0.9375rem] text-fg-soft [text-orientation:mixed] [writing-mode:vertical-rl] rotate-180">{a.label}</span>
                   </button>
                 )}
               </motion.li>
@@ -116,7 +116,7 @@ export function AgentGallery({
         </motion.ul>
       </div>
       <div className="mt-8 flex items-center justify-between" style={{ marginInline: (W - ACTIVE_W) / 2, marginBottom: 8 }}>
-        <p className="text-[14px] text-muted" aria-live="polite">
+        <p className="text-[0.875rem] text-muted" aria-live="polite">
           {active?.caption}
         </p>
         <div className="flex gap-2">
@@ -192,36 +192,36 @@ function Spark({ data }: { data: number[] }) {
 /** Mock of an agent detail screen: top bar, headline numbers, tabs and a context composer. */
 export function AgentWorkspaceMock(p: AgentWorkspaceMockProps) {
   return (
-    <div className="h-full w-[796px] overflow-hidden rounded-t-2xl border border-line bg-[#1b1b1d] text-[14px]">
+    <div className="h-full w-[49.75rem] overflow-hidden rounded-t-2xl border border-line bg-[#1b1b1d] text-[0.875rem]">
       <div className="flex h-14 items-center gap-3 border-b border-line px-4">
         <span className="size-5 rounded-md bg-[#e9e9eb]" />
         <span className="flex h-9 items-center gap-2.5 rounded-lg bg-[#212123] pl-3 pr-3 font-medium text-fg">
-          <span className="size-[18px] rounded-[5px]" style={{ background: `linear-gradient(135deg, ${p.iconColors[0]}, ${p.iconColors[1]})` }} />
+          <span className="size-[1.125rem] rounded-[0.3125rem]" style={{ background: `linear-gradient(135deg, ${p.iconColors[0]}, ${p.iconColors[1]})` }} />
           {p.name}
           <ChevronsUpDown className="size-3 text-[#909096]" />
         </span>
         <span className="ml-auto" />
-        <Button variant="primary" size="md" leadingIcon={<Plus />} className="text-[14px]">
+        <Button variant="primary" size="md" leadingIcon={<Plus />} className="text-[0.875rem]">
           {p.newLabel}
         </Button>
         <Avatar name={p.user} size="md" tone="neutral" />
       </div>
-      <div className="mx-auto mt-[26px] w-[592px]">
+      <div className="mx-auto mt-[1.625rem] w-[37rem]">
         <div className="flex items-start justify-between">
-          <span className="size-9 rounded-[10px]" style={{ background: `linear-gradient(135deg, ${p.iconColors[0]}, ${p.iconColors[1]})` }} />
-          <span className="mt-2 flex items-center gap-2 text-[13px] text-muted">
+          <span className="size-9 rounded-[0.625rem]" style={{ background: `linear-gradient(135deg, ${p.iconColors[0]}, ${p.iconColors[1]})` }} />
+          <span className="mt-2 flex items-center gap-2 text-[0.8125rem] text-muted">
             {p.updated}
             <RefreshCw className="size-3.5 stroke-[1.5]" />
           </span>
         </div>
-        <h3 className="mt-3 text-[28px] font-medium leading-8 text-fg">{p.name}</h3>
-        <p className="text-[14px] leading-5 text-[#909096]">{p.subtitle}</p>
-        <ul className="mt-[26px] grid grid-cols-4 gap-x-4">
+        <h3 className="mt-3 text-[1.75rem] font-medium leading-8 text-fg">{p.name}</h3>
+        <p className="text-[0.875rem] leading-5 text-[#909096]">{p.subtitle}</p>
+        <ul className="mt-[1.625rem] grid grid-cols-4 gap-x-4">
           {p.metrics.map((m) => (
             <li key={m.label} className="min-w-0">
-              <p className="truncate text-[11px] font-medium uppercase leading-4 tracking-[0.06em] text-[#909096]">{m.label}</p>
+              <p className="truncate text-[0.6875rem] font-medium uppercase leading-4 tracking-[0.06em] text-[#909096]">{m.label}</p>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <span className="text-[15px] font-medium leading-5 text-fg">{m.value}</span>
+                <span className="text-[0.9375rem] font-medium leading-5 text-fg">{m.value}</span>
                 <Spark data={m.trend} />
               </div>
             </li>
@@ -230,24 +230,24 @@ export function AgentWorkspaceMock(p: AgentWorkspaceMockProps) {
         <div className="mt-6" style={{ zoom: 1.2 }}>
           <SegmentedControl variant="track" options={p.tabs} defaultValue={p.defaultTab} aria-label="Agent sections" />
         </div>
-        <h4 className="mt-7 text-[14px] font-medium leading-5 text-fg">{p.sectionTitle}</h4>
-        <p className="text-[13px] leading-5 text-[#909096]">{p.sectionDescription}</p>
+        <h4 className="mt-7 text-[0.875rem] font-medium leading-5 text-fg">{p.sectionTitle}</h4>
+        <p className="text-[0.8125rem] leading-5 text-[#909096]">{p.sectionDescription}</p>
         <div className="mt-4 flex items-center gap-3">
           <label className="flex h-9 flex-1 items-center gap-2 rounded-lg bg-[#252527] px-3 text-[#909096]">
             <Search className="size-4 stroke-[1.5]" />
-            <input aria-label={p.searchPlaceholder} placeholder={p.searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-[#909096]" />
+            <input aria-label={p.searchPlaceholder} placeholder={p.searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
           </label>
-          <Button variant="ghost" size="md" leadingIcon={<ListFilter />} className="text-[14px] text-fg">
+          <Button variant="ghost" size="md" leadingIcon={<ListFilter />} className="text-[0.875rem] text-fg">
             {p.filterLabel}
           </Button>
         </div>
         <div className="mt-4 flex gap-3">
           <Avatar name={p.user} size="md" tone="neutral" className="mt-1" />
           <div className="flex-1 rounded-xl border border-line bg-[#1f1f21] px-4 py-3">
-            <p className="text-[14px] leading-6 text-[#909096]">{p.composerPlaceholder}</p>
+            <p className="text-[0.875rem] leading-6 text-[#909096]">{p.composerPlaceholder}</p>
             <div className="mt-3 flex items-center justify-between">
-              <Paperclip className="size-[18px] stroke-[1.5] text-[#909096]" />
-              <Button variant="ghost" size="md" disabled className="text-[14px] text-fg">
+              <Paperclip className="size-[1.125rem] stroke-[1.5] text-[#909096]" />
+              <Button variant="ghost" size="md" disabled className="text-[0.875rem] text-fg">
                 {p.submitLabel}
               </Button>
             </div>

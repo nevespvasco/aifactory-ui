@@ -77,7 +77,7 @@ function FileGlyph({ name }: { name: string }) {
   return (
     <span
       aria-hidden
-      className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-[4px] [&_svg]:size-2.5 [&_svg]:stroke-[2]"
+      className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-[0.25rem] [&_svg]:size-2.5 [&_svg]:stroke-[2]"
       style={{ color, background: `color-mix(in srgb, ${color} 22%, transparent)` }}
     >
       <FileText />
@@ -86,35 +86,35 @@ function FileGlyph({ name }: { name: string }) {
 }
 
 function Hero({ active }: { active: boolean }) {
-  const tile = "absolute bottom-0 h-[34px] w-[28px] rounded-[6px] border border-line-strong bg-canvas";
+  const tile = "absolute bottom-0 h-[2.125rem] w-[1.75rem] rounded-[0.375rem] border border-line-strong bg-canvas";
   return (
-    <div aria-hidden className="relative h-[48px] w-[64px]">
+    <div aria-hidden className="relative h-[3rem] w-[4rem]">
       <div
         className={cn(
           tile,
-          "left-[5px] origin-bottom-right transition-transform duration-300 ease-spring",
-          active ? "-translate-x-[8px] -rotate-[10deg]" : "-rotate-[6deg]",
+          "left-[0.3125rem] origin-bottom-right transition-transform duration-300 ease-spring",
+          active ? "-translate-x-[0.5rem] -rotate-[10deg]" : "-rotate-[6deg]",
         )}
       >
-        <span className="absolute inset-x-0 bottom-1.5 text-center text-[8px] font-semibold text-[#e5604f]">PDF</span>
+        <span className="absolute inset-x-0 bottom-1.5 text-center text-[0.5rem] font-semibold text-[#e5604f]">PDF</span>
       </div>
       <div
         className={cn(
           tile,
-          "right-[5px] origin-bottom-left transition-transform duration-300 ease-spring",
-          active ? "translate-x-[8px] rotate-[10deg]" : "rotate-[6deg]",
+          "right-[0.3125rem] origin-bottom-left transition-transform duration-300 ease-spring",
+          active ? "translate-x-[0.5rem] rotate-[10deg]" : "rotate-[6deg]",
         )}
       >
-        <span className="absolute inset-x-0 bottom-1.5 text-center text-[8px] font-semibold text-[#a45cf0]">PNG</span>
+        <span className="absolute inset-x-0 bottom-1.5 text-center text-[0.5rem] font-semibold text-[#a45cf0]">PNG</span>
       </div>
       <div
         className={cn(
-          "absolute bottom-0 left-1/2 grid h-[42px] w-[34px] -translate-x-1/2 place-items-center rounded-[7px] border bg-surface shadow-card",
+          "absolute bottom-0 left-1/2 grid h-[2.625rem] w-[2.125rem] -translate-x-1/2 place-items-center rounded-[0.4375rem] border bg-surface shadow-card",
           "transition-[transform,border-color,color] duration-300 ease-spring",
-          active ? "-translate-y-[6px] border-line-strong text-[#4a9de0]" : "border-line-strong text-fg-soft",
+          active ? "-translate-y-[0.375rem] border-line-strong text-[#4a9de0]" : "border-line-strong text-fg-soft",
         )}
       >
-        <Upload className="size-[15px] stroke-[1.5]" />
+        <Upload className="size-[0.9375rem] stroke-[1.5]" />
       </div>
     </div>
   );
@@ -180,7 +180,7 @@ export function Dropzone({
 
   return (
     <div
-      className={cn("w-[520px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken", className)}
+      className={cn("w-[32.5rem] max-w-full overflow-hidden rounded-xl border border-line bg-sunken", className)}
       {...props}
     >
       <div className="p-2">
@@ -202,7 +202,7 @@ export function Dropzone({
           onDrop={onDropFiles}
           data-dragging={active || undefined}
           className={cn(
-            "flex h-[138px] cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed text-center",
+            "flex h-[8.625rem] cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed text-center",
             "transition-[background-color,border-color] duration-200 ease-out-quint",
             active ? "border-[#3b8fd6] bg-[#1e2733]" : "border-line-strong hover:bg-surface/60",
             disabled && "pointer-events-none opacity-45",
@@ -210,7 +210,7 @@ export function Dropzone({
         >
           <Hero active={active} />
           <div className="flex flex-col items-center gap-0.5" id={descId}>
-            <p className={cn("text-[14px] font-medium leading-5", active ? "text-fg" : "text-fg-soft")}>
+            <p className={cn("text-[0.875rem] font-medium leading-5", active ? "text-fg" : "text-fg-soft")}>
               {active ? (
                 releaseText(shownCount)
               ) : (
@@ -219,7 +219,7 @@ export function Dropzone({
                 </>
               )}
             </p>
-            {description && <p className="text-[13px] leading-4 text-muted">{description}</p>}
+            {description && <p className="text-[0.8125rem] leading-4 text-muted">{description}</p>}
           </div>
           <input
             ref={inputRef}
@@ -239,7 +239,7 @@ export function Dropzone({
       </div>
 
       {files.length === 0 ? (
-        <p className="border-t border-line px-[17px] py-3 text-[13px] text-subtle">{emptyText}</p>
+        <p className="border-t border-line px-[1.0625rem] py-3 text-[0.8125rem] text-subtle">{emptyText}</p>
       ) : (
         <ul aria-label="Files" className="px-2">
           <AnimatePresence initial={false}>
@@ -256,10 +256,10 @@ export function Dropzone({
                   transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                   className="overflow-hidden border-t border-line first:border-t-0"
                 >
-                  <div className="flex items-start gap-2.5 px-[9px] py-[9px]">
+                  <div className="flex items-start gap-2.5 px-[0.5625rem] py-[0.5625rem]">
                     <FileGlyph name={f.name} />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 text-[14px] font-medium leading-[18px] text-fg">
+                      <div className="flex items-center gap-2 text-[0.875rem] font-medium leading-[1.125rem] text-fg">
                         <span className="truncate">{f.name}</span>
                         {f.status === "done" && (
                           <span
@@ -272,7 +272,7 @@ export function Dropzone({
                         )}
                       </div>
                       <p
-                        className={cn("text-[13px] leading-4", f.error || f.status === "error" ? "text-danger-strong" : "text-muted")}
+                        className={cn("text-[0.8125rem] leading-4", f.error || f.status === "error" ? "text-danger-strong" : "text-muted")}
                       >
                         {f.status === "error"
                           ? (f.error ?? "Upload failed")
@@ -287,7 +287,7 @@ export function Dropzone({
                           aria-valuemin={0}
                           aria-valuemax={100}
                           aria-valuenow={Math.round(pct)}
-                          className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-line-strong"
+                          className="mt-1.5 h-[0.1875rem] overflow-hidden rounded-full bg-line-strong"
                         >
                           <div
                             className={cn(
@@ -330,7 +330,7 @@ export function Dropzone({
       {files.length > 0 && (
         <p
           aria-live="polite"
-          className="border-t border-line px-[17px] py-3.5 text-[13px] text-muted"
+          className="border-t border-line px-[1.0625rem] py-3.5 text-[0.8125rem] text-muted"
         >
           {uploading.length > 0 ? (
             <>

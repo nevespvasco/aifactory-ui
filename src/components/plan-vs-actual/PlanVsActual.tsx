@@ -128,7 +128,7 @@ function compute(steps: PlanStep[], now: number) {
 /* ---------- small pieces ---------- */
 
 const GanttIcon = () => (
-  <svg viewBox="0 0 14 10" className="h-[10px] w-[14px] shrink-0" aria-hidden>
+  <svg viewBox="0 0 14 10" className="h-[0.625rem] w-[0.875rem] shrink-0" aria-hidden>
     <rect x="0" y="0" width="7" height="2.8" rx="1.4" fill="#54b4ff" />
     <rect x="3.5" y="3.5" width="8" height="2.8" rx="1.4" fill="#54b4ff" opacity="0.65" />
     <rect x="7" y="7" width="6" height="2.8" rx="1.4" fill="#54b4ff" opacity="0.4" />
@@ -136,23 +136,23 @@ const GanttIcon = () => (
 );
 
 function StatusIcon({ status }: { status: Status }) {
-  if (status === "done") return <Check className="size-[14px] text-muted" strokeWidth={2} aria-hidden />;
+  if (status === "done") return <Check className="size-[0.875rem] text-muted" strokeWidth={2} aria-hidden />;
   if (status === "running")
     return (
-      <svg viewBox="0 0 14 14" className="size-[13px] animate-spin-slow" aria-hidden>
+      <svg viewBox="0 0 14 14" className="size-[0.8125rem] animate-spin-slow" aria-hidden>
         <circle cx="7" cy="7" r="5.5" fill="none" stroke="#54b4ff" strokeOpacity="0.22" strokeWidth="1.6" />
         <path d="M7 1.5A5.5 5.5 0 0 0 2.24 9.75" fill="none" stroke="#54b4ff" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
     );
   return (
-    <svg viewBox="0 0 14 14" className="size-[12px] text-subtle" aria-hidden>
+    <svg viewBox="0 0 14 14" className="size-[0.75rem] text-subtle" aria-hidden>
       <circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeDasharray="2 2.3" />
     </svg>
   );
 }
 
 const Stat = ({ label, value, total }: { label: string; value: string; total: string }) => (
-  <span className="whitespace-nowrap text-[12px] text-muted tabular-nums">
+  <span className="whitespace-nowrap text-[0.75rem] text-muted tabular-nums">
     {label}&nbsp; <span className="text-fg">{value}</span> / {total}
   </span>
 );
@@ -212,17 +212,17 @@ export function PlanVsActual({
   return (
     <div
       className={cn(
-        "relative w-full max-w-[757px] overflow-hidden rounded-xl border border-line bg-surface text-fg",
+        "relative w-full max-w-[47.3125rem] overflow-hidden rounded-xl border border-line bg-surface text-fg",
         className,
       )}
       {...props}
     >
       {/* Header */}
-      <div className="flex h-[46px] items-center gap-2.5 border-b border-line px-4">
+      <div className="flex h-[2.875rem] items-center gap-2.5 border-b border-line px-4">
         <GanttIcon />
-        <h3 className="text-[13px] font-medium text-fg">{title}</h3>
-        {subtitle && <span className="truncate text-[13px] text-muted">{subtitle}</span>}
-        <div className="ml-auto flex items-center gap-[26px]">
+        <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
+        {subtitle && <span className="truncate text-[0.8125rem] text-muted">{subtitle}</span>}
+        <div className="ml-auto flex items-center gap-[1.625rem]">
           <Stat label="Time" value={fmt(now)} total={fmt(planTotal)} />
           {budget !== undefined && (
             <Stat label="Cost" value={`$${cost.toFixed(2)}`} total={`$${budget.toFixed(2)}`} />
@@ -230,7 +230,7 @@ export function PlanVsActual({
           <span
             role="status"
             className={cn(
-              "-ml-[13px] inline-flex h-[22px] min-w-[92px] items-center justify-center rounded-md bg-hover px-2.5 text-[13px] transition-colors duration-300",
+              "-ml-[0.8125rem] inline-flex h-[1.375rem] min-w-[5.75rem] items-center justify-center rounded-md bg-hover px-2.5 text-[0.8125rem] transition-colors duration-300",
               !offPlan ? "text-fg-soft" : lead > 0 ? "text-success" : "text-warning",
             )}
           >
@@ -243,7 +243,7 @@ export function PlanVsActual({
         {/* Gridlines (behind rows) */}
         <div
           aria-hidden
-          className="pointer-events-none absolute top-0 right-4 bottom-[40px]"
+          className="pointer-events-none absolute top-0 right-4 bottom-[2.5rem]"
           style={{ left: labelWidth }}
         >
           {ticks.map((t) => (
@@ -252,15 +252,15 @@ export function PlanVsActual({
         </div>
 
         {/* Column header */}
-        <div className="relative flex h-[30px] items-center border-b border-line">
-          <span className="pl-4 text-[11px] font-medium tracking-[0.06em] text-muted uppercase" style={{ width: labelWidth }}>
+        <div className="relative flex h-[1.875rem] items-center border-b border-line">
+          <span className="pl-4 text-[0.6875rem] font-medium tracking-[0.06em] text-muted uppercase" style={{ width: labelWidth }}>
             Step
           </span>
           <div className="relative h-full flex-1 mr-4" aria-hidden>
             {ticks.map((t) => (
               <span
                 key={t}
-                className="absolute top-1/2 -translate-y-1/2 pl-1.5 text-[12px] text-muted tabular-nums"
+                className="absolute top-1/2 -translate-y-1/2 pl-1.5 text-[0.75rem] text-muted tabular-nums"
                 style={{ left: x(t) }}
               >
                 {fmt(t)}
@@ -286,10 +286,10 @@ export function PlanVsActual({
             return (
               <li key={s.id} className="relative flex h-8 items-center" aria-label={`${s.label}: ${r.status}, ${desc}`}>
                 <div className="flex items-center gap-2.5 pl-4" style={{ width: labelWidth }}>
-                  <span className="flex size-[14px] items-center justify-center">
+                  <span className="flex size-[0.875rem] items-center justify-center">
                     <StatusIcon status={r.status} />
                   </span>
-                  <span className={cn("truncate text-[13px]", r.status === "pending" ? "text-[#b3b3b7]" : "text-fg")}>
+                  <span className={cn("truncate text-[0.8125rem]", r.status === "pending" ? "text-[#b3b3b7]" : "text-fg")}>
                     {s.label}
                   </span>
                 </div>
@@ -297,14 +297,14 @@ export function PlanVsActual({
                   {/* forecast */}
                   {r.status !== "done" && (
                     <div
-                      className="absolute inset-y-0 rounded-[4px] bg-white/[0.04]"
+                      className="absolute inset-y-0 rounded-[0.25rem] bg-white/[0.04]"
                       style={{ left: x(r.fStart), width: `calc(${x(r.fEnd)} - ${x(r.fStart)})` }}
                     />
                   )}
                   {/* actual */}
                   {r.aStart !== undefined && aEnd > r.aStart && (
                     <div
-                      className="absolute inset-y-0 overflow-hidden rounded-[4px] bg-[#352d42]"
+                      className="absolute inset-y-0 overflow-hidden rounded-[0.25rem] bg-[#352d42]"
                       style={{ left: x(r.aStart), width: `calc(${x(aEnd)} - ${x(r.aStart)})` }}
                     >
                       {r.status === "running" && aEnd <= over && (
@@ -322,15 +322,15 @@ export function PlanVsActual({
                   )}
                   {/* plan */}
                   <div
-                    className="absolute top-[1.5px] bottom-[1.5px] rounded-[3px] border border-dashed border-white/30"
+                    className="absolute top-[1.5px] bottom-[1.5px] rounded-[0.1875rem] border border-dashed border-white/30"
                     style={{ left: `calc(${x(r.planStart)} + 1px)`, width: `calc(${x(r.planEnd)} - ${x(r.planStart)} - 2px)` }}
                   />
                   {/* label */}
                   <div
-                    className="absolute top-1/2 flex -translate-y-1/2 items-center gap-1.5 pl-[7px] whitespace-nowrap"
+                    className="absolute top-1/2 flex -translate-y-1/2 items-center gap-1.5 pl-[0.4375rem] whitespace-nowrap"
                     style={{ left: x(labelAt) }}
                   >
-                    <span className={cn("text-[13px] tabular-nums", r.status === "pending" ? "text-subtle" : "text-fg")}>
+                    <span className={cn("text-[0.8125rem] tabular-nums", r.status === "pending" ? "text-subtle" : "text-fg")}>
                       {fmt(r.status === "pending" ? s.planned : elapsed)}
                     </span>
                     {showDelta && (
@@ -339,7 +339,7 @@ export function PlanVsActual({
                         animate={{ opacity: 1, scale: 1 }}
                         transition={fade}
                         className={cn(
-                          "inline-flex h-[17px] items-center rounded-[4px] px-1 text-[12px] tabular-nums",
+                          "inline-flex h-[1.0625rem] items-center rounded-[0.25rem] px-1 text-[0.75rem] tabular-nums",
                           delta < 0 ? "bg-success-bg text-success" : "bg-warning-bg text-warning",
                         )}
                       >
@@ -354,20 +354,20 @@ export function PlanVsActual({
         </ul>
 
         {/* Footer / legend */}
-        <div className="flex h-10 items-center gap-3.5 border-t border-line px-4 text-[12px] text-muted">
+        <div className="flex h-10 items-center gap-3.5 border-t border-line px-4 text-[0.75rem] text-muted">
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-[13px] rounded-[3px] border border-dashed border-white/40" /> Plan
+            <span className="h-2 w-[0.8125rem] rounded-[0.1875rem] border border-dashed border-white/40" /> Plan
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-[13px] rounded-[3px] bg-[#4a3d5e]" /> Actual
+            <span className="h-2 w-[0.8125rem] rounded-[0.1875rem] bg-[#4a3d5e]" /> Actual
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-[13px] rounded-[3px] bg-[#563e32]" /> Over plan
+            <span className="h-2 w-[0.8125rem] rounded-[0.1875rem] bg-[#563e32]" /> Over plan
           </span>
         </div>
 
         {/* Markers (above rows) */}
-        <div aria-hidden className="pointer-events-none absolute top-[30px] right-4 bottom-0" style={{ left: labelWidth }}>
+        <div aria-hidden className="pointer-events-none absolute top-[1.875rem] right-4 bottom-0" style={{ left: labelWidth }}>
           {/* plan total */}
           <div
             className="absolute top-0 bottom-5 w-px bg-[repeating-linear-gradient(to_bottom,rgb(255_255_255/0.25)_0_3px,transparent_3px_6px)]"
@@ -388,12 +388,12 @@ export function PlanVsActual({
           </AnimatePresence>
           {/* now */}
           {now < max && (
-            <div className="absolute top-0 bottom-[40px] w-px bg-[#54b4ff]/50" style={{ left: x(now) }}>
-              <span className="absolute -top-[2.5px] -left-[2.5px] size-[6px] rounded-full bg-[#54b4ff]" />
+            <div className="absolute top-0 bottom-[2.5rem] w-px bg-[#54b4ff]/50" style={{ left: x(now) }}>
+              <span className="absolute -top-[0.15625rem] -left-[0.15625rem] size-[0.375rem] rounded-full bg-[#54b4ff]" />
             </div>
           )}
           {/* chips */}
-          <div className="absolute bottom-[10px] h-5 w-full">
+          <div className="absolute bottom-[0.625rem] h-5 w-full">
             <AnimatePresence>
               {offPlan && (
                 <motion.span
@@ -403,7 +403,7 @@ export function PlanVsActual({
                   exit={{ opacity: 0 }}
                   transition={fade}
                   className={cn(
-                    "absolute inline-flex h-5 w-max items-center rounded-[5px] px-1.5 text-[12px] whitespace-nowrap tabular-nums",
+                    "absolute inline-flex h-5 w-max items-center rounded-[0.3125rem] px-1.5 text-[0.75rem] whitespace-nowrap tabular-nums",
                     lead > 0 ? "-translate-x-full bg-success-bg text-success" : "bg-warning-bg text-warning",
                   )}
                   style={{ left: `calc(${x(eta)} ${lead > 0 ? "- 1px" : "+ 2px"})` }}
@@ -413,7 +413,7 @@ export function PlanVsActual({
               )}
             </AnimatePresence>
             <motion.span
-              className="absolute inline-flex h-5 w-max items-center rounded-[5px] bg-hover px-1.5 text-[12px] whitespace-nowrap text-fg-soft tabular-nums"
+              className="absolute inline-flex h-5 w-max items-center rounded-[0.3125rem] bg-hover px-1.5 text-[0.75rem] whitespace-nowrap text-fg-soft tabular-nums"
               style={{ left: x(planTotal) }}
               initial={false}
               animate={{ x: !offPlan ? "-50%" : lead > 0 ? "2px" : "calc(-100% - 1px)" }}

@@ -245,13 +245,13 @@ export function FallbackChain({
           : "bg-danger-strong";
 
   return (
-    <div className={cn("w-[740px] max-w-full font-sans text-[14px] leading-5", className)}>
+    <div className={cn("w-[46.25rem] max-w-full font-sans text-[0.875rem] leading-5", className)}>
       {/* Header */}
-      <div className="mb-[11px] flex h-5 items-center justify-between gap-4 pl-[4px] pr-[2px]">
-        <h3 className="truncate text-[13px] font-medium text-fg">{title}</h3>
-        <div className="flex shrink-0 items-center text-[13px] tabular-nums" aria-live="polite">
-          <span className="flex items-center gap-[7px]">
-            <span aria-hidden className={cn("size-[6px] rounded-full", dot)} />
+      <div className="mb-[0.6875rem] flex h-5 items-center justify-between gap-4 pl-[0.25rem] pr-[0.125rem]">
+        <h3 className="truncate text-[0.8125rem] font-medium text-fg">{title}</h3>
+        <div className="flex shrink-0 items-center text-[0.8125rem] tabular-nums" aria-live="polite">
+          <span className="flex items-center gap-[0.4375rem]">
+            <span aria-hidden className={cn("size-[0.375rem] rounded-full", dot)} />
             {state.phase === "idle" ? (
               <span className="text-[#8d8d8f]">Waiting</span>
             ) : state.phase === "exhausted" ? (
@@ -261,17 +261,17 @@ export function FallbackChain({
             ) : (
               <span className="text-[#8d8d8f]">
                 {state.phase === "answered" ? "Answered on attempt" : "Attempt"}{" "}
-                <span className="mx-[2px] font-medium text-fg">{state.current + 1}</span> of {n}
+                <span className="mx-[0.125rem] font-medium text-fg">{state.current + 1}</span> of {n}
               </span>
             )}
           </span>
-          <span aria-hidden className="mx-[12px] h-4 w-px bg-line-strong" />
-          <span className="flex items-center gap-[5px] text-fg-soft">
-            <Clock aria-hidden className="size-[13px] text-[#8d8d8f]" strokeWidth={1.75} />
+          <span aria-hidden className="mx-[0.75rem] h-4 w-px bg-line-strong" />
+          <span className="flex items-center gap-[0.3125rem] text-fg-soft">
+            <Clock aria-hidden className="size-[0.8125rem] text-[#8d8d8f]" strokeWidth={1.75} />
             <span className="sr-only">Elapsed</span>
             <Duration ms={state.totalMs} className="text-[#e6e6e8]" />
           </span>
-          <span aria-hidden className="mx-[12px] h-4 w-px bg-line-strong" />
+          <span aria-hidden className="mx-[0.75rem] h-4 w-px bg-line-strong" />
           <span className="text-[#e6e6e8]">
             <span className="sr-only">Cost </span>
             {formatCost(state.totalCost)}
@@ -337,16 +337,16 @@ export function FallbackChain({
 
         {/* Request node */}
         <div
-          className="absolute flex items-center gap-[9px] rounded-lg border border-[#2c2b30] bg-[#232227] pl-[9px]"
+          className="absolute flex items-center gap-[0.5625rem] rounded-lg border border-[#2c2b30] bg-[#232227] pl-[0.5625rem]"
           style={{ left: REQ_X, top: cy - NODE_H / 2, width: NODE_W, height: NODE_H }}
         >
-          <span className="grid size-[26px] place-items-center rounded-md bg-[#27303c] text-[#5aa8ec]">
-            <Route className="size-[14px]" strokeWidth={1.75} />
+          <span className="grid size-[1.625rem] place-items-center rounded-md bg-[#27303c] text-[#5aa8ec]">
+            <Route className="size-[0.875rem]" strokeWidth={1.75} />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-[13px] leading-[17px] text-fg">{requestLabel}</span>
+            <span className="block truncate text-[0.8125rem] leading-[1.0625rem] text-fg">{requestLabel}</span>
             {route && (
-              <span className="block truncate font-mono text-[10px] leading-[15px] text-[#908f94]">{route}</span>
+              <span className="block truncate font-mono text-[0.625rem] leading-[0.9375rem] text-[#908f94]">{route}</span>
             )}
           </span>
         </div>
@@ -390,14 +390,14 @@ export function FallbackChain({
                 {/* Icon tile + order badge */}
                 <span
                   className={cn(
-                    "absolute left-[10px] top-[17px] grid size-[26px] place-items-center rounded-md border border-[#302f34] bg-[#252429]",
+                    "absolute left-[0.625rem] top-[1.0625rem] grid size-[1.625rem] place-items-center rounded-md border border-[#302f34] bg-[#252429]",
                   )}
                 >
                   <span className={cn("grid place-items-center", transition, dim && "opacity-55")}>{tg.icon}</span>
                   <span
                     aria-hidden
                     className={cn(
-                      "absolute -bottom-[5px] -right-[5px] grid size-[12px] place-items-center rounded-full text-[8px] font-semibold leading-none ring-[1.5px] ring-[#232227]",
+                      "absolute -bottom-[0.3125rem] -right-[0.3125rem] grid size-[0.75rem] place-items-center rounded-full text-[0.5rem] font-semibold leading-none ring-[1.5px] ring-[#232227]",
                       transition,
                       st === "trying"
                         ? "bg-[#5db8ff] text-white"
@@ -413,21 +413,21 @@ export function FallbackChain({
                 </span>
 
                 {/* Text */}
-                <div className="absolute left-[46px] right-[12px] top-[7px] flex items-baseline justify-between gap-3">
-                  <span className="flex min-w-0 items-baseline gap-[6px] leading-[19px]">
-                    <span className={cn("truncate text-[12.5px] font-medium", transition, ran ? "text-[#f2f1f5]" : "text-[#a5a4a9]")}>
+                <div className="absolute left-[2.875rem] right-[0.75rem] top-[0.4375rem] flex items-baseline justify-between gap-3">
+                  <span className="flex min-w-0 items-baseline gap-[0.375rem] leading-[1.1875rem]">
+                    <span className={cn("truncate text-[0.78125rem] font-medium", transition, ran ? "text-[#f2f1f5]" : "text-[#a5a4a9]")}>
                       {tg.model}
                     </span>
-                    <span className="truncate text-[11.5px] text-[#68676c]">{tg.provider}</span>
+                    <span className="truncate text-[0.71875rem] text-[#68676c]">{tg.provider}</span>
                   </span>
-                  <span className="shrink-0 text-[12px] tabular-nums text-[#f2f1f5]">
+                  <span className="shrink-0 text-[0.75rem] tabular-nums text-[#f2f1f5]">
                     {ran ? <Duration ms={a.elapsedMs} /> : <span className="text-[#55545a]">–</span>}
                   </span>
                 </div>
-                <div className="absolute left-[46px] right-[12px] top-[23.5px] flex items-baseline justify-between gap-3 leading-[19px]">
+                <div className="absolute left-[2.875rem] right-[0.75rem] top-[1.46875rem] flex items-baseline justify-between gap-3 leading-[1.1875rem]">
                   <span
                     className={cn(
-                      "truncate text-[12px]",
+                      "truncate text-[0.75rem]",
                       transition,
                       st === "trying"
                         ? "text-[#64aced]"
@@ -440,7 +440,7 @@ export function FallbackChain({
                   >
                     {statusText}
                   </span>
-                  {ran && <span className="shrink-0 text-[12px] tabular-nums text-[#8f8e93]">{formatCost(a.cost)}</span>}
+                  {ran && <span className="shrink-0 text-[0.75rem] tabular-nums text-[#8f8e93]">{formatCost(a.cost)}</span>}
                 </div>
 
                 {/* Segmented progress */}
@@ -450,7 +450,7 @@ export function FallbackChain({
                   aria-valuemin={0}
                   aria-valuemax={timeoutMs}
                   aria-valuenow={Math.round(a.elapsedMs)}
-                  className="absolute bottom-[7px] left-[46px] right-[12px] flex h-[5px] gap-[1.85px]"
+                  className="absolute bottom-[0.4375rem] left-[2.875rem] right-[0.75rem] flex h-[0.3125rem] gap-[1.85px]"
                 >
                   {Array.from({ length: SEGMENTS }, (_, k) => {
                     const f = Math.max(0, Math.min(1, fill - k));
@@ -475,7 +475,7 @@ export function FallbackChain({
         {/* Response node */}
         <div
           className={cn(
-            "absolute flex items-center gap-[9px] rounded-lg border bg-[#212024] pl-[9px]",
+            "absolute flex items-center gap-[0.5625rem] rounded-lg border bg-[#212024] pl-[0.5625rem]",
             transition,
             answered >= 0 ? "border-[#4c8a64]" : "border-[#2a292e]",
           )}
@@ -483,17 +483,17 @@ export function FallbackChain({
         >
           <span
             className={cn(
-              "grid size-[26px] place-items-center rounded-md",
+              "grid size-[1.625rem] place-items-center rounded-md",
               answered >= 0 ? "bg-success-bg text-success" : "bg-[#28272c] text-[#8f8e93]",
             )}
           >
-            <MessageSquareText className="size-[14px]" strokeWidth={1.75} />
+            <MessageSquareText className="size-[0.875rem]" strokeWidth={1.75} />
           </span>
           <span className="min-w-0">
-            <span className={cn("block truncate text-[13px] leading-[17px]", answered >= 0 ? "text-fg" : "text-[#a5a4a9]")}>
+            <span className={cn("block truncate text-[0.8125rem] leading-[1.0625rem]", answered >= 0 ? "text-fg" : "text-[#a5a4a9]")}>
               {responseLabel}
             </span>
-            <span className="block truncate text-[12px] leading-[16px] text-[#8f8e93]">
+            <span className="block truncate text-[0.75rem] leading-[1rem] text-[#8f8e93]">
               {answered >= 0 ? `via ${targets[answered].model}` : state.phase === "exhausted" ? "No response" : "Waiting..."}
             </span>
           </span>

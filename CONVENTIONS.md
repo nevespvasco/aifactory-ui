@@ -5,7 +5,7 @@ Every component is rebuilt from a screen recording in `videos/components/<name>-
 `jpg/components/<name>-dark/1..8.jpg` (800x465, i.e. 0.895x CSS px).
 
 ## Stack
-React 19 + TypeScript (strict), Tailwind v4 (tokens in `src/styles/globals.css` under `@theme`),
+React 19 + TypeScript (strict), Tailwind v4 (tokens in `src/styles/theme.css` under `@theme`; `globals.css` is the Storybook entry),
 `radix-ui` (unified package: `import { Dialog, Popover, Slot, ... } from "radix-ui"`) for accessible
 behaviour, `motion` (`import { motion, AnimatePresence } from "motion/react"`) for animation,
 `lucide-react` icons, Storybook 11 (`@storybook/react-vite`). No other dependencies: charts, graphs
@@ -27,7 +27,7 @@ src/components/<kebab-name>/
 - Use token utilities only: `bg-canvas|surface|sunken|raised|overlay|hover`, `text-fg|fg-soft|muted|subtle|faint`,
   `border-line|line-strong`, `bg-solid text-solid-fg`, status `danger|success|warning|info|accent` (+`-bg`),
   radii `rounded-sm|md|lg|xl|2xl` (6/8/10/12/16px), `shadow-button|card|overlay`, `ease-out-quint`, `ease-spring`.
-  If a recording needs a colour that has no token, use an arbitrary value (`bg-[#2a2a2d]`); do not edit `globals.css`.
+  If a recording needs a colour that has no token, use an arbitrary value (`bg-[#2a2a2d]`); do not edit `theme.css` or `globals.css`.
 - Base text is Inter 14px/20px. Measure sizes from the full-res frames and halve them.
 - Every interactive element: visible hover, `:focus-visible` ring (global default exists), disabled state,
   full keyboard support, correct ARIA (prefer Radix primitives over hand-rolled roles).
@@ -90,6 +90,17 @@ Status in `.refs/audit.csv`: pass = geometry ok and score >= 0.85; review = geom
 - `src/screens/_shared/`, `src/illustrations/_parts/`: shared pieces (logos, tiles, beams, map, shells, charts). Edit with care:
   several items import them; re-audit their users after a change.
 - Several blocks render at natural size inside a CSS `zoom` (prop `scale`), because their recordings are zoomed out.
+
+## Package build (`npm run build`)
+`scripts/build-lib.mjs` writes `dist/` (git-ignored): ESM per module via `vite.lib.config.ts`, `.d.ts` via
+`tsconfig.build.json` (with `@/` rewritten to relative paths), and three stylesheets: `styles.css` (precompiled from
+`src/styles/library.css`), `theme.css` and `fonts.css` (copied), plus `source/<folder-name>.css` per item: `@source`
+lines for the item's folder and every kit folder its emitted JS imports (transitively). Folder names must therefore be
+unique across `components|blocks|motion|illustrations|screens` (the build fails on a clash). Consequences for component code:
+- Everything reachable from `src/index.ts` ships. Story-only helpers (`story-icons`, `missionData`) must stay out of it.
+- Stay inside the dependency list: any new bare import becomes a runtime dependency of every consuming app.
+- `.ui-stage` and anything else Storybook-only belongs in `globals.css`, never in `theme.css`.
+How apps consume the package: see `README.md`.
 
 ## Content that is NOT from the recordings
 Anything unreadable in a recording is marked in code, never presented as real data:

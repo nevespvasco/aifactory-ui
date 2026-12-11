@@ -278,7 +278,7 @@ export function AgentCrew({
           type="button"
           disabled={disabled}
           onClick={onTitleClick}
-          className="group -mx-1.5 flex h-7 items-center gap-1.5 rounded-md px-1.5 text-[13px] font-medium text-fg transition-colors duration-150 hover:bg-raised disabled:pointer-events-none disabled:opacity-45"
+          className="group -mx-1.5 flex h-7 items-center gap-1.5 rounded-md px-1.5 text-[0.8125rem] font-medium text-fg transition-colors duration-150 hover:bg-raised disabled:pointer-events-none disabled:opacity-45"
         >
           <Folder aria-hidden className="size-3.5 text-muted" strokeWidth={1.5} />
           {title}
@@ -408,11 +408,11 @@ function AgentCard({
         )}
       </AnimatePresence>
 
-      <span className={cn("relative flex items-center gap-2", compact ? "h-[42px]" : "h-[45px] pt-0.5")}>
+      <span className={cn("relative flex items-center gap-2", compact ? "h-[2.625rem]" : "h-[2.8125rem] pt-0.5")}>
         <CrewGlyph pattern={agent.glyph} color={agent.color} active={status === "working"} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[13px] leading-[17px] font-medium text-fg">{agent.name}</span>
-          {!compact && agent.model && <span className="truncate text-[11px] leading-[14px] text-subtle">{agent.model}</span>}
+          <span className="truncate text-[0.8125rem] leading-[1.0625rem] font-medium text-fg">{agent.name}</span>
+          {!compact && agent.model && <span className="truncate text-[0.6875rem] leading-[0.875rem] text-subtle">{agent.model}</span>}
         </span>
         <StatusPill status={status} compact={compact} />
       </span>
@@ -432,25 +432,25 @@ function AgentCard({
         </AnimatePresence>
       </span>
 
-      <span className="relative mt-[3px] flex h-4 items-center gap-2">
+      <span className="relative mt-[0.1875rem] flex h-4 items-center gap-2">
         <span
           role="progressbar"
           aria-label="Context used"
           aria-valuemin={0}
           aria-valuemax={agent.limit}
           aria-valuenow={used}
-          className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-white/[0.07]"
+          className="relative h-[0.1875rem] flex-1 overflow-hidden rounded-full bg-white/[0.07]"
         >
           <span
             className="absolute inset-y-0 left-0 min-w-1 rounded-full transition-[width] duration-700 ease-out-quint"
             style={{ width: `${pct}%`, background: agent.color }}
           />
         </span>
-        <span className="text-[11px] text-subtle tabular-nums">{usage}</span>
+        <span className="text-[0.6875rem] text-subtle tabular-nums">{usage}</span>
       </span>
 
       {!compact && (
-        <span className="relative mt-[7px] flex h-4 items-center gap-2.5">
+        <span className="relative mt-[0.4375rem] flex h-4 items-center gap-2.5">
           {agent.tools && agent.tools.length > 0 && (
             <span className="flex shrink-0">
               {agent.tools.map((t, i) => (
@@ -458,8 +458,8 @@ function AgentCard({
                   key={t.id}
                   title={t.label}
                   className={cn(
-                    "grid size-4 place-items-center rounded-[5px] bg-[#161618] text-fg ring-1 ring-white/[0.06] [&_svg]:size-[11px]",
-                    i > 0 && "-ml-[3px]",
+                    "grid size-4 place-items-center rounded-[0.3125rem] bg-[#161618] text-fg ring-1 ring-white/[0.06] [&_svg]:size-[0.6875rem]",
+                    i > 0 && "-ml-[0.1875rem]",
                   )}
                 >
                   {t.icon}
@@ -472,7 +472,7 @@ function AgentCard({
             {state.handoff?.text && (
               <motion.span
                 key={`${state.handoff.from}:${state.handoff.text}`}
-                className="flex min-w-0 flex-1 items-center gap-1 text-[11px] leading-4 text-subtle"
+                className="flex min-w-0 flex-1 items-center gap-1 text-[0.6875rem] leading-4 text-subtle"
                 initial={{ opacity: 0, filter: "blur(3px)", x: -4 }}
                 animate={{ opacity: 1, filter: "blur(0px)", x: 0 }}
                 exit={{ opacity: 0 }}
@@ -499,9 +499,9 @@ function StatusPill({ status, compact }: { status: CrewAgentStatus; compact: boo
   return (
     <span
       className={cn(
-        "flex h-[18px] shrink-0 items-center justify-center gap-1.5 rounded-[5px] text-[11px] transition-colors duration-200",
-        compact ? "w-[18px]" : "self-start px-1.5",
-        !compact && "mt-[9px]",
+        "flex h-[1.125rem] shrink-0 items-center justify-center gap-1.5 rounded-[0.3125rem] text-[0.6875rem] transition-colors duration-200",
+        compact ? "w-[1.125rem]" : "self-start px-1.5",
+        !compact && "mt-[0.5625rem]",
         tone,
       )}
     >
@@ -521,7 +521,7 @@ function StatusPill({ status, compact }: { status: CrewAgentStatus; compact: boo
 function CrewGlyph({ pattern = "xxxxxxxxx", color, active }: { pattern?: CrewGlyphPattern; color: string; active?: boolean }) {
   const cells = pattern.replace(/[\s/]/g, "").padEnd(9, ".").slice(0, 9).split("");
   return (
-    <span className="grid size-[22px] shrink-0 place-items-center rounded-md bg-[#19191b] shadow-[0_1px_2px_rgb(0_0_0/0.4),inset_0_0_0_1px_rgb(255_255_255/0.04)]">
+    <span className="grid size-[1.375rem] shrink-0 place-items-center rounded-md bg-[#19191b] shadow-[0_1px_2px_rgb(0_0_0/0.4),inset_0_0_0_1px_rgb(255_255_255/0.04)]">
       <svg aria-hidden width={12} height={12} viewBox="0 0 12 12">
         {cells.map((c, i) => {
           const on = c !== ".";

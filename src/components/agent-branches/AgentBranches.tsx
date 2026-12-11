@@ -271,7 +271,7 @@ export function AgentBranches({
         title={step.label}
         onClick={agent && onStepSelect ? () => onStepSelect(step, agent) : undefined}
         className={cn(
-          "absolute box-border overflow-hidden text-ellipsis whitespace-nowrap rounded-[5px] border px-[6px] text-xs font-medium leading-5 transition-[filter] duration-150 hover:brightness-125",
+          "absolute box-border overflow-hidden text-ellipsis whitespace-nowrap rounded-[0.3125rem] border px-[0.375rem] text-xs font-medium leading-5 transition-[filter] duration-150 hover:brightness-125",
           onStepSelect && "cursor-pointer",
         )}
         style={{
@@ -366,7 +366,7 @@ export function AgentBranches({
           labels.push(
             <div
               key={`l-${copy}-${fi}-${li}`}
-              className="absolute flex h-4 items-center gap-[7px] whitespace-nowrap text-xs font-medium text-fg"
+              className="absolute flex h-4 items-center gap-[0.4375rem] whitespace-nowrap text-xs font-medium text-fg"
               style={{ left: sx + 21, top: cy - 23.5 - 8, opacity: fadeIn(clock - (abs + lane.steps[0].start - 1.5), 0.5) }}
             >
               <Glyph agent={agent} working={playing && clock < abs + lane.steps[lane.steps.length - 1].end} />
@@ -382,7 +382,7 @@ export function AgentBranches({
         labels.push(
           <div
             key={`m-${copy}-${fi}`}
-            className="absolute flex h-3.5 w-[27px] items-center justify-center rounded-[4px] text-[11px] font-medium tabular-nums"
+            className="absolute flex h-3.5 w-[1.6875rem] items-center justify-center rounded-[0.25rem] text-[0.6875rem] font-medium tabular-nums"
             style={{
               left: mx - 13.5,
               top: TRACK_Y - 13.5,
@@ -414,27 +414,27 @@ export function AgentBranches({
       <style>{KEYFRAMES}</style>
       <section
         aria-label={typeof title === "string" ? title : undefined}
-        className="relative z-10 overflow-hidden rounded-[14px] border border-white/[0.05] bg-[#1c1c1e] shadow-card"
+        className="relative z-10 overflow-hidden rounded-[0.875rem] border border-white/[0.05] bg-[#1c1c1e] shadow-card"
       >
-        <header className="flex h-[50px] items-center border-b border-line pl-[17px] pr-[13px]">
+        <header className="flex h-[3.125rem] items-center border-b border-line pl-[1.0625rem] pr-[0.8125rem]">
           <svg aria-hidden viewBox="0 0 24 24" className="size-3.5 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
             <line x1="6" x2="6" y1="3" y2="15" />
             <circle cx="18" cy="6" r="3" />
             <circle cx="6" cy="18" r="3" />
             <path d="M18 9a9 9 0 0 1-9 9" />
           </svg>
-          <h3 className="ml-2.5 text-[13px] font-medium text-fg">{title}</h3>
+          <h3 className="ml-2.5 text-[0.8125rem] font-medium text-fg">{title}</h3>
           <span
             aria-hidden
-            className={cn("ml-2.5 size-[9px] rounded-full border-[1.5px] border-[#2a3f5c] border-t-[#4a94e8]", playing && "animate-spin")}
+            className={cn("ml-2.5 size-[0.5625rem] rounded-full border-[1.5px] border-[#2a3f5c] border-t-[#4a94e8]", playing && "animate-spin")}
           />
-          <span role="status" className="ml-[7px] text-[12.5px] text-muted">
+          <span role="status" className="ml-[0.4375rem] text-[0.78125rem] text-muted">
             {status}
           </span>
           <span
             role="timer"
             aria-label="Elapsed"
-            className="ml-auto rounded-md bg-[#2a2a2d] px-[7px] text-xs leading-[18px] tabular-nums text-fg-soft"
+            className="ml-auto rounded-md bg-[#2a2a2d] px-[0.4375rem] text-xs leading-[1.125rem] tabular-nums text-fg-soft"
           >
             {clockText(t)} / {clockText(duration)}
           </span>
@@ -464,7 +464,7 @@ export function AgentBranches({
             const tx = NOW_X - s * pxPerSecond;
             return (
               <div key={s} aria-hidden>
-                <span className="absolute top-[7px] -translate-x-1/2 text-[11px] leading-4 tabular-nums text-subtle" style={{ left: tx }}>
+                <span className="absolute top-[0.4375rem] -translate-x-1/2 text-[0.6875rem] leading-4 tabular-nums text-subtle" style={{ left: tx }}>
                   −{s}s
                 </span>
                 <span
@@ -500,7 +500,7 @@ export function AgentBranches({
 
           {/* Lead label stays put */}
           <div
-            className="absolute left-[22px] flex h-4 items-center gap-[7px] text-xs font-medium text-fg"
+            className="absolute left-[1.375rem] flex h-4 items-center gap-[0.4375rem] text-xs font-medium text-fg"
             style={{ top: TRACK_Y - 23.5 - 8, opacity: playing ? Math.min(1, (performance.now() - mountedAt.current) / 500) : 1 }}
           >
             <Glyph agent={lead} working={isWorking(leadId)} />
@@ -511,7 +511,7 @@ export function AgentBranches({
           <span aria-hidden className="absolute w-px bg-[#2f6db5]" style={{ left: NOW_X, top: 22, bottom: 16 }} />
           <span
             aria-hidden
-            className="absolute top-2 flex h-[13px] -translate-x-1/2 items-center rounded-[4px] bg-[#1c3350] px-[5px] text-[11px] font-medium text-[#6ab0f7]"
+            className="absolute top-2 flex h-[0.8125rem] -translate-x-1/2 items-center rounded-[0.25rem] bg-[#1c3350] px-[0.3125rem] text-[0.6875rem] font-medium text-[#6ab0f7]"
             style={{ left: NOW_X }}
           >
             {nowLabel}
@@ -522,11 +522,11 @@ export function AgentBranches({
       {showContext && (
         <section
           aria-label={contextLabel}
-          className="relative -mt-3.5 overflow-hidden rounded-b-[14px] border border-white/[0.12] bg-[#242426]"
+          className="relative -mt-3.5 overflow-hidden rounded-b-[0.875rem] border border-white/[0.12] bg-[#242426]"
           style={{ height: (trayH + 14) * trayOpen + 2 * (1 - trayOpen) }}
         >
           <div className="absolute inset-x-0 bottom-0 px-4 pt-0.5" style={{ height: trayH }}>
-            <div className="flex h-[31px] items-center justify-between pt-1 text-[11px]">
+            <div className="flex h-[1.9375rem] items-center justify-between pt-1 text-[0.6875rem]">
               <span className="text-muted">{contextLabel}</span>
               <span className="text-subtle">{contextNote ?? `${Math.round(contextWindow / 1000)}k window each`}</span>
             </div>
@@ -536,9 +536,9 @@ export function AgentBranches({
                 const idle = tokens === null;
                 const text = idle ? "–" : `${Math.round(tokens / 1000)}k`;
                 return (
-                  <li key={a.id} className={cn("flex h-[22px] items-center text-[11.5px] transition-opacity duration-300", idle && "opacity-45")}>
+                  <li key={a.id} className={cn("flex h-[1.375rem] items-center text-[0.71875rem] transition-opacity duration-300", idle && "opacity-45")}>
                     <Glyph agent={a} working={isWorking(a.id)} dim={false} />
-                    <span className="ml-2.5 w-[110px] shrink-0 truncate text-muted">{a.name}</span>
+                    <span className="ml-2.5 w-[6.875rem] shrink-0 truncate text-muted">{a.name}</span>
                     <span
                       role="meter"
                       aria-label={`${a.name} context`}
@@ -546,7 +546,7 @@ export function AgentBranches({
                       aria-valuemax={contextWindow}
                       aria-valuenow={Math.round(tokens ?? 0)}
                       aria-valuetext={idle ? "not started" : `${text} of ${Math.round(contextWindow / 1000)}k`}
-                      className="h-[5px] min-w-0 flex-1 overflow-hidden rounded-full bg-[#2e2e31]"
+                      className="h-[0.3125rem] min-w-0 flex-1 overflow-hidden rounded-full bg-[#2e2e31]"
                     >
                       <span
                         className="block h-full rounded-full"
@@ -556,7 +556,7 @@ export function AgentBranches({
                         }}
                       />
                     </span>
-                    <span className="w-[38px] shrink-0 text-right font-medium tabular-nums text-fg">{text}</span>
+                    <span className="w-[2.375rem] shrink-0 text-right font-medium tabular-nums text-fg">{text}</span>
                   </li>
                 );
               })}

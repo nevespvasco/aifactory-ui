@@ -53,8 +53,8 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const Key = ({ children, wide }: { children: ReactNode; wide?: boolean }) => (
   <kbd
     className={cn(
-      "grid h-[19px] place-items-center rounded-[5px] border border-line-strong font-sans text-[10.5px] text-muted [&_svg]:size-[11px] [&_svg]:stroke-[1.75]",
-      wide ? "px-[5px]" : "w-[19px]",
+      "grid h-[1.1875rem] place-items-center rounded-[0.3125rem] border border-line-strong font-sans text-[0.65625rem] text-muted [&_svg]:size-[0.6875rem] [&_svg]:stroke-[1.75]",
+      wide ? "px-[0.3125rem]" : "w-[1.1875rem]",
     )}
   >
     {children}
@@ -141,8 +141,8 @@ export function IntegrationPicker({
   };
 
   return (
-    <section className={cn("w-[662px] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
-      <header className="flex h-[48px] items-center gap-[6px] border-b border-line pr-3 pl-[10px]">
+    <section className={cn("w-[41.375rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
+      <header className="flex h-[3rem] items-center gap-[0.375rem] border-b border-line pr-3 pl-[0.625rem]">
         {onBack && (
           <button
             type="button"
@@ -153,7 +153,7 @@ export function IntegrationPicker({
             <ChevronLeft className="size-4 stroke-[1.5]" />
           </button>
         )}
-        <span className={cn("rounded-sm bg-raised px-[6px] text-[12px] leading-5 font-medium text-fg-soft", !onBack && "ml-1")}>{scopeLabel}</span>
+        <span className={cn("rounded-sm bg-raised px-[0.375rem] text-[0.75rem] leading-5 font-medium text-fg-soft", !onBack && "ml-1")}>{scopeLabel}</span>
         <input
           ref={inputRef}
           role="combobox"
@@ -167,17 +167,17 @@ export function IntegrationPicker({
           spellCheck={false}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
-          className="h-full min-w-0 ml-[3px] flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-subtle"
+          className="h-full min-w-0 ml-[0.1875rem] flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle"
         />
         <Key wide>⌘/</Key>
       </header>
 
-      <div className="flex h-[356px]">
-        <div ref={listRef} id={`${uid}-list`} role="listbox" aria-label={scopeLabel} className="w-[280px] shrink-0 overflow-y-auto border-r border-line pb-1 [scrollbar-width:none]">
-          {groups.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-subtle">No integrations found</p>}
+      <div className="flex h-[22.25rem]">
+        <div ref={listRef} id={`${uid}-list`} role="listbox" aria-label={scopeLabel} className="w-[17.5rem] shrink-0 overflow-y-auto border-r border-line pb-1 [scrollbar-width:none]">
+          {groups.length === 0 && <p className="px-3 py-6 text-center text-[0.8125rem] text-subtle">No integrations found</p>}
           {groups.map((g) => (
             <div key={g.label} role="group" aria-label={g.label}>
-              <p aria-hidden className="px-3 pt-[11px] pb-[6px] text-[10px] leading-[14px] font-medium tracking-[0.07em] text-muted uppercase">
+              <p aria-hidden className="px-3 pt-[0.6875rem] pb-[0.375rem] text-[0.625rem] leading-[0.875rem] font-medium tracking-[0.07em] text-muted uppercase">
                 {g.label}
               </p>
               {g.items.map((i) => (
@@ -192,14 +192,14 @@ export function IntegrationPicker({
                     inputRef.current?.focus({ preventScroll: true });
                   }}
                   className={cn(
-                    "mx-1 flex h-[44px] cursor-pointer items-center gap-[10px] rounded-md px-2 transition-colors duration-150",
+                    "mx-1 flex h-[2.75rem] cursor-pointer items-center gap-[0.625rem] rounded-md px-2 transition-colors duration-150",
                     i.id === selected ? "bg-raised" : "hover:bg-white/[0.03]",
                   )}
                 >
                   <span className="size-6 shrink-0 overflow-hidden rounded-sm [&>*]:size-full">{i.icon}</span>
                   <span className="min-w-0">
-                    <span className="block truncate text-[13px] leading-[18px] text-fg">{i.name}</span>
-                    <span className="block truncate text-[12px] leading-[18px] text-subtle">{i.category}</span>
+                    <span className="block truncate text-[0.8125rem] leading-[1.125rem] text-fg">{i.name}</span>
+                    <span className="block truncate text-[0.75rem] leading-[1.125rem] text-subtle">{i.category}</span>
                   </span>
                 </div>
               ))}
@@ -210,21 +210,21 @@ export function IntegrationPicker({
         <div className="min-w-0 flex-1 p-2">
           {current && (
             <>
-              <div className="relative flex h-[104px] items-center justify-center gap-[24px] overflow-hidden rounded-[10px] border border-line bg-white/[0.02]">
+              <div className="relative flex h-[6.5rem] items-center justify-center gap-[1.5rem] overflow-hidden rounded-[0.625rem] border border-line bg-white/[0.02]">
                 {[45, 100, 150].map((r) => (
                   <span key={r} aria-hidden className="absolute rounded-full border border-white/[0.045]" style={{ width: r * 2, height: r * 2 }} />
                 ))}
                 {!reduce && isOn && (
                   <motion.span
                     aria-hidden
-                    className="absolute size-[90px] rounded-full border border-[#4aa3f5]"
+                    className="absolute size-[5.625rem] rounded-full border border-[#4aa3f5]"
                     initial={{ scale: 0.9, opacity: 0 }}
                     animate={{ scale: [0.9, 1, 2.3], opacity: [0, 0.55, 0] }}
                     transition={{ duration: 0.9, times: [0, 0.25, 1], ease: "easeOut", repeat: Infinity, repeatDelay: 1.7 }}
                   />
                 )}
-                <span className="relative size-[44px] overflow-hidden rounded-[10px] shadow-[0_4px_12px_rgb(0_0_0/0.4)] [&>*]:size-full">{appIcon}</span>
-                <ArrowLeftRight className={cn("relative size-[13px] stroke-[1.75] transition-colors duration-200", isOn ? "text-[#4aa3f5]" : "text-faint")} aria-hidden />
+                <span className="relative size-[2.75rem] overflow-hidden rounded-[0.625rem] shadow-[0_4px_12px_rgb(0_0_0/0.4)] [&>*]:size-full">{appIcon}</span>
+                <ArrowLeftRight className={cn("relative size-[0.8125rem] stroke-[1.75] transition-colors duration-200", isOn ? "text-[#4aa3f5]" : "text-faint")} aria-hidden />
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span
                     key={current.id}
@@ -232,7 +232,7 @@ export function IntegrationPicker({
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.85 }}
                     transition={{ duration: 0.2, ease: EASE }}
-                    className="relative size-[44px] overflow-hidden rounded-[10px] shadow-[0_4px_12px_rgb(0_0_0/0.4)] [&>*]:size-full"
+                    className="relative size-[2.75rem] overflow-hidden rounded-[0.625rem] shadow-[0_4px_12px_rgb(0_0_0/0.4)] [&>*]:size-full"
                   >
                     {current.icon}
                   </motion.span>
@@ -249,38 +249,38 @@ export function IntegrationPicker({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.16, ease: EASE }}
-                  className="px-2 pt-[14px]"
+                  className="px-2 pt-[0.875rem]"
                 >
                   <div className="flex items-center justify-between">
-                    <h3 className="text-[15px] leading-[22px] font-medium text-fg">
+                    <h3 className="text-[0.9375rem] leading-[1.375rem] font-medium text-fg">
                       {appName} + {current.name}
                     </h3>
                     <Switch.Root
                       checked={isOn}
                       aria-label={`Connect ${current.name}`}
                       onCheckedChange={(c) => toggle(current.id, c)}
-                      className="relative h-[18px] w-[32px] shrink-0 rounded-full bg-hover transition-colors duration-200 ease-out-quint data-[state=checked]:bg-[#3d9df3]"
+                      className="relative h-[1.125rem] w-[2rem] shrink-0 rounded-full bg-hover transition-colors duration-200 ease-out-quint data-[state=checked]:bg-[#3d9df3]"
                     >
-                      <Switch.Thumb className="block size-[13px] translate-x-[2.5px] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.35)] transition-transform duration-200 ease-spring data-[state=checked]:translate-x-[16.5px]" />
+                      <Switch.Thumb className="block size-[0.8125rem] translate-x-[0.15625rem] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.35)] transition-transform duration-200 ease-spring data-[state=checked]:translate-x-[1.03125rem]" />
                     </Switch.Root>
                   </div>
-                  <p className="flex items-center gap-[7px] text-[12.5px] leading-[18px] text-subtle">
+                  <p className="flex items-center gap-[0.4375rem] text-[0.78125rem] leading-[1.125rem] text-subtle">
                     {current.domain}
                     <span
                       className={cn(
-                        "rounded-[4px] px-[5px] text-[11.5px] leading-[15px] font-medium transition-colors duration-200",
+                        "rounded-[0.25rem] px-[0.3125rem] text-[0.71875rem] leading-[0.9375rem] font-medium transition-colors duration-200",
                         isOn ? "bg-success-bg text-success" : "bg-raised text-muted",
                       )}
                     >
                       {isOn ? "Connected" : "Not connected"}
                     </span>
                   </p>
-                  {current.description && <p className="mt-[7px] text-[13px] leading-5 text-fg-soft">{current.description}</p>}
+                  {current.description && <p className="mt-[0.4375rem] text-[0.8125rem] leading-5 text-fg-soft">{current.description}</p>}
                   {current.features && (
-                    <ul className="mt-[10px]">
+                    <ul className="mt-[0.625rem]">
                       {current.features.map((f) => (
-                        <li key={f} className="flex items-center gap-[11px] text-[13px] leading-[22px] text-fg-soft">
-                          <Check className="size-[13px] stroke-[1.5] text-muted" aria-hidden />
+                        <li key={f} className="flex items-center gap-[0.6875rem] text-[0.8125rem] leading-[1.375rem] text-fg-soft">
+                          <Check className="size-[0.8125rem] stroke-[1.5] text-muted" aria-hidden />
                           {f}
                         </li>
                       ))}
@@ -289,10 +289,10 @@ export function IntegrationPicker({
                   <button
                     type="button"
                     onClick={() => onExplore?.(current.id)}
-                    className="group mt-[24px] -ml-px flex h-[29px] items-center gap-[7px] rounded-md border border-line bg-surface pr-[8px] pl-[10px] text-[13px] font-medium text-fg shadow-button transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97]"
+                    className="group mt-[1.5rem] -ml-px flex h-[1.8125rem] items-center gap-[0.4375rem] rounded-md border border-line bg-surface pr-[0.5rem] pl-[0.625rem] text-[0.8125rem] font-medium text-fg shadow-button transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97]"
                   >
                     {exploreLabel}
-                    <ChevronRight className="size-[14px] stroke-[1.5] text-muted transition-transform duration-200 ease-out-quint group-hover:translate-x-0.5" />
+                    <ChevronRight className="size-[0.875rem] stroke-[1.5] text-muted transition-transform duration-200 ease-out-quint group-hover:translate-x-0.5" />
                   </button>
                 </motion.div>
               </AnimatePresence>
@@ -301,17 +301,17 @@ export function IntegrationPicker({
         </div>
       </div>
 
-      <footer className="flex h-[37px] items-center gap-[3px] border-t border-line pr-3 pl-3 text-[12px] text-muted">
-        <span className="mr-[9px] size-[5px] rounded-[1.5px] bg-success" aria-hidden />
+      <footer className="flex h-[2.3125rem] items-center gap-[0.1875rem] border-t border-line pr-3 pl-3 text-[0.75rem] text-muted">
+        <span className="mr-[0.5625rem] size-[0.3125rem] rounded-[1.5px] bg-success" aria-hidden />
         <span aria-live="polite">
           {total} of {integrations.length} connected
         </span>
         <span className="ml-auto" />
         <Key><ArrowUp /></Key>
         <Key><ArrowDown /></Key>
-        <span className="mr-[9px] ml-[5px] text-subtle">to move</span>
+        <span className="mr-[0.5625rem] ml-[0.3125rem] text-subtle">to move</span>
         <Key><CornerDownLeft /></Key>
-        <span className="ml-[5px] text-subtle">to switch</span>
+        <span className="ml-[0.3125rem] text-subtle">to switch</span>
       </footer>
     </section>
   );

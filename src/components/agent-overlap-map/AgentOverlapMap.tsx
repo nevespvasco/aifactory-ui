@@ -96,7 +96,7 @@ export function AgentOverlapMap({
       onFocus={() => setHot({ agent: a.id })}
       onBlur={() => setHot(null)}
       className={cn(
-        "absolute flex items-center gap-[7px] rounded-lg border border-line bg-[#1e1e20] pl-[10px] pr-2 text-left text-[12.5px] shadow-card transition-[opacity,background-color,border-color] duration-200 hover:border-line-strong hover:bg-[#242426]",
+        "absolute flex items-center gap-[0.4375rem] rounded-lg border border-line bg-[#1e1e20] pl-[0.625rem] pr-2 text-left text-[0.78125rem] shadow-card transition-[opacity,background-color,border-color] duration-200 hover:border-line-strong hover:bg-[#242426]",
         enter,
         !agentHot(a) && "opacity-35",
       )}
@@ -108,32 +108,32 @@ export function AgentOverlapMap({
         ...delay((a.side === "left" ? 0 : 260) + i * 50),
       }}
     >
-      {a.icon && <span className="flex size-[13px] shrink-0 items-center justify-center">{a.icon}</span>}
-      <span className="ml-[2px] font-medium text-fg">{a.name}</span>
-      {a.toolIcon && <span className="ml-[1px] flex size-[14px] shrink-0 items-center justify-center">{a.toolIcon}</span>}
-      {a.tool && <span className="-ml-[3px] truncate text-muted">{a.tool}</span>}
+      {a.icon && <span className="flex size-[0.8125rem] shrink-0 items-center justify-center">{a.icon}</span>}
+      <span className="ml-[0.125rem] font-medium text-fg">{a.name}</span>
+      {a.toolIcon && <span className="ml-[1px] flex size-[0.875rem] shrink-0 items-center justify-center">{a.toolIcon}</span>}
+      {a.tool && <span className="-ml-[0.1875rem] truncate text-muted">{a.tool}</span>}
     </button>
   );
 
   return (
     <section
       aria-label={title}
-      className={cn("w-[720px] max-w-full rounded-2xl border border-line bg-[#1c1c1e] px-[18px] pt-4 shadow-card", className)}
+      className={cn("w-[45rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] px-[1.125rem] pt-4 shadow-card", className)}
     >
       <header className="flex h-5 items-center gap-2">
-        <h3 className="text-[13px] font-medium text-fg">{title}</h3>
-        <span className="rounded-[5px] bg-[#28282b] px-[6px] text-[12px] leading-[17px] text-muted tabular-nums">{overlaps.length}</span>
-        <ul className="ml-auto flex items-center gap-3 text-[12px] text-muted">
+        <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
+        <span className="rounded-[0.3125rem] bg-[#28282b] px-[0.375rem] text-[0.75rem] leading-[1.0625rem] text-muted tabular-nums">{overlaps.length}</span>
+        <ul className="ml-auto flex items-center gap-3 text-[0.75rem] text-muted">
           {(Object.keys(tone) as OverlapSeverity[]).map((s) => (
-            <li key={s} className="flex items-center gap-[7px]">
-              <span className="size-[6px] rounded-full" style={{ background: tone[s].dot }} />
+            <li key={s} className="flex items-center gap-[0.4375rem]">
+              <span className="size-[0.375rem] rounded-full" style={{ background: tone[s].dot }} />
               {severityLabels[s]}
             </li>
           ))}
         </ul>
       </header>
 
-      <div className="relative mx-auto mt-[18px]" style={{ width: WIDTH, height }}>
+      <div className="relative mx-auto mt-[1.125rem]" style={{ width: WIDTH, height }}>
         <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" strokeWidth="1">
           {overlaps.flatMap((o, j) => {
             const y = pillY(j);
@@ -179,7 +179,7 @@ export function AgentOverlapMap({
           >
             <span
               className={cn(
-                "flex h-[26px] items-center whitespace-nowrap rounded-lg px-[10px] text-[12.5px] font-medium transition-[filter] duration-150 hover:brightness-125",
+                "flex h-[1.625rem] items-center whitespace-nowrap rounded-lg px-[0.625rem] text-[0.78125rem] font-medium transition-[filter] duration-150 hover:brightness-125",
                 tone[o.severity].pill,
                 enter,
               )}
@@ -191,10 +191,10 @@ export function AgentOverlapMap({
         ))}
       </div>
 
-      <footer className="mt-[18px] flex h-10 items-center gap-[10px] border-t border-line pl-[2px] text-[12px] text-subtle">
+      <footer className="mt-[1.125rem] flex h-10 items-center gap-[0.625rem] border-t border-line pl-[0.125rem] text-[0.75rem] text-subtle">
         {sync && (
           <>
-            {inSyncIcon && <span className="flex size-[13px] items-center justify-center">{inSyncIcon}</span>}
+            {inSyncIcon && <span className="flex size-[0.8125rem] items-center justify-center">{inSyncIcon}</span>}
             {sync}
           </>
         )}

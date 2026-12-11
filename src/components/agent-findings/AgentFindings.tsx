@@ -114,7 +114,7 @@ function Counter({ severity, count, label }: { severity: FindingSeverity; count:
   const active = count > 0;
   return (
     <span className={cn("inline-flex items-center gap-1.5 transition-colors duration-500", active ? tone[severity].text : "text-subtle")}>
-      <span aria-hidden className="size-[5px] rounded-full bg-current" />
+      <span aria-hidden className="size-[0.3125rem] rounded-full bg-current" />
       <span className="tabular-nums">{count}</span>
       <span className="ml-0.5">{label}</span>
     </span>
@@ -192,12 +192,12 @@ export function AgentFindings({
 
   return (
     <div
-      className={cn("w-[641px] max-w-full overflow-hidden rounded-xl border border-line bg-surface text-xs leading-5", className)}
+      className={cn("w-[40.0625rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface text-xs leading-5", className)}
       {...props}
     >
-      <div className="flex h-12 items-center gap-2.5 border-b border-line pl-[18px] pr-4">
+      <div className="flex h-12 items-center gap-2.5 border-b border-line pl-[1.125rem] pr-4">
         <span className="flex size-3.5 items-center justify-center [&_svg]:size-3.5">{icon ?? <Spark />}</span>
-        <h3 className="ml-0.5 text-[13px] font-medium text-fg">{title}</h3>
+        <h3 className="ml-0.5 text-[0.8125rem] font-medium text-fg">{title}</h3>
         <p className="text-muted/80 tabular-nums" aria-live="off">
           {done} of {total} checks
         </p>
@@ -209,12 +209,12 @@ export function AgentFindings({
 
       <ul className="pb-1" aria-label="Agents">
         {state.rows.map((a) => (
-          <li key={a.id} className="flex h-12 items-center pl-[9px] pr-[10px]">
+          <li key={a.id} className="flex h-12 items-center pl-[0.5625rem] pr-[0.625rem]">
             <span className="flex size-6 shrink-0 items-center justify-center rounded-md border border-line bg-sunken shadow-card [&_svg]:size-3.5">
               {a.icon}
             </span>
             <div className="ml-3 min-w-0 flex-1">
-              <p className="truncate text-[13px] font-medium leading-[17px] text-fg-soft">{a.name}</p>
+              <p className="truncate text-[0.8125rem] font-medium leading-[1.0625rem] text-fg-soft">{a.name}</p>
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.p
                   key={a.activity}
@@ -222,7 +222,7 @@ export function AgentFindings({
                   animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                   exit={reduce ? { opacity: 0 } : { opacity: 0, y: -3, filter: "blur(3px)" }}
                   transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                  className="truncate leading-[17px] text-subtle"
+                  className="truncate leading-[1.0625rem] text-subtle"
                 >
                   {a.activity}
                 </motion.p>
@@ -234,7 +234,7 @@ export function AgentFindings({
               aria-valuemin={0}
               aria-valuemax={a.total}
               aria-valuenow={a.done}
-              className="h-[5px] w-32 shrink-0 overflow-hidden rounded-full bg-[#2b2b2e]"
+              className="h-[0.3125rem] w-32 shrink-0 overflow-hidden rounded-full bg-[#2b2b2e]"
             >
               <div
                 className={cn(
@@ -244,18 +244,18 @@ export function AgentFindings({
                 style={{ width: `max(5px, ${(a.done / Math.max(1, a.total)) * 100}%)` }}
               />
             </div>
-            <span className="w-[51px] shrink-0 text-right tracking-[0.02em] text-muted tabular-nums">
+            <span className="w-[3.1875rem] shrink-0 text-right tracking-[0.02em] text-muted tabular-nums">
               {a.done}/{a.total}
             </span>
             <span
-              className={cn("ml-[19px] flex w-[22px] shrink-0 items-center gap-1 font-medium tabular-nums", a.critical ? tone.critical.text : "font-normal text-faint/70")}
+              className={cn("ml-[1.1875rem] flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums", a.critical ? tone.critical.text : "font-normal text-faint/70")}
               aria-label={`${a.critical} critical`}
             >
               <SeverityGlyph severity="critical" muted={!a.critical} />
               {a.critical}
             </span>
             <span
-              className={cn("ml-2.5 flex w-[22px] shrink-0 items-center gap-1 font-medium tabular-nums", a.warnings ? tone.warning.text : "font-normal text-faint/70")}
+              className={cn("ml-2.5 flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums", a.warnings ? tone.warning.text : "font-normal text-faint/70")}
               aria-label={`${a.warnings} warnings`}
             >
               <SeverityGlyph severity="warning" muted={!a.warnings} />
@@ -265,8 +265,8 @@ export function AgentFindings({
         ))}
       </ul>
 
-      <div className="border-t border-line pb-[12.5px]">
-        <h4 className="flex h-10 items-center px-4 text-[10px] font-medium uppercase tracking-[0.05em] text-subtle">{findingsLabel}</h4>
+      <div className="border-t border-line pb-[0.78125rem]">
+        <h4 className="flex h-10 items-center px-4 text-[0.625rem] font-medium uppercase tracking-[0.05em] text-subtle">{findingsLabel}</h4>
         <ul aria-label={findingsLabel}>
           <AnimatePresence initial={false}>
             {state.list.slice(0, maxFindings).map((f) => {
@@ -275,18 +275,18 @@ export function AgentFindings({
               const body = (
                 <>
                   <SeverityGlyph severity={f.severity} />
-                  <span className="ml-2.5 truncate text-[13px] text-fg">{f.title}</span>
+                  <span className="ml-2.5 truncate text-[0.8125rem] text-fg">{f.title}</span>
                   {agent && <span className="ml-2.5 shrink-0 text-subtle">{agent.name}</span>}
                   {f.location && (
                     <>
-                      <span aria-hidden className="mx-[7px] text-faint">·</span>
-                      <span className="shrink-0 font-mono text-[11px] text-subtle">{f.location}</span>
+                      <span aria-hidden className="mx-[0.4375rem] text-faint">·</span>
+                      <span className="shrink-0 font-mono text-[0.6875rem] text-subtle">{f.location}</span>
                     </>
                   )}
                   <span className="ml-auto shrink-0 pl-3 text-subtle/80 tabular-nums">{formatAge(age, nowThreshold)}</span>
                 </>
               );
-              const row = "flex h-10 w-full items-center pl-[10px] pr-[10px] text-left";
+              const row = "flex h-10 w-full items-center pl-[0.625rem] pr-[0.625rem] text-left";
               return (
                 <motion.li
                   key={f.id}

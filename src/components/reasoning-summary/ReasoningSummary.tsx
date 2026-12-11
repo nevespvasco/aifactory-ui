@@ -125,11 +125,11 @@ function DotGrid({ active }: { active: boolean }) {
 
 function Signal({ level, color }: { level: number; color: string }) {
   return (
-    <span aria-hidden className="flex h-[9px] items-end gap-[1.5px]">
+    <span aria-hidden className="flex h-[0.5625rem] items-end gap-[1.5px]">
       {[3, 5, 7, 9].map((h, i) => (
         <span
           key={i}
-          className="w-[2.5px] rounded-[1px] transition-colors duration-300"
+          className="w-[0.15625rem] rounded-[1px] transition-colors duration-300"
           style={{ height: h, backgroundColor: i < level ? color : "#3a393c" }}
         />
       ))}
@@ -190,9 +190,9 @@ export function ReasoningSummary({
   return (
     <section
       aria-label={title}
-      className={cn("w-[421px] rounded-xl border border-line bg-surface text-[13px]", className)}
+      className={cn("w-[26.3125rem] rounded-xl border border-line bg-surface text-[0.8125rem]", className)}
     >
-      <div className="px-4 pb-[18px] pt-[14px]">
+      <div className="px-4 pb-[1.125rem] pt-[0.875rem]">
         <div className="flex h-5 items-center gap-2">
           <DotGrid active={running && !reduce} />
           <span
@@ -228,7 +228,7 @@ export function ReasoningSummary({
             return (
               <span
                 key={i}
-                className="relative h-full shrink-0 overflow-hidden rounded-[2px]"
+                className="relative h-full shrink-0 overflow-hidden rounded-[0.125rem]"
                 style={{
                   width: `calc(${(s.done / fullScale) * 100}% - 2px)`,
                   minWidth: 3,
@@ -252,10 +252,10 @@ export function ReasoningSummary({
               </span>
             );
           })}
-          <span className="h-full min-w-0 flex-1 rounded-[2px] bg-[#29282a]" />
+          <span className="h-full min-w-0 flex-1 rounded-[0.125rem] bg-[#29282a]" />
         </div>
 
-        <div className="mt-[17px] flex flex-col gap-2">
+        <div className="mt-[1.0625rem] flex flex-col gap-2">
           <AnimatePresence initial={false}>
             {rows.map((row, ri) => (
               <motion.div
@@ -276,7 +276,7 @@ export function ReasoningSummary({
                       className="flex h-5 min-w-0 items-center gap-2"
                     >
                       <Tile
-                        className="size-5 rounded-[5px] [&_svg]:size-3 [&_svg]:stroke-[1.75]"
+                        className="size-5 rounded-[0.3125rem] [&_svg]:size-3 [&_svg]:stroke-[1.75]"
                         style={{ backgroundColor: tone.tile, color: tone.icon }}
                       >
                         {p.icon}
@@ -292,14 +292,14 @@ export function ReasoningSummary({
         </div>
       </div>
 
-      <ul className="flex flex-col gap-2.5 border-t border-line px-4 py-[13px]">
+      <ul className="flex flex-col gap-2.5 border-t border-line px-4 py-[0.8125rem]">
         {agents.map((a) => {
           const time = a.phases.reduce((sum, id) => sum + (phaseTime.get(id) ?? 0), 0);
           const startedAgent = a.phases.some((id) => phaseTime.has(id));
           const firstTone = phaseById.get(a.phases.find((id) => phaseTime.has(id)) ?? a.phases[0])?.tone ?? "blue";
           return (
-            <li key={a.id} className="flex h-[22px] items-center gap-2">
-              <Tile className="size-[22px] rounded-md border border-line bg-surface shadow-card [&_svg]:size-3.5">
+            <li key={a.id} className="flex h-[1.375rem] items-center gap-2">
+              <Tile className="size-[1.375rem] rounded-md border border-line bg-surface shadow-card [&_svg]:size-3.5">
                 {a.icon}
               </Tile>
               <span className="truncate font-medium text-fg">{a.name}</span>
@@ -307,20 +307,20 @@ export function ReasoningSummary({
                 <Signal level={startedAgent ? a.signal : 4} color={startedAgent ? tones[firstTone].bar : "#4f7fe0"} />
               </span>
               <span className="ml-auto text-muted">{a.activity}</span>
-              <span className="w-[30px] text-right font-medium tabular-nums text-fg">{fmt(time)}</span>
+              <span className="w-[1.875rem] text-right font-medium tabular-nums text-fg">{fmt(time)}</span>
             </li>
           );
         })}
       </ul>
 
-      <div className="flex items-center gap-2 border-t border-line px-4 py-[13px]">
+      <div className="flex items-center gap-2 border-t border-line px-4 py-[0.8125rem]">
         <ul className="flex shrink-0 items-center" aria-label="Sources">
           {sources.map((s, i) => (
             <li
               key={s.id}
               title={s.name}
               className={cn(
-                "grid size-[22px] place-items-center rounded-md border border-line bg-surface [&_svg]:size-3.5",
+                "grid size-[1.375rem] place-items-center rounded-md border border-line bg-surface [&_svg]:size-3.5",
                 i > 0 && "-ml-1",
               )}
             >

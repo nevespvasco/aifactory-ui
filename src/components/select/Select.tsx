@@ -58,11 +58,11 @@ function Item({ option }: { option: SelectOption }) {
     <SelectPrimitive.Item
       value={option.value}
       disabled={option.disabled}
-      className="relative flex h-8 cursor-default select-none items-center gap-2 rounded-md pl-2 pr-8 text-[13px] text-fg-soft outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-hover data-[state=checked]:text-fg data-[highlighted]:text-fg data-[disabled]:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]"
+      className="relative flex h-8 cursor-default select-none items-center gap-2 rounded-md pl-2 pr-8 text-[0.8125rem] text-fg-soft outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-hover data-[state=checked]:text-fg data-[highlighted]:text-fg data-[disabled]:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]"
     >
       {option.icon && <span className="text-muted">{option.icon}</span>}
       <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
-      {option.hint && <span className="ml-auto pl-4 text-[12px] text-subtle">{option.hint}</span>}
+      {option.hint && <span className="ml-auto pl-4 text-[0.75rem] text-subtle">{option.hint}</span>}
       <SelectPrimitive.ItemIndicator className="absolute right-2 inline-flex items-center text-fg">
         <Check />
       </SelectPrimitive.ItemIndicator>
@@ -94,7 +94,7 @@ export function Select({
   const messageId = `${id}-msg`;
 
   return (
-    <div className={cn("flex w-full flex-col text-[13px]", className)}>
+    <div className={cn("flex w-full flex-col text-[0.8125rem]", className)}>
       {label != null && (
         <label htmlFor={id} className="mb-1.5 font-medium leading-5 text-fg">
           {label}
@@ -117,7 +117,7 @@ export function Select({
           aria-invalid={invalid || undefined}
           aria-describedby={invalid || description != null ? messageId : undefined}
           className={cn(
-            "group flex h-8 w-full items-center gap-2 rounded-md border bg-surface pl-2.5 pr-2.5 text-left text-[13px] text-fg",
+            "group flex h-8 w-full items-center gap-2 rounded-md border bg-surface pl-2.5 pr-2.5 text-left text-[0.8125rem] text-fg",
             "transition-[background-color,border-color] duration-150 ease-out-quint hover:bg-[#202022]",
             "data-[placeholder]:text-subtle data-[state=open]:bg-[#202022] disabled:pointer-events-none disabled:opacity-45",
             "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]",
@@ -152,7 +152,7 @@ export function Select({
               {options.map((o, i) =>
                 isGroup(o) ? (
                   <SelectPrimitive.Group key={o.label} className={i > 0 ? "mt-1 border-t border-line pt-1" : undefined}>
-                    <SelectPrimitive.Label className="px-2 py-1 text-[11px] font-medium uppercase tracking-[0.05em] text-subtle">
+                    <SelectPrimitive.Label className="px-2 py-1 text-[0.6875rem] font-medium uppercase tracking-[0.05em] text-subtle">
                       {o.label}
                     </SelectPrimitive.Label>
                     {o.options.map((opt) => (
@@ -171,7 +171,7 @@ export function Select({
         <p
           id={messageId}
           role={invalid ? "alert" : undefined}
-          className={cn("m-0 mt-1.5 animate-fade-in text-[12px] leading-4", invalid ? "text-danger" : "text-subtle")}
+          className={cn("m-0 mt-1.5 animate-fade-in text-[0.75rem] leading-4", invalid ? "text-danger" : "text-subtle")}
         >
           {invalid ? error : description}
         </p>

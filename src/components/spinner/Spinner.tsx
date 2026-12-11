@@ -113,10 +113,10 @@ export function SpinnerChecklist({
   return (
     <section
       aria-busy={!allDone}
-      className={cn("w-[360px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card", className)}
+      className={cn("w-[22.5rem] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card", className)}
     >
       <header className="flex h-12 items-center justify-between pl-4 pr-2.5">
-        <h3 className="flex items-baseline gap-2 text-[13px] font-medium text-fg">
+        <h3 className="flex items-baseline gap-2 text-[0.8125rem] font-medium text-fg">
           {title}
           <span className="text-xs font-normal tabular-nums tracking-wide text-subtle" aria-live="polite">
             {doneCount}/{checks.length}
@@ -130,7 +130,7 @@ export function SpinnerChecklist({
             if (autoPlay) setRun((r) => r + 1);
           }}
           className={cn(
-            "inline-flex h-7 items-center gap-2 rounded-md border border-line px-2.5 text-[13px] font-medium",
+            "inline-flex h-7 items-center gap-2 rounded-md border border-line px-2.5 text-[0.8125rem] font-medium",
             "transition-[background-color,color,transform] duration-150 ease-out-quint",
             allDone
               ? "bg-surface text-fg hover:bg-raised active:scale-[0.97]"
@@ -145,7 +145,7 @@ export function SpinnerChecklist({
         {checks.map((c) => {
           const done = isDone(c);
           return (
-            <li key={c.id} className="flex h-10 items-center gap-2.5 border-t border-line px-4 text-[13px] text-fg">
+            <li key={c.id} className="flex h-10 items-center gap-2.5 border-t border-line px-4 text-[0.8125rem] text-fg">
               <span className="relative flex size-4 items-center justify-center">
                 <span
                   className={cn(

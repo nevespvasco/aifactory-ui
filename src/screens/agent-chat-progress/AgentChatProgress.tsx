@@ -28,7 +28,7 @@ export interface AgentChatProgressProps extends Omit<AssistantShellProps, "child
   onClose?: () => void;
 }
 
-const head = "flex items-center gap-1.5 text-[15px] font-medium text-fg [&_svg]:size-3.5 [&_svg]:text-muted";
+const head = "flex items-center gap-1.5 text-[0.9375rem] font-medium text-fg [&_svg]:size-3.5 [&_svg]:text-muted";
 
 /** Agent chat + progress panel screen. */
 export function AgentChatProgress({ thread, composer, stepsPanel, outputs, used, onClose, ...shell }: AgentChatProgressProps) {
@@ -47,14 +47,14 @@ export function AgentChatProgress({ thread, composer, stepsPanel, outputs, used,
               <X className="size-4" />
             </button>
           </div>
-          <ol className="mt-2 flex flex-col gap-2 text-[14px] leading-5 text-muted">
-            <li className="ml-[5px] border-l border-dashed border-line-strong pl-5">{stepsPanel.earlier}</li>
+          <ol className="mt-2 flex flex-col gap-2 text-[0.875rem] leading-5 text-muted">
+            <li className="ml-[0.3125rem] border-l border-dashed border-line-strong pl-5">{stepsPanel.earlier}</li>
             {stepsPanel.steps.map((s) => (
               <li key={s.id} className="flex gap-3">
                 {s.done ? (
                   <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[#18181a]"><Check className="size-2.5" strokeWidth={3} /></span>
                 ) : (
-                  <span className="ml-[5px] w-[11px] shrink-0 self-stretch border-l border-dashed border-line-strong" />
+                  <span className="ml-[0.3125rem] w-[0.6875rem] shrink-0 self-stretch border-l border-dashed border-line-strong" />
                 )}
                 {s.label}
               </li>
@@ -63,24 +63,24 @@ export function AgentChatProgress({ thread, composer, stepsPanel, outputs, used,
           <hr className="my-4 border-line" />
           <h2 className={head}>{outputs.title}<ChevronDown /></h2>
           <div className="mt-3 rounded-xl border border-line bg-[#18181a] p-4">
-            <p className="font-serif text-[15px] text-fg">{outputs.preview.title}</p>
-            <p className="mt-2 text-[12px] leading-[17px] text-muted">{outputs.preview.body}</p>
+            <p className="font-serif text-[0.9375rem] text-fg">{outputs.preview.title}</p>
+            <p className="mt-2 text-[0.75rem] leading-[1.0625rem] text-muted">{outputs.preview.body}</p>
             <div className="mt-3 flex flex-col gap-1.5">
               {[100, 85, 66].map((w) => (
-                <span key={w} className="h-[3px] rounded-full bg-raised" style={{ width: `${w}%` }} />
+                <span key={w} className="h-[0.1875rem] rounded-full bg-raised" style={{ width: `${w}%` }} />
               ))}
             </div>
           </div>
           <ul className="mt-3 flex flex-col gap-3">
             {outputs.files.map((f) => (
-              <li key={f.id} className="flex items-center gap-3 text-[14px] leading-5 text-fg [&_svg]:size-4">
+              <li key={f.id} className="flex items-center gap-3 text-[0.875rem] leading-5 text-fg [&_svg]:size-4">
                 {f.icon}
                 {f.stacked ? (
-                  <span className="min-w-0"><span className="block truncate">{f.name}</span><span className="block text-[12px] leading-4 text-muted">{f.meta}</span></span>
+                  <span className="min-w-0"><span className="block truncate">{f.name}</span><span className="block text-[0.75rem] leading-4 text-muted">{f.meta}</span></span>
                 ) : (
                   <>
                     <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                    <span className="text-[13px] text-muted">{f.meta}</span>
+                    <span className="text-[0.8125rem] text-muted">{f.meta}</span>
                   </>
                 )}
               </li>
@@ -90,10 +90,10 @@ export function AgentChatProgress({ thread, composer, stepsPanel, outputs, used,
           <h2 className={head}>{used.title}<ChevronDown /></h2>
           <ul className="mt-3 flex flex-col gap-3.5">
             {used.rows.map((r) => (
-              <li key={r.id} className="flex items-center gap-3 text-[14px] leading-5 text-muted [&>svg]:size-4 [&>svg]:stroke-[1.5]">
+              <li key={r.id} className="flex items-center gap-3 text-[0.875rem] leading-5 text-muted [&>svg]:size-4 [&>svg]:stroke-[1.5]">
                 {r.icon}
                 <span className="flex-1">{r.label}</span>
-                {r.icons ? <span className="flex gap-1.5 text-[14px] [&_svg]:size-4">{r.icons}</span> : <span className="text-[13px]">{r.value}</span>}
+                {r.icons ? <span className="flex gap-1.5 text-[0.875rem] [&_svg]:size-4">{r.icons}</span> : <span className="text-[0.8125rem]">{r.value}</span>}
               </li>
             ))}
           </ul>
@@ -103,12 +103,12 @@ export function AgentChatProgress({ thread, composer, stepsPanel, outputs, used,
       <ThreadColumn composer={composer} topPad={60} width={720}>
         {thread.map((t, i) => {
           const prev = thread[i - 1]?.kind;
-          const gap = i === 0 ? "" : t.kind === "user" ? "mt-5" : t.kind === "tool" && prev === "user" ? "mt-[21px]" : "mt-[13px]";
-          if (t.kind === "user") return <div key={t.id} className={cn(gap, "[&>div]:w-fit [&>div]:max-w-[575px]")}><UserMessage>{t.text}</UserMessage></div>;
-          if (t.kind === "tool") return <ToolCallCard key={t.id} call={t.call} className={cn(gap, "min-h-[47px] border-0 bg-surface shadow-none")} />;
-          if (t.kind === "text") return <p key={t.id} className={cn(gap, "text-[14.8px]")}>{t.text}</p>;
+          const gap = i === 0 ? "" : t.kind === "user" ? "mt-5" : t.kind === "tool" && prev === "user" ? "mt-[1.3125rem]" : "mt-[0.8125rem]";
+          if (t.kind === "user") return <div key={t.id} className={cn(gap, "[&>div]:w-fit [&>div]:max-w-[35.9375rem]")}><UserMessage>{t.text}</UserMessage></div>;
+          if (t.kind === "tool") return <ToolCallCard key={t.id} call={t.call} className={cn(gap, "min-h-[2.9375rem] border-0 bg-surface shadow-none")} />;
+          if (t.kind === "text") return <p key={t.id} className={cn(gap, "text-[0.925rem]")}>{t.text}</p>;
           return (
-            <div key={t.id} className={cn(gap, "text-[14.8px]")}>
+            <div key={t.id} className={cn(gap, "text-[0.925rem]")}>
               <p className="font-medium">{t.title}</p>
               <ul className="mt-1 list-disc pl-6 marker:text-fg [&_li]:mb-1">
                 {t.items.map((x) => <li key={x} className="pl-1">{x}</li>)}

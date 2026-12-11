@@ -84,7 +84,7 @@ interface Sim {
 }
 
 const TICK = 0.1;
-const label = "text-[10.5px] font-medium uppercase tracking-[0.07em] text-subtle";
+const label = "text-[0.65625rem] font-medium uppercase tracking-[0.07em] text-subtle";
 const tones = {
   purple: { fill: "#302a41", tile: "bg-[#3a3152] text-[#c2a5f5]", time: "text-muted" },
   blue: { fill: "#1f2e47", tile: "bg-[#22344f] text-[#6aa8f5]", time: "text-[#5aa2f2]" },
@@ -92,7 +92,7 @@ const tones = {
 
 const JobIcon = ({ job, size }: { job: AgentQueueJob; size: number }) => (
   <span
-    className={cn("flex shrink-0 items-center justify-center rounded-[5px]", tones[job.tone ?? "purple"].tile)}
+    className={cn("flex shrink-0 items-center justify-center rounded-[0.3125rem]", tones[job.tone ?? "purple"].tile)}
     style={{ width: size, height: size }}
   >
     {job.icon ?? <Sparkles className="size-[62%]" strokeWidth={2} />}
@@ -233,26 +233,26 @@ export function AgentQueue({
   const lastDepth = n ? sim.history[n - 1].depth : 0;
 
   const stat = (k: string, v: ReactNode) => (
-    <div className="flex-1 border-l border-line pl-[17px] first:border-l-0 first:pl-[6px]">
+    <div className="flex-1 border-l border-line pl-[1.0625rem] first:border-l-0 first:pl-[0.375rem]">
       <dt className={label}>{k}</dt>
-      <dd className="mt-[4px] text-[15px] font-medium leading-5 tabular-nums text-fg">{v}</dd>
+      <dd className="mt-[0.25rem] text-[0.9375rem] font-medium leading-5 tabular-nums text-fg">{v}</dd>
     </div>
   );
 
   return (
-    <section aria-label={`Queue ${name}`} className={cn("w-[756px] max-w-full rounded-2xl border border-line bg-[#1c1c1e] shadow-card", className)}>
-      <header className="flex h-[52px] items-center gap-2 border-b border-line pl-[17px] pr-[11px]">
-        <Layers className="size-[14px] text-[#4ea1f3]" strokeWidth={2} aria-hidden />
-        <h3 className="ml-[2px] text-[13.5px] font-medium text-fg">Queue</h3>
-        <span className="text-[13px] text-muted">{name}</span>
+    <section aria-label={`Queue ${name}`} className={cn("w-[47.25rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] shadow-card", className)}>
+      <header className="flex h-[3.25rem] items-center gap-2 border-b border-line pl-[1.0625rem] pr-[0.6875rem]">
+        <Layers className="size-[0.875rem] text-[#4ea1f3]" strokeWidth={2} aria-hidden />
+        <h3 className="ml-[0.125rem] text-[0.84375rem] font-medium text-fg">Queue</h3>
+        <span className="text-[0.8125rem] text-muted">{name}</span>
         <span
           role="status"
           className={cn(
-            "flex h-[19px] items-center gap-[6px] rounded-[5px] px-[7px] text-[12px] font-medium tabular-nums transition-colors duration-300",
+            "flex h-[1.1875rem] items-center gap-[0.375rem] rounded-[0.3125rem] px-[0.4375rem] text-[0.75rem] font-medium tabular-nums transition-colors duration-300",
             limit ? "bg-[#3a2819] text-[#f0a955]" : paused ? "bg-[#29292c] text-muted" : "bg-[#1b2f4d] text-[#5aa2f2]",
           )}
         >
-          <span className={cn("size-[5px] rounded-full bg-current", !limit && !paused && "animate-pulse-soft")} />
+          <span className={cn("size-[0.3125rem] rounded-full bg-current", !limit && !paused && "animate-pulse-soft")} />
           {limit ? `Rate limited · ${Math.max(1, Math.ceil(limit.at + limit.duration - sim.t))}s` : paused ? "Paused" : "Live"}
         </span>
         <button
@@ -262,12 +262,12 @@ export function AgentQueue({
             setPaused(!paused);
             onPauseChange?.(!paused);
           }}
-          className="ml-auto flex h-7 items-center gap-[9px] rounded-lg border border-line bg-[#1e1e20] px-[9px] text-[13px] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97]"
+          className="ml-auto flex h-7 items-center gap-[0.5625rem] rounded-lg border border-line bg-[#1e1e20] px-[0.5625rem] text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97]"
         >
-          {paused ? <Play className="size-[11px] fill-current" /> : <Pause className="size-[12px] text-fg-soft" strokeWidth={1.75} />}
+          {paused ? <Play className="size-[0.6875rem] fill-current" /> : <Pause className="size-[0.75rem] text-fg-soft" strokeWidth={1.75} />}
           {paused ? "Resume" : "Pause"}
         </button>
-        <div role="group" aria-label="Workers" className="ml-[1px] flex h-7 items-center rounded-lg border border-line bg-[#1e1e20] px-[9px] text-[13px] font-medium text-fg">
+        <div role="group" aria-label="Workers" className="ml-[1px] flex h-7 items-center rounded-lg border border-line bg-[#1e1e20] px-[0.5625rem] text-[0.8125rem] font-medium text-fg">
           <button
             type="button"
             aria-label="Fewer workers"
@@ -280,7 +280,7 @@ export function AgentQueue({
           >
             <Minus className="size-3" strokeWidth={1.75} />
           </button>
-          <span className="w-[22px] text-center tabular-nums" aria-live="polite">{concurrency}</span>
+          <span className="w-[1.375rem] text-center tabular-nums" aria-live="polite">{concurrency}</span>
           <button
             type="button"
             aria-label="More workers"
@@ -296,68 +296,68 @@ export function AgentQueue({
         </div>
       </header>
 
-      <dl className="flex h-[67.5px] items-center border-b border-line px-4">
+      <dl className="flex h-[4.21875rem] items-center border-b border-line px-4">
         {stat("Waiting", sim.queue.length)}
         {stat("Running", <>{active}<span className="font-normal text-subtle">/{concurrency}</span></>)}
         {stat("Throughput", <>{tp}<span className="font-normal text-muted">/min</span></>)}
         {stat("Wait p95", waitP95)}
       </dl>
 
-      <div className="flex h-[237px] gap-4 border-b border-line px-4 pt-[13px]">
-        <div className="w-[205px] shrink-0">
+      <div className="flex h-[14.8125rem] gap-4 border-b border-line px-4 pt-[0.8125rem]">
+        <div className="w-[12.8125rem] shrink-0">
           <p className={label}>
-            Queue <span className="ml-[3px] text-[12px] text-fg-soft">{sim.queue.length}</span>
+            Queue <span className="ml-[0.1875rem] text-[0.75rem] text-fg-soft">{sim.queue.length}</span>
           </p>
           {sim.queue.length === 0 ? (
-            <p className="flex h-[178px] items-center justify-center pl-2 text-[12.5px] text-faint">Nothing waiting</p>
+            <p className="flex h-[11.125rem] items-center justify-center pl-2 text-[0.78125rem] text-faint">Nothing waiting</p>
           ) : (
-            <ol className="mt-[7px] flex flex-col gap-1" aria-label="Waiting jobs">
+            <ol className="mt-[0.4375rem] flex flex-col gap-1" aria-label="Waiting jobs">
               {sim.queue.slice(0, 6).map((q) => (
-                <li key={q.key} className="flex h-[23px] w-[185px] animate-slide-up items-center gap-[7px] rounded-md border border-line bg-[#1e1e20] pl-1 pr-[6px]">
+                <li key={q.key} className="flex h-[1.4375rem] w-[11.5625rem] animate-slide-up items-center gap-[0.4375rem] rounded-md border border-line bg-[#1e1e20] pl-1 pr-[0.375rem]">
                   <JobIcon job={q.job} size={15} />
-                  <span className="min-w-0 flex-1 truncate text-[11.5px] text-fg-soft">{q.job.title}</span>
-                  <span className="text-[11px] tabular-nums text-subtle">{Math.max(0, sim.t - q.since).toFixed(1)}s</span>
+                  <span className="min-w-0 flex-1 truncate text-[0.71875rem] text-fg-soft">{q.job.title}</span>
+                  <span className="text-[0.6875rem] tabular-nums text-subtle">{Math.max(0, sim.t - q.since).toFixed(1)}s</span>
                 </li>
               ))}
-              {sim.queue.length > 6 && <li className="pl-1 text-[11px] text-subtle">+{sim.queue.length - 6} more</li>}
+              {sim.queue.length > 6 && <li className="pl-1 text-[0.6875rem] text-subtle">+{sim.queue.length - 6} more</li>}
             </ol>
           )}
         </div>
 
         <div className="min-w-0 flex-1">
           <p className={label}>
-            Workers <span className="ml-[3px] text-[12px] text-fg-soft">{active}/{concurrency}</span>
+            Workers <span className="ml-[0.1875rem] text-[0.75rem] text-fg-soft">{active}/{concurrency}</span>
           </p>
-          <ul className="mt-[6.5px] flex flex-col gap-[6.5px]">
+          <ul className="mt-[0.40625rem] flex flex-col gap-[0.40625rem]">
             {workers.map((w, i) => {
               const r = sim.running[i];
               const off = i >= concurrency;
               const tone = tones[r?.job.tone ?? "purple"];
               return (
-                <li key={w.id} className={cn("flex h-[39.5px] items-center gap-2 rounded-lg border border-line bg-[#1e1e20] pl-[7px] pr-[6px] transition-opacity duration-300", off && "opacity-40")}>
-                  <span className="flex size-[25px] shrink-0 items-center justify-center rounded-md border border-line bg-[#19191b]">{w.icon}</span>
-                  <span className="w-[108px] shrink-0 truncate text-[13.5px] font-medium text-fg">{w.name}</span>
-                  <span className="relative flex h-[29px] min-w-0 flex-1 items-center overflow-hidden rounded-[7px] border border-line bg-[#212123]">
+                <li key={w.id} className={cn("flex h-[2.46875rem] items-center gap-2 rounded-lg border border-line bg-[#1e1e20] pl-[0.4375rem] pr-[0.375rem] transition-opacity duration-300", off && "opacity-40")}>
+                  <span className="flex size-[1.5625rem] shrink-0 items-center justify-center rounded-md border border-line bg-[#19191b]">{w.icon}</span>
+                  <span className="w-[6.75rem] shrink-0 truncate text-[0.84375rem] font-medium text-fg">{w.name}</span>
+                  <span className="relative flex h-[1.8125rem] min-w-0 flex-1 items-center overflow-hidden rounded-[0.4375rem] border border-line bg-[#212123]">
                     {r ? (
-                      <span key={r.key} className="flex size-full animate-fade-in items-center gap-2 pl-[6px] pr-2">
+                      <span key={r.key} className="flex size-full animate-fade-in items-center gap-2 pl-[0.375rem] pr-2">
                         <span
                           aria-hidden
-                          className="absolute inset-y-0 left-0 rounded-[6px] transition-[width] duration-100 ease-linear"
+                          className="absolute inset-y-0 left-0 rounded-[0.375rem] transition-[width] duration-100 ease-linear"
                           style={{ width: `${(r.elapsed / r.job.duration) * 100}%`, background: tone.fill }}
                         />
                         <span className="relative"><JobIcon job={r.job} size={18} /></span>
-                        <span className="relative min-w-0 flex-1 truncate text-[12px] text-fg-soft">{r.job.title}</span>
+                        <span className="relative min-w-0 flex-1 truncate text-[0.75rem] text-fg-soft">{r.job.title}</span>
                         {r.job.priority && (
-                          <span className="relative flex size-[13px] items-center justify-center rounded-[4px] bg-[#3a2819] text-[#f0a955]">
-                            <ArrowUp className="size-[9px]" strokeWidth={2.5} aria-label="Priority" />
+                          <span className="relative flex size-[0.8125rem] items-center justify-center rounded-[0.25rem] bg-[#3a2819] text-[#f0a955]">
+                            <ArrowUp className="size-[0.5625rem]" strokeWidth={2.5} aria-label="Priority" />
                           </span>
                         )}
-                        <span className={cn("relative text-[12px] tabular-nums", r.finishedAt !== undefined || limit ? "text-subtle" : tone.time)}>
+                        <span className={cn("relative text-[0.75rem] tabular-nums", r.finishedAt !== undefined || limit ? "text-subtle" : tone.time)}>
                           {r.finishedAt !== undefined ? (r.job.fails ? "Failed" : "Done") : limit ? "Paused" : `${r.elapsed.toFixed(1)}s`}
                         </span>
                       </span>
                     ) : (
-                      <span className="pl-[10px] text-[12px] text-faint">{off ? "Off" : "Idle"}</span>
+                      <span className="pl-[0.625rem] text-[0.75rem] text-faint">{off ? "Off" : "Idle"}</span>
                     )}
                   </span>
                 </li>
@@ -366,31 +366,31 @@ export function AgentQueue({
           </ul>
         </div>
 
-        <div className="ml-[8.5px] mt-[27px] flex w-[92px] shrink-0 flex-col gap-[9px]">
+        <div className="ml-[0.53125rem] mt-[1.6875rem] flex w-[5.75rem] shrink-0 flex-col gap-[0.5625rem]">
           {(
             [
-              ["Done", sim.done, <Check key="i" className="size-[11px]" strokeWidth={2.5} />, "bg-[#1f3a2b] text-[#6fd39a]", "text-fg"],
-              ["Failed", sim.failed, <X key="i" className="size-[11px]" strokeWidth={2.5} />, "bg-[#4a2224] text-[#ef6b5e]", "text-[#ef6b5e]"],
+              ["Done", sim.done, <Check key="i" className="size-[0.6875rem]" strokeWidth={2.5} />, "bg-[#1f3a2b] text-[#6fd39a]", "text-fg"],
+              ["Failed", sim.failed, <X key="i" className="size-[0.6875rem]" strokeWidth={2.5} />, "bg-[#4a2224] text-[#ef6b5e]", "text-[#ef6b5e]"],
             ] as const
           ).map(([k, v, ic, tile, num]) => (
-            <div key={k} className="h-[84px] rounded-lg border border-line bg-[#1e1e20] px-3 pt-[12px]">
+            <div key={k} className="h-[5.25rem] rounded-lg border border-line bg-[#1e1e20] px-3 pt-[0.75rem]">
               <p className={cn(label, "flex items-center gap-2")}>
-                <span key={v} className={cn("flex size-[19px] animate-pop-in items-center justify-center rounded-[5px]", tile)}>{ic}</span>
+                <span key={v} className={cn("flex size-[1.1875rem] animate-pop-in items-center justify-center rounded-[0.3125rem]", tile)}>{ic}</span>
                 {k}
               </p>
-              <p className={cn("mt-[15px] text-[21px] font-medium leading-6 tabular-nums", num)} aria-live="polite">{v}</p>
+              <p className={cn("mt-[0.9375rem] text-[1.3125rem] font-medium leading-6 tabular-nums", num)} aria-live="polite">{v}</p>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="px-4 pb-[13px] pt-[13px]">
+      <div className="px-4 pb-[0.8125rem] pt-[0.8125rem]">
         <p className={label}>Queue depth</p>
-        <div className="mt-[6px] flex">
-          <div className="relative w-[26px] shrink-0 text-[12px] tabular-nums text-subtle" style={{ height: CH }} aria-hidden>
-            <span className="absolute right-[15px] -top-[9px]">{maxDepth}</span>
-            <span className="absolute right-[9px] top-1/2 -translate-y-1/2">{maxDepth / 2}</span>
-            <span className="absolute right-[15px] -bottom-[8px]">0</span>
+        <div className="mt-[0.375rem] flex">
+          <div className="relative w-[1.625rem] shrink-0 text-[0.75rem] tabular-nums text-subtle" style={{ height: CH }} aria-hidden>
+            <span className="absolute right-[0.9375rem] -top-[0.5625rem]">{maxDepth}</span>
+            <span className="absolute right-[0.5625rem] top-1/2 -translate-y-1/2">{maxDepth / 2}</span>
+            <span className="absolute right-[0.9375rem] -bottom-[0.5rem]">0</span>
           </div>
           <svg width={CW} height={CH} viewBox={`0 0 ${CW} ${CH}`} className="max-w-full overflow-visible" role="img" aria-label={`Queue depth over the last ${n} seconds, currently ${lastDepth}`}>
             <defs>
@@ -410,7 +410,7 @@ export function AgentQueue({
             <circle cx={CW} cy={py(lastDepth)} r="3.5" fill="#b488ee" stroke="#1c1c1e" strokeWidth="1.5" />
           </svg>
         </div>
-        <div className="mt-[5px] flex justify-between pl-[26px] text-[12px] text-subtle">
+        <div className="mt-[0.3125rem] flex justify-between pl-[1.625rem] text-[0.75rem] text-subtle">
           <span>{n}s ago</span>
           <span>now</span>
         </div>

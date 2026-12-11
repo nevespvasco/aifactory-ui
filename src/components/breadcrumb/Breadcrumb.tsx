@@ -34,8 +34,8 @@ export interface BreadcrumbProps {
 }
 
 const linkClass =
-  "inline-flex min-w-0 shrink-0 items-center gap-[7px] rounded-sm text-[13px] leading-5 text-[#88888a] " +
-  "transition-colors duration-150 ease-out-quint hover:text-fg [&_svg]:size-[13px] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
+  "inline-flex min-w-0 shrink-0 items-center gap-[0.4375rem] rounded-sm text-[0.8125rem] leading-5 text-[#88888a] " +
+  "transition-colors duration-150 ease-out-quint hover:text-fg [&_svg]:size-[0.8125rem] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
 
 /** Path navigation that collapses long trails into an ellipsis menu and truncates the current page. */
 export function Breadcrumb({
@@ -54,7 +54,7 @@ export function Breadcrumb({
   const current = items[items.length - 1];
 
   const Sep = () => (
-    <li aria-hidden className="shrink-0 select-none text-[13px] text-[#5a5a5e]">
+    <li aria-hidden className="shrink-0 select-none text-[0.8125rem] text-[#5a5a5e]">
       {separator}
     </li>
   );
@@ -97,13 +97,13 @@ export function Breadcrumb({
                     "transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg data-[state=open]:bg-raised data-[state=open]:text-fg",
                   )}
                 >
-                  <Ellipsis className="size-[14px]" strokeWidth={2} />
+                  <Ellipsis className="size-[0.875rem]" strokeWidth={2} />
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
                   <DropdownMenu.Content
                     align="start"
                     sideOffset={6}
-                    className="z-50 min-w-[160px] animate-pop-in rounded-lg border border-line bg-overlay p-1 shadow-overlay"
+                    className="z-50 min-w-[10rem] animate-pop-in rounded-lg border border-line bg-overlay p-1 shadow-overlay"
                   >
                     {hidden.map((item) => (
                       <DropdownMenu.Item
@@ -111,8 +111,8 @@ export function Breadcrumb({
                         asChild={!!item.href}
                         onSelect={(e) => onNavigate?.(item, e)}
                         className={cn(
-                          "flex h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 text-[13px] text-fg-soft outline-none",
-                          "data-[highlighted]:bg-hover data-[highlighted]:text-fg [&_svg]:size-[13px] [&_svg]:stroke-[1.5]",
+                          "flex h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 text-[0.8125rem] text-fg-soft outline-none",
+                          "data-[highlighted]:bg-hover data-[highlighted]:text-fg [&_svg]:size-[0.8125rem] [&_svg]:stroke-[1.5]",
                         )}
                       >
                         {item.href ? (
@@ -145,7 +145,7 @@ export function Breadcrumb({
           <span
             aria-current="page"
             title={current.label}
-            className="flex min-w-0 items-center gap-[7px] text-[13px] font-medium leading-5 text-fg [&_svg]:size-[13px] [&_svg]:shrink-0"
+            className="flex min-w-0 items-center gap-[0.4375rem] text-[0.8125rem] font-medium leading-5 text-fg [&_svg]:size-[0.8125rem] [&_svg]:shrink-0"
           >
             {current.icon}
             <span className="truncate">{current.label}</span>

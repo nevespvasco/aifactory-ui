@@ -11,8 +11,10 @@ export interface ContextMenuItem {
   label: string;
   /** Leading icon (16px). */
   icon?: ReactNode;
-  /** Keyboard hint at the right edge, e.g. "⌘O". */
-  shortcut?: string;
+  /** Keyboard hint at the right edge, e.g. "⌘O" (text, or your own key caps). */
+  shortcut?: ReactNode;
+  /** A second, quieter line under the label for choices that are not self-explanatory. */
+  description?: ReactNode;
   /** Destructive styling. */
   danger?: boolean;
   /** Non-interactive, dimmed. */
@@ -52,30 +54,31 @@ export interface ContextMenuProps {
 }
 
 const surface =
-  "z-50 min-w-[168px] rounded-xl border border-line-strong bg-[#1f1f21] p-[3.5px] shadow-overlay " +
+  "z-50 min-w-[10.5rem] rounded-xl border border-line-strong bg-overlay p-[0.21875rem] shadow-overlay " +
   "origin-[var(--radix-context-menu-content-transform-origin)] data-[state=open]:animate-pop-in";
 
 const itemClass =
-  "relative flex h-[33px] cursor-default select-none items-center gap-[9px] rounded-lg pl-[10px] pr-[11px] text-[13px] text-fg-soft outline-none " +
+  "relative flex h-[2.0625rem] cursor-default select-none items-center gap-[0.5625rem] rounded-lg pl-[0.625rem] pr-[0.6875rem] text-[0.8125rem] text-fg-soft outline-none " +
   "transition-colors duration-100 data-[highlighted]:bg-hover data-[highlighted]:text-fg data-[state=open]:bg-hover " +
   "data-[disabled]:pointer-events-none data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.6]";
 
-const dangerClass = "text-[#e8695f] data-[highlighted]:bg-[#3a2523] data-[highlighted]:text-[#f07f75]";
+const dangerClass = "text-danger data-[highlighted]:bg-danger-bg data-[highlighted]:text-danger-strong";
 
 function Entries({ items, onSelect }: { items: ContextMenuEntry[]; onSelect?: (id: string) => void }) {
   return (
     <>
       {items.map((entry, i) => {
         if (entry.type === "separator") {
-          return <Radix.Separator key={entry.id ?? `sep-${i}`} className="mx-[6.5px] my-[4.5px] h-px bg-line-strong" />;
+          return <Radix.Separator key={entry.id ?? `sep-${i}`} className="mx-[0.40625rem] my-[0.28125rem] h-px bg-line-strong" />;
         }
         if (entry.type === "label") {
           return (
-            <Radix.Label key={entry.id ?? `label-${i}`} className="px-[10px] pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.06em] text-subtle">
+            <Radix.Label key={entry.id ?? `label-${i}`} className="px-[0.625rem] pb-1 pt-2 text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-subtle">
               {entry.label}
             </Radix.Label>
           );
         }
+        const description = entry.description;
         const inner = (
           <>
             {entry.icon !== undefined && (
@@ -83,7 +86,10 @@ function Entries({ items, onSelect }: { items: ContextMenuEntry[]; onSelect?: (i
                 {entry.icon}
               </span>
             )}
-            <span className="flex-1 truncate">{entry.label}</span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate">{entry.label}</span>
+              {description && <span className="truncate text-[0.75rem] text-subtle">{description}</span>}
+            </span>
           </>
         );
         if (entry.items?.length) {
@@ -91,7 +97,7 @@ function Entries({ items, onSelect }: { items: ContextMenuEntry[]; onSelect?: (i
             <Radix.Sub key={entry.id}>
               <Radix.SubTrigger disabled={entry.disabled} className={cn(itemClass, entry.danger && dangerClass)}>
                 {inner}
-                <ChevronRight aria-hidden className="!size-[14px] text-subtle" />
+                <ChevronRight aria-hidden className="!size-[0.875rem] text-subtle" />
               </Radix.SubTrigger>
               <Radix.Portal>
                 <Radix.SubContent sideOffset={6} alignOffset={-4} className={surface}>
@@ -105,14 +111,14 @@ function Entries({ items, onSelect }: { items: ContextMenuEntry[]; onSelect?: (i
           <Radix.Item
             key={entry.id}
             disabled={entry.disabled}
-            className={cn(itemClass, entry.danger && dangerClass)}
+            className={cn(itemClass, entry.description && "h-auto py-1.5", entry.danger && dangerClass)}
             onSelect={() => {
               entry.onSelect?.();
               onSelect?.(entry.id);
             }}
           >
             {inner}
-            {entry.shortcut && <span className="pl-4 text-[12px] tracking-[0.04em] text-subtle">{entry.shortcut}</span>}
+            {entry.shortcut && <span className="pl-4 text-[0.75rem] tracking-[0.04em] text-subtle">{entry.shortcut}</span>}
           </Radix.Item>
         );
       })}

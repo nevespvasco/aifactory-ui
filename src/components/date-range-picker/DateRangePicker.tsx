@@ -95,7 +95,7 @@ const Trigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonEle
         ref={ref}
         type="button"
         className={cn(
-          "inline-flex h-[30px] items-center gap-2 rounded-lg border border-line bg-surface px-2 text-[13px] text-fg " +
+          "inline-flex h-[1.875rem] items-center gap-2 rounded-lg border border-line bg-surface px-2 text-[0.8125rem] text-fg " +
             "transition-colors duration-150 hover:bg-raised disabled:pointer-events-none disabled:opacity-45",
           className,
         )}
@@ -115,9 +115,9 @@ const Trigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonEle
 
 /** Overrides applied to the shared CalendarGrid: 32x28 cells, 6px row gap, pill-shaped weekly bands, "today" dot. */
 const rangeGridClass = cn(
-  "w-[224px]",
+  "w-[14rem]",
   "[&_[role=columnheader]]:uppercase [&_[role=columnheader]]:tracking-[0.04em]",
-  "[&_[role=columnheader]]:text-[10px] [&_[role=columnheader]]:text-[#8b8b8d]",
+  "[&_[role=columnheader]]:text-[0.625rem] [&_[role=columnheader]]:text-[#8b8b8d]",
   "[&_[role=row]]:mb-1.5 [&_[role=row]:first-child]:mb-0",
   "[&_[role=gridcell]]:h-7 [&_[role=gridcell]>button]:h-7 [&_[role=gridcell]>button]:w-full",
   "[&_[role=gridcell]>button:disabled]:no-underline [&_[role=gridcell]>button:disabled]:opacity-100",
@@ -133,7 +133,7 @@ const rangeGridClass = cn(
   "[&_.bg-raised>button]:text-fg",
   // today marker
   "[&_button[data-today]]:shadow-none",
-  "[&_button[data-today]]:after:absolute [&_button[data-today]]:after:bottom-[2px] [&_button[data-today]]:after:left-1/2",
+  "[&_button[data-today]]:after:absolute [&_button[data-today]]:after:bottom-[0.125rem] [&_button[data-today]]:after:left-1/2",
   "[&_button[data-today]]:after:size-1 [&_button[data-today]]:after:-translate-x-1/2 [&_button[data-today]]:after:rounded-full",
   "[&_button[data-today]]:after:bg-info [&_button[data-today]]:after:content-['']",
 );
@@ -338,11 +338,11 @@ export function DateRangePicker({
               e.preventDefault();
               contentRef.current?.focus();
             }}
-            className={cn(datePickerPopoverClass, "w-[650px] overflow-hidden bg-surface p-0")}
+            className={cn(datePickerPopoverClass, "w-[40.625rem] overflow-hidden bg-surface p-0")}
           >
             <div className="flex">
               {presets.length > 0 && (
-                <div role="group" aria-label="Presets" className="flex w-[142px] shrink-0 flex-col border-r border-line px-1 pt-1 pb-px">
+                <div role="group" aria-label="Presets" className="flex w-[8.875rem] shrink-0 flex-col border-r border-line px-1 pt-1 pb-px">
                   {presets.map((p) => {
                     const active = activePreset?.id === p.id;
                     const custom = !p.range;
@@ -354,7 +354,7 @@ export function DateRangePicker({
                         aria-disabled={custom && !active ? true : undefined}
                         onClick={() => applyPreset(p)}
                         className={cn(
-                          "h-[30px] rounded-md px-2.5 text-left text-[14px] transition-colors duration-150",
+                          "h-[1.875rem] rounded-md px-2.5 text-left text-[0.875rem] transition-colors duration-150",
                           active
                             ? "bg-[#39393b] text-fg"
                             : custom
@@ -368,10 +368,10 @@ export function DateRangePicker({
                   })}
                 </div>
               )}
-              <div className="flex gap-[23px] px-[18px] pt-2.5 pb-3">
+              <div className="flex gap-[1.4375rem] px-[1.125rem] pt-2.5 pb-3">
                 <div>
                   <CalendarHeader
-                    className="-mx-[9px] mb-0"
+                    className="-mx-[0.5625rem] mb-0"
                     month={leftMonth}
                     locale={locale}
                     hideNext
@@ -381,7 +381,7 @@ export function DateRangePicker({
                 </div>
                 <div>
                   <CalendarHeader
-                    className="-mx-[9px] mb-0"
+                    className="-mx-[0.5625rem] mb-0"
                     month={rightMonth}
                     locale={locale}
                     hidePrev
@@ -391,21 +391,21 @@ export function DateRangePicker({
                 </div>
               </div>
             </div>
-            <div className="flex h-[86px] items-end justify-between border-t border-line pr-2 pl-[13px] pb-3">
-              <div className="self-start pt-[11px]">
+            <div className="flex h-[5.375rem] items-end justify-between border-t border-line pr-2 pl-[0.8125rem] pb-3">
+              <div className="self-start pt-[0.6875rem]">
                 <div className="flex h-5 items-baseline gap-2">
                   {draft && (
                     <>
-                      <span className="text-[13px] font-medium text-fg">{formatDateRange(draft, locale)}</span>
-                      <span className="text-[12px] text-subtle">
+                      <span className="text-[0.8125rem] font-medium text-fg">{formatDateRange(draft, locale)}</span>
+                      <span className="text-[0.75rem] text-subtle">
                         {rangeDays(draft)} {rangeDays(draft) === 1 ? dayLabels[0] : dayLabels[1]}
                       </span>
                     </>
                   )}
                 </div>
                 {compareOptions && compareOptions.length > 0 && (
-                  <div role="radiogroup" aria-label={compareLabel} className="mt-[7px] flex items-center gap-1">
-                    <span className="mr-0.5 text-[13px] text-subtle">{compareLabel}</span>
+                  <div role="radiogroup" aria-label={compareLabel} className="mt-[0.4375rem] flex items-center gap-1">
+                    <span className="mr-0.5 text-[0.8125rem] text-subtle">{compareLabel}</span>
                     {compareOptions.map((o) => {
                       const on = compare === o.value;
                       return (
@@ -419,7 +419,7 @@ export function DateRangePicker({
                             onCompareChange?.(o.value);
                           }}
                           className={cn(
-                            "h-7 rounded-md border px-2.5 text-[13px] transition-colors duration-150",
+                            "h-7 rounded-md border px-2.5 text-[0.8125rem] transition-colors duration-150",
                             on
                               ? "border-line bg-[#2a2a2c] text-fg"
                               : "border-line bg-transparent text-muted hover:bg-hover hover:text-fg",

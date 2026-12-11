@@ -62,7 +62,7 @@ const Spinner = () => (
 );
 const Icons = ({ icons }: { icons?: ReactNode[] }) =>
   icons?.length ? (
-    <span className="flex shrink-0 items-center gap-1 [&_svg]:size-[13px]">
+    <span className="flex shrink-0 items-center gap-1 [&_svg]:size-[0.8125rem]">
       {icons.map((ic, i) => (
         <span key={i} className="grid place-items-center">
           {ic}
@@ -149,12 +149,12 @@ export function DelegateBoard({
   const targetId = held ? over : (demo?.agentId ?? (peek && activeTask ? suggest(activeTask)?.id : null));
 
   return (
-    <section aria-label={title} className={cn("w-[756px] rounded-2xl border border-line bg-surface shadow-card", className)}>
-      <header className="flex h-[55px] items-center gap-2.5 border-b border-line pr-[14px] pl-5">
+    <section aria-label={title} className={cn("w-[47.25rem] rounded-2xl border border-line bg-surface shadow-card", className)}>
+      <header className="flex h-[3.4375rem] items-center gap-2.5 border-b border-line pr-[0.875rem] pl-5">
         {icon && <span className="grid size-3 place-items-center text-info [&_svg]:size-3">{icon}</span>}
-        <h3 className="ml-0.5 text-[13.5px] font-medium text-fg">{title}</h3>
-        <p className="text-[12.5px] text-muted">{hint}</p>
-        <label className="ml-auto flex items-center gap-2.5 text-[12.5px] text-muted">
+        <h3 className="ml-0.5 text-[0.84375rem] font-medium text-fg">{title}</h3>
+        <p className="text-[0.78125rem] text-muted">{hint}</p>
+        <label className="ml-auto flex items-center gap-2.5 text-[0.78125rem] text-muted">
           Auto
           <Switch.Root
             checked={auto}
@@ -164,16 +164,16 @@ export function DelegateBoard({
             }}
             className="relative h-4 w-7 rounded-full bg-white/15 transition-colors duration-200 data-[state=checked]:bg-accent"
           >
-            <Switch.Thumb className="block size-3 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-out-quint data-[state=checked]:translate-x-[14px]" />
+            <Switch.Thumb className="block size-3 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-out-quint data-[state=checked]:translate-x-[0.875rem]" />
           </Switch.Root>
         </label>
       </header>
 
-      <div className="flex gap-3 p-3 pl-[13px]">
-        <div className="w-[235px] shrink-0 rounded-xl bg-white/[0.035] p-1.5">
-          <p id="db-unassigned" className="flex h-[30px] items-center gap-1.5 px-1.5 text-[12.5px] text-muted">
+      <div className="flex gap-3 p-3 pl-[0.8125rem]">
+        <div className="w-[14.6875rem] shrink-0 rounded-xl bg-white/[0.035] p-1.5">
+          <p id="db-unassigned" className="flex h-[1.875rem] items-center gap-1.5 px-1.5 text-[0.78125rem] text-muted">
             Unassigned
-            <span className="rounded-xs border border-line bg-surface px-1.5 text-[11px] leading-4 text-fg-soft tabular-nums">
+            <span className="rounded-xs border border-line bg-surface px-1.5 text-[0.6875rem] leading-4 text-fg-soft tabular-nums">
               {open.length}
             </span>
           </p>
@@ -187,7 +187,7 @@ export function DelegateBoard({
                     layout={reduce ? false : "position"}
                     exit={reduce ? { opacity: 0 } : { opacity: 0, x: 60, scale: 0.9, height: 0, marginBottom: 0 }}
                     transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                    className="mb-[5px] last:mb-0"
+                    className="mb-[0.3125rem] last:mb-0"
                   >
                     <div
                       role="button"
@@ -219,8 +219,8 @@ export function DelegateBoard({
                     >
                       <GripVertical className="mt-1 size-3 shrink-0 text-faint" aria-hidden />
                       <span className="min-w-0">
-                        <span className="block truncate text-[13.5px] leading-5 text-fg">{t.title}</span>
-                        <span className="mt-px flex items-center gap-1.5 text-[12.5px] leading-5 text-muted">
+                        <span className="block truncate text-[0.84375rem] leading-5 text-fg">{t.title}</span>
+                        <span className="mt-px flex items-center gap-1.5 text-[0.78125rem] leading-5 text-muted">
                           <Icons icons={t.icons} />~{t.minutes} min
                         </span>
                       </span>
@@ -236,7 +236,7 @@ export function DelegateBoard({
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex h-5 items-center justify-between px-1 text-[12.5px] text-muted">
+          <div className="flex h-5 items-center justify-between px-1 text-[0.78125rem] text-muted">
             <span id="db-agents">Agents</span>
             <span className="tabular-nums">{money(total)} in queues</span>
           </div>
@@ -272,19 +272,19 @@ export function DelegateBoard({
                     assign(e.dataTransfer.getData("text/plain") || held || "", a.id);
                   }}
                   className={cn(
-                    "flex gap-2.5 rounded-[10px] px-2 pt-2 pb-[11px] transition-colors duration-200",
+                    "flex gap-2.5 rounded-[0.625rem] px-2 pt-2 pb-[0.6875rem] transition-colors duration-200",
                     target && "bg-[#1f2835]",
                     held && "cursor-pointer",
                   )}
                 >
-                  <span className="grid size-[30px] shrink-0 place-items-center rounded-md border border-line bg-sunken/60 text-fg [&_svg]:size-4">
+                  <span className="grid size-[1.875rem] shrink-0 place-items-center rounded-md border border-line bg-sunken/60 text-fg [&_svg]:size-4">
                     {a.icon}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-[13.5px] leading-[19px] text-fg">{a.name}</p>
-                        <p className="text-[12.5px] leading-[19px] text-muted">
+                        <p className="text-[0.84375rem] leading-[1.1875rem] text-fg">{a.name}</p>
+                        <p className="text-[0.78125rem] leading-[1.1875rem] text-muted">
                           {a.model} <span className="ml-1 text-subtle tabular-nums">{money(a.rate)}/min</span>
                         </p>
                       </div>
@@ -296,20 +296,20 @@ export function DelegateBoard({
                           className="flex items-center gap-2 text-xs font-medium text-info tabular-nums"
                         >
                           +{money(add * a.rate)}
-                          <span className="rounded-[5px] border border-line bg-surface px-[7px] leading-5">
+                          <span className="rounded-[0.3125rem] border border-line bg-surface px-[0.4375rem] leading-5">
                             +{add}m until {clock(freeAt(a) + add)}
                           </span>
                         </motion.span>
                       ) : busy ? (
-                        <span className="rounded-[5px] bg-raised px-[7px] text-xs leading-[21px] text-muted tabular-nums">
+                        <span className="rounded-[0.3125rem] bg-raised px-[0.4375rem] text-xs leading-[1.3125rem] text-muted tabular-nums">
                           Busy until {clock(freeAt(a))}
                         </span>
                       ) : (
-                        <span className="rounded-[5px] bg-success-bg px-[7px] text-xs leading-[21px] font-medium text-success">Free</span>
+                        <span className="rounded-[0.3125rem] bg-success-bg px-[0.4375rem] text-xs leading-[1.3125rem] font-medium text-success">Free</span>
                       )}
                     </div>
                     {queue.length > 0 && (
-                      <ul aria-label={`${a.name} queue`} className="mt-[5px] flex list-none flex-wrap gap-1.5 p-0">
+                      <ul aria-label={`${a.name} queue`} className="mt-[0.3125rem] flex list-none flex-wrap gap-1.5 p-0">
                         {queue.map((q, i) => {
                           const fresh = mine.some((x) => x.task.id === q.id);
                           return (
@@ -319,7 +319,7 @@ export function DelegateBoard({
                               animate={{ opacity: 1, x: 0, scale: 1 }}
                               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                               className={cn(
-                                "flex h-6 items-center gap-1.5 rounded-sm px-2 text-[12.5px] whitespace-nowrap",
+                                "flex h-6 items-center gap-1.5 rounded-sm px-2 text-[0.78125rem] whitespace-nowrap",
                                 i === 0 ? "bg-[#1c3554] font-medium text-info" : "border border-line bg-surface text-muted",
                               )}
                             >

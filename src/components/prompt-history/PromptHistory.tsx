@@ -239,12 +239,12 @@ export function PromptHistory({
   return (
     <section
       aria-label={title}
-      className={cn("w-[580px] rounded-[14px] border border-line bg-[#1c1c1e] pb-2.5 pl-[15px] pr-3 pt-[6px] shadow-card", className)}
+      className={cn("w-[36.25rem] rounded-[0.875rem] border border-line bg-[#1c1c1e] pb-2.5 pl-[0.9375rem] pr-3 pt-[0.375rem] shadow-card", className)}
     >
-      <header className="flex h-[30px] items-center gap-2">
+      <header className="flex h-[1.875rem] items-center gap-2">
         {icon && <span className="flex size-3.5 items-center justify-center text-subtle [&_svg]:size-3.5">{icon}</span>}
-        <h3 className="text-[13px] font-medium text-fg">{title}</h3>
-        {subtitle && <span className="text-[13px] text-muted">{subtitle}</span>}
+        <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
+        {subtitle && <span className="text-[0.8125rem] text-muted">{subtitle}</span>}
         <span className="ml-auto pr-1 text-xs tabular-nums text-muted" aria-live="polite">
           {summary}
         </span>
@@ -278,7 +278,7 @@ export function PromptHistory({
                 )}
                 {isEditing ? (
                   <form
-                    className="-ml-1.5 -mr-0.5 flex h-[26px] min-w-0 flex-1 animate-fade-in items-center rounded-md bg-[#262628] pl-1.5 pr-[3px]"
+                    className="-ml-1.5 -mr-0.5 flex h-[1.625rem] min-w-0 flex-1 animate-fade-in items-center rounded-md bg-[#262628] pl-1.5 pr-[0.1875rem]"
                     onSubmit={(event: FormEvent) => {
                       event.preventDefault();
                       submit(item.id, draft);
@@ -293,13 +293,13 @@ export function PromptHistory({
                       onKeyDown={(event) => {
                         if (event.key === "Escape") setEditing(null);
                       }}
-                      className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-subtle"
+                      className="h-full min-w-0 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle"
                     />
                     <button
                       type="submit"
                       aria-label={submitLabel}
                       disabled={!draft.trim()}
-                      className="flex size-5 items-center justify-center rounded-[5px] bg-white text-black transition-[transform,opacity] duration-150 hover:bg-[#e9e9e9] active:scale-90 disabled:opacity-60"
+                      className="flex size-5 items-center justify-center rounded-[0.3125rem] bg-white text-black transition-[transform,opacity] duration-150 hover:bg-[#e9e9e9] active:scale-90 disabled:opacity-60"
                     >
                       <ArrowUp aria-hidden className="size-3 stroke-[2.75]" />
                     </button>
@@ -315,7 +315,7 @@ export function PromptHistory({
                         setEditing(item.id);
                       }}
                       className={cn(
-                        "-mx-1.5 min-w-0 truncate rounded-md px-1.5 text-left text-[13px] leading-[26px] transition-colors duration-300 hover:bg-white/[0.04]",
+                        "-mx-1.5 min-w-0 truncate rounded-md px-1.5 text-left text-[0.8125rem] leading-[1.625rem] transition-colors duration-300 hover:bg-white/[0.04]",
                         item.superseded ? "text-[#7a7a80]" : "text-fg",
                         item.pending &&
                           "animate-shimmer bg-[linear-gradient(90deg,#ececee_35%,#77777c_50%,#ececee_65%)] bg-[length:200%_100%] bg-clip-text text-transparent [animation-duration:1.1s]",
@@ -325,14 +325,14 @@ export function PromptHistory({
                     </button>
                     <span className="flex-1" />
                     {startsVersion && (
-                      <span className="animate-pop-in rounded-[5px] bg-[#262628] px-1.5 text-xs leading-[18px] text-muted">
+                      <span className="animate-pop-in rounded-[0.3125rem] bg-[#262628] px-1.5 text-xs leading-[1.125rem] text-muted">
                         v{item.version}
                       </span>
                     )}
                     {item.attachment && (
                       <span
                         className={cn(
-                          "flex h-[22px] shrink-0 items-center gap-1 rounded-md bg-[#262628] pl-[5px] pr-1.5 text-xs transition-opacity duration-300",
+                          "flex h-[1.375rem] shrink-0 items-center gap-1 rounded-md bg-[#262628] pl-[0.3125rem] pr-1.5 text-xs transition-opacity duration-300",
                           item.superseded && "opacity-50",
                           item.pending && "animate-pulse-soft",
                         )}
@@ -353,7 +353,7 @@ export function PromptHistory({
                     {item.cost !== undefined && (
                       <span
                         className={cn(
-                          "w-[42px] shrink-0 text-right text-xs tabular-nums transition-colors duration-300",
+                          "w-[2.625rem] shrink-0 text-right text-xs tabular-nums transition-colors duration-300",
                           item.superseded ? "text-faint" : "text-subtle",
                         )}
                       >

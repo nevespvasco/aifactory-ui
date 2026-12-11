@@ -236,11 +236,11 @@ function Tile({ children, className }: { children: ReactNode; className?: string
 
 function Header({ icon, title, subtitle, aside }: { icon: ReactNode; title: string; subtitle: string; aside?: ReactNode }) {
   return (
-    <div className="relative flex items-center gap-[10px] px-3 pt-[11px]">
+    <div className="relative flex items-center gap-[0.625rem] px-3 pt-[0.6875rem]">
       <Tile>{icon}</Tile>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] leading-4 text-fg">{title}</span>
-        <span className="block truncate text-[11.75px] leading-4 text-muted">{subtitle}</span>
+        <span className="block truncate text-[0.8125rem] leading-4 text-fg">{title}</span>
+        <span className="block truncate text-[0.734375rem] leading-4 text-muted">{subtitle}</span>
       </span>
       {aside}
     </div>
@@ -248,7 +248,7 @@ function Header({ icon, title, subtitle, aside }: { icon: ReactNode; title: stri
 }
 
 const nodeBase = "absolute overflow-hidden rounded-xl border border-line bg-[#1c1c1e] shadow-card";
-const inner = "relative mx-1.5 rounded-[10px] border border-line bg-[#242426]";
+const inner = "relative mx-1.5 rounded-[0.625rem] border border-line bg-[#242426]";
 
 const tagTone: Record<LoopTagTone, string> = {
   info: "bg-[#1a2f42] text-[#4a86b8] [&>b]:text-[#63b4f5]",
@@ -263,17 +263,17 @@ const kwTone = {
   ELSE: "bg-[#363638] text-[#9b9ba0]",
 } as const;
 
-const chip = "inline-flex h-[19px] items-center rounded-[5px] px-[5px] font-mono text-[11.5px] leading-none";
-const code = cn(chip, "border border-white/[0.1] bg-[#262628] px-[5px] text-[11px] text-fg-soft");
+const chip = "inline-flex h-[1.1875rem] items-center rounded-[0.3125rem] px-[0.3125rem] font-mono text-[0.71875rem] leading-none";
+const code = cn(chip, "border border-white/[0.1] bg-[#262628] px-[0.3125rem] text-[0.6875rem] text-fg-soft");
 
 function TriageGlyph({ active }: { active: boolean }) {
   return (
-    <span aria-hidden className="grid grid-cols-3 gap-x-[1.5px] gap-y-[2px]">
+    <span aria-hidden className="grid grid-cols-3 gap-x-[1.5px] gap-y-[0.125rem]">
       {Array.from({ length: 9 }, (_, i) => (
         <span
           key={i}
           className={cn(
-            "size-[3px] rounded-full bg-[#4d82e6] transition-opacity duration-300",
+            "size-[0.1875rem] rounded-full bg-[#4d82e6] transition-opacity duration-300",
             i % 3 === 1 && !active && "opacity-0",
           )}
         />
@@ -286,7 +286,7 @@ function Spinner() {
   return (
     <span
       aria-hidden
-      className="block size-[10px] animate-spin rounded-full border-[1.5px] border-[#52affe]/25 border-l-[#52affe] border-t-[#52affe]"
+      className="block size-[0.625rem] animate-spin rounded-full border-[1.5px] border-[#52affe]/25 border-l-[#52affe] border-t-[#52affe]"
     />
   );
 }
@@ -484,7 +484,7 @@ export function DecisionLoop({
 
       {/* learn pill */}
       <span
-        className="absolute -translate-x-1/2 -translate-y-1/2 rounded-[5px] bg-[#1f2b38] px-1.5 text-[11.5px] leading-[17px] text-[#63b4f5]"
+        className="absolute -translate-x-1/2 -translate-y-1/2 rounded-[0.3125rem] bg-[#1f2b38] px-1.5 text-[0.71875rem] leading-[1.0625rem] text-[#63b4f5]"
         style={{ left: 400, top: LEARN_Y }}
       >
         {learnLabel}
@@ -507,21 +507,21 @@ export function DecisionLoop({
               onClick={toggle}
               aria-label={playing ? pauseLabel : playLabel}
               aria-pressed={!playing}
-              className="-mr-1 grid size-6 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-hover hover:text-fg disabled:opacity-45 [&_svg]:size-[11px]"
+              className="-mr-1 grid size-6 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-hover hover:text-fg disabled:opacity-45 [&_svg]:size-[0.6875rem]"
             >
               {playing ? <Pause className="fill-current" strokeWidth={0} /> : <Play className="fill-current" strokeWidth={0} />}
             </button>
           }
         />
-        <div className={cn(inner, "mt-[9px] px-3 pb-[16px] pt-[10px]")}>
-          <p className="truncate text-[12px] font-medium leading-[18px] text-fg">{source.message.title}</p>
-          <p className="mt-[8px] text-[11.75px] leading-[18px] text-fg-soft/90">{source.message.body}</p>
+        <div className={cn(inner, "mt-[0.5625rem] px-3 pb-[1rem] pt-[0.625rem]")}>
+          <p className="truncate text-[0.75rem] font-medium leading-[1.125rem] text-fg">{source.message.title}</p>
+          <p className="mt-[0.5rem] text-[0.734375rem] leading-[1.125rem] text-fg-soft/90">{source.message.body}</p>
           {source.tags && source.tags.length > 0 && (
-            <div className="mt-[8px] flex gap-1">
+            <div className="mt-[0.5rem] flex gap-1">
               {source.tags.map((tag) => (
                 <span
                   key={tag.label}
-                  className={cn("whitespace-nowrap rounded-[5px] px-1.5 text-[11.5px] leading-[18px]", tagTone[tag.tone ?? "info"])}
+                  className={cn("whitespace-nowrap rounded-[0.3125rem] px-1.5 text-[0.71875rem] leading-[1.125rem]", tagTone[tag.tone ?? "info"])}
                 >
                   {tag.label} <b className="font-medium">{tag.value}</b>
                 </span>
@@ -545,15 +545,15 @@ export function DecisionLoop({
           subtitle={classifier.subtitle}
           aside={
             classifier.badge && (
-              <span className="self-start mt-[5px] rounded-[5px] bg-[#2c2c2e] px-1.5 text-[11px] leading-[17px] text-fg-soft">
+              <span className="self-start mt-[0.3125rem] rounded-[0.3125rem] bg-[#2c2c2e] px-1.5 text-[0.6875rem] leading-[1.0625rem] text-fg-soft">
                 {classifier.badge}
               </span>
             )
           }
         />
-        <div className={cn(inner, "mt-[9px] flex h-9 items-center gap-2 px-[11px]")}>
-          <span className="text-[11px] text-muted">{classifier.choiceLabel ?? "Choice"}</span>
-          <span aria-live="polite" className="min-w-0 flex-1 truncate text-[12px]">
+        <div className={cn(inner, "mt-[0.5625rem] flex h-9 items-center gap-2 px-[0.6875rem]")}>
+          <span className="text-[0.6875rem] text-muted">{classifier.choiceLabel ?? "Choice"}</span>
+          <span aria-live="polite" className="min-w-0 flex-1 truncate text-[0.75rem]">
             {decided ? (
               <motion.span
                 key="c"
@@ -570,30 +570,30 @@ export function DecisionLoop({
           </span>
           <span
             className={cn(
-              "grid h-[17px] min-w-[17px] place-items-center rounded-[5px] bg-[#263a4b] px-[5px] text-[11.5px] tabular-nums text-[#6db3f0]",
+              "grid h-[1.0625rem] min-w-[1.0625rem] place-items-center rounded-[0.3125rem] bg-[#263a4b] px-[0.3125rem] text-[0.71875rem] tabular-nums text-[#6db3f0]",
               !decided && "px-0",
             )}
           >
-            {decided ? fmt(choice.score) : <span className="block h-px w-[7px] bg-current" />}
+            {decided ? fmt(choice.score) : <span className="block h-px w-[0.4375rem] bg-current" />}
           </span>
         </div>
-        <ul className="relative mt-[10px] flex flex-col px-3">
+        <ul className="relative mt-[0.625rem] flex flex-col px-3">
           {classifier.options.map((o) => {
             const dest = destinations.find((d) => d.id === o.id);
             const chosen = o.id === choice.id;
             return (
-              <li key={o.id} className="flex h-[22px] items-center gap-[7px] text-[12px]">
+              <li key={o.id} className="flex h-[1.375rem] items-center gap-[0.4375rem] text-[0.75rem]">
                 <span
                   aria-hidden
                   className={cn(
-                    "grid size-[13px] shrink-0 place-items-center [&>*]:!size-[13px]",
+                    "grid size-[0.8125rem] shrink-0 place-items-center [&>*]:!size-[0.8125rem]",
                     !chosen && "opacity-45 grayscale-[0.4]",
                   )}
                 >
                   {dest?.icon}
                 </span>
-                <span className={cn("w-[92px] truncate", chosen ? "text-fg" : "text-muted")}>{o.label}</span>
-                <span className="relative ml-auto h-1 w-[85px] overflow-hidden rounded-full bg-[#2d2d2f]">
+                <span className={cn("w-[5.75rem] truncate", chosen ? "text-fg" : "text-muted")}>{o.label}</span>
+                <span className="relative ml-auto h-1 w-[5.3125rem] overflow-hidden rounded-full bg-[#2d2d2f]">
                   <motion.span
                     className="absolute inset-y-0 left-0 rounded-full bg-[#4fb0fd]"
                     initial={false}
@@ -603,7 +603,7 @@ export function DecisionLoop({
                 </span>
                 <span
                   className={cn(
-                    "w-[39px] text-right tabular-nums text-muted transition-opacity duration-300",
+                    "w-[2.4375rem] text-right tabular-nums text-muted transition-opacity duration-300",
                     !decided && "opacity-0",
                   )}
                 >
@@ -631,16 +631,16 @@ export function DecisionLoop({
           title={rules.title}
           subtitle={rules.subtitle}
         />
-        <div className={cn(inner, "mt-[9px] px-2 pb-[3px]")}>
+        <div className={cn(inner, "mt-[0.5625rem] px-2 pb-[0.1875rem]")}>
           <ul>
             {rules.conditions.map((c, i) => {
               const done = checks > i || (!animated && t >= SETTLED);
               const ok = passes[i];
               return (
-                <li key={c.id} className="flex h-[34px] items-center gap-[5px]">
-                  <span className={cn(chip, "font-sans text-[11px]", kwTone[c.keyword])}>{c.keyword}</span>
+                <li key={c.id} className="flex h-[2.125rem] items-center gap-[0.3125rem]">
+                  <span className={cn(chip, "font-sans text-[0.6875rem]", kwTone[c.keyword])}>{c.keyword}</span>
                   <span className={code}>{c.field}</span>
-                  <span className="w-[11px] text-center text-[12px] text-[#8fcfb0]">{c.operator}</span>
+                  <span className="w-[0.6875rem] text-center text-[0.75rem] text-[#8fcfb0]">{c.operator}</span>
                   {c.threshold ? (
                     <span className={cn(chip, "gap-0.5 bg-[#263a4b] px-0.5 text-[#6db3f0]")}>
                       <button
@@ -648,7 +648,7 @@ export function DecisionLoop({
                         aria-label={`Lower ${c.field} threshold`}
                         disabled={threshold <= 0}
                         onClick={() => setThreshold(threshold - thresholdStep)}
-                        className="grid h-[15px] w-3 place-items-center rounded-[3px] opacity-70 hover:bg-white/10 hover:opacity-100 disabled:opacity-30 [&_svg]:size-2.5"
+                        className="grid h-[0.9375rem] w-3 place-items-center rounded-[0.1875rem] opacity-70 hover:bg-white/10 hover:opacity-100 disabled:opacity-30 [&_svg]:size-2.5"
                       >
                         <ChevronLeft strokeWidth={2} />
                       </button>
@@ -660,7 +660,7 @@ export function DecisionLoop({
                         aria-label={`Raise ${c.field} threshold`}
                         disabled={threshold >= 1}
                         onClick={() => setThreshold(threshold + thresholdStep)}
-                        className="grid h-[15px] w-3 place-items-center rounded-[3px] opacity-70 hover:bg-white/10 hover:opacity-100 disabled:opacity-30 [&_svg]:size-2.5"
+                        className="grid h-[0.9375rem] w-3 place-items-center rounded-[0.1875rem] opacity-70 hover:bg-white/10 hover:opacity-100 disabled:opacity-30 [&_svg]:size-2.5"
                       >
                         <ChevronRight strokeWidth={2} />
                       </button>
@@ -679,7 +679,7 @@ export function DecisionLoop({
                         {ok ? (
                           <Check className="size-3 text-[#7fcf9b]" strokeWidth={2.25} aria-label="passed" />
                         ) : (
-                          <span className="block text-[11px] leading-none text-danger" aria-label="failed">
+                          <span className="block text-[0.6875rem] leading-none text-danger" aria-label="failed">
                             ✕
                           </span>
                         )}
@@ -692,10 +692,10 @@ export function DecisionLoop({
               );
             })}
           </ul>
-          <div className="flex h-[34px] items-center gap-[6px] whitespace-nowrap text-[11px]">
-            <span className={cn(chip, "font-sans text-[11px]", kwTone.THEN)}>THEN</span>
-            <span className="mr-[7px] text-fg-soft">{rules.thenLabel}</span>
-            <span className={cn(chip, "font-sans text-[11px]", kwTone.ELSE)}>ELSE</span>
+          <div className="flex h-[2.125rem] items-center gap-[0.375rem] whitespace-nowrap text-[0.6875rem]">
+            <span className={cn(chip, "font-sans text-[0.6875rem]", kwTone.THEN)}>THEN</span>
+            <span className="mr-[0.4375rem] text-fg-soft">{rules.thenLabel}</span>
+            <span className={cn(chip, "font-sans text-[0.6875rem]", kwTone.ELSE)}>ELSE</span>
             <span className="text-muted">{rules.elseLabel}</span>
           </div>
         </div>
@@ -712,15 +712,15 @@ export function DecisionLoop({
             style={{ left: DST_X, top: DST_Y[i] ?? 0, width: DST_W, height: DST_H }}
           >
             <Glow on={glow.dst && i === targetIndex} />
-            <div className="relative flex h-full items-center gap-[10px] px-3">
+            <div className="relative flex h-full items-center gap-[0.625rem] px-3">
               <Tile className="[&>*]:size-4">{d.icon}</Tile>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] leading-4 text-fg">{d.title}</span>
-                <span className="block truncate text-[11.75px] leading-4 text-muted">{d.subtitle}</span>
+                <span className="block truncate text-[0.8125rem] leading-4 text-fg">{d.title}</span>
+                <span className="block truncate text-[0.734375rem] leading-4 text-muted">{d.subtitle}</span>
               </span>
               <span
                 className={cn(
-                  "rounded-[5px] px-[5px] text-[11.5px] leading-[19px] tabular-nums transition-colors duration-300",
+                  "rounded-[0.3125rem] px-[0.3125rem] text-[0.71875rem] leading-[1.1875rem] tabular-nums transition-colors duration-300",
                   hit ? "bg-[#1f3346] text-[#5aaef0]" : "bg-[#2a2a2c] text-[#acacae]",
                 )}
               >

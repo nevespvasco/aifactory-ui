@@ -92,7 +92,7 @@ function PixelMark({ color, live, dim, variant }: { color: string; live: boolean
       {cells.map((on, i) => (
         <span
           key={i}
-          className={cn("size-[3px] rounded-[0.5px]", live && on && "animate-pulse-soft")}
+          className={cn("size-[0.1875rem] rounded-[0.5px]", live && on && "animate-pulse-soft")}
           style={{
             background: on ? color : "transparent",
             animationDelay: live ? `${-((i * 5) % 6) * 0.2}s` : undefined,
@@ -215,19 +215,19 @@ export function SelfReviewLoop({
 
   return (
     <section
-      className={cn("w-[600px] rounded-[14px] border border-line bg-[#1b1b1d] text-[13px] shadow-card", className)}
+      className={cn("w-[37.5rem] rounded-[0.875rem] border border-line bg-[#1b1b1d] text-[0.8125rem] shadow-card", className)}
       aria-label={typeof title === "string" ? title : undefined}
     >
       <header className="flex h-12 items-center gap-2 px-4">
         <h3 className="m-0 font-semibold text-fg">{title}</h3>
         {subject != null && <span className="flex-1 truncate text-muted">{subject}</span>}
-        <span role="status" className={cn("text-[12px] tabular-nums", passed ? "text-[#43d17c]" : "text-subtle")}>
+        <span role="status" className={cn("text-[0.75rem] tabular-nums", passed ? "text-[#43d17c]" : "text-subtle")}>
           {statusText}
         </span>
       </header>
-      <div className="flex gap-[26px] pb-[23px] pl-[14px] pr-4 pt-0">
+      <div className="flex gap-[1.625rem] pb-[1.4375rem] pl-[0.875rem] pr-4 pt-0">
         {/* dial */}
-        <div className="relative size-[195px] shrink-0">
+        <div className="relative size-[12.1875rem] shrink-0">
           <svg viewBox="0 0 200 200" className="size-full" aria-hidden>
             <defs>
               <radialGradient id="srl-plate" cx="50%" cy="40%" r="60%">
@@ -286,28 +286,28 @@ export function SelfReviewLoop({
               style={{ transition: "fill 400ms, stroke 400ms" }}
             />
           </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center pt-[3px]">
+          <div className="absolute inset-0 flex flex-col items-center justify-center pt-[0.1875rem]">
             <span
               className={cn(
-                "text-[22px] font-medium leading-[24px] tabular-nums transition-colors duration-300",
+                "text-[1.375rem] font-medium leading-[1.5rem] tabular-nums transition-colors duration-300",
                 passed ? "text-[#43d17c]" : "text-fg",
               )}
             >
               {display ?? "–"}
             </span>
-            <span className={cn("text-[10px] leading-3 transition-colors duration-300", passed ? "text-[#43d17c]" : "text-subtle")}>
+            <span className={cn("text-[0.625rem] leading-3 transition-colors duration-300", passed ? "text-[#43d17c]" : "text-subtle")}>
               {passed ? "Passed" : `Pass ${passScore}`}
             </span>
           </div>
         </div>
         {/* log */}
-        <div className="mt-[6px] h-[185px] min-w-0 flex-1 rounded-xl bg-[#232325] px-[3.5px] pt-[5px]">
-          <div className="flex h-[21px] items-center gap-[18px] pl-[10px] text-[12px] font-medium text-fg">
-            <span className="flex items-center gap-[7px]">
+        <div className="mt-[0.375rem] h-[11.5625rem] min-w-0 flex-1 rounded-xl bg-[#232325] px-[0.21875rem] pt-[0.3125rem]">
+          <div className="flex h-[1.3125rem] items-center gap-[1.125rem] pl-[0.625rem] text-[0.75rem] font-medium text-fg">
+            <span className="flex items-center gap-[0.4375rem]">
               {writer.icon ?? <PixelMark color={BLUE} live={writerLive} dim={criticLive} variant={0} />}
               {writer.name}
             </span>
-            <span className="flex items-center gap-[7px]">
+            <span className="flex items-center gap-[0.4375rem]">
               {critic.icon ?? <PixelMark color={VIOLET} live={criticLive} dim={writerLive} variant={1} />}
               {critic.name}
             </span>
@@ -323,7 +323,7 @@ export function SelfReviewLoop({
                   <li
                     key={i}
                     className={cn(
-                      "flex h-[31px] items-center gap-2 rounded-lg border pl-[9px] pr-[9px] transition-colors duration-300",
+                      "flex h-[1.9375rem] items-center gap-2 rounded-lg border pl-[0.5625rem] pr-[0.5625rem] transition-colors duration-300",
                       isLast ? "border-line bg-[#1a1a1c]" : "border-transparent",
                       i === scored - 1 && !finished && "animate-fade-in",
                     )}
@@ -331,12 +331,12 @@ export function SelfReviewLoop({
                     <ScoreGlyph value={r.score / 100} color={win ? GREEN : VIOLET} />
                     <span className="flex-1 truncate text-fg">{r.critique}</span>
                     {delta != null && (
-                      <span className="text-[11px] tabular-nums text-[#43d17c]">
+                      <span className="text-[0.6875rem] tabular-nums text-[#43d17c]">
                         {delta >= 0 ? "+" : "−"}
                         {Math.abs(delta)}
                       </span>
                     )}
-                    <span className={cn("w-[18px] text-right font-medium tabular-nums", win ? "text-[#43d17c]" : "text-fg")}>
+                    <span className={cn("w-[1.125rem] text-right font-medium tabular-nums", win ? "text-[#43d17c]" : "text-fg")}>
                       {r.score}
                     </span>
                   </li>
@@ -344,15 +344,15 @@ export function SelfReviewLoop({
               }
               if (i === scored && activeRow) {
                 return (
-                  <li key={i} className="flex h-[31px] items-center gap-2 rounded-lg border border-line bg-[#1a1a1c] pl-[9px] pr-[9px] text-subtle">
+                  <li key={i} className="flex h-[1.9375rem] items-center gap-2 rounded-lg border border-line bg-[#1a1a1c] pl-[0.5625rem] pr-[0.5625rem] text-subtle">
                     <ScoreGlyph value={0.3} color={phase === "writing" ? BLUE : VIOLET} spinning />
                     {activeRow}
                   </li>
                 );
               }
               return (
-                <li key={i} aria-hidden className="flex h-[31px] items-center pl-[33px]">
-                  <span className="h-[5px] rounded-full bg-white/[0.07]" style={{ width: SKELETON[i % SKELETON.length] }} />
+                <li key={i} aria-hidden className="flex h-[1.9375rem] items-center pl-[2.0625rem]">
+                  <span className="h-[0.3125rem] rounded-full bg-white/[0.07]" style={{ width: SKELETON[i % SKELETON.length] }} />
                 </li>
               );
             })}

@@ -244,20 +244,20 @@ export function AgentConsensus({
   if (phase.resolved && winnerId) {
     const c = agents.filter((a) => rounds[phase.round]?.votes[a.id] === winnerId).length;
     status = (
-      <span className="inline-flex h-5 items-center gap-1 rounded-sm bg-success-bg px-1.5 text-[12.5px] font-medium text-[#4ade80]">
+      <span className="inline-flex h-5 items-center gap-1 rounded-sm bg-success-bg px-1.5 text-[0.78125rem] font-medium text-[#4ade80]">
         <Check aria-hidden className="size-3" strokeWidth={2.5} />
         {c}/{n} agree
       </span>
     );
   } else if (phase.resolved) {
     status = (
-      <span className="inline-flex h-5 items-center rounded-sm bg-warning-bg px-1.5 text-[12px] font-medium text-[#f0b849]">
+      <span className="inline-flex h-5 items-center rounded-sm bg-warning-bg px-1.5 text-[0.75rem] font-medium text-[#f0b849]">
         {noConsensusLabel}
       </span>
     );
   } else {
     status = (
-      <span className="inline-flex h-5 items-center gap-1.5 text-[12.5px] text-muted">
+      <span className="inline-flex h-5 items-center gap-1.5 text-[0.78125rem] text-muted">
         <ProgressPie value={n ? phase.answered / n : 0} />
         <span className="tabular-nums">
           Round {phase.round + 1} · {phase.answered}/{n} answered
@@ -273,11 +273,11 @@ export function AgentConsensus({
   return (
     <div
       {...props}
-      className={cn("w-[640px] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-4 pt-3.5", className)}
+      className={cn("w-[40rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-4 pt-3.5", className)}
     >
       <div className="flex h-6 items-center gap-2">
-        <h3 className="text-[13px] font-semibold text-fg">{title}</h3>
-        <p className="min-w-0 flex-1 truncate text-[13px] text-muted">{question}</p>
+        <h3 className="text-[0.8125rem] font-semibold text-fg">{title}</h3>
+        <p className="min-w-0 flex-1 truncate text-[0.8125rem] text-muted">{question}</p>
         <div role="status" aria-live="polite" className="shrink-0">
           {status}
         </div>
@@ -300,7 +300,7 @@ export function AgentConsensus({
                   onFocus={() => setHover({ kind: "agent", id: a.id })}
                   onBlur={() => setHover(null)}
                   aria-label={`${a.name}${optLabel ? `, voted ${optLabel}` : ", waiting"}`}
-                  className="flex w-full items-center gap-2.5 rounded-lg bg-[#252527] px-3 text-left text-[13.5px] font-medium transition-colors duration-300 ease-out-quint hover:bg-hover"
+                  className="flex w-full items-center gap-2.5 rounded-lg bg-[#252527] px-3 text-left text-[0.84375rem] font-medium transition-colors duration-300 ease-out-quint hover:bg-hover"
                   style={{ height: ROW_H }}
                 >
                   <AgentGlyph
@@ -338,7 +338,7 @@ export function AgentConsensus({
                   style={{ height: OPT_H }}
                 >
                   <span className="flex w-full items-center gap-2">
-                    <span className={cn("min-w-0 flex-1 truncate text-[13.5px] font-medium transition-colors duration-300", lost ? "text-muted" : "text-fg")}>
+                    <span className={cn("min-w-0 flex-1 truncate text-[0.84375rem] font-medium transition-colors duration-300", lost ? "text-muted" : "text-fg")}>
                       {o.label}
                     </span>
                     {won && (
@@ -346,13 +346,13 @@ export function AgentConsensus({
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ duration: 0.3, ease: EASE }}
-                        className="inline-flex h-5 items-center rounded-sm bg-success-bg px-1.5 text-[12px] font-medium text-[#4ade80]"
+                        className="inline-flex h-5 items-center rounded-sm bg-success-bg px-1.5 text-[0.75rem] font-medium text-[#4ade80]"
                       >
                         {consensusLabel}
                       </motion.span>
                     )}
                   </span>
-                  <span className={cn("mt-0.5 flex items-center text-[12.5px] transition-colors duration-300", lost ? "text-subtle" : "text-muted")}>
+                  <span className={cn("mt-0.5 flex items-center text-[0.78125rem] transition-colors duration-300", lost ? "text-subtle" : "text-muted")}>
                     {voters.length > 0 && (
                       <span className="mr-1.5 flex items-center">
                         {voters.map((a, i) => (
@@ -361,7 +361,7 @@ export function AgentConsensus({
                             initial={{ scale: 0, opacity: 0 }}
                             animate={{ scale: 1, opacity: lost ? 0.55 : 1 }}
                             transition={{ duration: 0.25, ease: EASE, delay: play ? 0.45 : 0 }}
-                            className="size-[7px] rounded-full"
+                            className="size-[0.4375rem] rounded-full"
                             style={{ background: a.color, marginLeft: i ? -3 : 0 }}
                           />
                         ))}
@@ -469,7 +469,7 @@ export function AgentConsensus({
             {shownDissents.map((d, i) => {
               const a = agents.find((x) => x.id === d.agentId)!;
               return (
-                <li key={d.agentId} className={cn("flex h-9 items-center gap-2.5 rounded-lg bg-[#252527] px-3 text-[13.5px]", i === 0 ? "mt-3.5" : "mt-1.5")}>
+                <li key={d.agentId} className={cn("flex h-9 items-center gap-2.5 rounded-lg bg-[#252527] px-3 text-[0.84375rem]", i === 0 ? "mt-3.5" : "mt-1.5")}>
                   <AgentGlyph pattern={a.pattern} color={a.color} />
                   <span className="shrink-0 font-medium text-fg">{a.name}</span>
                   <span className="-ml-1 truncate text-muted">{d.note}</span>

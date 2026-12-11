@@ -194,7 +194,7 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
         >
           {trigger ?? (
             <>
-              <span aria-hidden className="size-4 rounded-[5px]" style={{ background: hex }} />
+              <span aria-hidden className="size-4 rounded-[0.3125rem]" style={{ background: hex }} />
               {hex}
             </>
           )}
@@ -206,7 +206,7 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
           sideOffset={4}
           collisionPadding={8}
           onOpenAutoFocus={(e) => e.preventDefault()}
-          className="z-50 w-[256px] rounded-xl border border-line bg-surface p-[11px] shadow-overlay outline-none data-[state=open]:animate-pop-in"
+          className="z-50 w-[16rem] rounded-xl border border-line bg-surface p-[0.6875rem] shadow-overlay outline-none data-[state=open]:animate-pop-in"
         >
           <div
             role="slider"
@@ -218,7 +218,7 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
             aria-valuetext={`Saturation ${Math.round(hsv.s * 100)}%, brightness ${Math.round(hsv.v * 100)}%`}
             onKeyDown={areaKey}
             {...area}
-            className="relative h-[147px] w-full cursor-crosshair touch-none rounded-md"
+            className="relative h-[9.1875rem] w-full cursor-crosshair touch-none rounded-md"
             style={{
               backgroundColor: pure,
               backgroundImage: "linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)",
@@ -273,7 +273,7 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
           </div>
 
           {presets.length > 0 && (
-            <div role="radiogroup" aria-label="Preset colours" className="mt-[7px] flex items-center gap-0.5 py-1">
+            <div role="radiogroup" aria-label="Preset colours" className="mt-[0.4375rem] flex items-center gap-0.5 py-1">
               {presets.map((p) => {
                 const selected = normalizeHex(p) === hex;
                 return (
@@ -285,7 +285,7 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
                     aria-label={p}
                     onClick={() => commit(hexToHsv(p))}
                     className={cn(
-                      "grid size-[26px] place-items-center rounded-full border-2 border-transparent transition-[border-color,transform] duration-150 ease-out-quint active:scale-90",
+                      "grid size-[1.625rem] place-items-center rounded-full border-2 border-transparent transition-[border-color,transform] duration-150 ease-out-quint active:scale-90",
                       selected && "border-[color:var(--ring)]",
                     )}
                     style={{ "--ring": `${p}B3` } as React.CSSProperties}

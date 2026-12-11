@@ -52,7 +52,7 @@ function CopyRow({ f, copyLabel, copiedLabel }: { f: SecurityCopyField; copyLabe
   return (
     <SettingsRow label={f.label} hint={f.hint}>
       <div className="flex items-center gap-2">
-        <input readOnly aria-label={f.label} value={f.value} className="h-8 w-[252px] truncate rounded-md border border-line bg-sunken px-2.5 text-[13px] text-fg-soft outline-none" />
+        <input readOnly aria-label={f.label} value={f.value} className="h-8 w-[15.75rem] truncate rounded-md border border-line bg-sunken px-2.5 text-[0.8125rem] text-fg-soft outline-none" />
         <Button
           size="sm"
           variant="ghost"
@@ -78,8 +78,8 @@ export function SettingsSecurity(p: SettingsSecurityProps) {
         <section className="flex flex-col gap-2">
           <div className="flex items-start justify-between gap-6">
             <div>
-              <h2 className="text-[15px] font-medium leading-6 text-fg">{p.domainsTitle}</h2>
-              <p className="max-w-[560px] text-[14px] text-muted">{p.domainsDescription}</p>
+              <h2 className="text-[0.9375rem] font-medium leading-6 text-fg">{p.domainsTitle}</h2>
+              <p className="max-w-[35rem] text-[0.875rem] text-muted">{p.domainsDescription}</p>
             </div>
             <Button size="sm" variant="ghost" leadingIcon={<Plus />} onClick={p.onAddDomain}>{p.addDomain}</Button>
           </div>
@@ -88,15 +88,15 @@ export function SettingsSecurity(p: SettingsSecurityProps) {
               <div key={d.id} className="px-4 py-3.5">
                 <div className="flex items-center gap-3">
                   <span className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-raised text-muted [&_svg]:size-4"><Globe /></span>
-                  <span className="text-[14px] font-medium text-fg">{d.domain}</span>
+                  <span className="text-[0.875rem] font-medium text-fg">{d.domain}</span>
                   <Badge size="sm" variant={d.status === "verified" ? "success" : "warning"}>{d.statusLabel}</Badge>
                   {d.status === "pending" && <Button size="sm" variant="ghost" className="ml-auto" onClick={() => p.onVerify?.(d.id)}>{p.verify}</Button>}
                 </div>
                 {d.instruction && (
-                  <div className="mt-3.5 flex items-center gap-2 text-[13px] text-muted">
+                  <div className="mt-3.5 flex items-center gap-2 text-[0.8125rem] text-muted">
                     <Info className="size-3.5" />
                     <span>
-                      {d.instruction.before} <code className="rounded bg-raised px-1 font-mono text-[12px] text-fg-soft">{d.instruction.record}</code> {d.instruction.after}
+                      {d.instruction.before} <code className="rounded bg-raised px-1 font-mono text-[0.75rem] text-fg-soft">{d.instruction.record}</code> {d.instruction.after}
                     </span>
                   </div>
                 )}
@@ -113,11 +113,11 @@ export function SettingsSecurity(p: SettingsSecurityProps) {
           <ToggleRow label={p.sso.label} hint={p.sso.hint} defaultChecked={p.sso.checked} />
           <ToggleRow label={p.twoStep.label} hint={p.twoStep.hint} defaultChecked={p.twoStep.checked} />
           <SettingsRow label={p.session.label} hint={p.session.hint}>
-            <PickSelect label={p.session.label} icon={p.session.icon} options={p.session.options} defaultValue={p.session.value} className="w-[140px]" />
+            <PickSelect label={p.session.label} icon={p.session.icon} options={p.session.options} defaultValue={p.session.value} className="w-[8.75rem]" />
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>
-      <SettingsSection title={p.idpTitle} description={<span className="block w-[700px]">{p.idpDescription}</span>}>
+      <SettingsSection title={p.idpTitle} description={<span className="block w-[43.75rem]">{p.idpDescription}</span>}>
         <SettingsCard>
           {p.idpFields.map((f) => (
             <CopyRow key={f.id} f={f} copyLabel={p.copyLabel} copiedLabel={p.copiedLabel ?? "Copied"} />

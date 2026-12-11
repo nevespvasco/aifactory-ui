@@ -264,17 +264,17 @@ export function RateLimitPlanner({
   return (
     <section
       aria-label={title}
-      className={cn("w-[760px] rounded-[14px] border border-line bg-[#1c1c1e] pb-[15px] pt-[17px] shadow-card", className)}
+      className={cn("w-[47.5rem] rounded-[0.875rem] border border-line bg-[#1c1c1e] pb-[0.9375rem] pt-[1.0625rem] shadow-card", className)}
     >
       <header className="flex items-start gap-2 px-4">
         <div className="min-w-0 flex-1">
-          <h3 className="text-[15px] font-medium leading-[22px] text-fg">{title}</h3>
+          <h3 className="text-[0.9375rem] font-medium leading-[1.375rem] text-fg">{title}</h3>
           {subtitle && <p className="mt-px text-xs leading-5 text-muted">{subtitle}</p>}
         </div>
         <span
           role="status"
           className={cn(
-            "mt-0.5 inline-flex h-[22px] items-center rounded-md px-2 text-xs font-medium tabular-nums transition-colors duration-500",
+            "mt-0.5 inline-flex h-[1.375rem] items-center rounded-md px-2 text-xs font-medium tabular-nums transition-colors duration-500",
             tone === "danger" && "bg-danger-bg text-[#f08a7d]",
             tone === "warning" && "bg-warning-bg text-[#eab25a]",
             tone === "success" && "bg-success-bg text-success",
@@ -290,7 +290,7 @@ export function RateLimitPlanner({
               if (selected && model.fit !== null) animateTo(selected.id, model.fit, 450);
               onSpreadOut?.();
             }}
-            className="-mr-1 -mt-px inline-flex h-7 items-center gap-2 rounded-md border border-line bg-[#1f1f21] px-2.5 text-[13px] font-medium text-fg transition-[background-color,transform,opacity] duration-150 hover:bg-raised active:scale-[0.97] disabled:pointer-events-none [&_svg]:size-3.5 [&_svg]:text-muted"
+            className="-mr-1 -mt-px inline-flex h-7 items-center gap-2 rounded-md border border-line bg-[#1f1f21] px-2.5 text-[0.8125rem] font-medium text-fg transition-[background-color,transform,opacity] duration-150 hover:bg-raised active:scale-[0.97] disabled:pointer-events-none [&_svg]:size-3.5 [&_svg]:text-muted"
           >
             {spreadIcon}
             {spreadLabel}
@@ -298,7 +298,7 @@ export function RateLimitPlanner({
         )}
       </header>
 
-      <div className="relative mt-[9px]" style={{ marginLeft: 195, width: W }}>
+      <div className="relative mt-[0.5625rem]" style={{ marginLeft: 195, width: W }}>
         <svg width={W} height={178} className="block overflow-visible" role="img" aria-label={status}>
           <defs>
             <pattern id={`${uid}-hatch`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
@@ -314,12 +314,12 @@ export function RateLimitPlanner({
             </clipPath>
           </defs>
 
-          <text x={xOf(now)} y="11" textAnchor="middle" className="fill-muted text-[11.5px]">
+          <text x={xOf(now)} y="11" textAnchor="middle" className="fill-muted text-[0.71875rem]">
             {nowLabel} {fmtTime(now)}
           </text>
           {marker && (
             <>
-              <text x={xOf(marker.time) - 6} y="11" textAnchor="end" className="fill-subtle text-[11.5px]">
+              <text x={xOf(marker.time) - 6} y="11" textAnchor="end" className="fill-subtle text-[0.71875rem]">
                 {marker.label} {fmtTime(marker.time)}
               </text>
               <line x1={xOf(marker.time)} x2={xOf(marker.time)} y1="19" y2={BASE} stroke="#55555a" strokeDasharray="1.5 2.5" />
@@ -328,13 +328,13 @@ export function RateLimitPlanner({
 
           {softLimit !== undefined && (
             <>
-              <text x="-10" y={yOf(softLimit) + 4} textAnchor="end" className="fill-subtle text-[11.5px]">
+              <text x="-10" y={yOf(softLimit) + 4} textAnchor="end" className="fill-subtle text-[0.71875rem]">
                 {softLimit}k
               </text>
               <line x1="0" x2={W} y1={yOf(softLimit)} y2={yOf(softLimit)} stroke="#4a4a4e" strokeDasharray="1.5 3" />
             </>
           )}
-          <text x="-10" y={LIMIT_Y + 4} textAnchor="end" className="fill-[#f08a7d] text-[11.5px]">
+          <text x="-10" y={LIMIT_Y + 4} textAnchor="end" className="fill-[#f08a7d] text-[0.71875rem]">
             {limit}k
           </text>
           <line x1="0" x2={W} y1={LIMIT_Y} y2={LIMIT_Y} stroke="#b9584f" strokeDasharray="4 4" />
@@ -371,7 +371,7 @@ export function RateLimitPlanner({
               x={xOf(tick)}
               y="168"
               textAnchor={i === 0 ? "start" : "middle"}
-              className="fill-subtle text-[11.5px] tabular-nums"
+              className="fill-subtle text-[0.71875rem] tabular-nums"
             >
               {fmtTime(tick)}
             </text>
@@ -379,7 +379,7 @@ export function RateLimitPlanner({
         </svg>
         <span
           className={cn(
-            "pointer-events-none absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-[5px] px-1.5 text-xs font-medium leading-5 tabular-nums transition-colors duration-300",
+            "pointer-events-none absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-[0.3125rem] px-1.5 text-xs font-medium leading-5 tabular-nums transition-colors duration-300",
             over ? "bg-[#4a2a26] text-[#f5978b]" : "bg-[#2c2c2f] text-fg",
           )}
           style={{ left: Math.min(W - 60, Math.max(60, peakX)), top: peakY - 8 }}
@@ -404,7 +404,7 @@ export function RateLimitPlanner({
           return (
             <div
               key={run.id}
-              className={cn("relative flex h-[34px] items-center pl-[17px] transition-colors duration-200", isSelected && "bg-[#231f2f]")}
+              className={cn("relative flex h-[2.125rem] items-center pl-[1.0625rem] transition-colors duration-200", isSelected && "bg-[#231f2f]")}
               style={{ width: 195 + W }}
             >
               <button
@@ -412,14 +412,14 @@ export function RateLimitPlanner({
                 role="radio"
                 aria-checked={isSelected}
                 onClick={() => setSelectedId(run.id)}
-                className="flex h-full w-[178px] shrink-0 items-center gap-2.5 text-left focus-visible:-outline-offset-2"
+                className="flex h-full w-[11.125rem] shrink-0 items-center gap-2.5 text-left focus-visible:-outline-offset-2"
               >
                 <span className={cn("flex size-3 shrink-0 items-center justify-center [&_svg]:size-3", run.running && "opacity-70")}>
                   {run.glyph}
                 </span>
                 <span className={cn("min-w-0 flex-1 truncate text-sm", run.running ? "text-muted" : "text-fg")}>{run.name}</span>
                 <span
-                  className="pr-2.5 text-[13px] tabular-nums text-muted"
+                  className="pr-2.5 text-[0.8125rem] tabular-nums text-muted"
                   style={isSelected && !run.running ? { color: run.color } : undefined}
                 >
                   {run.running ? runningLabel : fmtTime(start)}
@@ -441,7 +441,7 @@ export function RateLimitPlanner({
                 onPointerUp={() => (drag.current = null)}
                 onPointerCancel={() => (drag.current = null)}
                 className={cn(
-                  "absolute flex h-4 touch-none select-none items-center justify-end overflow-hidden rounded-[5px] border pr-1.5 text-[11.5px] font-medium tabular-nums",
+                  "absolute flex h-4 touch-none select-none items-center justify-end overflow-hidden rounded-[0.3125rem] border pr-1.5 text-[0.71875rem] font-medium tabular-nums",
                   run.running ? "cursor-default" : "cursor-grab hover:brightness-125 active:cursor-grabbing",
                 )}
                 style={{
@@ -468,14 +468,14 @@ export function RateLimitPlanner({
         <button
           type="button"
           onClick={onAddRun}
-          className="ml-2.5 mt-[5px] flex h-[26px] items-center gap-2 rounded-md px-1.5 text-[13px] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+          className="ml-2.5 mt-[0.3125rem] flex h-[1.625rem] items-center gap-2 rounded-md px-1.5 text-[0.8125rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
         >
           <Plus aria-hidden className="size-3.5 stroke-[1.75]" />
           {addLabel}
         </button>
       )}
 
-      <div className="mt-[17px] flex h-7 items-center gap-3 pl-4 pr-[11px] text-[13px] text-muted" aria-live="polite">
+      <div className="mt-[1.0625rem] flex h-7 items-center gap-3 pl-4 pr-[0.6875rem] text-[0.8125rem] text-muted" aria-live="polite">
         {over && selected && model.fit !== null ? (
           <>
             <p className="min-w-0 flex-1 truncate">
@@ -484,7 +484,7 @@ export function RateLimitPlanner({
             <button
               type="button"
               onClick={() => animateTo(selected.id, model.fit!, 450)}
-              className="inline-flex h-7 animate-pop-in items-center rounded-md bg-[#f0f0f0] px-2.5 text-[13px] font-medium tabular-nums text-solid-fg transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.97]"
+              className="inline-flex h-7 animate-pop-in items-center rounded-md bg-[#f0f0f0] px-2.5 text-[0.8125rem] font-medium tabular-nums text-solid-fg transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.97]"
             >
               Move to {fmtTime(model.fit)}
             </button>

@@ -98,7 +98,7 @@ export function CalendarHeader({
       >
         <ChevronLeft />
       </button>
-      <div aria-live="polite" className="text-[14px] font-medium text-fg">
+      <div aria-live="polite" className="text-[0.875rem] font-medium text-fg">
         {title}
       </div>
       <button
@@ -147,7 +147,7 @@ export interface CalendarGridProps {
 }
 
 const dayBase =
-  "relative flex size-9 items-center justify-center rounded-md text-[14px] tabular-nums outline-none " +
+  "relative flex size-9 items-center justify-center rounded-md text-[0.875rem] tabular-nums outline-none " +
   "transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent " +
   "disabled:pointer-events-none";
 
@@ -207,7 +207,7 @@ export function CalendarGrid({
     <div ref={ref} role="grid" aria-label={new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(month)} className={className} onKeyDown={onKeyDown} onMouseLeave={() => onHover?.(null)}>
       <div role="row" className="grid grid-cols-7">
         {labels.map((l) => (
-          <div key={l} role="columnheader" className="flex h-8 items-center justify-center text-[12px] font-medium text-subtle">
+          <div key={l} role="columnheader" className="flex h-8 items-center justify-center text-[0.75rem] font-medium text-subtle">
             {l.slice(0, 2)}
           </div>
         ))}
@@ -281,7 +281,7 @@ export function CalendarPanel({ defaultFocusedDate, minDate, maxDate, selected, 
     setFocused(addMonths(focused, (m.getFullYear() - month.getFullYear()) * 12 + m.getMonth() - month.getMonth()));
   };
   return (
-    <div className="w-[252px]">
+    <div className="w-[15.75rem]">
       <CalendarHeader
         month={month}
         locale={locale}
@@ -354,7 +354,7 @@ export const DatePickerTrigger = forwardRef<
       ref={ref}
       type="button"
       className={cn(
-        "flex h-[31px] w-full items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-left text-[13px] " +
+        "flex h-[1.9375rem] w-full items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-left text-[0.8125rem] " +
           "transition-colors duration-150 hover:bg-raised disabled:pointer-events-none disabled:opacity-45 " +
           "data-[state=open]:bg-raised",
         className,
@@ -414,9 +414,9 @@ export function DatePicker({
   return (
     <div className={cn("flex flex-col", className)}>
       {label && (
-        <label htmlFor={triggerId} className="mb-1.5 flex items-baseline gap-2 text-[13px] font-medium text-fg">
+        <label htmlFor={triggerId} className="mb-1.5 flex items-baseline gap-2 text-[0.8125rem] font-medium text-fg">
           {label}
-          {optional && <span className="text-[12px] font-normal text-subtle">Optional</span>}
+          {optional && <span className="text-[0.75rem] font-normal text-subtle">Optional</span>}
         </label>
       )}
       <Popover.Root open={open} onOpenChange={setOpen}>
@@ -446,7 +446,7 @@ export function DatePicker({
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
-      {description && <p className="mt-1.5 text-[12px] leading-4 text-subtle">{description}</p>}
+      {description && <p className="mt-1.5 text-[0.75rem] leading-4 text-subtle">{description}</p>}
     </div>
   );
 }

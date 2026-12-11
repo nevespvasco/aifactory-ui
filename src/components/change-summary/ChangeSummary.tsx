@@ -62,25 +62,25 @@ export function ChangeSummary({ title, period, icon, items, animate = true, onSe
         }
       : {};
   return (
-    <section aria-label={title} className={cn("w-[480px] overflow-hidden rounded-xl border border-line bg-[#1b1b1d]", className)}>
+    <section aria-label={title} className={cn("w-[30rem] overflow-hidden rounded-xl border border-line bg-[#1b1b1d]", className)}>
       <motion.header {...enter(0)} className="flex h-11 items-center gap-2.5 px-4">
         <span className="text-muted">{icon ?? <HeaderGlyph />}</span>
-        <h3 className="flex-1 text-[13px] font-medium text-fg">{title}</h3>
-        {period && <span className="text-[12px] text-subtle">{period}</span>}
+        <h3 className="flex-1 text-[0.8125rem] font-medium text-fg">{title}</h3>
+        {period && <span className="text-[0.75rem] text-subtle">{period}</span>}
       </motion.header>
       <ul>
         {items.map((item, i) => {
           const Arrow = arrows[item.direction];
           const body = (
             <>
-              <span className="w-[189px] shrink-0 truncate text-[13px] font-medium text-fg">{item.label}</span>
-              <span className={cn("grid size-5 shrink-0 place-items-center rounded-[5px]", tones[item.sentiment ?? "neutral"])}>
+              <span className="w-[11.8125rem] shrink-0 truncate text-[0.8125rem] font-medium text-fg">{item.label}</span>
+              <span className={cn("grid size-5 shrink-0 place-items-center rounded-[0.3125rem]", tones[item.sentiment ?? "neutral"])}>
                 <Arrow className="size-3" strokeWidth={2} aria-hidden />
                 <span className="sr-only">
                   {words[item.direction]}, {item.sentiment ?? "neutral"}:
                 </span>
               </span>
-              <span className="ml-2 min-w-0 truncate text-[13px] text-muted">{item.summary}</span>
+              <span className="ml-2 min-w-0 truncate text-[0.8125rem] text-muted">{item.summary}</span>
             </>
           );
           return (
@@ -89,12 +89,12 @@ export function ChangeSummary({ title, period, icon, items, animate = true, onSe
                 <button
                   type="button"
                   onClick={() => onSelect(item.id)}
-                  className="flex h-[47px] w-full items-center px-4 text-left transition-colors duration-150 hover:bg-white/[0.025] focus-visible:bg-white/[0.04] focus-visible:outline-offset-[-2px]"
+                  className="flex h-[2.9375rem] w-full items-center px-4 text-left transition-colors duration-150 hover:bg-white/[0.025] focus-visible:bg-white/[0.04] focus-visible:outline-offset-[-0.125rem]"
                 >
                   {body}
                 </button>
               ) : (
-                <div className="flex h-[47px] items-center px-4">{body}</div>
+                <div className="flex h-[2.9375rem] items-center px-4">{body}</div>
               )}
             </motion.li>
           );

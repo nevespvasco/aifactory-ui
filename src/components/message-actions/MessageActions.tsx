@@ -48,7 +48,7 @@ export interface MessageActionsProps {
 }
 
 const CopyGlyph = () => (
-  <svg viewBox="0 0 16 16" aria-hidden className="size-[15px]">
+  <svg viewBox="0 0 16 16" aria-hidden className="size-[0.9375rem]">
     <path d="M5.2 1.5h7a2.3 2.3 0 0 1 2.3 2.3v7a1.2 1.2 0 0 1-1.2 1.2H13V5.3A2.3 2.3 0 0 0 10.7 3H4V2.7a1.2 1.2 0 0 1 1.2-1.2Z" fill="currentColor" opacity=".55" />
     <rect x="1.5" y="4" width="10.5" height="10.5" rx="2.3" fill="currentColor" />
   </svg>
@@ -69,7 +69,7 @@ function ActionButton({
       className={cn(
         "relative flex size-7 items-center justify-center rounded-md text-muted transition-[background-color,color,transform] duration-150 ease-out-quint",
         "hover:bg-raised hover:text-fg active:scale-95 disabled:pointer-events-none disabled:opacity-40",
-        "aria-pressed:bg-raised aria-pressed:text-fg [&_svg]:size-[15px]",
+        "aria-pressed:bg-raised aria-pressed:text-fg [&_svg]:size-[0.9375rem]",
         className,
       )}
       {...props}
@@ -145,9 +145,9 @@ export function MessageActions({
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.5, opacity: 0 }}
                   transition={{ duration: 0.16 }}
-                  className="flex size-[13px] items-center justify-center rounded-full bg-success text-surface"
+                  className="flex size-[0.8125rem] items-center justify-center rounded-full bg-success text-surface"
                 >
-                  <Check className="!size-[9px]" strokeWidth={3.5} />
+                  <Check className="!size-[0.5625rem]" strokeWidth={3.5} />
                 </motion.span>
               ) : (
                 <motion.span
@@ -170,7 +170,7 @@ export function MessageActions({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 2 }}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="pointer-events-none absolute bottom-[calc(100%+4px)] left-1/2 z-10 -ml-[29px] whitespace-nowrap rounded-md border border-line bg-overlay px-2 py-[3px] text-[12.5px] leading-[18px] text-fg shadow-overlay"
+                className="pointer-events-none absolute bottom-[calc(100%+4px)] left-1/2 z-10 -ml-[1.8125rem] whitespace-nowrap rounded-md border border-line bg-overlay px-2 py-[0.1875rem] text-[0.78125rem] leading-[1.125rem] text-fg shadow-overlay"
               >
                 {copiedLabel}
               </motion.span>
@@ -230,8 +230,8 @@ export function MessageActions({
             className="overflow-hidden"
           >
             <fieldset className="px-4 pb-4" aria-label={feedbackTitle}>
-              <div className="flex h-[29px] items-center justify-between">
-                <legend className="float-left text-[13px] font-medium text-fg">{feedbackTitle}</legend>
+              <div className="flex h-[1.8125rem] items-center justify-between">
+                <legend className="float-left text-[0.8125rem] font-medium text-fg">{feedbackTitle}</legend>
                 <button
                   type="button"
                   aria-label="Close feedback"
@@ -241,7 +241,7 @@ export function MessageActions({
                   <X className="size-3.5" strokeWidth={1.75} />
                 </button>
               </div>
-              <div className="mt-[6px] flex items-end gap-2">
+              <div className="mt-[0.375rem] flex items-end gap-2">
                 <div className="flex flex-1 flex-wrap gap-2">
                   {reasons.map((r) => {
                     const on = selected.includes(r);
@@ -253,7 +253,7 @@ export function MessageActions({
                         disabled={sent}
                         onClick={() => setSelected((s) => (on ? s.filter((x) => x !== r) : [...s, r]))}
                         className={cn(
-                          "h-7 rounded-[7px] border px-[10px] text-[13.5px] transition-[background-color,color,opacity,border-color] duration-150",
+                          "h-7 rounded-[0.4375rem] border px-[0.625rem] text-[0.84375rem] transition-[background-color,color,opacity,border-color] duration-150",
                           on ? "border-line bg-raised text-fg" : "border-line text-muted hover:bg-raised hover:text-fg",
                           sent && !on && "opacity-45",
                         )}
@@ -269,7 +269,7 @@ export function MessageActions({
                     initial={reduce ? false : { scale: 0.94, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={{ duration: 0.2 }}
-                    className="flex h-7 shrink-0 items-center gap-1.5 rounded-[7px] bg-success-bg px-[10px] text-[13.5px] font-medium text-success"
+                    className="flex h-7 shrink-0 items-center gap-1.5 rounded-[0.4375rem] bg-success-bg px-[0.625rem] text-[0.84375rem] font-medium text-success"
                   >
                     <Check className="size-3.5" strokeWidth={2} />
                     {thanksLabel}
@@ -279,7 +279,7 @@ export function MessageActions({
                     type="button"
                     disabled={selected.length === 0}
                     onClick={send}
-                    className="h-7 shrink-0 rounded-[7px] bg-solid px-[14px] text-[13.5px] font-medium text-solid-fg shadow-button transition-[background-color,opacity,transform] duration-150 hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50"
+                    className="h-7 shrink-0 rounded-[0.4375rem] bg-solid px-[0.875rem] text-[0.84375rem] font-medium text-solid-fg shadow-button transition-[background-color,opacity,transform] duration-150 hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50"
                   >
                     {sendLabel}
                   </button>

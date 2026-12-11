@@ -78,7 +78,7 @@ const initials = (label: string) =>
     .join("");
 
 const Kbd = ({ children }: { children: ReactNode }) => (
-  <kbd className="inline-flex size-[18px] items-center justify-center rounded-[4px] bg-raised font-sans text-[11px] text-muted">
+  <kbd className="inline-flex size-[1.125rem] items-center justify-center rounded-[0.25rem] bg-raised font-sans text-[0.6875rem] text-muted">
     {children}
   </kbd>
 );
@@ -215,7 +215,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   return (
     <Popover.Root open={open && !disabled} onOpenChange={setOpen}>
-      <div className={cn("flex w-[420px] flex-col gap-1.5", className)}>
+      <div className={cn("flex w-[26.25rem] flex-col gap-1.5", className)}>
         {label != null && (
           <label htmlFor={`${uid}-input`} className="text-xs font-medium text-muted">
             {label}
@@ -232,14 +232,14 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
               if (!disabled) setOpen(true);
             }}
             className={cn(
-              "flex min-h-[34px] cursor-text items-center gap-1.5 rounded-lg border border-line bg-sunken px-2.5 py-1 transition-colors duration-150",
+              "flex min-h-[2.125rem] cursor-text items-center gap-1.5 rounded-lg border border-line bg-sunken px-2.5 py-1 transition-colors duration-150",
               "hover:border-line-strong focus-within:border-line-strong data-[disabled]:pointer-events-none data-[disabled]:opacity-45",
             )}
           >
             {selected.map((o) => (
               <span
                 key={o.value}
-                className="inline-flex items-center gap-1 rounded-sm bg-raised py-0.5 pl-2 pr-1 text-[13px] text-fg"
+                className="inline-flex items-center gap-1 rounded-sm bg-raised py-0.5 pl-2 pr-1 text-[0.8125rem] text-fg"
               >
                 {o.label}
                 <button
@@ -272,7 +272,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
                 if (!open) setOpen(true);
               }}
               onKeyDown={onKeyDown}
-              className="h-6 min-w-16 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-subtle"
+              className="h-6 min-w-16 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle"
             />
             <button
               type="button"
@@ -308,13 +308,13 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
             role="listbox"
             aria-multiselectable={multiple || undefined}
             aria-label={typeof label === "string" ? label : undefined}
-            className="max-h-[300px] overflow-y-auto p-[3px] [scrollbar-width:none]"
+            className="max-h-[18.75rem] overflow-y-auto p-[0.1875rem] [scrollbar-width:none]"
           >
             {groups.length === 0 && <div className="px-3 py-6 text-center text-sm text-subtle">{emptyText}</div>}
             {groups.map((g, gi) => (
               <div key={g.name ?? gi} role="group" aria-label={g.name}>
                 {g.name && (
-                  <div aria-hidden className={cn("pl-2 pr-2.5 pb-0.5 text-[11px] font-medium uppercase text-subtle", gi === 0 ? "pt-[3px]" : "pt-1.5")}>
+                  <div aria-hidden className={cn("pl-2 pr-2.5 pb-0.5 text-[0.6875rem] font-medium uppercase text-subtle", gi === 0 ? "pt-[0.1875rem]" : "pt-1.5")}>
                     {g.name}
                   </div>
                 )}
@@ -333,20 +333,20 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => toggle(o)}
                       className={cn(
-                        "flex h-8 cursor-default items-center gap-2 rounded-lg px-[11px] text-[13px] text-fg transition-colors duration-100",
+                        "flex h-8 cursor-default items-center gap-2 rounded-lg px-[0.6875rem] text-[0.8125rem] text-fg transition-colors duration-100",
                         "data-[active]:bg-hover aria-disabled:opacity-45",
                       )}
                     >
                       {o.avatar !== null && (
                         <span
                           aria-hidden
-                          className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-hover text-[8px] font-medium text-muted"
+                          className="flex size-[1.125rem] shrink-0 items-center justify-center rounded-full bg-hover text-[0.5rem] font-medium text-muted"
                         >
                           {o.avatar ?? initials(o.label)}
                         </span>
                       )}
                       <span className="truncate">{o.label}</span>
-                      {o.description && <span className="truncate text-[12px] text-subtle">{o.description}</span>}
+                      {o.description && <span className="truncate text-[0.75rem] text-subtle">{o.description}</span>}
                       {on && <Check aria-hidden className="ml-auto size-4 shrink-0 text-muted" strokeWidth={1.75} />}
                     </div>
                   );
@@ -355,7 +355,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
             ))}
           </div>
           {!hideFooter && (
-            <div className="flex h-8 shrink-0 items-center justify-between border-t border-line px-3 text-[12px] text-subtle">
+            <div className="flex h-8 shrink-0 items-center justify-between border-t border-line px-3 text-[0.75rem] text-subtle">
               <span aria-live="polite">
                 {value.length} {selectedLabel}
               </span>

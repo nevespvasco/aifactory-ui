@@ -276,8 +276,8 @@ export function AgentGraph({
       <style>{KEYFRAMES}</style>
       <header className="flex h-5 items-center gap-2.5">
         <span className="flex size-4 shrink-0 items-center justify-center">{icon ?? <GraphIcon />}</span>
-        <h3 className="text-[13px] font-medium text-fg">{title}</h3>
-        <dl className="ml-auto flex items-center gap-3 text-[12px] tabular-nums text-subtle" aria-live="off">
+        <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
+        <dl className="ml-auto flex items-center gap-3 text-[0.75rem] tabular-nums text-subtle" aria-live="off">
           <Stat value={agents} unit="agents" />
           <Stat value={tools} unit="tools" />
           <Stat value={stats.calls} unit="calls/min" />
@@ -297,7 +297,7 @@ export function AgentGraph({
         {hub && (
           <div
             aria-hidden
-            className="pointer-events-none absolute size-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+            className="pointer-events-none absolute size-[18.75rem] -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{
               left: hub.x,
               top: hub.y,
@@ -415,13 +415,13 @@ export function AgentGraph({
                 >
                   <span
                     className={cn(
-                      "text-[13px] leading-4",
+                      "text-[0.8125rem] leading-4",
                       n.kind === "tool" || n.kind === "user" ? "text-muted" : "font-medium text-fg",
                     )}
                   >
                     {n.label}
                   </span>
-                  {n.sublabel && <span className="text-[12px] leading-[15px] text-subtle">{n.sublabel}</span>}
+                  {n.sublabel && <span className="text-[0.75rem] leading-[0.9375rem] text-subtle">{n.sublabel}</span>}
                 </span>
               </li>
             );
@@ -429,7 +429,7 @@ export function AgentGraph({
         </ul>
 
         {legend.length > 0 && (
-          <ul className="absolute inset-x-0 bottom-[10px] flex items-center justify-center gap-[18px] text-[11.5px] leading-4 text-subtle">
+          <ul className="absolute inset-x-0 bottom-[0.625rem] flex items-center justify-center gap-[1.125rem] text-[0.71875rem] leading-4 text-subtle">
             {legend.map((l) => (
               <li key={l.kind} className="flex items-center gap-2">
                 <span

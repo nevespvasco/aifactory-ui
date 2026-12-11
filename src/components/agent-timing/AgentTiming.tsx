@@ -101,7 +101,7 @@ function Glyph({ color, active, seed }: { color: string; active: boolean; seed: 
       {Array.from({ length: 9 }, (_, i) => (
         <span
           key={i}
-          className="size-[4px] rounded-[1px]"
+          className="size-[0.25rem] rounded-[1px]"
           style={{ background: color, opacity: (bits >> (8 - i)) & 1 ? 1 : 0.22 }}
         />
       ))}
@@ -165,33 +165,33 @@ export function AgentTiming({
   return (
     <section
       aria-labelledby={`${uid}-title`}
-      className={cn("w-[720px] max-w-full rounded-[14px] border border-line bg-[#1c1c1e] shadow-card", className)}
+      className={cn("w-[45rem] max-w-full rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}
     >
-      <header className="flex h-[42px] items-center px-4 pt-[6px]">
-        <h3 id={`${uid}-title`} className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg">{title}</h3>
+      <header className="flex h-[2.625rem] items-center px-4 pt-[0.375rem]">
+        <h3 id={`${uid}-title`} className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-fg">{title}</h3>
         {toolCalls > 0 && (
-          <p className="mr-[14px] animate-fade-in text-[12px] text-[#8e8e90]">
+          <p className="mr-[0.875rem] animate-fade-in text-[0.75rem] text-[#8e8e90]">
             <span className="font-medium text-fg">{toolCalls}</span> tool {toolCalls === 1 ? "call" : "calls"}
           </p>
         )}
-        <p className="text-[13px] font-medium tabular-nums text-fg" aria-label={`Elapsed ${fmt(t)}`}>{fmt(t)}</p>
+        <p className="text-[0.8125rem] font-medium tabular-nums text-fg" aria-label={`Elapsed ${fmt(t)}`}>{fmt(t)}</p>
       </header>
 
-      <div className="relative flex pl-4 pr-[18px]">
-        <ul className="w-[120px] shrink-0" style={{ height }}>
+      <div className="relative flex pl-4 pr-[1.125rem]">
+        <ul className="w-[7.5rem] shrink-0" style={{ height }}>
           {lanes.map((l, i) => {
             const seg = current(l);
             const hasWork = (l.segments?.length ?? 0) > 0;
             return (
-              <li key={l.id} className="flex items-start gap-[10px]" style={{ height: i === 0 ? FIRST_LANE : LANE, paddingTop: (i === 0 ? FIRST_LANE : LANE) - 36 }}>
-                <span className="mt-[1px] flex w-[15px] shrink-0 justify-center">
+              <li key={l.id} className="flex items-start gap-[0.625rem]" style={{ height: i === 0 ? FIRST_LANE : LANE, paddingTop: (i === 0 ? FIRST_LANE : LANE) - 36 }}>
+                <span className="mt-[1px] flex w-[0.9375rem] shrink-0 justify-center">
                   {l.icon ?? <Glyph color={l.color} active={!!seg} seed={i} />}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-[13px] font-medium leading-4 text-fg">{l.name}</p>
+                  <p className="truncate text-[0.8125rem] font-medium leading-4 text-fg">{l.name}</p>
                   {hasWork && (
                     <p
-                      className="mt-[1px] truncate text-[11.5px] leading-4 transition-colors duration-200"
+                      className="mt-[1px] truncate text-[0.71875rem] leading-4 transition-colors duration-200"
                       style={{ color: seg ? (seg.kind === "tool" ? l.color : "#b4b4b6") : "#6e6e70" }}
                     >
                       {seg ? seg.label : idleLabel}
@@ -323,7 +323,7 @@ export function AgentTiming({
                 <span
                   key={`${l.id}-${s.start}`}
                   aria-hidden
-                  className="pointer-events-none absolute animate-fade-in truncate text-[11px] leading-[14px]"
+                  className="pointer-events-none absolute animate-fade-in truncate text-[0.6875rem] leading-[0.875rem]"
                   style={{
                     left: left + 7,
                     top: base(i) - LEVEL[s.kind] + 4,
@@ -339,7 +339,7 @@ export function AgentTiming({
           )}
 
           {t <= 0 && (
-            <p className="absolute inset-x-0 text-center text-[12px] text-[#8e8e90]" style={{ top: base(2) - 2 }}>
+            <p className="absolute inset-x-0 text-center text-[0.75rem] text-[#8e8e90]" style={{ top: base(2) - 2 }}>
               {emptyLabel}
             </p>
           )}
@@ -349,14 +349,14 @@ export function AgentTiming({
             {ticks.map((s, i) => (
               <span
                 key={s}
-                className="absolute text-[11.5px] tabular-nums leading-[18px] text-[#6c6c6e] transition-opacity duration-150"
+                className="absolute text-[0.71875rem] tabular-nums leading-[1.125rem] text-[#6c6c6e] transition-opacity duration-150"
                 style={{ left: x(s), transform: i === 0 ? undefined : "translateX(-50%)", opacity: Math.abs(x(s) - px) < (i === 0 ? 38 : 30) ? 0 : 1 }}
               >
                 {fmt(s)}
               </span>
             ))}
             <span
-              className="absolute -translate-x-1/2 rounded-[5px] bg-[#1a2b3b] px-[6px] text-[11.5px] font-medium tabular-nums leading-[18px] text-[#72c1fc]"
+              className="absolute -translate-x-1/2 rounded-[0.3125rem] bg-[#1a2b3b] px-[0.375rem] text-[0.71875rem] font-medium tabular-nums leading-[1.125rem] text-[#72c1fc]"
               style={{ left: Math.max(18, px) }}
             >
               {fmt(t)}

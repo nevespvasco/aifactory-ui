@@ -71,7 +71,7 @@ export function CrmScreen(p: CrmScreenProps) {
       case "stage":
         return <ToneTag tone={p.tones[c.id === "category" ? r.category : r.stage] ?? "neutral"}>{c.id === "category" ? r.category : r.stage}</ToneTag>;
       case "domain":
-        return <a href={`https://${r.domain}`} onClick={(e) => e.preventDefault()} className="text-fg-soft underline decoration-line-strong underline-offset-[3px] hover:text-fg">{r.domain}</a>;
+        return <a href={`https://${r.domain}`} onClick={(e) => e.preventDefault()} className="text-fg-soft underline decoration-line-strong underline-offset-[0.1875rem] hover:text-fg">{r.domain}</a>;
       case "owner":
         return <span className="text-fg-soft">{r.owner}</span>;
       case "value":
@@ -83,8 +83,8 @@ export function CrmScreen(p: CrmScreenProps) {
   return (
     <ProductApp workspace={p.workspace} nav={p.nav} active={p.active} footer={p.footer} contentClassName="overflow-hidden">
       <div className="flex h-full flex-col">
-        <header className="flex h-[52px] shrink-0 items-center gap-2 pl-[18px] text-[14px] text-muted">
-          <FolderClosed className="size-[18px] stroke-[1.5]" />
+        <header className="flex h-[3.25rem] shrink-0 items-center gap-2 pl-[1.125rem] text-[0.875rem] text-muted">
+          <FolderClosed className="size-[1.125rem] stroke-[1.5]" />
           <span>{p.crumbs.parent}</span>
           <span className="text-faint">/</span>
           <button type="button" className="inline-flex items-center gap-1 text-fg hover:text-muted">
@@ -92,13 +92,13 @@ export function CrmScreen(p: CrmScreenProps) {
             <ChevronDown className="size-3.5" />
           </button>
           <button type="button" aria-label="Favourite" className="ml-1 inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
-            <Star className="size-[18px] stroke-[1.5]" />
+            <Star className="size-[1.125rem] stroke-[1.5]" />
           </button>
         </header>
-        <div className="flex h-8 shrink-0 items-center gap-1 pl-[14px]">
+        <div className="flex h-8 shrink-0 items-center gap-1 pl-[0.875rem]">
           {[RefreshCw, LayoutGrid].map((I, i) => (
             <button key={i} type="button" aria-label={i ? "Layout" : "Refresh"} className="inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
-              <I className="size-[17px] stroke-[1.5]" />
+              <I className="size-[1.0625rem] stroke-[1.5]" />
             </button>
           ))}
           <span className="mx-1.5 h-4 w-px bg-line-strong" />
@@ -110,7 +110,7 @@ export function CrmScreen(p: CrmScreenProps) {
                 role="tab"
                 aria-selected={v.id === p.activeView}
                 className={cn(
-                  "inline-flex h-8 items-center gap-2 rounded-lg px-3 text-[14px] transition-colors",
+                  "inline-flex h-8 items-center gap-2 rounded-lg px-3 text-[0.875rem] transition-colors",
                   v.id === p.activeView ? "bg-surface text-fg" : "text-muted hover:text-fg",
                 )}
               >
@@ -122,13 +122,13 @@ export function CrmScreen(p: CrmScreenProps) {
             ))}
           </div>
         </div>
-        <div className="mx-3.5 mb-3.5 mt-[11px] flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-surface">
+        <div className="mx-3.5 mb-3.5 mt-[0.6875rem] flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-surface">
           <div role="table" aria-label="Companies" className="contents">
-          <div role="row" className="grid h-[39px] shrink-0 items-center border-b border-line text-[14px] text-fg-soft" style={{ gridTemplateColumns: grid }}>
+          <div role="row" className="grid h-[2.4375rem] shrink-0 items-center border-b border-line text-[0.875rem] text-fg-soft" style={{ gridTemplateColumns: grid }}>
             {p.columns.map((c, i) => (
-              <div key={c.id} role="columnheader" className={cn("flex items-center gap-2", i === 0 ? "pl-[12px]" : "")}>
+              <div key={c.id} role="columnheader" className={cn("flex items-center gap-2", i === 0 ? "pl-[0.75rem]" : "")}>
                 {i === 0 && (
-                  <Checkbox aria-label="Select all" checked={allOn} onCheckedChange={(v) => setSel(v ? p.rows.map((r) => r.id) : [])} className="mr-[26px]" />
+                  <Checkbox aria-label="Select all" checked={allOn} onCheckedChange={(v) => setSel(v ? p.rows.map((r) => r.id) : [])} className="mr-[1.625rem]" />
                 )}
                 <span className={cn("inline-flex text-muted [&_svg]:size-4 [&_svg]:stroke-[1.5]", i === 0 && "ml-2")}>{c.icon}</span>
                 {c.label}
@@ -137,15 +137,15 @@ export function CrmScreen(p: CrmScreenProps) {
           </div>
           <div role="rowgroup" className="min-h-0 overflow-hidden">
             {p.rows.map((r) => (
-              <div key={r.id} role="row" className="grid h-[42.4px] items-center border-b border-line text-[14px] hover:bg-white/[0.02]" style={{ gridTemplateColumns: grid }}>
+              <div key={r.id} role="row" className="grid h-[2.65rem] items-center border-b border-line text-[0.875rem] hover:bg-white/[0.02]" style={{ gridTemplateColumns: grid }}>
                 {p.columns.map((c, i) => (
-                  <div key={c.id} role="cell" className={cn("min-w-0 truncate", i === 0 && "flex items-center pl-[12px]")}>
+                  <div key={c.id} role="cell" className={cn("min-w-0 truncate", i === 0 && "flex items-center pl-[0.75rem]")}>
                     {i === 0 && (
                       <Checkbox
                         aria-label={`Select ${r.company}`}
                         checked={sel.includes(r.id)}
                         onCheckedChange={(v) => setSel((s) => (v ? [...s, r.id] : s.filter((x) => x !== r.id)))}
-                        className="mr-[26px]"
+                        className="mr-[1.625rem]"
                       />
                     )}
                     {cell(r, c)}
@@ -155,12 +155,12 @@ export function CrmScreen(p: CrmScreenProps) {
             ))}
           </div>
           </div>
-          <div className="flex h-[42px] items-center justify-between px-[19px] text-[14px] text-muted">
+          <div className="flex h-[2.625rem] items-center justify-between px-[1.1875rem] text-[0.875rem] text-muted">
             <button type="button" className="inline-flex items-center gap-2 hover:text-fg">
               <Plus className="size-4" />
               {p.labels.addRow}
             </button>
-            <span className="text-[13px] text-[#909096]">{p.labels.hint}</span>
+            <span className="text-[0.8125rem] text-[#909096]">{p.labels.hint}</span>
           </div>
         </div>
       </div>

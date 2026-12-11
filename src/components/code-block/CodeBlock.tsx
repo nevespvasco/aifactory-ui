@@ -27,6 +27,8 @@ export interface CodeBlockProps {
   onCopy?: (code: string) => void;
   /** Max height before the code scrolls. */
   maxHeight?: number;
+  /** Fill the width of the container instead of the fixed 484px of the demo. */
+  fluid?: boolean;
   className?: string;
 }
 
@@ -35,13 +37,13 @@ const KEYWORDS =
 const LITERALS = /^(true|false|null|undefined)$/;
 
 const colors: Record<CodeTokenType, string> = {
-  plain: "text-[#dcdce0]",
-  keyword: "text-[#c5a8f6]",
-  string: "text-[#5fd3b9]",
-  number: "text-[#f0a26e]",
-  comment: "text-[#6c6c72]",
-  function: "text-[#82b4f2]",
-  command: "text-[#82b4f2]",
+  plain: "text-code-plain",
+  keyword: "text-code-keyword",
+  string: "text-code-string",
+  number: "text-code-number",
+  comment: "text-code-comment",
+  function: "text-code-function",
+  command: "text-code-function",
 };
 
 /** Minimal tokenizer: good enough for snippets, not a parser. */
@@ -90,6 +92,7 @@ export function CodeBlock({
   copyable = true,
   onCopy,
   maxHeight,
+  fluid,
   className,
 }: CodeBlockProps) {
   const lines = useMemo(() => code.replace(/\n$/, "").split("\n"), [code]);
@@ -108,10 +111,10 @@ export function CodeBlock({
   const gutter = String(lines.length).length;
 
   return (
-    <figure className={cn("m-0 w-[484px] overflow-hidden rounded-lg border border-line bg-[#1b1b1d]", className)}>
+    <figure className={cn("m-0 overflow-hidden rounded-lg border border-line bg-code-bg", fluid ? "w-full" : "w-[30.25rem]", className)}>
       {(title || copyable) && (
         <figcaption className="flex h-9 items-center justify-between border-b border-line pl-3.5 pr-1.5">
-          <span className="truncate text-[12px] text-muted">{title}</span>
+          <span className="truncate text-[0.75rem] text-muted">{title}</span>
           {copyable && (
             <button
               type="button"
@@ -120,7 +123,7 @@ export function CodeBlock({
               className="grid size-7 shrink-0 place-items-center rounded-sm text-muted transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-raised hover:text-fg active:scale-90"
             >
               <span key={String(copied)} className="grid animate-pop-in place-items-center">
-                {copied ? <Check className="size-3.5 text-success" strokeWidth={2} /> : <Copy className="size-[13px]" strokeWidth={1.75} />}
+                {copied ? <Check className="size-3.5 text-success" strokeWidth={2} /> : <Copy className="size-[0.8125rem]" strokeWidth={1.75} />}
               </span>
               <span aria-live="polite" className="sr-only">
                 {copied ? "Copied to clipboard" : ""}
@@ -131,7 +134,7 @@ export function CodeBlock({
       )}
       <pre
         tabIndex={0}
-        className="m-0 overflow-auto py-2.5 font-mono text-[12px] leading-5 tracking-[0.2px] [font-variant-ligatures:none] outline-offset-[-2px] [scrollbar-width:thin]"
+        className="m-0 overflow-auto py-2.5 font-mono text-[0.75rem] leading-5 tracking-[0.2px] [font-variant-ligatures:none] outline-offset-[-0.125rem] [scrollbar-width:thin]"
         style={{ maxHeight }}
       >
         <code className="block min-w-fit">
@@ -144,7 +147,7 @@ export function CodeBlock({
                 className={cn(
                   "flex border-l-2 border-transparent pr-3.5",
                   showLineNumbers ? "pl-3" : "pl-3",
-                  hl && "border-accent bg-[#1f2a3e]",
+                  hl && "border-accent bg-info-bg",
                 )}
               >
                 {showLineNumbers && (

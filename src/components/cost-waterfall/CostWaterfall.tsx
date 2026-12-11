@@ -131,7 +131,7 @@ const CHART = 262;
 
 function Spinner() {
   return (
-    <span role="status" aria-label="Running" className="relative block size-[10px] shrink-0 rounded-full border-[1.5px] border-[#2e4152]">
+    <span role="status" aria-label="Running" className="relative block size-[0.625rem] shrink-0 rounded-full border-[1.5px] border-[#2e4152]">
       <span className="absolute -inset-[1.5px] animate-spin rounded-full border-[1.5px] border-transparent border-t-[#5aadef]" />
     </span>
   );
@@ -217,8 +217,8 @@ export function CostWaterfall({
         transition={{ duration: 0.3, ease }}
         className="overflow-hidden"
       >
-        <div className="flex h-8 items-center pr-4 text-[13px] tabular-nums">
-          <div role="rowheader" className="flex h-full w-[250px] shrink-0 items-center pr-3 font-normal" style={{ paddingLeft: 12 + depth * 12 }}>
+        <div className="flex h-8 items-center pr-4 text-[0.8125rem] tabular-nums">
+          <div role="rowheader" className="flex h-full w-[15.625rem] shrink-0 items-center pr-3 font-normal" style={{ paddingLeft: 12 + depth * 12 }}>
             {group ? (
               <button
                 type="button"
@@ -235,27 +235,27 @@ export function CostWaterfall({
             <span
               aria-hidden
               className={cn(
-                "ml-[2px] grid size-5 shrink-0 place-items-center [&_svg]:size-3",
-                depth === 0 && "rounded-[5px] border border-line bg-[#19191b]",
+                "ml-[0.125rem] grid size-5 shrink-0 place-items-center [&_svg]:size-3",
+                depth === 0 && "rounded-[0.3125rem] border border-line bg-[#19191b]",
               )}
             >
               {step.icon ?? (step.kind === "tool" ? <Search className="text-[#4dc4b0]" /> : <Sparkle className="text-[#4c8df5]" />)}
             </span>
-            <span className={cn("ml-2 shrink-0 text-[13px] font-medium", depth ? "text-[#d6d6d9]" : "text-fg")}>{step.name}</span>
-            {step.detail && <span className="ml-1.5 min-w-0 flex-1 truncate text-[12px] text-subtle">{step.detail}</span>}
+            <span className={cn("ml-2 shrink-0 text-[0.8125rem] font-medium", depth ? "text-[#d6d6d9]" : "text-fg")}>{step.name}</span>
+            {step.detail && <span className="ml-1.5 min-w-0 flex-1 truncate text-[0.75rem] text-subtle">{step.detail}</span>}
             {!step.detail && <span className="flex-1" />}
             {isCollapsed && (
-              <span className="ml-1.5 rounded-xs bg-[#2c2c2f] px-[5px] text-[11px] font-medium leading-[18px] text-muted">+{l.node.children.length}</span>
+              <span className="ml-1.5 rounded-xs bg-[#2c2c2f] px-[0.3125rem] text-[0.6875rem] font-medium leading-[1.125rem] text-muted">+{l.node.children.length}</span>
             )}
             {isTop && (
-              <span className="ml-1.5 rounded-xs bg-[#3a2b20] px-[5px] text-[10px] font-semibold leading-4 tracking-[0.03em] text-[#f0934a]">TOP</span>
+              <span className="ml-1.5 rounded-xs bg-[#3a2b20] px-[0.3125rem] text-[0.625rem] font-semibold leading-4 tracking-[0.03em] text-[#f0934a]">TOP</span>
             )}
             {l.running && <span className="ml-2"><Spinner /></span>}
           </div>
           <div role="cell" className="relative h-full shrink-0" style={{ width: CHART }} aria-label={`${mode === "cost" ? fmtCost(l.cost) : fmtTokens(metric(l))}`}>
             <span
               className={cn(
-                "absolute top-1/2 h-[13px] -translate-y-1/2 overflow-hidden rounded-[4px] border transition-[left,width] duration-300 ease-out-quint motion-reduce:transition-none",
+                "absolute top-1/2 h-[0.8125rem] -translate-y-1/2 overflow-hidden rounded-[0.25rem] border transition-[left,width] duration-300 ease-out-quint motion-reduce:transition-none",
                 barTone[group ? "group" : step.kind],
               )}
               style={{ left: left, width: Math.max(width, 1.5) }}
@@ -265,9 +265,9 @@ export function CostWaterfall({
               )}
             </span>
           </div>
-          <span role="cell" className="w-[45px] shrink-0 text-right text-muted">{l.tin === null ? "–" : fmtTokens(l.tin)}</span>
-          <span role="cell" className="w-[56px] shrink-0 text-right text-muted">{l.tout === null ? "–" : fmtTokens(l.tout)}</span>
-          <span role="cell" className={cn("w-[64px] shrink-0 text-right font-medium", l.cost < 0.005 ? "text-muted" : "text-fg")}>
+          <span role="cell" className="w-[2.8125rem] shrink-0 text-right text-muted">{l.tin === null ? "–" : fmtTokens(l.tin)}</span>
+          <span role="cell" className="w-[3.5rem] shrink-0 text-right text-muted">{l.tout === null ? "–" : fmtTokens(l.tout)}</span>
+          <span role="cell" className={cn("w-[4rem] shrink-0 text-right font-medium", l.cost < 0.005 ? "text-muted" : "text-fg")}>
             {l.cost < 0.005 ? "–" : fmtCost(l.cost)}
           </span>
           <span role="cell" className="flex-1 text-right text-muted">{fmtTime(l.elapsed)}</span>
@@ -292,13 +292,13 @@ export function CostWaterfall({
     );
   };
 
-  const statLabel = "text-[9.5px] font-medium uppercase tracking-[0.06em] text-subtle";
+  const statLabel = "text-[0.59375rem] font-medium uppercase tracking-[0.06em] text-subtle";
   return (
-    <section className={cn("w-[756px] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e]", className)}>
-      <header className="flex h-12 items-center gap-2 pl-[18px] pr-3">
-        <span aria-hidden className="text-[#4da3f5] [&_svg]:size-[14px]">{icon ?? <Sparkles />}</span>
-        <h3 className="m-0 ml-1 text-[13px] font-semibold text-fg">{title}</h3>
-        {subtitle && <span className="truncate text-[13px] text-muted">{subtitle}</span>}
+    <section className={cn("w-[47.25rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e]", className)}>
+      <header className="flex h-12 items-center gap-2 pl-[1.125rem] pr-3">
+        <span aria-hidden className="text-[#4da3f5] [&_svg]:size-[0.875rem]">{icon ?? <Sparkles />}</span>
+        <h3 className="m-0 ml-1 text-[0.8125rem] font-semibold text-fg">{title}</h3>
+        {subtitle && <span className="truncate text-[0.8125rem] text-muted">{subtitle}</span>}
         <span className="flex-1" />
         <ToggleGroup.Root
           type="single"
@@ -309,13 +309,13 @@ export function CostWaterfall({
             setInnerMode(v as CostWaterfallMode);
             onModeChange?.(v as CostWaterfallMode);
           }}
-          className="flex rounded-lg bg-[#29292b] p-[2px]"
+          className="flex rounded-lg bg-[#29292b] p-[0.125rem]"
         >
           {(["cost", "tokens"] as const).map((m) => (
             <ToggleGroup.Item
               key={m}
               value={m}
-              className="h-6 rounded-md border border-transparent px-[10px] text-[12.5px] capitalize text-muted transition-colors duration-150 hover:text-fg data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg"
+              className="h-6 rounded-md border border-transparent px-[0.625rem] text-[0.78125rem] capitalize text-muted transition-colors duration-150 hover:text-fg data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg"
             >
               {m}
             </ToggleGroup.Item>
@@ -323,36 +323,36 @@ export function CostWaterfall({
         </ToggleGroup.Root>
         <span
           className={cn(
-            "inline-flex h-5 items-center gap-1.5 rounded-sm px-[7px] text-[12px] font-medium",
+            "inline-flex h-5 items-center gap-1.5 rounded-sm px-[0.4375rem] text-[0.75rem] font-medium",
             isLive ? "bg-[#1b3050] text-[#6ab0f5]" : "bg-[#29292b] text-muted",
           )}
         >
-          <span className={cn("size-[5px] rounded-full bg-current", isLive && "animate-pulse-soft")} />
+          <span className={cn("size-[0.3125rem] rounded-full bg-current", isLive && "animate-pulse-soft")} />
           {isLive ? "Live" : "Done"}
         </span>
       </header>
 
-      <dl className="m-0 flex h-[69px] items-center border-t border-line">
-        <div className="w-[223px] pl-[22px]">
+      <dl className="m-0 flex h-[4.3125rem] items-center border-t border-line">
+        <div className="w-[13.9375rem] pl-[1.375rem]">
           <dt className={statLabel}>Total cost</dt>
-          <dd className="m-0 mt-1 text-[15px] font-medium text-fg tabular-nums">{fmtCost(totalCost)}</dd>
+          <dd className="m-0 mt-1 text-[0.9375rem] font-medium text-fg tabular-nums">{fmtCost(totalCost)}</dd>
         </div>
-        <div className="flex h-[42px] w-[222px] flex-col justify-center border-l border-line pl-4">
+        <div className="flex h-[2.625rem] w-[13.875rem] flex-col justify-center border-l border-line pl-4">
           <dt className={statLabel}>Total tokens</dt>
-          <dd className="m-0 mt-1 text-[15px] font-medium text-fg tabular-nums">
+          <dd className="m-0 mt-1 text-[0.9375rem] font-medium text-fg tabular-nums">
             {totalIn + totalOut ? fmtTokens(totalIn + totalOut) : "0"}
-            <span className="ml-2 text-[12px] font-normal text-subtle">
+            <span className="ml-2 text-[0.75rem] font-normal text-subtle">
               {fmtTokens(totalIn)} in · {fmtTokens(totalOut)} out
             </span>
           </dd>
         </div>
-        <div className="flex h-[42px] flex-1 flex-col justify-center border-l border-line pl-4">
+        <div className="flex h-[2.625rem] flex-1 flex-col justify-center border-l border-line pl-4">
           <dt className={statLabel}>Most expensive</dt>
-          <dd className="m-0 mt-1 truncate text-[15px] font-medium text-fg tabular-nums">
+          <dd className="m-0 mt-1 truncate text-[0.9375rem] font-medium text-fg tabular-nums">
             {top ? (
               <>
                 {top.node.step.name}
-                <span className="ml-2 text-[12px] font-normal text-subtle">{fmtCost(top.cost)}</span>
+                <span className="ml-2 text-[0.75rem] font-normal text-subtle">{fmtCost(top.cost)}</span>
               </>
             ) : (
               <span className="text-subtle">–</span>
@@ -362,18 +362,18 @@ export function CostWaterfall({
       </dl>
 
       <div role="table" aria-label={title} className="relative border-t border-line">
-        <div role="row" className="flex h-[30px] items-center border-b border-line pr-4 text-[10.5px] font-medium uppercase tracking-[0.06em] text-subtle">
-          <span role="columnheader" className="w-[250px] shrink-0 pl-4">Step</span>
+        <div role="row" className="flex h-[1.875rem] items-center border-b border-line pr-4 text-[0.65625rem] font-medium uppercase tracking-[0.06em] text-subtle">
+          <span role="columnheader" className="w-[15.625rem] shrink-0 pl-4">Step</span>
           <span role="columnheader" className="relative h-full shrink-0" style={{ width: CHART }}>
             {[0, 1, 2].map((i) => (
-              <span key={`${unit}-${i}`} className="absolute top-1/2 -translate-y-1/2 animate-fade-in text-[12px] font-normal normal-case tracking-normal" style={{ left: i * TICK + 6 }}>
+              <span key={`${unit}-${i}`} className="absolute top-1/2 -translate-y-1/2 animate-fade-in text-[0.75rem] font-normal normal-case tracking-normal" style={{ left: i * TICK + 6 }}>
                 {tickLabel(i)}
               </span>
             ))}
           </span>
-          <span role="columnheader" className="w-[45px] shrink-0 text-right">In</span>
-          <span role="columnheader" className="w-[56px] shrink-0 text-right">Out</span>
-          <span role="columnheader" className="w-[64px] shrink-0 text-right">Cost</span>
+          <span role="columnheader" className="w-[2.8125rem] shrink-0 text-right">In</span>
+          <span role="columnheader" className="w-[3.5rem] shrink-0 text-right">Out</span>
+          <span role="columnheader" className="w-[4rem] shrink-0 text-right">Cost</span>
           <span role="columnheader" className="flex-1 text-right">Time</span>
         </div>
         {[0, 1, 2].map((i) => (
@@ -386,7 +386,7 @@ export function CostWaterfall({
                 key="__empty"
                 exit={reduce ? undefined : { opacity: 0, height: 0 }}
                 transition={{ duration: 0.2 }}
-                className="relative z-10 m-0 grid h-[50px] place-items-center overflow-hidden bg-[#1c1c1e] pt-2.5 text-[12.5px] text-subtle"
+                className="relative z-10 m-0 grid h-[3.125rem] place-items-center overflow-hidden bg-[#1c1c1e] pt-2.5 text-[0.78125rem] text-subtle"
               >
                 {emptyLabel}
               </motion.p>

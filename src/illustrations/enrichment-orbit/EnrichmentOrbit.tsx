@@ -77,7 +77,7 @@ export function EnrichmentOrbit({
       <LogoTile
         size={80}
         radius={20}
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-fg [&_svg]:size-[43px]"
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-fg [&_svg]:size-[2.6875rem]"
       >
         {logo}
       </LogoTile>
@@ -88,7 +88,7 @@ export function EnrichmentOrbit({
           {...turn((360 / nodes.length) * i)}
         >
           <motion.div
-            className="absolute left-1/2 flex items-center justify-center rounded-full bg-[#27262a] text-[#8a8a8f] shadow-[0_0_0_1px_rgba(255,255,255,0.05),0_4px_0_0_#161518,0_8px_14px_-2px_rgba(0,0,0,0.6)] [&_svg]:size-[22px]"
+            className="absolute left-1/2 flex items-center justify-center rounded-full bg-[#27262a] text-[#8a8a8f] shadow-[0_0_0_1px_rgba(255,255,255,0.05),0_4px_0_0_#161518,0_8px_14px_-2px_rgba(0,0,0,0.6)] [&_svg]:size-[1.375rem]"
             {...turn((360 / nodes.length) * -i, -1)}
             style={{ width: NODE, height: NODE, top: c - OUTER - NODE / 2, marginLeft: -NODE / 2 }}
           >

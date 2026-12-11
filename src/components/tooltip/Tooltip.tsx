@@ -40,6 +40,10 @@ export interface TooltipProps {
   onOpenChange?: (open: boolean) => void;
   /** Disables the tooltip without touching the trigger. */
   disabled?: boolean;
+  /** `inverse` is the light bubble on dark UI; `raised` is a dark bubble on the raised surface with a hairline border. */
+  variant?: "inverse" | "raised";
+  /** Allow the label to wrap onto several lines (up to about 18rem wide) instead of one line. */
+  wrap?: boolean;
   /** Extra classes for the bubble. */
   className?: string;
   /** The trigger: a single focusable element (button, link). */
@@ -61,6 +65,8 @@ export function Tooltip({
   defaultOpen,
   onOpenChange,
   disabled,
+  variant = "inverse",
+  wrap,
   className,
   children,
 }: TooltipProps) {
@@ -80,13 +86,17 @@ export function Tooltip({
           sideOffset={sideOffset}
           collisionPadding={8}
           className={cn(
-            "z-50 flex h-6 select-none items-center gap-[5px] whitespace-nowrap rounded-sm bg-solid px-2 text-[13px] font-medium leading-none text-solid-fg shadow-overlay",
+            "z-50 flex select-none items-center gap-[0.3125rem] rounded-sm px-2 text-[0.8125rem] font-medium shadow-overlay",
+            wrap ? "min-h-6 max-w-[18rem] whitespace-normal py-1.5 leading-snug" : "h-6 whitespace-nowrap leading-none",
+            variant === "raised" ? "border border-line-strong bg-raised text-fg" : "bg-solid text-solid-fg",
             "origin-(--radix-tooltip-content-transform-origin) animate-pop-in data-[state=closed]:animate-none",
             className,
           )}
         >
           {content}
-          {shortcut != null && <kbd className="font-sans text-[12px] font-normal text-subtle">{shortcut}</kbd>}
+          {shortcut != null && (
+            <kbd className={cn("font-sans text-[0.75rem] font-normal", variant === "raised" ? "text-muted" : "text-subtle")}>{shortcut}</kbd>
+          )}
         </TooltipPrimitive.Content>
       </TooltipPrimitive.Portal>
     </TooltipPrimitive.Root>

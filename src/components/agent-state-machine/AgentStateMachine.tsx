@@ -174,16 +174,16 @@ export function AgentStateMachine({
 
   return (
     <section aria-label={`${name} state machine`} className={cn("relative max-w-full rounded-2xl border border-line bg-[#1c1c1e] shadow-card", className)} style={{ width, height }}>
-      <header className="absolute inset-x-0 top-5 flex h-5 items-center gap-2 pl-[23px] pr-[22px]">
-        {icon && <span className={cn("flex size-[13px] items-center justify-center", !finished && "animate-pulse-soft")}>{icon}</span>}
-        <h3 className="ml-[3px] text-[13.5px] font-medium text-fg">{name}</h3>
-        {modelIcon && <span className="flex size-[18px] items-center justify-center rounded-[5px] border border-line bg-[#232325]">{modelIcon}</span>}
-        {model && <span className="-ml-[3px] text-[12.5px] text-muted">{model}</span>}
-        <span className="ml-auto text-[12.5px] tabular-nums text-muted">
+      <header className="absolute inset-x-0 top-5 flex h-5 items-center gap-2 pl-[1.4375rem] pr-[1.375rem]">
+        {icon && <span className={cn("flex size-[0.8125rem] items-center justify-center", !finished && "animate-pulse-soft")}>{icon}</span>}
+        <h3 className="ml-[0.1875rem] text-[0.84375rem] font-medium text-fg">{name}</h3>
+        {modelIcon && <span className="flex size-[1.125rem] items-center justify-center rounded-[0.3125rem] border border-line bg-[#232325]">{modelIcon}</span>}
+        {model && <span className="-ml-[0.1875rem] text-[0.78125rem] text-muted">{model}</span>}
+        <span className="ml-auto text-[0.78125rem] tabular-nums text-muted">
           {Math.max(0, taken.length - 1)} {taken.length - 1 === 1 ? "transition" : "transitions"}
         </span>
-        <span role="status" className={cn("ml-[2px] flex h-[19px] items-center gap-[6px] rounded-[5px] px-[7px] text-[12px] font-medium", finished ? "bg-[#1f3a2b] text-[#6fd39a]" : "bg-[#1b2c4d] text-[#6ea6fb]")}>
-          <span className={cn("size-[5px] rounded-full bg-current", !finished && "animate-pulse-soft")} />
+        <span role="status" className={cn("ml-[0.125rem] flex h-[1.1875rem] items-center gap-[0.375rem] rounded-[0.3125rem] px-[0.4375rem] text-[0.75rem] font-medium", finished ? "bg-[#1f3a2b] text-[#6fd39a]" : "bg-[#1b2c4d] text-[#6ea6fb]")}>
+          <span className={cn("size-[0.3125rem] rounded-full bg-current", !finished && "animate-pulse-soft")} />
           {finished ? "Done" : `Running · ${byId.get(current ?? "")?.label ?? "–"}`}
         </span>
       </header>
@@ -218,27 +218,27 @@ export function AgentStateMachine({
             aria-current={active ? "step" : undefined}
             aria-description={`${st.visits ? `${st.seconds}s, entered ${st.visits} times` : idleLabel}${active ? ", current" : ""}`}
             className={cn(
-              "absolute rounded-[10px] border pl-[12px] pr-[10px] pt-[8px] text-left transition-[background-color,border-color,box-shadow] duration-300",
+              "absolute rounded-[0.625rem] border pl-[0.75rem] pr-[0.625rem] pt-[0.5rem] text-left transition-[background-color,border-color,box-shadow] duration-300",
               active
                 ? "border-[#3f5ea8] bg-[#232a3d] shadow-[0_0_0_3px_rgb(79_127_232/0.12),0_4px_14px_-4px_rgb(0_0_0/0.5)]"
                 : "border-transparent bg-[#262628] hover:bg-[#2c2c2f]",
             )}
             style={{ left: p.x, top: p.y, width: NW, height: NH }}
           >
-            <span className="flex h-5 items-center gap-[8px]">
-              <span className="flex size-[10px] shrink-0 items-center justify-center">
+            <span className="flex h-5 items-center gap-[0.5rem]">
+              <span className="flex size-[0.625rem] shrink-0 items-center justify-center">
                 {active && icon && !finished ? <span className="flex scale-[0.8] animate-pulse-soft">{icon}</span> : <Marker s={s} />}
               </span>
-              <span className={cn("truncate text-[12.5px] font-medium", active ? "text-fg" : "text-fg-soft")}>{s.label}</span>
+              <span className={cn("truncate text-[0.78125rem] font-medium", active ? "text-fg" : "text-fg-soft")}>{s.label}</span>
             </span>
-            <span className="mt-[2px] flex h-5 items-center justify-between pl-[18px]">
-              <span className={cn("whitespace-nowrap text-[11.5px] tabular-nums", active ? "text-[#7fa4f0]" : st.visits ? "text-muted" : "text-subtle")}>
+            <span className="mt-[0.125rem] flex h-5 items-center justify-between pl-[1.125rem]">
+              <span className={cn("whitespace-nowrap text-[0.71875rem] tabular-nums", active ? "text-[#7fa4f0]" : st.visits ? "text-muted" : "text-subtle")}>
                 {st.visits ? `${st.seconds}s · ${st.visits}×` : idleLabel}
               </span>
               {s.tools && s.tools.length > 0 && (
-                <span className="flex h-[17px] items-center rounded-[5px] border border-line bg-[#1c1c1e] px-[3px]">
+                <span className="flex h-[1.0625rem] items-center rounded-[0.3125rem] border border-line bg-[#1c1c1e] px-[0.1875rem]">
                   {s.tools.map((t, k) => (
-                    <span key={k} className={cn("flex size-[11px] items-center justify-center", k > 0 && "-ml-px")}>{t}</span>
+                    <span key={k} className={cn("flex size-[0.6875rem] items-center justify-center", k > 0 && "-ml-px")}>{t}</span>
                   ))}
                 </span>
               )}
@@ -256,7 +256,7 @@ export function AgentStateMachine({
           <span
             key={`${t.from}-${t.to}`}
             className={cn(
-              "absolute flex h-[18px] min-w-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#262628] px-[5px] text-[11px] tabular-nums transition-[opacity,color] duration-300",
+              "absolute flex h-[1.125rem] min-w-[1.625rem] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#262628] px-[0.3125rem] text-[0.6875rem] tabular-nums transition-[opacity,color] duration-300",
               n > 0 ? "font-medium text-fg-soft" : "text-subtle",
             )}
             style={{ left: r.pill[0], top: r.pill[1], opacity: intro >= 1 ? 1 : 0 }}

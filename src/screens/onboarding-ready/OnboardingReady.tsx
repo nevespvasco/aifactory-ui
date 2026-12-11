@@ -60,10 +60,10 @@ export function OnboardingReady({ title, subtitle, summary, editLabel, openLabel
         </PreviewShell>
       }
     >
-      <ul className="flex flex-col text-[14px]">
+      <ul className="flex flex-col text-[0.875rem]">
         {summary.map((r) => (
-          <li key={r.id} className="flex h-[51px] items-center">
-            <span className="w-[132px] text-muted">{r.label}</span>
+          <li key={r.id} className="flex h-[3.1875rem] items-center">
+            <span className="w-[8.25rem] text-muted">{r.label}</span>
             <span className="flex flex-1 items-center gap-2 font-medium text-fg">{r.icon}{r.value}</span>
             <Button size="sm" variant="ghost" onClick={() => onEdit?.(r.id)} aria-label={`${editLabel} ${r.label}`} className="text-muted">{editLabel}</Button>
           </li>

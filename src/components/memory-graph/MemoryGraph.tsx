@@ -156,11 +156,11 @@ const EDGE_ACTIVE = "#4c9be6";
 function DotMatrix({ active }: { active: boolean }) {
   const reduce = useReducedMotion();
   return (
-    <span aria-hidden className="grid grid-cols-3 gap-[2px]">
+    <span aria-hidden className="grid grid-cols-3 gap-[0.125rem]">
       {Array.from({ length: 9 }, (_, i) => (
         <motion.span
           key={i}
-          className="size-[3px] rounded-[1px] bg-[#4f7fe0]"
+          className="size-[0.1875rem] rounded-[1px] bg-[#4f7fe0]"
           animate={reduce ? { opacity: 1 } : { opacity: active ? [1, 0.35, 1] : [0.9, 0.5, 0.9] }}
           transition={{ duration: active ? 0.9 : 2.4, repeat: Infinity, delay: ((i % 3) + Math.floor(i / 3)) * 0.12 }}
         />
@@ -182,7 +182,7 @@ function Sheen() {
 }
 
 const cardBase =
-  "absolute flex flex-col overflow-hidden rounded-[10px] border px-[11px] text-left transition-[background-color,border-color,box-shadow] duration-300 ease-out-quint " +
+  "absolute flex flex-col overflow-hidden rounded-[0.625rem] border px-[0.6875rem] text-left transition-[background-color,border-color,box-shadow] duration-300 ease-out-quint " +
   "hover:border-line-strong";
 const cardIdle = "border-line bg-surface";
 const cardActive = "border-[#2f5f8f] bg-[#1c2733] shadow-[0_0_0_1px_rgb(76_155_230/0.12)] hover:border-[#3a73ab]";
@@ -275,17 +275,17 @@ export function MemoryGraph({
   );
 
   return (
-    <section className={cn("w-[759px] max-w-full", className)} aria-label={title}>
+    <section className={cn("w-[47.4375rem] max-w-full", className)} aria-label={title}>
       <header className="flex h-6 items-center justify-between">
-        <h3 className="text-[13px] font-medium text-fg">{title}</h3>
-        <p className="flex gap-[11px] text-xs text-subtle" aria-live="polite">
+        <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
+        <p className="flex gap-[0.6875rem] text-xs text-subtle" aria-live="polite">
           <span>{visibleCount} memories</span>
           <span>{tools.length} tools</span>
         </p>
       </header>
 
       <div className="relative" style={{ width: W, height: H - 24 }}>
-        <svg aria-hidden className="absolute left-0 top-[-24px] overflow-visible" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+        <svg aria-hidden className="absolute left-0 top-[-1.5rem] overflow-visible" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           {memLayout.map((p) =>
             isVisible(p.id) ? (
               <motion.g key={p.id} initial={pendingIds.has(p.id) ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
@@ -326,13 +326,13 @@ export function MemoryGraph({
               initial={pendingIds.has(m.id) && !reduce ? { opacity: 0, scale: 0.96 } : false}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className={cn(cardBase, "pt-[5.5px]", active ? cardActive : cardIdle)}
+              className={cn(cardBase, "pt-[0.34375rem]", active ? cardActive : cardIdle)}
               style={{ left: p.x, top: p.y - 24, width: CARD_W, height: CARD_H }}
             >
-              <span className="relative truncate text-[13px] font-medium leading-5 text-fg">{m.title}</span>
-              <span className="relative truncate text-xs leading-[18px] text-subtle">{m.origin}</span>
-              <span className="relative mt-1 flex items-center gap-[7px] text-xs leading-[18px] text-fg-soft">
-                {m.sourceIcon && <span className="flex size-[15px] shrink-0 items-center justify-center [&_svg]:size-[15px]">{m.sourceIcon}</span>}
+              <span className="relative truncate text-[0.8125rem] font-medium leading-5 text-fg">{m.title}</span>
+              <span className="relative truncate text-xs leading-[1.125rem] text-subtle">{m.origin}</span>
+              <span className="relative mt-1 flex items-center gap-[0.4375rem] text-xs leading-[1.125rem] text-fg-soft">
+                {m.sourceIcon && <span className="flex size-[0.9375rem] shrink-0 items-center justify-center [&_svg]:size-[0.9375rem]">{m.sourceIcon}</span>}
                 <span className="truncate">{m.source}</span>
               </span>
             </motion.button>
@@ -352,15 +352,15 @@ export function MemoryGraph({
               style={{ left: p.x, top: p.y - 24, width: CARD_W, height: CARD_H }}
             >
               <AnimatePresence>{active && !reduce && <Sheen key="sheen" />}</AnimatePresence>
-              <span className="relative flex items-center gap-[6px]">
-                {t.icon && <span className="flex size-[15px] shrink-0 items-center justify-center text-fg [&_svg]:size-[15px]">{t.icon}</span>}
-                <span className="truncate text-[13px] font-medium leading-5 text-fg">{t.name}</span>
-                <span className={cn("ml-auto shrink-0 text-[11px]", active ? "text-fg-soft" : "text-subtle")}>
+              <span className="relative flex items-center gap-[0.375rem]">
+                {t.icon && <span className="flex size-[0.9375rem] shrink-0 items-center justify-center text-fg [&_svg]:size-[0.9375rem]">{t.icon}</span>}
+                <span className="truncate text-[0.8125rem] font-medium leading-5 text-fg">{t.name}</span>
+                <span className={cn("ml-auto shrink-0 text-[0.6875rem]", active ? "text-fg-soft" : "text-subtle")}>
                   {active ? inUseLabel : t.lastUsed}
                 </span>
               </span>
-              <span className="relative truncate text-xs leading-[18px] text-muted">{t.scope}</span>
-              <span className="relative truncate text-xs leading-[18px] text-subtle">{t.lastAction}</span>
+              <span className="relative truncate text-xs leading-[1.125rem] text-muted">{t.scope}</span>
+              <span className="relative truncate text-xs leading-[1.125rem] text-subtle">{t.lastAction}</span>
             </button>
           );
         })}
@@ -370,18 +370,18 @@ export function MemoryGraph({
           style={{ left: HUB.x, top: HUB.y - 24, width: HUB.w, height: HUB.h }}
           role="status"
         >
-          <div className="flex items-center gap-[9px] px-[15px] pt-[17px]">
-            <span className="flex size-[30px] shrink-0 items-center justify-center rounded-lg border border-line bg-sunken">
+          <div className="flex items-center gap-[0.5625rem] px-[0.9375rem] pt-[1.0625rem]">
+            <span className="flex size-[1.875rem] shrink-0 items-center justify-center rounded-lg border border-line bg-sunken">
               {assistantIcon ?? <DotMatrix active={busy} />}
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-[13px] font-medium leading-[18px] text-fg">{assistantName}</span>
+              <span className="block truncate text-[0.8125rem] font-medium leading-[1.125rem] text-fg">{assistantName}</span>
               <span className="block truncate text-xs leading-4 text-muted">
                 <EmphasisedLabel label={current?.label ?? idleLabel} strong={activeTool?.name} />
               </span>
             </span>
           </div>
-          <ul className="mt-[10px] flex gap-[5px] px-[16px]" aria-label="Tools">
+          <ul className="mt-[0.625rem] flex gap-[0.3125rem] px-[1rem]" aria-label="Tools">
             {(hubToolOrder ? hubToolOrder.map((id) => tools.find((t) => t.id === id)).filter((t): t is MemoryGraphTool => Boolean(t)) : tools)
               .map((t) => {
                 const active = t.id === current?.toolId;
@@ -390,7 +390,7 @@ export function MemoryGraph({
                     key={t.id}
                     title={t.name}
                     className={cn(
-                      "flex size-[22px] items-center justify-center rounded-md border transition-[background-color,border-color,opacity] duration-300 [&_svg]:size-[13px]",
+                      "flex size-[1.375rem] items-center justify-center rounded-md border transition-[background-color,border-color,opacity] duration-300 [&_svg]:size-[0.8125rem]",
                       active ? "border-[#35679c] bg-[#1f3044] opacity-100" : "border-transparent opacity-60",
                     )}
                   >
@@ -400,7 +400,7 @@ export function MemoryGraph({
               })}
           </ul>
         </div>
-        <svg aria-hidden className="pointer-events-none absolute left-0 top-[-24px] overflow-visible" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+        <svg aria-hidden className="pointer-events-none absolute left-0 top-[-1.5rem] overflow-visible" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           {[...memLayout.filter((p) => isVisible(p.id) || current?.learnId === p.id), ...toolLayout].map((p) => (
             <circle
               key={p.id}

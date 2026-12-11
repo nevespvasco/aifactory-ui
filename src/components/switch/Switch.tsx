@@ -9,9 +9,9 @@ export interface SwitchProps extends Omit<ComponentPropsWithoutRef<typeof Switch
   size?: SwitchSize;
 }
 
-const trackSizes: Record<SwitchSize, string> = { sm: "h-4 w-[26px]", md: "h-5 w-8" };
+const trackSizes: Record<SwitchSize, string> = { sm: "h-4 w-[1.625rem]", md: "h-5 w-8" };
 const thumbSizes: Record<SwitchSize, string> = {
-  sm: "size-3 data-[state=checked]:translate-x-[10px]",
+  sm: "size-3 data-[state=checked]:translate-x-[0.625rem]",
   md: "size-4 data-[state=checked]:translate-x-3",
 };
 
@@ -24,11 +24,11 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
     <SwitchPrimitive.Root
       ref={ref}
       className={cn(
-        "group/switch relative inline-flex shrink-0 cursor-pointer items-center rounded-full bg-[#2f2f32] p-0.5",
-        "transition-colors duration-200 ease-out-quint hover:bg-[#38383c]",
+        "group/switch relative inline-flex shrink-0 cursor-pointer items-center rounded-full bg-hover p-0.5",
+        "transition-colors duration-200 ease-out-quint hover:bg-line-strong",
         "data-[state=checked]:bg-solid data-[state=checked]:hover:bg-solid-hover",
         "disabled:cursor-not-allowed disabled:bg-raised disabled:hover:bg-raised",
-        "disabled:data-[state=checked]:bg-[#6a6a6e]",
+        "disabled:data-[state=checked]:bg-faint",
         trackSizes[size],
         className,
       )}
@@ -36,9 +36,9 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
     >
       <SwitchPrimitive.Thumb
         className={cn(
-          "block rounded-full bg-[#f4f4f5] shadow-[0_1px_2px_rgb(0_0_0/0.4)] transition-[translate,background-color,scale] duration-200 ease-out-quint",
+          "block rounded-full bg-fg shadow-[0_1px_2px_rgb(0_0_0/0.4)] transition-[translate,background-color,scale] duration-200 ease-out-quint",
           "data-[state=checked]:bg-solid-fg group-active/switch:scale-90",
-          "group-disabled/switch:bg-[#7c7c80] group-disabled/switch:shadow-none",
+          "group-disabled/switch:bg-subtle group-disabled/switch:shadow-none",
           thumbSizes[size],
         )}
       />
@@ -60,7 +60,7 @@ export function SwitchField({ label, id, className, size = "sm", ...props }: Swi
       <Switch id={switchId} size={size} {...props} />
       <label
         htmlFor={switchId}
-        className={cn("cursor-pointer select-none text-[13px] text-fg", props.disabled && "cursor-not-allowed text-subtle")}
+        className={cn("cursor-pointer select-none text-[0.8125rem] text-fg", props.disabled && "cursor-not-allowed text-subtle")}
       >
         {label}
       </label>
@@ -106,7 +106,7 @@ export function SwitchList({ items, values, onCheckedChange, compact, className,
     <div
       role="group"
       aria-label={props["aria-label"]}
-      className={cn("w-[400px] max-w-full rounded-xl border border-line bg-sunken px-4 py-1 shadow-card", className)}
+      className={cn("w-[25rem] max-w-full rounded-xl border border-line bg-sunken px-4 py-1 shadow-card", className)}
     >
       {items.map((item, i) => {
         const id = `${base}-${item.id}`;
@@ -115,7 +115,7 @@ export function SwitchList({ items, values, onCheckedChange, compact, className,
             key={item.id}
             className={cn(
               "flex items-center justify-between gap-4 transition-[padding] duration-200 ease-out-quint",
-              compact ? "py-2" : "py-[11px]",
+              compact ? "py-2" : "py-[0.6875rem]",
               i > 0 && "border-t border-line",
             )}
           >
@@ -124,14 +124,14 @@ export function SwitchList({ items, values, onCheckedChange, compact, className,
                 id={`${id}-l`}
                 htmlFor={id}
                 className={cn(
-                  "block cursor-pointer text-[13px] leading-5",
+                  "block cursor-pointer text-[0.8125rem] leading-5",
                   item.disabled ? "cursor-not-allowed text-subtle" : "text-fg",
                 )}
               >
                 {item.label}
               </label>
               {item.description && !compact ? (
-                <p id={`${id}-d`} className={cn("text-xs leading-[18px]", item.disabled ? "text-faint" : "text-subtle")}>
+                <p id={`${id}-d`} className={cn("text-xs leading-[1.125rem]", item.disabled ? "text-faint" : "text-subtle")}>
                   {item.description}
                 </p>
               ) : null}

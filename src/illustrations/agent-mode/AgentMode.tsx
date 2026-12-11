@@ -33,24 +33,24 @@ const dots = (
 /** A large "Ask anything" composer floating on a blue gradient, with a mode pill and a pointer. */
 export function AgentMode({ placeholder, mode, modeIcon = dots, colors = ["#1a1b3a", "#23407f", "#3a4a9e", "#47409a"], cursor = true, autoPlay = true, className }: AgentModeProps) {
   return (
-    <div className={cn("relative h-[520px] w-[894px] overflow-hidden rounded-[16px] bg-[#1a1b3a]", className)}>
+    <div className={cn("relative h-[32.5rem] w-[55.875rem] overflow-hidden rounded-[1rem] bg-[#1a1b3a]", className)}>
       <AnimatedGradient colors={colors} paused={!autoPlay} topFade={0.1} className="absolute inset-0" />
-      <div className="absolute top-[157px] left-[257px] h-[205px] w-[760px] rounded-[34px] bg-[#1f202c] shadow-[0_24px_40px_-10px_rgb(0_0_0/0.45)]">
-        <div className="absolute top-[34px] left-[39px] flex items-center text-[26px] leading-[34px] text-[#85868f]">
-          <span aria-hidden className="mr-[3px] -ml-[3px] inline-block h-8 w-px bg-white motion-safe:animate-[ui-caret_1.1s_steps(1)_infinite]" />
+      <div className="absolute top-[9.8125rem] left-[16.0625rem] h-[12.8125rem] w-[47.5rem] rounded-[2.125rem] bg-[#1f202c] shadow-[0_24px_40px_-10px_rgb(0_0_0/0.45)]">
+        <div className="absolute top-[2.125rem] left-[2.4375rem] flex items-center text-[1.625rem] leading-[2.125rem] text-[#85868f]">
+          <span aria-hidden className="mr-[0.1875rem] -ml-[0.1875rem] inline-block h-8 w-px bg-white motion-safe:animate-[ui-caret_1.1s_steps(1)_infinite]" />
           {placeholder}
         </div>
-        <div className="absolute top-[121px] left-[28px] flex items-center gap-[10px] text-[#8c8d96]">
+        <div className="absolute top-[7.5625rem] left-[1.75rem] flex items-center gap-[0.625rem] text-[#8c8d96]">
           <Plus className="size-6" strokeWidth={1.5} aria-hidden />
-          <Paperclip className="mx-[14px] size-5" strokeWidth={1.5} aria-hidden />
-          <button type="button" className="flex h-[52px] items-center gap-3 rounded-full border border-[#3d3e4a] px-[18px] text-[18px] font-semibold text-[#b4b5bd] transition-colors hover:bg-white/5">
+          <Paperclip className="mx-[0.875rem] size-5" strokeWidth={1.5} aria-hidden />
+          <button type="button" className="flex h-[3.25rem] items-center gap-3 rounded-full border border-[#3d3e4a] px-[1.125rem] text-[1.125rem] font-semibold text-[#b4b5bd] transition-colors hover:bg-white/5">
             <span className="text-[#9a9ba5]">{modeIcon}</span>
             {mode}
           </button>
-          <Mic className="ml-[12px] size-[22px]" strokeWidth={1.5} aria-hidden />
+          <Mic className="ml-[0.75rem] size-[1.375rem]" strokeWidth={1.5} aria-hidden />
         </div>
       </div>
-      {cursor && <ArrowCursor className="absolute top-[420px] left-[591px]" />}
+      {cursor && <ArrowCursor className="absolute top-[26.25rem] left-[36.9375rem]" />}
       <style>{`@keyframes ui-caret{0%,50%{opacity:1}50.01%,100%{opacity:0}}`}</style>
     </div>
   );

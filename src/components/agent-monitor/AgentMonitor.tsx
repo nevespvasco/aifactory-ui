@@ -64,7 +64,7 @@ const chipLabel: Record<AgentMonitorStatus, string> = {
 };
 
 const ghostBtn =
-  "flex h-6 items-center gap-[6px] rounded-sm bg-[#161618] px-[8px] text-[11.5px] font-medium text-muted transition-colors duration-150 hover:bg-[#232325] hover:text-fg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45";
+  "flex h-6 items-center gap-[0.375rem] rounded-sm bg-[#161618] px-[0.5rem] text-[0.71875rem] font-medium text-muted transition-colors duration-150 hover:bg-[#232325] hover:text-fg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45";
 
 /** Compact live card for one running agent: current step, per-step timing bar, history, pause / cancel. */
 export function AgentMonitor({
@@ -132,19 +132,19 @@ export function AgentMonitor({
     <section
       aria-label={name}
       className={cn(
-        "w-[341px] max-w-full animate-fade-in rounded-[14px] border border-line bg-[#1c1c1e] p-[14px] pb-3 pt-[15px] shadow-overlay [animation-duration:500ms]",
+        "w-[21.3125rem] max-w-full animate-fade-in rounded-[0.875rem] border border-line bg-[#1c1c1e] p-[0.875rem] pb-3 pt-[0.9375rem] shadow-overlay [animation-duration:500ms]",
         className,
       )}
     >
-      <header className={cn("flex h-[27px] items-center gap-2 transition-opacity duration-300", status === "idle" && "opacity-60")}>
-        <span className="flex size-[27px] shrink-0 items-center justify-center rounded-md border border-line bg-[#18181a] shadow-card">{icon}</span>
+      <header className={cn("flex h-[1.6875rem] items-center gap-2 transition-opacity duration-300", status === "idle" && "opacity-60")}>
+        <span className="flex size-[1.6875rem] shrink-0 items-center justify-center rounded-md border border-line bg-[#18181a] shadow-card">{icon}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium leading-[16px] text-fg">{name}</span>
-          {subtitle && <span className="block truncate text-[11.5px] leading-[14px] text-subtle">{subtitle}</span>}
+          <span className="block truncate text-[0.8125rem] font-medium leading-[1rem] text-fg">{name}</span>
+          {subtitle && <span className="block truncate text-[0.71875rem] leading-[0.875rem] text-subtle">{subtitle}</span>}
         </span>
-        <span className="ml-1 text-[11px] tabular-nums text-fg-soft">{money(run * costPerSecond)}</span>
-        <span role="status" className={cn("flex h-[19px] items-center gap-[6px] rounded-[5px] px-[6px] text-[11px] font-medium transition-colors duration-300", chip[status])}>
-          <span className={cn("size-[5px] rounded-[1.5px] bg-current", status === "running" && "animate-pulse-soft")} />
+        <span className="ml-1 text-[0.6875rem] tabular-nums text-fg-soft">{money(run * costPerSecond)}</span>
+        <span role="status" className={cn("flex h-[1.1875rem] items-center gap-[0.375rem] rounded-[0.3125rem] px-[0.375rem] text-[0.6875rem] font-medium transition-colors duration-300", chip[status])}>
+          <span className={cn("size-[0.3125rem] rounded-[1.5px] bg-current", status === "running" && "animate-pulse-soft")} />
           {chipLabel[status]}
         </span>
         <button
@@ -160,20 +160,20 @@ export function AgentMonitor({
 
       <div
         aria-live="polite"
-        className="mt-[12px] flex h-[36px] items-center gap-[7px] rounded-lg bg-[#161618] pl-[6px] pr-[10px]"
+        className="mt-[0.75rem] flex h-[2.25rem] items-center gap-[0.4375rem] rounded-lg bg-[#161618] pl-[0.375rem] pr-[0.625rem]"
       >
         {active || (finished && last) ? (
           <>
             <span key={(active ?? last).id} className="flex size-6 shrink-0 animate-pop-in items-center justify-center rounded-sm border border-line bg-[#1e1e20]">
               {(active ?? last).icon}
             </span>
-            <span key={`${(active ?? last).id}-l`} className="min-w-0 flex-1 animate-fade-in truncate text-[12px] font-medium text-fg">
+            <span key={`${(active ?? last).id}-l`} className="min-w-0 flex-1 animate-fade-in truncate text-[0.75rem] font-medium text-fg">
               {active ? active.label : last.doneLabel}
             </span>
-            <span className="text-[12px] tabular-nums text-subtle" role="timer">{clockFmt(run)}</span>
+            <span className="text-[0.75rem] tabular-nums text-subtle" role="timer">{clockFmt(run)}</span>
           </>
         ) : (
-          <span className="pl-1 text-[12px] text-faint">{emptyLabel}</span>
+          <span className="pl-1 text-[0.75rem] text-faint">{emptyLabel}</span>
         )}
       </div>
 
@@ -185,14 +185,14 @@ export function AgentMonitor({
             aria-valuemin={0}
             aria-valuemax={steps.length}
             aria-valuenow={doneSteps.length}
-            className="mt-[12px] flex h-[6px] gap-[2px]"
+            className="mt-[0.75rem] flex h-[0.375rem] gap-[0.125rem]"
           >
             {doneSteps.map((s) => (
-              <span key={s.id} className="h-full min-w-[3px] rounded-full bg-[#343437]" style={{ flexGrow: s.duration, flexBasis: 0 }} />
+              <span key={s.id} className="h-full min-w-[0.1875rem] rounded-full bg-[#343437]" style={{ flexGrow: s.duration, flexBasis: 0 }} />
             ))}
             {active && (
               <span
-                className={cn("relative h-full min-w-[6px] overflow-hidden rounded-full", status === "paused" ? "bg-[#4a3d26]" : "bg-[#2c446f]")}
+                className={cn("relative h-full min-w-[0.375rem] overflow-hidden rounded-full", status === "paused" ? "bg-[#4a3d26]" : "bg-[#2c446f]")}
                 style={{ flexGrow: Math.max(activeElapsed, 0.02), flexBasis: 0 }}
               >
                 {status === "running" && (
@@ -202,12 +202,12 @@ export function AgentMonitor({
             )}
           </div>
           {doneSteps.length > 0 && (
-            <ol className="mt-[12px] flex flex-col-reverse" aria-label="Finished steps">
+            <ol className="mt-[0.75rem] flex flex-col-reverse" aria-label="Finished steps">
               {(finished ? doneSteps.slice(0, -1) : doneSteps).map((s) => (
-                <li key={s.id} className="flex h-[26px] animate-slide-up items-center gap-2 pl-[7px] pr-2">
-                  <span className="flex size-[19px] shrink-0 items-center justify-center rounded-[5px] border border-line bg-[#1e1e20]">{s.icon}</span>
-                  <span className="min-w-0 flex-1 truncate text-[12px] text-muted">{s.doneLabel}</span>
-                  <span className="text-[12px] tabular-nums text-subtle">{s.duration.toFixed(1)}s</span>
+                <li key={s.id} className="flex h-[1.625rem] animate-slide-up items-center gap-2 pl-[0.4375rem] pr-2">
+                  <span className="flex size-[1.1875rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-line bg-[#1e1e20]">{s.icon}</span>
+                  <span className="min-w-0 flex-1 truncate text-[0.75rem] text-muted">{s.doneLabel}</span>
+                  <span className="text-[0.75rem] tabular-nums text-subtle">{s.duration.toFixed(1)}s</span>
                 </li>
               ))}
             </ol>
@@ -215,7 +215,7 @@ export function AgentMonitor({
         </>
       )}
 
-      <footer className="mt-[13px] flex h-6 items-center gap-1">
+      <footer className="mt-[0.8125rem] flex h-6 items-center gap-1">
         {(status === "running" || status === "paused") && (
           <>
             <button
@@ -226,7 +226,7 @@ export function AgentMonitor({
                 (paused ? onResume : onPause)?.();
               }}
             >
-              {paused ? <Play className="size-[9px] fill-current" /> : <Pause className="size-[9px]" strokeWidth={2.5} />}
+              {paused ? <Play className="size-[0.5625rem] fill-current" /> : <Pause className="size-[0.5625rem]" strokeWidth={2.5} />}
               {paused ? "Resume" : "Pause"}
             </button>
             <button
@@ -237,20 +237,20 @@ export function AgentMonitor({
                 onCancel?.();
               }}
             >
-              <X className="size-[10px]" strokeWidth={2} />
+              <X className="size-[0.625rem]" strokeWidth={2} />
               Cancel
             </button>
           </>
         )}
-        <span className="ml-auto text-[11.5px] tabular-nums text-faint">
+        <span className="ml-auto text-[0.71875rem] tabular-nums text-faint">
           {Math.min(steps.length, Math.max(1, current + 1))}/{steps.length}
         </span>
         <button
           type="button"
           onClick={onOpenLog}
-          className="ml-[10px] flex h-6 items-center gap-[7px] rounded-sm px-[6px] text-[11.5px] font-medium text-muted transition-colors hover:bg-raised hover:text-fg"
+          className="ml-[0.625rem] flex h-6 items-center gap-[0.4375rem] rounded-sm px-[0.375rem] text-[0.71875rem] font-medium text-muted transition-colors hover:bg-raised hover:text-fg"
         >
-          Log <ArrowUpRight className="size-[10px]" strokeWidth={2} />
+          Log <ArrowUpRight className="size-[0.625rem]" strokeWidth={2} />
         </button>
       </footer>
     </section>

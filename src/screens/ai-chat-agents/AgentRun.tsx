@@ -81,7 +81,7 @@ function Tag({ tone, children }: { tone: "info" | "warn" | "mute"; children: Rea
   return (
     <span
       className={cn(
-        "ml-auto inline-flex h-[18px] items-center gap-1 rounded-[5px] px-1.5 text-[10px]",
+        "ml-auto inline-flex h-[1.125rem] items-center gap-1 rounded-[0.3125rem] px-1.5 text-[0.625rem]",
         tone === "info" && "bg-info-bg text-info",
         tone === "warn" && "bg-warning-bg text-warning",
         tone === "mute" && "bg-raised text-[#909096]",
@@ -94,7 +94,7 @@ function Tag({ tone, children }: { tone: "info" | "warn" | "mute"; children: Rea
 
 function StepRow({ state, children }: { state: "done" | "active" | "warn"; children: ReactNode }) {
   return (
-    <li className={cn("flex items-center gap-1.5 text-[11px] leading-5", state === "done" ? "text-muted" : "text-fg")}>
+    <li className={cn("flex items-center gap-1.5 text-[0.6875rem] leading-5", state === "done" ? "text-muted" : "text-fg")}>
       {state === "done" && <Check className="size-3 rounded-full bg-muted p-0.5 text-[#18181a]" strokeWidth={3} />}
       {state === "active" && <Spinner size={12} label="" className="text-info" />}
       {state === "warn" && <AlertTriangle className="size-3 text-warning" />}
@@ -122,14 +122,14 @@ export function AgentRunScreen(p: AgentRunScreenProps) {
       className="relative h-full w-full"
       style={{ backgroundImage: "radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px)", backgroundSize: "24px 24px" }}
     >
-      <div className="absolute left-3 top-3 flex h-8 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[14px] text-fg [&_svg]:size-4 [&_svg]:text-muted">
+      <div className="absolute left-3 top-3 flex h-8 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[0.875rem] text-fg [&_svg]:size-4 [&_svg]:text-muted">
         <Workflow />
         {p.task}
       </div>
       <div className="absolute right-3 top-3 flex items-center gap-2">
-        <span className="inline-flex h-8 items-center rounded-lg bg-surface px-3 text-[14px] text-muted">0/{p.agents.length} done</span>
+        <span className="inline-flex h-8 items-center rounded-lg bg-surface px-3 text-[0.875rem] text-muted">0/{p.agents.length} done</span>
         {stuck && (
-          <span className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-warning-bg px-3 text-[14px] text-warning">
+          <span className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-warning-bg px-3 text-[0.875rem] text-warning">
             <AlertTriangle className="size-3.5" />
             {p.needsYouLabel}
           </span>
@@ -151,7 +151,7 @@ export function AgentRunScreen(p: AgentRunScreenProps) {
       </svg>
 
       <div className={cn(card, "border-line-strong")} style={{ left: 420, top: 241, width: 222, height: 137 }}>
-        <div className="flex items-center gap-1.5 text-[12px] font-medium text-fg [&_svg]:size-3.5">
+        <div className="flex items-center gap-1.5 text-[0.75rem] font-medium text-fg [&_svg]:size-3.5">
           {p.orchestrator.icon}
           {p.orchestrator.name}
           <Tag tone="info">
@@ -159,7 +159,7 @@ export function AgentRunScreen(p: AgentRunScreenProps) {
             {p.workingLabel}
           </Tag>
         </div>
-        <div className="mt-1.5 text-[10.5px] text-muted">
+        <div className="mt-1.5 text-[0.65625rem] text-muted">
           {p.orchestrator.role} · {p.orchestrator.model} · {orchDone}/{p.orchestrator.steps.length}
         </div>
         <ul className="mt-1.5">
@@ -182,7 +182,7 @@ export function AgentRunScreen(p: AgentRunScreenProps) {
             className={cn(card, mode === "stuck" ? "border-[#8a6a35]" : "border-line", mode !== "work" && mode !== "stuck" && !first && "opacity-60")}
             style={{ left: X[i]! - 111, top: 455, width: 223, height: 136 }}
           >
-            <div className="flex items-center gap-1.5 text-[12px] font-medium text-fg [&_svg]:size-3.5">
+            <div className="flex items-center gap-1.5 text-[0.75rem] font-medium text-fg [&_svg]:size-3.5">
               {a.icon}
               {a.name}
               {mode === "work" && (
@@ -200,7 +200,7 @@ export function AgentRunScreen(p: AgentRunScreenProps) {
               {mode === "queued" && <Tag tone="mute">{p.queuedLabel}</Tag>}
               {mode === "idle" && <Tag tone="mute">{p.idleLabel}</Tag>}
             </div>
-            <div className="mt-1.5 text-[10.5px] text-muted">
+            <div className="mt-1.5 text-[0.65625rem] text-muted">
               {a.role} · {a.model}
               {first && steps.length > 0 ? ` · ${done}/${a.steps?.length ?? 0}` : ""}
             </div>
@@ -213,7 +213,7 @@ export function AgentRunScreen(p: AgentRunScreenProps) {
                 ))}
               </ul>
             ) : (
-              <div className="mt-3 text-[10.5px] text-[#909096]">{mode === "idle" ? p.nothingYet : p.waitsLabel}</div>
+              <div className="mt-3 text-[0.65625rem] text-[#909096]">{mode === "idle" ? p.nothingYet : p.waitsLabel}</div>
             )}
           </div>
         );
@@ -221,17 +221,17 @@ export function AgentRunScreen(p: AgentRunScreenProps) {
 
       {stuck && (
         <div className={cn(card, "border-[#8a6a35] pb-2")} style={{ left: 51, top: 599, width: 223, height: 86 }}>
-          <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-fg">
+          <div className="flex items-center gap-1.5 text-[0.71875rem] font-medium text-fg">
             <AlertTriangle className="size-3 text-warning" />
             {p.blocker.title}
           </div>
-          <div className="mt-0.5 text-[10.5px] text-muted">{p.blocker.hint}</div>
+          <div className="mt-0.5 text-[0.65625rem] text-muted">{p.blocker.hint}</div>
           <div className="mt-2 flex items-center gap-2">
-            <button type="button" onClick={p.onConnect} className="inline-flex h-[22px] items-center gap-1 rounded-md bg-raised px-2 text-[11px] text-fg hover:bg-hover">
+            <button type="button" onClick={p.onConnect} className="inline-flex h-[1.375rem] items-center gap-1 rounded-md bg-raised px-2 text-[0.6875rem] text-fg hover:bg-hover">
               <Link2 className="size-3" />
               {p.blocker.connect}
             </button>
-            <button type="button" onClick={p.onSkip} className="text-[11px] text-muted hover:text-fg">
+            <button type="button" onClick={p.onSkip} className="text-[0.6875rem] text-muted hover:text-fg">
               {p.blocker.skip}
             </button>
           </div>
@@ -273,22 +273,22 @@ export function AgentRunScreen(p: AgentRunScreenProps) {
       }}
       rail={board}
     >
-      <div className="ml-auto max-w-[300px] rounded-xl bg-surface px-3 py-2 text-[14px] leading-5 text-fg">{p.userMessage}</div>
+      <div className="ml-auto max-w-[18.75rem] rounded-xl bg-surface px-3 py-2 text-[0.875rem] leading-5 text-fg">{p.userMessage}</div>
       {chars > 0 && (
-        <p className="text-[14px] leading-5 text-fg">
+        <p className="text-[0.875rem] leading-5 text-fg">
           {p.reply.slice(0, chars)}
-          {chars < p.reply.length && <span className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 bg-info" />}
+          {chars < p.reply.length && <span className="ml-0.5 inline-block h-3.5 w-[0.125rem] translate-y-0.5 bg-info" />}
         </p>
       )}
       {stuck && (
         <>
-          <p className="text-[14px] leading-5 text-fg">{p.stuckReply}</p>
+          <p className="text-[0.875rem] leading-5 text-fg">{p.stuckReply}</p>
           <div className="rounded-xl bg-surface p-3">
-            <div className="flex items-center gap-1.5 text-[13px] text-muted">
+            <div className="flex items-center gap-1.5 text-[0.8125rem] text-muted">
               {research.icon}
               {p.question.agent}
             </div>
-            <div className="mt-2 text-[14px] font-medium text-fg">{p.question.title}</div>
+            <div className="mt-2 text-[0.875rem] font-medium text-fg">{p.question.title}</div>
             <div className="mt-2 flex items-center gap-2">
               <Button size="sm" variant="secondary" leadingIcon={<Link2 />} onClick={p.onConnect}>{p.question.connect}</Button>
               <Button size="sm" variant="ghost" onClick={p.onSkip}>{p.question.skip}</Button>

@@ -77,11 +77,11 @@ function Row({
         <Comp
           {...(onSelect ? { type: "button" as const, onClick: () => onSelect(entry) } : {})}
           className={cn(
-            "group flex h-14 w-full items-center gap-[11px] rounded-lg pl-[9px] pr-3 text-left outline-offset-[-2px]",
+            "group flex h-14 w-full items-center gap-[0.6875rem] rounded-lg pl-[0.5625rem] pr-3 text-left outline-offset-[-0.125rem]",
             onSelect && "transition-colors duration-150 hover:bg-white/[0.025]",
           )}
         >
-          <span className="flex size-[29px] shrink-0 items-center justify-center rounded-md border border-line bg-[#18181a] shadow-card">
+          <span className="flex size-[1.8125rem] shrink-0 items-center justify-center rounded-md border border-line bg-[#18181a] shadow-card">
             {entry.icon}
           </span>
           <span
@@ -91,16 +91,16 @@ function Row({
             )}
           >
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] leading-[18px]">
+              <span className="block truncate text-[0.8125rem] leading-[1.125rem]">
                 <span className="font-medium text-fg">{entry.action}</span>
-                {entry.subject && <span className="ml-[6px] text-muted">{entry.subject}</span>}
+                {entry.subject && <span className="ml-[0.375rem] text-muted">{entry.subject}</span>}
               </span>
               {(entry.before || entry.after) && (
-                <span className="block truncate text-[12px] leading-[18px] text-muted">
+                <span className="block truncate text-[0.75rem] leading-[1.125rem] text-muted">
                   {entry.before && (
                     <>
                       <s className="text-subtle">{entry.before}</s>
-                      <span aria-hidden className="mx-[7px] text-[10px] text-faint">→</span>
+                      <span aria-hidden className="mx-[0.4375rem] text-[0.625rem] text-faint">→</span>
                       <span className="sr-only"> changed to </span>
                     </>
                   )}
@@ -108,7 +108,7 @@ function Row({
                 </span>
               )}
             </span>
-            <span className="shrink-0 whitespace-nowrap text-[12px] tabular-nums text-subtle">
+            <span className="shrink-0 whitespace-nowrap text-[0.75rem] tabular-nums text-subtle">
               {age(now - entry.at)} · {entry.source}
             </span>
           </span>
@@ -144,12 +144,12 @@ export function AgentLedger({
   const n = visible.length;
 
   return (
-    <section aria-label={title} className={cn("flex w-[640px] max-w-full flex-col gap-4", className)}>
+    <section aria-label={title} className={cn("flex w-[40rem] max-w-full flex-col gap-4", className)}>
       <header className="flex h-5 items-center gap-2 px-px">
-        {icon && <span className="flex size-[15px] items-center justify-center text-[#4ea1f3]">{icon}</span>}
-        <h3 className="ml-[1px] text-[13px] font-medium text-fg">{title}</h3>
-        {subtitle && <span className="text-[13px] text-subtle">{subtitle}</span>}
-        <span className="ml-auto text-[12px] text-subtle" aria-live="polite">
+        {icon && <span className="flex size-[0.9375rem] items-center justify-center text-[#4ea1f3]">{icon}</span>}
+        <h3 className="ml-[1px] text-[0.8125rem] font-medium text-fg">{title}</h3>
+        {subtitle && <span className="text-[0.8125rem] text-subtle">{subtitle}</span>}
+        <span className="ml-auto text-[0.75rem] text-subtle" aria-live="polite">
           <span className="font-medium text-fg-soft">{n}</span> {n === 1 ? "change" : "changes"}
         </span>
       </header>

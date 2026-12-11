@@ -150,16 +150,16 @@ export function DiffTimeline({
   return (
     <section
       aria-label={`${title} diff timeline`}
-      className={cn("flex h-[512px] w-[580px] flex-col rounded-2xl border border-line bg-surface shadow-card", className)}
+      className={cn("flex h-[32rem] w-[36.25rem] flex-col rounded-2xl border border-line bg-surface shadow-card", className)}
     >
-      <header className="flex items-center gap-3 px-[17px] pt-[14px]">
+      <header className="flex items-center gap-3 px-[1.0625rem] pt-[0.875rem]">
         {icon && <span className="grid size-3.5 shrink-0 place-items-center text-accent [&_svg]:size-3.5">{icon}</span>}
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[13px] leading-[17px] font-medium text-fg">
+          <h3 className="truncate text-[0.8125rem] leading-[1.0625rem] font-medium text-fg">
             {title}
             {subtitle && <span className="font-normal text-muted"> · {subtitle}</span>}
           </h3>
-          <p className="truncate text-[12.5px] leading-[17px] text-muted" aria-live="polite">
+          <p className="truncate text-[0.78125rem] leading-[1.0625rem] text-muted" aria-live="polite">
             {current ? (
               <>
                 Editing <Path path={current.file} />
@@ -169,14 +169,14 @@ export function DiffTimeline({
             )}
           </p>
         </div>
-        <span className="rounded-sm bg-success-bg px-1.5 text-[12.5px] leading-[21px] font-medium text-success tabular-nums">+{added}</span>
-        <span className="-ml-1.5 rounded-sm bg-danger-bg px-1.5 text-[12.5px] leading-[21px] font-medium text-danger tabular-nums">−{removed}</span>
-        <span className="-ml-1 text-[12.5px] text-muted">
+        <span className="rounded-sm bg-success-bg px-1.5 text-[0.78125rem] leading-[1.3125rem] font-medium text-success tabular-nums">+{added}</span>
+        <span className="-ml-1.5 rounded-sm bg-danger-bg px-1.5 text-[0.78125rem] leading-[1.3125rem] font-medium text-danger tabular-nums">−{removed}</span>
+        <span className="-ml-1 text-[0.78125rem] text-muted">
           across {files.length} {files.length === 1 ? "file" : "files"}
         </span>
       </header>
 
-      <div className="relative mt-[22px] ml-[40px] h-[187px]" style={{ width: PW }}>
+      <div className="relative mt-[1.375rem] ml-[2.5rem] h-[11.6875rem]" style={{ width: PW }}>
         {ticks.map((v) => (
           <span key={v} className="absolute right-full mr-2.5 -translate-y-1/2 text-xs text-subtle tabular-nums" style={{ top: y(v) }}>
             {v}
@@ -186,7 +186,7 @@ export function DiffTimeline({
           <span
             key={s}
             className={cn(
-              "absolute top-[162px] text-xs text-subtle tabular-nums",
+              "absolute top-[10.125rem] text-xs text-subtle tabular-nums",
               i === 0 ? "" : i === xticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2",
             )}
             style={{ left: x(s) }}
@@ -246,24 +246,24 @@ export function DiffTimeline({
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               transition={{ duration: 0.35 }}
               className={cn(
-                "flex h-[30px] items-center rounded-md pr-2 pl-[11px] transition-colors duration-300",
+                "flex h-[1.875rem] items-center rounded-md pr-2 pl-[0.6875rem] transition-colors duration-300",
                 current?.file === file && "bg-white/[0.045]",
               )}
             >
               <FileText className="size-3 shrink-0 fill-[#2f6fd0] text-[#8ab6f5]" strokeWidth={1.5} aria-hidden />
-              <Path path={file} className="ml-[9px] w-[222px] shrink-0 truncate text-[13px]" />
+              <Path path={file} className="ml-[0.5625rem] w-[13.875rem] shrink-0 truncate text-[0.8125rem]" />
               <span className="flex flex-1 gap-0.5" aria-hidden>
                 {mine.map((e, i) => {
                   const p = prog(e, t);
                   return (
-                    <span key={i} className="flex h-[5px] overflow-hidden rounded-[2px]">
+                    <span key={i} className="flex h-[0.3125rem] overflow-hidden rounded-[0.125rem]">
                       <span className="bg-[#5fa57b]" style={{ width: e.added * p * PX_PER_LINE }} />
                       <span className="bg-[#c9544d]" style={{ width: e.removed * p * PX_PER_LINE }} />
                     </span>
                   );
                 })}
               </span>
-              <span className="text-[13px] tabular-nums">
+              <span className="text-[0.8125rem] tabular-nums">
                 <span className="text-success">+{a}</span>
                 <span className={cn("ml-1.5", r > 0 ? "text-danger" : "text-subtle")}>−{r}</span>
               </span>
@@ -272,7 +272,7 @@ export function DiffTimeline({
         })}
       </ul>
 
-      <footer className="flex h-11 items-center gap-4 px-4 text-[12.5px] text-muted">
+      <footer className="flex h-11 items-center gap-4 px-4 text-[0.78125rem] text-muted">
         <span className="flex items-center gap-1.5">
           <i className="h-0.5 w-3 rounded-full bg-success" />
           Added

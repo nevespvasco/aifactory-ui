@@ -41,7 +41,7 @@ export interface TipsPanelProps {
 /** Inline keyboard-shortcut chip for tip copy. */
 export function TipKbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="mx-0.5 inline-flex h-[18px] items-center rounded-[5px] border border-line bg-sunken px-1 align-[1px] font-sans text-[11px] font-medium text-fg-soft">
+    <kbd className="mx-0.5 inline-flex h-[1.125rem] items-center rounded-[0.3125rem] border border-line bg-sunken px-1 align-[1px] font-sans text-[0.6875rem] font-medium text-fg-soft">
       {children}
     </kbd>
   );
@@ -73,10 +73,10 @@ export function TipsPanel({
   return (
     <section
       aria-labelledby={`${uid}-title`}
-      className={cn("flex w-[720px] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
+      className={cn("flex w-[45rem] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
     >
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-line px-4">
-        <h2 id={`${uid}-title`} className="text-[15px] font-medium text-fg">
+        <h2 id={`${uid}-title`} className="text-[0.9375rem] font-medium text-fg">
           {title}
         </h2>
         <span className="text-xs tabular-nums text-subtle" aria-live="polite">
@@ -86,7 +86,7 @@ export function TipsPanel({
       <ul
         tabIndex={0}
         aria-label="Tips"
-        className="grid grid-cols-3 gap-2 overflow-y-auto p-3 [&>li]:px-[11px] [scrollbar-color:var(--color-hover)_transparent] [scrollbar-width:thin]"
+        className="grid grid-cols-3 gap-2 overflow-y-auto p-3 [&>li]:px-[0.6875rem] [scrollbar-color:var(--color-hover)_transparent] [scrollbar-width:thin]"
         style={{ maxHeight: bodyHeight }}
       >
         {tips.map((tip) => {
@@ -95,15 +95,15 @@ export function TipsPanel({
             <li
               key={tip.id}
               className={cn(
-                "flex min-h-[122px] flex-col rounded-lg border border-line bg-[#1c1c1e] px-2.5 py-[11px] transition-[border-color,opacity] duration-200 ease-out-quint",
+                "flex min-h-[7.625rem] flex-col rounded-lg border border-line bg-[#1c1c1e] px-2.5 py-[0.6875rem] transition-[border-color,opacity] duration-200 ease-out-quint",
                 !isDone && "hover:border-line-strong",
               )}
             >
-              <h3 className={cn("text-[13px] font-medium leading-5", isDone ? "text-muted" : "text-fg")}>{tip.title}</h3>
-              <p className={cn("mt-0.5 text-[13px] leading-5", isDone ? "text-subtle" : "text-muted")}>{tip.body}</p>
+              <h3 className={cn("text-[0.8125rem] font-medium leading-5", isDone ? "text-muted" : "text-fg")}>{tip.title}</h3>
+              <p className={cn("mt-0.5 text-[0.8125rem] leading-5", isDone ? "text-subtle" : "text-muted")}>{tip.body}</p>
               <div className="mt-auto pt-3">
                 {isDone ? (
-                  <span className="inline-flex h-7 animate-fade-in items-center gap-1.5 text-[13px] text-success">
+                  <span className="inline-flex h-7 animate-fade-in items-center gap-1.5 text-[0.8125rem] text-success">
                     <Check className="size-3.5 stroke-2" />
                     Done
                   </span>
@@ -111,7 +111,7 @@ export function TipsPanel({
                   <Button
                     size="sm"
                     variant={tip.emphasis ? "primary" : "secondary"}
-                    className="text-[13px]"
+                    className="text-[0.8125rem]"
                     onClick={() => mark(tip.id)}
                   >
                     {tip.action}
@@ -124,7 +124,7 @@ export function TipsPanel({
       </ul>
       {onClose ? (
         <footer className="flex h-11 shrink-0 items-center justify-end border-t border-line px-2">
-          <Button size="sm" className="text-[13px]" onClick={onClose}>
+          <Button size="sm" className="text-[0.8125rem]" onClick={onClose}>
             {closeLabel}
           </Button>
         </footer>

@@ -130,23 +130,23 @@ export function ContextWindow({
   while (colors.length < cells) colors.push(null);
 
   return (
-    <section className={cn("w-[362px] max-w-full rounded-xl border border-line bg-[#1c1c1e]", className)}>
-      <div className="px-4 pb-[8px] pt-[14px]">
+    <section className={cn("w-[22.625rem] max-w-full rounded-xl border border-line bg-[#1c1c1e]", className)}>
+      <div className="px-4 pb-[0.5rem] pt-[0.875rem]">
         <header className="flex h-5 items-center justify-between">
-          <h3 className="m-0 text-[13px] font-medium text-fg">{title}</h3>
+          <h3 className="m-0 text-[0.8125rem] font-medium text-fg">{title}</h3>
           {model && (
-            <span className="inline-flex h-5 items-center gap-1.5 rounded-sm bg-[#29292b] px-1.5 text-[11.5px] text-muted">
-              {model.icon && <span aria-hidden className="[&_svg]:size-[11px]">{model.icon}</span>}
+            <span className="inline-flex h-5 items-center gap-1.5 rounded-sm bg-[#29292b] px-1.5 text-[0.71875rem] text-muted">
+              {model.icon && <span aria-hidden className="[&_svg]:size-[0.6875rem]">{model.icon}</span>}
               {model.name}
             </span>
           )}
         </header>
-        <div className="mt-[10px] flex h-8 items-center">
-          <span className="text-[24px] font-medium leading-8 tracking-[-0.01em] text-fg tabular-nums">{fmt(shown)}</span>
-          <span className="ml-2 mt-1 text-[12px] text-subtle">of {fmt(limit)} {unit}</span>
+        <div className="mt-[0.625rem] flex h-8 items-center">
+          <span className="text-[1.5rem] font-medium leading-8 tracking-[-0.01em] text-fg tabular-nums">{fmt(shown)}</span>
+          <span className="ml-2 mt-1 text-[0.75rem] text-subtle">of {fmt(limit)} {unit}</span>
           <span
             className={cn(
-              "ml-auto inline-flex h-5 items-center rounded-sm px-1.5 text-[12px] font-semibold tabular-nums transition-colors duration-300",
+              "ml-auto inline-flex h-5 items-center rounded-sm px-1.5 text-[0.75rem] font-semibold tabular-nums transition-colors duration-300",
               warn ? "bg-[#3a3320] text-[#e6c35c]" : "bg-[#29292b] text-fg-soft",
             )}
           >
@@ -157,22 +157,22 @@ export function ContextWindow({
         <div
           role="img"
           aria-label={cats.map((c) => `${c.label} ${fmt(c.total)}`).join(", ")}
-          className="mt-[10px] grid gap-[2.17px]"
+          className="mt-[0.625rem] grid gap-[0.135625rem]"
           style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
         >
           {colors.map((c, i) => (
-            <span key={i} className="aspect-square rounded-[2px] transition-colors duration-300" style={{ background: c ?? "#2a2a2c" }} />
+            <span key={i} className="aspect-square rounded-[0.125rem] transition-colors duration-300" style={{ background: c ?? "#2a2a2c" }} />
           ))}
         </div>
 
-        <ul className="m-0 mt-[10px] list-none p-0">
+        <ul className="m-0 mt-[0.625rem] list-none p-0">
           {cats.map((c) => {
             const open = expanded.has(c.id);
             const expandable = c.items !== undefined;
             const label = (
               <>
-                <span aria-hidden className="mr-[10px] size-2 rounded-[2px]" style={{ background: c.color }} />
-                <span className="text-[13px] text-[#d6d6d9]">{c.label}</span>
+                <span aria-hidden className="mr-[0.625rem] size-2 rounded-[0.125rem]" style={{ background: c.color }} />
+                <span className="text-[0.8125rem] text-[#d6d6d9]">{c.label}</span>
               </>
             );
             return (
@@ -208,13 +208,13 @@ export function ContextWindow({
                     <button
                       type="button"
                       onClick={() => onAction?.(c.id)}
-                      className="mr-2.5 inline-flex h-6 items-center gap-1.5 rounded-sm px-1.5 text-[12px] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg [&_svg]:size-3"
+                      className="mr-2.5 inline-flex h-6 items-center gap-1.5 rounded-sm px-1.5 text-[0.75rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg [&_svg]:size-3"
                     >
                       {c.action.icon}
                       {c.action.label}
                     </button>
                   )}
-                  <span className="text-[13px] text-muted tabular-nums">{fmt(c.total)}</span>
+                  <span className="text-[0.8125rem] text-muted tabular-nums">{fmt(c.total)}</span>
                 </div>
                 {expandable && (
                   <AnimatePresence initial={false}>
@@ -233,7 +233,7 @@ export function ContextWindow({
                               key={it.id}
                               exit={reduce ? undefined : { height: 0, opacity: 0 }}
                               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                              className="flex h-7 items-center overflow-hidden pl-[18px] text-[12px]"
+                              className="flex h-7 items-center overflow-hidden pl-[1.125rem] text-[0.75rem]"
                             >
                               <span className="flex-1 truncate text-[#8e8e93]">{it.label}</span>
                               <span className="text-subtle tabular-nums">{fmt(it.tokens)}</span>
@@ -244,14 +244,14 @@ export function ContextWindow({
                                   setRemoved((s) => new Set(s).add(`${c.id}/${it.id}`));
                                   onRemoveItem?.(c.id, it.id);
                                 }}
-                                className="-mr-[3px] ml-2 grid size-5 place-items-center rounded-sm text-subtle transition-colors duration-150 hover:bg-raised hover:text-fg"
+                                className="-mr-[0.1875rem] ml-2 grid size-5 place-items-center rounded-sm text-subtle transition-colors duration-150 hover:bg-raised hover:text-fg"
                               >
                                 <X className="size-3" strokeWidth={2} />
                               </button>
                             </motion.li>
                           ))}
                         </AnimatePresence>
-                        <li aria-hidden className="h-[6px]" />
+                        <li aria-hidden className="h-[0.375rem]" />
                       </motion.ul>
                     )}
                   </AnimatePresence>
@@ -262,16 +262,16 @@ export function ContextWindow({
         </ul>
       </div>
       <footer className="flex h-11 items-center justify-between border-t border-line pl-4 pr-2">
-        <span className={cn("text-[12px] tabular-nums transition-colors duration-300", warn ? "text-[#e6b84c]" : "text-muted")}>
+        <span className={cn("text-[0.75rem] tabular-nums transition-colors duration-300", warn ? "text-[#e6b84c]" : "text-muted")}>
           {fmt(Math.max(limit - shown, 0))} {freeLabel}
         </span>
         {showAction && <button
           type="button"
           onClick={onNewChat}
-          className="inline-flex h-7 items-center gap-2 rounded-md border border-line px-[10px] text-[13px] font-medium text-fg transition-colors duration-150 hover:bg-raised active:scale-[0.97]"
+          className="inline-flex h-7 items-center gap-2 rounded-md border border-line px-[0.625rem] text-[0.8125rem] font-medium text-fg transition-colors duration-150 hover:bg-raised active:scale-[0.97]"
         >
           {newChatLabel}
-          <ArrowRight aria-hidden className="size-[13px] text-muted" strokeWidth={1.75} />
+          <ArrowRight aria-hidden className="size-[0.8125rem] text-muted" strokeWidth={1.75} />
         </button>}
       </footer>
     </section>

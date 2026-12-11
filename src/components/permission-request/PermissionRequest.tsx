@@ -68,7 +68,7 @@ export interface PermissionRequestProps {
 const Kbd = ({ children, dark }: { children: ReactNode; dark?: boolean }) => (
   <kbd
     className={cn(
-      "inline-flex h-5 min-w-5 items-center justify-center rounded-sm px-1 font-sans text-[11px] leading-none",
+      "inline-flex h-5 min-w-5 items-center justify-center rounded-sm px-1 font-sans text-[0.6875rem] leading-none",
       dark ? "bg-black/10 text-solid-fg/60" : "bg-raised text-subtle",
     )}
   >
@@ -136,56 +136,56 @@ export function PermissionRequest({
       initial={animate ? { opacity: 0, scale: 0.98, y: 8 } : false}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className={cn("w-[414px] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
+      className={cn("w-[25.875rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
     >
       <div className="px-4 pb-3 pt-4">
         <div className="flex items-start gap-3">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-canvas text-fg [&_svg]:size-[18px]">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-canvas text-fg [&_svg]:size-[1.125rem]">
             {agent.icon}
           </span>
           <div className="min-w-0 flex-1">
-            <p id={labelId} className="text-[14px] leading-5 text-muted">
+            <p id={labelId} className="text-[0.875rem] leading-5 text-muted">
               <span className="font-medium text-fg">{agent.name}</span> {verb}{" "}
               <span className="font-medium text-fg">{action}</span>
             </p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-[13px] leading-5 text-subtle [&_svg]:size-3.5">
+            <p className="mt-0.5 flex items-center gap-1.5 text-[0.8125rem] leading-5 text-subtle [&_svg]:size-3.5">
               {target.icon}
               {target.label}
             </p>
           </div>
           {risk && (
-            <span className="inline-flex h-5 items-center gap-1 rounded-sm bg-warning-bg px-1.5 text-[12px] font-medium text-warning">
+            <span className="inline-flex h-5 items-center gap-1 rounded-sm bg-warning-bg px-1.5 text-[0.75rem] font-medium text-warning">
               <TriangleAlert className="size-3" strokeWidth={1.75} aria-hidden />
               {risk}
             </span>
           )}
         </div>
-        <blockquote className="ml-[39px] mt-[9px] border-l-2 border-line-strong pl-3 text-[13px] leading-5 text-muted">
+        <blockquote className="ml-[2.4375rem] mt-[0.5625rem] border-l-2 border-line-strong pl-3 text-[0.8125rem] leading-5 text-muted">
           {reason}
         </blockquote>
       </div>
 
       <div className="border-t border-line px-4 pb-2 pt-3.5">
-        <h3 className="flex items-center gap-2 text-[12.5px] font-normal leading-5 text-subtle">
+        <h3 className="flex items-center gap-2 text-[0.78125rem] font-normal leading-5 text-subtle">
           {detailsTitle}
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-sm border border-line px-1 text-[11px] text-muted">
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-sm border border-line px-1 text-[0.6875rem] text-muted">
             {detailsCount ?? details.length}
           </span>
         </h3>
-        <ul className="mt-2 flex flex-col gap-[13px]">
+        <ul className="mt-2 flex flex-col gap-[0.8125rem]">
           {details.map((d, i) => (
             <motion.li
               key={d.id}
               {...item(i)}
-              className="flex items-center gap-3 text-[14px] leading-5 text-fg [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:stroke-[1.4]"
+              className="flex items-center gap-3 text-[0.875rem] leading-5 text-fg [&_svg]:size-[1.125rem] [&_svg]:shrink-0 [&_svg]:stroke-[1.4]"
             >
               <span className="text-muted">{d.icon}</span>
               <span className="min-w-0 flex-1 truncate">{d.label}</span>
-              {d.meta && <span className="text-[13px] text-subtle">{d.meta}</span>}
+              {d.meta && <span className="text-[0.8125rem] text-subtle">{d.meta}</span>}
             </motion.li>
           ))}
         </ul>
-        {detailsMore && <p className="mt-2.5 pl-[30px] text-[13px] leading-5 text-subtle">{detailsMore}</p>}
+        {detailsMore && <p className="mt-2.5 pl-[1.875rem] text-[0.8125rem] leading-5 text-subtle">{detailsMore}</p>}
       </div>
 
       <div className="flex flex-col gap-2.5 border-t border-line px-4 pb-4 pt-3">
@@ -201,7 +201,7 @@ export function PermissionRequest({
               key={s.value}
               value={s.value}
               className={cn(
-                "h-8 rounded-md border border-transparent text-[14px] transition-[background-color,color,border-color] duration-200 ease-out-quint",
+                "h-8 rounded-md border border-transparent text-[0.875rem] transition-[background-color,color,border-color] duration-200 ease-out-quint",
                 "bg-hover/70 text-muted hover:text-fg",
                 "data-[state=checked]:border-line data-[state=checked]:bg-sunken data-[state=checked]:text-fg",
               )}
@@ -213,7 +213,7 @@ export function PermissionRequest({
         <div className="flex justify-end gap-2.5">
           <Button
             variant="ghost"
-            className="h-[30px] border border-line px-[8px] text-fg hover:bg-raised"
+            className="h-[1.875rem] border border-line px-[0.5rem] text-fg hover:bg-raised"
             trailingIcon={<Kbd>Esc</Kbd>}
             onClick={onDeny}
           >
@@ -221,7 +221,7 @@ export function PermissionRequest({
           </Button>
           <Button
             variant="primary"
-            className="h-[30px] px-[8px]"
+            className="h-[1.875rem] px-[0.5rem]"
             trailingIcon={
               <Kbd dark>
                 <CornerDownLeft className="!size-3" aria-hidden />
@@ -268,23 +268,23 @@ export function PermissionGrant({
       initial={reduce ? false : { opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className={cn("relative w-[420px] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
+      className={cn("relative w-[26.25rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
     >
       <div className="flex items-center gap-3 px-4 py-3">
-        <span className="grid size-[18px] place-items-center rounded-full border-[1.5px] border-success text-success">
+        <span className="grid size-[1.125rem] place-items-center rounded-full border-[1.5px] border-success text-success">
           <Check className="size-2.5" strokeWidth={3} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] leading-5 text-subtle">
+          <p className="text-[0.875rem] leading-5 text-subtle">
             <span className="font-medium text-fg">{title}</span>
             {subject && <> · {subject}</>}
           </p>
-          {meta && <p className="text-[13px] leading-5 text-subtle">{meta}</p>}
+          {meta && <p className="text-[0.8125rem] leading-5 text-subtle">{meta}</p>}
         </div>
         <button
           type="button"
           onClick={onRevoke}
-          className="rounded-md px-2 py-1 text-[14px] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+          className="rounded-md px-2 py-1 text-[0.875rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
         >
           {revokeLabel}
         </button>
@@ -295,7 +295,7 @@ export function PermissionGrant({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(progress * 100)}
-          className="absolute inset-x-0 bottom-0 h-[2px]"
+          className="absolute inset-x-0 bottom-0 h-[0.125rem]"
         >
           <div
             className="h-full rounded-full bg-success/80 transition-[width] duration-1000 ease-linear"

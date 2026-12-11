@@ -115,8 +115,8 @@ function AreaChart({
 function DeltaBadge({ delta }: { delta: KpiDelta }) {
   const good = (delta.tone ?? "good") === "good";
   return (
-    <span className={cn("inline-flex h-[15.5px] items-center gap-[4px] rounded-[4px] px-[5px] text-[9.3px] font-medium leading-none tabular-nums", good ? "bg-[#233a2e] text-[#6ccb94]" : "bg-[#3a2323] text-[#ec7f77]")}>
-      <svg aria-hidden viewBox="0 0 8 8" className={cn("size-[5px]", delta.direction === "down" && "rotate-180")} fill="currentColor">
+    <span className={cn("inline-flex h-[0.96875rem] items-center gap-[0.25rem] rounded-[0.25rem] px-[0.3125rem] text-[0.58125rem] font-medium leading-none tabular-nums", good ? "bg-[#233a2e] text-[#6ccb94]" : "bg-[#3a2323] text-[#ec7f77]")}>
+      <svg aria-hidden viewBox="0 0 8 8" className={cn("size-[0.3125rem]", delta.direction === "down" && "rotate-180")} fill="currentColor">
         <path d="M4 1 7.5 6.5h-7Z" />
       </svg>
       {delta.label}
@@ -127,9 +127,9 @@ function DeltaBadge({ delta }: { delta: KpiDelta }) {
 function Metric({ label, value, delta, caption, valueClass }: { label: string; value: string; delta: KpiDelta; caption: string; valueClass?: string }) {
   return (
     <>
-      <p className="text-[9.7px] leading-[14px] text-muted">{label}</p>
-      <p className={cn("mt-[3px] text-[19.4px] font-normal leading-[24px] tracking-[-0.01em] text-fg", valueClass)}>{value}</p>
-      <p className="mt-[5px] flex items-center gap-[5px] text-[8.9px] leading-4 text-[#909096]">
+      <p className="text-[0.60625rem] leading-[0.875rem] text-muted">{label}</p>
+      <p className={cn("mt-[0.1875rem] text-[1.2125rem] font-normal leading-[1.5rem] tracking-[-0.01em] text-fg", valueClass)}>{value}</p>
+      <p className="mt-[0.3125rem] flex items-center gap-[0.3125rem] text-[0.55625rem] leading-4 text-[#909096]">
         <DeltaBadge delta={delta} />
         {caption}
       </p>
@@ -137,28 +137,28 @@ function Metric({ label, value, delta, caption, valueClass }: { label: string; v
   );
 }
 
-const hairline = "text-[8.75px] leading-[14px] text-[#909096]";
+const hairline = "text-[0.546875rem] leading-[0.875rem] text-[#909096]";
 
 /** Dashboard of KPI tiles around one large comparison chart. */
 export function KpiBoard({ title = "Dashboard", rangeLabel, tiles, sales, license, onRangeClick, onFilterClick, onActionClick, onCtaClick, className }: KpiBoardProps) {
-  const small = "h-[22px] gap-[5px] rounded-[7px] px-[7px] text-[9.8px] [&_svg]:size-[11px]";
+  const small = "h-[1.375rem] gap-[0.3125rem] rounded-[0.4375rem] px-[0.4375rem] text-[0.6125rem] [&_svg]:size-[0.6875rem]";
   return (
-    <div className={cn("w-full max-w-[727px]", className)}>
+    <div className={cn("w-full max-w-[45.4375rem]", className)}>
       <header className="flex h-6 items-center justify-between">
-        <h2 className="text-[11.3px] font-medium text-fg">{title}</h2>
+        <h2 className="text-[0.70625rem] font-medium text-fg">{title}</h2>
         {rangeLabel && (
-          <Button variant="secondary" size="sm" className={small} onClick={onRangeClick} leadingIcon={<Calendar />} trailingIcon={<ChevronDown className="!size-[10px]" />}>
+          <Button variant="secondary" size="sm" className={small} onClick={onRangeClick} leadingIcon={<Calendar />} trailingIcon={<ChevronDown className="!size-[0.625rem]" />}>
             {rangeLabel}
           </Button>
         )}
       </header>
 
-      <div className="mt-[7px] grid grid-cols-3 gap-2">
+      <div className="mt-[0.4375rem] grid grid-cols-3 gap-2">
         {tiles.map((t) => (
-          <Card key={t.id} className="h-[152px] rounded-[14px] p-0 px-3 pt-[11px]">
+          <Card key={t.id} className="h-[9.5rem] rounded-[0.875rem] p-0 px-3 pt-[0.6875rem]">
             <Metric label={t.label} value={t.value} delta={t.delta} caption={t.caption} />
-            <AreaChart values={t.series} height={37} className="mt-[13px]" />
-            <p className={cn("mt-[10px] flex justify-between", hairline)}>
+            <AreaChart values={t.series} height={37} className="mt-[0.8125rem]" />
+            <p className={cn("mt-[0.625rem] flex justify-between", hairline)}>
               <span>{t.startLabel}</span>
               <span>{t.endLabel}</span>
             </p>
@@ -166,50 +166,50 @@ export function KpiBoard({ title = "Dashboard", rangeLabel, tiles, sales, licens
         ))}
       </div>
 
-      <div className="mt-[8.5px] grid grid-cols-[2fr_1fr] gap-[9px]">
-        <Card className="relative h-[254px] rounded-[14px] p-0 px-3 pt-[10px]">
+      <div className="mt-[0.53125rem] grid grid-cols-[2fr_1fr] gap-[0.5625rem]">
+        <Card className="relative h-[15.875rem] rounded-[0.875rem] p-0 px-3 pt-[0.625rem]">
           <Metric label={sales.label} value={sales.value} delta={sales.delta} caption={sales.caption} />
-          <Button variant="secondary" size="sm" className={cn(small, "absolute right-[12px] top-[7px]")} onClick={onFilterClick} leadingIcon={<ListFilter />} trailingIcon={<ChevronDown className="!size-[10px]" />}>
+          <Button variant="secondary" size="sm" className={cn(small, "absolute right-[0.75rem] top-[0.4375rem]")} onClick={onFilterClick} leadingIcon={<ListFilter />} trailingIcon={<ChevronDown className="!size-[0.625rem]" />}>
             {sales.filterLabel}
           </Button>
-          <div className="mt-[9px] h-px bg-line" />
+          <div className="mt-[0.5625rem] h-px bg-line" />
           <AreaChart values={sales.series} previous={sales.previous} height={143} guides={3} className="mt-0" />
-          <p className={cn("mt-[6px] grid grid-cols-3", hairline)}>
+          <p className={cn("mt-[0.375rem] grid grid-cols-3", hairline)}>
             <span>{sales.axis[0]}</span>
             <span className="text-center">{sales.axis[1]}</span>
             <span className="text-right">{sales.axis[2]}</span>
           </p>
         </Card>
 
-        <Card className="h-[254px] rounded-[14px] p-0 px-3 pt-[9px]">
-          <div className="flex items-center gap-[7px]">
-            <span className="grid size-6 shrink-0 place-items-center rounded-[7px] border border-line bg-[#1b1b1d] text-muted [&_svg]:size-[11px]">{license.icon ?? <Box />}</span>
+        <Card className="h-[15.875rem] rounded-[0.875rem] p-0 px-3 pt-[0.5625rem]">
+          <div className="flex items-center gap-[0.4375rem]">
+            <span className="grid size-6 shrink-0 place-items-center rounded-[0.4375rem] border border-line bg-[#1b1b1d] text-muted [&_svg]:size-[0.6875rem]">{license.icon ?? <Box />}</span>
             <div className="min-w-0">
-              <p className="text-[10px] font-medium leading-4 text-fg">{license.name}</p>
-              <p className="text-[8.9px] leading-4 text-[#909096]">{license.kind}</p>
+              <p className="text-[0.625rem] font-medium leading-4 text-fg">{license.name}</p>
+              <p className="text-[0.55625rem] leading-4 text-[#909096]">{license.kind}</p>
             </div>
             <Button variant="secondary" size="sm" className={cn(small, "ml-auto")} onClick={onActionClick} leadingIcon={<SlidersHorizontal />}>
               {license.actionLabel}
             </Button>
           </div>
-          <div className="mt-[13px]">
-            <p className="text-[8.9px] leading-4 text-[#909096]">{license.metricLabel}</p>
-            <p className="mt-[3px] flex items-center gap-[7px] text-[15.2px] leading-6 tracking-[-0.01em] text-fg">
+          <div className="mt-[0.8125rem]">
+            <p className="text-[0.55625rem] leading-4 text-[#909096]">{license.metricLabel}</p>
+            <p className="mt-[0.1875rem] flex items-center gap-[0.4375rem] text-[0.95rem] leading-6 tracking-[-0.01em] text-fg">
               {license.value}
               <DeltaBadge delta={license.delta} />
-              <span className="text-[8.9px] tracking-normal text-[#909096]">{license.caption}</span>
+              <span className="text-[0.55625rem] tracking-normal text-[#909096]">{license.caption}</span>
             </p>
           </div>
-          <AreaChart values={license.series} height={85} className="mt-[10px]" />
-          <p className="mt-[10px] flex gap-[11px] text-[8.9px] leading-4 text-[#909096]">
+          <AreaChart values={license.series} height={85} className="mt-[0.625rem]" />
+          <p className="mt-[0.625rem] flex gap-[0.6875rem] text-[0.55625rem] leading-4 text-[#909096]">
             <span>
-              {license.lastPeriod.label} <span className="ml-[3px] text-muted">{license.lastPeriod.value}</span>
+              {license.lastPeriod.label} <span className="ml-[0.1875rem] text-muted">{license.lastPeriod.value}</span>
             </span>
             <span>
-              {license.thisPeriod.label} <span className="ml-[3px] font-medium text-fg">{license.thisPeriod.value}</span>
+              {license.thisPeriod.label} <span className="ml-[0.1875rem] font-medium text-fg">{license.thisPeriod.value}</span>
             </span>
           </p>
-          <Button variant="secondary" size="sm" className="mt-[8px] h-[24.5px] w-full rounded-[8px] border border-line text-[9.7px]" onClick={onCtaClick}>
+          <Button variant="secondary" size="sm" className="mt-[0.5rem] h-[1.53125rem] w-full rounded-[0.5rem] border border-line text-[0.60625rem]" onClick={onCtaClick}>
             {license.ctaLabel}
           </Button>
         </Card>
