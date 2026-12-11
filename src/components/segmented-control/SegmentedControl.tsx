@@ -117,7 +117,7 @@ export function SegmentedControl({
       className={cn(
         "relative inline-flex items-center",
         variant === "pills" && "gap-2",
-        variant === "track" && "rounded-md bg-[#252527] p-0.5",
+        variant === "track" && "rounded-md bg-overlay p-0.5",
         variant === "underline" && "gap-6 border-b border-line",
         sz.root,
         disabled && "opacity-45",
@@ -147,8 +147,8 @@ export function SegmentedControl({
                 transition={reduced ? { duration: 0 } : spring}
                 className={cn(
                   "absolute",
-                  variant === "pills" && "-inset-px rounded-md border border-white/[0.09] bg-[#2a2a2c]",
-                  variant === "track" && "inset-0 rounded-[0.375rem] border border-line bg-[#1d1d1f] shadow-button",
+                  variant === "pills" && "-inset-px rounded-md border border-white/[0.09] bg-raised",
+                  variant === "track" && "inset-0 rounded-[0.375rem] border border-line bg-surface shadow-button",
                   sz.indicator,
                 )}
               />
@@ -167,7 +167,7 @@ export function SegmentedControl({
                 className={cn(
                   "relative inline-flex items-center rounded-[0.3125rem] font-medium tabular-nums",
                   o.badgeTone === "info"
-                    ? "h-[1.125rem] bg-info-bg px-[0.3125rem] text-[0.6875rem] text-[#5aa9f2]"
+                    ? "h-[1.125rem] bg-info-bg px-[0.3125rem] text-[0.6875rem] text-info"
                     : "ml-0.5 h-4 min-w-4 justify-center bg-white/[0.07] px-1 text-[0.6875rem] text-muted",
                 )}
               >
