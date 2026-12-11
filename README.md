@@ -10,30 +10,26 @@ Tailwind is **not** required in the app.
 
 ### 1. Install
 
-The package is `private` (it is not on the npm registry). Pick one:
+The package is published privately to GitHub Packages as `@nevespvasco/dark-ui-kit` (only the compiled `dist/`, no
+sources). Point the scope at that registry in the app's `.npmrc`, and give npm a token that can read packages
+(a personal token with `read:packages` locally; `GITHUB_TOKEN` with `permissions: packages: read` in GitHub Actions):
 
-**From GitHub** (anyone with access to this private repo). Pin a tag or commit:
-
-```bash
-npm i github:nevespvasco/dark-ui-kit#v0.1.0
+```ini
+# .npmrc
+@nevespvasco:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
 ```
 
-npm clones the repo and builds `dist/` with the `prepare` script (it installs the kit's dev dependencies first). npm 11 may warn that this script is
-"not yet covered by allowScripts"; on npm 11.20 it still runs. If `node_modules/dark-ui-kit/dist` is ever missing, run
-`npm install-scripts approve dark-ui-kit` and install again.
-
-**From a tarball** (no repo access needed):
-
 ```bash
-# in dark-ui-kit
-npm run build && npm pack          # -> dark-ui-kit-0.1.0.tgz
-# in the app
-npm i ../path/to/dark-ui-kit-0.1.0.tgz
+npm i -D @nevespvasco/dark-ui-kit
 ```
 
-**From the npm registry**: not set up. To publish, remove `"private": true` from `package.json`, pick a name (or a
-scope such as `@you/dark-ui-kit`) and a license, then `npm publish` (or publish to GitHub Packages for a private
-registry).
+**Publishing a version** (maintainer): bump `version`, remove `"private": true` from `package.json` (it is kept as a
+guard against accidental publishes), run `npm run build` and `npm publish`. Grant the consuming repositories access
+under the package settings on GitHub.
+
+**Local development against an app** (no registry): `npm run build && npm pack` here, then in the app
+`npm i ../dark-ui-kit/nevespvasco-dark-ui-kit-0.2.0.tgz`.
 
 ### 2. Load the styles (once, at the app root)
 
@@ -41,25 +37,25 @@ Apps **without** Tailwind (or that do not want to compile the kit's classes) imp
 contains Tailwind's reset, the kit tokens, every utility the components use, and the Inter / JetBrains Mono fonts:
 
 ```ts
-import "dark-ui-kit/styles.css";
+import "@nevespvasco/dark-ui-kit/styles.css";
 ```
 
 Apps that **already use Tailwind v4** should instead let their own Tailwind build generate the kit's classes, and ask
-for only the items they use. Each `dark-ui-kit/source/<name>.css` points Tailwind at that item's code plus the kit
+for only the items they use. Each `@nevespvasco/dark-ui-kit/source/<name>.css` points Tailwind at that item's code plus the kit
 items it uses internally (e.g. `kpi-board` also pulls in `button` and `card`):
 
 ```css
 /* app.css */
 @import "tailwindcss";
-@import "dark-ui-kit/theme.css"; /* tokens: bg-surface, text-muted, rounded-xl, ease-out-quint, ... */
-@import "dark-ui-kit/fonts.css"; /* optional: Inter + JetBrains Mono */
+@import "@nevespvasco/dark-ui-kit/theme.css"; /* tokens: bg-surface, text-muted, rounded-xl, ease-out-quint, ... */
+@import "@nevespvasco/dark-ui-kit/fonts.css"; /* optional: Inter + JetBrains Mono */
 
-@import "dark-ui-kit/source/button.css";
-@import "dark-ui-kit/source/badge.css";
-@import "dark-ui-kit/source/kpi-board.css";
+@import "@nevespvasco/dark-ui-kit/source/button.css";
+@import "@nevespvasco/dark-ui-kit/source/badge.css";
+@import "@nevespvasco/dark-ui-kit/source/kpi-board.css";
 ```
 
-`<name>` is the item's folder name in kebab-case (`ls node_modules/dark-ui-kit/dist/source` lists all 297). Add the
+`<name>` is the item's folder name in kebab-case (`ls node_modules/@nevespvasco/dark-ui-kit/dist/source` lists all 297). Add the
 line whenever you start using another component; a component imported without its line renders unstyled.
 
 CSS size (gzip), measured with Tailwind 4.3.5 over all 297 items:
@@ -70,10 +66,10 @@ CSS size (gzip), measured with Tailwind 4.3.5 over all 297 items:
 | Tailwind + `theme.css` + one `source/<name>.css` | 1.8 kB (smallest) to 10.2 kB (largest), median 3.9 kB, 90% under 8.8 kB |
 | `button` + `badge` + `kpi-board` | 4.8 kB |
 
-To generate classes for the whole kit anyway, use `@source "../node_modules/dark-ui-kit/dist";` instead of the
+To generate classes for the whole kit anyway, use `@source "../node_modules/@nevespvasco/dark-ui-kit/dist";` instead of the
 per-item lines (same size as `styles.css`).
 
-JavaScript is already per component: a named import (`import { Button } from "dark-ui-kit"`) only bundles that
+JavaScript is already per component: a named import (`import { Button } from "@nevespvasco/dark-ui-kit"`) only bundles that
 component and what it imports. Note that components with animation pull in `motion`, a one-time cost of roughly 50 kB
 gzip shared by all of them.
 
@@ -83,7 +79,7 @@ The kit tokens are then also available to the app's own markup (`bg-surface`, `t
 ### 3. Use the components
 
 ```tsx
-import { Button, Badge, KpiBoard } from "dark-ui-kit";
+import { Button, Badge, KpiBoard } from "@nevespvasco/dark-ui-kit";
 
 <Button variant="primary">Deploy</Button>
 <Badge variant="success" pulse>Running</Badge>
