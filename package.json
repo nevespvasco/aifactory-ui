@@ -37,7 +37,7 @@
     "gen:index": "node scripts/gen-index.mjs",
     "frames": "bash scripts/frames.sh",
     "build": "node scripts/build-lib.mjs",
-    "prepare": "node scripts/build-lib.mjs"
+    "prepack": "node scripts/build-lib.mjs"
   },
   "peerDependencies": {
     "react": "^19.0.0",

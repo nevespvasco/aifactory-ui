@@ -28,7 +28,7 @@ npm i -D @nevespvasco/dark-ui-kit
 guard against accidental publishes), run `npm run build` and `npm publish`. Grant the consuming repositories access
 under the package settings on GitHub.
 
-**Local development against an app** (no registry): `npm run build && npm pack` here, then in the app
+**Local development against an app** (no registry): `npm pack` here (it builds first), then in the app
 `npm i ../dark-ui-kit/nevespvasco-dark-ui-kit-0.2.0.tgz`.
 
 ### 2. Load the styles (once, at the app root)
