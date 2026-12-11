@@ -30,6 +30,8 @@ export interface SettingsProfileProps {
   onChangeEmail?: () => void;
 }
 
+const stack = "@max-[34rem]/main:flex-col @max-[34rem]/main:items-stretch @max-[34rem]/main:gap-2";
+
 /** Personal profile page. */
 export function SettingsProfile(p: SettingsProfileProps) {
   const [first, setFirst] = useState(p.firstName.value);
@@ -42,35 +44,35 @@ export function SettingsProfile(p: SettingsProfileProps) {
         {p.notice}
       </div>
       <SettingsCard className="-mt-1">
-        <SettingsRow label={p.picture.label} hint={p.picture.hint}>
+        <SettingsRow label={p.picture.label} hint={p.picture.hint} className={stack}>
           <div className="flex items-center gap-2">
             <span className="inline-flex size-9 items-center justify-center rounded-lg bg-info-bg text-[0.8125rem] font-medium text-info">{p.picture.initials}</span>
             <Button size="sm" leadingIcon={<Upload />} onClick={p.onUpload}>{p.picture.action}</Button>
           </div>
         </SettingsRow>
-        <SettingsRow label={p.firstName.label}>
-          <FieldInput aria-label={p.firstName.label} value={first} onChange={(e) => setFirst(e.target.value)} className="w-[17.25rem]" />
+        <SettingsRow label={p.firstName.label} className={stack}>
+          <FieldInput aria-label={p.firstName.label} value={first} onChange={(e) => setFirst(e.target.value)} className="w-[17.25rem] @max-[34rem]/main:w-full" />
         </SettingsRow>
-        <SettingsRow label={p.lastName.label}>
-          <FieldInput aria-label={p.lastName.label} value={last} onChange={(e) => setLast(e.target.value)} className="w-[17.25rem]" />
+        <SettingsRow label={p.lastName.label} className={stack}>
+          <FieldInput aria-label={p.lastName.label} value={last} onChange={(e) => setLast(e.target.value)} className="w-[17.25rem] @max-[34rem]/main:w-full" />
         </SettingsRow>
-        <SettingsRow label={p.role.label} hint={p.role.hint}>
-          <PickSelect label={p.role.placeholder} options={p.role.options} className="w-[17.25rem]" />
+        <SettingsRow label={p.role.label} hint={p.role.hint} className={stack}>
+          <PickSelect label={p.role.placeholder} options={p.role.options} className="w-[17.25rem] @max-[34rem]/main:w-full" />
         </SettingsRow>
-        <SettingsRow label={p.email.label}>
+        <SettingsRow label={p.email.label} className={stack}>
           <div className="flex items-center gap-2">
-            <FieldInput aria-label={p.email.label} value={mail} onChange={(e) => setMail(e.target.value)} className="w-[11.875rem]" />
+            <FieldInput aria-label={p.email.label} value={mail} onChange={(e) => setMail(e.target.value)} className="w-[11.875rem] @max-[34rem]/main:w-auto @max-[34rem]/main:min-w-0 @max-[34rem]/main:flex-1" />
             <Button size="sm" variant="ghost" onClick={p.onChangeEmail}>{p.email.action}</Button>
           </div>
         </SettingsRow>
       </SettingsCard>
       <SettingsSection title={p.timeTitle} description={p.timeDescription}>
         <SettingsCard>
-          <SettingsRow label={p.timezone.label}>
-            <PickSelect label={p.timezone.label} icon={p.timezone.icon} options={p.timezone.options} defaultValue={p.timezone.value} className="w-[17.25rem]" />
+          <SettingsRow label={p.timezone.label} className={stack}>
+            <PickSelect label={p.timezone.label} icon={p.timezone.icon} options={p.timezone.options} defaultValue={p.timezone.value} className="w-[17.25rem] @max-[34rem]/main:w-full" />
           </SettingsRow>
-          <SettingsRow label={p.weekStart.label}>
-            <PickSelect label={p.weekStart.label} icon={p.weekStart.icon} options={p.weekStart.options} defaultValue={p.weekStart.value} className="w-[17.25rem]" />
+          <SettingsRow label={p.weekStart.label} className={stack}>
+            <PickSelect label={p.weekStart.label} icon={p.weekStart.icon} options={p.weekStart.options} defaultValue={p.weekStart.value} className="w-[17.25rem] @max-[34rem]/main:w-full" />
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>

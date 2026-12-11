@@ -191,7 +191,7 @@ export function InboxScreen({
       aside={
         <div className="flex h-full flex-col bg-surface">
           <div className="flex h-[2.5625rem] shrink-0 items-center justify-between pl-1.5 pr-2.5 pt-1">
-            <div role="tablist" className="flex min-w-0 items-center gap-1">
+            <div role="tablist" className="flex min-w-0 items-center gap-1 @max-[32rem]:overflow-x-auto @max-[32rem]:[&>button]:shrink-0">
               {p.panel.tabs.map((pt) => (
                 <button
                   key={pt.id}
@@ -282,9 +282,9 @@ export function InboxScreen({
         </div>
       }
     >
-      <div className="flex h-full">
-        <section className="flex w-[21.25rem] shrink-0 flex-col border-r border-line">
-          <header className="flex h-[3.25rem] shrink-0 items-center justify-between pl-[1.375rem] pr-3 pt-px">
+      <div className="flex h-full @max-[51rem]/main:flex-col @max-[51rem]/main:overflow-y-auto">
+        <section className="flex w-[21.25rem] shrink-0 flex-col border-r border-line @max-[51rem]/main:w-full @max-[51rem]/main:border-b @max-[51rem]/main:border-r-0 @max-[51rem]/main:pb-2">
+          <header className="flex h-[3.25rem] shrink-0 items-center justify-between pl-[1.375rem] pr-3 pt-px @max-[51rem]/main:h-auto @max-[51rem]/main:min-h-[3.25rem] @max-[51rem]/main:flex-wrap @max-[51rem]/main:gap-y-1 @max-[51rem]/main:py-2">
             <div className="flex items-baseline gap-2 text-[0.875rem] text-fg">
               {p.list.title}
               <span className="text-[#909096]">{p.list.count}</span>
@@ -313,7 +313,7 @@ export function InboxScreen({
                     setSel(it.id);
                     onSelectItem?.(it.id, it);
                   }}
-                  className={cn("flex h-[3.75rem] w-full items-start gap-3 rounded-lg px-[0.8125rem] pt-[0.5625rem] text-left transition-colors", it.id === sel ? "bg-[#222025]" : "hover:bg-white/[0.03]")}
+                  className={cn("flex h-[3.75rem] w-full items-start gap-3 rounded-lg px-[0.8125rem] pt-[0.5625rem] text-left transition-colors @max-[51rem]/main:h-auto @max-[51rem]/main:min-h-[3.75rem] @max-[51rem]/main:pb-2", it.id === sel ? "bg-[#222025]" : "hover:bg-white/[0.03]")}
                 >
                   <span className="mt-0.5 inline-flex size-[1.125rem] shrink-0 items-center justify-center [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">{it.icon}</span>
                   <span className="min-w-0 flex-1">
@@ -326,13 +326,13 @@ export function InboxScreen({
             ))}
           </ul>
         </section>
-        <section className="min-w-0 flex-1 overflow-hidden">
-          <div className="mx-auto w-[25.625rem] pt-[6.75rem]">
+        <section className="min-w-0 flex-1 overflow-hidden @max-[51rem]/main:flex-none">
+          <div className="mx-auto w-full max-w-[25.625rem] pt-[6.75rem] @max-[51rem]/main:px-4 @max-[51rem]/main:pb-6 @max-[51rem]/main:pt-6">
             <div className="flex items-center gap-2 text-[0.875rem] text-muted [&_svg]:size-4 [&_svg]:text-[#b690ee]">
               {p.detail.eyebrowIcon}
               {p.detail.eyebrow}
             </div>
-            <h2 className="mt-[0.5rem] w-[19.375rem] text-[1.6875rem] font-medium leading-[2.125rem] tracking-[-0.01em] text-fg">{p.detail.title}</h2>
+            <h2 className="mt-[0.5rem] w-full max-w-[19.375rem] text-[1.6875rem] font-medium leading-[2.125rem] tracking-[-0.01em] text-fg">{p.detail.title}</h2>
             <p className="mt-[0.8125rem] text-[0.90625rem] leading-[1.4375rem] text-muted">{p.detail.description}</p>
             <div role="radiogroup" aria-label={p.detail.title} className="mt-[2.0625rem] rounded-xl border border-line bg-surface p-[0.3125rem]">
               {p.detail.options.map((o, i) => {
@@ -351,7 +351,7 @@ export function InboxScreen({
                   >
                     <span className={cn("mt-0.5 inline-flex size-[1.3125rem] shrink-0 items-center justify-center rounded-md border text-[0.75rem]", on ? "border-transparent bg-fg text-[#1b1b1d]" : "border-line-strong text-muted")}>{i + 1}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2 text-[0.90625rem] font-medium leading-5 text-fg">
+                      <span className="flex items-center gap-2 text-[0.90625rem] font-medium leading-5 text-fg @max-[51rem]/main:flex-wrap">
                         {o.title}
                         {o.tag && <span className="rounded-[0.3125rem] bg-[#22385c] px-1.5 text-[0.78125rem] font-normal leading-5 text-[#6eaaf5]">{o.tag}</span>}
                       </span>

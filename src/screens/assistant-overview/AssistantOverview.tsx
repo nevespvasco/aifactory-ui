@@ -51,15 +51,15 @@ export function AssistantOverview({ brandName, composer, activity, recent, usage
   const cols = Math.ceil(activity.cells.length / 7);
   return (
     <AssistantShell {...shell} headerActions={<PanelToggle />} contentClassName="overflow-y-auto">
-      <div className="flex min-h-full flex-col items-center px-6 pt-[12.25rem]">
+      <div className="flex min-h-full flex-col items-center px-6 pt-[12.25rem] @max-[48rem]/main:pt-16 @max-[48rem]/main:pb-6">
         <h1 className="flex items-center gap-2 text-[1.5rem] font-medium leading-9 text-fg">
           <Mark />
           {brandName}
         </h1>
         <ChatComposer {...homeComposer(composer, "mt-[1.375rem] max-w-[44.4375rem]")} />
-        <div className="mt-[2.4375rem] w-[58.3125rem]">
-          <div className="flex gap-2.5">
-            <Card label={activity.title} className="w-[28.875rem]">
+        <div className="mt-[2.4375rem] w-full max-w-[58.3125rem]">
+          <div className="flex gap-2.5 @max-[60rem]/main:flex-col">
+            <Card label={activity.title} className="w-[28.875rem] @max-[60rem]/main:w-full">
               <div className={head}>{activity.title}</div>
               <div className="mt-2 grid gap-[0.1875rem]" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: "repeat(7, 7px)", gridAutoFlow: "column" }}>
                 {activity.cells.map((c, i) => (
@@ -71,7 +71,7 @@ export function AssistantOverview({ brandName, composer, activity, recent, usage
                 <span>{activity.range}</span>
               </div>
             </Card>
-            <Card label={recent.title} className="w-[28.875rem]">
+            <Card label={recent.title} className="w-[28.875rem] @max-[60rem]/main:w-full">
               <div className={head}>
                 {recent.title}
                 <span className="font-normal text-muted">{recent.more}</span>
@@ -87,8 +87,8 @@ export function AssistantOverview({ brandName, composer, activity, recent, usage
               </ul>
             </Card>
           </div>
-          <div className="mt-2.5 flex gap-2.5">
-            <Card label={usage.title} className="w-[14.0625rem]">
+          <div className="mt-2.5 flex gap-2.5 @max-[60rem]/main:flex-col">
+            <Card label={usage.title} className="w-[14.0625rem] @max-[60rem]/main:w-full">
               <div className={head}>{usage.title}</div>
               <div className="mt-2.5 text-[1.375rem] font-medium leading-7 text-fg">
                 {usage.value} <span className="text-[0.8125rem] font-normal text-muted">{usage.of}</span>
@@ -98,7 +98,7 @@ export function AssistantOverview({ brandName, composer, activity, recent, usage
               </div>
               <div className="mt-2 text-[0.8125rem] text-muted">{usage.resets}</div>
             </Card>
-            <Card label={files.title} className="w-[29rem]">
+            <Card label={files.title} className="w-[29rem] @max-[60rem]/main:w-full">
               <div className={head}>
                 {files.title}
                 <span className="font-normal text-muted">{files.more}</span>
@@ -113,7 +113,7 @@ export function AssistantOverview({ brandName, composer, activity, recent, usage
                 ))}
               </ul>
             </Card>
-            <Card label={month.title} className="w-[14.1875rem]">
+            <Card label={month.title} className="w-[14.1875rem] @max-[60rem]/main:w-full">
               <div className={head}>{month.title}</div>
               <div className="mt-2.5 flex gap-4">
                 {month.stats.map((s) => (

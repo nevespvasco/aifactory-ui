@@ -8,6 +8,7 @@ import type { HTMLAttributes, KeyboardEvent, ReactNode } from "react";
 import { MessageSquare, Minus, MousePointer2, Plus, Rocket, ChevronDown, Maximize2, X, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { Button } from "@/components/button";
 import type { ScreenShell } from "../_layouts";
 import { ProductApp, type ProductNavGroup } from "../_shared/product-app";
@@ -141,6 +142,8 @@ export interface WorkflowBuilderScreenProps extends Omit<HTMLAttributes<HTMLDivE
 
 export const NODE_W = 270;
 export const NODE_H = 108;
+/** Width of the canvas content (right edge of the right-most node plus margin): below it the node layers shrink to fit. */
+const CANVAS_FIT_W = 1125;
 
 const tagTone: Record<NodeKind, string> = {
   trigger: "border-[#1f4a78] bg-[#14304f] text-[#58aef5]",
@@ -207,12 +210,13 @@ export function WorkflowBuilderScreen({
   const t = { ...defaultWorkflowBuilderLabels, ...labels };
   const [zoom, setZoom] = useControllableState({ value: zoomLevel, defaultValue: initialZoom ?? 94, onChange: onZoomChange });
   const [tool, setTool] = useControllableState<FlowTool>({ value: toolProp, defaultValue: defaultTool, onChange: onToolChange });
+  const fit = useFitScale<HTMLDivElement>(CANVAS_FIT_W);
   const byId = Object.fromEntries(p.nodes.map((n) => [n.id, n]));
   const toolBtn = "inline-flex size-[1.8125rem] items-center justify-center rounded-lg text-fg-soft transition-colors hover:bg-white/[0.06] hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5]";
   return (
     <ProductApp {...rest} shell={shell} workspace={workspace} nav={nav} active={active} contentClassName="overflow-hidden">
       <div className="relative h-full overflow-hidden bg-[radial-gradient(#2c2c2f_1px,transparent_1px)] [background-position:10px_10px] [background-size:20px_20px]">
-        <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
+        <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" style={fit.style} aria-hidden>
           {p.edges.map((e) => {
             const a = byId[e.from];
             const b = byId[e.to];
@@ -246,7 +250,7 @@ export function WorkflowBuilderScreen({
             </g>
           ))}
         </svg>
-        <div className="absolute inset-0 origin-center" style={{ transform: `scale(${zoom / 94})` }}>
+        <div ref={fit.ref} className="absolute inset-0 origin-center" style={{ transform: `scale(${zoom / 94})`, ...fit.style }}>
           {p.nodes.map((n) => (
             <Node key={n.id} n={n} onSelect={onSelectNode} />
           ))}
@@ -264,8 +268,8 @@ export function WorkflowBuilderScreen({
           ))}
         </div>
 
-        <div className="absolute left-[0.875rem] top-[0.875rem] flex items-center gap-2">
-          <div className="flex h-[2.4375rem] items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-[0.875rem] text-fg">
+        <div className="absolute left-[0.875rem] top-[0.875rem] flex items-center gap-2 @max-[44rem]/main:right-[0.875rem]">
+          <div className="flex h-[2.4375rem] items-center gap-1.5 rounded-xl @max-[44rem]/main:min-w-0 @max-[44rem]/main:flex-1 @max-[44rem]/main:overflow-x-auto @max-[44rem]/main:whitespace-nowrap @max-[44rem]/main:[&>*]:shrink-0 border border-line bg-surface px-2.5 text-[0.875rem] text-fg">
             <span className="inline-flex size-[1.125rem] items-center justify-center rounded-[0.3125rem] bg-raised text-[0.6875rem]">{p.crumbs.workspace[0]}</span>
             {p.crumbs.workspace}
             <span className="rounded-[0.3125rem] bg-[#1f3352] px-1.5 py-[0.125rem] text-[0.65625rem] font-medium uppercase tracking-[0.04em] text-[#58aef5]">{p.crumbs.team}</span>
@@ -278,12 +282,12 @@ export function WorkflowBuilderScreen({
             <span className="rounded-[0.3125rem] bg-raised px-1.5 py-[0.125rem] text-[0.65625rem] font-medium uppercase tracking-[0.04em] text-muted">{p.crumbs.env}</span>
             <ChevronDown className="size-3.5 text-muted" />
           </div>
-          <Button variant="primary" size="sm" className="h-[1.8125rem]" leadingIcon={<Rocket className="!size-4" />} onClick={onPublish}>
+          <Button variant="primary" size="sm" className="h-[1.8125rem] @max-[44rem]/main:shrink-0" leadingIcon={<Rocket className="!size-4" />} onClick={onPublish}>
             {p.publish}
           </Button>
         </div>
 
-        <aside aria-label={p.library.title} className="absolute left-[0.875rem] top-[3.8125rem] bottom-[1rem] w-[14.375rem] overflow-hidden rounded-xl border border-line bg-[#1c1c1e] px-[0.875rem] pt-[0.5rem]">
+        <aside aria-label={p.library.title} className="absolute left-[0.875rem] top-[3.8125rem] bottom-[1rem] w-[14.375rem] overflow-hidden rounded-xl border border-line bg-[#1c1c1e] px-[0.875rem] pt-[0.5rem] @max-[40rem]/main:bottom-[3.5rem] @max-[40rem]/main:overflow-y-auto">
           <div className="flex h-7 items-center justify-between text-[0.875rem] font-medium text-fg">
             {p.library.title}
             <button type="button" aria-label={t.closePanel} onClick={onCloseLibrary} className="inline-flex size-6 items-center justify-center rounded-md text-muted hover:bg-white/[0.06] hover:text-fg">
@@ -314,7 +318,7 @@ export function WorkflowBuilderScreen({
           ))}
         </aside>
 
-        <div role="toolbar" aria-label={t.canvas} className="absolute bottom-[0.875rem] left-1/2 flex h-[2.125rem] -translate-x-[8%] items-center gap-[0.375rem] px-[0.3125rem] rounded-xl border border-line bg-surface py-[0.125rem] shadow-card">
+        <div role="toolbar" aria-label={t.canvas} className="absolute bottom-[0.875rem] left-1/2 flex h-[2.125rem] -translate-x-[8%] items-center gap-[0.375rem] @max-[40rem]/main:left-[0.875rem] @max-[40rem]/main:right-[0.875rem] @max-[40rem]/main:translate-x-0 @max-[40rem]/main:overflow-x-auto @max-[40rem]/main:[&>*]:shrink-0 px-[0.3125rem] rounded-xl border border-line bg-surface py-[0.125rem] shadow-card">
           <button type="button" aria-label={t.addNode} aria-pressed={tool === "add"} onClick={() => setTool("add")} className={cn(toolBtn, tool === "add" && "bg-accent text-[#0d1624] [&_svg]:!stroke-2")}>
             <Plus />
           </button>

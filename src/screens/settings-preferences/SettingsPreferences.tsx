@@ -110,9 +110,9 @@ export function SettingsPreferences({
               <PickSelect label={defaultModel.label} options={defaultModel.options} value={modelValue} defaultValue={defaultModel.value} onValueChange={onModelChange} className="w-[13.125rem]" />
             </SettingsRow>
             <div className="p-3">
-              <div className="flex items-center gap-4 rounded-lg bg-raised/60 px-4 py-3">
+              <div className="flex items-center gap-4 rounded-lg bg-raised/60 px-4 py-3 @max-[34rem]/main:flex-wrap @max-[34rem]/main:gap-x-3 @max-[34rem]/main:gap-y-2">
                 <span className="inline-flex size-6 items-center justify-center text-muted [&_svg]:size-4">{auto.icon ?? <Wand2 />}</span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 @max-[34rem]/main:min-w-[10rem]">
                   <div className="text-[0.875rem] font-medium text-fg">{auto.title}</div>
                   <div className="text-[0.8125rem] text-muted">{auto.description}</div>
                 </div>
@@ -149,7 +149,7 @@ export function SettingsPreferences({
         </div>
       </SettingsSection>
       <SettingsSection title={toolsTitle} description={toolsDescription}>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-3 @max-[34rem]/main:grid-cols-2 @max-[26rem]/main:grid-cols-1">
           {tools.map((t) => (
             <CheckboxPrimitive.Root
               key={t.id}

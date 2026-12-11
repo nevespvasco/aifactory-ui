@@ -134,11 +134,11 @@ export function IntegrationsScreen({
   return (
     <ProductApp {...rest} shell={shell} workspace={workspace} nav={nav} active={active} footer={footer} contentClassName="overflow-hidden">
       <div className="h-full overflow-y-auto">
-        <div className="mx-auto w-[63.375rem] pt-[2.5625rem]">
+        <div className="mx-auto w-full max-w-[63.375rem] pt-[2.5625rem] @max-[68rem]/main:px-6 @max-[24rem]/main:px-4">
           <h1 className="h-8 text-[1.625rem] font-medium leading-8 tracking-[-0.01em] text-fg">{p.title}</h1>
           <p className="mt-1.5 text-[0.875rem] leading-5 text-muted">{p.description}</p>
-          <div className="mt-[2.75rem] flex items-center justify-between">
-            <div role="tablist" aria-label={t.filter} className="flex items-center gap-1.5">
+          <div className="mt-[2.75rem] flex items-center justify-between @max-[44rem]/main:flex-wrap @max-[44rem]/main:gap-y-3">
+            <div role="tablist" aria-label={t.filter} className="flex items-center gap-1.5 @max-[44rem]/main:flex-wrap">
               {p.filters.map((f) => (
                 <button
                   key={f}
@@ -155,8 +155,8 @@ export function IntegrationsScreen({
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-[0.3125rem]">
-              <label className="flex h-[1.8125rem] w-[16.875rem] items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-[0.875rem] text-[#909096] focus-within:border-line-strong">
+            <div className="flex items-center gap-[0.3125rem] @max-[44rem]/main:w-full">
+              <label className="flex h-[1.8125rem] w-[16.875rem] items-center gap-2 @max-[44rem]/main:w-auto @max-[44rem]/main:min-w-0 @max-[44rem]/main:flex-1 rounded-lg border border-line bg-surface px-2.5 text-[0.875rem] text-[#909096] focus-within:border-line-strong">
                 <Search className="size-4 shrink-0 stroke-[1.5]" />
                 <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={p.searchPlaceholder} aria-label={p.searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-[#909096]" />
               </label>
@@ -166,7 +166,7 @@ export function IntegrationsScreen({
           {p.groups.map((g, gi) => (
             <section key={g.id} className={gi === 0 ? "mt-[3.25rem]" : "mt-[3.0625rem]"}>
               <h2 className="text-[1.0625rem] font-medium leading-6 text-fg">{g.title}</h2>
-              <ul className="mt-[0.75rem] grid grid-cols-2 gap-x-[2.125rem] gap-y-0">
+              <ul className="mt-[0.75rem] grid grid-cols-2 gap-x-[2.125rem] gap-y-0 @max-[44rem]/main:grid-cols-1">
                 {g.items.map((it) => (
                   <Row
                     key={it.id}

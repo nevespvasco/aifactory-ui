@@ -152,7 +152,7 @@ export function SettingsMembers({
     <SettingsPage {...frame} activeKey="members" userName={userName} title={title} description={description} contentWidth={863}>
       <div className="-mt-3 flex flex-col gap-4">
         <SegmentedControl aria-label={t.membersView} variant="track" options={p.tabs} value={tab} defaultValue={defaultTab ?? p.tabs[0]?.value} onValueChange={onTabChange} className="self-start" />
-        <div className="grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-surface">
+        <div className="grid grid-cols-3 divide-x divide-line @max-[34rem]/main:grid-cols-1 @max-[34rem]/main:divide-x-0 @max-[34rem]/main:divide-y rounded-xl border border-line bg-surface">
           {p.stats.map((s) => (
             <div key={s.label} className="px-4 py-3.5">
               <div className="text-[0.8125rem] text-muted">{s.label}</div>
@@ -173,8 +173,8 @@ export function SettingsMembers({
           <Info className="size-4" />
           <span className="text-fg-soft [&_a]:font-medium [&_a]:text-info [&_a]:underline">{p.notice}</span>
         </div>
-        <div className="flex items-center gap-2">
-          <label className="flex h-8 w-[14.5rem] items-center gap-2 rounded-lg border border-line bg-surface px-3 text-muted focus-within:border-accent">
+        <div className="flex items-center gap-2 @max-[34rem]/main:flex-wrap">
+          <label className="flex h-8 w-[14.5rem] @max-[34rem]/main:w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 text-muted focus-within:border-accent">
             <Search className="size-4" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={p.searchPlaceholder} aria-label={p.searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
           </label>
@@ -182,8 +182,8 @@ export function SettingsMembers({
           <Button size="sm" variant="ghost" leadingIcon={<Download />} className="ml-auto" onClick={p.onExport}>{p.exportLabel}</Button>
           <Button size="sm" leadingIcon={<UserPlus />} onClick={p.onInvite}>{p.inviteLabel}</Button>
         </div>
-        <div className="overflow-hidden rounded-xl border border-line bg-surface">
-          <table className="w-full table-fixed text-left text-[0.875rem]">
+        <div className="overflow-hidden rounded-xl border border-line bg-surface @max-[40rem]/main:overflow-x-auto">
+          <table className="w-full table-fixed text-left @max-[40rem]/main:min-w-[40rem] text-[0.875rem]">
             <thead>
               <tr className="h-[2.5625rem] border-b border-line text-[0.8125rem] font-normal text-muted">
                 <th className="w-[3rem] pl-4"><span aria-hidden className="block size-4 rounded-[0.25rem] border border-line-strong" /><span className="sr-only">{t.select}</span></th>

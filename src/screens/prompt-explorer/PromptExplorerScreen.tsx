@@ -118,7 +118,7 @@ export function PromptExplorerScreen({
   const [view, setView] = useControllableState<PromptExplorerView>({ value: viewProp, defaultValue: defaultView, onChange: onViewChange });
   return (
     <ProductApp {...rest} shell={shell} workspace={workspace} nav={nav} active={active} footer={footer} contentClassName="overflow-hidden">
-      <div className="h-full px-[0.875rem] pt-[0.875rem]">
+      <div className="h-full px-[0.875rem] pt-[0.875rem] @max-[40rem]/main:overflow-y-auto">
         <section
           className="relative flex h-[23.0625rem] flex-col items-center overflow-hidden rounded-t-xl pt-[4.6875rem]"
           style={{
@@ -126,8 +126,8 @@ export function PromptExplorerScreen({
               "linear-gradient(180deg, rgba(20,20,22,0) 60%, #141416 100%), radial-gradient(ellipse 42% 75% at 0% 38%, rgba(62,98,178,.9), transparent 70%), radial-gradient(ellipse 40% 75% at 100% 35%, rgba(52,80,148,.8), transparent 70%), linear-gradient(180deg, #202850 0%, #181b2c 100%)",
           }}
         >
-          <h1 className="w-[21.25rem] text-center text-[1.75rem] font-normal leading-[2.4375rem] tracking-[-0.005em] text-fg">{p.title}</h1>
-          <div className="mt-[1.8125rem] flex h-[6.9375rem] w-[39.6875rem] flex-col justify-between rounded-xl border border-line bg-surface p-3.5 shadow-card">
+          <h1 className="w-full max-w-[21.25rem] text-center text-[1.75rem] font-normal leading-[2.4375rem] tracking-[-0.005em] text-fg">{p.title}</h1>
+          <div className="mt-[1.8125rem] flex h-[6.9375rem] w-full max-w-[39.6875rem] flex-col justify-between rounded-xl @max-[30rem]/main:h-auto @max-[30rem]/main:gap-3 border border-line bg-surface p-3.5 shadow-card">
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -136,7 +136,7 @@ export function PromptExplorerScreen({
               rows={1}
               className="w-full resize-none bg-transparent px-1 text-[0.9375rem] leading-6 text-fg outline-none placeholder:text-[#909096]"
             />
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between @max-[30rem]/main:flex-wrap @max-[30rem]/main:gap-y-2">
               <div className="flex items-center gap-1.5">
                 <button type="button" aria-label={t.search} onClick={() => onWebSearch?.(text)} className="inline-flex size-[1.8125rem] items-center justify-center rounded-lg bg-raised text-fg-soft hover:text-fg">
                   <Search className="size-4 stroke-[1.5]" />
@@ -157,8 +157,8 @@ export function PromptExplorerScreen({
             </div>
           </div>
         </section>
-        <div className="mt-[2.0625rem] grid h-[24.5rem] grid-cols-2 rounded-xl bg-surface">
-          <section className="border-r border-line">
+        <div className="mt-[2.0625rem] grid h-[24.5rem] grid-cols-2 rounded-xl bg-surface @max-[40rem]/main:h-auto @max-[40rem]/main:grid-cols-1">
+          <section className="border-r border-line @max-[40rem]/main:border-b @max-[40rem]/main:border-r-0">
             <h2 className="px-[1.3125rem] pt-[1.375rem] text-[1rem] font-medium leading-6 text-fg">{p.popular.title}</h2>
             <ul className="mt-[0.4375rem] px-[0.625rem]">
               {p.popular.rows.map((r) => (

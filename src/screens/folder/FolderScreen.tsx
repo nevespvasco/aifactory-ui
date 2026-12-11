@@ -86,7 +86,7 @@ export function FolderScreen({
   const t = { ...defaultLabels, ...labels };
   return (
     <ProductApp shell={shell} workspace={workspace} nav={nav} active={active} footer={footer} contentClassName={cn("overflow-hidden", contentClassName)} {...rest}>
-      <div className="h-full">
+      <div className="h-full @max-[72rem]/main:overflow-y-auto @max-[72rem]/main:pb-6">
         <header className="flex h-[3.25rem] items-center gap-2 pl-[1.125rem] pt-1 text-[0.875rem] text-muted">
           <ScreenBreadcrumb
             items={crumbs ?? [{ id: "parent", label: parent }, { id: "title", label: title }]}
@@ -96,17 +96,17 @@ export function FolderScreen({
             className="text-muted"
           />
         </header>
-        <div className="px-[2.1875rem]">
+        <div className="px-[2.1875rem] @max-[24rem]/main:px-4">
           <button type="button" onClick={onBack} className="mt-[0.6875rem] inline-flex h-7 items-center gap-2 rounded-md text-[0.875rem] text-muted hover:text-fg">
             <ArrowLeft className="size-4" />
             {parent}
           </button>
-          <div className="mt-[1.0625rem] flex h-9 items-center justify-between">
+          <div className="mt-[1.0625rem] flex h-9 items-center justify-between @max-[36rem]/main:h-auto @max-[36rem]/main:flex-wrap @max-[36rem]/main:gap-y-2">
             <h1 className="flex items-center gap-3 text-[1.75rem] font-medium leading-9 tracking-[-0.01em] text-fg">
               <FolderGlyph className="h-[1.625rem] w-[1.875rem]" />
               {title}
             </h1>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 @max-[36rem]/main:flex-wrap">
               <button type="button" aria-label={t.more} onClick={onMore} className="inline-flex size-[1.8125rem] items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-fg">
                 <MoreHorizontal className="size-4" />
               </button>

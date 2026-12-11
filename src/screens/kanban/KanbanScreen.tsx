@@ -155,7 +155,7 @@ export function KanbanScreen({
   return (
     <ProductApp {...rest} shell={shell} workspace={workspace} nav={nav} active={active} footer={footer} contentClassName="overflow-hidden">
       <div className="flex h-full flex-col">
-        <header className="flex h-[3.25rem] shrink-0 items-center justify-between pl-[1.375rem] pr-[0.875rem]">
+        <header className="flex h-[3.25rem] shrink-0 items-center justify-between pl-[1.375rem] pr-[0.875rem] @max-[44rem]/main:h-auto @max-[44rem]/main:flex-wrap @max-[44rem]/main:gap-y-1 @max-[44rem]/main:py-2">
           <div className="flex items-center gap-2 text-[0.875rem] text-muted">
             {onCrumbSelect ? (
               <button type="button" onClick={() => onCrumbSelect(first!.id, first!)} className="transition-colors hover:text-fg">
@@ -170,7 +170,7 @@ export function KanbanScreen({
               <Star className="size-[1.0625rem] stroke-[1.5]" />
             </button>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 @max-[44rem]/main:flex-wrap">
             <button type="button" onClick={onFilter} className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[0.875rem] text-muted hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5]">
               <ListFilter />
               {lbl.filter}
@@ -195,8 +195,8 @@ export function KanbanScreen({
             </div>
           </div>
         </header>
-        <div className="flex h-[1.8125rem] shrink-0 items-center justify-between pl-[0.875rem] pr-[0.875rem]">
-          <div role="tablist" aria-label={lbl.tasks} className="flex items-center gap-1">
+        <div className="flex h-[1.8125rem] shrink-0 items-center justify-between pl-[0.875rem] pr-[0.875rem] @max-[44rem]/main:h-auto @max-[44rem]/main:flex-wrap @max-[44rem]/main:gap-y-2">
+          <div role="tablist" aria-label={lbl.tasks} className="flex items-center gap-1 @max-[44rem]/main:flex-wrap">
             {tabs.map((t) => (
               <button
                 key={t.id}
@@ -219,7 +219,7 @@ export function KanbanScreen({
           </div>
           <Button variant="primary" size="sm" className="h-[1.8125rem]" leadingIcon={<Plus className="!size-4" />} onClick={onNewTask}>{lbl.newTask}</Button>
         </div>
-        <div className="mx-[0.875rem] mb-[0.9375rem] mt-[0.6875rem] grid min-h-0 flex-1 grid-cols-4 gap-3">
+        <div className="mx-[0.875rem] mb-[0.9375rem] mt-[0.6875rem] grid min-h-0 flex-1 grid-cols-4 gap-3 @max-[76rem]/main:grid-cols-[repeat(4,minmax(17.5rem,1fr))] @max-[76rem]/main:overflow-x-auto">
           {columns.map((c) => (
             <section key={c.id} aria-label={c.label} className="flex min-h-0 flex-col overflow-hidden rounded-xl bg-surface">
               <div className="flex h-[2.5rem] shrink-0 items-center justify-between px-[0.8125rem]">

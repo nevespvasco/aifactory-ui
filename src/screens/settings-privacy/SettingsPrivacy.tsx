@@ -132,7 +132,7 @@ export function SettingsPrivacy({
         </SettingsCard>
       </SettingsSection>
       <section className="flex flex-col gap-2">
-        <div className="flex items-end justify-between">
+        <div className="flex items-end justify-between @max-[34rem]/main:flex-col @max-[34rem]/main:items-start @max-[34rem]/main:gap-2">
           <div>
             <h2 className="text-[0.9375rem] font-medium leading-6 text-fg">{sessionsTitle}</h2>
             <p className="text-[0.875rem] text-muted">{sessionsDescription}</p>

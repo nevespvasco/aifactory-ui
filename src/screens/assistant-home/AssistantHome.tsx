@@ -49,7 +49,7 @@ export function ActionChips({ actions, onAction }: { actions: QuickAction[]; onA
 export function AssistantHome({ greeting, composer, actions, onAction, children, title, ...shell }: AssistantHomeProps) {
   return (
     <AssistantShell {...shell} headerActions={<PanelToggle />} contentClassName="overflow-y-auto">
-      <div className="flex min-h-full flex-col items-center px-6 pt-[16.8125rem]">
+      <div className="flex min-h-full flex-col items-center px-6 pt-[16.8125rem] @max-[48rem]/main:pt-16 @max-[48rem]/main:pb-6">
         {title ?? <h1 className="text-[1.8125rem] font-medium leading-9 tracking-[-0.01em] text-fg">{greeting}</h1>}
         <ChatComposer {...homeComposer(composer, "mt-[1.375rem] max-w-[44.4375rem]")} />
         <ActionChips actions={actions} onAction={onAction} />

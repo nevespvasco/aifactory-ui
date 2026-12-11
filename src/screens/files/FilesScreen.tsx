@@ -100,7 +100,7 @@ const iconBtn = "inline-flex size-[1.8125rem] items-center justify-center rounde
 function FilterPills({ items, label, value, defaultValue, onValueChange }: { items: string[]; label: string; value?: string; defaultValue?: string; onValueChange?: (v: string) => void }) {
   const [cur, setCur] = useControllableState<string>({ value, defaultValue: defaultValue ?? items[0] ?? "", onChange: onValueChange });
   return (
-    <div role="tablist" aria-label={label} className="flex items-center gap-1.5">
+    <div role="tablist" aria-label={label} className="flex items-center gap-1.5 @max-[40rem]/main:flex-wrap">
       {items.map((f) => (
         <button
           key={f}
@@ -120,7 +120,7 @@ function FilterPills({ items, label, value, defaultValue, onValueChange }: { ite
 function SearchField({ placeholder, width, value, defaultValue, onValueChange }: { placeholder: string; width: number; value?: string; defaultValue?: string; onValueChange?: (v: string) => void }) {
   const [query, setQuery] = useControllableState<string>({ value, defaultValue: defaultValue ?? "", onChange: onValueChange });
   return (
-    <label className="flex h-[1.8125rem] items-center gap-2 rounded-lg bg-surface px-2.5 text-[0.875rem] text-[#909096] focus-within:ring-1 focus-within:ring-line-strong" style={{ width }}>
+    <label className="flex h-[1.8125rem] items-center gap-2 rounded-lg bg-surface px-2.5 text-[0.875rem] text-[#909096] focus-within:ring-1 focus-within:ring-line-strong" style={{ width, maxWidth: "100%" }}>
       <Search className="size-4 shrink-0 stroke-[1.5]" />
       <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={placeholder} aria-label={placeholder} className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-[#909096]" />
     </label>
@@ -174,15 +174,15 @@ export function FilesScreen({
   const [view, setView] = useControllableState<"grid" | "list">({ value: viewProp, defaultValue: defaultView, onChange: onViewChange });
   return (
     <ProductApp shell={shell} workspace={workspace} nav={nav} active={active} footer={footer} contentClassName={cn("overflow-hidden", contentClassName)} {...rest}>
-      <div className="h-full px-[2.1875rem] pt-[3.125rem]">
+      <div className="h-full px-[2.1875rem] pt-[3.125rem] @max-[72rem]/main:overflow-y-auto @max-[72rem]/main:pb-6 @max-[24rem]/main:px-4 @max-[40rem]/main:pt-8">
         <h1 className="h-8 text-[1.625rem] font-medium leading-8 tracking-[-0.01em] text-fg">{title}</h1>
         <p className="mt-1.5 text-[0.875rem] leading-5 text-muted [&_a]:text-fg-soft [&_a]:underline [&_a]:decoration-line-strong [&_a]:underline-offset-[0.1875rem]">{description}</p>
         <div className="mt-[2.4375rem]">
           <SectionLabel count={folders.count}>{folders.label}</SectionLabel>
         </div>
-        <div className="mt-[0.8125rem] flex items-center justify-between">
+        <div className="mt-[0.8125rem] flex items-center justify-between @max-[48rem]/main:flex-wrap @max-[48rem]/main:gap-y-2">
           <FilterPills items={folders.filters} label={folders.label} value={folderFilter} defaultValue={defaultFolderFilter} onValueChange={onFolderFilterChange} />
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 @max-[48rem]/main:flex-wrap">
             <button type="button" aria-label={t.sort} onClick={() => onSort?.("folders")} className={iconBtn}><ArrowUpDown /></button>
             <div className="flex gap-px rounded-lg bg-surface p-0">
               <button type="button" aria-label={t.gridView} aria-pressed={view === "grid"} onClick={() => setView("grid")} className={cn(iconBtn, view === "grid" && "bg-raised text-fg")}><LayoutGrid /></button>
@@ -192,7 +192,7 @@ export function FilesScreen({
             <Button variant="primary" size="sm" className="h-[1.8125rem]" leadingIcon={<Plus className="!size-4" />} onClick={actions?.createFolder?.onClick} disabled={actions?.createFolder?.disabled}>{actions?.createFolder?.label ?? folders.create}</Button>
           </div>
         </div>
-        <ul className="mt-[1.0625rem] grid grid-cols-4 gap-[0.8125rem]">
+        <ul className="mt-[1.0625rem] grid grid-cols-4 gap-[0.8125rem] @max-[72rem]/main:grid-cols-3 @max-[56rem]/main:grid-cols-2 @max-[32rem]/main:grid-cols-1">
           {folders.items.map((f) => (
             <li key={f.id}>
               <button type="button" onClick={() => onOpenFolder?.(f.id, f)} className="flex h-[3.8125rem] w-full items-center gap-3 rounded-xl border border-transparent bg-surface px-[0.9375rem] text-left transition-colors hover:border-line-strong hover:bg-[#1f1f21]">
@@ -208,9 +208,9 @@ export function FilesScreen({
         <div className="mt-[2.3125rem]">
           <SectionLabel count={templates.count}>{templates.label}</SectionLabel>
         </div>
-        <div className="mt-[0.8125rem] flex items-center justify-between">
+        <div className="mt-[0.8125rem] flex items-center justify-between @max-[48rem]/main:flex-wrap @max-[48rem]/main:gap-y-2">
           <FilterPills items={templates.filters} label={templates.label} value={templateFilter} defaultValue={defaultTemplateFilter} onValueChange={onTemplateFilterChange} />
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 @max-[48rem]/main:flex-wrap">
             <button type="button" onClick={actions?.templateType?.onClick} disabled={actions?.templateType?.disabled} className="inline-flex h-[1.8125rem] items-center gap-2 rounded-lg bg-surface px-2.5 text-[0.875rem] text-muted hover:text-fg">
               <Filter className="size-4 stroke-[1.5]" />
               {actions?.templateType?.label ?? templates.type}
@@ -221,7 +221,7 @@ export function FilesScreen({
             <Button variant="secondary" size="sm" className="h-[1.8125rem]" leadingIcon={<Plus className="!size-4" />} onClick={actions?.addTemplate?.onClick} disabled={actions?.addTemplate?.disabled}>{actions?.addTemplate?.label ?? templates.add}</Button>
           </div>
         </div>
-        <ul className="mt-[1.125rem] flex gap-[0.8125rem]">
+        <ul className="mt-[1.125rem] flex gap-[0.8125rem] @max-[72rem]/main:flex-wrap">
           {templates.items.map((item) => {
             const { id, ...f } = item;
             return (

@@ -97,7 +97,7 @@ function RegionMap({ tints, legend, label }: { tints: MapTint[]; legend: BrandRe
   const id = useId();
   return (
     <div className="relative min-w-0 flex-1">
-      <svg viewBox="179 139 545 244" className="absolute left-[0.125rem] top-[11.75rem] w-[52.25rem]" role="img" aria-label={label}>
+      <svg viewBox="179 139 545 244" className="absolute left-[0.125rem] top-[11.75rem] w-[52.25rem] @max-[56rem]/main:left-0 @max-[56rem]/main:top-14 @max-[56rem]/main:w-full" role="img" aria-label={label}>
         <defs>
           <clipPath id={`${id}-land`}>
             <path d={LAND_PATH} fillRule="evenodd" />
@@ -172,11 +172,11 @@ export function BrandRegionsScreen({
   const col = metrics.find((m) => m.id === metric)?.column ?? "";
   return (
     <ProductApp shell={shell} workspace={workspace} nav={nav} active={active} footer={footer} contentClassName={cn("overflow-hidden", contentClassName)} {...rest}>
-      <div className="flex h-full flex-col px-[2.125rem] pb-[1.625rem] pt-[1.8125rem]">
+      <div className="flex h-full flex-col px-[2.125rem] pb-[1.625rem] pt-[1.8125rem] @max-[56rem]/main:overflow-y-auto @max-[40rem]/main:px-4">
         <h1 className="h-9 text-[1.5625rem] font-medium leading-9 tracking-[-0.01em] text-fg">{title}</h1>
-        <div className="mt-[0.8125rem] flex items-start justify-between border-b border-line">
-          <PillTabs variant="underline" tabs={tabs.map((x) => ({ id: x, label: x }))} value={tab} onValueChange={setTab} aria-label={title} className="gap-[1.375rem]" />
-          <div className="-mt-1.5 flex items-center gap-2">
+        <div className="mt-[0.8125rem] flex items-start justify-between border-b border-line @max-[40rem]/main:flex-col @max-[40rem]/main:items-stretch">
+          <PillTabs variant="underline" tabs={tabs.map((x) => ({ id: x, label: x }))} value={tab} onValueChange={setTab} aria-label={title} className="gap-[1.375rem] @max-[40rem]/main:overflow-x-auto" />
+          <div className="-mt-1.5 flex items-center gap-2 @max-[40rem]/main:mt-1 @max-[40rem]/main:justify-end">
             <button type="button" aria-label={t.more} onClick={onMore} className="inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
               <MoreHorizontal className="size-4" />
             </button>
@@ -186,9 +186,9 @@ export function BrandRegionsScreen({
             </button>
           </div>
         </div>
-        <div className="mt-[1.1875rem] flex items-center justify-between">
+        <div className="mt-[1.1875rem] flex items-center justify-between @max-[40rem]/main:flex-wrap @max-[40rem]/main:gap-y-2">
           <PillTabs tabs={ranges.map((x) => ({ id: x, label: x }))} value={range} onValueChange={setRange} aria-label={t.range} className="[&_button]:h-[1.8125rem] [&_button]:rounded-md [&_button]:px-2.5 [&_button]:text-[0.875rem]" />
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 @max-[40rem]/main:flex-wrap">
             {filters.map((f, i) => (
               <button key={f} type="button" onClick={() => onFilterClick?.(f, i)} className={cn(pill, "bg-surface")}>
                 {i === 0 ? <Tag /> : i === 1 ? <Hash /> : <Layers />}
@@ -198,16 +198,16 @@ export function BrandRegionsScreen({
             ))}
           </div>
         </div>
-        <div className="mt-4 flex min-h-0 flex-1 overflow-hidden rounded-xl bg-surface">
-          <div className="relative flex min-w-0 flex-1">
+        <div className="mt-4 flex min-h-0 flex-1 overflow-hidden rounded-xl bg-surface @max-[56rem]/main:flex-none @max-[56rem]/main:flex-col">
+          <div className="relative flex min-w-0 flex-1 @max-[56rem]/main:h-[17rem] @max-[56rem]/main:flex-none">
             <button type="button" onClick={onChartConfig} className={cn(pill, "absolute left-3 top-3 z-10 h-[1.8125rem] bg-raised")}>
               {chartConfig}
               <ChevronDown className="!size-3.5" />
             </button>
             <RegionMap tints={tints} legend={legend} label={t.map} />
           </div>
-          <aside className="flex w-[22.5625rem] shrink-0 flex-col border-l border-line px-[0.9375rem] pt-[0.9375rem]">
-            <div role="tablist" aria-label={t.metric} className="flex h-[1.8125rem] items-center justify-between">
+          <aside className="flex w-[22.5625rem] shrink-0 flex-col border-l border-line px-[0.9375rem] pt-[0.9375rem] @max-[56rem]/main:w-full @max-[56rem]/main:border-l-0 @max-[56rem]/main:border-t @max-[56rem]/main:pb-2">
+            <div role="tablist" aria-label={t.metric} className="flex h-[1.8125rem] items-center justify-between @max-[40rem]/main:overflow-x-auto">
               {metrics.map((m) => (
                 <button
                   key={m.id}

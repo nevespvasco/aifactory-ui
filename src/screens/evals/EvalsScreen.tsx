@@ -152,9 +152,9 @@ export function EvalsScreen({
   const rows = cases.rows.filter((r) => filter === "all" || r.status === filter);
   return (
     <ProductApp shell={shell} workspace={workspace} nav={nav} active={active} footer={footer} contentClassName={cn("overflow-hidden", contentClassName)} {...rest}>
-      <div className="flex h-full flex-col px-[1.0625rem]">
-        <header className="flex h-[4rem] shrink-0 justify-between pl-[0.5rem] pt-3 items-start">
-          <div className="flex items-center gap-2 text-[0.875rem] text-muted">
+      <div className="flex h-full flex-col px-[1.0625rem] @max-[76rem]/main:overflow-y-auto @max-[76rem]/main:pb-4">
+        <header className="flex h-[4rem] shrink-0 justify-between pl-[0.5rem] pt-3 items-start @max-[48rem]/main:h-auto @max-[48rem]/main:flex-wrap @max-[48rem]/main:gap-y-2 @max-[48rem]/main:pb-3">
+          <div className="flex items-center gap-2 text-[0.875rem] text-muted @max-[48rem]/main:flex-wrap">
             <ScreenBreadcrumb items={crumbs} onSelect={onCrumbSelect} label={t.breadcrumb} inline />
             <button type="button" onClick={() => onVersionClick?.(version)} className="ml-1 inline-flex h-7 items-center gap-1.5 rounded-lg bg-surface px-2.5 text-[0.875rem] text-fg hover:bg-raised">
               <span className="font-medium">{version.name}</span>
@@ -173,11 +173,11 @@ export function EvalsScreen({
             </Button>
           </div>
         </header>
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-4 gap-3 @max-[56rem]/main:grid-cols-2 @max-[30rem]/main:grid-cols-1">
           {kpis.map((k) => (
-            <div key={k.id} className="flex h-[5.75rem] flex-col rounded-xl bg-surface px-[1.125rem] pt-[0.9375rem]">
+            <div key={k.id} className="flex h-[5.75rem] flex-col rounded-xl bg-surface px-[1.125rem] pt-[0.9375rem] @max-[56rem]/main:h-auto @max-[56rem]/main:pb-3">
               <div className="text-[0.875rem] text-fg-soft">{k.label}</div>
-              <div className="mt-2.5 flex items-baseline justify-between">
+              <div className="mt-2.5 flex items-baseline justify-between @max-[56rem]/main:flex-wrap @max-[56rem]/main:gap-x-2">
                 <span className="text-[1.34375rem] font-medium leading-9 text-fg">
                   {k.value}
                   {k.unit && <span className="text-[0.9375rem] font-normal text-[#909096]">{k.unit}</span>}
@@ -189,7 +189,7 @@ export function EvalsScreen({
             </div>
           ))}
         </div>
-        <div className="mt-3 grid h-[20.25rem] shrink-0 grid-cols-[757px_1fr] gap-3">
+        <div className="mt-3 grid h-[20.25rem] shrink-0 grid-cols-[757px_1fr] gap-3 @max-[76rem]/main:h-auto @max-[76rem]/main:grid-cols-1">
           <section className="flex flex-col rounded-xl bg-surface">
             <div className="flex-1 px-[1.125rem] pt-[1.125rem]">
               <div className="text-[0.875rem] text-fg-soft">{chart.title}</div>
@@ -252,12 +252,12 @@ export function EvalsScreen({
             </div>
           </section>
         </div>
-        <div className="mt-[2.5625rem] flex h-8 shrink-0 items-center justify-between pl-[0.1875rem]">
+        <div className="mt-[2.5625rem] flex h-8 shrink-0 items-center justify-between pl-[0.1875rem] @max-[48rem]/main:mt-6 @max-[48rem]/main:h-auto @max-[48rem]/main:flex-wrap @max-[48rem]/main:gap-y-2">
           <div className="flex items-baseline gap-2">
             <span className="text-[0.96875rem] text-fg">{cases.title}</span>
             <span className="text-[0.96875rem] text-[#909096]">{cases.total}</span>
           </div>
-          <div role="tablist" aria-label={t.filter} className="flex items-center gap-1">
+          <div role="tablist" aria-label={t.filter} className="flex items-center gap-1 @max-[48rem]/main:flex-wrap">
             {cases.filters.map((f) => (
               <button
                 key={f.id}
@@ -273,8 +273,8 @@ export function EvalsScreen({
             ))}
           </div>
         </div>
-        <div role="table" aria-label={t.cases} className="mt-2.5 min-h-0 flex-1 overflow-hidden rounded-xl bg-surface">
-          <div className="grid h-[2.625rem] grid-cols-[351px_263px_369px_1fr_auto] items-center pl-[1.125rem] pr-[1.125rem] text-[0.875rem] text-fg-soft" role="row">
+        <div role="table" aria-label={t.cases} className="mt-2.5 min-h-0 flex-1 overflow-hidden rounded-xl bg-surface @max-[76rem]/main:flex-none @max-[76rem]/main:overflow-x-auto">
+          <div className="grid h-[2.625rem] grid-cols-[351px_263px_369px_1fr_auto] items-center pl-[1.125rem] pr-[1.125rem] text-[0.875rem] text-fg-soft @max-[76rem]/main:min-w-[74rem]" role="row">
             <span role="columnheader">{cases.headers[0]}</span>
             <span role="columnheader">{cases.headers[1]}</span>
             <span role="columnheader">{cases.headers[2]}</span>
@@ -282,7 +282,7 @@ export function EvalsScreen({
             <span role="columnheader" className="w-[3.5rem] text-right">{cases.headers[4]}</span>
           </div>
           {rows.map((r) => (
-            <div key={r.id} role="row" className="grid h-[3.1875rem] grid-cols-[351px_263px_369px_1fr_auto] items-center border-t border-line pl-[1.125rem] pr-[1.125rem] text-[0.875rem] hover:bg-white/[0.02]">
+            <div key={r.id} role="row" className="grid h-[3.1875rem] grid-cols-[351px_263px_369px_1fr_auto] items-center border-t border-line pl-[1.125rem] pr-[1.125rem] text-[0.875rem] hover:bg-white/[0.02] @max-[76rem]/main:min-w-[74rem]">
               <span role="cell" className="flex min-w-0 items-center gap-2 pr-3">
                 <span className="shrink-0 font-mono text-[0.75rem] text-[#909096]">{r.id}</span>
                 <span className="truncate text-fg">{r.input}</span>

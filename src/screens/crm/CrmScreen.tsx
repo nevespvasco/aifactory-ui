@@ -3,7 +3,7 @@
  * selection checkboxes, typed columns (company with logo, category tag, domain link, owner, value, stage tag, last contact).
  * Reuses: screens/_shared/{product-app,product-bits}, @/components/checkbox, lucide-react.
  */
-import type { HTMLAttributes, ReactNode } from "react";
+import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { ChevronDown, FolderClosed, LayoutGrid, Plus, RefreshCw, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -209,7 +209,7 @@ export function CrmScreen({
             </button>
           ))}
           <span className="mx-1.5 h-4 w-px bg-line-strong" />
-          <div role="tablist" aria-label={t.views} className="flex items-center gap-1">
+          <div role="tablist" aria-label={t.views} className="flex items-center gap-1 @max-[48rem]/main:min-w-0 @max-[48rem]/main:overflow-x-auto @max-[48rem]/main:[&>button]:shrink-0 @max-[48rem]/main:[&>button]:whitespace-nowrap">
             {views.map((v) => (
               <button
                 key={v.id}
@@ -230,9 +230,9 @@ export function CrmScreen({
             ))}
           </div>
         </div>
-        <div className="mx-3.5 mb-3.5 mt-[0.6875rem] flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-surface">
+        <div className="mx-3.5 mb-3.5 mt-[0.6875rem] flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-surface @max-[76rem]/main:overflow-x-auto" style={{ "--crm-min": `${grid.split(" ").slice(0, -1).reduce((n, w) => n + parseFloat(w), 160)}px` } as CSSProperties}>
           <div role="table" aria-label={t.table} className="contents">
-          <div role="row" className="grid h-[2.4375rem] shrink-0 items-center border-b border-line text-[0.875rem] text-fg-soft" style={{ gridTemplateColumns: grid }}>
+          <div role="row" className="grid h-[2.4375rem] shrink-0 items-center border-b border-line text-[0.875rem] text-fg-soft @max-[76rem]/main:min-w-[var(--crm-min)]" style={{ gridTemplateColumns: grid }}>
             {columns.map((c, i) => (
               <div key={c.id} role="columnheader" className={cn("flex items-center gap-2", i === 0 ? "pl-[0.75rem]" : "")}>
                 {i === 0 && (
@@ -243,7 +243,7 @@ export function CrmScreen({
               </div>
             ))}
           </div>
-          <div role="rowgroup" className="min-h-0 overflow-hidden">
+          <div role="rowgroup" className="min-h-0 overflow-hidden @max-[76rem]/main:min-w-[var(--crm-min)]">
             {rows.map((r) => (
               <div key={r.id} role="row" className="grid h-[2.65rem] items-center border-b border-line text-[0.875rem] hover:bg-white/[0.02]" style={{ gridTemplateColumns: grid }}>
                 {columns.map((c, i) => (
@@ -263,7 +263,7 @@ export function CrmScreen({
             ))}
           </div>
           </div>
-          <div className="flex h-[2.625rem] items-center justify-between px-[1.1875rem] text-[0.875rem] text-muted">
+          <div className="flex h-[2.625rem] items-center justify-between px-[1.1875rem] text-[0.875rem] text-muted @max-[76rem]/main:sticky @max-[76rem]/main:left-0">
             <button type="button" onClick={addRowAction?.onClick} disabled={addRowAction?.disabled} className="inline-flex items-center gap-2 hover:text-fg">
               <Plus className="size-4" />
               {addRowAction?.label ?? t.addRow}

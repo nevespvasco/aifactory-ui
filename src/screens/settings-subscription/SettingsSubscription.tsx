@@ -138,7 +138,7 @@ export function SettingsSubscription({
       contentWidth={863}
     >
       <div className="-mt-2 overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="grid grid-cols-[1fr_1fr] divide-x divide-line border-b border-line">
+        <div className="grid grid-cols-[1fr_1fr] divide-x divide-line border-b border-line @max-[40rem]/main:grid-cols-1 @max-[40rem]/main:divide-x-0 @max-[40rem]/main:divide-y">
           <div className="flex flex-col gap-5 p-6">
             <div className="flex items-center gap-3">
               <span className="inline-flex size-10 items-center justify-center rounded-xl bg-info-bg text-info"><Zap className="size-5" /></span>
@@ -158,7 +158,7 @@ export function SettingsSubscription({
             </div>
           </div>
         </div>
-        <div className="grid grid-cols-4 gap-6 px-6 pb-6 pt-5">
+        <div className="grid grid-cols-4 gap-6 px-6 pb-6 pt-5 @max-[40rem]/main:grid-cols-2">
           {quotas.map((q) => (
             <div key={q.id}>
               <div className="flex items-center justify-between text-[0.875rem] font-medium text-fg">
@@ -172,7 +172,7 @@ export function SettingsSubscription({
         </div>
       </div>
       <section className="mt-5 flex flex-col gap-3">
-        <div className="flex items-end justify-between">
+        <div className="flex items-end justify-between @max-[40rem]/main:flex-wrap @max-[40rem]/main:gap-3">
           <div>
             <h2 className="text-[0.9375rem] font-medium leading-6 text-fg">{plansTitle}</h2>
             <p className="text-[0.875rem] text-muted">{plansDescription}</p>
@@ -186,7 +186,7 @@ export function SettingsSubscription({
           </div>
         </div>
         <div className="rounded-xl border border-line bg-surface">
-          <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+          <div className="flex items-center justify-between border-b border-line px-5 py-3.5 @max-[40rem]/main:flex-wrap @max-[40rem]/main:gap-3">
             <div>
               <div className="text-[0.8125rem] text-muted">{planLabel}</div>
               <div className="text-[0.9375rem] font-medium text-fg">{planName}</div>
@@ -201,7 +201,7 @@ export function SettingsSubscription({
             <Badge size="sm">{current.badge}</Badge>
             <span className="ml-auto text-[0.9375rem] text-fg"><b className="font-semibold">{current.price}</b> <span className="text-muted">{current.unit}</span></span>
           </div>
-          <div className="grid grid-cols-2 gap-5 px-3 pb-5">
+          <div className="grid grid-cols-2 gap-5 px-3 pb-5 @max-[40rem]/main:grid-cols-1">
             {plans.map((pl) => (
               <PlanPanel key={pl.id} plan={pl} />
             ))}
