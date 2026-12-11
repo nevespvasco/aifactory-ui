@@ -34,7 +34,8 @@
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build",
     "typecheck": "tsc --noEmit",
-    "gen:index": "node scripts/gen-index.mjs",
+    "gen:index": "node scripts/gen-index.mjs && node scripts/gen-catalog.mjs",
+    "gen:catalog": "node scripts/gen-catalog.mjs",
     "frames": "bash scripts/frames.sh",
     "build": "node scripts/build-lib.mjs",
     "prepack": "node scripts/build-lib.mjs"
