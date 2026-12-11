@@ -24,11 +24,11 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
     <SwitchPrimitive.Root
       ref={ref}
       className={cn(
-        "group/switch relative inline-flex shrink-0 cursor-pointer items-center rounded-full bg-[#2f2f32] p-0.5",
-        "transition-colors duration-200 ease-out-quint hover:bg-[#38383c]",
+        "group/switch relative inline-flex shrink-0 cursor-pointer items-center rounded-full bg-hover p-0.5",
+        "transition-colors duration-200 ease-out-quint hover:bg-line-strong",
         "data-[state=checked]:bg-solid data-[state=checked]:hover:bg-solid-hover",
         "disabled:cursor-not-allowed disabled:bg-raised disabled:hover:bg-raised",
-        "disabled:data-[state=checked]:bg-[#6a6a6e]",
+        "disabled:data-[state=checked]:bg-faint",
         trackSizes[size],
         className,
       )}
@@ -36,9 +36,9 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
     >
       <SwitchPrimitive.Thumb
         className={cn(
-          "block rounded-full bg-[#f4f4f5] shadow-[0_1px_2px_rgb(0_0_0/0.4)] transition-[translate,background-color,scale] duration-200 ease-out-quint",
+          "block rounded-full bg-fg shadow-[0_1px_2px_rgb(0_0_0/0.4)] transition-[translate,background-color,scale] duration-200 ease-out-quint",
           "data-[state=checked]:bg-solid-fg group-active/switch:scale-90",
-          "group-disabled/switch:bg-[#7c7c80] group-disabled/switch:shadow-none",
+          "group-disabled/switch:bg-subtle group-disabled/switch:shadow-none",
           thumbSizes[size],
         )}
       />
