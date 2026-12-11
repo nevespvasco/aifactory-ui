@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { FolderClosed, FolderOpen, LayoutGrid, PanelRight, SquarePen } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ChatComposer, type ChatComposerProps } from "@/components/chat-composer";
-import { AppShell, resolveLayoutShell, shellProps, translateNav, type AppNavSection, type AppShellProps, type ScreenShell, type ScreenShellExtras } from "../_layouts";
+import { AppShell, resolveLayoutShell, shellProgressProps, shellPromoProps, shellProps, translateNav, type AppNavSection, type AppShellProps, type ScreenShell, type ScreenShellExtras } from "../_layouts";
 import { ShellProgressCard, ShellPromoCard, type ShellProgress, type ShellPromo } from "../app-shell/AppShellScreen";
 
 const ic = "size-[1.125rem] stroke-[1.5]";
@@ -143,8 +143,8 @@ export function AssistantShell({ shell, workspace, userName, sidebar, promo, pro
       activeId={activeId}
       sidebarFooter={
         <>
-          <ShellPromoCard promo={promo} />
-          <ShellProgressCard p={progress} />
+          <ShellPromoCard promo={promo} {...shellPromoProps(shell)} />
+          <ShellProgressCard p={progress} {...shellProgressProps(shell)} />
         </>
       }
       className={cn("[&_nav]:gap-3 [&_nav>div]:gap-0", className)}

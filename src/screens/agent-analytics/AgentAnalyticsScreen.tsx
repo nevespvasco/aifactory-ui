@@ -3,7 +3,7 @@
  * tokens-by-model area chart (hand-written SVG) and a per-model table with delta + share bars.
  * Reuses: screens/_shared/{agent-frame,agent-bits}, @/components/button, lucide-react.
  */
-import { useId, type ReactNode } from "react";
+import { useId, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, Download, Settings } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -64,7 +64,7 @@ export interface AgentAnalyticsLabels {
 
 const defaultLabels: AgentAnalyticsLabels = { export: "Export", runs: "Runs", settings: "Settings", range: "Range" };
 
-export interface AgentAnalyticsScreenProps {
+export interface AgentAnalyticsScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
   shell?: AgentShell;
   agentName: string;
@@ -160,40 +160,43 @@ function Chart({ c }: { c: AgentAnalyticsScreenProps["chart"] }) {
 }
 
 /** Agent analytics, Models tab. */
-export function AgentAnalyticsScreen(p: AgentAnalyticsScreenProps) {
-  const labels = { ...defaultLabels, ...p.labels };
-  const [range, setRange] = useControllableState<string>({ value: p.activeRange, defaultValue: p.range });
+export function AgentAnalyticsScreen({
+  shell, agentName, tabs, activeTab, tab, onTabChange, ranges, range: rangeProp, activeRange, kpis, chart, table: tableProp, labels: labelsProp, footer, onRangeChange, onAgentClick, onSettings, onExport, onOpenRuns, onViewAll, ...rest
+}: AgentAnalyticsScreenProps) {
+  const labels = { ...defaultLabels, ...labelsProp };
+  const [range, setRange] = useControllableState<string>({ value: activeRange, defaultValue: rangeProp });
   return (
     <AgentFrame
-      shell={p.shell}
+      {...rest}
+      shell={shell}
       brand="Northwind"
       activeId="Model usage"
       nav={[navSection("a", ["Overview", "Agents", "Model usage", "Runs", "Tools"])]}
-      footer={p.footer}
+      footer={footer}
       contentClassName="overflow-y-auto"
     >
       <div className="px-[1.875rem] pb-6 pt-6">
-        <button type="button" onClick={() => p.onAgentClick?.(p.agentName)} className="inline-flex items-center gap-1.5 text-[1rem] font-medium text-fg hover:text-muted">
-          {p.agentName}
+        <button type="button" onClick={() => onAgentClick?.(agentName)} className="inline-flex items-center gap-1.5 text-[1rem] font-medium text-fg hover:text-muted">
+          {agentName}
           <ChevronDown className="size-4 text-muted" />
         </button>
         <div className="mt-4 flex items-end justify-between border-b border-line">
-          <PillTabs variant="underline" tabs={p.tabs.map((t) => ({ id: t, label: t }))} value={p.tab} defaultValue={p.activeTab} onValueChange={p.onTabChange} aria-label={p.agentName} />
-          <button type="button" onClick={p.onSettings} className="mb-1.5 inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem] text-muted hover:bg-white/[0.04] hover:text-fg">
+          <PillTabs variant="underline" tabs={tabs.map((t) => ({ id: t, label: t }))} value={tab} defaultValue={activeTab} onValueChange={onTabChange} aria-label={agentName} />
+          <button type="button" onClick={onSettings} className="mb-1.5 inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem] text-muted hover:bg-white/[0.04] hover:text-fg">
             <Settings className="size-4 stroke-[1.5]" />
             {labels.settings}
           </button>
         </div>
         <div className="mt-4 flex items-center justify-between">
           <div role="group" aria-label={labels.range} className="flex gap-1">
-            {p.ranges.map((r) => (
+            {ranges.map((r) => (
               <button
                 key={r}
                 type="button"
                 aria-pressed={r === range}
                 onClick={() => {
                   setRange(r);
-                  p.onRangeChange?.(r);
+                  onRangeChange?.(r);
                 }}
                 className={cn("h-7 rounded-md px-2.5 text-[0.875rem] transition-colors hover:text-fg", r === range ? "bg-raised text-fg" : "text-muted")}
               >
@@ -202,16 +205,16 @@ export function AgentAnalyticsScreen(p: AgentAnalyticsScreenProps) {
             ))}
           </div>
           <div className="flex gap-2">
-            <Button variant="secondary" size="sm" leadingIcon={<Download />} onClick={p.onExport}>
+            <Button variant="secondary" size="sm" leadingIcon={<Download />} onClick={onExport}>
               {labels.export}
             </Button>
-            <Button variant="secondary" size="sm" trailingIcon={<ArrowUpRight />} onClick={p.onOpenRuns}>
+            <Button variant="secondary" size="sm" trailingIcon={<ArrowUpRight />} onClick={onOpenRuns}>
               {labels.runs}
             </Button>
           </div>
         </div>
         <div className="mt-[1.375rem] grid grid-cols-4 gap-2.5">
-          {p.kpis.map((k) => (
+          {kpis.map((k) => (
             <div key={k.id} className="h-[4.375rem] rounded-xl border border-line bg-surface px-3.5 py-2.5">
               <div className="flex items-center justify-between text-[0.8125rem] text-muted">
                 {k.label}
@@ -227,36 +230,36 @@ export function AgentAnalyticsScreen(p: AgentAnalyticsScreenProps) {
         <section className="mt-5 rounded-xl border border-line bg-surface px-4 pb-3 pt-[0.875rem]">
           <div className="flex items-start justify-between">
             <div>
-              <div className="text-[0.875rem] text-fg">{p.chart.title}</div>
+              <div className="text-[0.875rem] text-fg">{chart.title}</div>
               <div className="mt-0.5 flex items-baseline gap-2 text-[1.0625rem] font-medium text-fg">
-                {p.chart.total}
-                <span className="text-[0.8125rem] font-normal text-success">{p.chart.delta}</span>
+                {chart.total}
+                <span className="text-[0.8125rem] font-normal text-success">{chart.delta}</span>
               </div>
             </div>
-            <button type="button" onClick={p.onViewAll} className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[0.875rem] text-fg hover:bg-white/[0.05]">
-              {p.chart.viewAll}
+            <button type="button" onClick={onViewAll} className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[0.875rem] text-fg hover:bg-white/[0.05]">
+              {chart.viewAll}
               <ArrowUpRight className="size-3.5 text-muted" />
             </button>
           </div>
           <ul className="mt-[1.0625rem] flex flex-wrap gap-x-4 text-[0.8125rem] text-muted">
-            {p.chart.series.map((s) => (
+            {chart.series.map((s) => (
               <li key={s.id} className="flex items-center gap-1.5">
                 <span className="size-2 rounded-[0.1875rem]" style={{ background: s.color }} />
                 {s.name}
               </li>
             ))}
           </ul>
-          <Chart c={p.chart} />
+          <Chart c={chart} />
           <div role="table" className="mt-3">
             <div role="row" className={cn("grid h-9 items-center text-[0.8125rem] text-[#909096]", COLS)}>
-              <span role="columnheader">{p.table.headers.model}</span>
-              <span role="columnheader">{p.table.headers.runs}</span>
-              <span role="columnheader">{p.table.headers.tokens}</span>
-              <span role="columnheader" className="text-right">{p.table.headers.cost}</span>
-              <span role="columnheader" className="text-right">{p.table.headers.success}</span>
-              <span role="columnheader" className="pl-5">{p.table.headers.lastUsed}</span>
+              <span role="columnheader">{tableProp.headers.model}</span>
+              <span role="columnheader">{tableProp.headers.runs}</span>
+              <span role="columnheader">{tableProp.headers.tokens}</span>
+              <span role="columnheader" className="text-right">{tableProp.headers.cost}</span>
+              <span role="columnheader" className="text-right">{tableProp.headers.success}</span>
+              <span role="columnheader" className="pl-5">{tableProp.headers.lastUsed}</span>
             </div>
-            {p.table.rows.map((r) => (
+            {tableProp.rows.map((r) => (
               <div key={r.id} role="row" className={cn("grid h-[2.875rem] items-center border-t border-line text-[0.875rem] text-fg hover:bg-white/[0.02]", COLS)}>
                 <span role="cell" className="flex items-center gap-2 [&_svg]:size-[1.125rem]">
                   {r.icon}

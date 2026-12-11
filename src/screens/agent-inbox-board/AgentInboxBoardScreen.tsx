@@ -3,7 +3,7 @@
  * and a detail panel for the selected task (approve / reject, status, sources, what it did).
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/{button,icon-button,spinner}, agent-inbox types.
  */
-import { useState, type ReactNode } from "react";
+import { useState, type HTMLAttributes, type ReactNode } from "react";
 import { AlertTriangle, Check, CircleAlert, Columns3, Filter, Inbox, List, Plus, Search, Wrench } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -96,7 +96,7 @@ const defaultLabels: AgentInboxBoardLabels = {
 /** Board (columns) or list (stacked) layout. */
 export type InboxBoardView = "board" | "list";
 
-export interface AgentInboxBoardScreenProps {
+export interface AgentInboxBoardScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
   shell?: AgentShell;
   tasks: BoardTask[];
@@ -170,6 +170,7 @@ export function AgentInboxBoardScreen({
   onAgentsFilter,
   onCloseDetail,
   onTogglePanel,
+  ...rest
 }: AgentInboxBoardScreenProps) {
   const labels = { ...defaultLabels, ...labelsProp };
   const t = useSimClock(live, 0, 1, 1e6, 250);
@@ -198,6 +199,7 @@ export function AgentInboxBoardScreen({
 
   return (
     <AgentFrame
+      {...rest}
       shell={shell}
       brand="Fieldwork"
       activeId="Inbox"

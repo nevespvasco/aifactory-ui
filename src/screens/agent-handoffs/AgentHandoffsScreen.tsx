@@ -3,7 +3,7 @@
  * approval gate) that plays through its first steps, and a table of what changed hands between agents.
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/{button,icon-button}, lucide-react.
  */
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type HTMLAttributes, type ReactNode } from "react";
 import { Check, ChevronDown, ChevronRight, CircleDot, MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/button";
@@ -65,7 +65,7 @@ export interface AgentHandoffsLabels {
 
 const defaultLabels: AgentHandoffsLabels = { stop: "Stop run", more: "More" };
 
-export interface AgentHandoffsScreenProps {
+export interface AgentHandoffsScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
   shell?: AgentShell;
   title: string;
@@ -101,7 +101,7 @@ function path(x1: number, y1: number, bx: number, x2: number, y2: number) {
 }
 
 /** Agent handoffs screen. */
-export function AgentHandoffsScreen({ shell, title, lanes, steps, edges, rows, columns, labels: labelsProp, footer, autoPlay = true, time = 0, onStop, onMore }: AgentHandoffsScreenProps) {
+export function AgentHandoffsScreen({ shell, title, lanes, steps, edges, rows, columns, labels: labelsProp, footer, autoPlay = true, time = 0, onStop, onMore, ...rest }: AgentHandoffsScreenProps) {
   const labels = { ...defaultLabels, ...labelsProp };
   const t = useSimClock(autoPlay, time, 1, 99);
   const laneIdx = useMemo(() => Object.fromEntries(lanes.map((l, i) => [l.id, i])), [lanes]);
@@ -113,7 +113,7 @@ export function AgentHandoffsScreen({ shell, title, lanes, steps, edges, rows, c
   const runningLanes = new Set(steps.filter((s) => status(s) === "running").map((s) => s.lane));
 
   return (
-    <AgentFrame shell={shell} brand="Northwind" activeId="Runs" nav={[navSection("a", ["Overview", "Agents", "Runs", "Workflows", "Tools"])]} footer={footer} contentClassName="overflow-y-auto">
+    <AgentFrame {...rest} shell={shell} brand="Northwind" activeId="Runs" nav={[navSection("a", ["Overview", "Agents", "Runs", "Workflows", "Tools"])]} footer={footer} contentClassName="overflow-y-auto">
       <div className="relative">
         <header className="flex h-[4.5rem] items-start justify-between px-5 pt-4">
           <span className="text-[1rem] font-medium text-fg">{title}</span>

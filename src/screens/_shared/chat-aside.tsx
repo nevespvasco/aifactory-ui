@@ -60,6 +60,46 @@ export interface AsideFrameLabels {
 }
 const defaultAsideFrameLabels: AsideFrameLabels = { newTab: "New tab", closeTab: "Close tab", togglePanel: "Toggle panel" };
 
+/** One tab of the aside. With `onClose` the close "x" is a button next to the tab button, not nested inside it. */
+function AsideTabButton({
+  tab,
+  active,
+  closeLabel,
+  onSelect,
+  onClose,
+}: {
+  tab: AsideTab;
+  active: boolean;
+  closeLabel: string;
+  onSelect: () => void;
+  onClose?: () => void;
+}) {
+  const box = cn(
+    "flex h-8 max-w-[10.625rem] items-center gap-2 rounded-lg px-2.5 text-[0.875rem] [&_svg]:size-4 [&_svg]:stroke-[1.5]",
+    active ? "bg-surface text-fg" : "text-muted hover:text-fg",
+  );
+  if (tab.closable && onClose) {
+    return (
+      <div className={box}>
+        <button type="button" aria-current={active} onClick={onSelect} className="flex min-w-0 items-center gap-2">
+          {tab.icon}
+          <span className="truncate">{tab.label}</span>
+        </button>
+        <button type="button" aria-label={closeLabel} onClick={onClose} className="inline-flex">
+          <X className="!size-3.5 text-muted" />
+        </button>
+      </div>
+    );
+  }
+  return (
+    <button type="button" aria-current={active} onClick={onSelect} className={box}>
+      {tab.icon}
+      <span className="truncate">{tab.label}</span>
+      {tab.closable && <X className="!size-3.5 text-muted" />}
+    </button>
+  );
+}
+
 /** Side panel: tab strip (tabs, add button, panel toggle) above a scrolling body. */
 export function AsideFrame({
   tabs,
@@ -103,46 +143,17 @@ export function AsideFrame({
       {tabs && (
         <div className="flex h-[2.875rem] shrink-0 items-center gap-1 px-2">
           {tabs.map((tab) => (
-            <button
+            <AsideTabButton
               key={tab.id}
-              type="button"
-              aria-current={tab.id === active}
-              onClick={() => {
+              tab={tab}
+              active={tab.id === active}
+              closeLabel={t.closeTab}
+              onSelect={() => {
                 setActive(tab.id);
                 onTabSelect?.(tab.id, tab);
               }}
-              className={cn(
-                "flex h-8 max-w-[10.625rem] items-center gap-2 rounded-lg px-2.5 text-[0.875rem] [&_svg]:size-4 [&_svg]:stroke-[1.5]",
-                tab.id === active ? "bg-surface text-fg" : "text-muted hover:text-fg",
-              )}
-            >
-              {tab.icon}
-              <span className="truncate">{tab.label}</span>
-              {tab.closable &&
-                (onTabClose ? (
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    aria-label={t.closeTab}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onTabClose(tab.id, tab);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        onTabClose(tab.id, tab);
-                      }
-                    }}
-                    className="inline-flex"
-                  >
-                    <X className="!size-3.5 text-muted" />
-                  </span>
-                ) : (
-                  <X className="!size-3.5 text-muted" />
-                ))}
-            </button>
+              onClose={onTabClose && (() => onTabClose(tab.id, tab))}
+            />
           ))}
           {!hideAdd && (
             <button type="button" aria-label={t.newTab} onClick={onAdd} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">

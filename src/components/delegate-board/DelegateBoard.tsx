@@ -90,6 +90,12 @@ export interface DelegateBoardProps extends Omit<HTMLAttributes<HTMLElement>, "t
   formatMoney?: (amount: number) => string;
   /** Formats a time of day given in minutes since midnight. Defaults to `H:MM`. */
   formatTime?: (minutes: number) => string;
+  /** Who holds which task, by ids (controlled). Pair with `onAssignmentsChange`. */
+  assignments?: DelegateAssignment[];
+  /** Assignments shown before anything is handed over when uncontrolled. */
+  defaultAssignments?: DelegateAssignment[];
+  /** Called with the full list after a task is handed to an agent (by the user or by the `autoPlay` demo). */
+  onAssignmentsChange?: (assignments: DelegateAssignment[]) => void;
   /** Called when a task is handed to an agent by the user (drag, keyboard, or the Auto switch), never by the `autoPlay` demo. */
   onAssign?: (taskId: string, agentId: string, task: DelegateTask, agent: DelegateAgent) => void;
   /** Called when the Auto switch changes. */
@@ -134,6 +140,12 @@ const Icons = ({ icons }: { icons?: ReactNode[] }) =>
     </span>
   ) : null;
 
+/** A task handed to an agent. */
+export interface DelegateAssignment {
+  taskId: string;
+  agentId: string;
+}
+
 interface Assigned {
   task: DelegateTask;
   agentId: string;
@@ -161,6 +173,9 @@ export function DelegateBoard({
   locale,
   formatMoney,
   formatTime = clock,
+  assignments: assignmentsProp,
+  defaultAssignments,
+  onAssignmentsChange,
   onAssign,
   onAutoChange,
   labels: labelOverrides,
@@ -177,7 +192,15 @@ export function DelegateBoard({
     formatMoney ??
     ((n: number) => new Intl.NumberFormat(locale ?? "en-US", { style: "currency", currency, useGrouping: locale !== undefined }).format(n));
   const reduce = useReducedMotion();
-  const [assigned, setAssigned] = useState<Assigned[]>([]);
+  const [pairs, setPairs] = useControllableState<DelegateAssignment[]>({
+    value: assignmentsProp,
+    defaultValue: defaultAssignments ?? [],
+    onChange: onAssignmentsChange,
+  });
+  const assigned: Assigned[] = pairs.flatMap((x) => {
+    const task = tasks.find((t) => t.id === x.taskId);
+    return task ? [{ task, agentId: x.agentId, minutes: task.minutesByAgent?.[x.agentId] ?? task.minutes }] : [];
+  });
   const [auto, setAuto] = useControllableState<boolean>({ value: autoProp, defaultValue: defaultAuto, onChange: onAutoChange });
   const autoRef = useRef(auto);
   autoRef.current = auto;
@@ -199,7 +222,7 @@ export function DelegateBoard({
   const assign = (taskId: string, agentId: string, silent = false) => {
     const task = open.find((t) => t.id === taskId);
     if (!task) return;
-    setAssigned((xs) => [...xs, { task, agentId, minutes: minutesFor(task, agentId) }]);
+    setPairs((xs) => [...xs, { taskId, agentId }]);
     setHeld(null);
     setOver(null);
     setPeek(null);

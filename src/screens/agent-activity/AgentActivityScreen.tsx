@@ -3,7 +3,7 @@
  * for the selected action (what happened, why it could, how to take it back).
  * Reuses: screens/_shared/{agent-frame,agent-bits}, @/components/button, lucide-react.
  */
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { ChevronRight, ClipboardList, Search, Undo2, ArrowUpFromLine } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -106,7 +106,7 @@ const defaultLabels: AgentActivityLabels = {
   togglePanel: "Toggle panel",
 };
 
-export interface AgentActivityScreenProps {
+export interface AgentActivityScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "onSelect"> {
   /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
   shell?: AgentShell;
   tabs: PillTab[];
@@ -168,6 +168,7 @@ export function AgentActivityScreen({
   onOpenPermissions,
   onCloseDetail,
   onTogglePanel,
+  ...rest
 }: AgentActivityScreenProps) {
   const labels = { ...defaultLabels, ...labelsProp };
   const [sel, setSel] = useControllableState<string | undefined>({ value: selected, defaultValue: selectedId ?? rows[0]?.id });
@@ -182,6 +183,7 @@ export function AgentActivityScreen({
 
   return (
     <AgentFrame
+      {...rest}
       shell={shell}
       brand="Fieldwork"
       activeId="Activity"

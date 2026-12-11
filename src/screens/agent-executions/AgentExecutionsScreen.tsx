@@ -3,7 +3,7 @@
  * panel that follows the newest job: steps, handoffs and an approval box when a job needs you.
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/{button,badge}, lucide-react.
  */
-import { useState } from "react";
+import { useState, type HTMLAttributes } from "react";
 import { Check, ChevronLeft, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -98,7 +98,7 @@ const defaultLabels: AgentExecutionsLabels = {
   togglePanel: "Toggle panel",
 };
 
-export interface AgentExecutionsScreenProps {
+export interface AgentExecutionsScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
   shell?: AgentShell;
   title: string;
@@ -159,6 +159,7 @@ export function AgentExecutionsScreen({
   onRunNow,
   onCloseDetail,
   onTogglePanel,
+  ...rest
 }: AgentExecutionsScreenProps) {
   const labels = { ...defaultLabels, ...labelsProp };
   const now = useSimClock(autoPlay, startTime, speed, endTime);
@@ -187,6 +188,7 @@ export function AgentExecutionsScreen({
 
   return (
     <AgentFrame
+      {...rest}
       shell={shell}
       brand="Northwind"
       activeId="Executions"

@@ -3,7 +3,7 @@
  * that tick live, and a detail panel for the selected memory (where it came from, where it was used, forget).
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/button, lucide-react.
  */
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { Brain, ChevronDown, ChevronRight, FileText, FolderOpen, Globe, Inbox, MessageCircle, Plus, Search, Trash2, User } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -87,7 +87,7 @@ const defaultLabels: AgentMemoryLabels = {
   noMemoryHint: "Nothing remembered yet",
 };
 
-export interface AgentMemoryScreenProps {
+export interface AgentMemoryScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
   shell?: AgentShell;
   groups: MemoryGroup[];
@@ -143,32 +143,34 @@ export interface AgentMemoryScreenProps {
 }
 
 /** Agent memory screen. */
-export function AgentMemoryScreen(p: AgentMemoryScreenProps) {
-  const { groups, tabs, detail, autoPlay = true } = p;
-  const labels = { ...defaultLabels, ...p.labels };
+export function AgentMemoryScreen({
+  shell, groups, tabs, selectedId, selected, onSelectedChange, tab, defaultTab, onTabChange, query: queryProp, defaultQuery, onQueryChange, openGroups, defaultOpenGroups, onOpenGroupsChange, forgotten, defaultForgotten, onForgottenChange, detail, labels: labelsProp, autoPlay = true, onForget, onRemember, onSelectMemory, onToggleGroup, onOpenSource, onCloseDetail, onToggleDetail, ...rest
+}: AgentMemoryScreenProps) {
+  const labels = { ...defaultLabels, ...labelsProp };
   const t = useSimClock(autoPlay, 0, 1, 99, 200);
-  const [sel, setSel] = useControllableState<string>({ value: p.selected, defaultValue: p.selectedId, onChange: p.onSelectedChange });
-  const [open, setOpen] = useControllableState<Record<string, boolean>>({ value: p.openGroups, defaultValue: p.defaultOpenGroups ?? {}, onChange: p.onOpenGroupsChange });
-  const [gone, setGone] = useControllableState<string[]>({ value: p.forgotten, defaultValue: p.defaultForgotten ?? [], onChange: p.onForgottenChange });
-  const [filter, setFilter] = useControllableState<string>({ value: p.tab, defaultValue: p.defaultTab ?? "saved", onChange: p.onTabChange });
-  const [query, setQuery] = useControllableState<string>({ value: p.query, defaultValue: p.defaultQuery ?? "", onChange: p.onQueryChange });
+  const [sel, setSel] = useControllableState<string>({ value: selected, defaultValue: selectedId, onChange: onSelectedChange });
+  const [open, setOpen] = useControllableState<Record<string, boolean>>({ value: openGroups, defaultValue: defaultOpenGroups ?? {}, onChange: onOpenGroupsChange });
+  const [gone, setGone] = useControllableState<string[]>({ value: forgotten, defaultValue: defaultForgotten ?? [], onChange: onForgottenChange });
+  const [filter, setFilter] = useControllableState<string>({ value: tab, defaultValue: defaultTab ?? "saved", onChange: onTabChange });
+  const [query, setQuery] = useControllableState<string>({ value: queryProp, defaultValue: defaultQuery ?? "", onChange: onQueryChange });
   const all = groups.flatMap((g) => g.rows);
   const cur = all.find((r) => r.id === sel) ?? all[0];
 
   return (
     <AgentFrame
+      {...rest}
       brand="Fieldwork"
       activeId="Memory"
-      shell={p.shell}
+      shell={shell}
       nav={[navSection("a", ["Thread", "Inbox", "Tasks", "Memory"], { Inbox: labels.inboxBadge }), navSection("w", ["Settings"], {}, "Workspace")]}
       asideWidth={389}
       aside={
         !cur ? (
-          <DetailPanel tab={labels.noMemory} tabIcon={<Brain />} labels={labels} onTogglePanel={p.onToggleDetail}>
+          <DetailPanel tab={labels.noMemory} tabIcon={<Brain />} labels={labels} onTogglePanel={onToggleDetail}>
             <p className="text-[0.875rem] text-muted">{labels.noMemoryHint}</p>
           </DetailPanel>
         ) : (
-        <DetailPanel tab={cur.text} tabIcon={<Brain />} labels={labels} onClose={() => p.onCloseDetail?.(cur.id, cur)} onTogglePanel={p.onToggleDetail}>
+        <DetailPanel tab={cur.text} tabIcon={<Brain />} labels={labels} onClose={() => onCloseDetail?.(cur.id, cur)} onTogglePanel={onToggleDetail}>
           <h2 className="text-[1.0625rem] font-medium leading-6 text-fg">{cur.text}</h2>
           <div className="mt-3">
             <KeyValue label={labels.appliesTo} labelWidth={78}>
@@ -183,7 +185,7 @@ export function AgentMemoryScreen(p: AgentMemoryScreenProps) {
             <p className="mt-1.5 border-l-2 border-line-strong pl-2.5 text-[0.875rem] leading-5 text-fg">{detail.cameFrom.answer}</p>
             <div className="mt-2 flex items-center justify-between text-[0.8125rem] text-[#909096]">
               {detail.cameFrom.meta}
-              <button type="button" onClick={() => p.onOpenSource?.(cur.id, cur)} className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-muted hover:bg-white/[0.04] hover:text-fg">{detail.cameFrom.open}<ChevronRight className="size-3.5" /></button>
+              <button type="button" onClick={() => onOpenSource?.(cur.id, cur)} className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-muted hover:bg-white/[0.04] hover:text-fg">{detail.cameFrom.open}<ChevronRight className="size-3.5" /></button>
             </div>
           </div>
           <Caption className="mt-4" count={detail.usedIn.length}>{labels.usedWhere}</Caption>
@@ -198,7 +200,7 @@ export function AgentMemoryScreen(p: AgentMemoryScreenProps) {
               </li>
             ))}
           </ul>
-          <button type="button" onClick={() => { setGone((g) => [...g, cur.id]); p.onForget?.(cur.id, cur); }} className="mt-3 inline-flex h-8 items-center gap-2 rounded-md px-1 text-[0.875rem] text-muted hover:bg-white/[0.04] hover:text-danger">
+          <button type="button" onClick={() => { setGone((g) => [...g, cur.id]); onForget?.(cur.id, cur); }} className="mt-3 inline-flex h-8 items-center gap-2 rounded-md px-1 text-[0.875rem] text-muted hover:bg-white/[0.04] hover:text-danger">
             <Trash2 className="size-4 stroke-[1.5]" />{labels.forget}
           </button>
         </DetailPanel>
@@ -212,7 +214,7 @@ export function AgentMemoryScreen(p: AgentMemoryScreenProps) {
             <Search className="size-4 stroke-[1.5]" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={labels.search} aria-label={labels.search} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
           </label>
-          <Button variant="secondary" size="sm" leadingIcon={<Plus />} onClick={p.onRemember}>{labels.remember}</Button>
+          <Button variant="secondary" size="sm" leadingIcon={<Plus />} onClick={onRemember}>{labels.remember}</Button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-[0.625rem] pb-3 pt-3">
           {groups.map((g) => {
@@ -223,7 +225,7 @@ export function AgentMemoryScreen(p: AgentMemoryScreenProps) {
                 <button
                   type="button"
                   aria-expanded={isOpen}
-                  onClick={() => { setOpen((o) => ({ ...o, [g.id]: !isOpen })); p.onToggleGroup?.(g.id, g, !isOpen); }}
+                  onClick={() => { setOpen((o) => ({ ...o, [g.id]: !isOpen })); onToggleGroup?.(g.id, g, !isOpen); }}
                   className="flex h-9 w-full items-center gap-2 rounded-lg bg-[#1e1e1e] px-3 text-[0.875rem] font-medium text-fg hover:bg-[#222]"
                 >
                   <FolderOpen className="size-4 stroke-[1.5] text-muted" />
@@ -240,7 +242,7 @@ export function AgentMemoryScreen(p: AgentMemoryScreenProps) {
                           <button
                             type="button"
                             aria-pressed={r.id === sel}
-                            onClick={() => { setSel(r.id); p.onSelectMemory?.(r.id, r); }}
+                            onClick={() => { setSel(r.id); onSelectMemory?.(r.id, r); }}
                             className={cn("flex h-[2.875rem] w-full items-center gap-3 rounded-lg px-3 text-left text-[0.875rem] transition-colors hover:bg-white/[0.03]", r.id === sel && "bg-[#202022]")}
                           >
                             <SourceIcon source={r.source} />

@@ -3,7 +3,7 @@
  * Reuses: _shared/agent-app (AgentApp, AsideBar, StatusTag, SectionLabel), @/components/{button,badge}, lucide-react.
  * The waterfall is drawn here (the trace-waterfall component bundles its own header/counters, which this screen does not show).
  */
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { Copy, Square } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -48,7 +48,7 @@ export interface AgentRunDetailLabels {
 }
 const defaultLabels: AgentRunDetailLabels = { seconds: "s", closeTab: "Close tab", togglePanel: "Toggle panel" };
 
-export interface AgentRunDetailScreenProps {
+export interface AgentRunDetailScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** App wiring of the sidebar: navigation (ids are the English nav labels), search, user, translated labels, `fluid`. */
   shell?: ScreenShell;
   /** Extra classes on the root. */
@@ -97,27 +97,30 @@ const barStyle: Record<RunStepKind, string> = {
 const dotStyle: Record<RunStepKind, string> = { thinking: "bg-[#8a6ad6]", tool: "bg-[#4c9eeb]", agent: "bg-[#8a8a90]" };
 
 /** Run detail with step waterfall. */
-export function AgentRunDetailScreen(p: AgentRunDetailScreenProps) {
-  const l = { ...defaultLabels, ...p.labels };
+export function AgentRunDetailScreen({
+  shell, className, workspace, nav, activeNav, title, subtitle, status, stop, stats, legend, axis, now, steps, selectedId, activeStepId, defaultActiveStepId, onActiveStepIdChange, onStepSelect, panel, onStop, onCopyText, onCloseTab, onTogglePanel, labels, ...rest
+}: AgentRunDetailScreenProps) {
+  const l = { ...defaultLabels, ...labels };
   const [sel, setSel] = useControllableState<string | undefined>({
-    value: p.activeStepId,
-    defaultValue: p.defaultActiveStepId ?? p.selectedId ?? p.steps[0]?.id,
-    onChange: (id) => id !== undefined && p.onActiveStepIdChange?.(id),
+    value: activeStepId,
+    defaultValue: defaultActiveStepId ?? selectedId ?? steps[0]?.id,
+    onChange: (id) => id !== undefined && onActiveStepIdChange?.(id),
   });
-  const span = p.axis.total;
+  const span = axis.total;
   const pct = (s: number) => `${(s / span) * 100}%`;
-  const d = p.panel;
+  const d = panel;
   return (
     <AgentApp
-      shell={p.shell}
-      className={p.className}
-      workspace={p.workspace}
-      nav={p.nav}
-      activeId={p.activeNav}
+      {...rest}
+      shell={shell}
+      className={className}
+      workspace={workspace}
+      nav={nav}
+      activeId={activeNav}
       asideWidth={369}
       aside={
         <div className="flex h-full flex-col">
-          <AsideBar title={d.tab} icon={<span className="size-2 rounded-full bg-[#8a6ad6]" />} onClose={p.onCloseTab} onTogglePanel={p.onTogglePanel} labels={{ closeTab: l.closeTab, togglePanel: l.togglePanel }} />
+          <AsideBar title={d.tab} icon={<span className="size-2 rounded-full bg-[#8a6ad6]" />} onClose={onCloseTab} onTogglePanel={onTogglePanel} labels={{ closeTab: l.closeTab, togglePanel: l.togglePanel }} />
           <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 pt-[2.3125rem]">
             <div className="flex items-start gap-2.5">
               <span className="mt-1 size-3.5 rounded-full bg-[#8a6ad6]/70" />
@@ -129,7 +132,7 @@ export function AgentRunDetailScreen(p: AgentRunDetailScreenProps) {
             </dl>
             {[{ k: "input" as const, t: d.inputTitle, v: d.input }, { k: "output" as const, t: d.outputTitle, v: d.output }].map((b) => (
               <div key={b.t} className="mt-[1.8125rem]">
-                <SectionLabel action={<button type="button" onClick={() => p.onCopyText?.(b.k, b.v)} className="inline-flex items-center gap-1 rounded px-1 text-[0.78125rem] text-muted hover:text-fg"><Copy className="size-3" />{d.copy}</button>}>{b.t}</SectionLabel>
+                <SectionLabel action={<button type="button" onClick={() => onCopyText?.(b.k, b.v)} className="inline-flex items-center gap-1 rounded px-1 text-[0.78125rem] text-muted hover:text-fg"><Copy className="size-3" />{d.copy}</button>}>{b.t}</SectionLabel>
                 <pre className="mt-2 whitespace-pre-wrap rounded-lg border border-line bg-[#161618] px-[0.9375rem] py-2.5 font-mono text-[0.78125rem] leading-[1.1875rem] text-fg">{b.v}</pre>
               </div>
             ))}
@@ -140,27 +143,27 @@ export function AgentRunDetailScreen(p: AgentRunDetailScreenProps) {
       <div className="flex items-start justify-between px-[1.3125rem] pt-[1.3125rem]">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 size-4 rounded-[0.25rem] bg-[#8a6ad6]/70" />
-          <div><div className="text-[0.9375rem] font-medium leading-5 text-fg">{p.title}</div><div className="text-[0.8125rem] leading-5 text-muted">{p.subtitle}</div></div>
+          <div><div className="text-[0.9375rem] font-medium leading-5 text-fg">{title}</div><div className="text-[0.8125rem] leading-5 text-muted">{subtitle}</div></div>
         </div>
         <div className="flex items-center gap-2">
-          <StatusTag tone="info" className="h-6 px-2 text-[0.78125rem]">{p.status}</StatusTag>
-          <Button size="sm" variant="secondary" leadingIcon={<Square className="!size-3 fill-current" />} onClick={p.onStop}>{p.stop}</Button>
+          <StatusTag tone="info" className="h-6 px-2 text-[0.78125rem]">{status}</StatusTag>
+          <Button size="sm" variant="secondary" leadingIcon={<Square className="!size-3 fill-current" />} onClick={onStop}>{stop}</Button>
         </div>
       </div>
       <div className="mt-[1.3125rem] grid grid-cols-4 gap-3 px-[1.3125rem]">
-        {p.stats.map((s) => (
+        {stats.map((s) => (
           <div key={s.label} className="h-[4.1875rem] rounded-xl border border-line bg-surface px-3.5 pt-3"><div className="text-[0.8125rem] text-muted">{s.label}</div><div className="text-[0.9375rem] font-medium leading-[1.375rem] text-fg">{s.value}</div></div>
         ))}
       </div>
       <div className="mt-[1.5625rem] flex items-center justify-end gap-4 px-[1.3125rem] text-[0.78125rem] text-muted">
-        {([["thinking", p.legend.thinking], ["tool", p.legend.tool], ["agent", p.legend.agent]] as const).map(([k, l]) => <span key={k} className="flex items-center gap-1.5"><span className={cn("size-2.5 rounded-[0.1875rem]", dotStyle[k])} />{l}</span>)}
-        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[0.1875rem] bg-danger" />{p.legend.failed}</span>
+        {([["thinking", legend.thinking], ["tool", legend.tool], ["agent", legend.agent]] as const).map(([k, l]) => <span key={k} className="flex items-center gap-1.5"><span className={cn("size-2.5 rounded-[0.1875rem]", dotStyle[k])} />{l}</span>)}
+        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[0.1875rem] bg-danger" />{legend.failed}</span>
       </div>
       <div className="relative mt-[0.875rem] px-[1.3125rem]">
-        <div className="ml-[18.625rem] mr-[0.5rem] flex justify-between text-[0.75rem] text-[#909096]">{p.axis.labels.map((l) => <span key={l}>{l}</span>)}</div>
+        <div className="ml-[18.625rem] mr-[0.5rem] flex justify-between text-[0.75rem] text-[#909096]">{axis.labels.map((l) => <span key={l}>{l}</span>)}</div>
         <div className="relative">
-          {p.steps.map((s) => (
-            <button key={s.id} type="button" onClick={() => { setSel(s.id); p.onStepSelect?.(s.id, s); }} aria-pressed={sel === s.id}
+          {steps.map((s) => (
+            <button key={s.id} type="button" onClick={() => { setSel(s.id); onStepSelect?.(s.id, s); }} aria-pressed={sel === s.id}
               className={cn("flex h-9 w-full items-center rounded-md text-left text-[0.875rem] hover:bg-white/[0.03]", sel === s.id && "bg-surface")}>
               <span className="flex w-[18.625rem] shrink-0 items-center gap-3 text-fg" style={{ paddingLeft: 11 + (s.depth ?? 0) * 19 }}>
                 <span className={cn("size-3.5 shrink-0 rounded-full", dotStyle[s.kind], s.kind === "agent" && "rounded-[0.1875rem]")} />
@@ -172,7 +175,7 @@ export function AgentRunDetailScreen(p: AgentRunDetailScreenProps) {
               </span>
             </button>
           ))}
-          <span aria-hidden className="pointer-events-none absolute -top-1 bottom-0 w-px bg-info" style={{ left: `calc(298px + (100% - 307px) * ${p.now / span})` }}>
+          <span aria-hidden className="pointer-events-none absolute -top-1 bottom-0 w-px bg-info" style={{ left: `calc(298px + (100% - 307px) * ${now / span})` }}>
             <span className="absolute -left-[0.1875rem] -top-0.5 size-[0.4375rem] rounded-full bg-info" />
           </span>
         </div>

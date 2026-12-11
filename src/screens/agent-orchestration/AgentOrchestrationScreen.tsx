@@ -3,7 +3,7 @@
  * helpers, with connectors) above a trace panel (waterfall of calls, live counters) that ticks while the run is live.
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/button, lucide-react.
  */
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { AlertTriangle, Check, ChevronDown, ChevronRight, Clock3, Crosshair, Hash, Maximize2, Minus, Pause, Plus, Square } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -76,7 +76,7 @@ const defaultLabels: AgentOrchestrationLabels = {
   noAgents: "No agents in this run",
 };
 
-export interface AgentOrchestrationScreenProps {
+export interface AgentOrchestrationScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
   shell?: AgentShell;
   workflow: string;
@@ -150,17 +150,18 @@ function StatusPill({ s, label }: { s: OrchStatus; label: string }) {
 }
 
 /** Agent orchestration screen. */
-export function AgentOrchestrationScreen(p: AgentOrchestrationScreenProps) {
-  const { workflow, runId, liveLabel, nodes, rootId, statusLabels, trace, autoPlay = true, onPause, onStop, onCenter, formatCost, formatTokens } = p;
-  const labels = { ...defaultLabels, ...p.labels };
+export function AgentOrchestrationScreen({
+  shell, workflow, runId, liveLabel, nodes, rootId, statusLabels, trace, labels: labelsProp, autoPlay = true, tab: tabProp, defaultTab, onTabChange, zoom: zoomProp, defaultZoom, onZoomChange, formatCost, formatTokens, onPause, onStop, onCenter, ...rest
+}: AgentOrchestrationScreenProps) {
+  const labels = { ...defaultLabels, ...labelsProp };
   const t = useSimClock(autoPlay, 0, 1, 1e6, 250);
-  const [zoom, setZoom] = useControllableState<number>({ value: p.zoom, defaultValue: p.defaultZoom ?? 70, onChange: p.onZoomChange });
-  const [tab, setTab] = useControllableState<string>({ value: p.tab, defaultValue: p.defaultTab ?? trace.tabs[0]?.id ?? "", onChange: p.onTabChange });
+  const [zoom, setZoom] = useControllableState<number>({ value: zoomProp, defaultValue: defaultZoom ?? 70, onChange: onZoomChange });
+  const [tab, setTab] = useControllableState<string>({ value: tabProp, defaultValue: defaultTab ?? trace.tabs[0]?.id ?? "", onChange: onTabChange });
   const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
   const root = byId[rootId] ?? nodes[0];
   if (!root)
     return (
-      <AgentFrame shell={p.shell} brand="Northwind" activeId="Orchestrations" nav={orchNav} contentClassName="overflow-hidden">
+      <AgentFrame {...rest} shell={shell} brand="Northwind" activeId="Orchestrations" nav={orchNav} contentClassName="overflow-hidden">
         <p className="px-5 pt-4 text-[0.875rem] text-muted">{labels.noAgents}</p>
       </AgentFrame>
     );
@@ -195,7 +196,7 @@ export function AgentOrchestrationScreen(p: AgentOrchestrationScreenProps) {
   });
 
   return (
-    <AgentFrame shell={p.shell} brand="Northwind" activeId="Orchestrations" nav={orchNav} contentClassName="overflow-hidden">
+    <AgentFrame {...rest} shell={shell} brand="Northwind" activeId="Orchestrations" nav={orchNav} contentClassName="overflow-hidden">
       <div className="flex h-full flex-col">
         <div className="relative h-[41.875rem] shrink-0 overflow-hidden bg-[radial-gradient(circle,rgba(255,255,255,0.07)_1px,transparent_1.2px)] [background-size:24px_24px]">
           <div className="absolute left-2.5 top-2.5 z-10 flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[0.875rem] text-fg">

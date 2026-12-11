@@ -4,7 +4,7 @@
  * follows the spans and a usage breakdown.
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/{button,badge}, lucide-react.
  */
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type HTMLAttributes, type ReactNode } from "react";
 import { GitBranch, Pause, Play, Share2, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/button";
@@ -101,7 +101,7 @@ const defaultLabels: AgentInvestigationLabels = {
   noAgents: "No agents in this run",
 };
 
-export interface AgentInvestigationScreenProps {
+export interface AgentInvestigationScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
   shell?: AgentShell;
   title: string;
@@ -157,16 +157,19 @@ const lerp = (kf: [number, number][], r: number) => {
 };
 
 /** Agent investigation screen. */
-export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
-  const labels = { ...defaultLabels, ...p.labels };
-  const A = useSimClock(p.autoPlay ?? true, p.startAt ?? 0, p.speed ?? 4, 1e6, 60);
-  const cycle = Math.floor(A / p.period);
-  const r = A - cycle * p.period;
-  const byId = useMemo(() => Object.fromEntries(p.agents.map((a) => [a.id, a])), [p.agents]);
-  const lead = p.agents.find((a) => a.lead) ?? p.agents[0];
+export function AgentInvestigationScreen({
+  shell, title, status: statusProp, meta, runName, agents, spans: spansProp, groups, period, runLength, startAt, speed, autoPlay, labels: labelsProp, usage, windowSeconds, onReplay, onShare, onPause, ...rest
+}: AgentInvestigationScreenProps) {
+  const labels = { ...defaultLabels, ...labelsProp };
+  const A = useSimClock(autoPlay ?? true, startAt ?? 0, speed ?? 4, 1e6, 60);
+  const cycle = Math.floor(A / period);
+  const r = A - cycle * period;
+  const byId = useMemo(() => Object.fromEntries(agents.map((a) => [a.id, a])), [agents]);
+  const lead = agents.find((a) => a.lead) ?? agents[0];
   const frame = (children: ReactNode) => (
     <AgentFrame
-      shell={p.shell}
+      {...rest}
+      shell={shell}
       brand="Northwind"
       activeId="Runs"
       nav={[navSection("a", ["Overview", "Agents", "Runs", "Workload", "Guardrails"])]}
@@ -176,9 +179,9 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
     </AgentFrame>
   );
   if (!lead) return frame(<p className="px-5 pt-4 text-[0.875rem] text-muted">{labels.noAgents}</p>);
-  const x = (c: number, t: number) => NOWX - (A - (c * p.period + t)) * PX;
+  const x = (c: number, t: number) => NOWX - (A - (c * period + t)) * PX;
 
-  const spans = p.spans.filter((s) => byId[s.agent]);
+  const spans = spansProp.filter((s) => byId[s.agent]);
   const status = (s: InvSpan) => (r < s.start ? "pending" : r < s.end ? "running" : s.failed ? "failed" : "done");
   const running = spans.filter((s) => status(s) === "running");
   const subCount = new Set(running.filter((s) => !byId[s.agent]!.lead).map((s) => s.agent)).size;
@@ -190,36 +193,36 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
   return frame(
       <div className="relative">
         <header className="flex h-[2.875rem] items-center justify-between px-5">
-          <span className="text-[0.875rem] font-medium text-fg">{p.title}</span>
+          <span className="text-[0.875rem] font-medium text-fg">{title}</span>
           <div className="flex items-center gap-1.5">
-            <Button variant="secondary" size="sm" leadingIcon={<RotateCcw />} onClick={p.onReplay}>{labels.replay}</Button>
-            <Button variant="secondary" size="sm" leadingIcon={<Share2 />} onClick={p.onShare}>{labels.share}</Button>
+            <Button variant="secondary" size="sm" leadingIcon={<RotateCcw />} onClick={onReplay}>{labels.replay}</Button>
+            <Button variant="secondary" size="sm" leadingIcon={<Share2 />} onClick={onShare}>{labels.share}</Button>
           </div>
         </header>
         <div className="mx-auto w-[65.75rem]">
           <div className="mt-2 flex items-center gap-3 text-[0.875rem] text-muted">
-            <span className="rounded-md bg-warning-bg px-2 text-[0.8125rem] font-medium leading-6 text-warning">{p.status}</span>
-            {p.meta.map((m) => (
+            <span className="rounded-md bg-warning-bg px-2 text-[0.8125rem] font-medium leading-6 text-warning">{statusProp}</span>
+            {meta.map((m) => (
               <span key={m} className="flex items-center gap-3"><span className="text-[#909096]">·</span>{m}</span>
             ))}
           </div>
-          <section className="mt-3 overflow-hidden rounded-xl border border-line bg-surface" style={{ height: 452 }} aria-label={p.runName}>
+          <section className="mt-3 overflow-hidden rounded-xl border border-line bg-surface" style={{ height: 452 }} aria-label={runName}>
             <div className="flex h-[3.375rem] items-center justify-between px-4">
               <div className="flex items-center gap-2.5 text-[0.875rem]">
                 <GitBranch className="size-4 text-muted" />
-                <span className="font-medium text-fg">{p.runName}</span>
+                <span className="font-medium text-fg">{runName}</span>
                 {headline && (
                   <span className="flex items-center gap-1.5 text-muted"><span className="size-3 animate-spin rounded-full border-[1.5px] border-info border-r-transparent" />{headline}</span>
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-raised px-2 text-[0.8125rem] leading-6 text-fg">{clock(r)} / {clock(p.runLength)}</span>
-                <button type="button" aria-label={labels.pause} onClick={p.onPause} className="inline-flex size-6 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
+                <span className="rounded-md bg-raised px-2 text-[0.8125rem] leading-6 text-fg">{clock(r)} / {clock(runLength)}</span>
+                <button type="button" aria-label={labels.pause} onClick={onPause} className="inline-flex size-6 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
                   <Pause className="size-3.5 fill-current" />
                 </button>
               </div>
             </div>
-            <div className="relative overflow-hidden border-t border-line" style={{ height: 268 }} role="img" aria-label={p.runName}>
+            <div className="relative overflow-hidden border-t border-line" style={{ height: 268 }} role="img" aria-label={runName}>
               {[15, 10, 5].map((s) => (
                 <div key={s} className="absolute inset-y-0 border-l border-white/[0.05]" style={{ left: NOWX - s * PX }}>
                   <span className="absolute left-0 top-[0.5rem] -translate-x-1/2 text-[0.75rem] text-[#909096]">{labels.secondsAgo ? labels.secondsAgo(s) : <>−{s}s</>}</span>
@@ -231,7 +234,7 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
               <svg className="absolute inset-0" width="100%" height="100%" aria-hidden>
                 <line x1="0" x2={NOWX} y1={LEAD_Y - 54} y2={LEAD_Y - 54} stroke={hex(lead.color, 0.55)} strokeDasharray="3 4" />
                 {cycles.flatMap((c) =>
-                  p.groups.map((g, gi) => {
+                  groups.map((g, gi) => {
                     const fx = x(c, g.forkAt);
                     const jx = x(c, g.joinAt);
                     return g.agents.map((id, ai) => {
@@ -257,10 +260,10 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
                     });
                   }),
                 )}
-                {cycles.flatMap((c) => p.groups.map((g, gi) => <circle key={`o-${c}-${gi}`} cx={x(c, g.forkAt)} cy={LEAD_Y - 54} r="4" fill="#1b1b1d" stroke={lead.color} strokeWidth="1.5" />))}
+                {cycles.flatMap((c) => groups.map((g, gi) => <circle key={`o-${c}-${gi}`} cx={x(c, g.forkAt)} cy={LEAD_Y - 54} r="4" fill="#1b1b1d" stroke={lead.color} strokeWidth="1.5" />))}
               </svg>
               {cycles.flatMap((c) =>
-                p.groups.map((g, gi) => (
+                groups.map((g, gi) => (
                   <span key={`j-${c}-${gi}`} className="absolute -translate-x-1/2 rounded-[0.25rem] bg-info-bg px-1 text-[0.6875rem] leading-4 text-info" style={{ left: x(c, g.joinAt), top: LEAD_Y - 54 - 20 }}>{g.joinLabel}</span>
                 )),
               )}
@@ -277,7 +280,7 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
                   const y = (ag.lead ? LEAD_Y : SLOT_Y[ag.slot ?? 0]!) - 54;
                   const visibleNow = c < cycle || r >= s.start;
                   const clipped = Math.min(w, Math.max(0, NOWX - left));
-                  const grp = p.groups.find((g) => !ag.lead && s.start >= g.forkAt && s.end <= g.joinAt + 0.5);
+                  const grp = groups.find((g) => !ag.lead && s.start >= g.forkAt && s.end <= g.joinAt + 0.5);
                   const first = grp && spans.find((q) => q.agent === s.agent && q.start >= grp.forkAt)?.id === s.id;
                   if (!visibleNow) return null;
                   return (
@@ -312,7 +315,7 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
                 <span className="text-[#909096]">{labels.contextHint}</span>
               </div>
               <ul className="mt-2.5 grid grid-flow-col grid-cols-2 grid-rows-3 gap-x-6 gap-y-1.5">
-                {p.agents.map((a) => {
+                {agents.map((a) => {
                   const k = Math.round(lerp(a.context, r));
                   return (
                     <li key={a.id} className="flex h-[1.375rem] items-center gap-2 text-[0.8125rem]">
@@ -352,18 +355,18 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
               <div className="text-[0.8125rem] text-muted">{labels.usage}</div>
               <div className="mt-2 rounded-xl border border-line bg-surface p-4">
                 <div className="flex items-center gap-2.5 text-[0.875rem] text-fg">
-                  <span className="[&_svg]:size-[1.125rem]">{p.usage.icon}</span>
-                  <span className="leading-[1.125rem]">{p.usage.model}<span className="block text-[0.8125rem] text-muted">{p.usage.vendor}</span></span>
+                  <span className="[&_svg]:size-[1.125rem]">{usage.icon}</span>
+                  <span className="leading-[1.125rem]">{usage.model}<span className="block text-[0.8125rem] text-muted">{usage.vendor}</span></span>
                 </div>
-                <div className="mt-3 flex items-baseline gap-2"><span className="text-[1.375rem] font-medium text-fg">{p.usage.total}</span><span className="text-[0.875rem] text-muted">{p.usage.totalSuffix}</span></div>
-                <div className="mt-2 flex h-1.5 gap-px overflow-hidden rounded-full">{p.usage.segments.map((sg) => <span key={sg.id} style={{ flex: sg.share, background: sg.color }} />)}</div>
+                <div className="mt-3 flex items-baseline gap-2"><span className="text-[1.375rem] font-medium text-fg">{usage.total}</span><span className="text-[0.875rem] text-muted">{usage.totalSuffix}</span></div>
+                <div className="mt-2 flex h-1.5 gap-px overflow-hidden rounded-full">{usage.segments.map((sg) => <span key={sg.id} style={{ flex: sg.share, background: sg.color }} />)}</div>
                 <ul className="mt-2.5 flex gap-4 text-[0.8125rem] text-muted">
-                  {p.usage.segments.map((sg) => <li key={sg.id} className="flex items-center gap-1.5"><span className="size-2 rounded-[0.1875rem]" style={{ background: sg.color }} />{sg.label}<span className="text-fg">{sg.value}</span></li>)}
+                  {usage.segments.map((sg) => <li key={sg.id} className="flex items-center gap-1.5"><span className="size-2 rounded-[0.1875rem]" style={{ background: sg.color }} />{sg.label}<span className="text-fg">{sg.value}</span></li>)}
                 </ul>
                 <div className="mt-4 text-[0.8125rem] text-muted">{labels.byAgent}</div>
                 <ul className="mt-1.5">
-                  {p.usage.byAgent.map((b) => {
-                    const ag = p.agents.find((a) => a.name === b.agent);
+                  {usage.byAgent.map((b) => {
+                    const ag = agents.find((a) => a.name === b.agent);
                     if (!ag) return null;
                     return (
                       <li key={b.agent} className="flex h-8 items-center gap-2.5 text-[0.875rem] text-fg">

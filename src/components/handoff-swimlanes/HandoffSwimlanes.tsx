@@ -4,7 +4,6 @@ import {
   useId,
   useMemo,
   useRef,
-  useState,
   type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
@@ -99,6 +98,12 @@ export interface HandoffSwimlanesProps extends Omit<HTMLAttributes<HTMLElement>,
   doneLabel?: string;
   /** Gate ids that start out approved (they pass as soon as they are reached). */
   approvedGates?: string[];
+  /** Time each approved gate was approved at, by step id (controlled). Pair with `onApprovalsChange`. */
+  approvals?: Record<string, number>;
+  /** Approvals when uncontrolled; defaults to `approvedGates` at time 0. */
+  defaultApprovals?: Record<string, number>;
+  /** Called with the full record when a gate is approved. */
+  onApprovalsChange?: (approvals: Record<string, number>) => void;
   /** Called when a step completes. */
   onStepComplete?: (stepId: string, step: SwimlaneStep) => void;
   /** Called when a gate is approved by the user (never by the demo clock). */
@@ -234,6 +239,9 @@ export function HandoffSwimlanes({
   waitingLabel = "Waiting",
   doneLabel = "Done",
   approvedGates,
+  approvals: approvalsProp,
+  defaultApprovals,
+  onApprovalsChange,
   onStepComplete,
   onApprove,
   onComplete,
@@ -245,9 +253,11 @@ export function HandoffSwimlanes({
   const reduce = useReducedMotion();
   const uid = useId().replace(/:/g, "");
   const [time, setTime] = useControllableState<number>({ value: timeProp, defaultValue: initialTime, onChange: onTimeChange });
-  const [approvals, setApprovals] = useState<Record<string, number>>(() =>
-    Object.fromEntries((approvedGates ?? []).map((id) => [id, 0])),
-  );
+  const [approvals, setApprovals] = useControllableState<Record<string, number>>({
+    value: approvalsProp,
+    defaultValue: defaultApprovals ?? Object.fromEntries((approvedGates ?? []).map((id) => [id, 0])),
+    onChange: onApprovalsChange,
+  });
   const timing = useMemo(() => schedule(steps, edges, approvals), [steps, edges, approvals]);
   const endAt = Math.max(...steps.map((s) => timing[s.id]?.done ?? Infinity));
   const finished = time >= endAt;

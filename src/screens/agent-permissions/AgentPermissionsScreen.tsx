@@ -3,7 +3,7 @@
  * and a detail panel for the selected app (what it reads / needs care for, with per-action levels and recent use).
  * Reuses: screens/_shared/{agent-frame,agent-bits}, lucide-react.
  */
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -80,7 +80,7 @@ const defaultLabels: AgentPermissionsLabels = {
   noAppHint: "No app selected",
 };
 
-export interface AgentPermissionsScreenProps {
+export interface AgentPermissionsScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
   shell?: AgentShell;
   /** Translated texts; English by default. */
@@ -145,46 +145,49 @@ function ShareBar({ own, ask, never, className }: { own: number; ask: number; ne
 }
 
 /** Agent permissions screen. */
-export function AgentPermissionsScreen(p: AgentPermissionsScreenProps) {
-  const labels = { ...defaultLabels, ...p.labels };
-  const [level, setLevel] = useControllableState<string>({ value: p.level, defaultValue: p.levelId, onChange: p.onLevelChange });
-  const [sel, setSel] = useControllableState<string>({ value: p.selectedApp, defaultValue: p.selectedAppId, onChange: p.onSelectedAppChange });
+export function AgentPermissionsScreen({
+  shell, labels: labelsProp, title, intro, levelsTitle, levels: levelsProp, levelId, level: levelProp, summary, appsTitle, apps, selectedAppId, selectedApp, onSelectedAppChange, actionLevels, defaultActionLevels, onActionLevelsChange, onActionLevelChange, limits: limitsProp, defaultLimits, onLimitsChange, onLimitChange, summaryLabels, redLines, detail, inboxBadge, onLevelChange, onSelectApp, onCloseDetail, onToggleDetail, ...rest
+}: AgentPermissionsScreenProps) {
+  const labels = { ...defaultLabels, ...labelsProp };
+  const [level, setLevel] = useControllableState<string>({ value: levelProp, defaultValue: levelId, onChange: onLevelChange });
+  const [sel, setSel] = useControllableState<string>({ value: selectedApp, defaultValue: selectedAppId, onChange: onSelectedAppChange });
   const [levels, setLevels] = useControllableState<Record<string, AppAction["level"]>>({
-    value: p.actionLevels,
-    defaultValue: { ...Object.fromEntries(p.detail.groups.flatMap((g) => g.actions.map((a) => [a.id, a.level]))), ...p.defaultActionLevels },
-    onChange: p.onActionLevelsChange,
+    value: actionLevels,
+    defaultValue: { ...Object.fromEntries(detail.groups.flatMap((g) => g.actions.map((a) => [a.id, a.level]))), ...defaultActionLevels },
+    onChange: onActionLevelsChange,
   });
-  const [limits, setLimits] = useControllableState<Record<string, string>>({ value: p.limits, defaultValue: p.defaultLimits ?? {}, onChange: p.onLimitsChange });
-  const app = p.apps.find((a) => a.id === sel) ?? p.apps[0];
-  const opts = (["own", "ask", "never"] as const).map((k) => ({ value: k, label: p.detail.levelLabels[k], dot: levelDot[k] }));
+  const [limits, setLimits] = useControllableState<Record<string, string>>({ value: limitsProp, defaultValue: defaultLimits ?? {}, onChange: onLimitsChange });
+  const app = apps.find((a) => a.id === sel) ?? apps[0];
+  const opts = (["own", "ask", "never"] as const).map((k) => ({ value: k, label: detail.levelLabels[k], dot: levelDot[k] }));
   const text = (a: PermissionApp) =>
-    [a.own && `${a.own} ${p.summaryLabels.own}`, a.ask && `${p.summaryLabels.ask} ${a.ask}`, a.never && `${p.summaryLabels.never} ${a.never}`].filter(Boolean).join(" · ");
-  const total = p.summary.own + p.summary.ask + p.summary.never;
+    [a.own && `${a.own} ${summaryLabels.own}`, a.ask && `${summaryLabels.ask} ${a.ask}`, a.never && `${summaryLabels.never} ${a.never}`].filter(Boolean).join(" · ");
+  const total = summary.own + summary.ask + summary.never;
 
   return (
     <AgentFrame
-      shell={p.shell}
+      {...rest}
+      shell={shell}
       brand="Fieldwork"
       activeId="Permissions"
       nav={[
-        navSection("a", ["Thread", "Inbox", "Tasks", "Memory"], { Inbox: p.inboxBadge }),
+        navSection("a", ["Thread", "Inbox", "Tasks", "Memory"], { Inbox: inboxBadge }),
         navSection("w", ["Schedules", "Activity", "Usage", "Permissions", "Settings"], {}, "Workspace"),
       ]}
       aside={
         !app ? (
-          <DetailPanel tab={labels.noApp} labels={labels} onTogglePanel={p.onToggleDetail}>
+          <DetailPanel tab={labels.noApp} labels={labels} onTogglePanel={onToggleDetail}>
             <p className="text-[0.875rem] text-muted">{labels.noAppHint}</p>
           </DetailPanel>
         ) : (
-        <DetailPanel tab={app.name} tabIcon={<span className="[&_svg]:size-4">{app.icon}</span>} labels={labels} onClose={() => p.onCloseDetail?.(app.id, app)} onTogglePanel={p.onToggleDetail}>
+        <DetailPanel tab={app.name} tabIcon={<span className="[&_svg]:size-4">{app.icon}</span>} labels={labels} onClose={() => onCloseDetail?.(app.id, app)} onTogglePanel={onToggleDetail}>
           <div className="flex items-center gap-3">
             <span className="inline-flex size-[2.375rem] items-center justify-center rounded-lg bg-[#635bff] [&_svg]:size-6">{app.icon}</span>
             <div>
               <div className="text-[1rem] font-medium leading-5 text-fg">{app.name}</div>
-              <div className="text-[0.8125rem] text-muted">{p.detail.vendor}</div>
+              <div className="text-[0.8125rem] text-muted">{detail.vendor}</div>
             </div>
           </div>
-          {p.detail.groups.map((g) => (
+          {detail.groups.map((g) => (
             <section key={g.id} className="mt-6">
               <div className="flex items-center justify-between">
                 <Caption count={g.count}>{g.title}</Caption>
@@ -197,12 +200,12 @@ export function AgentPermissionsScreen(p: AgentPermissionsScreenProps) {
                   <li key={a.id} className="rounded-lg border border-line bg-sunken px-3 py-2">
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-2.5 text-[0.875rem] text-fg"><span className="size-3.5 rounded-sm border border-line-strong" aria-hidden />{a.label}</span>
-                      <InlineSelect aria-label={a.label} value={levels[a.id] ?? a.level} options={opts} onValueChange={(v) => { setLevels((l) => ({ ...l, [a.id]: v as AppAction["level"] })); p.onActionLevelChange?.(a.id, v as AppAction["level"], a); }} />
+                      <InlineSelect aria-label={a.label} value={levels[a.id] ?? a.level} options={opts} onValueChange={(v) => { setLevels((l) => ({ ...l, [a.id]: v as AppAction["level"] })); onActionLevelChange?.(a.id, v as AppAction["level"], a); }} />
                     </div>
                     {a.limit && (levels[a.id] ?? a.level) === "own" && (
                       <div className="ml-6 mt-1 flex items-center gap-2 text-[0.8125rem] text-muted">
                         {a.limit.before}
-                        <input aria-label={a.limit.before} value={limits[a.id] ?? a.limit.amount} onChange={(e) => { const amount = e.target.value; setLimits((l) => ({ ...l, [a.id]: amount })); p.onLimitChange?.(a.id, amount, a); }} className="h-6 w-11 rounded-md border border-line bg-surface px-1.5 text-center text-[0.8125rem] text-fg outline-none focus-visible:border-line-strong" />
+                        <input aria-label={a.limit.before} value={limits[a.id] ?? a.limit.amount} onChange={(e) => { const amount = e.target.value; setLimits((l) => ({ ...l, [a.id]: amount })); onLimitChange?.(a.id, amount, a); }} className="h-6 w-11 rounded-md border border-line bg-surface px-1.5 text-center text-[0.8125rem] text-fg outline-none focus-visible:border-line-strong" />
                         {a.limit.unit} {a.limit.after}
                       </div>
                     )}
@@ -211,9 +214,9 @@ export function AgentPermissionsScreen(p: AgentPermissionsScreenProps) {
               </ul>
             </section>
           ))}
-          <Caption className="mt-6">{p.detail.latelyTitle}</Caption>
+          <Caption className="mt-6">{detail.latelyTitle}</Caption>
           <ul className="mt-2">
-            {p.detail.recent.map((r) => (
+            {detail.recent.map((r) => (
               <li key={r.id} className="flex items-center justify-between rounded-lg px-1 py-2 hover:bg-white/[0.03]">
                 <div className="min-w-0">
                   <div className="truncate text-[0.875rem] text-fg">{r.title}</div>
@@ -230,15 +233,15 @@ export function AgentPermissionsScreen(p: AgentPermissionsScreenProps) {
     >
       <div className="flex h-full flex-col">
         <header className="flex h-[2.875rem] shrink-0 items-center px-4">
-          <span className="text-[0.875rem] font-medium text-fg">{p.title}</span>
+          <span className="text-[0.875rem] font-medium text-fg">{title}</span>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto w-[41.875rem] pb-8 pt-7">
-            <p className="text-[0.875rem] leading-5 text-muted">{p.intro}</p>
-            <Caption className="mt-5">{p.levelsTitle}</Caption>
+            <p className="text-[0.875rem] leading-5 text-muted">{intro}</p>
+            <Caption className="mt-5">{levelsTitle}</Caption>
             <div className="mt-2 rounded-xl border border-line bg-surface p-2">
-              <div role="radiogroup" aria-label={p.levelsTitle} className="grid grid-cols-3 gap-1.5">
-                {p.levels.map((l) => (
+              <div role="radiogroup" aria-label={levelsTitle} className="grid grid-cols-3 gap-1.5">
+                {levelsProp.map((l) => (
                   <button
                     key={l.id}
                     type="button"
@@ -252,22 +255,22 @@ export function AgentPermissionsScreen(p: AgentPermissionsScreenProps) {
                   </button>
                 ))}
               </div>
-              <div className="px-2 pb-1 pt-7 text-[0.875rem] text-muted">{p.summary.template(p.summary.own, p.summary.ask, p.summary.never)}</div>
+              <div className="px-2 pb-1 pt-7 text-[0.875rem] text-muted">{summary.template(summary.own, summary.ask, summary.never)}</div>
               <div className="mx-2 mb-4 mt-1 flex h-1 gap-px overflow-hidden rounded-full" aria-hidden>
-                <span style={{ flex: p.summary.own, background: "#c9c9cc" }} />
-                <span style={{ flex: p.summary.ask, background: "#d6a83a" }} />
-                <span style={{ flex: p.summary.never, background: "#3a3a3e" }} />
+                <span style={{ flex: summary.own, background: "#c9c9cc" }} />
+                <span style={{ flex: summary.ask, background: "#d6a83a" }} />
+                <span style={{ flex: summary.never, background: "#3a3a3e" }} />
               </div>
               <span className="sr-only">{total}</span>
             </div>
-            <Caption className="mt-5" count={p.apps.length}>{p.appsTitle}</Caption>
+            <Caption className="mt-5" count={apps.length}>{appsTitle}</Caption>
             <ul className="mt-2 overflow-hidden rounded-xl border border-line bg-surface">
-              {p.apps.map((a) => (
+              {apps.map((a) => (
                 <li key={a.id} className="border-b border-line/60 last:border-0">
                   <button
                     type="button"
                     aria-pressed={a.id === sel}
-                    onClick={() => { setSel(a.id); p.onSelectApp?.(a.id, a); }}
+                    onClick={() => { setSel(a.id); onSelectApp?.(a.id, a); }}
                     className={cn("flex h-[3.4375rem] w-full items-center gap-3 px-3 text-left transition-colors hover:bg-white/[0.03]", a.id === sel && "bg-[#202022]")}
                   >
                     <span className="inline-flex size-[1.875rem] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white [&_svg]:size-5">{a.icon}</span>
@@ -282,10 +285,10 @@ export function AgentPermissionsScreen(p: AgentPermissionsScreenProps) {
                 </li>
               ))}
             </ul>
-            <Caption className="mt-5">{p.redLines.title}</Caption>
-            <p className="mt-0.5 text-[0.8125rem] text-[#909096]">{p.redLines.hint}</p>
+            <Caption className="mt-5">{redLines.title}</Caption>
+            <p className="mt-0.5 text-[0.8125rem] text-[#909096]">{redLines.hint}</p>
             <ul className="mt-2 overflow-hidden rounded-xl border border-line bg-surface">
-              {p.redLines.items.map((r) => (
+              {redLines.items.map((r) => (
                 <li key={r.id} className="flex h-[3.4375rem] items-center gap-3 border-b border-line/60 px-3 last:border-0">
                   <span className="inline-flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white [&_svg]:size-4">{r.icon}</span>
                   <span className="min-w-0 flex-1 leading-[1.125rem]"><span className="block text-[0.875rem] text-fg">{r.label}</span><span className="block text-[0.8125rem] text-muted">{r.app}</span></span>

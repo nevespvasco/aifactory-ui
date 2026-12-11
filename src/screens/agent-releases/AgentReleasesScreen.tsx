@@ -3,7 +3,7 @@
  * (v14 vs v15 with change chips and gates), the release history, and a detail panel (rollout steps, what changed, prompt diff).
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/button, lucide-react.
  */
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { FileText, GitBranch, Plus, Rocket, Settings2, Undo2, Wrench } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -86,7 +86,7 @@ const defaultLabels: AgentReleasesLabels = {
   togglePanel: "Toggle panel",
 };
 
-export interface AgentReleasesScreenProps {
+export interface AgentReleasesScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
   shell?: AgentShell;
   title: string;
@@ -143,26 +143,29 @@ const statusStyle: Record<ReleaseStatus, string> = {
 const toneStyle: Record<ChangeTone, string> = { good: "bg-success-bg text-success", bad: "bg-danger-bg text-danger", flat: "bg-raised text-muted" };
 
 /** Agent releases screen. */
-export function AgentReleasesScreen(p: AgentReleasesScreenProps) {
-  const t = useSimClock(p.autoPlay ?? true, 0, 1, 99, 200);
-  const labels = { ...defaultLabels, ...p.labels };
-  const [sel, setSel] = useControllableState<string>({ value: p.selected, defaultValue: p.selectedId, onChange: p.onSelectedChange });
-  const rel = p.releases.find((r) => r.id === sel) ?? p.releases[0];
-  const nextIn = Math.max(0, Math.ceil(p.release.nextInSeconds - t));
-  const nextStage = p.release.stages[p.release.stageIndex + 1] ?? "";
+export function AgentReleasesScreen({
+  shell, title, release, metrics, releases, allTitle, selectedId, selected, onSelectedChange, detail, labels: labelsProp, autoPlay, onPromote, onRollBack, onPause, onNewRelease, onSelectRelease, onCloseDetail, onToggleDetail, ...rest
+}: AgentReleasesScreenProps) {
+  const t = useSimClock(autoPlay ?? true, 0, 1, 99, 200);
+  const labels = { ...defaultLabels, ...labelsProp };
+  const [sel, setSel] = useControllableState<string>({ value: selected, defaultValue: selectedId, onChange: onSelectedChange });
+  const rel = releases.find((r) => r.id === sel) ?? releases[0];
+  const nextIn = Math.max(0, Math.ceil(release.nextInSeconds - t));
+  const nextStage = release.stages[release.stageIndex + 1] ?? "";
   const COLS = "grid-cols-[300px_152px_104px_121px_93px]";
-  const d = p.detail;
-  const pcts = p.release.stagePercents;
+  const d = detail;
+  const pcts = release.stagePercents;
 
   return (
     <AgentFrame
-      shell={p.shell}
+      {...rest}
+      shell={shell}
       brand="Northwind"
       activeId="Releases"
       nav={[navSection("a", ["Overview", "Agents", "Executions", "Guardrails", "Releases"])]}
       asideWidth={389}
       aside={
-        <DetailPanel tab={d.tab} tabIcon={<GitBranch />} labels={labels} onClose={() => rel && p.onCloseDetail?.(rel.id, rel)} onTogglePanel={p.onToggleDetail}>
+        <DetailPanel tab={d.tab} tabIcon={<GitBranch />} labels={labels} onClose={() => rel && onCloseDetail?.(rel.id, rel)} onTogglePanel={onToggleDetail}>
           <h2 className="pt-4 text-[0.9375rem] font-medium leading-[1.375rem] text-fg">{d.summary}</h2>
           <div className="mt-2 flex items-center gap-2 text-[0.8125rem] text-muted">
             <span className="rounded-md bg-info-bg px-2 py-0.5 text-[0.75rem] text-info">{d.status}</span>
@@ -173,9 +176,9 @@ export function AgentReleasesScreen(p: AgentReleasesScreenProps) {
             <span className="absolute bottom-[1.375rem] left-[1.1875rem] top-[1.375rem] w-px bg-line-strong" aria-hidden />
             {d.steps.map((s, i) => (
               <li key={s.id} className="relative flex h-8 items-center gap-3 text-[0.875rem]">
-                <span className={cn("relative z-10 size-2 rounded-full border", i === p.release.stageIndex ? "border-info bg-info" : "border-line-strong bg-sunken")} />
-                <span className={i === p.release.stageIndex ? "text-fg" : "text-muted"}>{s.label}</span>
-                <span className="ml-auto text-[0.8125rem] text-[#909096]">{i === p.release.stageIndex ? (t < 2 ? p.releases[0] && labels.now : labels.secondsAgo(Math.floor(t))) : i === p.release.stageIndex + 1 ? labels.next : ""}</span>
+                <span className={cn("relative z-10 size-2 rounded-full border", i === release.stageIndex ? "border-info bg-info" : "border-line-strong bg-sunken")} />
+                <span className={i === release.stageIndex ? "text-fg" : "text-muted"}>{s.label}</span>
+                <span className="ml-auto text-[0.8125rem] text-[#909096]">{i === release.stageIndex ? (t < 2 ? releases[0] && labels.now : labels.secondsAgo(Math.floor(t))) : i === release.stageIndex + 1 ? labels.next : ""}</span>
               </li>
             ))}
           </ol>
@@ -205,40 +208,40 @@ export function AgentReleasesScreen(p: AgentReleasesScreenProps) {
     >
       <div className="flex h-full flex-col overflow-y-auto">
         <header className="flex h-[3.8125rem] shrink-0 items-start justify-between px-4 pt-[0.6875rem]">
-          <span className="mt-1 text-[0.875rem] font-medium text-fg">{p.title}</span>
-          <Button variant="secondary" size="sm" leadingIcon={<Plus />} onClick={p.onNewRelease}>{labels.newRelease}</Button>
+          <span className="mt-1 text-[0.875rem] font-medium text-fg">{title}</span>
+          <Button variant="secondary" size="sm" leadingIcon={<Plus />} onClick={onNewRelease}>{labels.newRelease}</Button>
         </header>
         <div className="pb-6 pl-5 pr-4">
           <section className="rounded-xl border border-line bg-surface px-5 pb-[0.9375rem] pt-3.5">
             <div className="flex items-center gap-3">
               <span className="inline-flex size-[1.875rem] items-center justify-center rounded-lg bg-raised"><span className="grid grid-cols-3 gap-[0.125rem]">{Array.from({ length: 9 }).map((_, i) => <span key={i} className="size-[0.1875rem] rounded-[1px] bg-info" />)}</span></span>
-              <div className="leading-5"><div className="text-[0.875rem] text-fg">{p.release.name}</div><div className="text-[0.8125rem] text-muted">{p.release.agent}</div></div>
+              <div className="leading-5"><div className="text-[0.875rem] text-fg">{release.name}</div><div className="text-[0.8125rem] text-muted">{release.agent}</div></div>
               <div className="ml-auto flex items-center gap-2">
-                <Button variant="ghost" size="sm" leadingIcon={<Settings2 className="rotate-90" />} onClick={p.onPause}>{labels.pause}</Button>
-                <Button variant="secondary" size="sm" leadingIcon={<Undo2 />} onClick={p.onRollBack}>{labels.rollBack}</Button>
-                <Button variant="primary" size="sm" leadingIcon={<Rocket />} onClick={() => p.onPromote?.(nextStage)}>{labels.promote(nextStage)}</Button>
+                <Button variant="ghost" size="sm" leadingIcon={<Settings2 className="rotate-90" />} onClick={onPause}>{labels.pause}</Button>
+                <Button variant="secondary" size="sm" leadingIcon={<Undo2 />} onClick={onRollBack}>{labels.rollBack}</Button>
+                <Button variant="primary" size="sm" leadingIcon={<Rocket />} onClick={() => onPromote?.(nextStage)}>{labels.promote(nextStage)}</Button>
               </div>
             </div>
-            <div className="relative mt-4 h-2 rounded-full bg-raised" role="progressbar" aria-label={labels.rolloutProgress} aria-valuenow={pcts[p.release.stageIndex]} aria-valuemin={0} aria-valuemax={100}>
-              <span className="absolute inset-y-0 left-0 rounded-full border border-info bg-info/30" style={{ width: `${pcts[p.release.stageIndex]}%` }} />
+            <div className="relative mt-4 h-2 rounded-full bg-raised" role="progressbar" aria-label={labels.rolloutProgress} aria-valuenow={pcts[release.stageIndex]} aria-valuemin={0} aria-valuemax={100}>
+              <span className="absolute inset-y-0 left-0 rounded-full border border-info bg-info/30" style={{ width: `${pcts[release.stageIndex]}%` }} />
               {pcts.slice(0, -1).map((x, i) => <span key={i} className="absolute -bottom-1 h-1.5 w-px bg-line-strong" style={{ left: `${x}%` }} />)}
             </div>
             <div className="relative mt-[0.4375rem] h-4 text-[0.8125rem]">
-              {p.release.stages.map((st, i) => (
-                <span key={st} className={cn("absolute whitespace-nowrap", i <= p.release.stageIndex + 1 ? "text-fg" : "text-[#909096]", i === pcts.length - 1 ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${i === 0 ? 5 : pcts[i]}%` }}>{st}</span>
+              {release.stages.map((st, i) => (
+                <span key={st} className={cn("absolute whitespace-nowrap", i <= release.stageIndex + 1 ? "text-fg" : "text-[#909096]", i === pcts.length - 1 ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${i === 0 ? 5 : pcts[i]}%` }}>{st}</span>
               ))}
             </div>
-            <div className="mt-4 text-[0.8125rem] text-muted">{p.release.nextText(nextStage, nextIn)}</div>
+            <div className="mt-4 text-[0.8125rem] text-muted">{release.nextText(nextStage, nextIn)}</div>
           </section>
           <div role="table" className="mt-6">
             <div role="row" className={cn("grid h-9 items-center pl-[0.5625rem] pr-[0.6875rem] text-[0.8125rem] text-[#909096]", COLS)}>
-              <span role="columnheader">{p.metrics.headers.metric}</span>
-              <span role="columnheader" className="text-right">{p.metrics.headers.v14}</span>
-              <span role="columnheader" className="text-right">{p.metrics.headers.v15}</span>
-              <span role="columnheader" className="pl-7 text-center">{p.metrics.headers.change}</span>
-              <span role="columnheader" className="text-right">{p.metrics.headers.gate}</span>
+              <span role="columnheader">{metrics.headers.metric}</span>
+              <span role="columnheader" className="text-right">{metrics.headers.v14}</span>
+              <span role="columnheader" className="text-right">{metrics.headers.v15}</span>
+              <span role="columnheader" className="pl-7 text-center">{metrics.headers.change}</span>
+              <span role="columnheader" className="text-right">{metrics.headers.gate}</span>
             </div>
-            {p.metrics.rows.map((m, i) => {
+            {metrics.rows.map((m, i) => {
               const v = [...m.series].reverse().find((x) => x.at <= t) ?? m.series[0] ?? { at: 0, v14: "", v15: "" };
               return (
                 <div key={m.id} role="row" className={cn("grid h-[2.625rem] items-center rounded-lg pl-[0.5625rem] pr-[0.6875rem] text-[0.875rem]", COLS, i % 2 === 1 && "bg-white/[0.03]")}>
@@ -251,15 +254,15 @@ export function AgentReleasesScreen(p: AgentReleasesScreenProps) {
               );
             })}
           </div>
-          <Caption className="mt-[1.8125rem] px-[0.5625rem]">{p.allTitle}</Caption>
+          <Caption className="mt-[1.8125rem] px-[0.5625rem]">{allTitle}</Caption>
           <ul className="mt-1">
-            {p.releases.length === 0 && <li className="px-3 py-3 text-[0.875rem] text-muted">{labels.noReleases}</li>}
-            {p.releases.map((r) => (
+            {releases.length === 0 && <li className="px-3 py-3 text-[0.875rem] text-muted">{labels.noReleases}</li>}
+            {releases.map((r) => (
               <li key={r.id}>
                 <button
                   type="button"
                   aria-pressed={r.id === sel}
-                  onClick={() => { setSel(r.id); p.onSelectRelease?.(r.id, r); }}
+                  onClick={() => { setSel(r.id); onSelectRelease?.(r.id, r); }}
                   className={cn("flex h-[3.1875rem] w-full items-center gap-3 rounded-lg px-3 text-left text-[0.875rem] transition-colors hover:bg-white/[0.03]", r.id === sel && "bg-[#202022]")}
                 >
                   <span className="rounded-md border border-line-strong px-1.5 text-[0.75rem] leading-5 text-muted">{r.version}</span>

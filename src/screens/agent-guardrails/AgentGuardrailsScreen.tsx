@@ -3,7 +3,7 @@
  * enable switch) and a rule detail panel with an approval card, a test box and the latest catches.
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/{button,switch,segmented-control}.
  */
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { Check, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -93,7 +93,7 @@ const defaultLabels: AgentGuardrailsLabels = {
 /** Whether a rule blocks (enforce) or only logs (monitor). */
 export type GuardMode = "enforce" | "monitor";
 
-export interface AgentGuardrailsScreenProps {
+export interface AgentGuardrailsScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
   shell?: AgentShell;
   title: string;
@@ -203,35 +203,38 @@ function CatchLine({ c }: { c: GuardCatch }) {
 }
 
 /** Agent guardrails screen. */
-export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
-  const labels = { ...defaultLabels, ...p.labels };
-  const t = useSimClock(p.autoPlay ?? true, 0, 1.1, 7);
-  const [sel, setSel] = useControllableState<string>({ value: p.selected, defaultValue: p.selectedId });
+export function AgentGuardrailsScreen({
+  shell, title, checks, needsYou, counters, columns, rules, actionLabels, selectedId, selected, detail, labels: labelsProp, autoPlay, locale, formatNumber, enabledRules, defaultEnabledRules, onEnabledRulesChange, mode: modeProp, defaultMode, onModeChange, test: testProp, defaultTest, onTestChange, onToggleRule, onSelectRule, onApprove, onReject, onNewRule, onTryExample, onCloseDetail, onTogglePanel, ...rest
+}: AgentGuardrailsScreenProps) {
+  const labels = { ...defaultLabels, ...labelsProp };
+  const t = useSimClock(autoPlay ?? true, 0, 1.1, 7);
+  const [sel, setSel] = useControllableState<string>({ value: selected, defaultValue: selectedId });
   const [on, setOn] = useControllableState<Record<string, boolean>>({
-    value: p.enabledRules,
-    defaultValue: p.defaultEnabledRules ?? Object.fromEntries(p.rules.map((r) => [r.id, r.enabled ?? true])),
-    onChange: p.onEnabledRulesChange,
+    value: enabledRules,
+    defaultValue: defaultEnabledRules ?? Object.fromEntries(rules.map((r) => [r.id, r.enabled ?? true])),
+    onChange: onEnabledRulesChange,
   });
-  const [mode, setMode] = useControllableState<GuardMode>({ value: p.mode, defaultValue: p.defaultMode ?? "enforce", onChange: p.onModeChange });
-  const [test, setTest] = useControllableState<string>({ value: p.test, defaultValue: p.defaultTest ?? "", onChange: p.onTestChange });
-  const rule = p.rules.find((r) => r.id === sel) ?? p.rules[0];
-  const d = p.detail;
-  const fmt = p.formatNumber ?? ((n: number) => n.toLocaleString(p.locale ?? "en"));
+  const [mode, setMode] = useControllableState<GuardMode>({ value: modeProp, defaultValue: defaultMode ?? "enforce", onChange: onModeChange });
+  const [test, setTest] = useControllableState<string>({ value: testProp, defaultValue: defaultTest ?? "", onChange: onTestChange });
+  const rule = rules.find((r) => r.id === sel) ?? rules[0];
+  const d = detail;
+  const fmt = formatNumber ?? ((n: number) => n.toLocaleString(locale ?? "en"));
   const age = (a: number) => (a + Math.floor(t) <= 0 ? labels.now : labels.ago(a + Math.floor(t)));
   const isOn = (id: string, fallback?: boolean) => on[id] ?? fallback ?? true;
   const toggle = (r: GuardRule, v: boolean) => {
     setOn((o) => ({ ...o, [r.id]: v }));
-    p.onToggleRule?.(r.id, v, r);
+    onToggleRule?.(r.id, v, r);
   };
   const choose = (r: GuardRule) => {
     setSel(r.id);
-    p.onSelectRule?.(r.id, r);
+    onSelectRule?.(r.id, r);
   };
   const COLS = "grid-cols-[289px_93px_205px_60px_104px_1fr] pl-[0.6875rem] pr-[0.9375rem]";
 
   return (
     <AgentFrame
-      shell={p.shell}
+      {...rest}
+      shell={shell}
       brand="Northwind"
       activeId="Guardrails"
       nav={[navSection("a", ["Overview", "Agents", "Executions", "Guardrails", "Tools"])]}
@@ -241,8 +244,8 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
         <DetailPanel
           tab={rule.name}
           tabIcon={rule.icon}
-          onClose={p.onCloseDetail && (() => p.onCloseDetail?.(rule.id, rule))}
-          onTogglePanel={p.onTogglePanel}
+          onClose={onCloseDetail && (() => onCloseDetail?.(rule.id, rule))}
+          onTogglePanel={onTogglePanel}
           labels={{ closeTab: labels.closeTab, togglePanel: labels.togglePanel }}
         >
           <div className="flex items-start gap-3">
@@ -279,13 +282,13 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
               {d.approval.after}
             </p>
             <div className="mt-2.5 flex justify-end gap-2">
-              <Button variant="secondary" size="sm" onClick={() => p.onReject?.(d.approval.id, d.approval)}>{d.reject}</Button>
-              <Button variant="primary" size="sm" leadingIcon={<Check />} onClick={() => p.onApprove?.(d.approval.id, d.approval)}>{d.approve}</Button>
+              <Button variant="secondary" size="sm" onClick={() => onReject?.(d.approval.id, d.approval)}>{d.reject}</Button>
+              <Button variant="primary" size="sm" leadingIcon={<Check />} onClick={() => onApprove?.(d.approval.id, d.approval)}>{d.approve}</Button>
             </div>
           </div>
           <div className="mt-4 flex items-center justify-between">
             <Caption>{d.testTitle}</Caption>
-            <button type="button" onClick={() => p.onTryExample?.(rule.id, rule)} className="text-[0.8125rem] text-muted hover:text-fg">{d.tryExample}</button>
+            <button type="button" onClick={() => onTryExample?.(rule.id, rule)} className="text-[0.8125rem] text-muted hover:text-fg">{d.tryExample}</button>
           </div>
           <textarea value={test} onChange={(e) => setTest(e.target.value)} aria-label={d.testTitle} placeholder={d.testPlaceholder} rows={2} className="mt-2 block w-full resize-none rounded-lg border border-line bg-sunken px-3 py-2 text-[0.875rem] leading-5 text-fg outline-none placeholder:text-[#909096] focus-visible:border-line-strong" />
           <Caption className="mt-4">{d.latestTitle}</Caption>
@@ -306,22 +309,22 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
     >
       <div className="flex h-full flex-col">
         <header className="flex h-[3.75rem] shrink-0 items-start justify-between pl-[1.125rem] pr-[0.6875rem] pt-[0.9375rem]">
-          <span className="text-[0.875rem] font-medium text-fg">{p.title}</span>
+          <span className="text-[0.875rem] font-medium text-fg">{title}</span>
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5 text-[0.875rem] text-muted"><span className="size-1.5 rounded-full bg-success" />{labels.live}</span>
-            <Button variant="secondary" size="sm" leadingIcon={<Plus />} onClick={p.onNewRule}>{labels.newRule}</Button>
+            <Button variant="secondary" size="sm" leadingIcon={<Plus />} onClick={onNewRule}>{labels.newRule}</Button>
           </div>
         </header>
         <div className="px-[2.0625rem]">
           <div className="flex items-center justify-between text-[0.875rem]">
-            <span className="text-muted"><span className="text-fg">{fmt(p.checks.value + Math.floor(p.checks.perSecond * t))}</span> {p.checks.suffix}</span>
-            <span className="rounded-md bg-warning-bg px-2 text-[0.75rem] leading-[1.375rem] text-warning">{p.needsYou}</span>
+            <span className="text-muted"><span className="text-fg">{fmt(checks.value + Math.floor(checks.perSecond * t))}</span> {checks.suffix}</span>
+            <span className="rounded-md bg-warning-bg px-2 text-[0.75rem] leading-[1.375rem] text-warning">{needsYou}</span>
           </div>
           <div className="mt-2 flex h-1 gap-px overflow-hidden rounded-full" aria-hidden>
-            {p.counters.map((c) => <span key={c.id} style={{ flex: c.share, background: c.color }} />)}
+            {counters.map((c) => <span key={c.id} style={{ flex: c.share, background: c.color }} />)}
           </div>
           <ul className="mt-3 flex items-center gap-5 text-[0.8125rem] text-muted">
-            {p.counters.map((c) => (
+            {counters.map((c) => (
               <li key={c.id} className="flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full" style={{ background: c.color }} />
                 {c.label}
@@ -332,15 +335,15 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
         </div>
         <div role="table" className="mt-5 min-h-0 flex-1 overflow-y-auto px-5">
           <div role="row" className={cn("grid h-9 items-center whitespace-nowrap text-[0.8125rem] text-[#909096]", COLS)}>
-            <span role="columnheader">{p.columns.rule}</span>
-            <span role="columnheader">{p.columns.agents}</span>
-            <span role="columnheader">{p.columns.last60}</span>
-            <span role="columnheader" className="text-right">{p.columns.lastHour}</span>
-            <span role="columnheader" className="pl-5">{p.columns.action}</span>
+            <span role="columnheader">{columns.rule}</span>
+            <span role="columnheader">{columns.agents}</span>
+            <span role="columnheader">{columns.last60}</span>
+            <span role="columnheader" className="text-right">{columns.lastHour}</span>
+            <span role="columnheader" className="pl-5">{columns.action}</span>
             <span />
           </div>
-          {p.rules.length === 0 && <div className="px-3 py-6 text-center text-[0.875rem] text-muted">{labels.empty}</div>}
-          {p.rules.map((r) => (
+          {rules.length === 0 && <div className="px-3 py-6 text-center text-[0.875rem] text-muted">{labels.empty}</div>}
+          {rules.map((r) => (
             <div
               key={r.id}
               role="row"
@@ -364,7 +367,7 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
                 ))}
               </div>
               <div role="cell" className="text-right text-[0.875rem] text-fg">{r.count + Math.floor((r.perSecond ?? 0) * t)}</div>
-              <div role="cell" className="pl-5"><span className={cn("inline-flex h-6 items-center rounded-[0.3125rem] px-2 text-[0.8125rem]", chip[r.action])}>{p.actionLabels[r.action]}</span></div>
+              <div role="cell" className="pl-5"><span className={cn("inline-flex h-6 items-center rounded-[0.3125rem] px-2 text-[0.8125rem]", chip[r.action])}>{actionLabels[r.action]}</span></div>
               <div role="cell" className="flex justify-end pr-1" onClick={(e) => e.stopPropagation()}>
                 <Switch size="sm" aria-label={r.name} checked={isOn(r.id, r.enabled)} onCheckedChange={(v) => toggle(r, v)} />
               </div>

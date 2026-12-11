@@ -3,7 +3,7 @@
  * icons, optional promo + progress footer) and an optional right detail panel with a tab strip.
  * Reuses: screens/_layouts AppShell, screens/app-shell (ShellPromoCard, ShellProgressCard), lucide-react.
  */
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import {
   Activity,
   BarChart3,
@@ -86,7 +86,7 @@ export function navSection(id: string, labels: string[], badges: Record<string, 
 /** What the app plugs into the frame (see `ScreenShell`). Nav item ids are the English labels, e.g. "Inbox". */
 export type AgentShell = ScreenShell;
 
-export interface AgentFrameProps {
+export interface AgentFrameProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** App wiring (navigation, search, user, translations). */
   shell?: AgentShell;
   /** Workspace name in the sidebar header. */
@@ -108,9 +108,10 @@ export interface AgentFrameProps {
 }
 
 /** Sidebar + main card (+ detail panel) used by every agent screen. */
-export function AgentFrame({ shell, brand, nav, activeId, footer, aside, asideWidth = 410, children, contentClassName }: AgentFrameProps) {
+export function AgentFrame({ shell, brand, nav, activeId, footer, aside, asideWidth = 410, children, contentClassName, ...rest }: AgentFrameProps) {
   return (
     <AppShell
+      {...rest}
       {...shellProps(shell, { name: brand })}
       nav={translateNav(nav, shell)}
       activeId={activeId}
