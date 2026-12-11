@@ -112,3 +112,23 @@ export const NeedsYouAndFailed: Story = {
 };
 
 export const Disabled: Story = { args: { disabled: true, initialCalls: 0 } };
+
+/** Every UI text replaced through `labels`, with Portuguese number formats. */
+export const Translated: Story = {
+  args: {
+    title: undefined,
+    autoPlay: false,
+    initialCalls: 10,
+    initialCost: 1234.5,
+    locale: "pt-PT",
+    currency: "EUR",
+    labels: {
+      title: "Grafo de agentes",
+      agents: "agentes",
+      tools: "ferramentas",
+      callsPerMinute: "chamadas/min",
+      cost: "Custo",
+      legend: { call: "Chamada", answer: "Resposta", "needs-you": "Precisa de si", failed: "Falhou" },
+    },
+  },
+};

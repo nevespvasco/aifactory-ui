@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { CommentsPanel, type CommentsPanelItem } from "./CommentsPanel";
 
@@ -55,6 +56,7 @@ const meta = {
     onFilterChange: fn(),
     onFilterMenu: fn(),
     onClose: fn(),
+    onDraftChange: fn(),
   },
   argTypes: {
     comments: { control: "object" },
@@ -74,3 +76,35 @@ export const EditsOnly: Story = { args: { defaultFilter: "edits" } };
 export const Empty: Story = { args: { comments: [] } };
 
 export const WithoutFilters: Story = { args: { filters: undefined, onFilterMenu: undefined } };
+
+/** The app owns the selected filter and the composer text. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [filter, setFilter] = useState("edits");
+    const [draft, setDraft] = useState("");
+    return <CommentsPanel {...args} filter={filter} onFilterChange={setFilter} draft={draft} onDraftChange={setDraft} />;
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    title: "Comentários",
+    placeholder: undefined,
+    comments: [],
+    filters: [
+      { id: "all", label: "Todos" },
+      { id: "questions", label: "Perguntas" },
+      { id: "edits", label: "Edições", count: 2 },
+    ],
+    labels: {
+      closeComments: "Fechar comentários",
+      filterComments: "Filtrar comentários",
+      filterOptions: "Opções de filtro",
+      noComments: "Sem comentários",
+      addCommentPlaceholder: "Adicionar um comentário...",
+      addComment: "Adicionar um comentário",
+      sendComment: "Enviar comentário",
+    },
+  },
+};

@@ -1,9 +1,10 @@
-import { forwardRef, useMemo, useState, type HTMLAttributes } from "react";
+import { forwardRef, useMemo, type HTMLAttributes } from "react";
 import { ToggleGroup } from "radix-ui";
 import { ArrowUp, ListFilter, Play, X } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import type { CommentAuthor, CommentData } from "@/components/comment-thread";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface CommentsPanelAction {
   /** Button label, e.g. "Run edit". */
@@ -26,6 +27,34 @@ export interface CommentsPanelFilter {
   count?: number;
 }
 
+/** Every piece of UI text, so the panel can be translated. */
+export interface CommentsPanelLabels {
+  /** Accessible name of the close button. */
+  closeComments: string;
+  /** Accessible name of the filter tabs. */
+  filterComments: string;
+  /** Accessible name of the filter-options button. */
+  filterOptions: string;
+  /** Empty state when no comment matches the filter. */
+  noComments: string;
+  /** Composer placeholder (the `placeholder` prop wins when set). */
+  addCommentPlaceholder: string;
+  /** Accessible name of the composer input. */
+  addComment: string;
+  /** Accessible name of the send button. */
+  sendComment: string;
+}
+
+const defaultLabels: CommentsPanelLabels = {
+  closeComments: "Close comments",
+  filterComments: "Filter comments",
+  filterOptions: "Filter options",
+  noComments: "No comments",
+  addCommentPlaceholder: "Add a comment...",
+  addComment: "Add a comment",
+  sendComment: "Send comment",
+};
+
 export interface CommentsPanelProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "onSubmit"> {
   /** Header title. */
   title?: string;
@@ -41,8 +70,16 @@ export interface CommentsPanelProps extends Omit<HTMLAttributes<HTMLDivElement>,
   onFilterChange?: (id: string) => void;
   /** The signed-in user, shown next to the composer. */
   currentUser?: CommentAuthor;
-  /** Composer placeholder. */
+  /** Composer placeholder. Same as `labels.addCommentPlaceholder`; wins over it when both are set. */
   placeholder?: string;
+  /** Composer text (controlled). */
+  draft?: string;
+  /** Initial composer text when uncontrolled. */
+  defaultDraft?: string;
+  /** Called as the composer text changes, and with "" after a comment is sent. */
+  onDraftChange?: (draft: string) => void;
+  /** Override any UI text. */
+  labels?: Partial<CommentsPanelLabels>;
   /** Called with the trimmed text when a comment is sent. */
   onSubmit?: (text: string) => void;
   /** Called when a comment's action button is pressed. */
@@ -102,7 +139,11 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
     filter,
     onFilterChange,
     currentUser,
-    placeholder = "Add a comment...",
+    placeholder,
+    draft,
+    defaultDraft = "",
+    onDraftChange,
+    labels: labelOverrides,
     onSubmit,
     onAction,
     onFilterMenu,
@@ -112,18 +153,17 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
   },
   ref,
 ) {
-  const [inner, setInner] = useState(defaultFilter);
-  const active = filter ?? inner;
+  const t = { ...defaultLabels, ...labelOverrides };
+  const [active, setActiveState] = useControllableState({ value: filter, defaultValue: defaultFilter, onChange: onFilterChange });
   const setActive = (id: string) => {
     if (!id) return;
-    if (filter === undefined) setInner(id);
-    onFilterChange?.(id);
+    setActiveState(id);
   };
   const visible = useMemo(
     () => (active === "all" ? comments : comments.filter((c) => c.category === active)),
     [active, comments],
   );
-  const [text, setText] = useState("");
+  const [text, setText] = useControllableState({ value: draft, defaultValue: defaultDraft, onChange: onDraftChange });
   const send = () => {
     const v = text.trim();
     if (!v) return;
@@ -145,7 +185,7 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
         <div className="-mr-0.75 flex h-6 items-center">
           <h2 className="text-[0.9375rem] font-medium text-fg">{title}</h2>
           {onClose && (
-            <button type="button" onClick={onClose} aria-label="Close comments" className={cn(iconButton, "ml-auto")}>
+            <button type="button" onClick={onClose} aria-label={t.closeComments} className={cn(iconButton, "ml-auto")}>
               <X />
             </button>
           )}
@@ -157,7 +197,7 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
                 type="single"
                 value={active}
                 onValueChange={setActive}
-                aria-label="Filter comments"
+                aria-label={t.filterComments}
                 className="flex items-center gap-2"
               >
                 {filters.map((f) => (
@@ -182,7 +222,7 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
               </ToggleGroup.Root>
             )}
             {onFilterMenu && (
-              <button type="button" onClick={onFilterMenu} aria-label="Filter options" className={cn(iconButton, "ml-auto")}>
+              <button type="button" onClick={onFilterMenu} aria-label={t.filterOptions} className={cn(iconButton, "ml-auto")}>
                 <ListFilter />
               </button>
             )}
@@ -194,7 +234,7 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
         {visible.map((c) => (
           <PanelComment key={c.id} comment={c} onAction={onAction} />
         ))}
-        {visible.length === 0 && <li className="px-4 py-6 text-center text-[0.875rem] text-subtle">No comments</li>}
+        {visible.length === 0 && <li className="px-4 py-6 text-center text-[0.875rem] text-subtle">{t.noComments}</li>}
       </ul>
 
       <form
@@ -210,13 +250,13 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={placeholder}
-          aria-label="Add a comment"
+          placeholder={placeholder ?? t.addCommentPlaceholder}
+          aria-label={t.addComment}
           className="h-7 min-w-0 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle"
         />
         <button
           type="submit"
-          aria-label="Send comment"
+          aria-label={t.sendComment}
           disabled={!text.trim()}
           className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md bg-solid text-solid-fg transition-[background-color,opacity] duration-150 hover:bg-solid-hover disabled:cursor-default disabled:opacity-30"
         >

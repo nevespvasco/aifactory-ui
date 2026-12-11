@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
-import { AgentFlameGraph, type FlameSpan, type FlameSpanKind } from "./AgentFlameGraph";
+import { AgentFlameGraph, type FlameMetric, type FlameSpan, type FlameSpanKind } from "./AgentFlameGraph";
 import { ClaudeMark, GeminiMark, OpenAIMark, TerminalMark } from "../agent-findings/story-icons";
 
 let n = 0;
@@ -72,6 +73,8 @@ const meta = {
     tokensPerSecond: 860,
     costPerSecond: 0.009,
     onMetricChange: fn(),
+    onZoomIdChange: fn(),
+    onQueryChange: fn(),
     onSpanSelect: fn(),
   },
   argTypes: {
@@ -95,3 +98,47 @@ export const Tokens: Story = { args: { live: false, elapsed: 99, tokens: 142_200
 
 /** Block sizes labelled by cost. */
 export const Cost: Story = { args: { live: false, elapsed: 99, tokens: 142_200, cost: 2.56, defaultMetric: "cost" } };
+
+/** The app owns the metric, the zoomed span and the search text. */
+export const Controlled: Story = {
+  args: { live: false, elapsed: 99, tokens: 142_200, cost: 2.56 },
+  render: (args) => {
+    const [metric, setMetric] = useState<FlameMetric>("tokens");
+    const [zoomId, setZoomId] = useState<string | null>(null);
+    const [query, setQuery] = useState("");
+    return (
+      <AgentFlameGraph
+        {...args}
+        metric={metric}
+        onMetricChange={setMetric}
+        zoomId={zoomId}
+        onZoomIdChange={setZoomId}
+        query={query}
+        onQueryChange={setQuery}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`, with Portuguese number formats. */
+export const Translated: Story = {
+  args: {
+    live: true,
+    elapsed: 92,
+    locale: "pt-PT",
+    currency: "EUR",
+    labels: {
+      live: "Em direto",
+      metric: "Métrica",
+      metrics: { time: "tempo", tokens: "tokens", cost: "custo" },
+      zoom: "Zoom",
+      run: "Execução",
+      hint: "Clique num bloco para ampliar",
+      searchPlaceholder: "Pesquisar",
+      tokens: "tokens",
+      plot: (title) => `Gráfico de chamas de ${title}`,
+      kinds: { agent: "agente", model: "modelo", tool: "ferramenta", error: "erro", other: "outro" },
+      running: "em execução",
+    },
+  },
+};

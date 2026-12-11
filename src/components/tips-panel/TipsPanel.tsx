@@ -1,7 +1,8 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, type HTMLAttributes, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/button";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface Tip {
   /** Stable id, reported by the callbacks. */
@@ -18,24 +19,46 @@ export interface Tip {
   done?: boolean;
 }
 
-export interface TipsPanelProps {
+/** Every piece of UI text built in, so the panel can be translated. Heading and footer button also have their own props. */
+export interface TipsPanelLabels {
+  /** Default panel heading and accessible name of the tip list. */
+  tips: string;
+  /** Progress count in the header. */
+  progress: (done: number, total: number) => string;
+  /** Replaces the button of a completed tip. */
+  done: string;
+  /** Default text of the footer button. */
+  close: string;
+}
+
+const defaultLabels: TipsPanelLabels = {
+  tips: "Tips",
+  progress: (done, total) => `${done}/${total} done`,
+  done: "Done",
+  close: "Close",
+};
+
+export interface TipsPanelProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Panel heading. */
   title?: ReactNode;
   /** Tips, three per row. */
   tips: Tip[];
   /** Controlled set of completed tip ids. Omit to let the panel track them. */
   done?: string[];
-  /** Called when a tip's button is pressed. */
-  onAction?: (id: string) => void;
+  /** Initial completed ids when uncontrolled. Defaults to the tips flagged `done`. */
+  defaultDone?: string[];
+  /** Called with the tip's id and data when its button is pressed. */
+  onAction?: (id: string, tip: Tip) => void;
   /** Called with the new list of completed ids. */
   onDoneChange?: (done: string[]) => void;
-  /** Label of the footer button. */
+  /** Label of the footer button. Defaults to `labels.close`. */
   closeLabel?: string;
   /** Called when the footer button is pressed. Omit to hide the footer. */
   onClose?: () => void;
   /** Height of the scrolling grid in px. */
   bodyHeight?: number;
-  className?: string;
+  /** Override any built-in UI text. */
+  labels?: Partial<TipsPanelLabels>;
 }
 
 /** Inline keyboard-shortcut chip for tip copy. */
@@ -49,43 +72,48 @@ export function TipKbd({ children }: { children: ReactNode }) {
 
 /** Scrollable grid of onboarding tips with a progress count and a close footer. */
 export function TipsPanel({
-  title = "Tips",
+  title,
   tips,
   done,
+  defaultDone,
   onAction,
   onDoneChange,
-  closeLabel = "Close",
+  closeLabel,
   onClose,
   bodyHeight = 330,
+  labels,
   className,
+  ...rest
 }: TipsPanelProps) {
   const uid = useId();
-  const [inner, setInner] = useState<string[]>(() => tips.filter((t) => t.done).map((t) => t.id));
-  const completed = done ?? inner;
-  const mark = (id: string) => {
-    onAction?.(id);
-    if (completed.includes(id)) return;
-    const next = [...completed, id];
-    if (!done) setInner(next);
-    onDoneChange?.(next);
+  const t = { ...defaultLabels, ...labels };
+  const [completed, setCompleted] = useControllableState<string[]>({
+    value: done,
+    defaultValue: defaultDone ?? tips.filter((x) => x.done).map((x) => x.id),
+    onChange: onDoneChange,
+  });
+  const mark = (tip: Tip) => {
+    onAction?.(tip.id, tip);
+    setCompleted((c) => (c.includes(tip.id) ? c : [...c, tip.id]));
   };
 
   return (
     <section
+      {...rest}
       aria-labelledby={`${uid}-title`}
       className={cn("flex w-[45rem] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
     >
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-line px-4">
         <h2 id={`${uid}-title`} className="text-[0.9375rem] font-medium text-fg">
-          {title}
+          {title ?? t.tips}
         </h2>
         <span className="text-xs tabular-nums text-subtle" aria-live="polite">
-          {completed.length}/{tips.length} done
+          {t.progress(completed.length, tips.length)}
         </span>
       </header>
       <ul
         tabIndex={0}
-        aria-label="Tips"
+        aria-label={t.tips}
         className="grid grid-cols-3 gap-2 overflow-y-auto p-3 [&>li]:px-[0.6875rem] [scrollbar-color:var(--color-hover)_transparent] [scrollbar-width:thin]"
         style={{ maxHeight: bodyHeight }}
       >
@@ -105,14 +133,14 @@ export function TipsPanel({
                 {isDone ? (
                   <span className="inline-flex h-7 animate-fade-in items-center gap-1.5 text-[0.8125rem] text-success">
                     <Check className="size-3.5 stroke-2" />
-                    Done
+                    {t.done}
                   </span>
                 ) : (
                   <Button
                     size="sm"
                     variant={tip.emphasis ? "primary" : "secondary"}
                     className="text-[0.8125rem]"
-                    onClick={() => mark(tip.id)}
+                    onClick={() => mark(tip)}
                   >
                     {tip.action}
                   </Button>
@@ -125,7 +153,7 @@ export function TipsPanel({
       {onClose ? (
         <footer className="flex h-11 shrink-0 items-center justify-end border-t border-line px-2">
           <Button size="sm" className="text-[0.8125rem]" onClick={onClose}>
-            {closeLabel}
+            {closeLabel ?? t.close}
           </Button>
         </footer>
       ) : null}

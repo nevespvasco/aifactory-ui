@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { Check, ChevronLeft, ChevronRight, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/button";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface DiffSuggestion {
   /** Unique id. */
@@ -16,20 +17,48 @@ export interface DiffSuggestion {
 export type DiffSegment = string | DiffSuggestion;
 export type DiffDecision = "accept" | "reject";
 
-export interface InlineDiffProps {
+/** Every UI text, so the diff can be translated. */
+export interface InlineDiffLabels {
+  /** Accessible description of a pending suggestion. */
+  suggestionHint: string;
+  /** Accessible name of the toolbar over the active suggestion. */
+  suggestionActions: string;
+  /** Accept button in the toolbar. */
+  accept: string;
+  /** Reject button in the toolbar. */
+  reject: string;
+  /** Singular / plural noun in the footer. */
+  noun: [string, string];
+  /** Accessible name of the previous-suggestion button. */
+  previous: string;
+  /** Accessible name of the next-suggestion button. */
+  next: string;
+  /** Footer "Reject all" button. */
+  rejectAll: string;
+  /** Footer "Accept all" button. */
+  acceptAll: string;
+}
+
+export interface InlineDiffProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** The document: plain strings interleaved with suggestions. */
   segments: DiffSegment[];
   /** Header line, e.g. who suggested the edit. */
   title?: ReactNode;
   /** Header icon. */
   icon?: ReactNode;
-  /** Called when one suggestion is resolved. */
+  /** Decision per suggestion id (controlled). `autoPlay` does not run while this is set. */
+  decisions?: Record<string, DiffDecision>;
+  /** Decisions at mount when uncontrolled. */
+  defaultDecisions?: Record<string, DiffDecision>;
+  /** Called with all decisions whenever one is made (also by `autoPlay`). */
+  onDecisionsChange?: (decisions: Record<string, DiffDecision>) => void;
+  /** Called when one suggestion is resolved by the user (never by `autoPlay`). */
   onResolve?: (id: string, decision: DiffDecision) => void;
   /** Called by "Accept all". */
   onAcceptAll?: () => void;
   /** Called by "Reject all". */
   onRejectAll?: () => void;
-  /** Scripted walkthrough: activates each pending suggestion in turn and applies these decisions. */
+  /** Scripted walkthrough: activates each pending suggestion in turn and applies these decisions. Only runs when uncontrolled; it reports through `onDecisionsChange`, never `onResolve`. */
   autoPlay?: DiffDecision[];
   /** Delay before the toolbar opens on the next suggestion during `autoPlay`, ms. */
   autoPlayDelay?: number;
@@ -37,8 +66,21 @@ export interface InlineDiffProps {
   autoPlayHold?: number;
   /** Singular / plural noun in the footer. */
   noun?: [string, string];
-  className?: string;
+  /** Override any UI text; `labels.noun` wins over `noun`. */
+  labels?: Partial<InlineDiffLabels>;
 }
+
+const defaultLabels: InlineDiffLabels = {
+  suggestionHint: "Suggestion. Press Y to accept, N to reject.",
+  suggestionActions: "Suggestion actions",
+  accept: "Accept",
+  reject: "Reject",
+  noun: ["suggestion", "suggestions"],
+  previous: "Previous suggestion",
+  next: "Next suggestion",
+  rejectAll: "Reject all",
+  acceptAll: "Accept all",
+};
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const isSuggestion = (s: DiffSegment): s is DiffSuggestion => typeof s !== "string";
@@ -104,16 +146,26 @@ export function InlineDiff({
   segments,
   title,
   icon = <Sparkles />,
+  decisions: decisionsProp,
+  defaultDecisions,
+  onDecisionsChange,
   onResolve,
   onAcceptAll,
   onRejectAll,
   autoPlay,
   autoPlayDelay = 550,
   autoPlayHold = 1150,
-  noun = ["suggestion", "suggestions"],
+  noun,
+  labels,
   className,
+  ...rest
 }: InlineDiffProps) {
-  const [resolved, setResolved] = useState<Record<string, DiffDecision>>({});
+  const t: InlineDiffLabels = { ...defaultLabels, ...(noun && { noun }), ...labels };
+  const [resolved, setResolved] = useControllableState<Record<string, DiffDecision>>({
+    value: decisionsProp,
+    defaultValue: defaultDecisions ?? {},
+    onChange: onDecisionsChange,
+  });
   const [gone, setGone] = useState<Record<string, true>>({});
   const [active, setActive] = useState<string | null>(null);
   const [pos, setPos] = useState<{ x: number; y: number; below: boolean } | null>(null);
@@ -124,14 +176,17 @@ export function InlineDiff({
   const pending = segments.filter(isSuggestion).filter((s) => !resolved[s.id]);
   const pendingIds = pending.map((s) => s.id).join("|");
 
-  const resolve = useCallback(
+  const apply = useCallback(
     (id: string, d: DiffDecision) => {
       setResolved((p) => (p[id] ? p : { ...p, [id]: d }));
       setActive((a) => (a === id ? null : a));
-      onResolve?.(id, d);
     },
-    [onResolve],
+    [setResolved],
   );
+  const resolve = (id: string, d: DiffDecision) => {
+    apply(id, d);
+    onResolve?.(id, d);
+  };
   const resolveAll = (d: DiffDecision) => {
     setResolved((p) => ({ ...p, ...Object.fromEntries(pending.map((s) => [s.id, d])) }));
     setActive(null);
@@ -169,7 +224,7 @@ export function InlineDiff({
 
   // Scripted walkthrough.
   useEffect(() => {
-    if (!autoPlay) return;
+    if (!autoPlay || decisionsProp !== undefined) return;
     const first = pendingIds.split("|")[0];
     if (!first) return;
     const decision = autoPlay[step.current];
@@ -177,14 +232,14 @@ export function InlineDiff({
     const t2 = decision
       ? setTimeout(() => {
           step.current += 1;
-          resolve(first, decision);
+          apply(first, decision);
         }, autoPlayDelay + autoPlayHold)
       : undefined;
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [autoPlay, autoPlayDelay, autoPlayHold, pendingIds, resolve]);
+  }, [autoPlay, autoPlayDelay, autoPlayHold, pendingIds, apply, decisionsProp === undefined]);
 
   const onKey = (e: KeyboardEvent, id: string) => {
     const k = e.key.toLowerCase();
@@ -199,7 +254,7 @@ export function InlineDiff({
   };
 
   return (
-    <section className={cn("w-[32.625rem] rounded-xl border border-line bg-surface shadow-card", className)}>
+    <section {...rest} className={cn("w-[32.625rem] rounded-xl border border-line bg-surface shadow-card", className)}>
       <div ref={bodyRef} className="relative px-[1.125rem] pt-[1.0625rem] pb-[1.3125rem]">
         {title && (
           <header className="mb-[0.4375rem] flex items-center gap-[0.5rem] text-[0.84375rem] leading-[1.375rem] text-muted">
@@ -239,7 +294,7 @@ export function InlineDiff({
                 role="button"
                 tabIndex={0}
                 aria-pressed={isActive}
-                aria-description="Suggestion. Press Y to accept, N to reject."
+                aria-description={t.suggestionHint}
                 onClick={() => setActive(isActive ? null : s.id)}
                 onFocus={() => setActive(s.id)}
                 onKeyDown={(e) => onKey(e, s.id)}
@@ -259,7 +314,7 @@ export function InlineDiff({
             <div
               key={active}
               role="toolbar"
-              aria-label="Suggestion actions"
+              aria-label={t.suggestionActions}
               style={{ left: pos.x, top: pos.y }}
               className="absolute z-10 -ml-[7.5rem] flex animate-pop-in gap-1 rounded-[0.6875rem] border border-line-strong bg-canvas p-1 shadow-overlay"
             >
@@ -270,7 +325,7 @@ export function InlineDiff({
                 className="flex h-8 items-center gap-[0.5rem] rounded-md bg-solid pr-[0.5rem] pl-[0.625rem] text-[0.9375rem] font-medium text-solid-fg transition-colors duration-150 hover:bg-solid-hover active:scale-[0.97]"
               >
                 <Check className="size-[0.9375rem] stroke-[1.75]" />
-                Accept
+                {t.accept}
                 <Cap>Y</Cap>
               </button>
               <button
@@ -280,7 +335,7 @@ export function InlineDiff({
                 className="flex h-8 items-center gap-[0.5rem] rounded-md border border-line bg-surface pr-[0.4375rem] pl-[0.625rem] text-[0.9375rem] font-medium text-fg transition-colors duration-150 hover:bg-raised active:scale-[0.97]"
               >
                 <X className="size-[0.9375rem] stroke-[1.5] text-muted" />
-                Reject
+                {t.reject}
                 <Cap dark>N</Cap>
               </button>
             </div>
@@ -293,21 +348,21 @@ export function InlineDiff({
         </span>
         <span className="text-[0.9375rem] text-muted" aria-live="polite">
           <span className="sr-only">{pending.length} </span>
-          {pending.length === 1 ? noun[0] : noun[1]}
+          {pending.length === 1 ? t.noun[0] : t.noun[1]}
         </span>
         <span className="ml-auto flex items-center gap-[0.1875rem]">
-          <Button variant="ghost" size="sm" iconOnly aria-label="Previous suggestion" disabled={!pending.length} onClick={() => move(-1)}>
+          <Button variant="ghost" size="sm" iconOnly aria-label={t.previous} disabled={!pending.length} onClick={() => move(-1)}>
             <ChevronLeft />
           </Button>
-          <Button variant="ghost" size="sm" iconOnly aria-label="Next suggestion" disabled={!pending.length} onClick={() => move(1)}>
+          <Button variant="ghost" size="sm" iconOnly aria-label={t.next} disabled={!pending.length} onClick={() => move(1)}>
             <ChevronRight />
           </Button>
         </span>
         <Button className="ml-[0.1875rem] h-[2.0625rem] px-[0.75rem] text-[0.9375rem]" disabled={!pending.length} onClick={() => resolveAll("reject")}>
-          Reject all
+          {t.rejectAll}
         </Button>
         <Button variant="primary" className="h-[2.0625rem] px-[0.75rem] text-[0.9375rem]" disabled={!pending.length} onClick={() => resolveAll("accept")}>
-          Accept all
+          {t.acceptAll}
         </Button>
       </footer>
     </section>

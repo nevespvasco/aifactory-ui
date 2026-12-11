@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { FileText, Sparkles } from "lucide-react";
 import { CommandMenu, type CommandMenuGroup } from "./CommandMenu";
@@ -60,3 +61,36 @@ export const Overview: Story = {};
 export const Overlay: Story = { args: { inline: false, defaultOpen: true } };
 
 export const NoResults: Story = { args: { emptyLabel: "No results found." } };
+
+/** Overlay and search text owned by the app. */
+export const Controlled: Story = {
+  args: { inline: false },
+  render: (args) => {
+    const [open, setOpen] = useState(true);
+    const [query, setQuery] = useState("");
+    return (
+      <CommandMenu
+        {...args}
+        open={open}
+        onOpenChange={(v) => {
+          setOpen(v);
+          args.onOpenChange?.(v);
+        }}
+        query={query}
+        onQueryChange={(q) => {
+          setQuery(q);
+          args.onQueryChange?.(q);
+        }}
+      />
+    );
+  },
+};
+
+/** Every built-in text replaced through `labels` and the text props. */
+export const Translated: Story = {
+  args: {
+    placeholder: "Escreva um comando ou pesquise...",
+    emptyLabel: "Nenhum resultado.",
+    labels: { tab: "Tab", jumpBetweenSections: "para saltar entre secções", toOpen: "para abrir" },
+  },
+};

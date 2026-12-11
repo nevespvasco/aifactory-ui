@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { CircleDashed } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface AgentLoopStage {
   id: string;
@@ -51,7 +52,35 @@ export interface AgentLoopArtifact {
   badgeTone?: "success" | "danger" | "warning";
 }
 
-export interface AgentLoopProps {
+/** Every UI text of the loop, so it can be translated. Entries with values are functions. */
+export interface AgentLoopLabels {
+  /** Header iteration counter, e.g. "Iteration 2". */
+  iteration: (iteration: number) => string;
+  /** Header token total and per-stage token count; `tokens` is already formatted (see `formatTokens`). */
+  tokens: (tokens: string) => string;
+  /** Header status while a stage runs, e.g. "Running · Build". */
+  running: (stageName: string) => string;
+  /** Header status once every stage finished. */
+  done: string;
+  /** Header status before the loop started. */
+  idle: string;
+  /** Stage copy while waiting, when the stage has no `waitingText`. */
+  waiting: string;
+  /** Token slot of a stage that has not started. */
+  noTokens: string;
+  /** Accessible description of a stage by state. */
+  stageStates: Record<"pending" | "running" | "done", string>;
+  /** Accessible name of the running stage's progress bar. */
+  stepProgress: string;
+  /** Heading of the artifacts strip. */
+  artifacts: string;
+  /** Kind placeholder of an artifact whose stage has not finished. */
+  pending: string;
+  /** Fire count on a feedback edge, e.g. "2×". */
+  count: (count: number) => string;
+}
+
+export interface AgentLoopProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Loop name. */
   title: string;
   /** Mark before the context label (e.g. the repo host). */
@@ -68,14 +97,38 @@ export interface AgentLoopProps {
   autoPlay?: boolean;
   /** Loop seconds at mount (also the frozen position when `autoPlay` is off). */
   startAt?: number;
+  /** Controlled loop clock in loop seconds. When set the loop does not tick by itself; the app advances it. */
+  now?: number;
+  /** Called with the loop clock whenever it changes (every tick while the loop runs its own clock). */
+  onNowChange?: (now: number) => void;
+  /** Formats the loop clock in the header. Defaults to `42s` / `1m 05s`. */
+  formatTime?: (seconds: number) => string;
+  /** Formats a token count. Defaults to `842` / `1.4K` / `12K`. */
+  formatTokens?: (tokens: number) => string;
   /** Loop seconds per real second. */
   timeScale?: number;
   onStageSelect?: (stage: AgentLoopStage) => void;
   onArtifactSelect?: (artifact: AgentLoopArtifact) => void;
   /** Fired once when the last stage finishes. */
   onComplete?: () => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<AgentLoopLabels>;
 }
+
+const defaultLabels: AgentLoopLabels = {
+  iteration: (n) => `Iteration ${n}`,
+  tokens: (t) => `${t} tokens`,
+  running: (name) => `Running · ${name}`,
+  done: "Done",
+  idle: "Idle",
+  waiting: "Waiting for its turn",
+  noTokens: "–",
+  stageStates: { pending: "pending", running: "running", done: "done" },
+  stepProgress: "Step progress",
+  artifacts: "Artifacts",
+  pending: "Pending",
+  count: (n) => `${n}×`,
+};
 
 const fmtTime = (s: number) => {
   const t = Math.floor(s);
@@ -102,15 +155,24 @@ export function AgentLoop({
   artifacts = [],
   autoPlay = true,
   startAt = 0,
+  now: nowProp,
+  onNowChange,
+  formatTime = fmtTime,
+  formatTokens = fmtTokens,
   timeScale = 1,
   onStageSelect,
   onArtifactSelect,
   onComplete,
+  labels: labelOverrides,
   className,
+  ...props
 }: AgentLoopProps) {
+  const text = { ...defaultLabels, ...labelOverrides, stageStates: { ...defaultLabels.stageStates, ...labelOverrides?.stageStates } };
   const total = stages.reduce((a, s) => a + s.duration, 0);
-  const [now, setNow] = useState(startAt);
+  const [now, setNow] = useControllableState({ value: nowProp, defaultValue: startAt, onChange: onNowChange });
+  const ticking = nowProp === undefined;
   useEffect(() => {
+    if (!ticking) return;
     setNow(startAt);
     if (!autoPlay) return;
     const t0 = performance.now();
@@ -120,7 +182,7 @@ export function AgentLoop({
       if (t >= total) window.clearInterval(id);
     }, 80);
     return () => window.clearInterval(id);
-  }, [autoPlay, startAt, timeScale, total]);
+  }, [autoPlay, ticking, startAt, timeScale, total, setNow]);
 
   const completed = useRef(false);
   useEffect(() => {
@@ -168,6 +230,7 @@ export function AgentLoop({
 
   return (
     <section
+      {...props}
       aria-label={title}
       className={cn("w-[52.375rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-6 pt-[1.375rem] pb-[0.875rem] shadow-card", className)}
     >
@@ -179,9 +242,9 @@ export function AgentLoop({
           </span>
         )}
         {context && <span className="-ml-0.5 text-muted/80">{context}</span>}
-        <span className="ml-auto tabular-nums">Iteration {iteration}</span>
-        <span className="ml-0.5 tabular-nums" role="timer">{fmtTime(now)}</span>
-        <span className="ml-0.5 tabular-nums">{fmtTokens(totalTokens)} tokens</span>
+        <span className="ml-auto tabular-nums">{text.iteration(iteration)}</span>
+        <span className="ml-0.5 tabular-nums" role="timer">{formatTime(now)}</span>
+        <span className="ml-0.5 tabular-nums">{text.tokens(formatTokens(totalTokens))}</span>
         <span
           aria-live="polite"
           className={cn(
@@ -190,7 +253,7 @@ export function AgentLoop({
           )}
         >
           <span className={cn("size-[0.375rem] rounded-full bg-current opacity-80", active && "animate-pulse-soft")} />
-          {active ? `Running · ${active.stage.name}` : now >= total ? "Done" : "Idle"}
+          {active ? text.running(active.stage.name) : now >= total ? text.done : text.idle}
         </span>
       </header>
 
@@ -201,7 +264,7 @@ export function AgentLoop({
             type="button"
             onClick={() => onStageSelect?.(stage)}
             aria-current={state === "running" ? "step" : undefined}
-            aria-description={state}
+            aria-description={text.stageStates[state]}
             className={cn(
               "relative flex h-[5.75rem] min-w-0 flex-1 flex-col items-stretch justify-start rounded-[0.625rem] border px-3 pt-[0.6875rem] text-left transition-[background-color,border-color,box-shadow,color] duration-500 ease-out-quint",
               state === "running" &&
@@ -240,11 +303,11 @@ export function AgentLoop({
               </span>
             </span>
             <span className={cn("mt-[0.1875rem] block truncate text-[0.75rem] leading-5", state === "pending" ? "text-subtle" : "text-muted")}>
-              {state === "pending" ? (stage.waitingText ?? "Waiting for its turn") : state === "running" ? stage.runningText : stage.doneText}
+              {state === "pending" ? (stage.waitingText ?? text.waiting) : state === "running" ? stage.runningText : stage.doneText}
             </span>
             <span className="mt-[0.125rem] flex h-5 items-center justify-between">
               <span className="text-[0.6875rem] tabular-nums text-subtle">
-                {state === "pending" ? "–" : `${fmtTokens(tokens)} tokens`}
+                {state === "pending" ? text.noTokens : text.tokens(formatTokens(tokens))}
               </span>
               {stage.tools && stage.tools.length > 0 && (
                 <span
@@ -264,7 +327,7 @@ export function AgentLoop({
             {state === "running" && (
               <span
                 role="progressbar"
-                aria-label="Step progress"
+                aria-label={text.stepProgress}
                 aria-valuenow={Math.round(p * 100)}
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -309,7 +372,7 @@ export function AgentLoop({
                 style={{ left: (x0 + x1) / 2, top: 30 + 26 * k }}
               >
                 {e.label}
-                <span className="tabular-nums">{e.count ?? 0}×</span>
+                <span className="tabular-nums">{text.count(e.count ?? 0)}</span>
               </span>
             );
           })}
@@ -319,7 +382,7 @@ export function AgentLoop({
       {artifacts.length > 0 && (
         <div className="mt-[0.625rem] border-t border-line pt-[1.1875rem]">
           <h4 className="text-[0.75rem] font-medium leading-5 text-fg">
-            Artifacts <span className="ml-[0.1875rem] font-normal text-subtle">{artifacts.length}</span>
+            {text.artifacts} <span className="ml-[0.1875rem] font-normal text-subtle">{artifacts.length}</span>
           </h4>
           <ul className="mt-[0.875rem] grid gap-[1.0625rem] px-[0.1875rem]" style={{ gridTemplateColumns: `repeat(${artifacts.length}, minmax(0, 1fr))` }}>
             {artifacts.map((a) => {
@@ -361,7 +424,7 @@ export function AgentLoop({
                       <span className="truncate text-[0.71875rem] font-medium leading-5 text-fg">{a.name}</span>
                     </span>
                     <span className="block truncate pl-[0.1875rem] text-[0.65625rem] leading-[1.125rem] text-subtle">
-                      {ready ? a.kind : "Pending"} · {owner?.stage.name ?? a.stageId}
+                      {ready ? a.kind : text.pending} · {owner?.stage.name ?? a.stageId}
                     </span>
                   </button>
                 </li>

@@ -1,9 +1,10 @@
-import { forwardRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { ToggleGroup } from "radix-ui";
 import { motion, useReducedMotion } from "motion/react";
 import { ChevronDown, Paperclip, Pencil, X } from "lucide-react";
 import { Button } from "@/components/button";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type EmailDraftTone = "warning" | "success" | "info" | "danger" | "neutral";
 
@@ -34,6 +35,22 @@ export interface EmailDraftStyle {
   value: string;
   /** Visible label. */
   label: string;
+}
+
+/** Every fixed UI text. Entries left out fall back to `toLabel`, `discardLabel`, `sendLabel`, `editLabel`, `removeAttachmentLabel` and then English. */
+export interface EmailDraftLabels {
+  /** Label before the recipient. */
+  to: string;
+  /** Accessible name of the tone picker. */
+  tone: string;
+  /** Accessible name of the edit button. */
+  edit: string;
+  /** Accessible name of the remove-attachment button. */
+  removeAttachment: string;
+  /** Discard button. */
+  discard: string;
+  /** Send button. */
+  send: string;
 }
 
 export interface EmailDraftProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
@@ -85,6 +102,8 @@ export interface EmailDraftProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
   onRemoveAttachment?: () => void;
   /** Called when the recipient chip is pressed. */
   onRecipientClick?: () => void;
+  /** Override any UI text; wins over the individual `...Label` props. */
+  labels?: Partial<EmailDraftLabels>;
 }
 
 const tones: Record<EmailDraftTone, string> = {
@@ -139,14 +158,27 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
     onRemoveAttachment,
     onRecipientClick,
     onKeyDown,
+    labels,
     className,
     ...props
   },
   ref,
 ) {
   const reduce = useReducedMotion();
-  const [inner, setInner] = useState(defaultValue ?? styles[0]?.value ?? "");
-  const current = value ?? inner;
+  const t: EmailDraftLabels = {
+    to: toLabel,
+    tone: "Tone",
+    edit: editLabel,
+    removeAttachment: removeAttachmentLabel,
+    discard: discardLabel,
+    send: sendLabel,
+    ...labels,
+  };
+  const [current, setCurrent] = useControllableState<string>({
+    value,
+    defaultValue: defaultValue ?? styles[0]?.value ?? "",
+    onChange: onValueChange,
+  });
   const fade = (delay: number) =>
     reduce
       ? {}
@@ -177,7 +209,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
       </div>
 
       <div className="flex h-[3.4375rem] items-center gap-3 whitespace-nowrap border-t border-line px-4">
-        <span className="text-[0.875rem] text-subtle">{toLabel}</span>
+        <span className="text-[0.875rem] text-subtle">{t.to}</span>
         <button
           type="button"
           onClick={onRecipientClick}
@@ -193,7 +225,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
             <span>{attachment.name}</span>
             <button
               type="button"
-              aria-label={removeAttachmentLabel}
+              aria-label={t.removeAttachment}
               onClick={onRemoveAttachment}
               className="grid size-5 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
             >
@@ -228,10 +260,9 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
           value={current}
           onValueChange={(v) => {
             if (!v) return;
-            setInner(v);
-            onValueChange?.(v);
+            setCurrent(v);
           }}
-          aria-label="Tone"
+          aria-label={t.tone}
           className="flex items-center gap-2"
         >
           {styles.map((s) => (
@@ -244,7 +275,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
             </ToggleGroup.Item>
           ))}
         </ToggleGroup.Root>
-        <Button variant="ghost" size="sm" iconOnly aria-label={editLabel} onClick={onEdit} className="size-[1.875rem]">
+        <Button variant="ghost" size="sm" iconOnly aria-label={t.edit} onClick={onEdit} className="size-[1.875rem]">
           <Pencil className="!size-4 text-subtle" />
         </Button>
         {hint && <span className="ml-auto text-[0.8125rem] text-subtle">{hint}</span>}
@@ -257,10 +288,10 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
         </div>
         <div className="flex items-center gap-2">
           <Button variant="ghost" className="border border-line text-fg" onClick={onDiscard}>
-            {discardLabel}
+            {t.discard}
           </Button>
           <Button variant="primary" onClick={onSend}>
-            {sendLabel}
+            {t.send}
           </Button>
         </div>
       </div>

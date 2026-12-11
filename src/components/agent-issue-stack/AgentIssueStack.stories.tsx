@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Bell, Database, Key, Search } from "lucide-react";
-import { AgentIssueStack, type AgentIssue } from "./AgentIssueStack";
+import { AgentIssueStack, type AgentIssue, type IssueStackMode } from "./AgentIssueStack";
 
 const CardIcon = () => (
   <svg viewBox="0 0 14 14" aria-hidden>
@@ -152,3 +153,45 @@ export const WithoutSwitch: Story = { args: { hideModeSwitch: true } };
 
 /** Disabled. */
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The app owns the front card and the mode; the pager, the switch and the keys report through the callbacks. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [index, setIndex] = useState(1);
+    const [mode, setMode] = useState<IssueStackMode>("cycle");
+    return (
+      <AgentIssueStack
+        {...args}
+        index={index}
+        mode={mode}
+        onIndexChange={(i) => {
+          args.onIndexChange?.(i);
+          setIndex(i);
+        }}
+        onModeChange={(m) => {
+          args.onModeChange?.(m);
+          setMode(m);
+        }}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    agentStatusLabel: "está a tratar disto",
+    labels: {
+      modeSwitch: "Comportamento da pilha",
+      stack: "pilha",
+      cycle: "ciclo",
+      issues: "Problemas",
+      slide: (i, n, title) => `${i} de ${n}: ${title}`,
+      priorityPrefix: "Prioridade: ",
+      priorities: { low: "Baixa", medium: "Média", high: "Alta", urgent: "Urgente" },
+      previous: "Problema anterior",
+      next: "Problema seguinte",
+      issuePrefix: "Problema ",
+    },
+  },
+};

@@ -1,6 +1,7 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { AgentHandoff, type HandoffAgent, type HandoffQueue, type HandoffRun } from "./AgentHandoff";
+import { AgentHandoff, type HandoffAgent, type HandoffPhase, type HandoffQueue, type HandoffRun } from "./AgentHandoff";
 
 /* Simplified vendor / source glyphs, passed in as icons. */
 const ClaudeMark = () => (
@@ -119,6 +120,7 @@ const meta = {
     loop: false,
     flow: true,
     onHandoff: fn(),
+    onPhaseChange: fn(),
     onItemSelect: fn(),
   },
   argTypes: {
@@ -156,3 +158,39 @@ export const Handed: Story = { args: { defaultPhase: "handed" } };
 export const Looping: Story = { args: { autoPlay: true, loop: true } };
 
 export const Disabled: Story = { args: { disabled: true, flow: false } };
+
+/** The app owns the phase of the run (pick it below); `autoPlay` stays off while it is controlled. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [phase, setPhase] = useState<HandoffPhase>("working");
+    return (
+      <>
+        <div className="mb-3 flex gap-2">
+          {(["idle", "working", "sending", "handed"] as const).map((p) => (
+            <button key={p} type="button" onClick={() => setPhase(p)} className="rounded-md border border-line px-2 py-1 text-xs text-fg" aria-pressed={p === phase}>
+              {p}
+            </button>
+          ))}
+        </div>
+        <AgentHandoff {...args} phase={phase} onPhaseChange={setPhase} />
+      </>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`, with Portuguese number formats. */
+export const Translated: Story = {
+  args: {
+    defaultPhase: "working",
+    locale: "pt-PT",
+    currency: "EUR",
+    labels: {
+      status: { idle: "Inativo", working: "A trabalhar" },
+      upNext: "A seguir",
+      ready: "Pronto para uma tarefa",
+      agent: (name, status) => `${name}, ${status}`,
+      moreQueued: (count) => `mais ${count} em fila`,
+      queue: (from, to, count) => `${from} para ${to}, ${count} passagens`,
+    },
+  },
+};

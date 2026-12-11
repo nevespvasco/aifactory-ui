@@ -97,3 +97,28 @@ export const Line: Story = {};
 export const Bars: Story = { args: { ...week[1] } };
 export const NegativeChange: Story = { args: { ...week[3] } };
 export const Static: Story = { args: { animate: false } };
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: { label: "Gasto", deltaCaption: "vs semana passada", labels: { up: "Subida", down: "Descida" } },
+};
+
+/** The app owns the selected range (the grid also works uncontrolled with `defaultRange`). */
+export const GridControlled: Story = {
+  render: () => {
+    const [range, setRange] = useState("30d");
+    return (
+      <StatGrid
+        title="Utilização"
+        ranges={[
+          { value: "7d", label: "7D" },
+          { value: "30d", label: "30D" },
+        ]}
+        range={range}
+        onRangeChange={setRange}
+        labels={{ range: "Período", up: "Subida", down: "Descida" }}
+        stats={range === "7d" ? week : month}
+      />
+    );
+  },
+};

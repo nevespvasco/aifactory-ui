@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { AgentInbox, type AgentInboxItem } from "./AgentInbox";
@@ -78,6 +79,7 @@ const meta = {
     onApprove: fn(),
     onReject: fn(),
     onOpen: fn(),
+    onExpandedIdChange: fn(),
   },
   argTypes: {
     view: { control: "inline-radio", options: ["board", "list"] },
@@ -109,3 +111,46 @@ export const Expanded: Story = { args: { defaultExpandedId: "migrate", live: fal
 export const List: Story = { args: { defaultView: "list", live: false } };
 
 export const Disabled: Story = { args: { disabled: true, live: false } };
+
+/** The app owns the list and the expanded card: a decision arrives through `onItemsChange`, the app applies it. */
+export const Controlled: Story = {
+  args: { live: false },
+  render: (args) => {
+    const [list, setList] = useState(args.items);
+    const [expandedId, setExpandedId] = useState<string | null>("migrate");
+    return <AgentInbox {...args} items={list} onItemsChange={setList} expandedId={expandedId} onExpandedIdChange={setExpandedId} />;
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    section: undefined,
+    title: undefined,
+    defaultExpandedId: "migrate",
+    live: false,
+    labels: {
+      section: "Agentes",
+      title: "Caixa de entrada de agentes",
+      breadcrumb: "Navegação",
+      view: "Vista",
+      views: { board: "quadro", list: "lista" },
+      columns: { needsYou: "Precisa de si", running: "Em curso", done: "Concluído" },
+      runs: (count) => `${count} execuções`,
+      details: (title) => `Detalhes de ${title}`,
+      activity: "Atividade",
+      waitingForYou: "À espera de si",
+      failed: "Falhou",
+      done: "Concluído",
+      running: "Em curso",
+      searches: (count) => `${count} pesquisas`,
+      searchesPrefix: "Pesquisas: ",
+      toolCalls: (count) => `${count} chamadas de ferramentas`,
+      toolCallsPrefix: "Chamadas de ferramentas: ",
+      reject: "Rejeitar",
+      approve: "Aprovar",
+      open: "Abrir",
+      now: "agora",
+    },
+  },
+};

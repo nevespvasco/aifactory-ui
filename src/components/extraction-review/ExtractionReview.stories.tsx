@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Box, Code, FileText, Quote, ReceiptText, User } from "lucide-react";
 import { ExtractionReview, ExtractorMark, type ExtractionField } from "./ExtractionReview";
@@ -108,3 +109,43 @@ export const Done: Story = { args: { autoPlay: false } };
 
 /** Mid-run: three fields resolved from the input. */
 export const Reading: Story = { args: { autoPlay: false, revealed: 3 } };
+
+/** The app owns the selected example tab and the field under review. */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: (args) => {
+    const [example, setExample] = useState("lamp");
+    const [field, setField] = useState<string | null>("product");
+    return (
+      <ExtractionReview
+        {...args}
+        activeExample={example}
+        onExampleChange={setExample}
+        activeField={field}
+        onFieldSelect={(f) => setField(f.id)}
+      />
+    );
+  },
+};
+
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    revealed: 5,
+    labels: {
+      examples: "Exemplos",
+      fieldDetail: "Detalhe do campo",
+      changedFrom: "mudou de",
+      changedTo: "para",
+      failureTitle: "Casos de falha",
+      avoided: (n) => `Evitado ${n}×`,
+      reading: "A ler…",
+      done: (found, total) => `${found}/${total} da entrada`,
+      inputBadge: "Da entrada",
+      lookupBadge: "Consultado",
+      provenance: "De onde veio",
+      confirm: "Está certo",
+      reject: "Marcar como errado",
+    },
+  },
+};

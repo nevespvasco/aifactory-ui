@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Tabs } from "radix-ui";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface UsageBreakdownItem {
   /** Category name. */
@@ -41,7 +42,55 @@ export interface UsagePeriod {
   quotas?: UsageQuota[];
 }
 
-export interface UsageMeterProps {
+/** Every piece of UI text, so the meter can be translated. Numbers arrive already formatted (see `locale` / `formatNumber`). */
+export interface UsageMeterLabels {
+  /** Accessible name of the period tabs. */
+  period: string;
+  /** Accessible name of the meter, e.g. "credits used". */
+  used: (unit: string) => string;
+  /** Headline caption after the used amount, e.g. "of 10,000 credits". */
+  ofLimit: (limit: string, unit: string) => string;
+  /** Caption above the per-day bars. */
+  perDay: string;
+  /** Average line next to the caption, e.g. "Avg 247 / day"; `value` is the formatted average. */
+  average: (value: ReactNode) => ReactNode;
+  /** Accessible name of the per-day bars. */
+  dailyUsage: (average: string) => string;
+  /** Joins a quota's used amount and its limit, e.g. "3.2 of 5 GB". */
+  quotaOf: string;
+  /** Limit text of a quota without a limit. */
+  unlimited: string;
+  /** Footer text and quota marker once the limit is reached. */
+  limitReached: string;
+  /** Quota marker when close to the limit. */
+  nearLimit: string;
+  /** Footer text under the limit, e.g. "2,580 credits left". */
+  left: (amount: string, unit: string) => string;
+  /** Footer action under the limit (the `upgradeLabel` prop wins when set). */
+  upgrade: ReactNode;
+  /** Footer action at the limit (the `addCreditsLabel` prop wins when set). */
+  addCredits: ReactNode;
+}
+
+const defaultLabels: UsageMeterLabels = {
+  period: "Period",
+  used: (unit) => `${unit} used`,
+  ofLimit: (limit, unit) => `of ${limit} ${unit}`,
+  perDay: "Per day",
+  average: (value) => <>Avg {value} / day</>,
+  dailyUsage: (avg) => `Daily usage, average ${avg} per day`,
+  quotaOf: "of",
+  unlimited: "∞",
+  limitReached: "Limit reached",
+  nearLimit: "Near limit",
+  left: (amount, unit) => `${amount} ${unit} left`,
+  upgrade: "Upgrade",
+  addCredits: "Add credits",
+};
+
+const EMPTY_PERIOD: UsagePeriod = { id: "", label: "", used: 0, limit: 0, breakdown: [], daily: [] };
+
+export interface UsageMeterProps extends Omit<ComponentPropsWithoutRef<"div">, "title" | "children" | "defaultValue" | "dir"> {
   /** Workspace / account name. */
   name: ReactNode;
   /** Muted line under the name (plan, reset date). */
@@ -62,21 +111,25 @@ export interface UsageMeterProps {
   onUpgrade?: () => void;
   /** Footer action when the limit is reached. */
   onAddCredits?: () => void;
-  /** Label of the under-limit action. */
+  /** Locale of the digit grouping. Default `en`. */
+  locale?: string;
+  /** Formats every whole number (used, limits, averages); replaces `locale`. */
+  formatNumber?: (value: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<UsageMeterLabels>;
+  /** Label of the under-limit action. Same as `labels.upgrade`; wins over it when both are set. */
   upgradeLabel?: ReactNode;
-  /** Label of the limit-reached action. */
+  /** Label of the limit-reached action. Same as `labels.addCredits`; wins over it when both are set. */
   addCreditsLabel?: ReactNode;
   /** Count-up / transition duration in ms (0 disables). */
   duration?: number;
-  className?: string;
 }
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 const ease = (t: number) => 1 - Math.pow(1 - t, 4);
 
 /** Tweens 0→1 every time `key` changes (and on mount). */
 function useProgress(key: string, duration: number) {
-  const [t, setT] = useState(duration > 0 ? 0 : 1);
+  const [t, setT] = useState(() => (duration > 0 ? 0 : 1));
   useEffect(() => {
     if (duration <= 0 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       setT(1);
@@ -110,14 +163,23 @@ export function UsageMeter({
   criticalAt = 0.95,
   onUpgrade,
   onAddCredits,
-  upgradeLabel = "Upgrade",
-  addCreditsLabel = "Add credits",
+  upgradeLabel,
+  addCreditsLabel,
+  locale = "en",
+  formatNumber,
+  labels: labelOverrides,
   duration = 1100,
   className,
+  ...rest
 }: UsageMeterProps) {
-  const [state, setState] = useState(defaultPeriod ?? periods[0]?.id);
-  const id = periodProp ?? state;
-  const cur = periods.find((p) => p.id === id) ?? periods[0];
+  const t_ = { ...defaultLabels, ...labelOverrides };
+  const fmt = formatNumber ?? ((n: number) => Math.round(n).toLocaleString(locale));
+  const [id, setPeriod] = useControllableState<string | undefined>({
+    value: periodProp,
+    defaultValue: defaultPeriod ?? periods[0]?.id,
+    onChange: (v) => v !== undefined && onPeriodChange?.(v),
+  });
+  const cur = periods.find((p) => p.id === id) ?? periods[0] ?? EMPTY_PERIOD;
   const prevRef = useRef<UsagePeriod | null>(null);
   const shownRef = useRef<UsagePeriod | null>(null);
   if (shownRef.current?.id !== cur.id) {
@@ -131,7 +193,7 @@ export function UsageMeter({
   const ratio = cur.limit > 0 ? used / cur.limit : 0;
   const pct = Math.round(ratio * 100);
   const critical = ratio >= criticalAt;
-  const reached = cur.used >= cur.limit && t > 0.9;
+  const reached = cur !== EMPTY_PERIOD && cur.used >= cur.limit && t > 0.9;
   const breakdown = cur.breakdown.map((b, i) => ({ ...b, value: lerp(prev?.breakdown[i]?.value ?? 0, b.value, t) }));
   const totalShare = cur.breakdown.reduce((s, b) => s + b.value, 0) || 1;
   const days = cur.daily.filter((d) => d != null).length || 1;
@@ -140,11 +202,9 @@ export function UsageMeter({
 
   return (
     <Tabs.Root
+      {...rest}
       value={cur.id}
-      onValueChange={(v) => {
-        if (periodProp === undefined) setState(v);
-        onPeriodChange?.(v);
-      }}
+      onValueChange={setPeriod}
       className={cn("w-[28.75rem] rounded-xl border border-line bg-surface shadow-card", className)}
     >
       <div className="px-4 pt-4">
@@ -153,7 +213,7 @@ export function UsageMeter({
             <h3 className="mt-0.5 text-[0.9375rem] font-medium leading-5 text-fg">{name}</h3>
             {description != null && <p className="mt-px text-xs leading-[1.125rem] text-subtle">{description}</p>}
           </div>
-          <Tabs.List aria-label="Period" className="flex shrink-0 gap-2">
+          <Tabs.List aria-label={t_.period} className="flex shrink-0 gap-2">
             {periods.map((p) => (
               <Tabs.Trigger
                 key={p.id}
@@ -170,7 +230,7 @@ export function UsageMeter({
           <div className="mt-[0.8125rem] flex items-end justify-between">
             <p className="flex items-baseline gap-2">
               <span className="text-[1.5625rem] font-medium leading-8 tabular-nums text-fg">{fmt(used)}</span>
-              <span className="text-[0.78125rem] text-muted">of {fmt(cur.limit)} {unit}</span>
+              <span className="text-[0.78125rem] text-muted">{t_.ofLimit(fmt(cur.limit), unit)}</span>
             </p>
             <span
               className={cn(
@@ -185,7 +245,7 @@ export function UsageMeter({
 
           <div
             role="meter"
-            aria-label={`${unit} used`}
+            aria-label={t_.used(unit)}
             aria-valuemin={0}
             aria-valuemax={cur.limit}
             aria-valuenow={Math.round(used)}
@@ -210,12 +270,12 @@ export function UsageMeter({
           </ul>
 
           <div className="mt-3 flex items-center justify-between">
-            <span className="text-[0.65625rem] font-medium uppercase tracking-[0.05em] text-subtle">Per day</span>
+            <span className="text-[0.65625rem] font-medium uppercase tracking-[0.05em] text-subtle">{t_.perDay}</span>
             <span className="text-[0.78125rem] text-muted">
-              Avg <span className="font-medium tabular-nums text-fg">{fmt(avg)}</span> / day
+              {t_.average(<span className="font-medium tabular-nums text-fg">{fmt(avg)}</span>)}
             </span>
           </div>
-          <div className="mt-[0.4375rem] flex h-8 items-end gap-[1.8px]" role="img" aria-label={`Daily usage, average ${fmt(avg)} per day`}>
+          <div className="mt-[0.4375rem] flex h-8 items-end gap-[1.8px]" role="img" aria-label={t_.dailyUsage(fmt(avg))}>
             {cur.daily.map((d, i) => {
               const from = prev?.daily[i] ?? 0;
               const v = lerp(from, d ?? 0, t);
@@ -241,12 +301,12 @@ export function UsageMeter({
                     <dt className="flex items-center gap-2 text-[0.78125rem] leading-[1.125rem] text-muted">
                       {q.label}
                       {(tone === "danger" || tone === "warning") && (
-                        <span className="size-1.5 rounded-full" style={{ background: color }} role="img" aria-label={tone === "danger" ? "Limit reached" : "Near limit"} />
+                        <span className="size-1.5 rounded-full" style={{ background: color }} role="img" aria-label={tone === "danger" ? t_.limitReached : t_.nearLimit} />
                       )}
                     </dt>
                     <dd className="text-[0.84375rem] leading-[1.125rem] text-muted">
-                      <span className="font-medium tabular-nums text-fg">{u.toFixed(q.precision ?? 0)}</span> of{" "}
-                      {q.limit == null ? "∞" : `${q.limit}${q.unit ? ` ${q.unit}` : ""}`}
+                      <span className="font-medium tabular-nums text-fg">{u.toFixed(q.precision ?? 0)}</span> {t_.quotaOf}{" "}
+                      {q.limit == null ? t_.unlimited : `${q.limit}${q.unit ? ` ${q.unit}` : ""}`}
                     </dd>
                     <div
                       aria-hidden
@@ -268,21 +328,21 @@ export function UsageMeter({
           {reached ? (
             <>
               <span aria-hidden className="size-1.5 rounded-full bg-[#f0655a]" />
-              <span className="font-medium text-fg">Limit reached</span>
+              <span className="font-medium text-fg">{t_.limitReached}</span>
             </>
           ) : (
-            <span className="tabular-nums text-subtle">{fmt(Math.max(0, cur.limit - used))} {unit} left</span>
+            <span className="tabular-nums text-subtle">{t_.left(fmt(Math.max(0, cur.limit - used)), unit)}</span>
           )}
         </p>
         {reached
           ? onAddCredits && (
               <button type="button" onClick={onAddCredits} className="h-7 rounded-md bg-solid px-2.5 text-[0.84375rem] font-medium text-solid-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-solid-hover active:scale-[0.97]">
-                {addCreditsLabel}
+                {addCreditsLabel ?? t_.addCredits}
               </button>
             )
           : onUpgrade && (
               <button type="button" onClick={onUpgrade} className="h-7 rounded-md border border-line bg-surface px-2.5 text-[0.84375rem] font-medium text-fg transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.97]">
-                {upgradeLabel}
+                {upgradeLabel ?? t_.upgrade}
               </button>
             )}
       </footer>

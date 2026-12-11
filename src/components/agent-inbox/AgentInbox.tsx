@@ -12,6 +12,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { ToggleGroup } from "radix-ui";
 import { Menu, Search, Wrench } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type AgentInboxStatus = "waiting" | "running" | "done" | "failed";
 export type AgentInboxView = "board" | "list";
@@ -70,13 +71,64 @@ export interface AgentInboxColumn {
   statuses: AgentInboxStatus[];
 }
 
+/** Every UI text of the inbox, so it can be translated. */
+export interface AgentInboxLabels {
+  /** Default breadcrumb section (when `section` is not set). */
+  section: string;
+  /** Default inbox title (when `title` is not set). */
+  title: string;
+  /** Accessible name of the breadcrumb. */
+  breadcrumb: string;
+  /** Accessible name of the Board / List switch. */
+  view: string;
+  /** Text of the two view buttons. */
+  views: Record<AgentInboxView, string>;
+  /** Headings of the default columns (when `columns` is not set). */
+  columns: { needsYou: string; running: string; done: string };
+  /** Accessible name of a column's run count. */
+  runs: (count: number) => string;
+  /** Accessible name of the expanded details of a card. */
+  details: (title: string) => string;
+  /** Accessible name of the activity log. */
+  activity: string;
+  /** Status line: waiting for the user (the waiting time follows when known). */
+  waitingForYou: string;
+  /** Status line of a failed run. */
+  failed: string;
+  /** Status line of a finished run without a time. */
+  done: string;
+  /** Status line of a running run without a time. */
+  running: string;
+  /** Tooltip of the searches count. */
+  searches: (count: number) => string;
+  /** Screen-reader prefix of the searches count. */
+  searchesPrefix: string;
+  /** Tooltip of the tool-calls count. */
+  toolCalls: (count: number) => string;
+  /** Screen-reader prefix of the tool-calls count. */
+  toolCallsPrefix: string;
+  /** Default text of the reject button (when the item has no `approval.rejectLabel`). */
+  reject: string;
+  /** Default text of the approve button (when the item has no `approval.approveLabel`). */
+  approve: string;
+  /** Default label of the open button (when `openLabel` is not set). */
+  open: string;
+  /** Time shown on the log line added by a decision. */
+  now: string;
+}
+
 export interface AgentInboxProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
-  /** Breadcrumb before the title. */
+  /** Breadcrumb before the title (default `labels.section`). */
   section?: string;
-  /** Inbox title. */
+  /** Inbox title (default `labels.title`). */
   title?: string;
-  /** Agent runs. Used as initial state; approving / rejecting updates the run in place. */
+  /**
+   * Agent runs. The inbox starts from this list and edits its own copy when a run is approved / rejected.
+   * Pass `onItemsChange` to make it controlled: the inbox then never edits the list itself and asks you to.
+   */
   items: AgentInboxItem[];
+  /** Called with the next list when a run is approved or rejected. Makes `items` controlled (and turns `autoPlay` off). */
+  onItemsChange?: (items: AgentInboxItem[]) => void;
   /** Board columns, left to right. */
   columns?: AgentInboxColumn[];
   /** Controlled view. */
@@ -85,11 +137,15 @@ export interface AgentInboxProps extends Omit<HTMLAttributes<HTMLDivElement>, "t
   defaultView?: AgentInboxView;
   /** Called when the Board / List switch changes. */
   onViewChange?: (view: AgentInboxView) => void;
+  /** Id of the expanded card, `null` for none (controlled). While set, `autoPlay` does not run. */
+  expandedId?: string | null;
   /** Id of the card that starts expanded. */
   defaultExpandedId?: string | null;
+  /** Called when the expanded card changes. */
+  onExpandedIdChange?: (expandedId: string | null) => void;
   /** Tick the run and waiting timers every second. */
   live?: boolean;
-  /** Plays the recording's script once: opens the first card awaiting approval, then approves it. */
+  /** Plays the recording's script once: opens the first card awaiting approval, then approves it. Only when uncontrolled; never calls `onApprove`. */
   autoPlay?: boolean;
   /** Delay before auto-play opens the card, in ms. */
   autoPlayOpenMs?: number;
@@ -99,7 +155,7 @@ export interface AgentInboxProps extends Omit<HTMLAttributes<HTMLDivElement>, "t
   moveDelayMs?: number;
   /** Newest log entries shown in an expanded card. */
   maxLogEntries?: number;
-  /** Label of the button shown once a run no longer needs a decision. */
+  /** Label of the button shown once a run no longer needs a decision (default `labels.open`). */
   openLabel?: string;
   /** Called when a card is expanded or collapsed. */
   onItemToggle?: (item: AgentInboxItem, expanded: boolean) => void;
@@ -111,13 +167,35 @@ export interface AgentInboxProps extends Omit<HTMLAttributes<HTMLDivElement>, "t
   onOpen?: (item: AgentInboxItem) => void;
   /** Disables every control. */
   disabled?: boolean;
+  /** Formats every run / waiting time given in seconds. Defaults to "3m 05s". */
+  formatDuration?: (seconds: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<AgentInboxLabels>;
 }
 
-const DEFAULT_COLUMNS: AgentInboxColumn[] = [
-  { id: "needs-you", label: "Needs you", statuses: ["waiting", "failed"] },
-  { id: "running", label: "Running", statuses: ["running"] },
-  { id: "done", label: "Done", statuses: ["done"] },
-];
+const defaultLabels: AgentInboxLabels = {
+  section: "Agents",
+  title: "Agent inbox",
+  breadcrumb: "Breadcrumb",
+  view: "View",
+  views: { board: "board", list: "list" },
+  columns: { needsYou: "Needs you", running: "Running", done: "Done" },
+  runs: (count) => `${count} runs`,
+  details: (title) => `${title} details`,
+  activity: "Activity",
+  waitingForYou: "Waiting for you",
+  failed: "Failed",
+  done: "Done",
+  running: "Running",
+  searches: (count) => `${count} searches`,
+  searchesPrefix: "Searches: ",
+  toolCalls: (count) => `${count} tool calls`,
+  toolCallsPrefix: "Tool calls: ",
+  reject: "Reject",
+  approve: "Approve",
+  open: "Open",
+  now: "now",
+};
 
 const STATUS_COLOR: Record<AgentInboxStatus, string> = {
   waiting: "#e9c046",
@@ -131,7 +209,7 @@ const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 /** Passing `onUpdate` keeps motion on the main thread, so opacity / blur stay in step with the height animations. */
 const MAIN_THREAD = () => {};
 
-function formatDuration(total: number) {
+function defaultFormatDuration(total: number) {
   const s = Math.max(Math.floor(total), 0);
   const m = Math.floor(s / 60);
   return `${m}m ${String(s % 60).padStart(2, "0")}s`;
@@ -189,53 +267,89 @@ interface InternalItem extends AgentInboxItem {
   columnId: string;
 }
 
+const toInternal = (list: AgentInboxItem[], columnOf: (status: AgentInboxStatus) => string): InternalItem[] =>
+  list.map((it) => ({ ...it, columnId: columnOf(it.status) }));
+
 /**
  * Inbox of agent runs grouped by what they need: runs waiting for a decision expand to show the
  * agent's log with Reject / Approve; an approved run turns "running" and moves to its new column.
  */
 export function AgentInbox({
-  section = "Agents",
-  title = "Agent inbox",
+  section: sectionProp,
+  title: titleProp,
   items,
-  columns = DEFAULT_COLUMNS,
+  onItemsChange,
+  columns: columnsProp,
   view: viewProp,
   defaultView = "board",
   onViewChange,
+  expandedId: expandedIdProp,
   defaultExpandedId = null,
+  onExpandedIdChange,
   live = true,
   autoPlay = false,
   autoPlayOpenMs = 400,
   autoPlayApproveMs = 2500,
   moveDelayMs = 1000,
   maxLogEntries = 4,
-  openLabel = "Open",
+  openLabel: openLabelProp,
   onItemToggle,
   onApprove,
   onReject,
   onOpen,
   disabled = false,
+  formatDuration = defaultFormatDuration,
+  labels: labelOverrides,
   className,
   ...props
 }: AgentInboxProps) {
   const reduced = useReducedMotion();
   const uid = useId();
+  const t: AgentInboxLabels = { ...defaultLabels, ...labelOverrides };
+  const section = sectionProp ?? t.section;
+  const title = titleProp ?? t.title;
+  const openLabel = openLabelProp ?? t.open;
+  const { needsYou, running, done } = t.columns;
+  const columns = useMemo<AgentInboxColumn[]>(
+    () =>
+      columnsProp ?? [
+        { id: "needs-you", label: needsYou, statuses: ["waiting", "failed"] },
+        { id: "running", label: running, statuses: ["running"] },
+        { id: "done", label: done, statuses: ["done"] },
+      ],
+    [columnsProp, needsYou, running, done],
+  );
+  const nowLabel = t.now;
+  const itemsControlled = onItemsChange !== undefined;
   const columnOf = useCallback(
     (status: AgentInboxStatus) => columns.find((c) => c.statuses.includes(status))?.id ?? columns[0]?.id ?? "",
     [columns],
   );
 
-  const [state, setState] = useState<InternalItem[]>(() => items.map((it) => ({ ...it, columnId: columnOf(it.status) })));
-  const [expandedId, setExpandedId] = useState<string | null>(defaultExpandedId);
-  const [viewState, setViewState] = useState<AgentInboxView>(defaultView);
+  const [state, setState] = useState<InternalItem[]>(() => toInternal(items, columnOf));
+  const [expandedId, setExpandedId] = useControllableState<string | null>({
+    value: expandedIdProp,
+    defaultValue: defaultExpandedId,
+    onChange: onExpandedIdChange,
+  });
+  const [view, setView] = useControllableState<AgentInboxView>({ value: viewProp, defaultValue: defaultView, onChange: onViewChange });
   const [tick, setTick] = useState(0);
-  const view = viewProp ?? viewState;
+
+  // Cards that were just decided stay in their column for a beat (controlled lists only: the app owns the status).
+  const holding = useRef(new Set<string>());
 
   // Reset when the data set changes.
   const itemsRef = useRef(items);
   useEffect(() => {
     if (itemsRef.current === items) return;
     itemsRef.current = items;
-    setState(items.map((it) => ({ ...it, columnId: columnOf(it.status) })));
+    setState((prev) =>
+      toInternal(items, columnOf).map((it) => {
+        const before = itemsControlled && holding.current.has(it.id) ? prev.find((x) => x.id === it.id) : undefined;
+        return before ? { ...it, columnId: before.columnId } : it;
+      }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, columnOf]);
 
   useEffect(() => {
@@ -251,28 +365,30 @@ export function AgentInbox({
   }, []);
 
   const decide = useCallback(
-    (id: string, approved: boolean) => {
+    (id: string, approved: boolean, silent = false) => {
       const current = state.find((it) => it.id === id);
       if (!current || current.status !== "waiting") return;
       const status: AgentInboxStatus = approved ? "running" : "failed";
       const text = approved ? current.approval?.approvedText : current.approval?.rejectedText;
-      setState((prev) =>
-        prev.map((it) =>
-          it.id === id
-            ? { ...it, status, log: text ? [...(it.log ?? []), { id: `${id}-decision`, text, time: "now" }] : it.log }
-            : it,
-        ),
-      );
-      (approved ? onApprove : onReject)?.(current);
+      const apply = <T extends AgentInboxItem>(it: T): T =>
+        it.id === id ? { ...it, status, log: text ? [...(it.log ?? []), { id: `${id}-decision`, text, time: nowLabel }] : it.log } : it;
+      if (itemsControlled) onItemsChange?.(items.map(apply));
+      else setState((prev) => prev.map(apply));
+      // The demo only reports state; it never calls the action callbacks.
+      if (!silent) (approved ? onApprove : onReject)?.(current);
       const target = columnOf(status);
       if (target === current.columnId) return;
+      if (itemsControlled) holding.current.add(id);
       // The card stays put for a beat, then travels to the top of its new column.
-      const t = setTimeout(() => {
-        moveTimers.current.delete(t);
+      const timer = setTimeout(() => {
+        moveTimers.current.delete(timer);
+        holding.current.delete(id);
         setState((prev) => {
           const it = prev.find((x) => x.id === id);
           if (!it) return prev;
-          return [{ ...it, columnId: target }, ...prev.filter((x) => x.id !== id)];
+          const columnId = columnOf(it.status);
+          if (columnId === it.columnId) return prev;
+          return [{ ...it, columnId }, ...prev.filter((x) => x.id !== id)];
         });
         // It lands still open, then folds away.
         const c = setTimeout(() => {
@@ -281,9 +397,9 @@ export function AgentInbox({
         }, reduced ? 0 : 450);
         moveTimers.current.add(c);
       }, moveDelayMs);
-      moveTimers.current.add(t);
+      moveTimers.current.add(timer);
     },
-    [state, columnOf, moveDelayMs, onApprove, onReject, reduced],
+    [state, items, itemsControlled, onItemsChange, columnOf, moveDelayMs, onApprove, onReject, reduced, nowLabel, setExpandedId],
   );
 
   // Auto-play: open the first run awaiting approval, then approve it.
@@ -292,23 +408,23 @@ export function AgentInbox({
   decideRef.current = decide;
   const demoTarget = useRef<string | null>(null);
   useEffect(() => {
-    if (!autoPlay || disabled || demoStep > 1) return;
-    const t = setTimeout(
+    if (!autoPlay || disabled || demoStep > 1 || itemsControlled || expandedIdProp !== undefined) return;
+    const timer = setTimeout(
       () => {
         if (demoStep === 0) {
           const target = state.find((it) => it.status === "waiting" && it.approval);
           demoTarget.current = target?.id ?? null;
           if (target) setExpandedId(target.id);
         } else if (demoTarget.current) {
-          decideRef.current(demoTarget.current, true);
+          decideRef.current(demoTarget.current, true, true);
         }
         setDemoStep((s) => s + 1);
       },
       demoStep === 0 ? autoPlayOpenMs : autoPlayApproveMs,
     );
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoPlay, disabled, demoStep, autoPlayOpenMs, autoPlayApproveMs]);
+  }, [autoPlay, disabled, demoStep, autoPlayOpenMs, autoPlayApproveMs, itemsControlled, expandedIdProp]);
 
   // FLIP: cards glide from their previous spot whenever the arrangement changes.
   const cardEls = useRef(new Map<string, HTMLElement>());
@@ -338,12 +454,6 @@ export function AgentInbox({
     prevRects.current = next;
   });
 
-  const setView = (v: string) => {
-    if (v !== "board" && v !== "list") return;
-    if (viewProp === undefined) setViewState(v);
-    onViewChange?.(v);
-  };
-
   const toggle = (it: InternalItem) => {
     const open = expandedId !== it.id;
     setExpandedId(open ? it.id : null);
@@ -354,17 +464,17 @@ export function AgentInbox({
     it.searches === undefined && it.toolCalls === undefined ? null : (
       <span className="flex shrink-0 items-center pl-2.5 text-[0.78125rem] text-[#77777d] tabular-nums">
         {it.searches !== undefined && (
-          <span className="flex items-center gap-1.5" title={`${it.searches} searches`}>
+          <span className="flex items-center gap-1.5" title={t.searches(it.searches)}>
             <Search aria-hidden className="size-[0.6875rem]" strokeWidth={2.25} />
-            <span className="sr-only">Searches: </span>
+            <span className="sr-only">{t.searchesPrefix}</span>
             {it.searches}
           </span>
         )}
         {it.searches !== undefined && it.toolCalls !== undefined && <span aria-hidden className="mx-2.5 h-[1.125rem] w-px bg-line" />}
         {it.toolCalls !== undefined && (
-          <span className="flex items-center gap-1.5" title={`${it.toolCalls} tool calls`}>
+          <span className="flex items-center gap-1.5" title={t.toolCalls(it.toolCalls)}>
             <Wrench aria-hidden className="size-[0.6875rem]" strokeWidth={2.25} />
-            <span className="sr-only">Tool calls: </span>
+            <span className="sr-only">{t.toolCallsPrefix}</span>
             {it.toolCalls}
           </span>
         )}
@@ -372,10 +482,10 @@ export function AgentInbox({
     );
 
   const statusLabel = (it: InternalItem) => {
-    if (it.status === "failed") return "Failed";
+    if (it.status === "failed") return t.failed;
     if (it.status === "waiting")
-      return `Waiting for you${it.waitingSeconds === undefined ? "" : ` · ${formatDuration(it.waitingSeconds + tick)}`}`;
-    if (it.elapsedSeconds === undefined) return it.status === "done" ? "Done" : "Running";
+      return `${t.waitingForYou}${it.waitingSeconds === undefined ? "" : ` · ${formatDuration(it.waitingSeconds + tick)}`}`;
+    if (it.elapsedSeconds === undefined) return it.status === "done" ? t.done : t.running;
     return formatDuration(it.elapsedSeconds + (it.status === "running" ? tick : 0));
   };
 
@@ -428,7 +538,7 @@ export function AgentInbox({
           <motion.div
             id={panelId}
             role="region"
-            aria-label={`${it.title} details`}
+            aria-label={t.details(it.title)}
             aria-hidden={!expanded}
             inert={!expanded}
             className="overflow-hidden"
@@ -447,7 +557,7 @@ export function AgentInbox({
                   <div className="h-px bg-line" />
                   {it.model && <p className="mt-3 text-[0.78125rem] leading-[1.125rem] text-[#77777d]">{it.model}</p>}
                   {log.length > 0 && (
-                    <ol aria-label="Activity" className="mt-2">
+                    <ol aria-label={t.activity} className="mt-2">
                       {log.map((entry, i) => {
                         const latest = i === log.length - 1;
                         return (
@@ -488,7 +598,7 @@ export function AgentInbox({
                           onClick={() => decide(it.id, false)}
                           className={cn(btn, "border border-line bg-[#1b1b1d] text-fg hover:bg-raised")}
                         >
-                          {it.approval.rejectLabel ?? "Reject"}
+                          {it.approval.rejectLabel ?? t.reject}
                         </button>
                         <button
                           type="button"
@@ -496,7 +606,7 @@ export function AgentInbox({
                           onClick={() => decide(it.id, true)}
                           className={cn(btn, "bg-[#f4f4f5] text-[#1f1f21] hover:bg-white")}
                         >
-                          {it.approval.approveLabel ?? "Approve"}
+                          {it.approval.approveLabel ?? t.approve}
                         </button>
                       </>
                     ) : (
@@ -522,7 +632,7 @@ export function AgentInbox({
   return (
     <div {...props} className={cn("w-[44.75rem] max-w-full", disabled && "opacity-60", className)}>
       <div className="flex h-8 items-center justify-between">
-        <nav aria-label="Breadcrumb" className="flex items-center pl-px text-[0.875rem]">
+        <nav aria-label={t.breadcrumb} className="flex items-center pl-px text-[0.875rem]">
           <span className="text-[#77777d]">{section}</span>
           <span aria-hidden className="mx-[0.6875rem] text-[#55555a]">
             /
@@ -534,9 +644,11 @@ export function AgentInbox({
         <ToggleGroup.Root
           type="single"
           value={view}
-          onValueChange={setView}
+          onValueChange={(v) => {
+            if (v === "board" || v === "list") setView(v);
+          }}
           disabled={disabled}
-          aria-label="View"
+          aria-label={t.view}
           className="flex h-8 items-center rounded-[0.625rem] bg-[#18181a] p-[0.1875rem]"
         >
           {(["board", "list"] as const).map((v) => (
@@ -549,7 +661,7 @@ export function AgentInbox({
               )}
             >
               {v === "board" ? <BoardIcon /> : <Menu aria-hidden className="size-3.5" strokeWidth={1.75} />}
-              {v}
+              {t.views[v]}
             </ToggleGroup.Item>
           ))}
         </ToggleGroup.Root>
@@ -567,7 +679,7 @@ export function AgentInbox({
                   {col.label}
                 </h3>
                 <span
-                  aria-label={`${list.length} runs`}
+                  aria-label={t.runs(list.length)}
                   className="absolute top-[0.5625rem] right-2 grid h-[1.125rem] min-w-5 place-items-center rounded-[0.3125rem] bg-[#252527] px-1 text-[0.71875rem] text-[#a3a3a8] tabular-nums"
                 >
                   {list.length}

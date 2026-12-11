@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check, FileText, Globe, Quote, Square, Text } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface ResearchSource {
   id: string;
@@ -24,7 +25,37 @@ export interface ResearchSection {
   summary?: string;
 }
 
-export interface DeepResearchProgressProps {
+/** Every UI text, so the card can be translated. Entries with values are functions. */
+export interface DeepResearchProgressLabels {
+  /** Stop button. */
+  stop: string;
+  /** Stop button once the run was stopped. */
+  stopped: string;
+  /** Heading of the source list and label of the sources total. */
+  sources: string;
+  /** Badge on the source being read. */
+  reading: string;
+  /** Accessible name of the check on a source that was read. */
+  read: string;
+  /** Heading of the section list. */
+  report: string;
+  /** Status line of the section being written. */
+  writing: string;
+  /** Status line of a section that has not started. */
+  waitingForSources: string;
+  /** Word count on a section card, e.g. "420 words". */
+  wordCount: (words: number) => string;
+  /** Footer label of the citations total. */
+  citations: string;
+  /** Footer label of the words total. */
+  words: string;
+  /** Accessible name of the sections progress bar. */
+  sectionsWritten: string;
+  /** Word after the "done/total" sections count. */
+  sections: string;
+}
+
+export interface DeepResearchProgressProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Agent name. */
   title: string;
   /** Glyph before the name. */
@@ -37,20 +68,53 @@ export interface DeepResearchProgressProps {
   sections: ResearchSection[];
   /** Total sources found, if more than listed. */
   totalSources?: number;
-  /** Number of sources already read (controlled when `autoPlay` is off). */
+  /** Number of sources already read. Controlled while `autoPlay` is off; with `autoPlay` it is the starting value. */
   readCount?: number;
-  /** Elapsed seconds on the clock at mount. */
+  /** Sources already read at mount when uncontrolled (overrides `readCount` as the starting value). */
+  defaultReadCount?: number;
+  /** Called with the number of sources read whenever it changes (also during the demo). */
+  onReadCountChange?: (readCount: number) => void;
+  /** Seconds on the clock. Controlled while `autoPlay` is off; with `autoPlay` it is the starting value. */
   elapsed?: number;
-  /** Run the read → write simulation. */
+  /** Seconds on the clock at mount when uncontrolled (overrides `elapsed` as the starting value). */
+  defaultElapsed?: number;
+  /** Called with the clock value whenever it changes (once a second during the demo). */
+  onElapsedChange?: (seconds: number) => void;
+  /** Whether the run was stopped (controlled). */
+  stopped?: boolean;
+  /** Whether the run is stopped at mount. */
+  defaultStopped?: boolean;
+  /** Called when the run is stopped. */
+  onStoppedChange?: (stopped: boolean) => void;
+  /** Run the read → write simulation. Only runs while the item is not stopped; it never calls `onStop`. */
   autoPlay?: boolean;
   /** Time spent reading one source, ms. */
   readMs?: number;
   /** Pause between sources / before a section is closed, ms. */
   pauseMs?: number;
+  /** Called when the Stop button is pressed. */
   onStop?: () => void;
+  /** Called once when every section is written. */
   onComplete?: () => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<DeepResearchProgressLabels>;
 }
+
+const defaultLabels: DeepResearchProgressLabels = {
+  stop: "Stop",
+  stopped: "Stopped",
+  sources: "Sources",
+  reading: "Reading",
+  read: "read",
+  report: "Report",
+  writing: "Writing…",
+  waitingForSources: "Waiting for sources",
+  wordCount: (n) => `${n} words`,
+  citations: "Citations",
+  words: "Words",
+  sectionsWritten: "Sections written",
+  sections: "sections",
+};
 
 const ROW = 36;
 const CARD = 61;
@@ -112,6 +176,7 @@ function SectionCard({
   words,
   icons,
   extra,
+  t,
 }: {
   n: number;
   section: ResearchSection;
@@ -119,6 +184,7 @@ function SectionCard({
   words: number;
   icons: ReactNode[];
   extra: number;
+  t: DeepResearchProgressLabels;
 }) {
   const shown = useTween(words);
   return (
@@ -149,11 +215,11 @@ function SectionCard({
         <div className="flex items-baseline gap-1.5 text-[0.8125rem] leading-5">
           <span className="text-subtle tabular-nums">{n}</span>
           <span className={cn("truncate font-medium", status === "waiting" ? "text-fg-soft" : "text-fg")}>{section.title}</span>
-          {words > 0 && <span className="ml-auto text-[0.78125rem] whitespace-nowrap text-muted tabular-nums">{shown} words</span>}
+          {words > 0 && <span className="ml-auto text-[0.78125rem] whitespace-nowrap text-muted tabular-nums">{t.wordCount(shown)}</span>}
         </div>
         <div className="flex items-center justify-between gap-2">
           <p className={cn("truncate text-[0.78125rem] leading-[1.375rem]", status === "waiting" ? "text-subtle" : "text-muted")}>
-            {status === "done" ? section.summary : status === "writing" ? "Writing…" : "Waiting for sources"}
+            {status === "done" ? section.summary : status === "writing" ? t.writing : t.waitingForSources}
           </p>
           {icons.length > 0 && (
             <span className={cn("flex shrink-0 items-center", status === "waiting" && "opacity-60")}>
@@ -189,26 +255,44 @@ export function DeepResearchProgress({
   sources,
   sections,
   totalSources,
-  readCount = 0,
-  elapsed = 0,
+  readCount: readCountProp,
+  defaultReadCount,
+  onReadCountChange,
+  elapsed: elapsedProp,
+  defaultElapsed,
+  onElapsedChange,
+  stopped: stoppedProp,
+  defaultStopped = false,
+  onStoppedChange,
   autoPlay = true,
   readMs = 1400,
   pauseMs = 700,
   onStop,
   onComplete,
+  labels: labelOverrides,
   className,
+  ...rest
 }: DeepResearchProgressProps) {
+  const t = { ...defaultLabels, ...labelOverrides };
+  const uid = useId();
+  const sourcesId = `${uid}-sources`;
+  const reportId = `${uid}-report`;
   const reduce = useReducedMotion();
-  const [read, setRead] = useState(readCount);
+  // `readCount` / `elapsed` are the starting values while the demo runs and the controlled values when it is off.
+  const [read, setRead] = useControllableState<number>({
+    value: autoPlay ? undefined : (readCountProp ?? 0),
+    defaultValue: defaultReadCount ?? readCountProp ?? 0,
+    onChange: onReadCountChange,
+  });
   const [reading, setReading] = useState(false);
   const [closed, setClosed] = useState(0);
-  const [stopped, setStopped] = useState(false);
-  const [secs, setSecs] = useState(elapsed);
+  const [stopped, setStopped] = useControllableState({ value: stoppedProp, defaultValue: defaultStopped, onChange: onStoppedChange });
+  const [secs, setSecs] = useControllableState<number>({
+    value: autoPlay ? undefined : elapsedProp,
+    defaultValue: defaultElapsed ?? elapsedProp ?? 0,
+    onChange: onElapsedChange,
+  });
   const running = autoPlay && !stopped;
-
-  useEffect(() => {
-    if (!autoPlay) setRead(readCount);
-  }, [autoPlay, readCount]);
 
   const primaryCount = (sid: string) => sources.filter((s) => s.feeds[0] === sid).length;
   const primaryRead = (sid: string, upto: number) => sources.slice(0, upto).filter((s) => s.feeds[0] === sid).length;
@@ -266,7 +350,7 @@ export function DeepResearchProgress({
   }
 
   return (
-    <section aria-label={title} className={cn("w-[47.25rem] rounded-2xl border border-line bg-surface shadow-card", className)}>
+    <section {...rest} aria-label={title} className={cn("w-[47.25rem] rounded-2xl border border-line bg-surface shadow-card", className)}>
       <header className="flex h-14 items-center gap-2 pr-[0.8125rem] pl-5">
         {icon && <span className="grid size-3 place-items-center text-accent [&_svg]:size-3">{icon}</span>}
         <h3 className="ml-0.5 text-[0.84375rem] font-medium text-fg">{title}</h3>
@@ -289,25 +373,25 @@ export function DeepResearchProgress({
           className="ml-1.5 flex h-7 items-center gap-2 rounded-md bg-surface px-3 text-[0.84375rem] font-medium text-fg shadow-button transition-[background-color,transform,opacity] duration-150 hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
         >
           <Square className="size-2 fill-current" strokeWidth={0} aria-hidden />
-          {stopped ? "Stopped" : "Stop"}
+          {stopped ? t.stopped : t.stop}
         </button>
       </header>
 
       <div className="relative flex gap-9 pr-[0.8125rem] pb-[0.875rem] pl-[0.8125rem]">
         <div className="w-[18.8125rem] shrink-0">
           <div className="flex h-[1.625rem] items-start justify-between pr-1.5 pl-[0.4375rem] text-[0.78125rem] text-muted">
-            <span id="drp-sources">Sources</span>
+            <span id={sourcesId}>{t.sources}</span>
             {readingIdx >= 0 && (
               <motion.span
                 initial={reduce ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 className="mt-0.5 rounded-xs bg-info-bg px-1.5 text-[0.6875rem] leading-4 font-medium text-info"
               >
-                Reading
+                {t.reading}
               </motion.span>
             )}
           </div>
-          <ul aria-labelledby="drp-sources" className="list-none p-0">
+          <ul aria-labelledby={sourcesId} className="list-none p-0">
             {sources.map((s, i) => {
               const st = i < read ? "read" : i === readingIdx ? "reading" : "queued";
               return (
@@ -329,7 +413,7 @@ export function DeepResearchProgress({
                   </span>
                   {st === "read" && (
                     <motion.span initial={reduce ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-                      <Check className="size-3 text-success" strokeWidth={2.25} aria-label="read" />
+                      <Check className="size-3 text-success" strokeWidth={2.25} aria-label={t.read} />
                     </motion.span>
                   )}
                   {st === "reading" && <Spinner />}
@@ -342,9 +426,9 @@ export function DeepResearchProgress({
         <div className="min-w-0 flex-1">
           <div className="flex h-[1.625rem] items-start gap-1.5 pl-1.5 text-[0.78125rem] text-muted">
             <FileText className="mt-[0.1875rem] size-3.5 text-subtle" strokeWidth={1.5} aria-hidden />
-            <span id="drp-report">Report</span>
+            <span id={reportId}>{t.report}</span>
           </div>
-          <ol aria-labelledby="drp-report" className="flex list-none flex-col p-0" style={{ gap: CARD_GAP }}>
+          <ol aria-labelledby={reportId} className="flex list-none flex-col p-0" style={{ gap: CARD_GAP }}>
             {sections.map((sec, j) => {
               const feeding = readSources.filter((s) => s.feeds.includes(sec.id));
               return (
@@ -356,6 +440,7 @@ export function DeepResearchProgress({
                   words={readSources.filter((s) => s.feeds[0] === sec.id).reduce((n, s) => n + (s.words ?? 0), 0)}
                   icons={feeding.slice(-3).map((s) => s.icon)}
                   extra={Math.max(0, feeding.length - 3)}
+                  t={t}
                 />
               );
             })}
@@ -379,19 +464,19 @@ export function DeepResearchProgress({
       </div>
 
       <footer className="flex h-[3.25rem] items-center gap-[1.125rem] border-t border-line pr-[0.875rem] pl-[1.125rem] text-[0.78125rem]" aria-live="off">
-        <Stat icon={<Globe strokeWidth={1.5} />} label="Sources">
+        <Stat icon={<Globe strokeWidth={1.5} />} label={t.sources}>
           {read} <span className="font-normal text-subtle">/ {total}</span>
         </Stat>
-        <Stat icon={<Quote strokeWidth={1.5} />} label="Citations">
+        <Stat icon={<Quote strokeWidth={1.5} />} label={t.citations}>
           {shownCites}
         </Stat>
-        <Stat icon={<Text strokeWidth={1.5} />} label="Words">
+        <Stat icon={<Text strokeWidth={1.5} />} label={t.words}>
           {shownWords}
         </Stat>
         <span
           className="ml-auto flex items-center gap-2"
           role="progressbar"
-          aria-label="Sections written"
+          aria-label={t.sectionsWritten}
           aria-valuemin={0}
           aria-valuemax={sections.length}
           aria-valuenow={done}
@@ -405,14 +490,14 @@ export function DeepResearchProgress({
               stroke="var(--color-accent)"
               strokeWidth="2"
               strokeLinecap="round"
-              strokeDasharray={`${Math.max(0.2, done / sections.length) * 37.7} 37.7`}
+              strokeDasharray={`${Math.max(0.2, done / Math.max(1, sections.length)) * 37.7} 37.7`}
               transform="rotate(-90 8 8)"
             />
           </svg>
           <span className="font-medium text-fg tabular-nums">
             {done}/{sections.length}
           </span>
-          <span className="text-muted">sections</span>
+          <span className="text-muted">{t.sections}</span>
         </span>
       </footer>
     </section>

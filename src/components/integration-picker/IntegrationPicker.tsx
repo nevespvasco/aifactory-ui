@@ -1,8 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { Switch } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowDown, ArrowLeftRight, ArrowUp, Check, ChevronLeft, ChevronRight, CornerDownLeft } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface Integration {
   /** Unique id. */
@@ -23,7 +24,47 @@ export interface Integration {
   connected?: boolean;
 }
 
-export interface IntegrationPickerProps {
+/** Every piece of UI text built in, so the picker can be translated. Scope chip, placeholder and explore button have their own props. */
+export interface IntegrationPickerLabels {
+  /** Accessible name of the back chevron. */
+  back: string;
+  /** Empty state when the search matches nothing. */
+  noResults: string;
+  /** List heading for connected integrations. */
+  connected: string;
+  /** List heading for the others. */
+  available: string;
+  /** Status chip of a connected integration. */
+  statusConnected: string;
+  /** Status chip of an integration that is not connected. */
+  statusNotConnected: string;
+  /** Accessible name of the connect switch. */
+  connect: (integration: string) => string;
+  /** Title of the preview and its accessible name: "{app} + {integration}". */
+  pairTitle: (app: string, integration: string) => string;
+  /** Footer count. */
+  connectedCount: (connected: number, total: number) => string;
+  /** Footer hint after the arrow keys. */
+  toMove: string;
+  /** Footer hint after the Enter key. */
+  toSwitch: string;
+}
+
+const defaultLabels: IntegrationPickerLabels = {
+  back: "Back",
+  noResults: "No integrations found",
+  connected: "Connected",
+  available: "Available",
+  statusConnected: "Connected",
+  statusNotConnected: "Not connected",
+  connect: (name) => `Connect ${name}`,
+  pairTitle: (app, name) => `${app} + ${name}`,
+  connectedCount: (n, total) => `${n} of ${total} connected`,
+  toMove: "to move",
+  toSwitch: "to switch",
+};
+
+export interface IntegrationPickerProps extends Omit<HTMLAttributes<HTMLElement>, "children" | "onSelect" | "placeholder"> {
   /** All integrations. */
   integrations: Integration[];
   /** Name of the host product, used in "{appName} + {integration}". */
@@ -34,19 +75,34 @@ export interface IntegrationPickerProps {
   scopeLabel?: string;
   /** Search placeholder. */
   placeholder?: string;
+  /** Highlighted integration id (controlled). */
+  selectedId?: string;
   /** Initially selected integration id. Defaults to the first. */
   defaultSelectedId?: string;
   /** Called when the highlighted integration changes. */
   onSelect?: (id: string) => void;
+  /** Search text (controlled). */
+  query?: string;
+  /** Initial search text when uncontrolled. */
+  defaultQuery?: string;
+  /** Called when the search text changes. */
+  onQueryChange?: (query: string) => void;
+  /** Ids of the connected integrations (controlled). Without it they start from each integration's `connected`. */
+  connectedIds?: string[];
+  /** Initially connected ids when uncontrolled. Defaults to the integrations flagged `connected`. */
+  defaultConnectedIds?: string[];
+  /** Called with the next list of connected ids. */
+  onConnectedIdsChange?: (ids: string[]) => void;
   /** Called when an integration is switched on or off. */
   onConnectedChange?: (id: string, connected: boolean) => void;
+  /** Override any built-in UI text. */
+  labels?: Partial<IntegrationPickerLabels>;
   /** Called by the "Explore integration" button. */
   onExplore?: (id: string) => void;
   /** Called by the back chevron. Hidden when omitted. */
   onBack?: () => void;
   /** Label of the explore button. */
   exploreLabel?: string;
-  className?: string;
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -68,44 +124,58 @@ export function IntegrationPicker({
   appIcon,
   scopeLabel = "Integrations",
   placeholder = "Search integrations",
+  selectedId,
   defaultSelectedId,
   onSelect,
+  query: queryProp,
+  defaultQuery = "",
+  onQueryChange,
+  connectedIds,
+  defaultConnectedIds,
+  onConnectedIdsChange,
   onConnectedChange,
+  labels: labelOverrides,
   onExplore,
   onBack,
   exploreLabel = "Explore integration",
   className,
+  ...rest
 }: IntegrationPickerProps) {
   const uid = useId();
+  const t = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState(defaultSelectedId ?? integrations[0]?.id ?? "");
-  const [connected, setConnected] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(integrations.map((i) => [i.id, Boolean(i.connected)])),
-  );
+  const [query, setQuery] = useControllableState({ value: queryProp, defaultValue: defaultQuery, onChange: onQueryChange });
+  const [selected, setSelected] = useControllableState({
+    value: selectedId,
+    defaultValue: defaultSelectedId ?? integrations[0]?.id ?? "",
+    onChange: onSelect,
+  });
+  const [connectedList, setConnectedList] = useControllableState<string[]>({
+    value: connectedIds,
+    defaultValue: defaultConnectedIds ?? integrations.filter((i) => i.connected).map((i) => i.id),
+    onChange: onConnectedIdsChange,
+  });
+  const connected = useMemo(() => Object.fromEntries(connectedList.map((id) => [id, true] as const)) as Record<string, boolean>, [connectedList]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? integrations.filter((i) => `${i.name} ${i.category}`.toLowerCase().includes(q)) : integrations;
   }, [integrations, query]);
   const groups = [
-    { label: "Connected", items: filtered.filter((i) => connected[i.id]) },
-    { label: "Available", items: filtered.filter((i) => !connected[i.id]) },
+    { key: "connected", label: t.connected, items: filtered.filter((i) => connected[i.id]) },
+    { key: "available", label: t.available, items: filtered.filter((i) => !connected[i.id]) },
   ].filter((g) => g.items.length);
   const flat = groups.flatMap((g) => g.items);
   const current = integrations.find((i) => i.id === selected);
   const isOn = current ? Boolean(connected[current.id]) : false;
-  const total = Object.values(connected).filter(Boolean).length;
+  const total = integrations.filter((i) => connected[i.id]).length;
 
-  const select = (id: string) => {
-    setSelected(id);
-    onSelect?.(id);
-  };
+  const select = (id: string) => setSelected(id);
   const toggle = (id: string, on?: boolean) => {
     const next = on ?? !connected[id];
-    setConnected((p) => ({ ...p, [id]: next }));
+    setConnectedList((list) => (next ? (list.includes(id) ? list : [...list, id]) : list.filter((x) => x !== id)));
     onConnectedChange?.(id, next);
   };
 
@@ -141,12 +211,12 @@ export function IntegrationPicker({
   };
 
   return (
-    <section className={cn("w-[41.375rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
+    <section {...rest} className={cn("w-[41.375rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
       <header className="flex h-[3rem] items-center gap-[0.375rem] border-b border-line pr-3 pl-[0.625rem]">
         {onBack && (
           <button
             type="button"
-            aria-label="Back"
+            aria-label={t.back}
             onClick={onBack}
             className="grid size-7 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
           >
@@ -174,9 +244,9 @@ export function IntegrationPicker({
 
       <div className="flex h-[22.25rem]">
         <div ref={listRef} id={`${uid}-list`} role="listbox" aria-label={scopeLabel} className="w-[17.5rem] shrink-0 overflow-y-auto border-r border-line pb-1 [scrollbar-width:none]">
-          {groups.length === 0 && <p className="px-3 py-6 text-center text-[0.8125rem] text-subtle">No integrations found</p>}
+          {groups.length === 0 && <p className="px-3 py-6 text-center text-[0.8125rem] text-subtle">{t.noResults}</p>}
           {groups.map((g) => (
-            <div key={g.label} role="group" aria-label={g.label}>
+            <div key={g.key} role="group" aria-label={g.label}>
               <p aria-hidden className="px-3 pt-[0.6875rem] pb-[0.375rem] text-[0.625rem] leading-[0.875rem] font-medium tracking-[0.07em] text-muted uppercase">
                 {g.label}
               </p>
@@ -244,7 +314,7 @@ export function IntegrationPicker({
                   key={current.id}
                   role="region"
                   aria-live="polite"
-                  aria-label={`${appName} + ${current.name}`}
+                  aria-label={t.pairTitle(appName, current.name)}
                   initial={reduce ? false : { opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
@@ -253,11 +323,11 @@ export function IntegrationPicker({
                 >
                   <div className="flex items-center justify-between">
                     <h3 className="text-[0.9375rem] leading-[1.375rem] font-medium text-fg">
-                      {appName} + {current.name}
+                      {t.pairTitle(appName, current.name)}
                     </h3>
                     <Switch.Root
                       checked={isOn}
-                      aria-label={`Connect ${current.name}`}
+                      aria-label={t.connect(current.name)}
                       onCheckedChange={(c) => toggle(current.id, c)}
                       className="relative h-[1.125rem] w-[2rem] shrink-0 rounded-full bg-hover transition-colors duration-200 ease-out-quint data-[state=checked]:bg-[#3d9df3]"
                     >
@@ -272,7 +342,7 @@ export function IntegrationPicker({
                         isOn ? "bg-success-bg text-success" : "bg-raised text-muted",
                       )}
                     >
-                      {isOn ? "Connected" : "Not connected"}
+                      {isOn ? t.statusConnected : t.statusNotConnected}
                     </span>
                   </p>
                   {current.description && <p className="mt-[0.4375rem] text-[0.8125rem] leading-5 text-fg-soft">{current.description}</p>}
@@ -304,14 +374,14 @@ export function IntegrationPicker({
       <footer className="flex h-[2.3125rem] items-center gap-[0.1875rem] border-t border-line pr-3 pl-3 text-[0.75rem] text-muted">
         <span className="mr-[0.5625rem] size-[0.3125rem] rounded-[1.5px] bg-success" aria-hidden />
         <span aria-live="polite">
-          {total} of {integrations.length} connected
+          {t.connectedCount(total, integrations.length)}
         </span>
         <span className="ml-auto" />
         <Key><ArrowUp /></Key>
         <Key><ArrowDown /></Key>
-        <span className="mr-[0.5625rem] ml-[0.3125rem] text-subtle">to move</span>
+        <span className="mr-[0.5625rem] ml-[0.3125rem] text-subtle">{t.toMove}</span>
         <Key><CornerDownLeft /></Key>
-        <span className="ml-[0.3125rem] text-subtle">to switch</span>
+        <span className="ml-[0.3125rem] text-subtle">{t.toSwitch}</span>
       </footer>
     </section>
   );

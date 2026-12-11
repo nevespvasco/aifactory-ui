@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Calendar, type CalendarAttendee, type CalendarEvent } from "./Calendar";
 
@@ -105,3 +106,24 @@ export const Overview: Story = {
 
 export const WorkWeek: Story = { args: { days: days.slice(0, 5), title: "Feb 2 – 6, 2026" } };
 export const Empty: Story = { args: { events: [], now: undefined } };
+
+/** The app owns the selected view and learns about every change. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [view, setView] = useState("week");
+    return (
+      <div className="-mx-1 w-[854px]">
+        <Calendar {...args} view={view} onViewChange={setView} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    title: "2 – 8 fev 2026",
+    labels: { calendarView: "Vista do calendário", previous: "Anterior", next: "Seguinte", today: "Hoje", join: "Entrar", more: (n) => `mais ${n}` },
+    formatHour: (h) => `${String(h % 24).padStart(2, "0")}:00`,
+  },
+};

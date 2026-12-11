@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -34,7 +34,23 @@ export interface AgentLane {
   tasks: AgentLaneTask[];
 }
 
-export interface AgentLanesProps {
+/** UI text the timeline builds itself (title, range, needs-you and idle copy have their own props). */
+export interface AgentLanesLabels {
+  /** Header count of lanes with a running task, e.g. "2 running". */
+  running: (count: number) => string;
+  /** Default range chip text when `rangeLabel` is not set, e.g. "Last 30m". */
+  range: (minutes: number) => string;
+  /** Axis tick text, e.g. "−5m". `minutes` is how long before now. */
+  tick: (minutes: number) => string;
+  /** Marker at the right edge of the axis. */
+  now: string;
+  /** Words for task statuses, used in the task bar description. */
+  taskStatuses: Record<AgentLaneTaskStatus, string>;
+  /** Accessible description of a task bar; `status` is already translated. */
+  taskDescription: (laneName: string, status: string) => string;
+}
+
+export interface AgentLanesProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Card title. */
   title?: string;
   /** Icon before the title. */
@@ -62,8 +78,18 @@ export interface AgentLanesProps {
   onTaskSelect?: (task: AgentLaneTask, lane: AgentLane) => void;
   /** Called when the range chip is pressed. */
   onRangeClick?: () => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<AgentLanesLabels>;
 }
+
+const defaultLabels: AgentLanesLabels = {
+  running: (n) => `${n} running`,
+  range: (m) => `Last ${m}m`,
+  tick: (m) => `−${m}m`,
+  now: "now",
+  taskStatuses: { done: "done", running: "running", failed: "failed", waiting: "waiting" },
+  taskDescription: (lane, status) => `${lane}, ${status}`,
+};
 
 const ROW = 51;
 const BAR = 29;
@@ -108,8 +134,11 @@ export function AgentLanes({
   labelWidth = 162,
   onTaskSelect,
   onRangeClick,
+  labels: labelOverrides,
   className,
+  ...props
 }: AgentLanesProps) {
+  const text = { ...defaultLabels, ...labelOverrides, taskStatuses: { ...defaultLabels.taskStatuses, ...labelOverrides?.taskStatuses } };
   const reduced = useReducedMotion();
   const elapsed = useClock(autoPlay && !reduced, minutesPerSecond);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -140,6 +169,7 @@ export function AgentLanes({
 
   return (
     <section
+      {...props}
       aria-label={title}
       className={cn("w-[47.5rem] max-w-full rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}
     >
@@ -149,7 +179,7 @@ export function AgentLanes({
         {running > 0 && (
           <span className="flex items-center gap-1.5 text-[0.8125rem] text-muted">
             <span className="size-[0.375rem] rounded-full bg-[#4ea1f3]" />
-            {running} running
+            {text.running(running)}
           </span>
         )}
         {needs > 0 && (
@@ -163,7 +193,7 @@ export function AgentLanes({
           onClick={onRangeClick}
           className="ml-auto h-5 rounded-sm bg-[#2a2a2d] px-2 text-[0.8125rem] leading-5 text-fg-soft transition-colors hover:bg-[#333337] hover:text-fg"
         >
-          {rangeLabel ?? `Last ${windowMinutes}m`}
+          {rangeLabel ?? text.range(windowMinutes)}
         </button>
       </header>
 
@@ -176,11 +206,11 @@ export function AgentLanes({
               className="absolute top-[0.4375rem] -translate-x-1/2 text-[0.75rem] leading-[0.875rem] tracking-[0.02em] text-subtle"
               style={{ left: x(m) }}
             >
-              −{m}m
+              {text.tick(m)}
             </span>
           ))}
           <span className="absolute right-0 top-[0.4375rem] rounded-[0.25rem] bg-[#1b2f4d] px-[0.375rem] text-[0.6875rem] font-medium leading-[0.875rem] text-[#5aa2f2]">
-            now
+            {text.now}
           </span>
         </div>
 
@@ -262,7 +292,7 @@ export function AgentLanes({
                   key={t.id}
                   type="button"
                   onClick={() => onTaskSelect?.(t, lane)}
-                  aria-description={`${lane.name}, ${t.status}`}
+                  aria-description={text.taskDescription(lane.name, text.taskStatuses[t.status])}
                   className={cn(
                     "absolute flex items-center gap-[0.25rem] overflow-hidden whitespace-nowrap rounded-md pl-2 pr-1 text-left text-[0.78125rem] font-medium outline-offset-1 transition-colors duration-150",
                     barTone[t.status],

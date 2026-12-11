@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { HoverCard as RadixHoverCard } from "radix-ui";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -21,7 +21,11 @@ export interface HoverCardAction {
   icon?: ReactNode;
 }
 
-export interface HoverCardProps {
+/**
+ * Besides its own props, the card takes the HTML attributes of its trigger button (`onClick`, `id`, `aria-*`, ...),
+ * so the inline reference can be wired to the app.
+ */
+export interface HoverCardProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "title" | "children" | "className" | "type"> {
   /** Trigger content: rendered as an inline, dotted-underlined button. */
   children: ReactNode;
   /** Avatar or icon shown in the tile. */
@@ -77,6 +81,7 @@ export function HoverCard({
   sideOffset = 5,
   triggerClassName,
   className,
+  ...triggerProps
 }: HoverCardProps) {
   const actionClass =
     "mt-[0.5625rem] flex h-[1.8125rem] w-full items-center justify-center gap-[0.4375rem] rounded-md border border-line bg-white/[0.015] text-[0.8125rem] font-medium text-fg " +
@@ -92,6 +97,7 @@ export function HoverCard({
     <RadixHoverCard.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} openDelay={openDelay} closeDelay={closeDelay}>
       <RadixHoverCard.Trigger asChild>
         <button
+          {...triggerProps}
           type="button"
           className={cn(
             "cursor-default rounded-[0.1875rem] font-medium text-fg underline decoration-white/30 decoration-dotted decoration-1 underline-offset-[0.25rem] transition-[text-decoration-color] duration-150 hover:decoration-white/60 data-[state=open]:decoration-white/60",

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { FoldVertical } from "lucide-react";
 import { ContextWindow, type ContextWindowCategory } from "./ContextWindow";
@@ -41,6 +42,7 @@ const meta = {
     onRemoveItem: fn(),
     onAction: fn(),
     onNewChat: fn(),
+    onExpandedChange: fn(),
   },
 } satisfies Meta<typeof ContextWindow>;
 
@@ -56,3 +58,22 @@ export const PlentyOfRoom: Story = {
 
 /** `freeLabel` changes the footer wording and `showAction={false}` drops the footer button. */
 export const FreeLabelNoAction: Story = { args: { freeLabel: "free", showAction: false } };
+
+/** The app owns which rows are open. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [expanded, setExpanded] = useState<string[]>(["files"]);
+    return <ContextWindow {...args} expanded={expanded} onExpandedChange={setExpanded} />;
+  },
+};
+
+export const Translated: Story = {
+  args: {
+    title: "Janela de contexto",
+    newChatLabel: "Nova conversa",
+    freeLabel: "livres",
+    unit: "tokens",
+    defaultExpanded: ["files"],
+    labels: { of: "de", remove: (label) => `Remover ${label}` },
+  },
+};

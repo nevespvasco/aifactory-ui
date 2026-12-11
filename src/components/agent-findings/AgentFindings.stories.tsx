@@ -78,3 +78,23 @@ export const Clean: Story = { args: { autoPlay: false, events: undefined, findin
 
 /** Finding rows become buttons when `onFindingSelect` is set. */
 export const Selectable: Story = { args: { ...Snapshot.args, onFindingSelect: fn() } };
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    ...Snapshot.args,
+    title: "Verificação",
+    labels: {
+      agents: "Agentes",
+      latestFindings: "Últimas descobertas",
+      checks: (done, total) => `${done} de ${total} verificações`,
+      summary: (critical, warnings) => `${critical} críticos, ${warnings} avisos`,
+      critical: "críticos",
+      warnings: () => "avisos",
+      agentChecks: (name) => `Verificações de ${name}`,
+      agentCritical: (count) => `${count} críticos`,
+      agentWarnings: (count) => `${count} avisos`,
+      now: "agora",
+    },
+  },
+};

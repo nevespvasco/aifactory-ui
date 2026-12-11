@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { IntegrationPicker, type Integration } from "./IntegrationPicker";
@@ -105,6 +105,8 @@ const meta = {
     appIcon: icons.app,
     onSelect: fn(),
     onConnectedChange: fn(),
+    onQueryChange: fn(),
+    onConnectedIdsChange: fn(),
     onExplore: fn(),
     onBack: fn(),
   },
@@ -117,3 +119,54 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/components/integration-picker-dark.mp4`). */
 export const Overview: Story = {};
 export const AvailableSelected: Story = { args: { defaultSelectedId: "figma" } };
+
+/** Selection, search text and connected ids owned by the app. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [selectedId, setSelectedId] = useState("figma");
+    const [query, setQuery] = useState("");
+    const [connectedIds, setConnectedIds] = useState(["linear", "stripe"]);
+    return (
+      <IntegrationPicker
+        {...args}
+        selectedId={selectedId}
+        onSelect={(id) => {
+          setSelectedId(id);
+          args.onSelect?.(id);
+        }}
+        query={query}
+        onQueryChange={(q) => {
+          setQuery(q);
+          args.onQueryChange?.(q);
+        }}
+        connectedIds={connectedIds}
+        onConnectedIdsChange={(ids) => {
+          setConnectedIds(ids);
+          args.onConnectedIdsChange?.(ids);
+        }}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels` and the text props. */
+export const Translated: Story = {
+  args: {
+    scopeLabel: "Integrações",
+    placeholder: "Pesquisar integrações",
+    exploreLabel: "Explorar integração",
+    labels: {
+      back: "Voltar",
+      noResults: "Nenhuma integração encontrada",
+      connected: "Ligadas",
+      available: "Disponíveis",
+      statusConnected: "Ligada",
+      statusNotConnected: "Não ligada",
+      connect: (name) => `Ligar ${name}`,
+      pairTitle: (app, name) => `${app} + ${name}`,
+      connectedCount: (n, total) => `${n} de ${total} ligadas`,
+      toMove: "para mover",
+      toSwitch: "para alternar",
+    },
+  },
+};

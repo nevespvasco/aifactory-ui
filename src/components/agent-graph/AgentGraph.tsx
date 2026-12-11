@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 
@@ -60,8 +60,24 @@ export interface AgentGraphLegendItem {
   label: string;
 }
 
-export interface AgentGraphProps {
-  /** Heading text. */
+/** Every UI text of the graph, so it can be translated. */
+export interface AgentGraphLabels {
+  /** Default heading (when `title` is not set). */
+  title: string;
+  /** Unit after the agent count. */
+  agents: string;
+  /** Unit after the tool count. */
+  tools: string;
+  /** Unit after the calls-per-minute count. */
+  callsPerMinute: string;
+  /** Accessible name of the cost stat. */
+  cost: string;
+  /** Default legend text per signal (when `legend` is not set). */
+  legend: Record<AgentGraphSignal, string>;
+}
+
+export interface AgentGraphProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
+  /** Heading text (default `labels.title`). */
   title?: string;
   /** Glyph before the heading. */
   icon?: ReactNode;
@@ -83,9 +99,13 @@ export interface AgentGraphProps {
   initialCost?: number;
   /** Cost added per pulse unless the pulse sets its own. Default 0.01. */
   costPerCall?: number;
-  /** Formats the cost stat. Default `$0.00`. */
+  /** Formats the cost stat. Defaults to `Intl.NumberFormat` with `currency` and `locale`. */
   formatCost?: (cost: number) => string;
-  /** Legend entries under the graph. Pass an empty array to hide. */
+  /** ISO 4217 currency code of the cost stat. */
+  currency?: string;
+  /** BCP 47 locale for the cost stat. Without it the cost uses `en-US` (the original look). */
+  locale?: string;
+  /** Legend entries under the graph (default built from `labels.legend`). Pass an empty array to hide. */
   legend?: AgentGraphLegendItem[];
   /** Canvas width in px. Default 756. */
   width?: number;
@@ -97,8 +117,8 @@ export interface AgentGraphProps {
   onNodeSelect?: (id: string) => void;
   /** Called every time a pulse reaches its destination node. */
   onPulse?: (pulse: AgentGraphPulse, arrivedAt: string) => void;
-  /** Extra classes on the root. */
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<AgentGraphLabels>;
 }
 
 const SIGNAL: Record<AgentGraphSignal, string> = {
@@ -108,12 +128,14 @@ const SIGNAL: Record<AgentGraphSignal, string> = {
   failed: "#e0645a",
 };
 
-const DEFAULT_LEGEND: AgentGraphLegendItem[] = [
-  { kind: "call", label: "Call" },
-  { kind: "answer", label: "Answer" },
-  { kind: "needs-you", label: "Needs you" },
-  { kind: "failed", label: "Failed" },
-];
+const defaultLabels: AgentGraphLabels = {
+  title: "Agent graph",
+  agents: "agents",
+  tools: "tools",
+  callsPerMinute: "calls/min",
+  cost: "Cost",
+  legend: { call: "Call", answer: "Answer", "needs-you": "Needs you", failed: "Failed" },
+};
 
 const TILE: Record<AgentGraphNodeKind, { size: number; radius: number; icon: number }> = {
   orchestrator: { size: 56, radius: 15, icon: 27 },
@@ -166,8 +188,6 @@ const GraphIcon = () => (
   </svg>
 );
 
-const defaultFormatCost = (c: number) => `$${c.toFixed(2)}`;
-
 interface LivePulse extends AgentGraphPulse {
   key: number;
 }
@@ -178,7 +198,7 @@ interface LivePulse extends AgentGraphPulse {
  * they arrive at, while the calls/min and cost stats count up.
  */
 export function AgentGraph({
-  title = "Agent graph",
+  title: titleProp,
   icon,
   nodes,
   edges,
@@ -189,15 +209,34 @@ export function AgentGraph({
   initialCalls = 0,
   initialCost = 0,
   costPerCall = 0.01,
-  formatCost = defaultFormatCost,
-  legend = DEFAULT_LEGEND,
+  formatCost: formatCostProp,
+  currency = "USD",
+  locale,
+  legend: legendProp,
   width = 756,
   height = 512,
   disabled,
   onNodeSelect,
   onPulse,
+  labels: labelOverrides,
   className,
+  ...rest
 }: AgentGraphProps) {
+  const txt: AgentGraphLabels = { ...defaultLabels, ...labelOverrides };
+  const title = titleProp ?? txt.title;
+  const legend: AgentGraphLegendItem[] = legendProp ?? (["call", "answer", "needs-you", "failed"] as const).map((kind) => ({ kind, label: txt.legend[kind] }));
+  // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original output);
+  // grouping stays off in that case because the original `toFixed(2)` never grouped.
+  const formatCost =
+    formatCostProp ??
+    ((c: number) =>
+      new Intl.NumberFormat(locale ?? "en-US", {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        useGrouping: locale !== undefined,
+      }).format(c));
   const reduce = useReducedMotion();
   const uid = useId();
   const animate = autoPlay && !reduce;
@@ -268,21 +307,21 @@ export function AgentGraph({
 
   const agents = nodes.filter((n) => n.kind === "agent" || n.kind === "orchestrator").length;
   const tools = nodes.filter((n) => n.kind === "tool").length;
-  const maxDist = Math.max(1, ...nodes.map((n) => Math.hypot(n.x - hub.x, n.y - hub.y)));
-  const delayOf = (n: AgentGraphNode) => (Math.hypot(n.x - hub.x, n.y - hub.y) / maxDist) * 0.55;
+  const maxDist = hub ? Math.max(1, ...nodes.map((n) => Math.hypot(n.x - hub.x, n.y - hub.y))) : 1;
+  const delayOf = (n: AgentGraphNode) => (hub ? (Math.hypot(n.x - hub.x, n.y - hub.y) / maxDist) * 0.55 : 0);
 
   return (
-    <section className={cn("flex flex-col gap-4", className)} style={{ width }} aria-label={title}>
+    <section {...rest} className={cn("flex flex-col gap-4", className)} style={{ width, ...rest.style }} aria-label={title}>
       <style>{KEYFRAMES}</style>
       <header className="flex h-5 items-center gap-2.5">
         <span className="flex size-4 shrink-0 items-center justify-center">{icon ?? <GraphIcon />}</span>
         <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
         <dl className="ml-auto flex items-center gap-3 text-[0.75rem] tabular-nums text-subtle" aria-live="off">
-          <Stat value={agents} unit="agents" />
-          <Stat value={tools} unit="tools" />
-          <Stat value={stats.calls} unit="calls/min" />
+          <Stat value={agents} unit={txt.agents} />
+          <Stat value={tools} unit={txt.tools} />
+          <Stat value={stats.calls} unit={txt.callsPerMinute} />
           <div className="ml-1.5 font-medium text-fg-soft">
-            <dt className="sr-only">Cost</dt>
+            <dt className="sr-only">{txt.cost}</dt>
             <dd>{formatCost(stats.cost)}</dd>
           </div>
         </dl>

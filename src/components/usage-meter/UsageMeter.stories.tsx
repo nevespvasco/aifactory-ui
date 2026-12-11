@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { UsageMeter, type UsagePeriod } from "./UsageMeter";
 
@@ -99,3 +100,36 @@ export const LimitReached: Story = { args: { defaultPeriod: "last" } };
 export const SevenDays: Story = { args: { defaultPeriod: "7d" } };
 
 export const NoAnimation: Story = { args: { duration: 0 } };
+
+/** The app owns the selected period. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [period, setPeriod] = useState("7d");
+    return <UsageMeter {...args} period={period} onPeriodChange={setPeriod} />;
+  },
+};
+
+/** Every UI text replaced through `labels`, numbers through `locale`. */
+export const Translated: Story = {
+  args: {
+    name: "Acme IA",
+    description: "Plano Pro  ·  Renova em 9 dias",
+    unit: "créditos",
+    locale: "pt-PT",
+    defaultPeriod: "month",
+    labels: {
+      period: "Período",
+      used: (unit) => `${unit} usados`,
+      ofLimit: (limit, unit) => `de ${limit} ${unit}`,
+      perDay: "Por dia",
+      average: (value) => <>Média {value} / dia</>,
+      dailyUsage: (avg) => `Utilização diária, média de ${avg} por dia`,
+      quotaOf: "de",
+      limitReached: "Limite atingido",
+      nearLimit: "Perto do limite",
+      left: (amount, unit) => `Restam ${amount} ${unit}`,
+      upgrade: "Atualizar",
+      addCredits: "Adicionar créditos",
+    },
+  },
+};

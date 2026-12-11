@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { AgentLoop, type AgentLoopArtifact, type AgentLoopStage } from "./AgentLoop";
 import {
@@ -154,5 +155,41 @@ export const SecondIteration: Story = {
       { from: "review", to: "build", label: "changes requested", count: 0 },
       { from: "security", to: "build", label: "vulnerability", count: 0 },
     ],
+  },
+};
+
+/** The app owns the loop clock and moves it with a slider; the loop never ticks by itself. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [now, setNow] = useState(120);
+    return (
+      <div className="flex flex-col gap-4">
+        <input type="range" min={0} max={275} value={now} onChange={(e) => setNow(Number(e.target.value))} aria-label="Clock" />
+        <AgentLoop {...args} now={now} onNowChange={setNow} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    startAt: 176,
+    title: "Ciclo de desenvolvimento",
+    formatTime: (s) => `${Math.floor(s)} s`,
+    labels: {
+      iteration: (n) => `Iteração ${n}`,
+      tokens: (t) => `${t} tokens`,
+      running: (name) => `A executar · ${name}`,
+      done: "Concluído",
+      idle: "Inativo",
+      waiting: "À espera da sua vez",
+      stageStates: { pending: "pendente", running: "em execução", done: "concluída" },
+      stepProgress: "Progresso do passo",
+      artifacts: "Artefactos",
+      pending: "Pendente",
+      count: (n) => `${n}×`,
+    },
   },
 };

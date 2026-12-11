@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface AgentLedgerEntry {
   id: string;
@@ -19,7 +20,17 @@ export interface AgentLedgerEntry {
   at: number;
 }
 
-export interface AgentLedgerProps {
+/** Every UI text of the ledger, so it can be translated. Entries with values are functions. */
+export interface AgentLedgerLabels {
+  /** Screen-reader text between the old and the new value (keep the surrounding spaces). */
+  changedTo: string;
+  /** Age of an entry, e.g. "just now", "42s ago", "3m ago". `seconds` is how long ago it happened. */
+  age: (seconds: number) => string;
+  /** Unit word after the header count: "change" for 1, "changes" otherwise. */
+  changes: (count: number) => string;
+}
+
+export interface AgentLedgerProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Heading. */
   title?: string;
   /** Agent / run the ledger belongs to. */
@@ -32,11 +43,16 @@ export interface AgentLedgerProps {
   autoPlay?: boolean;
   /** Ledger seconds per real second. 1 = real time. */
   timeScale?: number;
-  /** Clock value at mount, in ledger seconds. */
+  /** Clock value at mount, in ledger seconds. Also the origin the running clock counts from. */
   startAt?: number;
+  /** Controlled clock value in ledger seconds. When set the ledger does not tick by itself; the app advances it. */
+  now?: number;
+  /** Called with the clock value on every tick while the ledger runs its own clock (`autoPlay`, uncontrolled `now`). */
+  onNowChange?: (now: number) => void;
   /** Called when a row is activated. */
   onEntrySelect?: (entry: AgentLedgerEntry) => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<AgentLedgerLabels>;
 }
 
 function age(seconds: number) {
@@ -46,18 +62,26 @@ function age(seconds: number) {
   return `${Math.floor(seconds / 3600)}h ago`;
 }
 
+const defaultLabels: AgentLedgerLabels = {
+  changedTo: " changed to ",
+  age,
+  changes: (n) => (n === 1 ? "change" : "changes"),
+};
+
 function Row({
   entry,
   now,
   animate,
   first,
   onSelect,
+  t,
 }: {
   entry: AgentLedgerEntry;
   now: number;
   animate: boolean;
   first: boolean;
   onSelect?: (e: AgentLedgerEntry) => void;
+  t: AgentLedgerLabels;
 }) {
   const [open, setOpen] = useState(!animate);
   useEffect(() => {
@@ -101,7 +125,7 @@ function Row({
                     <>
                       <s className="text-subtle">{entry.before}</s>
                       <span aria-hidden className="mx-[0.4375rem] text-[0.625rem] text-faint">→</span>
-                      <span className="sr-only"> changed to </span>
+                      <span className="sr-only">{t.changedTo}</span>
                     </>
                   )}
                   <span className={entry.before ? undefined : "text-subtle"}>{entry.after}</span>
@@ -109,7 +133,7 @@ function Row({
               )}
             </span>
             <span className="shrink-0 whitespace-nowrap text-[0.75rem] tabular-nums text-subtle">
-              {age(now - entry.at)} · {entry.source}
+              {t.age(now - entry.at)} · {entry.source}
             </span>
           </span>
         </Comp>
@@ -127,36 +151,42 @@ export function AgentLedger({
   autoPlay = true,
   timeScale = 1,
   startAt = 0,
+  now: nowProp,
+  onNowChange,
   onEntrySelect,
+  labels: labelOverrides,
   className,
+  ...props
 }: AgentLedgerProps) {
-  const [now, setNow] = useState(startAt);
+  const t = { ...defaultLabels, ...labelOverrides };
+  const [now, setNow] = useControllableState({ value: nowProp, defaultValue: startAt, onChange: onNowChange });
+  const ticking = nowProp === undefined;
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
-    if (!autoPlay) return;
+    if (!autoPlay || !ticking) return;
     const t0 = performance.now();
     const id = window.setInterval(() => setNow(startAt + ((performance.now() - t0) / 1000) * timeScale), 100);
     return () => window.clearInterval(id);
-  }, [autoPlay, timeScale, startAt]);
+  }, [autoPlay, ticking, timeScale, startAt, setNow]);
 
   const visible = entries.filter((e) => e.at <= now).sort((a, b) => b.at - a.at);
   const n = visible.length;
 
   return (
-    <section aria-label={title} className={cn("flex w-[40rem] max-w-full flex-col gap-4", className)}>
+    <section {...props} aria-label={title} className={cn("flex w-[40rem] max-w-full flex-col gap-4", className)}>
       <header className="flex h-5 items-center gap-2 px-px">
         {icon && <span className="flex size-[0.9375rem] items-center justify-center text-[#4ea1f3]">{icon}</span>}
         <h3 className="ml-[1px] text-[0.8125rem] font-medium text-fg">{title}</h3>
         {subtitle && <span className="text-[0.8125rem] text-subtle">{subtitle}</span>}
         <span className="ml-auto text-[0.75rem] text-subtle" aria-live="polite">
-          <span className="font-medium text-fg-soft">{n}</span> {n === 1 ? "change" : "changes"}
+          <span className="font-medium text-fg-soft">{n}</span> {t.changes(n)}
         </span>
       </header>
       {n > 0 && (
         <ol className="rounded-xl border border-line bg-[#1c1c1e] p-1 shadow-card">
           {visible.map((e, i) => (
-            <Row key={e.id} entry={e} now={now} animate={mounted.current} first={i === 0} onSelect={onEntrySelect} />
+            <Row key={e.id} entry={e} now={now} animate={mounted.current} first={i === 0} onSelect={onEntrySelect} t={t} />
           ))}
         </ol>
       )}

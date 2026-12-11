@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type HTMLAttributes,
   type ReactNode,
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -130,7 +131,17 @@ const defaultStore = createToastStore();
 /** Shared toast function: `toast("Saved")`, `toast.success(...)`, `toast.promise(...)`. */
 export const toast = defaultStore.toast;
 
-export interface ToasterProps {
+/** Every piece of UI text built in, so the toaster can be translated. The region name has its own `label` prop. */
+export interface ToasterLabels {
+  /** Accessible name of a toast's dismiss button. */
+  dismiss: string;
+  /** Accessible name of the spinner on loading toasts. */
+  loading: string;
+}
+
+const defaultLabels: ToasterLabels = { dismiss: "Dismiss", loading: "Loading" };
+
+export interface ToasterProps extends Omit<HTMLAttributes<HTMLOListElement>, "children"> {
   /** Queue to render. Defaults to the shared one behind `toast`. */
   store?: ToastStore;
   /** Default auto-dismiss delay in ms. */
@@ -145,7 +156,10 @@ export interface ToasterProps {
   showProgress?: boolean;
   /** Accessible name of the region. */
   label?: string;
-  className?: string;
+  /** Override any built-in UI text. */
+  labels?: Partial<ToasterLabels>;
+  /** Called with the toast's id and data when the Toaster dismisses it: the close button, Escape, its action or its timer. */
+  onDismiss?: (id: string, toast: ToastData) => void;
 }
 
 const OFFSET = 13;
@@ -168,8 +182,13 @@ export function Toaster({
   position = "inline",
   showProgress = true,
   label = "Notifications",
+  labels,
+  onDismiss,
   className,
+  style,
+  ...rest
 }: ToasterProps) {
+  const t = { ...defaultLabels, ...labels };
   const toasts = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const reduce = useReducedMotion();
   const regionRef = useRef<HTMLOListElement>(null);
@@ -198,27 +217,44 @@ export function Toaster({
       role="region"
       aria-label={`${label} (${hotkey})`}
       tabIndex={-1}
-      onPointerEnter={() => setPaused(true)}
-      onPointerLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+      {...rest}
+      onPointerEnter={(e) => {
+        rest.onPointerEnter?.(e);
+        setPaused(true);
+      }}
+      onPointerLeave={(e) => {
+        rest.onPointerLeave?.(e);
+        setPaused(false);
+      }}
+      onFocus={(e) => {
+        rest.onFocus?.(e);
+        setPaused(true);
+      }}
+      onBlur={(e) => {
+        rest.onBlur?.(e);
+        setPaused(false);
+      }}
       className={cn("w-[22.25rem] max-w-full", positions[position], className)}
-      style={{ height: toasts.length ? frontHeight + depth * OFFSET : 0, transition: "height 300ms cubic-bezier(0.22,1,0.36,1)" }}
+      style={{ ...style, height: toasts.length ? frontHeight + depth * OFFSET : 0, transition: "height 300ms cubic-bezier(0.22,1,0.36,1)" }}
     >
       <AnimatePresence initial>
-        {shown.map((t, i) => (
+        {shown.map((item, i) => (
           <ToastItem
-            key={t.id}
-            data={t}
+            key={item.id}
+            data={item}
             index={i}
             hidden={i >= visibleToasts}
             frontHeight={frontHeight}
             onHeight={i === 0 ? setFrontHeight : undefined}
             paused={paused}
-            duration={t.duration ?? duration}
+            duration={item.duration ?? duration}
             showProgress={showProgress}
             reduce={!!reduce}
-            onDismiss={() => store.toast.dismiss(t.id)}
+            labels={t}
+            onDismiss={() => {
+              onDismiss?.(item.id, item);
+              store.toast.dismiss(item.id);
+            }}
           />
         ))}
       </AnimatePresence>
@@ -236,10 +272,11 @@ interface ToastItemProps {
   duration: number;
   showProgress: boolean;
   reduce: boolean;
+  labels: ToasterLabels;
   onDismiss: () => void;
 }
 
-function ToastItem({ data, index, hidden, frontHeight, onHeight, paused, duration, showProgress, reduce, onDismiss }: ToastItemProps) {
+function ToastItem({ data, index, hidden, frontHeight, onHeight, paused, duration, showProgress, reduce, labels, onDismiss }: ToastItemProps) {
   const ref = useRef<HTMLLIElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const front = index === 0;
@@ -306,7 +343,7 @@ function ToastItem({ data, index, hidden, frontHeight, onHeight, paused, duratio
         className={cn("flex items-start gap-3 pb-4 pl-[0.8125rem] pr-[0.6875rem] pt-[0.6875rem] transition-opacity duration-200", front ? "opacity-100" : "opacity-0")}
       >
         <span className="flex h-5 w-4 shrink-0 items-center justify-center">
-          <ToastIcon data={data} />
+          <ToastIcon data={data} labels={labels} />
         </span>
         <div className="min-w-0 flex-1">
           <p key={`t${data.rev}`} className={cn("text-[0.875rem] font-medium leading-5 text-fg", data.rev > 0 && "animate-fade-in")}>
@@ -333,7 +370,7 @@ function ToastItem({ data, index, hidden, frontHeight, onHeight, paused, duratio
         ) : (
           <button
             type="button"
-            aria-label="Dismiss"
+            aria-label={labels.dismiss}
             tabIndex={front ? 0 : -1}
             onClick={onDismiss}
             className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-subtle opacity-0 transition-[opacity,color,background-color] duration-150 hover:bg-raised hover:text-fg focus-visible:opacity-100 group-hover:opacity-100"
@@ -358,12 +395,12 @@ function ToastItem({ data, index, hidden, frontHeight, onHeight, paused, duratio
   );
 }
 
-function ToastIcon({ data }: { data: ToastData }) {
+function ToastIcon({ data, labels }: { data: ToastData; labels: ToasterLabels }) {
   if (data.icon) return <span className="flex text-muted [&_svg]:size-3.5 [&_svg]:stroke-[1.5]">{data.icon}</span>;
   switch (data.type) {
     case "loading":
       return (
-        <svg viewBox="0 0 14 14" className="size-3.5 animate-[spin_0.9s_linear_infinite] text-muted" fill="none" aria-label="Loading">
+        <svg viewBox="0 0 14 14" className="size-3.5 animate-[spin_0.9s_linear_infinite] text-muted" fill="none" aria-label={labels.loading}>
           <path d="M7 1.25A5.75 5.75 0 0 0 1.25 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );

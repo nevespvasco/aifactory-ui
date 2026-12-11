@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { DecisionTable, type DecisionCase, type DecisionRule } from "./DecisionTable";
 
@@ -144,3 +145,36 @@ export const Matched: Story = { args: { animate: false, autoCycle: false } };
 
 /** A case that hits the first rule. */
 export const FirstRuleHit: Story = { args: { animate: false, autoCycle: false, defaultCaseId: "noah" } };
+
+/** The app owns the selected case (auto-cycling is off while controlled). */
+export const Controlled: Story = {
+  args: { animate: false },
+  render: (args) => {
+    const [caseId, setCaseId] = useState("noah");
+    return <DecisionTable {...args} caseId={caseId} onCaseChange={setCaseId} />;
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    animate: false,
+    autoCycle: false,
+    title: "Aprovação de reembolsos",
+    hitPolicy: undefined,
+    labels: {
+      first: "Primeira",
+      rules: (n) => `${n} regras`,
+      hitPolicy: (p) => `Política de correspondência: ${p}`,
+      rulesTable: (title) => `Regras de ${title}`,
+      decision: "Decisão",
+      nextStep: "Passo seguinte",
+      passes: "cumpre",
+      fails: "falha",
+      rule: (n) => `Regra ${n}`,
+      checking: (n, total) => `A verificar a regra ${n} de ${total}…`,
+      noRuleMatched: "Nenhuma regra correspondeu",
+      recent: "Recentes",
+    },
+  },
+};

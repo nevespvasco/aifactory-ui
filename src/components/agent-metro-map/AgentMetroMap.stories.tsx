@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { AgentMetroMap, type MetroLine, type MetroStation } from "./AgentMetroMap";
 import { ClaudeGlyph, GeminiGlyph, OpenAIGlyph } from "@/components/agent-lanes/story-icons";
@@ -40,7 +41,7 @@ const meta = {
   title: "Agents/Agent Metro Map",
   component: AgentMetroMap,
   tags: ["autodocs"],
-  args: { title: "Ship v2.4", lines, stations, autoPlay: true, loop: false, onStationSelect: fn() },
+  args: { title: "Ship v2.4", lines, stations, autoPlay: true, loop: false, onStationSelect: fn(), onFocusedLineChange: fn(), onLineSelect: fn() },
 } satisfies Meta<typeof AgentMetroMap>;
 
 export default meta;
@@ -57,3 +58,34 @@ export const FanOut: Story = { args: { autoPlay: false, progress: 1.45 } };
 
 /** Static: every agent has reached its terminus. */
 export const Complete: Story = { args: { autoPlay: false, progress: 99 } };
+
+/** The app owns which line is highlighted and can change it from outside the legend. */
+export const Controlled: Story = {
+  args: { autoPlay: false, progress: 1.45 },
+  render: (args) => {
+    const [focused, setFocused] = useState<string | null>("coder");
+    return (
+      <div className="flex flex-col gap-3">
+        <button type="button" className="self-start text-[0.8125rem] text-fg-soft" onClick={() => setFocused(null)}>
+          Clear highlight
+        </button>
+        <AgentMetroMap {...args} focusedLine={focused} onFocusedLineChange={setFocused} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    progress: 1.45,
+    title: undefined,
+    labels: {
+      agentMap: "Mapa de agentes",
+      lines: "Linhas",
+      map: "Mapa",
+      station: (label, reached) => `${label}${reached ? " (alcançada)" : ""}`,
+    },
+  },
+};

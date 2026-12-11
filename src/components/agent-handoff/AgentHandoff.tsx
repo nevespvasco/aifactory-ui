@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type HTMLAttribu
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type HandoffAgentStatus = "idle" | "working";
 export type HandoffItemStatus = "good" | "handing" | "issue";
@@ -27,7 +28,7 @@ export interface HandoffAgent {
   icon?: ReactNode;
   /** One or two lines on what the agent does. */
   description?: string;
-  /** Spend so far. */
+  /** Spend so far, in `currency` units. */
   cost?: number;
   /** Next task waiting for this agent. Without it the footer reads `readyLabel`. */
   upNext?: HandoffTask;
@@ -64,10 +65,26 @@ export interface HandoffRun {
   task: HandoffItem;
   /** What the agent is doing while working, e.g. "Reading 12 sources". */
   activity?: string;
-  /** Spend added over the run, counted up in cents while working. */
+  /** Spend added over the run, counted up in hundredths while working. */
   costDelta?: number;
   /** Tasks taken off the agent's "+N" backlog when the run ends. */
   backlogDelta?: number;
+}
+
+/** Every UI text of the handoff board, so it can be translated. */
+export interface AgentHandoffLabels {
+  /** Status badge texts. */
+  status: Record<HandoffAgentStatus, string>;
+  /** Default label before the next task (when `upNextLabel` is not set). */
+  upNext: string;
+  /** Default footer text of an agent with nothing queued (when `readyLabel` is not set). */
+  ready: string;
+  /** Accessible name of an agent card ("Researcher, Working"); `status` is the translated status. */
+  agent: (name: string, status: string) => string;
+  /** Accessible name of the "+3" backlog count. */
+  moreQueued: (count: number) => string;
+  /** Accessible name of a queue ("Researcher to Writer, 3 handoffs"). */
+  queue: (from: string, to: string, count: number) => string;
 }
 
 export interface AgentHandoffProps extends Omit<HTMLAttributes<HTMLDivElement>, "onSelect"> {
@@ -81,8 +98,12 @@ export interface AgentHandoffProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   autoPlay?: boolean;
   /** Restarts the run after `loopDelayMs` once it has been handed over. */
   loop?: boolean;
-  /** Phase shown when not auto-playing (and the phase auto-play starts from). */
+  /** Phase of the run (controlled). While set, `autoPlay` does not run. */
+  phase?: HandoffPhase;
+  /** Phase shown when not auto-playing (and the phase auto-play starts from); it resyncs when it or `run` changes. */
   defaultPhase?: HandoffPhase;
+  /** Called when the phase changes, by the script or by the app. */
+  onPhaseChange?: (phase: HandoffPhase) => void;
   /** Delay before the agent starts working, in ms. */
   startDelayMs?: number;
   /** How long the agent works, in ms. */
@@ -95,20 +116,26 @@ export interface AgentHandoffProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   flow?: boolean;
   /** Visible height of each queue in px; the rest fades out. */
   queueHeight?: number;
-  /** Label before the next task. */
+  /** Label before the next task (default `labels.upNext`). */
   upNextLabel?: string;
-  /** Footer text of an agent with nothing queued. */
+  /** Footer text of an agent with nothing queued (default `labels.ready`). */
   readyLabel?: string;
   /** Status badge texts. */
   statusLabels?: Partial<Record<HandoffAgentStatus, string>>;
-  /** Formats `cost`. Defaults to "$1.24". */
+  /** Formats `cost`. Defaults to `Intl.NumberFormat` with `currency` and `locale`. */
   formatCost?: (cost: number) => string;
+  /** ISO 4217 currency code of every cost. */
+  currency?: string;
+  /** BCP 47 locale for money. Without it money uses `en-US` (the original look). */
+  locale?: string;
   /** Called when the run's task lands in its queue. */
   onHandoff?: (run: HandoffRun) => void;
   /** Called when a queue item is activated. */
   onItemSelect?: (item: HandoffItem, queue: HandoffQueue) => void;
   /** Disables the queue items. */
   disabled?: boolean;
+  /** Override any UI text. */
+  labels?: Partial<AgentHandoffLabels>;
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -124,7 +151,14 @@ const SWAP = {
 /** Passing `onUpdate` keeps motion on the main thread, so opacity / blur stay in step with the height animations. */
 const MAIN_THREAD = () => {};
 
-const defaultFormatCost = (cost: number) => `$${cost.toFixed(2)}`;
+const defaultLabels: AgentHandoffLabels = {
+  status: { idle: "Idle", working: "Working" },
+  upNext: "Up next",
+  ready: "Ready for a task",
+  agent: (name, status) => `${name}, ${status}`,
+  moreQueued: (count) => `${count} more queued`,
+  queue: (from, to, count) => `${from} to ${to}, ${count} handoffs`,
+};
 
 function Spinner({ className }: { className?: string }) {
   return (
@@ -172,30 +206,56 @@ export function AgentHandoff({
   run,
   autoPlay = false,
   loop = false,
+  phase: phaseProp,
   defaultPhase = "idle",
+  onPhaseChange,
   startDelayMs = 1200,
   workMs = 3000,
   sendMs = 750,
   loopDelayMs = 2600,
   flow = true,
   queueHeight = 228,
-  upNextLabel = "Up next",
-  readyLabel = "Ready for a task",
+  upNextLabel: upNextLabelProp,
+  readyLabel: readyLabelProp,
   statusLabels,
-  formatCost = defaultFormatCost,
+  formatCost: formatCostProp,
+  currency = "USD",
+  locale,
   onHandoff,
   onItemSelect,
   disabled = false,
+  labels: labelOverrides,
   className,
   ...props
 }: AgentHandoffProps) {
   const reduced = useReducedMotion();
-  const [phase, setPhase] = useState<HandoffPhase>(run ? defaultPhase : "idle");
+  const t: AgentHandoffLabels = { ...defaultLabels, ...labelOverrides };
+  const upNextLabel = upNextLabelProp ?? t.upNext;
+  const readyLabel = readyLabelProp ?? t.ready;
+  // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original output);
+  // grouping stays off in that case because the original `toFixed(2)` never grouped.
+  const formatCost =
+    formatCostProp ??
+    ((n: number) =>
+      new Intl.NumberFormat(locale ?? "en-US", {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        useGrouping: locale !== undefined,
+      }).format(n));
+  const [phase, setPhase] = useControllableState<HandoffPhase>({
+    value: phaseProp,
+    defaultValue: run ? defaultPhase : "idle",
+    onChange: onPhaseChange,
+  });
+  const controlled = phaseProp !== undefined;
   const [cents, setCents] = useState(0);
   const totalCents = Math.max(Math.round((run?.costDelta ?? 0) * 100), 0);
 
   useEffect(() => {
-    setPhase(run ? defaultPhase : "idle");
+    if (!controlled) setPhase(run ? defaultPhase : "idle");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [defaultPhase, run]);
 
   const onHandoffRef = useRef(onHandoff);
@@ -203,18 +263,19 @@ export function AgentHandoff({
 
   // Script: idle -> working -> sending -> handed (-> idle when looping).
   useEffect(() => {
-    if (!autoPlay || !run) return;
-    let t: ReturnType<typeof setTimeout> | undefined;
-    if (phase === "idle") t = setTimeout(() => setPhase("working"), startDelayMs);
-    else if (phase === "working") t = setTimeout(() => setPhase("sending"), workMs);
+    if (!autoPlay || !run || controlled) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (phase === "idle") timer = setTimeout(() => setPhase("working"), startDelayMs);
+    else if (phase === "working") timer = setTimeout(() => setPhase("sending"), workMs);
     else if (phase === "sending")
-      t = setTimeout(() => {
+      timer = setTimeout(() => {
         setPhase("handed");
         onHandoffRef.current?.(run);
       }, reduced ? 0 : sendMs);
-    else if (loop) t = setTimeout(() => setPhase("idle"), loopDelayMs);
-    return () => clearTimeout(t);
-  }, [autoPlay, run, phase, loop, startDelayMs, workMs, sendMs, loopDelayMs, reduced]);
+    else if (loop) timer = setTimeout(() => setPhase("idle"), loopDelayMs);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPlay, run, phase, loop, startDelayMs, workMs, sendMs, loopDelayMs, reduced, controlled]);
 
   // Spend counts up a cent at a time while the agent works.
   useEffect(() => {
@@ -223,8 +284,8 @@ export function AgentHandoff({
     if (totalCents === 0) return;
     setCents(0);
     const step = workMs / (totalCents + 1);
-    const t = setInterval(() => setCents((c) => Math.min(c + 1, totalCents)), step);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setCents((c) => Math.min(c + 1, totalCents)), step);
+    return () => clearInterval(timer);
   }, [phase, autoPlay, totalCents, workMs]);
 
   // Connector geometry, measured from the laid-out cards.
@@ -278,7 +339,7 @@ export function AgentHandoff({
     return { top: [...top], bottom: [...bottom] };
   }, [geo.links]);
 
-  const labels = { idle: "Idle", working: "Working", ...statusLabels };
+  const statusText = { ...t.status, ...statusLabels };
 
   const renderAgent = (agent: HandoffAgent) => {
     const active = run?.agentId === agent.id;
@@ -295,7 +356,7 @@ export function AgentHandoff({
           if (el) agentEls.current.set(agent.id, el);
           else agentEls.current.delete(agent.id);
         }}
-        aria-label={`${agent.name}, ${labels[status]}`}
+        aria-label={t.agent(agent.name, statusText[status])}
         className="min-w-0 rounded-[0.875rem] border border-line bg-[#202022] px-3.5 pt-[1.03125rem] pb-[0.71875rem] shadow-[0_8px_24px_-12px_rgb(0_0_0/0.5)]"
       >
         <header className="flex h-[1.625rem] items-center">
@@ -327,7 +388,7 @@ export function AgentHandoff({
                 )}
               >
                 {working && <Spinner className="size-[0.5625rem]" />}
-                {labels[status]}
+                {statusText[status]}
               </motion.span>
             </AnimatePresence>
           </span>
@@ -358,7 +419,7 @@ export function AgentHandoff({
                   )}
                   <span className="min-w-0 truncate text-[0.78125rem] font-medium text-fg">{agent.upNext.title}</span>
                   {more > 0 && (
-                    <span className="ml-[0.4375rem] shrink-0 text-[#85858b] tabular-nums" aria-label={`${more} more queued`}>
+                    <span className="ml-[0.4375rem] shrink-0 text-[#85858b] tabular-nums" aria-label={t.moreQueued(more)}>
                       +{more}
                     </span>
                   )}
@@ -386,7 +447,7 @@ export function AgentHandoff({
           if (el) queueEls.current.set(queue.id, el);
           else queueEls.current.delete(queue.id);
         }}
-        aria-label={`${from?.name ?? queue.fromAgentId} to ${to?.name ?? queue.toAgentId}, ${items.length} handoffs`}
+        aria-label={t.queue(from?.name ?? queue.fromAgentId, to?.name ?? queue.toAgentId, items.length)}
         className="w-[15.6875rem] max-w-full min-w-0 overflow-hidden rounded-xl bg-[#19191b] p-[0.1875rem]"
         style={{
           height: queueHeight,

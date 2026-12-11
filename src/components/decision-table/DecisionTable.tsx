@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type DecisionCondition =
   | { op: ">" | ">=" | "<" | "<="; value: number }
@@ -42,33 +43,82 @@ export interface DecisionCase {
   inputs: Record<string, { value: number | string; display: string }>;
 }
 
-export interface DecisionTableProps {
+/** Every piece of UI text, so the table can be translated. Entries with numbers are functions. */
+export interface DecisionTableLabels {
+  /** Hit policy shown when `hitPolicy` is not set. */
+  first: string;
+  /** Rule count in the header, e.g. "5 rules". */
+  rules: (count: number) => string;
+  /** Tooltip of the hit-policy column header. */
+  hitPolicy: (policy: string) => string;
+  /** Accessible name of the rules table; `title` is the table title. */
+  rulesTable: (title: string) => string;
+  /** Heading of the decision column. */
+  decision: string;
+  /** Heading of the next-step column. */
+  nextStep: string;
+  /** Screen-reader text of a passed cell. */
+  passes: string;
+  /** Screen-reader text of a failed cell. */
+  fails: string;
+  /** Result line prefix, e.g. "Rule 2". */
+  rule: (position: number) => string;
+  /** Progress line while rules are checked. */
+  checking: (position: number, total: number) => string;
+  /** Result line when no rule matched. */
+  noRuleMatched: string;
+  /** Caption of the case picker. */
+  recent: string;
+}
+
+const defaultLabels: DecisionTableLabels = {
+  first: "First",
+  rules: (n) => `${n} rules`,
+  hitPolicy: (policy) => `Hit policy: ${policy}`,
+  rulesTable: (title) => `${title} rules`,
+  decision: "Decision",
+  nextStep: "Next step",
+  passes: "passes",
+  fails: "fails",
+  rule: (n) => `Rule ${n}`,
+  checking: (n, total) => `Checking rule ${n} of ${total}…`,
+  noRuleMatched: "No rule matched",
+  recent: "Recent",
+};
+
+const EMPTY_CASE: DecisionCase = { id: "", name: "", inputs: {} };
+
+export interface DecisionTableProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Table name. */
   title: string;
   /** Version chip next to the title. */
   version?: string;
   /** Glyph before the title. */
   icon?: ReactNode;
-  /** Hit policy label, e.g. "First". Only first-hit evaluation is implemented. */
+  /** Hit policy label, e.g. "First" (default `labels.first`). Only first-hit evaluation is implemented. */
   hitPolicy?: string;
   columns: DecisionColumn[];
   rules: DecisionRule[];
   /** Cases that can be run against the table, shown as "Recent" avatars. */
   cases: DecisionCase[];
-  /** Initially selected case id. */
+  /** Selected case id (controlled). */
+  caseId?: string;
+  /** Initially selected case id when uncontrolled. */
   defaultCaseId?: string;
+  /** Override any UI text. */
+  labels?: Partial<DecisionTableLabels>;
   /** Animate the rule-by-rule evaluation; otherwise the result is shown at once. */
   animate?: boolean;
-  /** After a result has been shown for `holdMs`, move on to the next case. */
+  /** After a result has been shown for `holdMs`, move on to the next case. Only runs while `caseId` is uncontrolled. */
   autoCycle?: boolean;
   /** Time per checked cell, ms. */
   cellMs?: number;
   /** Time a result stays before auto-cycling, ms. */
   holdMs?: number;
+  /** Called when another case is picked (or auto-cycled to). */
   onCaseChange?: (id: string) => void;
   /** Called with the matched rule index (or -1) when evaluation finishes. */
   onResult?: (ruleIndex: number, caseId: string) => void;
-  className?: string;
 }
 
 function test(cond: DecisionCondition | undefined, v: number | string | undefined) {
@@ -114,7 +164,7 @@ const tones: Record<DecisionTone, string> = {
   neutral: "bg-raised text-fg-soft",
 };
 
-function Mark({ ok }: { ok: boolean }) {
+function Mark({ ok, labels }: { ok: boolean; labels: DecisionTableLabels }) {
   return (
     <motion.span
       initial={{ scale: 0.3, opacity: 0 }}
@@ -126,7 +176,7 @@ function Mark({ ok }: { ok: boolean }) {
       )}
     >
       {ok ? <Check className="size-2.5" strokeWidth={3} /> : <X className="size-2.5" strokeWidth={3} />}
-      <span className="sr-only">{ok ? "passes" : "fails"}</span>
+      <span className="sr-only">{ok ? labels.passes : labels.fails}</span>
     </motion.span>
   );
 }
@@ -191,11 +241,13 @@ export function DecisionTable({
   title,
   version,
   icon,
-  hitPolicy = "First",
+  hitPolicy: hitPolicyProp,
   columns,
   rules,
   cases,
+  caseId: caseIdProp,
   defaultCaseId,
+  labels: labelOverrides,
   animate = true,
   autoCycle = false,
   cellMs = 200,
@@ -203,10 +255,18 @@ export function DecisionTable({
   onCaseChange,
   onResult,
   className,
+  ...rest
 }: DecisionTableProps) {
   const reduce = useReducedMotion();
-  const [caseId, setCaseId] = useState(defaultCaseId ?? cases[0]?.id);
-  const current = cases.find((c) => c.id === caseId) ?? cases[0];
+  const recentId = useId();
+  const t = { ...defaultLabels, ...labelOverrides };
+  const hitPolicy = hitPolicyProp ?? t.first;
+  const [caseId, setCaseId] = useControllableState<string | undefined>({
+    value: caseIdProp,
+    defaultValue: defaultCaseId ?? cases[0]?.id,
+    onChange: (id) => id !== undefined && onCaseChange?.(id),
+  });
+  const current = cases.find((c) => c.id === caseId) ?? cases[0] ?? EMPTY_CASE;
 
   const { frames, failAt, match } = useMemo(() => {
     const frames: Frame[] = [];
@@ -242,23 +302,23 @@ export function DecisionTable({
   useEffect(() => {
     if (finished) {
       onResult?.(match, current.id);
-      if (!autoCycle || cases.length < 2) return;
+      if (!autoCycle || caseIdProp !== undefined || cases.length < 2) return;
       const t = setTimeout(() => {
         const next = cases[(cases.findIndex((c) => c.id === current.id) + 1) % cases.length];
         setCaseId(next.id);
-        onCaseChange?.(next.id);
       }, frame.delay);
       return () => clearTimeout(t);
     }
     const t = setTimeout(() => setStep((s) => s + 1), frame.delay);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, finished, frames, autoCycle]);
+  }, [step, finished, frames, autoCycle, caseIdProp]);
 
   const cols = "44px 106px 148px 143px 70px 109px 1fr";
 
   return (
     <section
+      {...rest}
       aria-label={title}
       className={cn("w-[47.25rem] overflow-hidden rounded-2xl border border-line bg-surface shadow-card", className)}
     >
@@ -266,7 +326,7 @@ export function DecisionTable({
         {icon && <span className="grid size-3 place-items-center text-accent [&_svg]:size-3">{icon}</span>}
         <h3 className="text-sm font-medium text-fg">{title}</h3>
         {version && <span className="rounded-sm bg-raised px-1.5 text-xs leading-5 text-muted">{version}</span>}
-        <span className="ml-auto text-[0.8125rem] text-subtle">{rules.length} rules</span>
+        <span className="ml-auto text-[0.8125rem] text-subtle">{t.rules(rules.length)}</span>
         <span className="flex h-[1.375rem] items-center gap-1.5 rounded-md border border-line bg-sunken/50 pr-2 pl-0.5 text-[0.8125rem] text-muted">
           <span className="grid size-[1.0625rem] place-items-center rounded-[0.3125rem] bg-white text-[0.6875rem] font-semibold text-black">
             {hitPolicy[0]}
@@ -309,9 +369,9 @@ export function DecisionTable({
         </dl>
       </div>
 
-      <div role="table" aria-label={`${title} rules`} className="mx-[0.8125rem] mt-3 overflow-hidden rounded-xl border border-line">
+      <div role="table" aria-label={t.rulesTable(title)} className="mx-[0.8125rem] mt-3 overflow-hidden rounded-xl border border-line">
         <div role="row" className="grid h-[2.875rem] items-center border-b border-line" style={{ gridTemplateColumns: cols }}>
-          <span role="columnheader" className="pl-[0.8125rem] text-xs text-subtle" title={`Hit policy: ${hitPolicy}`}>
+          <span role="columnheader" className="pl-[0.8125rem] text-xs text-subtle" title={t.hitPolicy(hitPolicy)}>
             {hitPolicy[0]}
           </span>
           {columns.map((col) => (
@@ -321,10 +381,10 @@ export function DecisionTable({
             </span>
           ))}
           <span role="columnheader" className="flex h-full items-center border-l border-line pl-2.5 text-[0.8125rem] font-medium text-fg">
-            Decision
+            {t.decision}
           </span>
           <span role="columnheader" className="text-[0.8125rem] font-medium text-fg">
-            Next step
+            {t.nextStep}
           </span>
         </div>
         {rules.map((rule, r) => {
@@ -369,7 +429,7 @@ export function DecisionTable({
                     )}
                   >
                     <ConditionText cond={cond} />
-                    {mark !== null && (cond || !failed) && <Mark ok={mark} />}
+                    {mark !== null && (cond || !failed) && <Mark ok={mark} labels={t} />}
                   </span>
                 );
               })}
@@ -398,7 +458,7 @@ export function DecisionTable({
               animate={{ opacity: 1 }}
               transition={{ duration: 0.4 }}
             >
-              <span>Rule {frame.rule + 1}</span>
+              <span>{t.rule(frame.rule + 1)}</span>
               <span aria-hidden className="text-faint">
                 →
               </span>
@@ -406,18 +466,16 @@ export function DecisionTable({
               <NextStep rule={rules[frame.rule]} />
             </motion.span>
           ) : frame.rule >= rules.length ? (
-            <span>No rule matched</span>
+            <span>{t.noRuleMatched}</span>
           ) : (
-            <span>
-              Checking rule {frame.rule + 1} of {rules.length}…
-            </span>
+            <span>{t.checking(frame.rule + 1, rules.length)}</span>
           )}
         </p>
         <div className="flex items-center gap-2">
-          <span id="dt-recent" className="text-[0.8125rem] text-subtle">
-            Recent
+          <span id={recentId} className="text-[0.8125rem] text-subtle">
+            {t.recent}
           </span>
-          <div role="radiogroup" aria-labelledby="dt-recent" className="flex items-center gap-1.5">
+          <div role="radiogroup" aria-labelledby={recentId} className="flex items-center gap-1.5">
             {cases.map((c) => {
               const on = c.id === current.id;
               return (
@@ -427,10 +485,7 @@ export function DecisionTable({
                   role="radio"
                   aria-checked={on}
                   aria-label={c.name}
-                  onClick={() => {
-                    setCaseId(c.id);
-                    onCaseChange?.(c.id);
-                  }}
+                  onClick={() => setCaseId(c.id)}
                   className={cn(
                     "rounded-full transition-[box-shadow,opacity,transform] duration-200 hover:opacity-100 active:scale-95",
                     on ? "shadow-[0_0_0_1.5px_var(--color-surface),0_0_0_3px_var(--color-accent)]" : "opacity-80",

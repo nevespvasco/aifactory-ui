@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface StatDelta {
   /** Text inside the badge, e.g. `16.5%`. */
@@ -11,7 +12,17 @@ export interface StatDelta {
   tone?: "good" | "bad" | "neutral";
 }
 
-export interface StatCardProps {
+/** UI text of a stat card, so it can be translated. */
+export interface StatCardLabels {
+  /** Screen-reader text of an upward delta. */
+  up: string;
+  /** Screen-reader text of a downward delta. */
+  down: string;
+}
+
+const defaultCardLabels: StatCardLabels = { up: "Up", down: "Down" };
+
+export interface StatCardProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Metric name. */
   label: ReactNode;
   /** Final numeric value; counts up to it on mount and when it changes. */
@@ -30,7 +41,8 @@ export interface StatCardProps {
   color?: string;
   /** Count-up and chart reveal on mount / value change. */
   animate?: boolean;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<StatCardLabels>;
 }
 
 const W = 282;
@@ -73,8 +85,11 @@ export function StatCard({
   chart = "line",
   color = "#0b8fff",
   animate = true,
+  labels,
   className,
+  ...rest
 }: StatCardProps) {
+  const t = { ...defaultCardLabels, ...labels };
   const reduce = useReducedMotion();
   const play = animate && !reduce;
   const shown = useCountUp(value, play);
@@ -89,7 +104,7 @@ export function StatCard({
   const tone = delta?.tone ?? "good";
 
   return (
-    <article className={cn("flex min-w-0 flex-col rounded-xl border border-line bg-surface p-4 shadow-card", className)}>
+    <article {...rest} className={cn("flex min-w-0 flex-col rounded-xl border border-line bg-surface p-4 shadow-card", className)}>
       <h3 className="text-[0.8125rem] leading-4 text-muted">{label}</h3>
       <p className="mt-1.5 text-2xl font-medium leading-7 tracking-[-0.01em] text-fg tabular-nums">
         <span className="sr-only">{format(value)}</span>
@@ -108,7 +123,7 @@ export function StatCard({
             <svg aria-hidden viewBox="0 0 6 5" className={cn("h-[0.3125rem] w-1.5", delta.direction === "down" && "rotate-180")}>
               <path d="M3 0 6 5H0Z" fill="currentColor" />
             </svg>
-            <span className="sr-only">{delta.direction === "up" ? "Up" : "Down"}</span>
+            <span className="sr-only">{delta.direction === "up" ? t.up : t.down}</span>
             {delta.label}
           </span>
           {deltaCaption}
@@ -200,28 +215,45 @@ export interface StatGridRange {
   label: string;
 }
 
-export interface StatGridProps {
+/** UI text of a stat grid, so it can be translated. The card entries apply to every card (a card's own `labels` win). */
+export interface StatGridLabels extends StatCardLabels {
+  /** Accessible name of the range switch. */
+  range: string;
+}
+
+const defaultGridLabels: StatGridLabels = { ...defaultCardLabels, range: "Range" };
+
+export interface StatGridProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Heading above the grid. */
   title: ReactNode;
   /** Range options shown top-right. */
   ranges?: StatGridRange[];
-  /** Selected range. */
+  /** Selected range (controlled). */
   range?: string;
+  /** Initially selected range when uncontrolled. */
+  defaultRange?: string;
   /** Called when a range is picked. */
   onRangeChange?: (value: string) => void;
+  /** Override any UI text. */
+  labels?: Partial<StatGridLabels>;
   /** One card per entry, laid out two per row. */
   stats: (StatCardProps & { id: string })[];
-  className?: string;
 }
 
 /** Titled 2-column grid of `StatCard`s with a range switch. */
-export function StatGrid({ title, ranges, range, onRangeChange, stats, className }: StatGridProps) {
+export function StatGrid({ title, ranges, range: rangeProp, defaultRange, onRangeChange, labels, stats, className, ...rest }: StatGridProps) {
+  const { range: rangeLabel, ...cardLabels } = { ...defaultGridLabels, ...labels };
+  const [range, setRange] = useControllableState<string | undefined>({
+    value: rangeProp,
+    defaultValue: defaultRange,
+    onChange: (v) => v !== undefined && onRangeChange?.(v),
+  });
   return (
-    <section className={cn("w-[40rem] max-w-full", className)}>
+    <section {...rest} className={cn("w-[40rem] max-w-full", className)}>
       <header className="mb-3 flex h-6 items-center justify-between">
         <h2 className="text-[0.8125rem] font-medium text-fg">{title}</h2>
         {ranges?.length ? (
-          <div role="radiogroup" aria-label="Range" className="flex items-center gap-0.5">
+          <div role="radiogroup" aria-label={rangeLabel} className="flex items-center gap-0.5">
             {ranges.map((r) => {
               const active = r.value === range;
               return (
@@ -231,13 +263,13 @@ export function StatGrid({ title, ranges, range, onRangeChange, stats, className
                   role="radio"
                   aria-checked={active}
                   tabIndex={active ? 0 : -1}
-                  onClick={() => onRangeChange?.(r.value)}
+                  onClick={() => setRange(r.value)}
                   onKeyDown={(e) => {
                     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
                     e.preventDefault();
                     const i = ranges.findIndex((x) => x.value === range);
                     const next = ranges[(i + (e.key === "ArrowRight" ? 1 : -1) + ranges.length) % ranges.length];
-                    onRangeChange?.(next.value);
+                    setRange(next.value);
                     const group = e.currentTarget.parentElement;
                     requestAnimationFrame(() => group?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
                   }}
@@ -254,8 +286,8 @@ export function StatGrid({ title, ranges, range, onRangeChange, stats, className
         ) : null}
       </header>
       <div className="grid grid-cols-2 gap-3">
-        {stats.map(({ id, ...stat }) => (
-          <StatCard key={id} {...stat} />
+        {stats.map(({ id, labels: cardOverrides, ...stat }) => (
+          <StatCard key={id} {...stat} labels={{ ...cardLabels, ...cardOverrides }} />
         ))}
       </div>
     </section>

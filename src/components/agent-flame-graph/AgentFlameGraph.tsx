@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type HTML
 import { ToggleGroup } from "radix-ui";
 import { Play, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type FlameSpanKind = "agent" | "model" | "tool" | "error" | "other";
 export type FlameMetric = "time" | "tokens" | "cost";
@@ -26,10 +27,36 @@ export interface FlameSpan {
   glyph?: string[];
   /** Tokens used by the span (defaults to its share of the run total by duration). */
   tokens?: number;
-  /** Cost of the span in dollars (defaults to its share of the run total by duration). */
+  /** Cost of the span (defaults to its share of the run total by duration). */
   cost?: number;
   /** Nested spans, drawn one row below. */
   children?: FlameSpan[];
+}
+
+/** Every UI text of the flame graph, so it can be translated. */
+export interface AgentFlameGraphLabels {
+  /** Badge shown while the run is live. */
+  live: string;
+  /** Accessible name of the metric switch. */
+  metric: string;
+  /** Names of the three metrics (button text). */
+  metrics: Record<FlameMetric, string>;
+  /** Accessible name of the zoom breadcrumb. */
+  zoom: string;
+  /** Default label of the root breadcrumb (when `rootLabel` is not set). */
+  run: string;
+  /** Default hint next to the breadcrumb (when `hint` is not set). */
+  hint: string;
+  /** Default placeholder of the search field (when `searchPlaceholder` is not set). */
+  searchPlaceholder: string;
+  /** Unit after the token count in the header ("136.2K tokens"). */
+  tokens: string;
+  /** Accessible name of the plot. */
+  plot: (title: string) => string;
+  /** Names of the span kinds, used when a span has no `label`. */
+  kinds: Record<FlameSpanKind, string>;
+  /** Suffix of a running span's accessible description. */
+  running: string;
 }
 
 export interface AgentFlameGraphProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "onSelect"> {
@@ -41,7 +68,7 @@ export interface AgentFlameGraphProps extends Omit<HTMLAttributes<HTMLDivElement
   elapsed: number;
   /** Total tokens used so far. */
   tokens?: number;
-  /** Total cost so far, in dollars. */
+  /** Total cost so far, in `currency` units. */
   cost?: number;
   /** The run is still in progress: shows the Live badge and the playhead. */
   live?: boolean;
@@ -49,7 +76,7 @@ export interface AgentFlameGraphProps extends Omit<HTMLAttributes<HTMLDivElement
   autoPlay?: boolean;
   /** Tokens added per second while playing. */
   tokensPerSecond?: number;
-  /** Dollars added per second while playing. */
+  /** Cost added per second while playing. */
   costPerSecond?: number;
   /** Controlled metric of the segmented control. */
   metric?: FlameMetric;
@@ -57,16 +84,40 @@ export interface AgentFlameGraphProps extends Omit<HTMLAttributes<HTMLDivElement
   defaultMetric?: FlameMetric;
   /** Called when the metric changes. */
   onMetricChange?: (metric: FlameMetric) => void;
-  /** Label of the root breadcrumb. */
+  /** Label of the root breadcrumb (default `labels.run`). */
   rootLabel?: string;
-  /** Hint next to the breadcrumb while not zoomed. */
+  /** Hint next to the breadcrumb while not zoomed (default `labels.hint`). */
   hint?: string;
-  /** Placeholder of the search field. */
+  /** Placeholder of the search field (default `labels.searchPlaceholder`). */
   searchPlaceholder?: string;
+  /** Id of the span the graph is zoomed to, `null` for the whole run (controlled). */
+  zoomId?: string | null;
+  /** Initial zoomed span when uncontrolled. */
+  defaultZoomId?: string | null;
+  /** Called when the zoomed span changes. */
+  onZoomIdChange?: (zoomId: string | null) => void;
+  /** Search text (controlled). */
+  query?: string;
+  /** Initial search text when uncontrolled. */
+  defaultQuery?: string;
+  /** Called when the search text changes. */
+  onQueryChange?: (query: string) => void;
   /** Called when a block is clicked (the graph also zooms to it). */
   onSpanSelect?: (span: FlameSpan) => void;
+  /** ISO 4217 currency code of `cost`. */
+  currency?: string;
+  /** BCP 47 locale for money. Without it money uses `en-US` (the original look). */
+  locale?: string;
+  /** Formats every amount of money. Defaults to `Intl.NumberFormat` with `currency` and `locale`. */
+  formatCost?: (amount: number) => string;
+  /** Formats every token count. Defaults to "136.2K". */
+  formatTokens?: (tokens: number) => string;
+  /** Formats every duration given in seconds. Defaults to "1m 5s". */
+  formatDuration?: (seconds: number) => string;
   /** Minimum number of rows the plot reserves. */
   minRows?: number;
+  /** Override any UI text. */
+  labels?: Partial<AgentFlameGraphLabels>;
 }
 
 const ROW = 22;
@@ -81,15 +132,28 @@ const kindStyle: Record<FlameSpanKind, string> = {
   other: "bg-[#2c2c2e] border-[#3b3b3e] text-muted",
 };
 
-const formatDuration = (s: number) => {
+const defaultLabels: AgentFlameGraphLabels = {
+  live: "Live",
+  metric: "Metric",
+  metrics: { time: "time", tokens: "tokens", cost: "cost" },
+  zoom: "Zoom",
+  run: "Run",
+  hint: "Click a block to zoom in",
+  searchPlaceholder: "Search",
+  tokens: "tokens",
+  plot: (title) => `${title} flame graph`,
+  kinds: { agent: "agent", model: "model", tool: "tool", error: "error", other: "other" },
+  running: "running",
+};
+
+const defaultFormatDuration = (s: number) => {
   const t = Math.max(0, Math.floor(s));
   if (t < 60) return `${t}s`;
   const m = Math.floor(t / 60);
   const r = t % 60;
   return r ? `${m}m ${r}s` : `${m}m`;
 };
-const formatTokens = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}K` : `${Math.round(n)}`);
-const formatCost = (n: number) => `$${n.toFixed(2)}`;
+const defaultFormatTokens = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}K` : `${Math.round(n)}`);
 
 const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
 const tickStep = (span: number) => STEPS.find((s) => span / s <= 7) ?? 7200;
@@ -145,19 +209,46 @@ export function AgentFlameGraph({
   metric: metricProp,
   defaultMetric = "time",
   onMetricChange,
-  rootLabel = "Run",
-  hint = "Click a block to zoom in",
-  searchPlaceholder = "Search",
+  rootLabel: rootLabelProp,
+  hint: hintProp,
+  searchPlaceholder: searchPlaceholderProp,
+  zoomId: zoomIdProp,
+  defaultZoomId = null,
+  onZoomIdChange,
+  query: queryProp,
+  defaultQuery = "",
+  onQueryChange,
   onSpanSelect,
   minRows = 9,
+  currency = "USD",
+  locale,
+  formatCost: formatCostProp,
+  formatTokens = defaultFormatTokens,
+  formatDuration = defaultFormatDuration,
+  labels: labelOverrides,
   className,
   ...props
 }: AgentFlameGraphProps) {
   const searchId = useId();
-  const [metricState, setMetricState] = useState<FlameMetric>(defaultMetric);
-  const metric = metricProp ?? metricState;
-  const [query, setQuery] = useState("");
-  const [zoomId, setZoomId] = useState<string | null>(null);
+  const t: AgentFlameGraphLabels = { ...defaultLabels, ...labelOverrides };
+  const rootLabel = rootLabelProp ?? t.run;
+  const hint = hintProp ?? t.hint;
+  const searchPlaceholder = searchPlaceholderProp ?? t.searchPlaceholder;
+  const [metric, setMetric] = useControllableState<FlameMetric>({ value: metricProp, defaultValue: defaultMetric, onChange: onMetricChange });
+  const [query, setQuery] = useControllableState({ value: queryProp, defaultValue: defaultQuery, onChange: onQueryChange });
+  const [zoomId, setZoomId] = useControllableState<string | null>({ value: zoomIdProp, defaultValue: defaultZoomId, onChange: onZoomIdChange });
+  // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original output);
+  // grouping stays off in that case because the original `toFixed(2)` never grouped.
+  const formatCost =
+    formatCostProp ??
+    ((n: number) =>
+      new Intl.NumberFormat(locale ?? "en-US", {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        useGrouping: locale !== undefined,
+      }).format(n));
 
   // Playhead: real-time while live. Timers (not rAF) so it also advances in background tabs.
   const [extra, setExtra] = useState(0);
@@ -244,10 +335,6 @@ export function AgentFlameGraph({
   for (let t = Math.ceil(view[0] / step) * step; t <= view[1] + 0.001; t += step) ticks.push(t);
 
   const q = query.trim().toLowerCase();
-  const setMetric = (m: FlameMetric) => {
-    setMetricState(m);
-    onMetricChange?.(m);
-  };
 
   return (
     <div
@@ -265,13 +352,13 @@ export function AgentFlameGraph({
             {live && (
               <span className="inline-flex h-[1.0625rem] items-center gap-[0.3125rem] rounded-[0.25rem] bg-[#14324e] px-1.5 text-xs font-medium text-[#6db1f5]">
                 <span aria-hidden className="size-[0.3125rem] animate-pulse-soft rounded-full bg-current" />
-                Live
+                {t.live}
               </span>
             )}
           </div>
           <p className="mt-px truncate text-xs leading-[1.0625rem] tracking-[0.01em] text-subtle tabular-nums">
             {formatDuration(now)}
-            {tokens !== undefined && <> · {formatTokens(totalTokens)} tokens</>}
+            {tokens !== undefined && <> · {formatTokens(totalTokens)} {t.tokens}</>}
             {cost !== undefined && <> · {formatCost(totalCost)}</>}
           </p>
         </div>
@@ -279,7 +366,7 @@ export function AgentFlameGraph({
           type="single"
           value={metric}
           onValueChange={(v) => v && setMetric(v as FlameMetric)}
-          aria-label="Metric"
+          aria-label={t.metric}
           className="flex h-7 shrink-0 items-center rounded-md bg-[#2c2c2e] p-0.5"
         >
           {(["time", "tokens", "cost"] as const).map((m) => (
@@ -288,14 +375,14 @@ export function AgentFlameGraph({
               value={m}
               className="h-6 w-[4.0625rem] rounded-[0.375rem] text-xs font-medium capitalize text-fg-soft transition-colors duration-150 hover:text-fg data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg data-[state=on]:shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_1px_2px_rgb(0_0_0/0.4)]"
             >
-              {m}
+              {t.metrics[m]}
             </ToggleGroup.Item>
           ))}
         </ToggleGroup.Root>
       </div>
 
       <div className="flex h-[2.65625rem] items-center pl-[1.0625rem] pr-4">
-        <nav aria-label="Zoom" className="flex min-w-0 items-center text-[0.8125rem]">
+        <nav aria-label={t.zoom} className="flex min-w-0 items-center text-[0.8125rem]">
           <button
             type="button"
             onClick={() => setZoomId(null)}
@@ -308,7 +395,7 @@ export function AgentFlameGraph({
           {zoomed ? (
             <>
               <span aria-hidden className="mx-1.5 text-faint">/</span>
-              <span aria-current="page" className="truncate font-medium text-fg-soft">{zoomed.span.label ?? zoomed.span.kind}</span>
+              <span aria-current="page" className="truncate font-medium text-fg-soft">{zoomed.span.label ?? t.kinds[zoomed.span.kind]}</span>
             </>
           ) : (
             <span className="ml-2.5 truncate text-xs text-faint">{hint}</span>
@@ -334,7 +421,7 @@ export function AgentFlameGraph({
       <div
         ref={plotRef}
         role="group"
-        aria-label={`${typeof title === "string" ? title : "Run"} flame graph`}
+        aria-label={t.plot(typeof title === "string" ? title : t.run)}
         className="relative mx-3 mb-[0.8125rem] mt-[0.125rem] overflow-hidden border-l border-[#343437]"
         style={{ height: AXIS + rows * ROW + 21.5 }}
       >
@@ -356,13 +443,15 @@ export function AgentFlameGraph({
           const showChip = s.kind === "agent" && w >= 140;
           const match = !q || (s.label ?? "").toLowerCase().includes(q);
           const value = formatMetric(valueOf(l));
+          const name = s.label ?? t.kinds[s.kind];
+          const kindName = t.kinds[s.kind];
           return (
             <button
               key={s.id}
               type="button"
-              title={`${s.label ?? s.kind} · ${value}`}
-              aria-label={showContent ? undefined : `${s.label ?? s.kind}, ${s.kind}, ${value}${l.live ? ", running" : ""}`}
-              aria-description={showContent ? `${s.kind}${l.live ? ", running" : ""}` : undefined}
+              title={`${name} · ${value}`}
+              aria-label={showContent ? undefined : `${name}, ${kindName}, ${value}${l.live ? `, ${t.running}` : ""}`}
+              aria-description={showContent ? `${kindName}${l.live ? `, ${t.running}` : ""}` : undefined}
               onClick={() => {
                 setZoomId(s.id === root.id ? null : s.id);
                 onSpanSelect?.(s);

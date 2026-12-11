@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { AgentFleet, type FleetAgent, type FleetTool } from "./AgentFleet";
@@ -225,3 +225,37 @@ export const Disabled: Story = { args: { disabled: true, live: false } };
 
 /** `size="compact"` draws the denser cards used in dashboards (241px / 210px columns, 75px tall). */
 export const Compact: Story = { args: { size: "compact", defaultSelectedId: "support", live: false } };
+
+/** The app owns the selected lead. */
+export const Controlled: Story = {
+  args: { live: false },
+  render: (args) => {
+    const [selectedId, setSelectedId] = useState("support");
+    return <AgentFleet {...args} selectedId={selectedId} onSelectedChange={setSelectedId} />;
+  },
+};
+
+/** Every UI text replaced through `labels`, with Portuguese number formats. */
+export const Translated: Story = {
+  args: {
+    defaultSelectedId: "support",
+    live: false,
+    locale: "pt-PT",
+    currency: "EUR",
+    labels: {
+      leadAgents: "Agentes principais",
+      subAgentsOf: (name) => `Subagentes de ${name}`,
+      status: { running: "Em curso", done: "Concluído", "needs-you": "Precisa de si", queued: "Em fila", failed: "Falhou" },
+      noSubAgents: "Sem subagentes",
+      needYou: (n) => (n === 1 ? "1 precisa de si" : `${n} precisam de si`),
+      failed: (n) => `${n} falharam`,
+      allDone: (n) => `Todos os ${n} concluídos`,
+      runningOf: (running, total) => `${running}/${total} em curso`,
+      fleetSize: (agents, subAgents) => `${agents} ${agents === 1 ? "agente" : "agentes"} / ${subAgents} subagentes`,
+      running: (n) => `${n} em curso`,
+      totalSpend: (amount) => `Gasto total ${amount}`,
+      tasks: (n) => `${n} ${n === 1 ? "tarefa" : "tarefas"}`,
+      answer: "Responder",
+    },
+  },
+};

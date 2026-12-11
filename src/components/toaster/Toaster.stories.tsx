@@ -8,7 +8,7 @@ const meta = {
   title: "Overlays/Toaster",
   component: Toaster,
   tags: ["autodocs"],
-  args: { duration: 4000, visibleToasts: 3, hotkey: "F8", position: "inline", showProgress: true },
+  args: { duration: 4000, visibleToasts: 3, hotkey: "F8", position: "inline", showProgress: true, onDismiss: fn() },
   argTypes: {
     position: { control: "select", options: ["inline", "top-center", "top-right", "bottom-center", "bottom-right"] },
     store: { control: false },
@@ -105,3 +105,9 @@ export const Overview: Story = { render: (args) => <Demo {...args} autoPlay /> }
 export const Interactive: Story = { render: (args) => <Demo {...args} /> };
 
 export const WithoutProgress: Story = { args: { showProgress: false }, render: (args) => <Demo {...args} autoPlay /> };
+
+/** Region name and built-in texts replaced; the buttons and toast copy come from the app. */
+export const Translated: Story = {
+  args: { label: "Notificações", labels: { dismiss: "Fechar", loading: "A carregar" } },
+  render: (args) => <Demo {...args} autoPlay />,
+};

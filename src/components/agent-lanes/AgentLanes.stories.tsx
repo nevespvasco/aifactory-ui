@@ -95,3 +95,22 @@ export const AllIdle: Story = {
 
 /** `labelWidth` widens the label column; `needsLabel` changes the header chip wording. */
 export const WideLabelsPlural: Story = { args: { autoPlay: false, labelWidth: 194, needsLabel: "need you" } };
+
+/** Every UI text replaced, through the existing label props and `labels`. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    title: "Agentes",
+    needsLabel: "precisa de si",
+    needsYouLabel: "Precisa de si",
+    idleLabel: "Inativo",
+    labels: {
+      running: (n) => `${n} em execução`,
+      range: (m) => `Últimos ${m}m`,
+      tick: (m) => `−${m}m`,
+      now: "agora",
+      taskStatuses: { done: "concluída", running: "em execução", failed: "falhou", waiting: "à espera" },
+      taskDescription: (lane, status) => `${lane}, ${status}`,
+    },
+  },
+};

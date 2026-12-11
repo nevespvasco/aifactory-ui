@@ -3,6 +3,7 @@ import { useReducedMotion } from "motion/react";
 import { ToggleGroup } from "radix-ui";
 import { ChevronLeft, ChevronRight, CircleDot, GitBranch, GitPullRequestArrow } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type IssuePriority = "low" | "medium" | "high" | "urgent";
 export type IssueRefKind = "pull-request" | "branch" | "issue";
@@ -55,6 +56,30 @@ export interface AgentIssue {
   agent?: IssueAgent;
 }
 
+/** Every UI text of the stack, so it can be translated. Entries with values are functions. */
+export interface AgentIssueStackLabels {
+  /** Accessible name of the Stack / Cycle switch. */
+  modeSwitch: string;
+  /** Visible name of the `stack` mode (shown capitalised). */
+  stack: string;
+  /** Visible name of the `cycle` mode (shown capitalised). */
+  cycle: string;
+  /** Accessible name of the card carousel. */
+  issues: string;
+  /** Accessible name of a card; `position` starts at 1. */
+  slide: (position: number, total: number, title: string) => string;
+  /** Screen-reader prefix before the priority word (include the trailing space). */
+  priorityPrefix: string;
+  /** Priority words. */
+  priorities: Record<IssuePriority, string>;
+  /** Accessible name of the previous button. */
+  previous: string;
+  /** Accessible name of the next button. */
+  next: string;
+  /** Screen-reader prefix before the pager count (include the trailing space). */
+  issuePrefix: string;
+}
+
 export interface AgentIssueStackProps extends Omit<HTMLAttributes<HTMLDivElement>, "onChange"> {
   /** Issues, front to back. */
   issues: AgentIssue[];
@@ -82,17 +107,32 @@ export interface AgentIssueStackProps extends Omit<HTMLAttributes<HTMLDivElement
   onIssueSelect?: (issue: AgentIssue) => void;
   /** Disables the switch, the pager and the cards. */
   disabled?: boolean;
+  /** Override any UI text. */
+  labels?: Partial<AgentIssueStackLabels>;
 }
+
+const defaultLabels: AgentIssueStackLabels = {
+  modeSwitch: "Stack behaviour",
+  stack: "stack",
+  cycle: "cycle",
+  issues: "Issues",
+  slide: (i, n, title) => `${i} of ${n}: ${title}`,
+  priorityPrefix: "Priority: ",
+  priorities: { low: "Low", medium: "Medium", high: "High", urgent: "Urgent" },
+  previous: "Previous issue",
+  next: "Next issue",
+  issuePrefix: "Issue ",
+};
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 /** Keyframes for the glyph pulse; hoisted and de-duplicated by React. */
 const GLYPH_CSS =
   "@keyframes issue-glyph-pulse{0%,45%{opacity:1}60%,85%{opacity:.22}100%{opacity:1}}";
-const PRIORITY: Record<IssuePriority, { label: string; bars: number }> = {
-  low: { label: "Low", bars: 1 },
-  medium: { label: "Medium", bars: 2 },
-  high: { label: "High", bars: 3 },
-  urgent: { label: "Urgent", bars: 3 },
+const PRIORITY: Record<IssuePriority, { bars: number }> = {
+  low: { bars: 1 },
+  medium: { bars: 2 },
+  high: { bars: 3 },
+  urgent: { bars: 3 },
 };
 
 /** 12px pixel-dot agent glyph: a 3x3 grid whose lit cells pulse in a wave while the agent works. */
@@ -174,9 +214,8 @@ const REF_ICON: Record<IssueRefKind, typeof GitBranch> = {
   issue: CircleDot,
 };
 
-function IssueCardBody({ issue, agentStatusLabel }: { issue: AgentIssue; agentStatusLabel: string }) {
+function IssueCardBody({ issue, agentStatusLabel, t }: { issue: AgentIssue; agentStatusLabel: string; t: AgentIssueStackLabels }) {
   const RefIcon = REF_ICON[issue.refKind ?? "issue"];
-  const pr = PRIORITY[issue.priority];
   return (
     <>
       <div className="flex h-6 items-center">
@@ -197,8 +236,8 @@ function IssueCardBody({ issue, agentStatusLabel }: { issue: AgentIssue; agentSt
         <span className="flex items-center gap-1.5">
           <PriorityBars priority={issue.priority} />
           <span>
-            <span className="sr-only">Priority: </span>
-            {pr.label}
+            <span className="sr-only">{t.priorityPrefix}</span>
+            {t.priorities[issue.priority]}
           </span>
         </span>
         {issue.stats?.map((s, i) => (
@@ -242,17 +281,18 @@ export function AgentIssueStack({
   agentStatusLabel = "is on it",
   onIssueSelect,
   disabled = false,
+  labels: labelOverrides,
   className,
   ...props
 }: AgentIssueStackProps) {
+  const t = { ...defaultLabels, ...labelOverrides, priorities: { ...defaultLabels.priorities, ...labelOverrides?.priorities } };
   const reduced = useReducedMotion();
   const n = issues.length;
   const uid = useId();
-  const [indexState, setIndexState] = useState(defaultIndex);
-  const [modeState, setModeState] = useState<IssueStackMode>(defaultMode);
+  const [rawIndex, setIndex] = useControllableState({ value: indexProp, defaultValue: defaultIndex, onChange: onIndexChange });
+  const [mode, setModeValue] = useControllableState<IssueStackMode>({ value: modeProp, defaultValue: defaultMode, onChange: onModeChange });
   const [paused, setPaused] = useState(false);
-  const mode = modeProp ?? modeState;
-  const index = Math.min(Math.max(indexProp ?? indexState, 0), Math.max(n - 1, 0));
+  const index = Math.min(Math.max(rawIndex, 0), Math.max(n - 1, 0));
   const [leaving, setLeaving] = useState<string | null>(null);
   // The dealt card snaps (no transition) to the back of the pile once it has faded out.
   const [leavingJustEnded, setLeavingJustEnded] = useState<string | null>(null);
@@ -264,10 +304,9 @@ export function AgentIssueStack({
       if (target === index) return;
       // Stack mode deals the front card off the pile when moving forward.
       setLeaving(mode === "stack" && target === (index + 1) % n ? (issues[index]?.id ?? null) : null);
-      if (indexProp === undefined) setIndexState(target);
-      onIndexChange?.(target);
+      setIndex(target);
     },
-    [n, mode, issues, index, indexProp, onIndexChange],
+    [n, mode, issues, index, setIndex],
   );
 
   const canPrev = !disabled && n > 1;
@@ -306,8 +345,7 @@ export function AgentIssueStack({
 
   const setMode = (m: string) => {
     if (m !== "stack" && m !== "cycle") return;
-    if (modeProp === undefined) setModeState(m);
-    onModeChange?.(m);
+    setModeValue(m);
   };
 
   const pagerBtn =
@@ -342,7 +380,7 @@ export function AgentIssueStack({
           value={mode}
           onValueChange={setMode}
           disabled={disabled}
-          aria-label="Stack behaviour"
+          aria-label={t.modeSwitch}
           className="mb-[3.25rem] flex h-7 items-center gap-0.5 rounded-md bg-[#2a2a2d] p-0.5"
         >
           {(["stack", "cycle"] as const).map((m) => (
@@ -355,7 +393,7 @@ export function AgentIssueStack({
                 "disabled:pointer-events-none",
               )}
             >
-              {m}
+              {t[m]}
             </ToggleGroup.Item>
           ))}
         </ToggleGroup.Root>
@@ -364,7 +402,7 @@ export function AgentIssueStack({
       <div
         role="group"
         aria-roledescription="carousel"
-        aria-label="Issues"
+        aria-label={t.issues}
         onKeyDown={onKeyDown}
         className={cn("grid w-full", hideModeSwitch && "mt-5")}
       >
@@ -382,7 +420,7 @@ export function AgentIssueStack({
               id={`${uid}-${issue.id}`}
               role="group"
               aria-roledescription="slide"
-              aria-label={`${i + 1} of ${n}: ${issue.title}`}
+              aria-label={t.slide(i + 1, n, issue.title)}
               aria-hidden={!front}
               tabIndex={interactive ? 0 : undefined}
               onClick={interactive ? () => onIssueSelect?.(issue) : undefined}
@@ -423,7 +461,7 @@ export function AgentIssueStack({
                   transition: reduced ? "none" : "opacity 0.25s ease-out",
                 }}
               >
-                <IssueCardBody issue={issue} agentStatusLabel={agentStatusLabel} />
+                <IssueCardBody issue={issue} agentStatusLabel={agentStatusLabel} t={t} />
               </div>
             </div>
           );
@@ -431,14 +469,14 @@ export function AgentIssueStack({
       </div>
 
       <div className="mt-3 flex items-center">
-        <button type="button" aria-label="Previous issue" disabled={!canPrev} onClick={() => go(index - 1)} className={pagerBtn}>
+        <button type="button" aria-label={t.previous} disabled={!canPrev} onClick={() => go(index - 1)} className={pagerBtn}>
           <ChevronLeft aria-hidden className="size-4" strokeWidth={1.75} />
         </button>
         <span aria-live="polite" className="w-[3.75rem] text-center text-[0.8125rem] text-[#7c7c82] tabular-nums">
-          <span className="sr-only">Issue </span>
+          <span className="sr-only">{t.issuePrefix}</span>
           {n ? index + 1 : 0} / {n}
         </span>
-        <button type="button" aria-label="Next issue" disabled={!canNext} onClick={() => go(index + 1)} className={pagerBtn}>
+        <button type="button" aria-label={t.next} disabled={!canNext} onClick={() => go(index + 1)} className={pagerBtn}>
           <ChevronRight aria-hidden className="size-4" strokeWidth={1.75} />
         </button>
       </div>

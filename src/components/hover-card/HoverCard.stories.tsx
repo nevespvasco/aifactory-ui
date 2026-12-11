@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { HoverCard } from "./HoverCard";
 
@@ -37,6 +38,7 @@ const meta = {
     ],
     action: { label: "Open agent", onClick: fn() },
     onOpenChange: fn(),
+    onClick: fn(),
   },
   argTypes: { avatar: { control: false }, children: { control: "text" } },
 } satisfies Meta<typeof HoverCard>;
@@ -103,4 +105,27 @@ export const Minimal: Story = {
       Owned by <HoverCard {...args} />
     </div>
   ),
+};
+
+/** Open state owned by the app; the trigger forwards `onClick`. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [open, setOpen] = useState(true);
+    return (
+      <div className="h-[200px] text-[14px] text-fg-soft">
+        <button type="button" className="mb-3 block text-fg" onClick={() => setOpen((o) => !o)}>
+          {open ? "Close" : "Open"} the card
+        </button>
+        Owned by{" "}
+        <HoverCard
+          {...args}
+          open={open}
+          onOpenChange={(v) => {
+            setOpen(v);
+            args.onOpenChange?.(v);
+          }}
+        />
+      </div>
+    );
+  },
 };

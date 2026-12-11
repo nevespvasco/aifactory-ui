@@ -1,7 +1,8 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, type HTMLAttributes, type ReactNode } from "react";
 import { Checkbox } from "radix-ui";
 import { ArrowDown, ArrowUp, Check, Plus, Redo2, Undo2 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type SortDirection = "asc" | "desc";
 
@@ -25,7 +26,21 @@ export interface DataTableSort {
   direction: SortDirection;
 }
 
-export interface DataTableProps<T> {
+/** Every piece of UI text, so the table can be translated. */
+export interface DataTableLabels {
+  /** Accessible name of the undo button. */
+  undo: string;
+  /** Accessible name of the redo button. */
+  redo: string;
+  /** Accessible name of the header checkbox. */
+  selectAll: string;
+  /** Accessible name of a row checkbox. */
+  selectRow: string;
+}
+
+const defaultLabels: DataTableLabels = { undo: "Undo", redo: "Redo", selectAll: "Select all rows", selectRow: "Select row" };
+
+export interface DataTableProps<T> extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "children"> {
   /** Table title shown in the toolbar. */
   title?: ReactNode;
   /** Icon shown before the title. */
@@ -40,6 +55,8 @@ export interface DataTableProps<T> {
   selectable?: boolean;
   /** Controlled selected row ids. */
   selectedIds?: string[];
+  /** Initially selected row ids when uncontrolled. */
+  defaultSelectedIds?: string[];
   /** Called when the selection changes. */
   onSelectedIdsChange?: (ids: string[]) => void;
   /** Controlled sort. */
@@ -62,9 +79,11 @@ export interface DataTableProps<T> {
   canUndo?: boolean;
   /** Disables the redo button. */
   canRedo?: boolean;
-  /** Extra class names for the root. */
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<DataTableLabels>;
 }
+
+const NO_IDS: string[] = [];
 
 const iconBtn =
   "grid size-7 place-items-center rounded-md text-subtle transition-colors duration-150 hover:bg-raised hover:text-fg " +
@@ -97,6 +116,7 @@ export function DataTable<T>({
   getRowId,
   selectable,
   selectedIds,
+  defaultSelectedIds = NO_IDS,
   onSelectedIdsChange,
   sort: sortProp,
   defaultSort = null,
@@ -108,13 +128,14 @@ export function DataTable<T>({
   onRedo,
   canUndo = false,
   canRedo = false,
+  labels: labelOverrides,
   className,
+  ...rest
 }: DataTableProps<T>) {
   const titleId = useId();
-  const [innerSort, setInnerSort] = useState<DataTableSort | null>(defaultSort);
-  const [innerSel, setInnerSel] = useState<string[]>([]);
-  const sort = sortProp !== undefined ? sortProp : innerSort;
-  const selected = selectedIds ?? innerSel;
+  const t = { ...defaultLabels, ...labelOverrides };
+  const [sort, setSort] = useControllableState<DataTableSort | null>({ value: sortProp, defaultValue: defaultSort, onChange: onSortChange });
+  const [selected, setSel] = useControllableState<string[]>({ value: selectedIds, defaultValue: defaultSelectedIds, onChange: onSelectedIdsChange });
 
   const sorted = useMemo(() => {
     const col = columns.find((c) => c.id === sort?.columnId);
@@ -133,14 +154,9 @@ export function DataTable<T>({
   const toggleSort = (id: string) => {
     const next: DataTableSort | null =
       sort?.columnId !== id ? { columnId: id, direction: "asc" } : sort.direction === "asc" ? { columnId: id, direction: "desc" } : null;
-    setInnerSort(next);
-    onSortChange?.(next);
+    setSort(next);
   };
 
-  const setSel = (ids: string[]) => {
-    setInnerSel(ids);
-    onSelectedIdsChange?.(ids);
-  };
   const allSelected = rows.length > 0 && rows.every((r) => selected.includes(getRowId(r)));
   const someSelected = !allSelected && selected.length > 0;
 
@@ -149,6 +165,7 @@ export function DataTable<T>({
 
   return (
     <div
+      {...rest}
       className={cn("w-[45.1875rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}
     >
       {hasToolbar && (
@@ -159,12 +176,12 @@ export function DataTable<T>({
           </h3>
           <div className="ml-auto flex items-center gap-1">
             {onUndo && (
-              <button type="button" className={iconBtn} aria-label="Undo" disabled={!canUndo} onClick={onUndo}>
+              <button type="button" className={iconBtn} aria-label={t.undo} disabled={!canUndo} onClick={onUndo}>
                 <Undo2 />
               </button>
             )}
             {onRedo && (
-              <button type="button" className={iconBtn} aria-label="Redo" disabled={!canRedo} onClick={onRedo}>
+              <button type="button" className={iconBtn} aria-label={t.redo} disabled={!canRedo} onClick={onRedo}>
                 <Redo2 />
               </button>
             )}
@@ -185,7 +202,7 @@ export function DataTable<T>({
                 <RowCheckbox
                   checked={allSelected ? true : someSelected ? "indeterminate" : false}
                   onChange={(v) => setSel(v ? rows.map(getRowId) : [])}
-                  label="Select all rows"
+                  label={t.selectAll}
                 />
               </th>
             )}
@@ -238,7 +255,7 @@ export function DataTable<T>({
                     <RowCheckbox
                       checked={isSel}
                       onChange={(v) => setSel(v ? [...selected, id] : selected.filter((s) => s !== id))}
-                      label="Select row"
+                      label={t.selectRow}
                     />
                   </td>
                 )}

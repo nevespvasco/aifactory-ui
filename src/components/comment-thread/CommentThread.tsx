@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { ArrowUp, Check, ChevronDown, X } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type CommentStatusState = "done" | "running" | "error";
 
@@ -149,13 +150,43 @@ export const Comment = forwardRef<HTMLDivElement, CommentProps>(function Comment
   );
 });
 
+/** Every piece of UI text, so the thread can be translated. */
+export interface CommentThreadLabels {
+  /** Accessible name of the close button. */
+  closeThread: string;
+  /** Message count in the header, e.g. "2 messages". */
+  messageCount: (count: number) => string;
+  /** Composer placeholder (the `placeholder` prop wins when set). */
+  replyPlaceholder: string;
+  /** Accessible name of the composer input. */
+  reply: string;
+  /** Accessible name of the send button. */
+  sendReply: string;
+}
+
+const defaultLabels: CommentThreadLabels = {
+  closeThread: "Close thread",
+  messageCount: (n) => `${n} ${n === 1 ? "message" : "messages"}`,
+  replyPlaceholder: "Reply...",
+  reply: "Reply",
+  sendReply: "Send reply",
+};
+
 export interface CommentThreadProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "onSubmit"> {
   /** Header title, e.g. "Comment". */
   title: string;
   /** Messages in order. */
   comments: CommentData[];
-  /** Composer placeholder. */
+  /** Composer placeholder. Same as `labels.replyPlaceholder`; wins over it when both are set. */
   placeholder?: string;
+  /** Composer text (controlled). */
+  draft?: string;
+  /** Initial composer text when uncontrolled. */
+  defaultDraft?: string;
+  /** Called as the composer text changes, and with "" after a reply is sent. */
+  onDraftChange?: (draft: string) => void;
+  /** Override any UI text. */
+  labels?: Partial<CommentThreadLabels>;
   /** Called with the trimmed text when the reply is sent. */
   onSubmit?: (text: string) => void;
   /** Called when the close button is pressed. Hides the button when omitted. */
@@ -166,10 +197,11 @@ export interface CommentThreadProps extends Omit<HTMLAttributes<HTMLDivElement>,
 
 /** Floating comment thread card: header, message list and a reply composer. */
 export const CommentThread = forwardRef<HTMLDivElement, CommentThreadProps>(function CommentThread(
-  { title, comments, placeholder = "Reply...", onSubmit, onClose, animate = true, className, ...props },
+  { title, comments, placeholder, draft, defaultDraft = "", onDraftChange, labels: labelOverrides, onSubmit, onClose, animate = true, className, ...props },
   ref,
 ) {
-  const [text, setText] = useState("");
+  const t = { ...defaultLabels, ...labelOverrides };
+  const [text, setText] = useControllableState({ value: draft, defaultValue: defaultDraft, onChange: onDraftChange });
   const send = () => {
     const v = text.trim();
     if (!v) return;
@@ -189,13 +221,13 @@ export const CommentThread = forwardRef<HTMLDivElement, CommentThreadProps>(func
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line pl-4 pr-3.5">
         <h3 className="text-[0.875rem] font-medium text-fg">{title}</h3>
         <span className="text-[0.8125rem] text-subtle">
-          {count} {count === 1 ? "message" : "messages"}
+          {t.messageCount(count)}
         </span>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close thread"
+            aria-label={t.closeThread}
             className="ml-auto grid size-6 cursor-pointer place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
           >
             <X className="size-4 stroke-[1.5]" />
@@ -217,13 +249,13 @@ export const CommentThread = forwardRef<HTMLDivElement, CommentThreadProps>(func
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={placeholder}
-          aria-label="Reply"
+          placeholder={placeholder ?? t.replyPlaceholder}
+          aria-label={t.reply}
           className="h-7 min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-subtle"
         />
         <button
           type="submit"
-          aria-label="Send reply"
+          aria-label={t.sendReply}
           disabled={!text.trim()}
           className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md bg-hover text-muted transition-[background-color,color,opacity] duration-150 hover:text-fg enabled:bg-solid enabled:text-solid-fg disabled:cursor-default"
         >

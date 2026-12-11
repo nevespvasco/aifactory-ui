@@ -1,7 +1,8 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { Dialog } from "radix-ui";
 import { CornerDownLeft, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface CommandMenuItem {
   /** Unique id. */
@@ -28,7 +29,23 @@ export interface CommandMenuGroup {
   items: CommandMenuItem[];
 }
 
-export interface CommandMenuProps {
+/** Every piece of UI text built in, so the menu can be translated. Placeholder, empty text and title have their own props. */
+export interface CommandMenuLabels {
+  /** Key cap in the default footer hint. */
+  tab: string;
+  /** Text after the Tab key cap in the default footer hint. */
+  jumpBetweenSections: string;
+  /** Text after the default global shortcut keys in the footer. */
+  toOpen: string;
+}
+
+const defaultLabels: CommandMenuLabels = {
+  tab: "Tab",
+  jumpBetweenSections: "to jump between sections",
+  toOpen: "to open",
+};
+
+export interface CommandMenuProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "children" | "onSelect" | "placeholder"> {
   /** Sections and their items. */
   groups: CommandMenuGroup[];
   /** Input placeholder. */
@@ -51,13 +68,18 @@ export interface CommandMenuProps {
   hotkey?: boolean;
   /** Called with the chosen item (after the item's own `onSelect`). */
   onSelect?: (item: CommandMenuItem) => void;
+  /** Search text (controlled). */
+  query?: string;
+  /** Initial search text when uncontrolled. */
+  defaultQuery?: string;
   /** Called when the query changes. */
   onQueryChange?: (query: string) => void;
+  /** Override any built-in UI text. */
+  labels?: Partial<CommandMenuLabels>;
   /** Filter the groups by the query (default). Turn it off when you rank and filter them yourself from `onQueryChange`. */
   shouldFilter?: boolean;
   /** Accessible title for the dialog. */
   title?: string;
-  className?: string;
 }
 
 export function CommandKbd({ children, className }: { children: ReactNode; className?: string }) {
@@ -79,25 +101,36 @@ const matches = (item: CommandMenuItem, q: string) =>
 function Panel({
   groups,
   placeholder = "Type a command or search...",
-  footerHint = (
-    <>
-      <CommandKbd>Tab</CommandKbd>
-      <span>to jump between sections</span>
-    </>
-  ),
-  footerShortcut = { keys: ["Ctrl", "K"], label: "to open" },
+  footerHint: footerHintProp,
+  footerShortcut: footerShortcutProp,
   emptyLabel = "No results found.",
   onSelect,
+  query: queryProp,
+  defaultQuery = "",
   onQueryChange,
+  labels,
   shouldFilter = true,
   onDone,
   className,
+  ...rest
 }: Pick<
   CommandMenuProps,
-  "groups" | "placeholder" | "footerHint" | "footerShortcut" | "emptyLabel" | "onSelect" | "onQueryChange" | "shouldFilter" | "className"
-> & { onDone?: () => void }) {
+  "groups" | "placeholder" | "footerHint" | "footerShortcut" | "emptyLabel" | "onSelect" | "query" | "defaultQuery" | "onQueryChange" | "labels" | "shouldFilter" | "className"
+> &
+  Omit<HTMLAttributes<HTMLDivElement>, "title" | "children" | "onSelect" | "placeholder"> & { onDone?: () => void }) {
   const uid = useId();
-  const [query, setQuery] = useState("");
+  const t = { ...defaultLabels, ...labels };
+  const footerHint =
+    footerHintProp === undefined ? (
+      <>
+        <CommandKbd>{t.tab}</CommandKbd>
+        <span>{t.jumpBetweenSections}</span>
+      </>
+    ) : (
+      footerHintProp
+    );
+  const footerShortcut = footerShortcutProp === undefined ? { keys: ["Ctrl", "K"], label: t.toOpen } : footerShortcutProp;
+  const [query, setQuery] = useControllableState({ value: queryProp, defaultValue: defaultQuery, onChange: onQueryChange });
   const listRef = useRef<HTMLDivElement>(null);
 
   const visible = useMemo(() => {
@@ -149,6 +182,7 @@ function Panel({
 
   return (
     <div
+      {...rest}
       className={cn(
         "flex max-h-[28rem] w-[37.5rem] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-overlay shadow-overlay",
         className,
@@ -159,10 +193,7 @@ function Panel({
         <input
           autoFocus
           value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            onQueryChange?.(e.target.value);
-          }}
+          onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
           role="combobox"
@@ -256,12 +287,7 @@ export function CommandMenu({
   title = "Command menu",
   ...panel
 }: CommandMenuProps) {
-  const [inner, setInner] = useState(defaultOpen);
-  const isOpen = open ?? inner;
-  const setOpen = (v: boolean) => {
-    setInner(v);
-    onOpenChange?.(v);
-  };
+  const [isOpen, setOpen] = useControllableState({ value: open, defaultValue: defaultOpen, onChange: onOpenChange });
 
   useEffect(() => {
     if (inline || !hotkey) return;

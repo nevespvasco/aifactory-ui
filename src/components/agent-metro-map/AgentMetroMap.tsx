@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type MetroLabelPosition = "top" | "bottom" | "right" | "left" | "top-left" | "top-right";
 
@@ -31,7 +32,19 @@ export interface MetroLine {
   stops: MetroStop[];
 }
 
-export interface AgentMetroMapProps {
+/** Every UI text of the map, so it can be translated. Entries with values are functions. */
+export interface AgentMetroMapLabels {
+  /** Accessible name of the map when it has no `title`. */
+  agentMap: string;
+  /** Accessible name of the legend list of lines. */
+  lines: string;
+  /** Accessible name of the drawing. */
+  map: string;
+  /** Accessible name of a station; `reached` is true once a train got there. */
+  station: (label: string, reached: boolean) => string;
+}
+
+export interface AgentMetroMapProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Map title. */
   title?: string;
   lines: MetroLine[];
@@ -53,8 +66,24 @@ export interface AgentMetroMapProps {
   cellHeight?: number;
   /** Called when a station is activated. */
   onStationSelect?: (station: MetroStation) => void;
-  className?: string;
+  /** Id of the line highlighted in the legend (controlled); `null` highlights none. */
+  focusedLine?: string | null;
+  /** Initially highlighted line id when uncontrolled. */
+  defaultFocusedLine?: string | null;
+  /** Called with the next highlighted line id (`null` when it is cleared) when a legend chip is pressed. */
+  onFocusedLineChange?: (lineId: string | null) => void;
+  /** Called when a legend chip is pressed, in addition to toggling the highlight. */
+  onLineSelect?: (line: MetroLine) => void;
+  /** Override any UI text. */
+  labels?: Partial<AgentMetroMapLabels>;
 }
+
+const defaultLabels: AgentMetroMapLabels = {
+  agentMap: "Agent map",
+  lines: "Lines",
+  map: "Map",
+  station: (label, reached) => `${label}${reached ? " (reached)" : ""}`,
+};
 
 const PAD_X = 56;
 const PAD_TOP = 56.5;
@@ -77,10 +106,22 @@ export function AgentMetroMap({
   cellWidth = 77,
   cellHeight = 88,
   onStationSelect,
+  focusedLine,
+  defaultFocusedLine = null,
+  onFocusedLineChange,
+  onLineSelect,
+  labels: labelOverrides,
   className,
+  style,
+  ...props
 }: AgentMetroMapProps) {
+  const t = { ...defaultLabels, ...labelOverrides };
   const reduced = useReducedMotion();
-  const [focusLine, setFocusLine] = useState<string | null>(null);
+  const [focusLine, setFocusLine] = useControllableState<string | null>({
+    value: focusedLine,
+    defaultValue: defaultFocusedLine,
+    onChange: onFocusedLineChange,
+  });
 
   const model = useMemo(() => {
     const byId = new Map(stations.map((s) => [s.id, s]));
@@ -209,19 +250,23 @@ export function AgentMetroMap({
 
   return (
     <section
-      aria-label={title ?? "Agent map"}
+      {...props}
+      aria-label={title ?? t.agentMap}
       className={cn("max-w-full rounded-2xl border border-line bg-[#1c1c1e] shadow-card", className)}
-      style={{ width: model.width - 1 }}
+      style={{ width: model.width - 1, ...style }}
     >
       <div className="px-[1.375rem] pt-5">
         {title && <h3 className="text-[0.875rem] font-medium leading-5 text-fg">{title}</h3>}
-        <ul className="mt-[0.5rem] flex flex-wrap gap-[0.375rem]" aria-label="Lines">
+        <ul className="mt-[0.5rem] flex flex-wrap gap-[0.375rem]" aria-label={t.lines}>
           {lines.map((l) => (
             <li key={l.id}>
               <button
                 type="button"
                 aria-pressed={focusLine === l.id}
-                onClick={() => setFocusLine((v) => (v === l.id ? null : l.id))}
+                onClick={() => {
+                  setFocusLine((v) => (v === l.id ? null : l.id));
+                  onLineSelect?.(l);
+                }}
                 className={cn(
                   "flex h-7 items-center gap-[0.4375rem] rounded-lg bg-[#262628] pl-[0.5625rem] pr-[0.5rem] text-[0.75rem] font-medium text-fg-soft shadow-button transition-[background-color,opacity,color] duration-150 hover:bg-[#2e2e31] hover:text-fg",
                   focusLine === l.id && "bg-[#2e2e31] text-fg",
@@ -242,7 +287,7 @@ export function AgentMetroMap({
       </div>
 
       <div className="relative mt-3" style={{ height: model.height }}>
-        <svg width={model.width} height={model.height} className="absolute left-0 top-0 max-w-none overflow-visible" role="group" aria-label="Map">
+        <svg width={model.width} height={model.height} className="absolute left-0 top-0 max-w-none overflow-visible" role="group" aria-label={t.map}>
           {trains.map((b) => (
             <g key={b.line.id} fill="none" strokeLinecap="round" strokeLinejoin="round" className="transition-opacity duration-200" opacity={dimmed(b.line.id) ? 0.3 : 1}>
               <path d={b.d} stroke={b.line.color} strokeOpacity={0.28} strokeWidth={1.5} pathLength={1} strokeDasharray={`${intro} 1`} />
@@ -269,7 +314,7 @@ export function AgentMetroMap({
                 key={s.id}
                 role="button"
                 tabIndex={0}
-                aria-label={`${s.label}${hit ? " (reached)" : ""}`}
+                aria-label={t.station(s.label, !!hit)}
                 onClick={() => onStationSelect?.(s)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {

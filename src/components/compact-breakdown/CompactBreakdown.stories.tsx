@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { CompactBreakdown, type BreakdownItem, type BreakdownRange } from "./CompactBreakdown";
 
@@ -32,3 +33,22 @@ export const Overview: Story = {};
 export const ThirtyDays: Story = { args: { defaultValue: "30d" } };
 export const NegativeDelta: Story = { args: { defaultValue: "90d" } };
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The app owns the selected range. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [range, setRange] = useState("30d");
+    return <CompactBreakdown {...args} value={range} onValueChange={setRange} />;
+  },
+};
+
+/** Text through `labels`, money through `currency` and `locale`. */
+export const Translated: Story = {
+  args: {
+    title: "Receita por canal",
+    totalLabel: undefined,
+    currency: "€",
+    locale: "pt-PT",
+    labels: { range: "Período", down: "descida", up: "subida", total: "Receita total", largest: "Maior" },
+  },
+};

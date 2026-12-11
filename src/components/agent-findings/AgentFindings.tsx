@@ -51,6 +51,32 @@ export interface FindingsEvent {
   finding?: Omit<AgentFinding, "agentId" | "age">;
 }
 
+/** Every UI text of the panel, so it can be translated. */
+export interface AgentFindingsLabels {
+  /** Accessible name of the agents list. */
+  agents: string;
+  /** Default heading of the findings section (when `findingsLabel` is not set). */
+  latestFindings: string;
+  /** Progress line in the header ("3 of 64 checks"). */
+  checks: (done: number, total: number) => string;
+  /** Accessible name of the header counters ("1 critical, 2 warnings"). */
+  summary: (critical: number, warnings: number) => string;
+  /** Header counter word for critical findings. */
+  critical: string;
+  /** Header counter word for warnings. */
+  warnings: (count: number) => string;
+  /** Accessible name of an agent's progress bar. */
+  agentChecks: (agentName: string) => string;
+  /** Accessible name of an agent's critical count. */
+  agentCritical: (count: number) => string;
+  /** Accessible name of an agent's warning count. */
+  agentWarnings: (count: number) => string;
+  /** Age of a finding younger than `nowThreshold`. */
+  now: string;
+  /** Age suffixes: seconds, minutes, hours. */
+  ageUnits: { seconds: string; minutes: string; hours: string };
+}
+
 export interface AgentFindingsProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "onSelect"> {
   /** Panel title. */
   title: ReactNode;
@@ -60,7 +86,7 @@ export interface AgentFindingsProps extends Omit<HTMLAttributes<HTMLDivElement>,
   agents: FindingsAgent[];
   /** Findings already raised, newest first. */
   findings?: AgentFinding[];
-  /** Heading of the findings section. */
+  /** Heading of the findings section (default `labels.latestFindings`). */
   findingsLabel?: string;
   /** Scripted run: checks, activity changes and findings played back over time. */
   events?: FindingsEvent[];
@@ -74,6 +100,8 @@ export interface AgentFindingsProps extends Omit<HTMLAttributes<HTMLDivElement>,
   maxFindings?: number;
   /** Called when a finding row is activated. Rows are only interactive when set. */
   onFindingSelect?: (finding: AgentFinding) => void;
+  /** Override any UI text. */
+  labels?: Partial<AgentFindingsLabels>;
 }
 
 const tone: Record<FindingSeverity, { text: string; cells: string }> = {
@@ -103,11 +131,25 @@ const Spark = () => (
   </svg>
 );
 
-const formatAge = (age: number, nowThreshold: number) => {
-  if (age < nowThreshold) return "now";
-  if (age < 60) return `${Math.floor(age)}s`;
-  if (age < 3600) return `${Math.floor(age / 60)}m`;
-  return `${Math.floor(age / 3600)}h`;
+const defaultLabels: AgentFindingsLabels = {
+  agents: "Agents",
+  latestFindings: "Latest findings",
+  checks: (done, total) => `${done} of ${total} checks`,
+  summary: (critical, warnings) => `${critical} critical, ${warnings} warnings`,
+  critical: "critical",
+  warnings: (count) => (count === 1 ? "warning" : "warnings"),
+  agentChecks: (name) => `${name} checks`,
+  agentCritical: (count) => `${count} critical`,
+  agentWarnings: (count) => `${count} warnings`,
+  now: "now",
+  ageUnits: { seconds: "s", minutes: "m", hours: "h" },
+};
+
+const formatAge = (age: number, nowThreshold: number, t: AgentFindingsLabels) => {
+  if (age < nowThreshold) return t.now;
+  if (age < 60) return `${Math.floor(age)}${t.ageUnits.seconds}`;
+  if (age < 3600) return `${Math.floor(age / 60)}${t.ageUnits.minutes}`;
+  return `${Math.floor(age / 3600)}${t.ageUnits.hours}`;
 };
 
 function Counter({ severity, count, label }: { severity: FindingSeverity; count: number; label: string }) {
@@ -130,16 +172,19 @@ export function AgentFindings({
   icon,
   agents,
   findings = [],
-  findingsLabel = "Latest findings",
+  findingsLabel: findingsLabelProp,
   events,
   autoPlay = true,
   loopAfter = 0,
   nowThreshold = 6,
   maxFindings = 5,
   onFindingSelect,
+  labels: labelOverrides,
   className,
   ...props
 }: AgentFindingsProps) {
+  const t: AgentFindingsLabels = { ...defaultLabels, ...labelOverrides };
+  const findingsLabel = findingsLabelProp ?? t.latestFindings;
   const reduce = useReducedMotion();
   const [elapsed, setElapsed] = useState(0);
   const start = useRef<number | null>(null);
@@ -199,15 +244,15 @@ export function AgentFindings({
         <span className="flex size-3.5 items-center justify-center [&_svg]:size-3.5">{icon ?? <Spark />}</span>
         <h3 className="ml-0.5 text-[0.8125rem] font-medium text-fg">{title}</h3>
         <p className="text-muted/80 tabular-nums" aria-live="off">
-          {done} of {total} checks
+          {t.checks(done, total)}
         </p>
-        <div className="ml-auto flex items-center gap-3" role="status" aria-label={`${critical} critical, ${warnings} warnings`}>
-          <Counter severity="critical" count={critical} label="critical" />
-          <Counter severity="warning" count={warnings} label={warnings === 1 ? "warning" : "warnings"} />
+        <div className="ml-auto flex items-center gap-3" role="status" aria-label={t.summary(critical, warnings)}>
+          <Counter severity="critical" count={critical} label={t.critical} />
+          <Counter severity="warning" count={warnings} label={t.warnings(warnings)} />
         </div>
       </div>
 
-      <ul className="pb-1" aria-label="Agents">
+      <ul className="pb-1" aria-label={t.agents}>
         {state.rows.map((a) => (
           <li key={a.id} className="flex h-12 items-center pl-[0.5625rem] pr-[0.625rem]">
             <span className="flex size-6 shrink-0 items-center justify-center rounded-md border border-line bg-sunken shadow-card [&_svg]:size-3.5">
@@ -230,7 +275,7 @@ export function AgentFindings({
             </div>
             <div
               role="progressbar"
-              aria-label={`${a.name} checks`}
+              aria-label={t.agentChecks(a.name)}
               aria-valuemin={0}
               aria-valuemax={a.total}
               aria-valuenow={a.done}
@@ -249,14 +294,14 @@ export function AgentFindings({
             </span>
             <span
               className={cn("ml-[1.1875rem] flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums", a.critical ? tone.critical.text : "font-normal text-faint/70")}
-              aria-label={`${a.critical} critical`}
+              aria-label={t.agentCritical(a.critical)}
             >
               <SeverityGlyph severity="critical" muted={!a.critical} />
               {a.critical}
             </span>
             <span
               className={cn("ml-2.5 flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums", a.warnings ? tone.warning.text : "font-normal text-faint/70")}
-              aria-label={`${a.warnings} warnings`}
+              aria-label={t.agentWarnings(a.warnings)}
             >
               <SeverityGlyph severity="warning" muted={!a.warnings} />
               {a.warnings}
@@ -283,7 +328,7 @@ export function AgentFindings({
                       <span className="shrink-0 font-mono text-[0.6875rem] text-subtle">{f.location}</span>
                     </>
                   )}
-                  <span className="ml-auto shrink-0 pl-3 text-subtle/80 tabular-nums">{formatAge(age, nowThreshold)}</span>
+                  <span className="ml-auto shrink-0 pl-3 text-subtle/80 tabular-nums">{formatAge(age, nowThreshold, t)}</span>
                 </>
               );
               const row = "flex h-10 w-full items-center pl-[0.625rem] pr-[0.625rem] text-left";

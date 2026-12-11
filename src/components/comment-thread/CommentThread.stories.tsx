@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { CommentThread, type CommentData } from "./CommentThread";
 
@@ -29,6 +30,7 @@ const meta = {
     placeholder: "Reply, or ask @Atlas...",
     onSubmit: fn(),
     onClose: fn(),
+    onDraftChange: fn(),
   },
   argTypes: { comments: { control: "object" } },
 } satisfies Meta<typeof CommentThread>;
@@ -56,5 +58,28 @@ export const AgentFailed: Story = {
       comments[0]!,
       { ...comments[1]!, delay: 0, status: { label: "Edit failed", state: "error", details: "Page is locked." } },
     ],
+  },
+};
+
+/** The app owns the composer text. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [draft, setDraft] = useState("Looks good, ship it");
+    return <CommentThread {...args} draft={draft} onDraftChange={setDraft} />;
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    title: "Comentário",
+    placeholder: undefined,
+    labels: {
+      closeThread: "Fechar conversa",
+      messageCount: (n) => `${n} ${n === 1 ? "mensagem" : "mensagens"}`,
+      replyPlaceholder: "Responder...",
+      reply: "Resposta",
+      sendReply: "Enviar resposta",
+    },
   },
 };

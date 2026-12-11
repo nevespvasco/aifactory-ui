@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { AgentMonitor, type AgentMonitorStep } from "./AgentMonitor";
 import { ClaudeGlyph, GitHubGlyph, LinearGlyph, NotionGlyph, SlackGlyph } from "@/components/agent-lanes/story-icons";
@@ -30,6 +31,10 @@ const meta = {
     onCancel: fn(),
     onOpenLog: fn(),
     onComplete: fn(),
+    onElapsedChange: fn(),
+    onCollapsedChange: fn(),
+    onPausedChange: fn(),
+    onCancelledChange: fn(),
     className: "mb-auto mt-[62px]",
   },
   argTypes: { icon: { control: false } },
@@ -52,3 +57,49 @@ export const ThirdStep: Story = { args: { autoPlay: false, initialElapsed: 5.6 }
 export const Done: Story = { args: { autoPlay: false, initialElapsed: 99 } };
 
 export const Collapsed: Story = { args: { autoPlay: false, initialElapsed: 5.6, defaultCollapsed: true } };
+
+/** The app owns the clock, the pause and the collapse state; the card never ticks by itself. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [elapsed, setElapsed] = useState(3.1);
+    const [paused, setPaused] = useState(false);
+    const [collapsed, setCollapsed] = useState(false);
+    return (
+      <div className="flex flex-col gap-3">
+        <input type="range" min={0} max={12} step={0.1} value={elapsed} onChange={(e) => setElapsed(Number(e.target.value))} aria-label="Clock" />
+        <AgentMonitor
+          {...args}
+          elapsed={elapsed}
+          paused={paused}
+          collapsed={collapsed}
+          onElapsedChange={setElapsed}
+          onPausedChange={setPaused}
+          onCollapsedChange={setCollapsed}
+        />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`, with the cost in euros. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    initialElapsed: 5.6,
+    emptyLabel: "Sem tarefa",
+    currency: "EUR",
+    locale: "pt-PT",
+    labels: {
+      statuses: { idle: "Inativo", running: "A executar", paused: "Em pausa", done: "Concluído", cancelled: "Cancelado" },
+      collapse: "Recolher",
+      expand: "Expandir",
+      stepTiming: "Duração dos passos",
+      finishedSteps: "Passos concluídos",
+      pause: "Pausar",
+      resume: "Retomar",
+      cancel: "Cancelar",
+      log: "Registo",
+      stepDuration: (s) => `${s.toFixed(1).replace(".", ",")} s`,
+    },
+  },
+};

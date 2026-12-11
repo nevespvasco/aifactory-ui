@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface ContextWindowItem {
   /** Stable id. */
@@ -27,7 +28,15 @@ export interface ContextWindowCategory {
   action?: { label: string; icon?: ReactNode };
 }
 
-export interface ContextWindowProps {
+/** Every UI text that is not already a prop (`title`, `newChatLabel`, `freeLabel`, `unit`), so the card can be translated. */
+export interface ContextWindowLabels {
+  /** The word between the used amount and the limit ("12K of 200K tokens"). */
+  of: string;
+  /** Accessible name of an entry's remove button. */
+  remove: (label: string) => string;
+}
+
+export interface ContextWindowProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Card title. */
   title?: string;
   /** Model chip. */
@@ -38,8 +47,12 @@ export interface ContextWindowProps {
   limit: number;
   /** Usage ratio (0–1) from which the badge and "left" text turn to the warning colour. */
   warnAt?: number;
+  /** Ids of the expanded categories (controlled). */
+  expanded?: string[];
   /** Ids of categories expanded on mount. */
   defaultExpanded?: string[];
+  /** Called with the ids of the expanded categories whenever a row is opened or closed. */
+  onExpandedChange?: (expanded: string[]) => void;
   /** Called when an entry's remove button is pressed. The entry is also removed locally. */
   onRemoveItem?: (categoryId: string, itemId: string) => void;
   /** Called when a category's inline action is pressed. */
@@ -58,8 +71,14 @@ export interface ContextWindowProps {
   columns?: number;
   /** Grid rows. */
   rows?: number;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<ContextWindowLabels>;
 }
+
+const defaultLabels: ContextWindowLabels = {
+  of: "of",
+  remove: (label) => `Remove ${label}`,
+};
 
 const fmt = (n: number) => {
   if (n < 1000) return String(Math.round(n));
@@ -93,7 +112,9 @@ export function ContextWindow({
   categories,
   limit,
   warnAt = 0.8,
+  expanded: expandedProp,
   defaultExpanded = [],
+  onExpandedChange,
   onRemoveItem,
   onAction,
   onNewChat,
@@ -103,11 +124,19 @@ export function ContextWindow({
   unit = "tokens",
   columns = 36,
   rows = 6,
+  labels: labelOverrides,
   className,
+  ...rest
 }: ContextWindowProps) {
+  const t = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const uid = useId();
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(defaultExpanded));
+  const [expandedIds, setExpandedIds] = useControllableState<string[]>({
+    value: expandedProp,
+    defaultValue: defaultExpanded,
+    onChange: onExpandedChange,
+  });
+  const expanded = new Set(expandedIds);
   const [removed, setRemoved] = useState<Set<string>>(() => new Set());
 
   const cats = categories.map((c) => {
@@ -130,7 +159,7 @@ export function ContextWindow({
   while (colors.length < cells) colors.push(null);
 
   return (
-    <section className={cn("w-[22.625rem] max-w-full rounded-xl border border-line bg-[#1c1c1e]", className)}>
+    <section {...rest} className={cn("w-[22.625rem] max-w-full rounded-xl border border-line bg-[#1c1c1e]", className)}>
       <div className="px-4 pb-[0.5rem] pt-[0.875rem]">
         <header className="flex h-5 items-center justify-between">
           <h3 className="m-0 text-[0.8125rem] font-medium text-fg">{title}</h3>
@@ -143,7 +172,7 @@ export function ContextWindow({
         </header>
         <div className="mt-[0.625rem] flex h-8 items-center">
           <span className="text-[1.5rem] font-medium leading-8 tracking-[-0.01em] text-fg tabular-nums">{fmt(shown)}</span>
-          <span className="ml-2 mt-1 text-[0.75rem] text-subtle">of {fmt(limit)} {unit}</span>
+          <span className="ml-2 mt-1 text-[0.75rem] text-subtle">{t.of} {fmt(limit)} {unit}</span>
           <span
             className={cn(
               "ml-auto inline-flex h-5 items-center rounded-sm px-1.5 text-[0.75rem] font-semibold tabular-nums transition-colors duration-300",
@@ -184,12 +213,7 @@ export function ContextWindow({
                       aria-expanded={open}
                       aria-controls={`${uid}-${c.id}`}
                       onClick={() =>
-                        setExpanded((s) => {
-                          const n = new Set(s);
-                          if (n.has(c.id)) n.delete(c.id);
-                          else n.add(c.id);
-                          return n;
-                        })
+                        setExpandedIds((ids) => (ids.includes(c.id) ? ids.filter((x) => x !== c.id) : [...ids, c.id]))
                       }
                       className="group -mx-1.5 flex h-7 items-center rounded-sm px-1.5 transition-colors duration-150 hover:bg-raised"
                     >
@@ -239,7 +263,7 @@ export function ContextWindow({
                               <span className="text-subtle tabular-nums">{fmt(it.tokens)}</span>
                               <button
                                 type="button"
-                                aria-label={`Remove ${it.label}`}
+                                aria-label={t.remove(it.label)}
                                 onClick={() => {
                                   setRemoved((s) => new Set(s).add(`${c.id}/${it.id}`));
                                   onRemoveItem?.(c.id, it.id);

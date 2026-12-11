@@ -1,8 +1,9 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { ToggleGroup } from "radix-ui";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type CalendarTone = "purple" | "teal" | "red" | "orange" | "blue" | "gray";
 
@@ -64,7 +65,23 @@ export interface CalendarView {
   label: string;
 }
 
-export interface CalendarProps {
+/** Every piece of UI text, so the calendar can be translated. */
+export interface CalendarLabels {
+  /** Accessible name of the view switcher. */
+  calendarView: string;
+  /** Accessible name of the previous-range button. */
+  previous: string;
+  /** Accessible name of the next-range button. */
+  next: string;
+  /** Text of the jump-to-today button (the `todayLabel` prop still wins when set). */
+  today: string;
+  /** Join action of an event without its own `joinLabel`. */
+  join: string;
+  /** Tooltip of the "+N" attendee chip. */
+  more: (n: number) => string;
+}
+
+export interface CalendarProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Range title, e.g. "Feb 2 – 8, 2026". */
   title: string;
   /** Day columns. */
@@ -85,8 +102,12 @@ export interface CalendarProps {
   onNext?: () => void;
   /** Jump to today. */
   onToday?: () => void;
-  /** Label of the today button. */
+  /** Label of the today button. Same as `labels.today`; wins over it when both are set. */
   todayLabel?: string;
+  /** Override any UI text. */
+  labels?: Partial<CalendarLabels>;
+  /** Format an hour (0-23, may exceed 23 for next-day rows) for the time gutter. Defaults to "09:00 AM". */
+  formatHour?: (hour: number) => string;
   /** First hour shown (0–23). */
   startHour?: number;
   /** Last hour shown (exclusive). */
@@ -95,12 +116,20 @@ export interface CalendarProps {
   hourHeight?: number;
   /** Position of the current-time indicator. */
   now?: { dayId: string; time: number };
-  /** Fired when an event is activated. */
-  onEventSelect?: (id: string) => void;
+  /** Fired when an event is activated: the event id, then the event. */
+  onEventSelect?: (id: string, event: CalendarEvent) => void;
   /** Height of the whole card. */
   height?: number;
-  className?: string;
 }
+
+const defaultLabels: CalendarLabels = {
+  calendarView: "Calendar view",
+  previous: "Previous",
+  next: "Next",
+  today: "Today",
+  join: "Join",
+  more: (n) => `${n} more`,
+};
 
 const tones: Record<CalendarTone, { bg: string; bar: string; accent: string; line: string }> = {
   purple: { bg: "#3a2f5b", bar: "#9a7bf2", accent: "#b9a2ff", line: "#6b55b0" },
@@ -111,7 +140,7 @@ const tones: Record<CalendarTone, { bg: string; bar: string; accent: string; lin
   gray: { bg: "#2a2a2c", bar: "#8b8b90", accent: "#c4c4c8", line: "#5a5a5f" },
 };
 
-function formatHour(h: number) {
+function defaultFormatHour(h: number) {
   const hh = ((h + 11) % 12) + 1;
   return `${String(hh).padStart(2, "0")}:00 ${h % 24 < 12 ? "AM" : "PM"}`;
 }
@@ -133,12 +162,14 @@ function EventCard({
   height,
   index,
   onSelect,
+  labels,
 }: {
   event: CalendarEvent;
   top: number;
   height: number;
   index: number;
-  onSelect?: (id: string) => void;
+  onSelect?: (id: string, event: CalendarEvent) => void;
+  labels: CalendarLabels;
 }) {
   const reduce = useReducedMotion();
   const tone = tones[event.tone ?? "gray"];
@@ -156,7 +187,6 @@ function EventCard({
       style={{ top, height, "--ev-accent": tone.accent } as CSSProperties}
     >
       <div
-        onClick={() => onSelect?.(event.id)}
         className={cn(
           "group relative flex size-full cursor-pointer flex-col overflow-hidden rounded-md pl-[0.8125rem] pr-1.5 text-left transition-[filter,transform] duration-150 ease-out-quint hover:brightness-[1.15] active:scale-[0.985]",
           compact ? "justify-center" : "pb-[0.3125rem] pt-[0.3125rem]",
@@ -169,6 +199,7 @@ function EventCard({
         <button
           type="button"
           aria-label={[event.title, event.time].filter(Boolean).join(", ")}
+          onClick={() => onSelect?.(event.id, event)}
           className="absolute inset-0 rounded-md focus-visible:outline-offset-[-0.125rem]"
         />
         <span
@@ -190,7 +221,7 @@ function EventCard({
             {shown.map((a) => (
               <Avatar key={a.name} a={a} />
             ))}
-            {extra > 0 && <Avatar a={{ name: `${extra} more`, initials: `+${extra}` }} />}
+            {extra > 0 && <Avatar a={{ name: labels.more(extra), initials: `+${extra}` }} />}
           </span>
         )}
         {!compact && event.joinHref && (
@@ -201,7 +232,7 @@ function EventCard({
             style={{ color: tone.accent }}
           >
             {event.joinIcon}
-            {event.joinLabel ?? "Join"}
+            {event.joinLabel ?? labels.join}
           </a>
         )}
       </div>
@@ -224,7 +255,9 @@ export function Calendar({
   onPrevious,
   onNext,
   onToday,
-  todayLabel = "Today",
+  todayLabel,
+  labels: labelOverrides,
+  formatHour = defaultFormatHour,
   startHour = 9,
   endHour = 18,
   hourHeight = 102,
@@ -232,9 +265,15 @@ export function Calendar({
   onEventSelect,
   height = 548,
   className,
+  style,
+  ...rest
 }: CalendarProps) {
-  const [inner, setInner] = useState(defaultView ?? views[0]?.value);
-  const current = view ?? inner;
+  const t = { ...defaultLabels, ...labelOverrides };
+  const [current, setCurrent] = useControllableState<string | undefined>({
+    value: view,
+    defaultValue: defaultView ?? views[0]?.value,
+    onChange: (v) => v !== undefined && onViewChange?.(v),
+  });
   const hours = Array.from({ length: endHour - startHour + 1 }, (_, i) => startHour + i);
   const PAD = 14;
   const y = (t: number) => PAD + (t - startHour) * hourHeight;
@@ -245,9 +284,10 @@ export function Calendar({
 
   return (
     <section
+      {...rest}
       aria-label={title}
       className={cn("flex w-full max-w-[53.375rem] flex-col overflow-hidden rounded-[0.875rem] border border-line bg-[#1b1b1d]", className)}
-      style={{ height }}
+      style={{ ...style, height }}
     >
       <header className="flex h-[2.3125rem] shrink-0 items-center justify-between pl-[0.8125rem] pr-[0.4375rem]">
         <h3 className="text-[0.71875rem] font-medium leading-5 text-fg" aria-live="polite">
@@ -260,10 +300,9 @@ export function Calendar({
               value={current}
               onValueChange={(v) => {
                 if (!v) return;
-                setInner(v);
-                onViewChange?.(v);
+                setCurrent(v);
               }}
-              aria-label="Calendar view"
+              aria-label={t.calendarView}
               className="flex h-6 items-center rounded-md bg-[#2a2a2c] p-px"
             >
               {views.map((v) => (
@@ -278,13 +317,13 @@ export function Calendar({
             </ToggleGroup.Root>
           )}
           <div className="flex items-center gap-[0.1875rem]">
-            <button type="button" aria-label="Previous" onClick={onPrevious} className={cn(navBtn, "w-6")}>
+            <button type="button" aria-label={t.previous} onClick={onPrevious} className={cn(navBtn, "w-6")}>
               <ChevronLeft strokeWidth={1.75} />
             </button>
             <button type="button" onClick={onToday} className={cn(navBtn, "px-2 text-[0.71875rem] font-medium")}>
-              {todayLabel}
+              {todayLabel ?? t.today}
             </button>
-            <button type="button" aria-label="Next" onClick={onNext} className={cn(navBtn, "w-6")}>
+            <button type="button" aria-label={t.next} onClick={onNext} className={cn(navBtn, "w-6")}>
               <ChevronRight strokeWidth={1.75} />
             </button>
           </div>
@@ -336,6 +375,7 @@ export function Calendar({
                       top={y(e.start) + inset}
                       height={Math.max((e.end - e.start) * hourHeight - inset * 2 - 0.5, 23.5)}
                       onSelect={onEventSelect}
+                      labels={t}
                     />
                   );
                 })}

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { TipKbd, TipsPanel, type Tip } from "./TipsPanel";
 
@@ -40,3 +41,21 @@ export const Overview: Story = {};
 
 export const SomeDone: Story = { args: { tips: tips.map((t, i) => ({ ...t, done: i < 2 })) } };
 export const WithoutFooter: Story = { args: { onClose: undefined, tips: tips.slice(0, 6), bodyHeight: 400 } };
+
+/** The app owns the completed ids, e.g. to persist onboarding progress. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [done, setDone] = useState<string[]>(["invite"]);
+    return <TipsPanel {...args} done={done} onDoneChange={(ids) => { setDone(ids); args.onDoneChange?.(ids); }} />;
+  },
+};
+
+/** Every built-in text replaced through `labels` (the tips themselves come from the app). */
+export const Translated: Story = {
+  args: {
+    title: "Dicas",
+    closeLabel: "Fechar",
+    labels: { tips: "Dicas", progress: (done, total) => `${done}/${total} concluídas`, done: "Concluída" },
+    tips: tips.slice(0, 6).map((t, i) => ({ ...t, done: i === 0 })),
+  },
+};

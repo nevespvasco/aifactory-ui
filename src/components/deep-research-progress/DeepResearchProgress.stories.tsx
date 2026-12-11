@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { DeepResearchProgress, type ResearchSource } from "./DeepResearchProgress";
 
@@ -115,6 +116,9 @@ const meta = {
     autoPlay: true,
     onStop: fn(),
     onComplete: fn(),
+    onReadCountChange: fn(),
+    onElapsedChange: fn(),
+    onStoppedChange: fn(),
   },
   argTypes: { sources: { control: false }, sections: { control: false }, icon: { control: false }, model: { control: false } },
   decorators: [
@@ -137,3 +141,44 @@ export const Snapshot: Story = { args: { autoPlay: false, readCount: 5 } };
 
 /** Everything read and written. */
 export const Complete: Story = { args: { autoPlay: false, readCount: 9, elapsed: 131 } };
+
+/** The app owns the progress: it feeds `readCount`, `elapsed` and `stopped` and nothing runs on its own. */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: (args) => {
+    const [read, setRead] = useState(3);
+    const [stopped, setStopped] = useState(false);
+    return (
+      <div className="flex flex-col gap-3">
+        <DeepResearchProgress {...args} readCount={read} elapsed={read * 15} stopped={stopped} onStoppedChange={setStopped} />
+        <button type="button" className="self-start text-sm text-muted" onClick={() => setRead((r) => Math.min(r + 1, sources.length))}>
+          Mark one more source as read
+        </button>
+      </div>
+    );
+  },
+};
+
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    readCount: 5,
+    elapsed: 74,
+    title: "Agente de pesquisa",
+    labels: {
+      stop: "Parar",
+      stopped: "Parado",
+      sources: "Fontes",
+      reading: "A ler",
+      read: "lida",
+      report: "Relatório",
+      writing: "A escrever…",
+      waitingForSources: "À espera de fontes",
+      wordCount: (n) => `${n} palavras`,
+      citations: "Citações",
+      words: "Palavras",
+      sectionsWritten: "Secções escritas",
+      sections: "secções",
+    },
+  },
+};

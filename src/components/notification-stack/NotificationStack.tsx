@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface StackNotification {
   /** Stable id. */
@@ -16,18 +17,41 @@ export interface StackNotification {
   actionLabel?: string;
 }
 
-export interface NotificationStackProps {
+/** Every piece of UI text, so the stack can be translated. */
+export interface NotificationStackLabels {
+  /** Accessible name of the region. */
+  region: string;
+  /** Accessible name of a card's dismiss button. */
+  dismiss: (title: string) => string;
+  /** Empty state once every card is dismissed. */
+  allCaughtUp: string;
+}
+
+const defaultLabels: NotificationStackLabels = {
+  region: "Notifications",
+  dismiss: (title) => `Dismiss: ${title}`,
+  allCaughtUp: "You're all caught up",
+};
+
+export interface NotificationStackProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Notifications, front card first. */
   notifications: StackNotification[];
   /** How many cards peek out behind the front one. */
   peek?: number;
   /** Artwork in the top-right corner of each card. Pass `null` to remove it. */
   decoration?: ReactNode;
-  /** Called when the call to action of a card is pressed. */
-  onAction?: (id: string) => void;
-  /** Called when a card is dismissed. */
-  onDismiss?: (id: string) => void;
-  className?: string;
+  /** Called with the card's id and data when its call to action is pressed. */
+  onAction?: (id: string, notification: StackNotification) => void;
+  /** Called with the card's id and data when it is dismissed. */
+  onDismiss?: (id: string, notification: StackNotification) => void;
+  /** Ids of the dismissed cards (controlled). The stack then hides exactly these. */
+  dismissedIds?: string[];
+  /** Initially dismissed ids when uncontrolled. */
+  defaultDismissedIds?: string[];
+  /** Called with the next list of dismissed ids. */
+  onDismissedIdsChange?: (ids: string[]) => void;
+  /** Override any UI text. */
+  labels?: Partial<NotificationStackLabels>;
 }
 
 /** Default corner artwork: faint construction lines with one highlighted point. */
@@ -51,24 +75,32 @@ export function NotificationStack({
   decoration,
   onAction,
   onDismiss,
+  dismissedIds,
+  defaultDismissedIds = [],
+  onDismissedIdsChange,
+  labels,
   className,
+  style,
+  ...rest
 }: NotificationStackProps) {
   const reduce = useReducedMotion();
-  const [dismissed, setDismissed] = useState<string[]>([]);
+  const t = { ...defaultLabels, ...labels };
+  const [dismissed, setDismissed] = useControllableState<string[]>({ value: dismissedIds, defaultValue: defaultDismissedIds, onChange: onDismissedIdsChange });
   const queue = notifications.filter((n) => !dismissed.includes(n.id));
   const visible = queue.slice(0, peek + 1);
 
-  const dismiss = (id: string) => {
-    setDismissed((d) => [...d, id]);
-    onDismiss?.(id);
+  const dismiss = (n: StackNotification) => {
+    setDismissed((d) => (d.includes(n.id) ? d : [...d, n.id]));
+    onDismiss?.(n.id, n);
   };
 
   return (
     <div
       role="region"
-      aria-label="Notifications"
+      aria-label={t.region}
+      {...rest}
       className={cn("relative w-[23.75rem] max-w-full", className)}
-      style={{ paddingBottom: peek * 12 }}
+      style={{ ...style, paddingBottom: peek * 12 }}
     >
       <div className="grid">
         <AnimatePresence initial={false}>
@@ -98,8 +130,8 @@ export function NotificationStack({
                     )}
                     <button
                       type="button"
-                      aria-label={`Dismiss: ${n.title}`}
-                      onClick={() => dismiss(n.id)}
+                      aria-label={t.dismiss(n.title)}
+                      onClick={() => dismiss(n)}
                       className="-mr-1 flex size-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg"
                     >
                       <X className="size-4" strokeWidth={1.5} />
@@ -110,7 +142,7 @@ export function NotificationStack({
                   {n.actionLabel && (
                     <button
                       type="button"
-                      onClick={() => onAction?.(n.id)}
+                      onClick={() => onAction?.(n.id, n)}
                       className="relative mt-3 h-7 rounded-lg bg-raised px-[0.625rem] text-[0.8125rem] font-medium text-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.97]"
                     >
                       {n.actionLabel}
@@ -122,7 +154,7 @@ export function NotificationStack({
           })}
         </AnimatePresence>
       </div>
-      {queue.length === 0 && <p className="py-6 text-center text-[0.8125rem] text-subtle">You're all caught up</p>}
+      {queue.length === 0 && <p className="py-6 text-center text-[0.8125rem] text-subtle">{t.allCaughtUp}</p>}
     </div>
   );
 }

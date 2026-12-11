@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type Keyboar
 import { motion, useReducedMotion } from "motion/react";
 import { Check, Clock, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type FleetStatus = "running" | "done" | "needs-you" | "queued" | "failed";
 
@@ -29,9 +30,9 @@ export interface FleetAgent {
   tools?: FleetTool[];
   /** What the agent is working on (single line, truncated). */
   task: string;
-  /** Money spent so far, in dollars. */
+  /** Money spent so far, in `currency` units. */
   cost: number;
-  /** Dollars per second added to `cost` while the agent is running and the fleet is `live`. */
+  /** Money per second added to `cost` while the agent is running and the fleet is `live`. */
   costPerSecond?: number;
   /** Time spent so far, in seconds. Ticks while running or waiting on you. Hidden when queued. */
   elapsedSeconds?: number;
@@ -39,6 +40,36 @@ export interface FleetAgent {
   tasks?: number;
   /** Agents this one delegated to. On a lead they fill the right column; deeper levels are indented. */
   subAgents?: FleetAgent[];
+}
+
+/** Every UI text of the fleet, so it can be translated. */
+export interface AgentFleetLabels {
+  /** Accessible name of the lead agents list. */
+  leadAgents: string;
+  /** Accessible name of the sub-agents list of a lead. */
+  subAgentsOf: (leadName: string) => string;
+  /** Status badge text. */
+  status: Record<FleetStatus, string>;
+  /** Lead summary when it has no sub-agents. */
+  noSubAgents: string;
+  /** "2 need you" / "1 needs you" (lead summary and header). */
+  needYou: (count: number) => string;
+  /** Lead summary when sub-agents failed. */
+  failed: (count: number) => string;
+  /** Lead summary when every sub-agent is done. */
+  allDone: (count: number) => string;
+  /** Lead summary while sub-agents run ("2/4 running"). */
+  runningOf: (running: number, total: number) => string;
+  /** Header count of agents and sub-agents. */
+  fleetSize: (agents: number, subAgents: number) => string;
+  /** Header count of running agents. */
+  running: (count: number) => string;
+  /** Accessible name of the total spend; `amount` is already formatted. */
+  totalSpend: (amount: string) => string;
+  /** Sub-agent task count ("1 task" / "3 tasks"). */
+  tasks: (count: number) => string;
+  /** Default label of the answer button (when `answerLabel` is not set). */
+  answer: string;
 }
 
 export interface AgentFleetProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
@@ -60,7 +91,7 @@ export interface AgentFleetProps extends Omit<HTMLAttributes<HTMLDivElement>, "t
   cycleMs?: number;
   /** Ticks clocks and costs of running agents in real time. */
   live?: boolean;
-  /** Label of the button on a sub-agent that needs you. */
+  /** Label of the button on a sub-agent that needs you (default `labels.answer`). */
   answerLabel?: string;
   /** Called when that button is pressed. */
   onAnswer?: (agent: FleetAgent) => void;
@@ -71,6 +102,16 @@ export interface AgentFleetProps extends Omit<HTMLAttributes<HTMLDivElement>, "t
    * as used inside dense dashboards. Defaults to `"default"` (288px / 240px, 96px tall).
    */
   size?: "default" | "compact";
+  /** ISO 4217 currency code of every cost. */
+  currency?: string;
+  /** BCP 47 locale for money. Without it money uses `en-US` (the original look). */
+  locale?: string;
+  /** Formats every amount of money. Defaults to `Intl.NumberFormat` with `currency` and `locale`. */
+  formatMoney?: (amount: number) => string;
+  /** Formats every elapsed time given in seconds. Defaults to "3m 05s". */
+  formatClock?: (seconds: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<AgentFleetLabels>;
 }
 
 const METRICS = {
@@ -81,8 +122,23 @@ const BLUE = "#5baef2";
 const GREY = "#3e3e40";
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-const money = (n: number) => `$${n.toFixed(2)}`;
-const clock = (s: number) => `${Math.floor(s / 60)}m ${String(Math.floor(s % 60)).padStart(2, "0")}s`;
+const defaultLabels: AgentFleetLabels = {
+  leadAgents: "Lead agents",
+  subAgentsOf: (name) => `${name} sub-agents`,
+  status: { running: "Running", done: "Done", "needs-you": "Needs you", queued: "Queued", failed: "Failed" },
+  noSubAgents: "No sub-agents",
+  needYou: (n) => `${n} ${n === 1 ? "needs" : "need"} you`,
+  failed: (n) => `${n} failed`,
+  allDone: (n) => `All ${n} done`,
+  runningOf: (running, total) => `${running}/${total} running`,
+  fleetSize: (agents, subAgents) => `${agents} ${agents === 1 ? "agent" : "agents"} / ${subAgents} sub-agents`,
+  running: (n) => `${n} running`,
+  totalSpend: (amount) => `Total spend ${amount}`,
+  tasks: (n) => `${n} ${n === 1 ? "task" : "tasks"}`,
+  answer: "Answer",
+};
+
+const defaultClock = (s: number) => `${Math.floor(s / 60)}m ${String(Math.floor(s % 60)).padStart(2, "0")}s`;
 const ticks = (s: FleetStatus) => s === "running" || s === "needs-you";
 
 function liveCost(a: FleetAgent, t: number) {
@@ -114,15 +170,15 @@ function Spinner({ compact }: { compact?: boolean }) {
   );
 }
 
-const BADGE: Record<FleetStatus, { label: string; className: string }> = {
-  running: { label: "Running", className: "bg-[#172f50] text-[#78b4f2]" },
-  done: { label: "Done", className: "bg-[#193524] text-[#62cb87]" },
-  "needs-you": { label: "Needs you", className: "bg-[#3b2114] text-[#f39a4c]" },
-  queued: { label: "Queued", className: "bg-[#272729] text-muted" },
-  failed: { label: "Failed", className: "bg-danger-bg text-danger" },
+const BADGE: Record<FleetStatus, { className: string }> = {
+  running: { className: "bg-[#172f50] text-[#78b4f2]" },
+  done: { className: "bg-[#193524] text-[#62cb87]" },
+  "needs-you": { className: "bg-[#3b2114] text-[#f39a4c]" },
+  queued: { className: "bg-[#272729] text-muted" },
+  failed: { className: "bg-danger-bg text-danger" },
 };
 
-function StatusBadge({ status, compact }: { status: FleetStatus; compact?: boolean }) {
+function StatusBadge({ status, label, compact }: { status: FleetStatus; label: string; compact?: boolean }) {
   const b = BADGE[status];
   const ic = compact ? "size-2" : "size-2.5";
   return (
@@ -138,7 +194,7 @@ function StatusBadge({ status, compact }: { status: FleetStatus; compact?: boole
       {status === "needs-you" && <Clock aria-hidden className={compact ? "size-2" : "size-[0.6875rem]"} strokeWidth={2.25} />}
       {status === "failed" && <X aria-hidden className={ic} strokeWidth={2.5} />}
       {status === "queued" && <span aria-hidden className="mx-0.5 size-[0.1875rem] rounded-full bg-current" />}
-      {b.label}
+      {label}
     </span>
   );
 }
@@ -168,7 +224,7 @@ function FleetMark() {
   );
 }
 
-function CardHead({ agent, compact }: { agent: FleetAgent; compact?: boolean }) {
+function CardHead({ agent, statusLabel, compact }: { agent: FleetAgent; statusLabel: string; compact?: boolean }) {
   return (
     <>
       <span className={cn("flex items-center", compact ? "h-6 items-start gap-[0.375rem]" : "h-[1.875rem] gap-2")}>
@@ -186,7 +242,7 @@ function CardHead({ agent, compact }: { agent: FleetAgent; compact?: boolean }) 
           <span className={cn("block truncate text-[#8a8a8f]", compact ? "text-[0.525rem] leading-[0.6875rem]" : "text-[0.71875rem] leading-[0.875rem]")}>{agent.model}</span>
         </span>
         <span className={compact ? "-mt-[1px]" : "self-start"}>
-          <StatusBadge status={agent.status} compact={compact} />
+          <StatusBadge status={agent.status} label={statusLabel} compact={compact} />
         </span>
       </span>
       <span className={cn("flex items-center", compact ? "mt-[0.21875rem] h-[0.875rem]" : "mt-[0.3125rem] h-[1.125rem]")}>
@@ -216,7 +272,19 @@ function CardHead({ agent, compact }: { agent: FleetAgent; compact?: boolean }) 
   );
 }
 
-function Spend({ agent, t, compact }: { agent: FleetAgent; t: number; compact?: boolean }) {
+function Spend({
+  agent,
+  t,
+  money,
+  clock,
+  compact,
+}: {
+  agent: FleetAgent;
+  t: number;
+  money: (amount: number) => string;
+  clock: (seconds: number) => string;
+  compact?: boolean;
+}) {
   return (
     <span className={cn("shrink-0 whitespace-nowrap text-[#85858a]", compact ? "text-[0.58125rem] leading-3" : "text-[0.71875rem] leading-4")}>
       <span className="font-medium text-fg">{money(liveCost(agent, t))}</span>
@@ -227,17 +295,17 @@ function Spend({ agent, t, compact }: { agent: FleetAgent; t: number; compact?: 
   );
 }
 
-function summarize(agent: FleetAgent) {
+function summarize(agent: FleetAgent, l: AgentFleetLabels) {
   const subs = flatten(agent.subAgents).map((s) => s.agent);
   const n = subs.length;
   const count = (s: FleetStatus) => subs.filter((a) => a.status === s).length;
   const settled = count("done") + count("failed");
-  let label = "No sub-agents";
+  let label = l.noSubAgents;
   if (n > 0) {
-    if (count("needs-you")) label = `${count("needs-you")} ${count("needs-you") === 1 ? "needs" : "need"} you`;
-    else if (count("failed")) label = `${count("failed")} failed`;
-    else if (count("done") === n) label = `All ${n} done`;
-    else label = `${count("running")}/${n} running`;
+    if (count("needs-you")) label = l.needYou(count("needs-you"));
+    else if (count("failed")) label = l.failed(count("failed"));
+    else if (count("done") === n) label = l.allDone(n);
+    else label = l.runningOf(count("running"), n);
   }
   return { label, progress: n ? settled / n : 0 };
 }
@@ -256,18 +324,42 @@ export function AgentFleet({
   autoPlay = false,
   cycleMs = 4500,
   live = true,
-  answerLabel = "Answer",
+  answerLabel: answerLabelProp,
   onAnswer,
   disabled = false,
   size = "default",
+  currency = "USD",
+  locale,
+  formatMoney,
+  formatClock = defaultClock,
+  labels: labelOverrides,
   className,
   ...props
 }: AgentFleetProps) {
+  const l: AgentFleetLabels = { ...defaultLabels, ...labelOverrides };
+  const answerLabel = answerLabelProp ?? l.answer;
+  // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original output);
+  // grouping stays off in that case because the original `toFixed(2)` never grouped.
+  const money =
+    formatMoney ??
+    ((n: number) =>
+      new Intl.NumberFormat(locale ?? "en-US", {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        useGrouping: locale !== undefined,
+      }).format(n));
   const compact = size === "compact";
   const { LEAD_W, SUB_W, GUTTER, INDENT, CARD_H, LEAD_GAP, SUB_GAP, R, ATTACH } = METRICS[size];
   const reduced = useReducedMotion();
-  const [inner, setInner] = useState(defaultSelectedId ?? agents[0]?.id);
-  const selected = selectedId ?? inner;
+  const [selected, setSelected] = useControllableState<string | undefined>({
+    value: selectedId,
+    defaultValue: defaultSelectedId ?? agents[0]?.id,
+    onChange: (id) => {
+      if (id !== undefined) onSelectedChange?.(id);
+    },
+  });
   const [shown, setShown] = useState(selected);
   const [paused, setPaused] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -275,9 +367,7 @@ export function AgentFleet({
   const leadRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const select = (id: string) => {
-    if (id === selected) return;
-    setInner(id);
-    onSelectedChange?.(id);
+    setSelected(id);
   };
 
   useEffect(() => {
@@ -350,15 +440,15 @@ export function AgentFleet({
         <h3 className="ml-2 text-[0.8125rem] font-medium text-fg">{title}</h3>
         <p className="ml-auto flex items-center gap-[0.6875rem] whitespace-nowrap" role="status">
           <span>
-            {agents.length} {agents.length === 1 ? "agent" : "agents"} / {all.length} sub-agents
+            {l.fleetSize(agents.length, all.length)}
           </span>
-          <span>{running} running</span>
+          <span>{l.running(running)}</span>
           {needs > 0 && (
             <span>
-              {needs} {needs === 1 ? "needs" : "need"} you
+              {l.needYou(needs)}
             </span>
           )}
-          <span className="ml-2 text-[0.78125rem] font-medium text-fg" aria-label={`Total spend ${money(total)}`}>
+          <span className="ml-2 text-[0.78125rem] font-medium text-fg" aria-label={l.totalSpend(money(total))}>
             {money(total)}
           </span>
         </p>
@@ -372,10 +462,10 @@ export function AgentFleet({
         onFocus={() => setPaused(true)}
         onBlur={() => setPaused(false)}
       >
-        <ul aria-label="Lead agents" className="absolute left-0 top-0 flex flex-col" style={{ width: LEAD_W, gap: LEAD_GAP }}>
+        <ul aria-label={l.leadAgents} className="absolute left-0 top-0 flex flex-col" style={{ width: LEAD_W, gap: LEAD_GAP }}>
           {agents.map((a, i) => {
             const on = i === selIndex;
-            const sum = summarize(a);
+            const sum = summarize(a, l);
             return (
               <li key={a.id}>
                 <button
@@ -397,11 +487,11 @@ export function AgentFleet({
                   )}
                   style={{ height: CARD_H }}
                 >
-                  <CardHead agent={a} compact={compact} />
+                  <CardHead agent={a} statusLabel={l.status[a.status]} compact={compact} />
                   <span className={cn("flex items-center gap-[0.3125rem] text-[#85858a]", compact ? "mt-[0.375rem] h-3 text-[0.58125rem] leading-3" : "mt-[0.4375rem] h-4 text-[0.71875rem] leading-4")}>
                     <Pie value={sum.progress} compact={compact} />
                     <span className="min-w-0 flex-1 truncate">{sum.label}</span>
-                    <Spend agent={a} t={t} compact={compact} />
+                    <Spend agent={a} t={t} money={money} clock={formatClock} compact={compact} />
                   </span>
                 </button>
               </li>
@@ -464,7 +554,7 @@ export function AgentFleet({
               )}
             </svg>
 
-            <ul aria-label={lead ? `${lead.name} sub-agents` : undefined} className="pointer-events-auto absolute top-0" style={{ left: subX }}>
+            <ul aria-label={lead ? l.subAgentsOf(lead.name) : undefined} className="pointer-events-auto absolute top-0" style={{ left: subX }}>
               {subs.map((s, i) => {
                 const a = s.agent;
                 return (
@@ -476,9 +566,9 @@ export function AgentFleet({
                     className={cn("absolute border border-line bg-[#1c1c1e] shadow-card", compact ? "rounded-[0.625rem] px-2 pb-2 pt-[0.4375rem]" : "rounded-xl p-[0.5625rem]")}
                     style={{ top: subTop(i), left: s.depth * INDENT, width: SUB_W, height: CARD_H }}
                   >
-                    <CardHead agent={a} compact={compact} />
+                    <CardHead agent={a} statusLabel={l.status[a.status]} compact={compact} />
                     <span className={cn("flex items-center justify-between gap-2", compact ? "mt-[0.375rem] h-3" : "mt-[0.4375rem] h-4")}>
-                      <Spend agent={a} t={t} compact={compact} />
+                      <Spend agent={a} t={t} money={money} clock={formatClock} compact={compact} />
                       {a.status === "needs-you" ? (
                         <button
                           type="button"
@@ -493,7 +583,7 @@ export function AgentFleet({
                       ) : (
                         a.tasks != null && (
                           <span className={cn("shrink-0 text-[#85858a]", compact ? "text-[0.58125rem] leading-3" : "text-[0.71875rem] leading-4")}>
-                            {a.tasks} {a.tasks === 1 ? "task" : "tasks"}
+                            {l.tasks(a.tasks)}
                           </span>
                         )
                       )}

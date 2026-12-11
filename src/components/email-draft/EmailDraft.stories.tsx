@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { EmailDraft } from "./EmailDraft";
 
@@ -48,3 +49,40 @@ export const Overview: Story = {};
 
 export const NoAttachment: Story = { args: { attachment: undefined } };
 export const Short: Story = { args: { defaultValue: "short" } };
+
+/** The app owns the selected tone. */
+export const Controlled: Story = {
+  args: { defaultValue: undefined },
+  render: (args) => {
+    const [tone, setTone] = useState("formal");
+    return <EmailDraft {...args} value={tone} onValueChange={setTone} />;
+  },
+};
+
+export const Translated: Story = {
+  args: {
+    badge: { label: "Renova em 5 dias", tone: "warning" },
+    amount: "8 900 €",
+    attachment: { name: "Orcamento-renovacao.pdf" },
+    body: [
+      "Olá Jonas, a sua subscrição Growth renova a 9 de outubro por 8 900 € por ano. Se quiser acrescentar lugares ou passar a faturação mensal, veja o orçamento aqui: ",
+      { text: "Ver orçamento", href: "#" },
+    ],
+    styles: [
+      { value: "friendly", label: "Simpático" },
+      { value: "short", label: "Curto" },
+      { value: "formal", label: "Formal" },
+    ],
+    hint: "⌘ Enter para enviar",
+    agent: "Agente de renovações",
+    status: { label: "Pronto para revisão", tone: "success" },
+    labels: {
+      to: "Para",
+      tone: "Tom",
+      edit: "Editar rascunho",
+      removeAttachment: "Remover anexo",
+      discard: "Descartar",
+      send: "Enviar email",
+    },
+  },
+};

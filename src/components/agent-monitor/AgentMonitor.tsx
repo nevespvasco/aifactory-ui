@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowUpRight, ChevronsDownUp, ChevronsUpDown, Pause, Play, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface AgentMonitorStep {
   id: string;
@@ -16,7 +17,31 @@ export interface AgentMonitorStep {
 
 export type AgentMonitorStatus = "idle" | "running" | "paused" | "done" | "cancelled";
 
-export interface AgentMonitorProps {
+/** Every UI text of the monitor, so it can be translated. Entries with values are functions. */
+export interface AgentMonitorLabels {
+  /** Status chip text by status. */
+  statuses: Record<AgentMonitorStatus, string>;
+  /** Accessible name of the collapse button while the history is open. */
+  collapse: string;
+  /** Accessible name of the collapse button while the history is collapsed. */
+  expand: string;
+  /** Accessible name of the step timing bar. */
+  stepTiming: string;
+  /** Accessible name of the finished steps list. */
+  finishedSteps: string;
+  /** Pause button. */
+  pause: string;
+  /** Resume button (shown while paused). */
+  resume: string;
+  /** Cancel button. */
+  cancel: string;
+  /** Open-log button. */
+  log: string;
+  /** Duration of a finished step, e.g. "1.7s". */
+  stepDuration: (seconds: number) => string;
+}
+
+export interface AgentMonitorProps extends HTMLAttributes<HTMLElement> {
   /** Model / agent name. */
   name: string;
   /** Second line, truncated. */
@@ -30,23 +55,49 @@ export interface AgentMonitorProps {
   startDelay?: number;
   /** Seconds already elapsed at mount; with `autoPlay={false}` this freezes the card at that moment. */
   initialElapsed?: number;
+  /** Controlled clock in seconds (excluding pauses). When set the card does not tick by itself; the app advances it. */
+  elapsed?: number;
+  /** Called with the clock whenever it changes (every tick while the card runs its own clock). */
+  onElapsedChange?: (elapsed: number) => void;
+  /** ISO 4217 currency code of the cost readout. */
+  currency?: string;
+  /** BCP 47 locale of the cost readout. Without it the cost uses `en-US` (the original look). */
+  locale?: string;
+  /** Formats the running cost. Defaults to `Intl.NumberFormat` with `currency` and `locale`, three decimals. */
+  formatCost?: (amount: number) => string;
   /** Spend per running second, in dollars. */
   costPerSecond?: number;
   /** Copy of the idle task row. */
   emptyLabel?: string;
+  /** Whether the history is collapsed (controlled). */
+  collapsed?: boolean;
   /** Start with the history collapsed. */
   defaultCollapsed?: boolean;
+  /** Called when the collapse button is pressed. */
+  onCollapsedChange?: (collapsed: boolean) => void;
+  /** Whether the run is paused (controlled). */
+  paused?: boolean;
+  /** Start paused. */
+  defaultPaused?: boolean;
+  /** Called when the run is paused or resumed. */
+  onPausedChange?: (paused: boolean) => void;
+  /** Whether the run was cancelled (controlled). */
+  cancelled?: boolean;
+  /** Start cancelled. */
+  defaultCancelled?: boolean;
+  /** Called when the run is cancelled. */
+  onCancelledChange?: (cancelled: boolean) => void;
   onPause?: () => void;
   onResume?: () => void;
   onCancel?: () => void;
   onOpenLog?: () => void;
   /** Fired when the last step finishes. */
   onComplete?: () => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<AgentMonitorLabels>;
 }
 
 const clockFmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const money = (v: number) => (v < 0.001 ? "<$0.001" : `$${v.toFixed(3)}`);
 
 const chip: Record<AgentMonitorStatus, string> = {
   idle: "bg-[#262628] text-subtle",
@@ -55,12 +106,18 @@ const chip: Record<AgentMonitorStatus, string> = {
   done: "bg-[#1f3a2b] text-[#6fd39a]",
   cancelled: "bg-danger-bg text-danger",
 };
-const chipLabel: Record<AgentMonitorStatus, string> = {
-  idle: "Idle",
-  running: "Running",
-  paused: "Paused",
-  done: "Done",
-  cancelled: "Cancelled",
+
+const defaultLabels: AgentMonitorLabels = {
+  statuses: { idle: "Idle", running: "Running", paused: "Paused", done: "Done", cancelled: "Cancelled" },
+  collapse: "Collapse",
+  expand: "Expand",
+  stepTiming: "Step timing",
+  finishedSteps: "Finished steps",
+  pause: "Pause",
+  resume: "Resume",
+  cancel: "Cancel",
+  log: "Log",
+  stepDuration: (s) => `${s.toFixed(1)}s`,
 };
 
 const ghostBtn =
@@ -75,27 +132,49 @@ export function AgentMonitor({
   autoPlay = true,
   startDelay = 0.6,
   initialElapsed = 0,
+  elapsed,
+  onElapsedChange,
+  currency = "USD",
+  locale,
+  formatCost,
   costPerSecond = 0.0058,
   emptyLabel = "No task yet",
+  collapsed: collapsedProp,
   defaultCollapsed = false,
+  onCollapsedChange,
+  paused: pausedProp,
+  defaultPaused = false,
+  onPausedChange,
+  cancelled: cancelledProp,
+  defaultCancelled = false,
+  onCancelledChange,
   onPause,
   onResume,
   onCancel,
   onOpenLog,
   onComplete,
+  labels: labelOverrides,
   className,
+  ...props
 }: AgentMonitorProps) {
+  const t = { ...defaultLabels, ...labelOverrides, statuses: { ...defaultLabels.statuses, ...labelOverrides?.statuses } };
+  // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original output)
+  const costFormat = new Intl.NumberFormat(locale ?? "en-US", { style: "currency", currency, minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  const money = formatCost ?? ((v: number) => (v < 0.001 ? `<${costFormat.format(0.001)}` : costFormat.format(v)));
   const total = steps.reduce((a, s) => a + s.duration, 0);
-  const [clock, setClock] = useState(initialElapsed); // seconds since mount, excluding pauses
-  const [paused, setPaused] = useState(false);
-  const [cancelled, setCancelled] = useState(false);
-  const [collapsed, setCollapsed] = useState(defaultCollapsed);
-  const base = useRef(initialElapsed);
+  // Seconds since mount, excluding pauses.
+  const [clock, setClock] = useControllableState({ value: elapsed, defaultValue: initialElapsed, onChange: onElapsedChange });
+  const [paused, setPaused] = useControllableState({ value: pausedProp, defaultValue: defaultPaused, onChange: onPausedChange });
+  const [cancelled, setCancelled] = useControllableState({ value: cancelledProp, defaultValue: defaultCancelled, onChange: onCancelledChange });
+  const [collapsed, setCollapsed] = useControllableState({ value: collapsedProp, defaultValue: defaultCollapsed, onChange: onCollapsedChange });
+  const ticking = elapsed === undefined;
+  const base = useRef(clock);
+  base.current = clock;
 
   const run = Math.max(0, Math.min(total, clock - startDelay)); // seconds of actual work
   const finished = run >= total;
   useEffect(() => {
-    if (!autoPlay || paused || cancelled || finished) return;
+    if (!autoPlay || !ticking || paused || cancelled || finished) return;
     const t0 = performance.now();
     const from = base.current;
     const id = window.setInterval(() => {
@@ -103,7 +182,7 @@ export function AgentMonitor({
       setClock(base.current);
     }, 50);
     return () => window.clearInterval(id);
-  }, [autoPlay, paused, cancelled, finished]);
+  }, [autoPlay, ticking, paused, cancelled, finished, setClock]);
 
   const fired = useRef(false);
   useEffect(() => {
@@ -130,6 +209,7 @@ export function AgentMonitor({
 
   return (
     <section
+      {...props}
       aria-label={name}
       className={cn(
         "w-[21.3125rem] max-w-full animate-fade-in rounded-[0.875rem] border border-line bg-[#1c1c1e] p-[0.875rem] pb-3 pt-[0.9375rem] shadow-overlay [animation-duration:500ms]",
@@ -145,11 +225,11 @@ export function AgentMonitor({
         <span className="ml-1 text-[0.6875rem] tabular-nums text-fg-soft">{money(run * costPerSecond)}</span>
         <span role="status" className={cn("flex h-[1.1875rem] items-center gap-[0.375rem] rounded-[0.3125rem] px-[0.375rem] text-[0.6875rem] font-medium transition-colors duration-300", chip[status])}>
           <span className={cn("size-[0.3125rem] rounded-[1.5px] bg-current", status === "running" && "animate-pulse-soft")} />
-          {chipLabel[status]}
+          {t.statuses[status]}
         </span>
         <button
           type="button"
-          aria-label={collapsed ? "Expand" : "Collapse"}
+          aria-label={collapsed ? t.expand : t.collapse}
           aria-expanded={!collapsed}
           onClick={() => setCollapsed((c) => !c)}
           className="-mr-1 ml-1 flex size-5 items-center justify-center rounded-sm text-subtle transition-colors hover:bg-raised hover:text-fg"
@@ -181,7 +261,7 @@ export function AgentMonitor({
         <>
           <div
             role="progressbar"
-            aria-label="Step timing"
+            aria-label={t.stepTiming}
             aria-valuemin={0}
             aria-valuemax={steps.length}
             aria-valuenow={doneSteps.length}
@@ -202,12 +282,12 @@ export function AgentMonitor({
             )}
           </div>
           {doneSteps.length > 0 && (
-            <ol className="mt-[0.75rem] flex flex-col-reverse" aria-label="Finished steps">
+            <ol className="mt-[0.75rem] flex flex-col-reverse" aria-label={t.finishedSteps}>
               {(finished ? doneSteps.slice(0, -1) : doneSteps).map((s) => (
                 <li key={s.id} className="flex h-[1.625rem] animate-slide-up items-center gap-2 pl-[0.4375rem] pr-2">
                   <span className="flex size-[1.1875rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-line bg-[#1e1e20]">{s.icon}</span>
                   <span className="min-w-0 flex-1 truncate text-[0.75rem] text-muted">{s.doneLabel}</span>
-                  <span className="text-[0.75rem] tabular-nums text-subtle">{s.duration.toFixed(1)}s</span>
+                  <span className="text-[0.75rem] tabular-nums text-subtle">{t.stepDuration(s.duration)}</span>
                 </li>
               ))}
             </ol>
@@ -227,7 +307,7 @@ export function AgentMonitor({
               }}
             >
               {paused ? <Play className="size-[0.5625rem] fill-current" /> : <Pause className="size-[0.5625rem]" strokeWidth={2.5} />}
-              {paused ? "Resume" : "Pause"}
+              {paused ? t.resume : t.pause}
             </button>
             <button
               type="button"
@@ -238,7 +318,7 @@ export function AgentMonitor({
               }}
             >
               <X className="size-[0.625rem]" strokeWidth={2} />
-              Cancel
+              {t.cancel}
             </button>
           </>
         )}
@@ -250,7 +330,7 @@ export function AgentMonitor({
           onClick={onOpenLog}
           className="ml-[0.625rem] flex h-6 items-center gap-[0.4375rem] rounded-sm px-[0.375rem] text-[0.71875rem] font-medium text-muted transition-colors hover:bg-raised hover:text-fg"
         >
-          Log <ArrowUpRight className="size-[0.625rem]" strokeWidth={2} />
+          {t.log} <ArrowUpRight className="size-[0.625rem]" strokeWidth={2} />
         </button>
       </footer>
     </section>

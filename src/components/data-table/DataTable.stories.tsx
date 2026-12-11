@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { AlignLeft, CalendarDays, LayoutGrid, Link2 } from "lucide-react";
-import { DataTable, type DataTableColumn } from "./DataTable";
+import { DataTable, type DataTableColumn, type DataTableSort } from "./DataTable";
 
 interface Tool {
   id: string;
@@ -146,3 +147,22 @@ export const Sorted: Story = { args: { defaultSort: { columnId: "renews", direct
 export const WithSelection: Story = { args: { selectedIds: ["figma", "vercel"] } };
 
 export const Plain: Story = { args: { title: undefined, titleIcon: undefined, onUndo: undefined, onRedo: undefined, selectable: false, addRowLabel: undefined, footerHint: undefined } };
+
+/** The app owns sort and selection. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [sort, setSort] = useState<DataTableSort | null>({ columnId: "tool", direction: "desc" });
+    const [selected, setSelected] = useState<string[]>(["figma"]);
+    return <DataTable {...args} sort={sort} onSortChange={setSort} selectedIds={selected} onSelectedIdsChange={setSelected} />;
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    title: "Ferramentas de design",
+    addRowLabel: "Adicionar linha",
+    footerHint: "Clique duas vezes numa célula para editar",
+    labels: { undo: "Anular", redo: "Refazer", selectAll: "Selecionar todas as linhas", selectRow: "Selecionar linha" },
+  },
+};

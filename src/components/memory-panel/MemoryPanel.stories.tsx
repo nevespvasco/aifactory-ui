@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { MemoryPanel, type MemoryItem } from "./MemoryPanel";
 
@@ -31,6 +32,8 @@ const meta = {
     onForget: fn(),
     onUndo: fn(),
     onCreate: fn(),
+    onMemoriesChange: fn(),
+    onCategoryChange: fn(),
   },
 } satisfies Meta<typeof MemoryPanel>;
 
@@ -54,3 +57,58 @@ export const Paused: Story = {
 };
 
 export const MemoryOff: Story = { args: { defaultEnabled: false } };
+
+/** The app owns the list, the master switch and the selected tab; the script does not run. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [list, setList] = useState(memories);
+    const [enabled, setEnabled] = useState(true);
+    const [category, setCategory] = useState<string | null>("work");
+    return (
+      <MemoryPanel
+        {...args}
+        defaultMemories={undefined}
+        memories={list}
+        onMemoriesChange={setList}
+        enabled={enabled}
+        onEnabledChange={setEnabled}
+        category={category}
+        onCategoryChange={setCategory}
+      />
+    );
+  },
+};
+
+export const Translated: Story = {
+  args: {
+    title: "Memória",
+    categories: [
+      { id: "preferences", label: "Preferências" },
+      { id: "work", label: "Trabalho" },
+      { id: "projects", label: "Projetos" },
+    ],
+    defaultMemories: memories.map((m) => (m.id === "short" ? { ...m, paused: true } : m)),
+    labels: {
+      enabled: "Usar memória",
+      newMemory: "Nova memória",
+      searchMemories: "Pesquisar memórias",
+      searchPlaceholder: "Pesquisar memórias",
+      closeSearch: "Fechar pesquisa",
+      filterByCategory: "Filtrar por categoria",
+      all: "Todas",
+      noMemories: "Sem memórias",
+      somethingToRemember: "Algo para lembrar",
+      paused: "Em pausa",
+      pause: (text) => `Pausar: ${text}`,
+      resume: (text) => `Retomar: ${text}`,
+      forget: (text) => `Esquecer: ${text}`,
+      forgotPrefix: "Esqueci “",
+      forgotSuffix: "”",
+      undo: "Anular",
+      memories: "memórias",
+      pausedCount: (n) => `${n} em pausa`,
+      youAdded: "Adicionado por si",
+      today: "Hoje",
+    },
+  },
+};

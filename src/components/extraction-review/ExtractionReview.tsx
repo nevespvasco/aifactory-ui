@@ -1,8 +1,9 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ToggleGroup } from "radix-ui";
 import { ArrowRight, Check, Flag } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type ExtractionTone = "blue" | "purple" | "teal" | "orange" | "pink" | "green";
 
@@ -81,11 +82,43 @@ export interface ExtractionFailureCase {
   avoided: number;
 }
 
-export interface ExtractionReviewProps {
+/** Every UI text. Entries left out fall back to the matching `...Label` / `...Badge` / `failureTitle` / `avoidedLabel` prop, then English. */
+export interface ExtractionReviewLabels {
+  /** Accessible name of the example tabs. */
+  examples: string;
+  /** Accessible name of the field detail card. */
+  fieldDetail: string;
+  /** Screen-reader text between a failure case's field name and the wrong value. */
+  changedFrom: string;
+  /** Screen-reader text between the wrong value and the corrected one. */
+  changedTo: string;
+  /** Failure cases card title. */
+  failureTitle: string;
+  /** Counter on a failure case. */
+  avoided: (n: number) => string;
+  /** Badge while extracting. */
+  reading: string;
+  /** Badge once done. */
+  done: (found: number, total: number) => string;
+  /** Detail badge for input fields. */
+  inputBadge: string;
+  /** Detail badge for looked-up fields. */
+  lookupBadge: string;
+  /** Detail card section label. */
+  provenance: string;
+  /** Confirm button. */
+  confirm: string;
+  /** Reject button. */
+  reject: string;
+}
+
+export interface ExtractionReviewProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Example inputs shown as tabs above the flow. */
   examples?: ExtractionExample[];
-  /** Selected example id. */
+  /** Selected example id (controlled). Without it the selection is kept inside. */
   activeExample?: string;
+  /** Example selected at mount when uncontrolled (defaults to the first). */
+  defaultActiveExample?: string;
   /** An example tab was picked. */
   onExampleChange?: (id: string) => void;
   /** Input source card header. */
@@ -126,13 +159,18 @@ export interface ExtractionReviewProps {
   confirmLabel?: string;
   /** Reject button label. */
   rejectLabel?: string;
-  /** A resolved field row was picked for review. */
+  /** Id of the field row under review (controlled); `null` follows the field being extracted. */
+  activeField?: string | null;
+  /** Field row under review at mount when uncontrolled. */
+  defaultActiveField?: string | null;
+  /** A resolved field row was picked for review (also fires when the same row is pressed again). */
   onFieldSelect?: (field: ExtractionField) => void;
   /** "Looks right" was pressed for the reviewed field. */
   onConfirm?: (field: ExtractionField) => void;
   /** "Mark as wrong" was pressed for the reviewed field. */
   onReject?: (field: ExtractionField) => void;
-  className?: string;
+  /** Override any UI text; wins over the individual label props. */
+  labels?: Partial<ExtractionReviewLabels>;
 }
 
 const tones: Record<ExtractionTone, { chip: string; mark: string; stroke: string }> = {
@@ -228,6 +266,7 @@ function Curve({ link, stroke, on, reduced, delay = 0 }: { link: Link; stroke: s
 export function ExtractionReview({
   examples = [],
   activeExample,
+  defaultActiveExample,
   onExampleChange,
   source,
   document: doc,
@@ -248,12 +287,38 @@ export function ExtractionReview({
   provenanceLabel = "Where it came from",
   confirmLabel = "Looks right",
   rejectLabel = "Mark as wrong",
+  activeField,
+  defaultActiveField = null,
   onFieldSelect,
   onConfirm,
   onReject,
+  labels,
   className,
+  ...rest
 }: ExtractionReviewProps) {
+  const t: ExtractionReviewLabels = {
+    examples: "Examples",
+    fieldDetail: "Field detail",
+    changedFrom: "changed from",
+    changedTo: "to",
+    failureTitle,
+    avoided: avoidedLabel,
+    reading: readingLabel,
+    done: doneLabel,
+    inputBadge,
+    lookupBadge,
+    provenance: provenanceLabel,
+    confirm: confirmLabel,
+    reject: rejectLabel,
+    ...labels,
+  };
   const reduced = !!useReducedMotion();
+  const [exampleState, setExample] = useControllableState<string | undefined>({
+    value: activeExample,
+    defaultValue: defaultActiveExample,
+    onChange: (id) => id !== undefined && onExampleChange?.(id),
+  });
+  const selectedExample = exampleState ?? examples[0]?.id;
   const n = fields.length;
 
   // tick 0: first field reading; tick k: fields < k resolved, field k-1 active.
@@ -266,9 +331,15 @@ export function ExtractionReview({
 
   const resolved = autoPlay ? tick : Math.min(revealedProp ?? n, n);
   const running = Math.max(0, Math.min(resolved - 1, n - 1));
-  const [picked, setPicked] = useState<number | null>(null);
-  useEffect(() => setPicked(null), [resolved]);
-  const active = picked ?? running;
+  const [pickedId, setPicked] = useControllableState<string | null>({ value: activeField, defaultValue: defaultActiveField });
+  const prevResolved = useRef(resolved);
+  useEffect(() => {
+    if (prevResolved.current === resolved) return;
+    prevResolved.current = resolved;
+    setPicked(null);
+  }, [resolved, setPicked]);
+  const picked = pickedId === null ? -1 : fields.findIndex((f) => f.id === pickedId);
+  const active = picked >= 0 ? picked : running;
   const done = resolved >= n;
   const found = fields.filter((f) => f.origin === "input").length;
   const field = fields[active];
@@ -317,20 +388,20 @@ export function ExtractionReview({
   }, [measure]);
 
   const select = (i: number) => {
-    setPicked(i);
+    setPicked(fields[i].id);
     onFieldSelect?.(fields[i]);
   };
   const rightLink = field ? geo.right.get(field.id) : undefined;
 
   return (
-    <div ref={rootRef} className={cn("relative h-[21.75rem] w-[46.875rem] shrink-0 text-fg", className)}>
+    <div {...rest} ref={rootRef} className={cn("relative h-[21.75rem] w-[46.875rem] shrink-0 text-fg", className)}>
       {/* Example tabs */}
       {examples.length > 0 && (
         <ToggleGroup.Root
           type="single"
-          value={activeExample ?? examples[0].id}
-          onValueChange={(v) => v && onExampleChange?.(v)}
-          aria-label="Examples"
+          value={selectedExample}
+          onValueChange={(v) => v && setExample(v)}
+          aria-label={t.examples}
           className="absolute top-0 left-[14.6875rem] flex gap-[0.125rem]"
         >
           {examples.map((ex) => (
@@ -421,7 +492,7 @@ export function ExtractionReview({
                 done ? "bg-info-bg text-[#5faee9]" : "bg-raised text-muted",
               )}
             >
-              {done ? doneLabel(found, n) : readingLabel}
+              {done ? t.done(found, n) : t.reading}
             </motion.span>
           </span>
         </header>
@@ -487,7 +558,7 @@ export function ExtractionReview({
       {/* Detail */}
       <section
         ref={detailRef}
-        aria-label="Field detail"
+        aria-label={t.fieldDetail}
         aria-live="polite"
         className="absolute top-[3.5625rem] left-[34.25rem] h-[9.8125rem] w-[12.625rem] rounded-xl border border-line bg-surface shadow-card"
       >
@@ -510,7 +581,7 @@ export function ExtractionReview({
                     !fieldReady ? "bg-raised text-muted" : field.origin === "lookup" ? "bg-info-bg text-[#5faee9]" : "bg-raised text-fg-soft",
                   )}
                 >
-                  {!fieldReady ? readingLabel : field.origin === "lookup" ? lookupBadge : inputBadge}
+                  {!fieldReady ? t.reading : field.origin === "lookup" ? t.lookupBadge : t.inputBadge}
                 </span>
               </div>
               {fieldReady ? (
@@ -518,7 +589,7 @@ export function ExtractionReview({
               ) : (
                 <span aria-hidden className={cn(skeleton, "mt-[0.6875rem] mb-[1px] h-[0.375rem] w-[3.75rem]")} />
               )}
-              <p className="mt-[0.375rem] text-[0.46875rem] leading-[0.6875rem] text-muted">{provenanceLabel}</p>
+              <p className="mt-[0.375rem] text-[0.46875rem] leading-[0.6875rem] text-muted">{t.provenance}</p>
               <div className="relative mt-[0.3125rem] flex h-[3.8125rem] flex-col justify-center rounded-[0.5rem] border border-line bg-overlay px-[0.375rem]">
                 {fieldReady ? (
                   <>
@@ -554,7 +625,7 @@ export function ExtractionReview({
                       className="flex h-[1.3125rem] items-center justify-center gap-[0.3125rem] rounded-lg bg-[#212123] text-[0.5rem] font-medium text-fg-soft transition-colors duration-150 ease-out-quint hover:bg-hover hover:text-fg active:scale-[0.97] [&_svg]:size-[0.5rem] [&_svg]:text-muted"
                     >
                       <Check strokeWidth={1.75} />
-                      {confirmLabel}
+                      {t.confirm}
                     </button>
                     <button
                       type="button"
@@ -562,7 +633,7 @@ export function ExtractionReview({
                       className="flex h-[1.3125rem] items-center justify-center gap-[0.3125rem] rounded-lg bg-[#212123] text-[0.5rem] font-medium text-fg-soft transition-colors duration-150 ease-out-quint hover:bg-hover hover:text-fg active:scale-[0.97] [&_svg]:size-[0.5rem] [&_svg]:text-muted"
                     >
                       <Flag strokeWidth={1.75} />
-                      {rejectLabel}
+                      {t.reject}
                     </button>
                   </>
                 ) : (
@@ -580,12 +651,12 @@ export function ExtractionReview({
       {/* Failure cases */}
       {failureCases.length > 0 && (
         <section
-          aria-label={failureTitle}
+          aria-label={t.failureTitle}
           className="absolute top-[15.625rem] left-[9.1875rem] w-[28.3125rem] rounded-xl border border-line bg-surface p-[0.125rem] shadow-card"
         >
           <header className="flex h-[2.0625rem] items-center px-[0.375rem]">
             <div className="flex-1 leading-[0.625rem]">
-              <p className="text-[0.53125rem] font-medium">{failureTitle}</p>
+              <p className="text-[0.53125rem] font-medium">{t.failureTitle}</p>
               {failureDescription && <p className="text-[0.46875rem] text-muted">{failureDescription}</p>}
             </div>
             <span className="inline-flex h-[0.6875rem] min-w-[0.6875rem] items-center justify-center rounded-[0.1875rem] bg-raised px-[0.1875rem] text-[0.4375rem] text-fg-soft">
@@ -597,12 +668,12 @@ export function ExtractionReview({
               <li key={c.id} className="flex h-[1.09375rem] items-center gap-[0.375rem] px-[0.4375rem]">
                 <span className={cn(tile, "size-[0.5625rem] rounded-[0.15625rem]")}>{c.icon}</span>
                 <span className="font-mono text-[0.4375rem] text-fg-soft">{c.field}</span>
-                <span className="sr-only">changed from</span>
+                <span className="sr-only">{t.changedFrom}</span>
                 <s className={cn("-ml-[0.125rem] text-[0.4375rem] text-[#8a5752] decoration-[#8a5752]", c.mono && "font-mono")}>{c.from}</s>
                 <ArrowRight aria-hidden className="size-[0.375rem] text-subtle" strokeWidth={2} />
-                <span className="sr-only">to</span>
+                <span className="sr-only">{t.changedTo}</span>
                 <span className={cn("text-[0.5rem] font-medium", c.mono && "font-mono")}>{c.to}</span>
-                <span className="ml-auto text-[0.46875rem] text-muted">{avoidedLabel(c.avoided)}</span>
+                <span className="ml-auto text-[0.46875rem] text-muted">{t.avoided(c.avoided)}</span>
               </li>
             ))}
           </ul>
