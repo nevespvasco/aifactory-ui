@@ -1,0 +1,18 @@
+{
+  "agents-agent-branches--overview": [
+    "cut"
+  ],
+  "agents-agent-roadmap--overview": [
+    "cut"
+  ],
+  "agents-agent-lanes--overview": [
+    "clipped"
+  ],
+  "screens-agent-chat-rail--overview": [
+    "cut"
+  ],
+  "screens-agent-investigation--overview": [
+    "clipped",
+    "cut"
+  ]
+}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export type OrgAgentStatus = "working" | "waiting" | "idle";
 
@@ -157,6 +158,7 @@ export function AgentOrgChart({
     return { kids, pos, width: Math.max(1, leaf) * SLOT - (SLOT - W), height: depthMax * LEVEL + H };
   }, [nodes]);
 
+  const fit = useFitScale<HTMLDivElement>(layout.width);
   const statusOf = (n: OrgNode) => overrides[n.id] ?? n.status ?? "idle";
   const agents = nodes.filter((n) => n.kind === "agent");
   const people = nodes.filter((n) => n.kind === "person").length;
@@ -179,7 +181,7 @@ export function AgentOrgChart({
         </span>
       </header>
 
-      <div className="relative mt-[1.125rem]" style={{ height: layout.height }} role="tree">
+      <div ref={fit.ref} className="relative mt-[1.125rem]" style={{ height: layout.height, ...fit.style }} role="tree">
         <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" strokeWidth="1.25" strokeLinecap="round">
           {nodes.map((p) => {
             const c = layout.kids.get(p.id) ?? [];

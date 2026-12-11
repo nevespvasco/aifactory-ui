@@ -2,6 +2,7 @@
 import { useId, type HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { RegionSelect, TracedOutline, type RegionOption } from "../_parts";
 import { EUROPE_LIFTED_PATH, LAND_PATH } from "./geometry";
 
@@ -41,8 +42,9 @@ export function WorldMap({ regions, value, defaultValue, onValueChange, highligh
   const [cur, setCur] = useControllableState<string>({ value, defaultValue: defaultValue ?? regions[0]?.value ?? "", onChange: onValueChange });
   const id = useId();
   const hl = highlights[cur];
+  const fit = useFitScale<HTMLDivElement>(545);
   return (
-    <div {...rest} className={cn("relative shrink-0", className)} style={{ width: 545, height: 244, ...style }}>
+    <div {...rest} ref={fit.ref} className={cn("relative shrink-0", className)} style={{ width: 545, height: 244, ...style, ...fit.style }}>
       <svg viewBox={`${OX} ${OY} 545 244`} className="absolute inset-0 size-full overflow-visible" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
         <defs>
           <linearGradient id={`${id}-fade`} x1="0" x2="1">

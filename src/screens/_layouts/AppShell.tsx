@@ -359,7 +359,7 @@ export function AppShell({
               <div className="flex items-center gap-1">{headerActions}</div>
             </div>
           )}
-          <main className={cn("min-h-0 flex-1 overflow-y-auto", contentClassName)}>{children}</main>
+          <main className={cn("@container/main min-h-0 flex-1 overflow-y-auto", contentClassName)}>{children}</main>
         </div>
         {aside && (
           <aside

@@ -241,14 +241,14 @@ export function BillingSchedule({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className={cn("w-[37.9375rem] max-w-full rounded-xl border border-line bg-surface shadow-card", className)}
+      className={cn("@container w-[37.9375rem] max-w-full overflow-x-auto rounded-xl border border-line bg-surface shadow-card", className)}
       {...rest}
     >
       <div className="px-[0.9375rem] pb-[0.9375rem] pt-[1.125rem]">
         <h3 id={`${id}-title`} className="text-[1rem] font-medium leading-[1.375rem] text-fg">
           {title}
         </h3>
-        <p className="mt-[0.1875rem] flex items-center text-[0.875rem] leading-[1.375rem] text-[#b5b5b7]">
+        <p className="mt-[0.1875rem] flex items-center text-[0.875rem] leading-[1.375rem] text-[#b5b5b7] @max-[37rem]:flex-wrap">
           <span className="font-medium text-fg">{phaseName}</span>
           <span aria-hidden className="ml-3 mr-2 text-[#6f6f75]">·</span>
           {dateText}
@@ -302,7 +302,7 @@ export function BillingSchedule({
         </div>
       </div>
 
-      <table className="w-full table-fixed border-collapse">
+      <table className="w-full table-fixed border-collapse @max-[37rem]:min-w-[36rem]">
         <thead>
           <tr className="h-[2.1875rem] border-y border-line text-left text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-[#8f8f91]">
             <th scope="col" className="w-[13.25rem] pl-[0.9375rem] font-medium">{t.name}</th>
@@ -378,7 +378,7 @@ export function BillingSchedule({
         </tbody>
       </table>
 
-      <div className="flex h-[3.4375rem] items-center gap-2 border-b border-line px-[0.9375rem]">
+      <div className="flex h-[3.4375rem] items-center gap-2 border-b border-line px-[0.9375rem] @max-[37rem]:h-auto @max-[37rem]:flex-wrap @max-[37rem]:py-2">
         <button type="button" disabled={disabled} onClick={onAddProduct} className={actionButton}>
           <Plus />
           {t.addProduct}
@@ -394,7 +394,7 @@ export function BillingSchedule({
         </button>
       </div>
 
-      <dl className="flex h-[3rem] items-center justify-between px-[0.9375rem]">
+      <dl className="flex h-[3rem] items-center justify-between px-[0.9375rem] @max-[37rem]:h-auto @max-[37rem]:flex-wrap @max-[37rem]:gap-x-4 @max-[37rem]:py-3">
         <div className="flex items-baseline gap-[0.5625rem]">
           <dt className="text-[0.8125rem] text-[#8f8f91]">{t.firstInvoice}</dt>
           <dd className="text-[1.0625rem] font-medium tabular-nums text-fg">{money(firstInvoice ?? sum)}</dd>

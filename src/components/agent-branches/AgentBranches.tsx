@@ -3,6 +3,7 @@ import { useReducedMotion } from "motion/react";
 import { Pause, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface BranchAgent {
   /** Stable id, referenced by `leadId` and by lanes. */
@@ -232,6 +233,7 @@ export function AgentBranches({
 }: AgentBranchesProps) {
   const l = { ...defaultLabels, ...labelOverrides };
   const reduced = useReducedMotion();
+  const fit = useFitScale<HTMLDivElement>(W);
   const [playingRaw, setPlaying] = useControllableState({ value: playingProp, defaultValue: autoPlay, onChange: onPlayingChange });
   const playing = playingRaw && !reduced;
   const [clock, setClock] = useControllableState({ value: timeProp, defaultValue: startAt, onChange: onTimeChange });
@@ -466,7 +468,7 @@ export function AgentBranches({
   const status = (formatStatus ?? ((n: number, ld: BranchAgent | undefined) => (n > 0 ? l.subAgentsAtWork(n) : l.leadAtWork(ld?.name ?? l.lead))))(working, lead);
 
   return (
-    <div {...props} className={cn("relative", className)} style={{ width: W, ...props.style }}>
+    <div {...props} ref={fit.ref} className={cn("relative", className)} style={{ width: W, ...props.style, ...fit.style }}>
       <style>{KEYFRAMES}</style>
       <section
         aria-label={typeof title === "string" ? title : undefined}

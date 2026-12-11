@@ -11,6 +11,7 @@ import { RunWindow, type RunWindowProps } from "@/components/run-window";
 import { TokenBudget, type TokenBudgetProps } from "@/components/token-budget";
 import { ToolActivity, type ToolActivityProps } from "@/components/tool-activity";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 /** Scale of every card relative to its native 500px width. */
 const SCALE = 0.763;
@@ -33,8 +34,10 @@ export interface AgentOverviewProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 function Cell({ children, scale }: { children: ReactNode; scale: number }) {
+  // In a parent narrower than one card (500 * scale) the zoom drops further so the card fits instead of overflowing.
+  const fit = useFitScale<HTMLDivElement>(500 * scale);
   return (
-    <div className="shrink-0" style={{ zoom: scale, width: 500 }}>
+    <div ref={fit.ref} className="shrink-0" style={{ zoom: scale * fit.scale, width: 500 }}>
       {children}
     </div>
   );
@@ -42,12 +45,18 @@ function Cell({ children, scale }: { children: ReactNode; scale: number }) {
 
 /** Two-column dashboard of live agent widgets. */
 export function AgentOverview({ toolActivity, timeSplit, tokenBudget, latency, transit, runWindow, scale = SCALE, className, style, ...rest }: AgentOverviewProps) {
-  const columns: CSSProperties | undefined = scale === SCALE ? undefined : { gridTemplateColumns: `repeat(2, ${500 * scale}px)` };
+  // Two columns of one card each (500 * scale); in a parent too narrow for two, auto-fit drops to one column (and a column
+  // never exceeds its parent), so no breakpoint is needed whatever `scale` is.
+  const col = 500 * scale;
+  const columns: CSSProperties | undefined = scale === SCALE ? undefined : { gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${col}px), ${col}px))` };
   return (
     <div
       {...rest}
-      style={{ ...columns, ...style }}
-      className={cn("grid w-fit max-w-full grid-cols-[repeat(2,381.5px)] items-start gap-x-[0.625rem] gap-y-[0.5rem]", className)}
+      style={{ maxWidth: 2 * col + 10, ...columns, ...style }}
+      className={cn(
+        "grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,381.5px),381.5px))] justify-center items-start gap-x-[0.625rem] gap-y-[0.5rem]",
+        className,
+      )}
     >
       <Cell scale={scale}>
         <ToolActivity {...toolActivity} />

@@ -264,10 +264,10 @@ export function AgentActivityScreen({
       }
     >
       <div className="flex h-full flex-col">
-        <header className="flex h-[2.875rem] shrink-0 items-center gap-3 border-b border-line px-3">
+        <header className="flex h-[2.875rem] shrink-0 items-center gap-3 border-b border-line px-3 @max-[44rem]/main:h-auto @max-[44rem]/main:flex-wrap @max-[44rem]/main:py-1.5">
           <span className="px-2 text-[0.875rem] font-medium text-fg">{labels.title}</span>
-          <PillTabs tabs={tabs} value={filter} onValueChange={setFilter} aria-label={labels.title} />
-          <label className="ml-auto flex h-8 w-[14.5rem] items-center gap-2 rounded-lg bg-surface px-2.5 text-[#909096] focus-within:ring-1 focus-within:ring-line-strong">
+          <PillTabs tabs={tabs} value={filter} onValueChange={setFilter} aria-label={labels.title} className="@max-[44rem]/main:max-w-full @max-[44rem]/main:flex-wrap" />
+          <label className="ml-auto flex h-8 w-[14.5rem] items-center @max-[44rem]/main:ml-0 @max-[44rem]/main:w-full gap-2 rounded-lg bg-surface px-2.5 text-[#909096] focus-within:ring-1 focus-within:ring-line-strong">
             <Search className="size-4 stroke-[1.5]" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={labels.search} aria-label={labels.search} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
           </label>

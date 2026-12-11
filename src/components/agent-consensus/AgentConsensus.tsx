@@ -306,7 +306,7 @@ export function AgentConsensus({
   return (
     <div
       {...props}
-      className={cn("w-[40rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-4 pt-3.5", className)}
+      className={cn("@container w-[40rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-4 pt-3.5", className)}
     >
       <div className="flex h-6 items-center gap-2">
         <h3 className="text-[0.8125rem] font-semibold text-fg">{title}</h3>
@@ -317,7 +317,7 @@ export function AgentConsensus({
       </div>
 
       <div className="relative mt-3.5" style={{ height: bodyH }}>
-        <ul aria-label={t.agents} className="absolute left-0 flex flex-col" style={{ top: (bodyH - agentsH) / 2, width: AGENT_W, gap: ROW_GAP }}>
+        <ul aria-label={t.agents} className="absolute left-0 flex flex-col @max-[37rem]:w-[27.63%]!" style={{ top: (bodyH - agentsH) / 2, width: AGENT_W, gap: ROW_GAP }}>
           {agents.map((a) => {
             const vote = current.get(a.id);
             const voted = !!vote;
@@ -350,7 +350,7 @@ export function AgentConsensus({
           })}
         </ul>
 
-        <ul aria-label={t.options} className="absolute right-0 flex flex-col" style={{ top: (bodyH - optsH) / 2, width: OPT_W, gap: OPT_GAP }}>
+        <ul aria-label={t.options} className="absolute right-0 flex flex-col @max-[37rem]:w-[35.53%]!" style={{ top: (bodyH - optsH) / 2, width: OPT_W, gap: OPT_GAP }}>
           {options.map((o) => {
             const voters = agents.filter((a) => current.get(a.id) === o.id);
             const won = winnerId === o.id;
@@ -365,7 +365,7 @@ export function AgentConsensus({
                   onFocus={() => setHover({ kind: "option", id: o.id })}
                   onBlur={() => setHover(null)}
                   className={cn(
-                    "flex w-full flex-col justify-center rounded-xl border px-3.5 text-left transition-[background-color,border-color,box-shadow] duration-300 ease-out-quint hover:bg-hover",
+                    "@max-[37rem]:relative flex w-full flex-col justify-center rounded-xl border px-3.5 text-left transition-[background-color,border-color,box-shadow] duration-300 ease-out-quint hover:bg-hover",
                     won ? "border-line-strong bg-[#1f1f21] shadow-overlay" : "border-transparent bg-[#252527]",
                   )}
                   style={{ height: OPT_H }}
@@ -379,13 +379,13 @@ export function AgentConsensus({
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ duration: 0.3, ease: EASE }}
-                        className="inline-flex h-5 items-center rounded-sm bg-success-bg px-1.5 text-[0.75rem] font-medium text-[#4ade80]"
+                        className="inline-flex h-5 items-center rounded-sm bg-success-bg px-1.5 text-[0.75rem] @max-[37rem]:absolute @max-[37rem]:-top-2.5 @max-[37rem]:right-2 font-medium text-[#4ade80]"
                       >
                         {consensusLabel}
                       </motion.span>
                     )}
                   </span>
-                  <span className={cn("mt-0.5 flex items-center text-[0.78125rem] transition-colors duration-300", lost ? "text-subtle" : "text-muted")}>
+                  <span className={cn("mt-0.5 flex items-center text-[0.78125rem] transition-colors duration-300 @max-[37rem]:overflow-hidden @max-[37rem]:whitespace-nowrap", lost ? "text-subtle" : "text-muted")}>
                     {voters.length > 0 && (
                       <span className="mr-1.5 flex items-center">
                         {voters.map((a, i) => (
@@ -418,7 +418,7 @@ export function AgentConsensus({
           })}
         </ul>
 
-        <svg aria-hidden className="pointer-events-none absolute inset-0 overflow-visible" width={BODY_W} height={bodyH}>
+        <svg aria-hidden className="pointer-events-none absolute inset-0 overflow-visible @max-[37rem]:w-full @max-[37rem]:[&_*]:[vector-effect:non-scaling-stroke]" width={BODY_W} height={bodyH} viewBox={`0 0 ${BODY_W} ${bodyH}`} preserveAspectRatio="none">
           <defs>
             <filter id={glowId} x="-20%" y="-200%" width="140%" height="500%">
               <feGaussianBlur stdDeviation="2" />

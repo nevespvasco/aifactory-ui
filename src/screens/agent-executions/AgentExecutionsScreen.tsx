@@ -3,7 +3,7 @@
  * panel that follows the newest job: steps, handoffs and an approval box when a job needs you.
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/{button,badge}, lucide-react.
  */
-import { useState, type HTMLAttributes } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes } from "react";
 import { Check, ChevronLeft, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -134,6 +134,10 @@ export interface AgentExecutionsScreenProps extends Omit<HTMLAttributes<HTMLDivE
 
 const PX = 8.53; // native px per second
 const NOW_X = 648; // now line, native px from the card's left edge
+const NAME_W = 280; // job name column
+const NOW_OFFSET = NOW_X - NAME_W; // now line, native px from the start of the timeline area
+const DESIGN_REGION = 571; // timeline area width (851 px frame minus the 280 px name column) the constants above were drawn for; anything wider keeps them
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const hms = (s: number) => {
   const t = Math.floor(s);
   return `11:${String(47 + Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
@@ -173,8 +177,25 @@ export function AgentExecutionsScreen({
   const blocked = visible.find((j) => j.needsYou && j.start <= now && !decided[j.id]);
   const newest = blocked ?? [...visible].reverse().find((j) => j.start <= now) ?? visible[0];
   const sel = (picked && visible.find((j) => j.id === picked)) || newest;
-  const x = (s: number) => NOW_X + (s - now) * PX;
-  const ticks = Array.from({ length: 12 }, (_, i) => Math.floor(now / 10) * 10 - 40 + i * 10);
+  // Narrow containers: shorter name column, timeline scaled to fit (at the reference width these resolve to the constants).
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [boxW, setBoxW] = useState<number | null>(null);
+  useIsoLayoutEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const read = () => setBoxW(el.clientWidth);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const nameW = boxW !== null && boxW < 720 ? 140 : NAME_W;
+  const k = boxW === null ? 1 : Math.min(1, (boxW - nameW) / DESIGN_REGION);
+  const px = PX * k;
+  const nowX = nameW + NOW_OFFSET * k;
+  const x = (s: number) => nowX + (s - now) * px;
+  const step = [10, 20, 30, 60].find((v) => v * px >= 70) ?? 60;
+  const ticks = Array.from({ length: 12 }, (_, i) => Math.floor(now / step) * step - 4 * step + i * step);
 
   const progress = (j: ExecJob) => (j.duration ? Math.min(1, Math.max(0, (now - j.start) / j.duration)) : 0);
   const state = (j: ExecJob): "pending" | "running" | "done" | "needs" =>
@@ -281,10 +302,10 @@ export function AgentExecutionsScreen({
             <Button variant="secondary" size="sm" leadingIcon={<Play />} onClick={onRunNow}>{labels.runNow}</Button>
           </div>
         </header>
-        <div className="relative min-h-0 flex-1 overflow-hidden">
-          <div className="absolute inset-y-0 left-0 right-0 overflow-hidden" style={{ left: 280 }} aria-hidden>
+        <div ref={boxRef} className="relative min-h-0 flex-1 overflow-hidden">
+          <div className="absolute inset-y-0 left-0 right-0 overflow-hidden" style={{ left: nameW }} aria-hidden>
             {ticks.map((t) => (
-              <div key={t} className="absolute inset-y-0 border-l border-dashed border-white/[0.06]" style={{ left: x(t) - 280 }}>
+              <div key={t} className="absolute inset-y-0 border-l border-dashed border-white/[0.06]" style={{ left: x(t) - nameW }}>
                 <span className="absolute left-0 top-[1rem] -translate-x-1/2 whitespace-nowrap text-[0.8125rem] text-[#909096]">{hms(t)}</span>
               </div>
             ))}
@@ -294,7 +315,7 @@ export function AgentExecutionsScreen({
               const st = state(j);
               const dur = j.duration ?? Math.max(0, now - j.start);
               const left = x(j.start);
-              const w = j.duration ? dur * PX : Math.max(20, (now - j.start) * PX);
+              const w = j.duration ? dur * px : Math.max(20 * k, (now - j.start) * px);
               const p = progress(j);
               return (
                 <div
@@ -303,12 +324,12 @@ export function AgentExecutionsScreen({
                   className={cn("relative flex h-[2.125rem] cursor-pointer items-center hover:bg-white/[0.03]", sel?.id === j.id && "bg-white/[0.035]")}
                   onClick={() => pick(j)}
                 >
-                  <button type="button" onClick={(e) => { e.stopPropagation(); pick(j); }} className="flex items-center gap-2.5 px-3 text-[0.875rem] text-fg" style={{ width: 280 }}>
+                  <button type="button" onClick={(e) => { e.stopPropagation(); pick(j); }} className="flex items-center gap-2.5 px-3 text-[0.875rem] text-fg" style={{ width: nameW }}>
                     <GlyphTile className="size-6"><PixelGlyph pattern={j.glyph} color={j.color} /></GlyphTile>
                     <span className="truncate">{j.name}</span>
                   </button>
-                  <div className="absolute inset-y-0 overflow-hidden" style={{ left: 280, right: 0 }}>
-                    <div className="absolute top-1/2 flex -translate-y-1/2 items-center" style={{ left: left - 280 }}>
+                  <div className="absolute inset-y-0 overflow-hidden" style={{ left: nameW, right: 0 }}>
+                    <div className="absolute top-1/2 flex -translate-y-1/2 items-center" style={{ left: left - nameW }}>
                       <div
                         className={cn("relative h-[0.875rem] overflow-hidden rounded-[0.3125rem] border", st === "pending" && "border-dashed")}
                         style={{
@@ -330,7 +351,7 @@ export function AgentExecutionsScreen({
               );
             })}
           </div>
-          <div className="pointer-events-none absolute bottom-0 top-[2.5rem]" style={{ left: NOW_X }}>
+          <div className="pointer-events-none absolute bottom-0 top-[2.5rem]" style={{ left: nowX }}>
             <span className="absolute -left-[0.1875rem] -top-[0.1875rem] size-[0.4375rem] rounded-full bg-info" />
             <span className="block h-full w-px bg-info" />
           </div>

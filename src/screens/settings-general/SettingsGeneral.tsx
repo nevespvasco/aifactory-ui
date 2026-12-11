@@ -45,6 +45,8 @@ export interface SettingsGeneralProps
   onDelete?: () => void;
 }
 
+/** Narrow content column: label above, control full width below. */
+const stack = "@max-[34rem]/main:flex-col @max-[34rem]/main:items-stretch @max-[34rem]/main:gap-2";
 const ic = "size-[1.125rem] stroke-[1.5]";
 const item = (id: string, label: string, icon: ReactNode) => ({ id, label, icon });
 
@@ -117,11 +119,11 @@ export function SettingsGeneral({
             <Button size="sm" leadingIcon={<Upload />} onClick={onUpload}>{icon.uploadLabel}</Button>
           </div>
         </SettingsRow>
-        <SettingsRow label={name.label} hint={name.hint}>
-          <FieldInput aria-label={name.label} value={wsName} onChange={(e) => setWsName(e.target.value)} className="w-[17.25rem]" />
+        <SettingsRow label={name.label} hint={name.hint} className={stack}>
+          <FieldInput aria-label={name.label} value={wsName} onChange={(e) => setWsName(e.target.value)} className="w-[17.25rem] @max-[34rem]/main:w-full" />
         </SettingsRow>
-        <SettingsRow label={url.label} hint={url.hint}>
-          <div className="flex h-[2.0625rem] w-[17.25rem] items-center rounded-md border border-line bg-surface px-[0.5625rem] text-[0.8125rem] focus-within:border-accent">
+        <SettingsRow label={url.label} hint={url.hint} className={stack}>
+          <div className="flex h-[2.0625rem] w-[17.25rem] items-center @max-[34rem]/main:w-full rounded-md border border-line bg-surface px-[0.5625rem] text-[0.8125rem] focus-within:border-accent">
             <span className="text-[#909096]">{url.prefix}</span>
             <input aria-label={url.label} value={slug} onChange={(e) => setSlug(e.target.value)} className="min-w-0 flex-1 bg-transparent text-fg outline-none" />
           </div>

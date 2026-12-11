@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface BoardAgent {
   /** Stable id, referenced by updates. */
@@ -348,6 +349,7 @@ export function AgentBoard({
 
   const cols = Math.max(agents.length, projects.length, outputs.length, 1);
   const width = cols * COL_W + (cols - 1) * COL_GAP;
+  const fit = useFitScale<HTMLDivElement>(width);
   const grid = { display: "grid", gridTemplateColumns: `repeat(${cols}, ${COL_W}px)`, gap: COL_GAP } as const;
 
   const renderPulse = (kind: Pulse["kind"]) =>
@@ -373,7 +375,7 @@ export function AgentBoard({
     );
 
   return (
-    <div {...props} className={cn("relative", className)} style={{ width, ...props.style }}>
+    <div {...props} ref={fit.ref} className={cn("relative", className)} style={{ width, ...props.style, ...fit.style }}>
       <style>{KEYFRAMES}</style>
       <ul aria-label={t.agents} style={grid}>
         {agents.map((a) => {

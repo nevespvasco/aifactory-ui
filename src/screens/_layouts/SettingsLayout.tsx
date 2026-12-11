@@ -90,7 +90,7 @@ export function SettingsLayout({
       searchShortcut={shortcut}
       user={shell?.user ?? user}
     >
-      <div className={cn("mx-auto flex flex-col pb-8 pt-9")} style={{ width: contentWidth }}>
+      <div className={cn("mx-auto flex flex-col pb-8 pt-9 @max-[42.5rem]/main:px-4")} style={{ width: contentWidth, maxWidth: "100%" }}>
         {title && <h1 className="text-[1.5rem] font-medium leading-8 text-fg">{title}</h1>}
         {description && <p className="mt-1 text-[0.875rem] text-muted">{description}</p>}
         <div className={cn(title && "mt-[2.25rem]", "flex flex-col gap-6")}>{children}</div>

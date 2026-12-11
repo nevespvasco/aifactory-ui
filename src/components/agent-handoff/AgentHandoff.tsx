@@ -359,7 +359,7 @@ export function AgentHandoff({
         aria-label={t.agent(agent.name, statusText[status])}
         className="min-w-0 rounded-[0.875rem] border border-line bg-[#202022] px-3.5 pt-[1.03125rem] pb-[0.71875rem] shadow-[0_8px_24px_-12px_rgb(0_0_0/0.5)]"
       >
-        <header className="flex h-[1.625rem] items-center">
+        <header className="flex h-[1.625rem] items-center @max-[40rem]:h-auto @max-[40rem]:flex-col @max-[40rem]:items-start @max-[40rem]:gap-1 @max-[40rem]:[&>*]:ml-0 @max-[40rem]:[&>*]:mr-0 @max-[40rem]:[&>div]:w-full">
           {agent.icon && <Tile className="mr-2 size-[1.625rem] rounded-[0.4375rem] [&_svg]:size-[0.9375rem]">{agent.icon}</Tile>}
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-[0.8125rem] leading-[0.9375rem] font-medium text-fg">{agent.name}</h3>
@@ -530,7 +530,7 @@ export function AgentHandoff({
     <div
       {...props}
       ref={rootRef}
-      className={cn("w-[49.3125rem] max-w-full", className)}
+      className={cn("@container w-[49.3125rem] max-w-full", className)}
       style={{ ...props.style }}
     >
       <div className="grid gap-[0.9375rem]" style={{ gridTemplateColumns: `repeat(${agents.length || 1}, minmax(0, 1fr))` }}>

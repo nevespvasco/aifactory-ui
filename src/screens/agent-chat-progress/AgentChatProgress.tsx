@@ -112,12 +112,12 @@ export function AgentChatProgress({ thread, composer, stepsPanel, outputs, used,
         </AsideFrame>
       }
     >
-      <ThreadColumn composer={composer} topPad={60} width={720}>
+      <ThreadColumn composer={composer} topPad={60} width={720} className="[&>div]:max-w-full [&>div>div]:max-w-full @max-[46rem]/main:[&>div]:px-4 @max-[46rem]/main:[&>div>div]:px-4 @max-[22rem]/main:[&_form>div.pb-3]:flex-wrap">
         {thread.map((t, i) => {
           const prev = thread[i - 1]?.kind;
           const gap = i === 0 ? "" : t.kind === "user" ? "mt-5" : t.kind === "tool" && prev === "user" ? "mt-[1.3125rem]" : "mt-[0.8125rem]";
           if (t.kind === "user") return <div key={t.id} className={cn(gap, "[&>div]:w-fit [&>div]:max-w-[35.9375rem]")}><UserMessage>{t.text}</UserMessage></div>;
-          if (t.kind === "tool") return <ToolCallCard key={t.id} call={t.call} className={cn(gap, "min-h-[2.9375rem] border-0 bg-surface shadow-none")} />;
+          if (t.kind === "tool") return <ToolCallCard key={t.id} call={t.call} className={cn(gap, "min-h-[2.9375rem] border-0 bg-surface shadow-none @max-[24rem]/main:[&>button>span:nth-child(2)]:min-w-0 @max-[24rem]/main:[&>button>span:nth-child(2)]:shrink @max-[24rem]/main:[&>button>span:nth-child(2)]:truncate")} />;
           if (t.kind === "text") return <p key={t.id} className={cn(gap, "text-[0.925rem]")}>{t.text}</p>;
           return (
             <div key={t.id} className={cn(gap, "text-[0.925rem]")}>

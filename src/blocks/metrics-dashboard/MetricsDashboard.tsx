@@ -180,7 +180,7 @@ function Plot({ values, previous, type, yMax, label }: { values: number[]; previ
   const line = (v: number[]) => v.map((p, i) => `${i ? "L" : "M"}${x(i, v.length).toFixed(1)} ${y(p).toFixed(1)}`).join("");
   const bw = (PW / values.length) * 0.62;
   return (
-    <svg viewBox={`0 0 ${PW} ${PH}`} width={PW} height={PH} className="absolute left-[2.84375rem] top-[3.28125rem] overflow-visible" role="img" aria-label={label}>
+    <svg viewBox={`0 0 ${PW} ${PH}`} preserveAspectRatio="none" width={PW} height={PH} className="absolute left-[2.84375rem] top-[3.28125rem] overflow-visible @max-[44rem]:w-[calc(100%-3.6875rem)] @max-[44rem]:[&_*]:[vector-effect:non-scaling-stroke]" role="img" aria-label={label}>
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor={BLUE} stopOpacity="0.24" />
@@ -282,7 +282,7 @@ export function MetricsDashboard({
   const tile = tiles.find((t) => t.id === selected) ?? tiles[0];
   const values = useMemo(() => tile?.series ?? [], [tile]);
   return (
-    <div {...rest} className={cn("w-full max-w-[45.125rem]", className)}>
+    <div {...rest} className={cn("@container w-full max-w-[45.125rem]", className)}>
       <header className="flex items-center justify-between">
         <div>
           <h2 className="text-[0.759375rem] font-medium leading-4 text-fg">{title}</h2>
@@ -303,7 +303,7 @@ export function MetricsDashboard({
         </div>
       </header>
 
-      <div className="mt-[0.59375rem] grid grid-cols-4 gap-[0.59375rem]">
+      <div className="mt-[0.59375rem] grid grid-cols-4 gap-[0.59375rem] @max-[34rem]:grid-cols-2">
         {tiles.map((t) => (
           <Tile key={t.id} tile={t} selected={t.id === tile?.id} onSelect={() => setSelected(t.id)} />
         ))}
@@ -340,14 +340,14 @@ export function MetricsDashboard({
           </span>
         ))}
         <Plot values={values} previous={compare ? tile?.previous : undefined} type={type} yMax={yMax} label={text.chart} />
-        <div className="absolute left-[2.84375rem] top-[13.875rem] flex w-[41.4375rem] justify-between text-[0.65625rem] leading-[0.875rem] text-[#909096]">
+        <div className="absolute left-[2.84375rem] top-[13.875rem] flex w-[41.4375rem] justify-between @max-[44rem]:w-[calc(100%-3.6875rem)] text-[0.65625rem] leading-[0.875rem] text-[#909096]">
           <span>{xLabels[0]}</span>
-          <span className="absolute left-[21.375rem]">{xLabels[1]}</span>
+          <span className="absolute left-[21.375rem] @max-[44rem]:left-1/2">{xLabels[1]}</span>
           <span>{xLabels[2]}</span>
         </div>
       </section>
 
-      <div className="mt-[0.59375rem] grid grid-cols-2 gap-[0.59375rem]">
+      <div className="mt-[0.59375rem] grid grid-cols-2 gap-[0.59375rem] @max-[34rem]:grid-cols-1">
         {lists.map((l) => (
           <BarList key={l.title} list={l} />
         ))}

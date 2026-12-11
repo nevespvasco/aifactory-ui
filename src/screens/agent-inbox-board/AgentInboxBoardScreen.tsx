@@ -258,14 +258,15 @@ export function AgentInboxBoardScreen({
       }
     >
       <div className="flex h-full flex-col">
-        <header className="flex h-[2.875rem] shrink-0 items-center gap-2 px-3">
+        <header className="flex h-[2.875rem] shrink-0 items-center gap-2 px-3 @max-[52rem]/main:h-auto @max-[52rem]/main:flex-wrap @max-[52rem]/main:py-1.5">
           <PillTabs
             value={filter}
             onValueChange={setFilter}
             aria-label={labels.tasks}
+            className="@max-[52rem]/main:flex-wrap"
             tabs={tabs.map((x) => ({ id: x.id, label: x.label, count: x.count }))}
           />
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex items-center gap-1.5 @max-[52rem]/main:flex-wrap">
             <button type="button" onClick={onAgentsFilter} className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem] text-muted hover:bg-white/[0.05] hover:text-fg"><Filter className="size-4 stroke-[1.5]" />{labels.agents}</button>
             <div role="group" aria-label={labels.view} className="flex gap-0.5">
               {([["board", Columns3, labels.board], ["list", List, labels.list]] as const).map(([id, Icon, label]) => (
@@ -277,12 +278,12 @@ export function AgentInboxBoardScreen({
             <Button variant="primary" size="sm" leadingIcon={<Plus />} onClick={onNewTask}>{labels.newTask}</Button>
           </div>
         </header>
-        <div className={cn("flex min-h-0 flex-1 gap-3 overflow-y-auto px-3 pb-3 pt-1", view === "list" && "flex-col")}>
+        <div className={cn("flex min-h-0 flex-1 gap-3 overflow-y-auto px-3 pb-3 pt-1", view === "list" ? "flex-col" : "@max-[52rem]/main:flex-wrap @max-[52rem]/main:content-start")}>
           {tasks.length === 0 && <div className="w-full px-3 py-6 text-center text-[0.875rem] text-muted">{labels.empty}</div>}
           {cols.map((c) => {
             const list = items.filter((x) => c.statuses.includes(x.status));
             return (
-              <section key={c.id} aria-label={c.label} className={cn("self-start rounded-xl border border-line bg-[#141416]", view === "board" ? "w-[16.5625rem] shrink-0" : "w-full")}>
+              <section key={c.id} aria-label={c.label} className={cn("self-start rounded-xl border border-line bg-[#141416]", view === "board" ? "w-[16.5625rem] shrink-0 @max-[52rem]/main:max-w-full @max-[52rem]/main:grow" : "w-full")}>
                 <header className="flex h-9 items-center justify-between px-3 text-[0.75rem] tracking-wide text-muted">
                   <span className="inline-flex w-4 justify-center">{c.id === "needs" ? <AlertTriangle className="size-3.5 text-warning" fill="currentColor" strokeWidth={1} /> : c.id === "running" ? <StatusIcon s="running" /> : <StatusIcon s="done" />}</span>
                   <span className="uppercase">{c.label}</span>

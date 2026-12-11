@@ -356,7 +356,7 @@ export function AgentIssueStack({
   return (
     <div
       {...props}
-      className={cn("flex w-[22.5rem] max-w-full flex-col items-center", disabled && "opacity-60", className)}
+      className={cn("@container flex w-[22.5rem] max-w-full flex-col items-center", disabled && "opacity-60", className)}
       onPointerEnter={(e) => {
         setPaused(true);
         props.onPointerEnter?.(e);
@@ -404,7 +404,7 @@ export function AgentIssueStack({
         aria-roledescription="carousel"
         aria-label={t.issues}
         onKeyDown={onKeyDown}
-        className={cn("grid w-full", hideModeSwitch && "mt-5")}
+        className={cn("grid w-full @max-[22rem]:grid-cols-[minmax(0,1fr)]", hideModeSwitch && "mt-5")}
       >
         {issues.map((issue, i) => {
           // Position in the pile: 0 front, 1..2 visible behind, deeper ones hidden.

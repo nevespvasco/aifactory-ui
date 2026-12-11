@@ -157,8 +157,8 @@ export function OnboardingLayout({
       className={className}
       header={breadcrumb && <ScreenBreadcrumb items={breadcrumb} onSelect={onBreadcrumbSelect} label={t.breadcrumb} className="pl-7" grouped />}
     >
-      <div className="mx-auto flex w-[60.375rem] gap-[4.25rem] pt-4">
-        <div className="w-[16.375rem] shrink-0 pt-1">
+      <div className="mx-auto flex w-full max-w-[60.375rem] gap-[4.25rem] pt-4 @max-[62rem]/main:flex-col @max-[62rem]/main:gap-6 @max-[62rem]/main:px-4">
+        <div className="w-[16.375rem] shrink-0 pt-1 @max-[62rem]/main:w-full">
           {eyebrow && <div className="text-[0.875rem] text-muted">{eyebrow}</div>}
           {heading && <h1 className="mt-1 text-[1.25rem] font-medium leading-7 text-fg">{heading}</h1>}
           {description && <p className="mt-0.5 text-[0.875rem] text-muted">{description}</p>}

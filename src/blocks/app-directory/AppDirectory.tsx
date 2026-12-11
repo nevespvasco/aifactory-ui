@@ -175,8 +175,8 @@ export function AppDirectory({
     onConnectedChange?.(a, next);
   };
   return (
-    <section {...rest} className={cn("w-[67.0625rem]", className)} style={{ ...style, zoom: scale }}>
-      <header className="flex items-start justify-between">
+    <section {...rest} className={cn("@container w-full max-w-[67.0625rem]", className)} style={{ ...style, zoom: scale }}>
+      <header className="flex items-start justify-between @max-[40rem]:flex-col @max-[40rem]:gap-1">
         <div>
           <h2 className="text-[1.625rem] font-medium leading-8 text-fg">{title}</h2>
           <p className="mt-1.5 text-[0.875rem] leading-5 text-muted">
@@ -209,8 +209,8 @@ export function AppDirectory({
           {text.filter}
         </Button>
       </div>
-      <div className="mt-6 flex gap-8">
-        <nav aria-label={text.categories} className="flex w-[11.875rem] shrink-0 flex-col gap-px">
+      <div className="mt-6 flex gap-8 @max-[56rem]:flex-col @max-[56rem]:gap-4">
+        <nav aria-label={text.categories} className="flex w-[11.875rem] shrink-0 flex-col gap-px @max-[56rem]:grid @max-[56rem]:w-full @max-[56rem]:grid-cols-2 @max-[32rem]:grid-cols-1">
           {categories.map((c) => (
             <button
               key={c.id}
@@ -233,7 +233,7 @@ export function AppDirectory({
             {current?.label}
             <span className="font-normal text-[#909096]">{current?.count}</span>
           </h3>
-          <ul className="grid grid-cols-3 gap-3">
+          <ul className="grid grid-cols-3 gap-3 @max-[45rem]:grid-cols-2 @max-[32rem]:grid-cols-1">
             {list.map((a) => (
               <li key={a.id} className="flex h-[10.6875rem] flex-col rounded-xl border border-line bg-[#1b1b1d] p-4">
                 <div className="flex items-center gap-3">

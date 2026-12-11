@@ -64,7 +64,7 @@ export const Overview: Story = {
   args: { autoPlay: true },
   // The recording keeps the card's top edge fixed while it grows.
   render: (args) => (
-    <div style={{ height: 334 }}>
+    <div style={{ height: 334, maxWidth: "100%" }}>
       <AgentActivityLog {...args} />
     </div>
   ),
@@ -73,7 +73,7 @@ export const Overview: Story = {
 /** Finished run: every event, both sub-agent lanes merged back. */
 export const Complete: Story = {
   render: (args) => (
-    <div style={{ height: 334 }}>
+    <div style={{ height: 334, maxWidth: "100%" }}>
       <AgentActivityLog {...args} />
     </div>
   ),

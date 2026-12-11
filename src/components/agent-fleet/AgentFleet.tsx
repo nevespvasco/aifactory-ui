@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type Keyboar
 import { motion, useReducedMotion } from "motion/react";
 import { Check, Clock, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 export type FleetStatus = "running" | "done" | "needs-you" | "queued" | "failed";
@@ -410,6 +411,7 @@ export function AgentFleet({
   const bodyH = Math.max(colH(agents.length, LEAD_GAP), ...agents.map((a) => colH(flatten(a.subAgents).length, SUB_GAP)));
   const maxDepth = Math.max(0, ...agents.flatMap((a) => flatten(a.subAgents).map((s) => s.depth)));
   const width = LEAD_W + GUTTER + SUB_W + maxDepth * INDENT;
+  const fit = useFitScale<HTMLDivElement>(width);
 
   const ys = shownIndex * (CARD_H + LEAD_GAP) + CARD_H / 2;
   const trunk = LEAD_W + GUTTER / 2;
@@ -434,7 +436,7 @@ export function AgentFleet({
         };
 
   return (
-    <div {...props} className={cn("max-w-full", className)} style={{ width, ...props.style }}>
+    <div {...props} ref={fit.ref} className={className} style={{ width, ...props.style, ...fit.style }}>
       <div className="flex h-6 items-center pl-1 text-[0.75rem] text-[#85858a]">
         {icon ?? <FleetMark />}
         <h3 className="ml-2 text-[0.8125rem] font-medium text-fg">{title}</h3>

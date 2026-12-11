@@ -308,22 +308,22 @@ export function AgentGuardrailsScreen({
       }
     >
       <div className="flex h-full flex-col">
-        <header className="flex h-[3.75rem] shrink-0 items-start justify-between pl-[1.125rem] pr-[0.6875rem] pt-[0.9375rem]">
+        <header className="flex h-[3.75rem] shrink-0 items-start justify-between pl-[1.125rem] pr-[0.6875rem] pt-[0.9375rem] @max-[26rem]/main:h-auto @max-[26rem]/main:flex-wrap @max-[26rem]/main:gap-2 @max-[26rem]/main:pb-2">
           <span className="text-[0.875rem] font-medium text-fg">{title}</span>
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5 text-[0.875rem] text-muted"><span className="size-1.5 rounded-full bg-success" />{labels.live}</span>
             <Button variant="secondary" size="sm" leadingIcon={<Plus />} onClick={onNewRule}>{labels.newRule}</Button>
           </div>
         </header>
-        <div className="px-[2.0625rem]">
-          <div className="flex items-center justify-between text-[0.875rem]">
+        <div className="px-[2.0625rem] @max-[34rem]/main:px-4">
+          <div className="flex items-center justify-between text-[0.875rem] @max-[34rem]/main:flex-wrap @max-[34rem]/main:gap-y-1">
             <span className="text-muted"><span className="text-fg">{fmt(checks.value + Math.floor(checks.perSecond * t))}</span> {checks.suffix}</span>
             <span className="rounded-md bg-warning-bg px-2 text-[0.75rem] leading-[1.375rem] text-warning">{needsYou}</span>
           </div>
           <div className="mt-2 flex h-1 gap-px overflow-hidden rounded-full" aria-hidden>
             {counters.map((c) => <span key={c.id} style={{ flex: c.share, background: c.color }} />)}
           </div>
-          <ul className="mt-3 flex items-center gap-5 text-[0.8125rem] text-muted">
+          <ul className="mt-3 flex items-center gap-5 text-[0.8125rem] text-muted @max-[34rem]/main:flex-wrap @max-[34rem]/main:gap-x-4 @max-[34rem]/main:gap-y-1">
             {counters.map((c) => (
               <li key={c.id} className="flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full" style={{ background: c.color }} />
@@ -333,8 +333,8 @@ export function AgentGuardrailsScreen({
             ))}
           </ul>
         </div>
-        <div role="table" className="mt-5 min-h-0 flex-1 overflow-y-auto px-5">
-          <div role="row" className={cn("grid h-9 items-center whitespace-nowrap text-[0.8125rem] text-[#909096]", COLS)}>
+        <div role="table" className="mt-5 min-h-0 flex-1 overflow-y-auto px-5 @max-[34rem]/main:px-2">
+          <div role="row" className={cn("grid h-9 items-center whitespace-nowrap text-[0.8125rem] text-[#909096] @max-[52rem]/main:hidden", COLS)}>
             <span role="columnheader">{columns.rule}</span>
             <span role="columnheader">{columns.agents}</span>
             <span role="columnheader">{columns.last60}</span>
@@ -351,24 +351,24 @@ export function AgentGuardrailsScreen({
               aria-selected={r.id === sel}
               onClick={() => choose(r)}
               onKeyDown={(e) => { if (e.key === "Enter") choose(r); }}
-              className={cn("grid h-[3.6875rem] cursor-pointer items-center rounded-lg border-t border-line/60 transition-colors hover:bg-white/[0.03]", COLS, r.id === sel && "bg-white/[0.04]")}
+              className={cn("grid h-[3.6875rem] cursor-pointer items-center rounded-lg border-t border-line/60 transition-colors hover:bg-white/[0.03] @max-[52rem]/main:flex @max-[52rem]/main:h-auto @max-[52rem]/main:flex-wrap @max-[52rem]/main:gap-x-5 @max-[52rem]/main:gap-y-2 @max-[52rem]/main:py-3", COLS, r.id === sel && "bg-white/[0.04]")}
             >
-              <div role="cell" className="flex min-w-0 items-center gap-3 pr-4">
+              <div role="cell" className="flex min-w-0 items-center gap-3 pr-4 @max-[52rem]/main:basis-full">
                 <span className="text-muted [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">{r.icon}</span>
                 <div className="min-w-0">
                   <div className="truncate text-[0.875rem] text-fg">{r.name}</div>
                   <div className="truncate text-[0.8125rem] text-muted">{r.description}</div>
                 </div>
               </div>
-              <div role="cell"><Glyphs agents={r.agents} more={r.moreAgents} /></div>
-              <div role="cell" className="relative h-4 w-[11.125rem]">
+              <div role="cell" data-label={columns.agents} className="@max-[52rem]/main:flex @max-[52rem]/main:items-center @max-[52rem]/main:gap-2 @max-[52rem]/main:before:text-[0.75rem] @max-[52rem]/main:before:text-[#909096] @max-[52rem]/main:before:content-[attr(data-label)]"><Glyphs agents={r.agents} more={r.moreAgents} /></div>
+              <div role="cell" data-label={columns.last60} className="relative h-4 w-[11.125rem] @max-[52rem]/main:mt-4 @max-[52rem]/main:before:absolute @max-[52rem]/main:before:-top-4 @max-[52rem]/main:before:left-0 @max-[52rem]/main:before:text-[0.75rem] @max-[52rem]/main:before:text-[#909096] @max-[52rem]/main:before:content-[attr(data-label)]">
                 {r.dots.map((x, i) => (
                   <span key={i} className="absolute top-1/2 size-[0.375rem] -translate-y-1/2 rounded-full" style={{ left: `${x}%`, background: dotColor[r.action], opacity: 0.9 }} />
                 ))}
               </div>
-              <div role="cell" className="text-right text-[0.875rem] text-fg">{r.count + Math.floor((r.perSecond ?? 0) * t)}</div>
-              <div role="cell" className="pl-5"><span className={cn("inline-flex h-6 items-center rounded-[0.3125rem] px-2 text-[0.8125rem]", chip[r.action])}>{actionLabels[r.action]}</span></div>
-              <div role="cell" className="flex justify-end pr-1" onClick={(e) => e.stopPropagation()}>
+              <div role="cell" data-label={columns.lastHour} className="text-right text-[0.875rem] text-fg @max-[52rem]/main:flex @max-[52rem]/main:items-center @max-[52rem]/main:gap-2 @max-[52rem]/main:text-left @max-[52rem]/main:before:text-[0.75rem] @max-[52rem]/main:before:text-[#909096] @max-[52rem]/main:before:content-[attr(data-label)]">{r.count + Math.floor((r.perSecond ?? 0) * t)}</div>
+              <div role="cell" data-label={columns.action} className="pl-5 @max-[52rem]/main:flex @max-[52rem]/main:items-center @max-[52rem]/main:gap-2 @max-[52rem]/main:pl-0 @max-[52rem]/main:before:text-[0.75rem] @max-[52rem]/main:before:text-[#909096] @max-[52rem]/main:before:content-[attr(data-label)]"><span className={cn("inline-flex h-6 items-center rounded-[0.3125rem] px-2 text-[0.8125rem]", chip[r.action])}>{actionLabels[r.action]}</span></div>
+              <div role="cell" className="flex justify-end pr-1 @max-[52rem]/main:ml-auto" onClick={(e) => e.stopPropagation()}>
                 <Switch size="sm" aria-label={r.name} checked={isOn(r.id, r.enabled)} onCheckedChange={(v) => toggle(r, v)} />
               </div>
             </div>

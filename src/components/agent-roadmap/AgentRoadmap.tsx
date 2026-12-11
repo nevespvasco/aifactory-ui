@@ -1,6 +1,7 @@
 import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Activity, Check, Pause } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export type RoadmapStatus = "on-track" | "behind" | "at-risk" | "paused" | "done" | "planned";
 
@@ -103,6 +104,7 @@ export function AgentRoadmap({
 }: AgentRoadmapProps) {
   const text = { ...defaultLabels, ...labelOverrides, statuses: { ...defaultLabels.statuses, ...labelOverrides?.statuses } };
   const MONTHS = text.months;
+  const fit = useFitScale<HTMLElement>(772);
   // Progress of the intro animation; it only counts while `animate` is on, otherwise the roadmap is fully drawn.
   const [introT, setIntro] = useState(0);
   const intro = animate ? introT : 1;
@@ -141,12 +143,13 @@ export function AgentRoadmap({
   return (
     <section
       {...props}
+      ref={fit.ref}
       aria-label={text.roadmap}
       className={cn(
         "relative w-[48.25rem] max-w-full overflow-hidden rounded-2xl border border-line bg-[#1c1c1e] shadow-card [mask-image:linear-gradient(90deg,transparent,#000_37px,#000_calc(100%-94px),transparent)]",
         className,
       )}
-      style={{ ...style, height }}
+      style={{ ...style, height, ...fit.style }}
     >
       <div aria-hidden className="absolute inset-0">
         {ticks.map((t) => (

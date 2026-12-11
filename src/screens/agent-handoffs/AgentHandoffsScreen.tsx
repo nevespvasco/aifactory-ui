@@ -6,6 +6,7 @@
 import { useMemo, type HTMLAttributes, type ReactNode } from "react";
 import { Check, ChevronDown, ChevronRight, CircleDot, MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { Button } from "@/components/button";
 import { IconButton } from "@/components/icon-button";
 import { AgentFrame, navSection, type AgentShell } from "../_shared/agent-frame";
@@ -86,6 +87,8 @@ export interface AgentHandoffsScreenProps extends Omit<HTMLAttributes<HTMLDivEle
   onMore?: () => void;
 }
 
+/** Width of the swimlane drawing (last step at x 1155 + its 16px dot). */
+const DESIGN_W = 1175;
 const LANE_H = 50.3;
 const TOP = 72;
 const BOX_W = 93;
@@ -103,6 +106,7 @@ function path(x1: number, y1: number, bx: number, x2: number, y2: number) {
 /** Agent handoffs screen. */
 export function AgentHandoffsScreen({ shell, title, lanes, steps, edges, rows, columns, labels: labelsProp, footer, autoPlay = true, time = 0, onStop, onMore, ...rest }: AgentHandoffsScreenProps) {
   const labels = { ...defaultLabels, ...labelsProp };
+  const fit = useFitScale<HTMLDivElement>(DESIGN_W);
   const t = useSimClock(autoPlay, time, 1, 99);
   const laneIdx = useMemo(() => Object.fromEntries(lanes.map((l, i) => [l.id, i])), [lanes]);
   const laneById = useMemo(() => Object.fromEntries(lanes.map((l) => [l.id, l])), [lanes]);
@@ -122,7 +126,7 @@ export function AgentHandoffsScreen({ shell, title, lanes, steps, edges, rows, c
             <IconButton aria-label={labels.more} variant="secondary" size="lg" onClick={onMore}><MoreHorizontal /></IconButton>
           </div>
         </header>
-        <div className="relative" style={{ height: lanes.length * LANE_H + 6 }}>
+        <div ref={fit.ref} className="relative" style={{ height: lanes.length * LANE_H + 6, ...fit.style }}>
           {lanes.map((l, i) => (
             <div key={l.id} className="absolute inset-x-0 flex items-center border-b border-line/60" style={{ top: i * LANE_H, height: LANE_H }}>
               <div className="flex w-[8.125rem] items-center gap-2.5 pl-5">
@@ -201,7 +205,7 @@ export function AgentHandoffsScreen({ shell, title, lanes, steps, edges, rows, c
           })}
         </div>
         <div role="table" className="mt-1 px-5">
-          <div role="row" className="grid h-[3.25rem] grid-cols-[255px_280px_400px_150px_1fr] items-center text-[0.8125rem] text-[#909096]">
+          <div role="row" className="grid h-[3.25rem] grid-cols-[255px_280px_400px_150px_1fr] items-center text-[0.8125rem] text-[#909096] @max-[72rem]/main:hidden">
             <span role="columnheader">{columns.from}</span>
             <span role="columnheader">{columns.to}</span>
             <span role="columnheader">{columns.what}</span>
@@ -209,12 +213,12 @@ export function AgentHandoffsScreen({ shell, title, lanes, steps, edges, rows, c
             <span role="columnheader" className="text-right">{columns.at}</span>
           </div>
           {rows.filter((r) => t >= r.appearAt).map((r) => (
-            <div key={r.id} role="row" className="grid h-[2.9375rem] grid-cols-[255px_280px_400px_150px_1fr] items-center border-t border-line/60 text-[0.875rem] text-fg hover:bg-white/[0.02]">
-              <span role="cell" className="flex items-center gap-2"><PixelGlyph pattern={r.from.glyph} color={r.from.color} size={16} />{r.from.name}</span>
-              <span role="cell" className="flex items-center gap-2"><ChevronRight className="size-3.5 text-[#909096]" /><PixelGlyph pattern={r.to.glyph} color={r.to.color} size={16} />{r.to.name}</span>
-              <span role="cell" className="text-muted">{r.what}</span>
-              <span role="cell"><span className={cn("rounded-full px-2.5 py-0.5 text-[0.75rem]", r.stateTone === "live" ? "bg-info-bg text-info" : "bg-raised text-muted")}>{r.state}</span></span>
-              <span role="cell" className="flex items-center justify-end gap-3 text-muted">{r.at}<ChevronDown className="size-3.5 text-[#909096]" /></span>
+            <div key={r.id} role="row" className="grid h-[2.9375rem] grid-cols-[255px_280px_400px_150px_1fr] items-center border-t border-line/60 text-[0.875rem] text-fg hover:bg-white/[0.02] @max-[72rem]/main:flex @max-[72rem]/main:h-auto @max-[72rem]/main:flex-wrap @max-[72rem]/main:gap-x-5 @max-[72rem]/main:gap-y-1 @max-[72rem]/main:py-2.5">
+              <span role="cell" data-label={columns.from} className="flex items-center gap-2 @max-[72rem]/main:before:text-[0.75rem] @max-[72rem]/main:before:text-[#909096] @max-[72rem]/main:before:content-[attr(data-label)]"><PixelGlyph pattern={r.from.glyph} color={r.from.color} size={16} />{r.from.name}</span>
+              <span role="cell" data-label={columns.to} className="flex items-center gap-2 @max-[72rem]/main:before:text-[0.75rem] @max-[72rem]/main:before:text-[#909096] @max-[72rem]/main:before:content-[attr(data-label)]"><ChevronRight className="size-3.5 text-[#909096]" /><PixelGlyph pattern={r.to.glyph} color={r.to.color} size={16} />{r.to.name}</span>
+              <span role="cell" data-label={columns.what} className="text-muted @max-[72rem]/main:basis-full @max-[72rem]/main:order-last @max-[72rem]/main:before:mr-2 @max-[72rem]/main:before:text-[0.75rem] @max-[72rem]/main:before:text-[#909096] @max-[72rem]/main:before:content-[attr(data-label)]">{r.what}</span>
+              <span role="cell" data-label={columns.state} className="@max-[72rem]/main:flex @max-[72rem]/main:items-center @max-[72rem]/main:gap-2 @max-[72rem]/main:before:text-[0.75rem] @max-[72rem]/main:before:text-[#909096] @max-[72rem]/main:before:content-[attr(data-label)]"><span className={cn("rounded-full px-2.5 py-0.5 text-[0.75rem]", r.stateTone === "live" ? "bg-info-bg text-info" : "bg-raised text-muted")}>{r.state}</span></span>
+              <span role="cell" data-label={columns.at} className="flex items-center justify-end gap-3 text-muted @max-[72rem]/main:ml-auto @max-[72rem]/main:before:text-[0.75rem] @max-[72rem]/main:before:text-[#909096] @max-[72rem]/main:before:content-[attr(data-label)]">{r.at}<ChevronDown className="size-3.5 text-[#909096]" /></span>
             </div>
           ))}
         </div>

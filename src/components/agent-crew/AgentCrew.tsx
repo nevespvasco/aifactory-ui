@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNo
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, ChevronDown, CornerDownRight, Folder } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 export type CrewAgentStatus = "idle" | "working" | "done";
@@ -328,9 +329,10 @@ export function AgentCrew({
   const state = useMemo(() => stateAt(lead, steps, step), [lead, steps, step]);
   const working = placed.filter((p) => state[p.agent.id]?.status === "working").length;
   const intro = autoPlay && !reduce;
+  const fit = useFitScale<HTMLDivElement>(width + 34);
 
   return (
-    <div {...rest} className={cn("flex flex-col gap-5", className)} style={{ width: width + 34, ...style }}>
+    <div {...rest} ref={fit.ref} className={cn("flex flex-col gap-5", className)} style={{ width: width + 34, ...style, ...fit.style }}>
       <div className="flex h-5 items-center justify-between">
         <button
           type="button"

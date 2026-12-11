@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export type OverlapSeverity = "decision" | "heads-up" | "minor";
 
@@ -68,6 +69,8 @@ export function AgentOverlapMap({
   onAgentSelect,
   className,
 }: AgentOverlapMapProps) {
+  // 682 = the section's content width at its native 720px (the 684px map overhangs by 2px there).
+  const fit = useFitScale<HTMLDivElement>(WIDTH - 2);
   const [hot, setHot] = useState<{ agent?: string; overlap?: string } | null>(null);
   const left = agents.filter((a) => a.side === "left");
   const right = agents.filter((a) => a.side === "right");
@@ -133,7 +136,7 @@ export function AgentOverlapMap({
         </ul>
       </header>
 
-      <div className="relative mx-auto mt-[1.125rem]" style={{ width: WIDTH, height }}>
+      <div ref={fit.ref} className="relative mx-auto mt-[1.125rem]" style={{ width: WIDTH, height, ...fit.style }}>
         <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" strokeWidth="1">
           {overlaps.flatMap((o, j) => {
             const y = pillY(j);

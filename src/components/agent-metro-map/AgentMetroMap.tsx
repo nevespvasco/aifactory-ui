@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 export type MetroLabelPosition = "top" | "bottom" | "right" | "left" | "top-left" | "top-right";
@@ -176,6 +177,7 @@ export function AgentMetroMap({
   }, [lines, stations, cellWidth, cellHeight]);
 
   // Seconds since mount. Interval-driven so it keeps running in throttled tabs.
+  const fit = useFitScale<HTMLDivElement>(model.width - 3);
   const [clock, setClock] = useState(0);
   const endSeconds = introSeconds + model.lastHop * hopSeconds + 1.5;
   useEffect(() => {
@@ -286,7 +288,7 @@ export function AgentMetroMap({
         </ul>
       </div>
 
-      <div className="relative mt-3" style={{ height: model.height }}>
+      <div ref={fit.ref} className="relative mt-3" style={{ height: model.height, ...fit.style }}>
         <svg width={model.width} height={model.height} className="absolute left-0 top-0 max-w-none overflow-visible" role="group" aria-label={t.map}>
           {trains.map((b) => (
             <g key={b.line.id} fill="none" strokeLinecap="round" strokeLinejoin="round" className="transition-opacity duration-200" opacity={dimmed(b.line.id) ? 0.3 : 1}>

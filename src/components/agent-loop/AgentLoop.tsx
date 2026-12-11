@@ -232,9 +232,9 @@ export function AgentLoop({
     <section
       {...props}
       aria-label={title}
-      className={cn("w-[52.375rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-6 pt-[1.375rem] pb-[0.875rem] shadow-card", className)}
+      className={cn("@container w-[52.375rem] max-w-full overflow-x-auto rounded-2xl border border-line bg-[#1c1c1e] p-6 pt-[1.375rem] pb-[0.875rem] shadow-card", className)}
     >
-      <header className="flex h-[1.375rem] items-center gap-2 text-[0.75rem] text-subtle">
+      <header className="flex h-[1.375rem] items-center gap-2 text-[0.75rem] text-subtle @max-[49.2rem]:min-w-[49.25rem]">
         <h3 className="text-[0.84375rem] font-medium text-fg">{title}</h3>
         {contextIcon && (
           <span className="flex size-[1.0625rem] items-center justify-center rounded-[0.3125rem] border border-line bg-[#18181a]">
@@ -257,7 +257,7 @@ export function AgentLoop({
         </span>
       </header>
 
-      <div ref={rowRef} className="relative mt-[1.375rem] flex" style={{ gap: GAP }}>
+      <div ref={rowRef} className="relative mt-[1.375rem] flex @max-[49.2rem]:min-w-[49.25rem]" style={{ gap: GAP }}>
         {view.map(({ stage, state, p, tokens }, i) => (
           <button
             key={stage.id}
@@ -346,7 +346,7 @@ export function AgentLoop({
       </div>
 
       {edges.length > 0 && (
-        <div className="relative" style={{ height: loopH }}>
+        <div className="relative @max-[49.2rem]:min-w-[49.25rem]" style={{ height: loopH }}>
           <svg aria-hidden className="absolute inset-0 size-full overflow-visible" fill="none" stroke="#3b3b3f" strokeWidth="1">
             {edges.map((e, k) => {
               const { x0, x1 } = ends(e, k);
@@ -380,7 +380,7 @@ export function AgentLoop({
       )}
 
       {artifacts.length > 0 && (
-        <div className="mt-[0.625rem] border-t border-line pt-[1.1875rem]">
+        <div className="mt-[0.625rem] border-t border-line pt-[1.1875rem] @max-[49.2rem]:min-w-[49.25rem]">
           <h4 className="text-[0.75rem] font-medium leading-5 text-fg">
             {text.artifacts} <span className="ml-[0.1875rem] font-normal text-subtle">{artifacts.length}</span>
           </h4>

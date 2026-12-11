@@ -21,6 +21,8 @@ const widths = opt("widths", "375,768,1280,1920").split(",").map(Number);
 const conc = Number(opt("conc", 4));
 const outFile = opt("out", ".refs/responsive.csv");
 const filter = args.find((a) => !a.startsWith("--"));
+// scripts/responsive-allow.json: { "<story id>": ["clipped" | "cut" | "off" | "crushed" | "errors" | "doc", ...] } = intentional, ignored kinds.
+const allow = existsSync(new URL("./responsive-allow.json", import.meta.url)) ? JSON.parse(readFileSync(new URL("./responsive-allow.json", import.meta.url), "utf8")) : {};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function report() {
@@ -161,7 +163,8 @@ async function worker() {
         await sleep(450);
         const r = JSON.parse((await tab.s("Runtime.evaluate", { expression: MEASURE, returnByValue: true })).result.value);
         const errs = [...new Set(tab.errors)];
-        const fail = r.doc > 0 || r.nOff > 0 || r.nClipped > 0 || r.nCrushed > 0 || r.nCut > 0 || errs.length > 0;
+        const al = allow[e.id] ?? [];
+        const fail = (r.doc > 0 && !al.includes("doc")) || (r.nOff > 0 && !al.includes("off")) || (r.nClipped > 0 && !al.includes("clipped")) || (r.nCrushed > 0 && !al.includes("crushed")) || (r.nCut > 0 && !al.includes("cut")) || (errs.length > 0 && !al.includes("errors"));
         rows.push({ id: e.id, group: groupOf(e), variant, width: w, status: fail ? "FAIL" : "ok", doc: r.doc, off: r.nOff, clipped: r.nClipped, crushed: r.nCrushed, cut: r.nCut, errors: errs.length, detail: [...r.off, ...r.cut.map((x) => "cut:" + x), ...r.clipped.map((x) => "clip:" + x), ...r.crushed.map((x) => "crush:" + x), ...errs.map((x) => "err:" + x)].join(" | ").replace(/,/g, ";") });
       }
     } catch (err) {

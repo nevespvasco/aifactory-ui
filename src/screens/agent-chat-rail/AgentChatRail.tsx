@@ -8,7 +8,7 @@ import { Bell, Bold, Check, ChevronDown, FileSpreadsheet, Redo2, Search, Setting
 import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/avatar";
 import type { ChatComposerProps } from "@/components/chat-composer";
-import { AppNav, screenRootClass, screenRootStyle, translateNav, type AppNavSection, type ScreenShell } from "../_layouts";
+import { AppNav, screenRootClass, screenRootStyle, translateNav, useScreenLayout, type AppNavSection, type ScreenShell } from "../_layouts";
 import { AssistantMark } from "../_shared/chat-screens";
 import { AsideFrame, ThreadColumn, UserMessage, type AsideTab } from "../_shared/chat-aside";
 
@@ -81,6 +81,8 @@ export function AgentChatRail(props: AgentChatRailProps) {
   } = props;
   const p = { brand, railIcons, userName, panelTitle, panel, activeId, messages, composer, tabs, activeTab, file, cell, columns, rows, rowCount };
   const t = { ...defaultLabels, ...labels };
+  const layout = useScreenLayout();
+  const fluid = shell?.fluid ?? layout.fluid ?? false;
   const widths = [135, 100, 81, 90];
   const user = shell?.user ?? { name: p.userName, initials: "AM" };
   const avatar = <Avatar name={user.name} initials={user.initials} size="sm" />;
@@ -88,8 +90,8 @@ export function AgentChatRail(props: AgentChatRailProps) {
   return (
     <div
       {...rest}
-      className={cn(screenRootClass, "flex py-2 pr-2.5", shell?.fluid && "h-full w-full", className)}
-      style={shell?.fluid ? style : { ...screenRootStyle, ...style }}
+      className={cn(screenRootClass, "@container flex py-2 pr-2.5", fluid ? "h-full w-full" : "max-[879px]:!h-dvh max-[879px]:!w-full max-[879px]:![zoom:1]", className)}
+      style={fluid ? style : { ...screenRootStyle, ...style }}
     >
       <aside className="flex w-[3.1875rem] shrink-0 flex-col items-center py-1">
         {shell?.onBrandClick ? (
@@ -117,8 +119,8 @@ export function AgentChatRail(props: AgentChatRailProps) {
           )}
         </div>
       </aside>
-      <div className="flex min-w-0 flex-1 overflow-hidden rounded-xl border border-line-strong bg-[#141416]">
-        <section aria-label={p.panelTitle} className="flex w-[18.0625rem] shrink-0 flex-col border-r border-line pl-[0.875rem] pr-1.5 pt-2.5">
+      <div className="flex min-w-0 flex-1 overflow-hidden rounded-xl border border-line-strong bg-[#141416] @max-[76rem]:flex-col @max-[76rem]:overflow-y-auto">
+        <section aria-label={p.panelTitle} className="flex w-[18.0625rem] shrink-0 flex-col border-r border-line pl-[0.875rem] pr-1.5 pt-2.5 @max-[76rem]:w-full @max-[76rem]:border-b @max-[76rem]:border-r-0 @max-[76rem]:pb-2">
           <div className="mb-2 flex h-8 items-center justify-between px-2 text-[0.9375rem] font-medium text-fg">
             <button type="button" onClick={onPanelTitleClick} className="flex items-center gap-1 rounded-md hover:text-fg-soft">
               {p.panelTitle}
@@ -128,8 +130,8 @@ export function AgentChatRail(props: AgentChatRailProps) {
           </div>
           <AppNav sections={translateNav(p.panel, shell)} activeId={p.activeId} onNavigate={shell?.onNavigate} />
         </section>
-        <div className="min-w-0 flex-1 border-r border-line">
-          <ThreadColumn composer={p.composer} topPad={60} width={687}>
+        <div className="min-w-0 flex-1 border-r border-line @max-[76rem]:h-[34rem] @max-[76rem]:flex-none @max-[76rem]:border-b @max-[76rem]:border-r-0">
+          <ThreadColumn composer={p.composer} topPad={60} width={687} className="[&>div]:max-w-full [&>div>div]:max-w-full @max-[92rem]:[&>div]:px-4 @max-[92rem]:[&>div>div]:px-4 @max-[28rem]:[&_form>div.pb-3]:flex-wrap">
             {p.messages.map((m, i) =>
               m.kind === "user" ? (
                 <div key={m.id} className={cn("[&>div]:w-fit", i ? "mt-[1.375rem]" : "")}><UserMessage>{m.text}</UserMessage></div>
@@ -145,7 +147,7 @@ export function AgentChatRail(props: AgentChatRailProps) {
                     <p key={t} className={cn("leading-6", pi === 0 ? "mt-4" : "mt-[0.875rem]")}>{t}</p>
                   ))}
                   {m.files && (
-                    <ul className="mt-[0.875rem] flex gap-2">
+                    <ul className="mt-[0.875rem] flex gap-2 @max-[92rem]:flex-wrap">
                       {m.files.map((f) => (
                         <li key={f.id} className="flex h-8 items-center gap-2 rounded-lg bg-surface px-2.5 text-[0.875rem] [&_svg]:size-3.5">{f.icon}{f.name}</li>
                       ))}
@@ -156,7 +158,7 @@ export function AgentChatRail(props: AgentChatRailProps) {
             )}
           </ThreadColumn>
         </div>
-        <div className="w-[26.9375rem] shrink-0">
+        <div className="w-[26.9375rem] shrink-0 @max-[76rem]:h-[30rem] @max-[76rem]:w-full @max-[76rem]:[&>div>div:first-child]:h-auto @max-[76rem]:[&>div>div:first-child]:flex-wrap @max-[76rem]:[&>div>div:first-child]:py-1">
           <AsideFrame tabs={p.tabs} activeId={p.activeTab} onTabSelect={onTabSelect} onTabClose={onTabClose} onAdd={onAddTab} onTogglePanel={onTogglePanel} bodyClassName="flex flex-col overflow-hidden rounded-tl-xl bg-[#18181a]">
             <div className="flex items-center gap-3 px-4 pt-[1.5625rem]">
               <span className="flex size-9 items-center justify-center rounded-lg bg-surface text-success"><FileSpreadsheet className="size-4" /></span>
@@ -165,7 +167,7 @@ export function AgentChatRail(props: AgentChatRailProps) {
                 <p className="text-[0.8125rem] leading-5 text-muted">{p.file.meta}</p>
               </div>
             </div>
-            <div className="mt-[1.125rem] flex items-center gap-3 px-4 text-[#909096] [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">
+            <div className="mt-[1.125rem] flex items-center gap-3 px-4 @max-[76rem]:flex-wrap text-[#909096] [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">
               <Undo2 /><Redo2 /><Bold className="text-muted" /><span className="flex items-center gap-0.5 text-muted"><Type /><ChevronDown className="!size-3" /></span><WrapText /><ArrowDownAZ />
               <Sheet className="ml-1 text-muted" /><Sheet className="text-muted" /><span className="flex items-center text-muted"><Trash2 /><ChevronDown className="!size-3" /></span>
             </div>
@@ -178,7 +180,7 @@ export function AgentChatRail(props: AgentChatRailProps) {
               <div className="flex h-7 border-b border-line bg-[#1c1c1e] text-muted">
                 <span className="w-[2.1875rem] shrink-0" />
                 {p.columns.map((c, i) => (
-                  <span key={c} style={{ width: widths[i] }} className={cn("shrink-0 border-l border-line text-center", i === 0 && "bg-[#26354f] text-fg")}>{c}</span>
+                  <span key={c} style={{ width: widths[i] }} className={cn("shrink-0 border-l border-line text-center @max-[76rem]:min-w-0 @max-[76rem]:shrink", i === 0 && "bg-[#26354f] text-fg")}>{c}</span>
                 ))}
               </div>
               {Array.from({ length: p.rowCount }, (_, r) => (
@@ -188,7 +190,7 @@ export function AgentChatRail(props: AgentChatRailProps) {
                     <span
                       key={c}
                       style={{ width: widths[i] }}
-                      className={cn("shrink-0 truncate border-l border-line px-2 text-fg", r === 0 && "text-fg-soft", r === 1 && i === 0 && "border border-[#8a8a90]")}
+                      className={cn("shrink-0 truncate border-l border-line px-2 text-fg @max-[76rem]:min-w-0 @max-[76rem]:shrink", r === 0 && "text-fg-soft", r === 1 && i === 0 && "border border-[#8a8a90]")}
                     >
                       {p.rows[r]?.[i]}
                     </span>

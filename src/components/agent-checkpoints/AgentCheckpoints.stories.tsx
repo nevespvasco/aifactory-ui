@@ -38,7 +38,7 @@ export const Overview: Story = {
   args: { autoPlay: true },
   // The recording keeps the card's top edge fixed while it grows.
   render: (args) => (
-    <div style={{ height: 302 }}>
+    <div style={{ height: 302, maxWidth: "100%" }}>
       <AgentCheckpoints {...args} />
     </div>
   ),

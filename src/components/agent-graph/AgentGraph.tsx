@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export type AgentGraphNodeKind = "orchestrator" | "agent" | "tool" | "user";
 export type AgentGraphSide = "top" | "right" | "bottom" | "left";
@@ -305,13 +306,14 @@ export function AgentGraph({
     [routeById, onPulse],
   );
 
+  const fit = useFitScale<HTMLElement>(width);
   const agents = nodes.filter((n) => n.kind === "agent" || n.kind === "orchestrator").length;
   const tools = nodes.filter((n) => n.kind === "tool").length;
   const maxDist = hub ? Math.max(1, ...nodes.map((n) => Math.hypot(n.x - hub.x, n.y - hub.y))) : 1;
   const delayOf = (n: AgentGraphNode) => (hub ? (Math.hypot(n.x - hub.x, n.y - hub.y) / maxDist) * 0.55 : 0);
 
   return (
-    <section {...rest} className={cn("flex flex-col gap-4", className)} style={{ width, ...rest.style }} aria-label={title}>
+    <section {...rest} ref={fit.ref} className={cn("flex flex-col gap-4", className)} style={{ width, ...rest.style, ...fit.style }} aria-label={title}>
       <style>{KEYFRAMES}</style>
       <header className="flex h-5 items-center gap-2.5">
         <span className="flex size-4 shrink-0 items-center justify-center">{icon ?? <GraphIcon />}</span>

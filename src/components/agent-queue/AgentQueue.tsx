@@ -390,8 +390,8 @@ export function AgentQueue({
   );
 
   return (
-    <section {...rest} aria-label={t.queueName(name)} className={cn("w-[47.25rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] shadow-card", className)}>
-      <header className="flex h-[3.25rem] items-center gap-2 border-b border-line pl-[1.0625rem] pr-[0.6875rem]">
+    <section {...rest} aria-label={t.queueName(name)} className={cn("@container w-[47.25rem] max-w-full overflow-x-auto rounded-2xl border border-line bg-[#1c1c1e] shadow-card", className)}>
+      <header className="flex h-[3.25rem] items-center gap-2 border-b border-line pl-[1.0625rem] pr-[0.6875rem] @max-[47rem]:min-w-[47.125rem]">
         <Layers className="size-[0.875rem] text-[#4ea1f3]" strokeWidth={2} aria-hidden />
         <h3 className="ml-[0.125rem] text-[0.84375rem] font-medium text-fg">{t.queue}</h3>
         <span className="text-[0.8125rem] text-muted">{name}</span>
@@ -437,14 +437,14 @@ export function AgentQueue({
         </div>
       </header>
 
-      <dl className="flex h-[4.21875rem] items-center border-b border-line px-4">
+      <dl className="flex h-[4.21875rem] items-center border-b border-line px-4 @max-[47rem]:min-w-[47.125rem]">
         {stat(t.waiting, view.queue.length)}
         {stat(t.running, <>{active}<span className="font-normal text-subtle">/{concurrency}</span></>)}
         {stat(t.throughput, <>{tp}<span className="font-normal text-muted">{t.perMinute}</span></>)}
         {stat(t.waitP95, p95)}
       </dl>
 
-      <div className="flex h-[14.8125rem] gap-4 border-b border-line px-4 pt-[0.8125rem]">
+      <div className="flex h-[14.8125rem] gap-4 border-b border-line px-4 pt-[0.8125rem] @max-[47rem]:min-w-[47.125rem]">
         <div className="w-[12.8125rem] shrink-0">
           <p className={label}>
             {t.queue} <span className="ml-[0.1875rem] text-[0.75rem] text-fg-soft">{view.queue.length}</span>
@@ -525,7 +525,7 @@ export function AgentQueue({
         </div>
       </div>
 
-      <div className="px-4 pb-[0.8125rem] pt-[0.8125rem]">
+      <div className="px-4 pb-[0.8125rem] pt-[0.8125rem] @max-[47rem]:min-w-[47.125rem]">
         <p className={label}>{t.queueDepth}</p>
         <div className="mt-[0.375rem] flex">
           <div className="relative w-[1.625rem] shrink-0 text-[0.75rem] tabular-nums text-subtle" style={{ height: CH }} aria-hidden>

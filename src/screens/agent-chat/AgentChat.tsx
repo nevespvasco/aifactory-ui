@@ -230,6 +230,7 @@ export function AgentChat(p: AgentChatProps) {
     >
       <ThreadColumn
         composer={composer}
+        className="[&>div]:max-w-full [&>div>div]:max-w-full @max-[46rem]/main:[&>div]:px-4 @max-[46rem]/main:[&>div>div]:px-4 @max-[22rem]/main:[&_form>div.pb-3]:flex-wrap"
         composerHeader={
           <div className="flex items-center gap-2 pb-2 pl-1 text-[0.875rem]">
             <span className="flex size-5 items-center justify-center rounded-full border border-line"><AssistantMark className="size-2.5" /></span>

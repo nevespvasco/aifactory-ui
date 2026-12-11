@@ -237,10 +237,10 @@ export function AgentFindings({
 
   return (
     <div
-      className={cn("w-[40.0625rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface text-xs leading-5", className)}
+      className={cn("@container w-[40.0625rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface text-xs leading-5", className)}
       {...props}
     >
-      <div className="flex h-12 items-center gap-2.5 border-b border-line pl-[1.125rem] pr-4">
+      <div className="flex h-12 items-center gap-2.5 border-b border-line pl-[1.125rem] pr-4 @max-[34rem]:h-auto @max-[34rem]:min-h-12 @max-[34rem]:flex-wrap @max-[34rem]:gap-y-1 @max-[34rem]:py-2">
         <span className="flex size-3.5 items-center justify-center [&_svg]:size-3.5">{icon ?? <Spark />}</span>
         <h3 className="ml-0.5 text-[0.8125rem] font-medium text-fg">{title}</h3>
         <p className="text-muted/80 tabular-nums" aria-live="off">
@@ -279,7 +279,7 @@ export function AgentFindings({
               aria-valuemin={0}
               aria-valuemax={a.total}
               aria-valuenow={a.done}
-              className="h-[0.3125rem] w-32 shrink-0 overflow-hidden rounded-full bg-[#2b2b2e]"
+              className="h-[0.3125rem] w-32 shrink-0 overflow-hidden @max-[34rem]:w-16 rounded-full bg-[#2b2b2e]"
             >
               <div
                 className={cn(

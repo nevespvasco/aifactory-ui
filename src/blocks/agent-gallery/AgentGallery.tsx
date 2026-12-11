@@ -10,6 +10,7 @@ import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
 import { SegmentedControl, type SegmentedControlOption } from "@/components/segmented-control";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface GalleryAgent {
@@ -86,8 +87,13 @@ export function AgentGallery({
   const go = (i: number) => setIndex(Math.max(0, Math.min(agents.length - 1, i)));
   const x = W / 2 - ACTIVE_W / 2 - index * (TILE_W + GAP);
   const active = agents[index];
+  // The block is drawn at W px under `zoom: scale`. In a parent narrower than that (the recording bleeds ~6% into the stage
+  // padding, hence the 0.94) the zoom drops so the whole block fits the parent exactly.
+  const fitWidth = W * scale * 0.94;
+  const fit = useFitScale<HTMLElement>(fitWidth);
+  const zoom = fit.style ? (fit.scale * fitWidth) / W : scale;
   return (
-    <section {...rest} className={cn("w-[79.8125rem] overflow-hidden", className)} style={{ ...style, zoom: scale }}>
+    <section {...rest} ref={fit.ref} className={cn("w-[79.8125rem] overflow-hidden", className)} style={{ ...style, zoom }}>
       <header className="mx-auto flex flex-col items-center text-center">
         <h2 className="text-[1.625rem] font-medium leading-8 text-fg">{title}</h2>
         {description && <p className="mt-2 max-w-[21.25rem] text-[0.875rem] leading-5 text-muted">{description}</p>}

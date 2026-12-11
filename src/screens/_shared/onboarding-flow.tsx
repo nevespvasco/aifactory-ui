@@ -66,7 +66,11 @@ export function OnboardingFlow({
 }: OnboardingFlowProps) {
   const p = { backLabel, loggedInAs, email, logOutLabel, copyright, footerLinks, steps, stepIndex, title, subtitle, children, preview, glow, onBack, onLogOut };
   return (
-    <div {...rest} className={cn(screenRootClass, className)} style={{ ...screenRootStyle, ...style }}>
+    <div
+      {...rest}
+      className={cn(screenRootClass, "max-[879px]:!h-dvh max-[879px]:!w-full max-[879px]:overflow-y-auto max-[879px]:![zoom:1]", className)}
+      style={{ ...screenRootStyle, ...style }}
+    >
       <header className="absolute inset-x-0 top-0 z-20 flex h-[4.25rem] items-center justify-between px-6">
         <div className="flex items-center gap-4">
           <span aria-hidden className="grid size-[1.375rem] grid-cols-2 grid-rows-2 gap-px">
@@ -77,13 +81,13 @@ export function OnboardingFlow({
           </span>
           <Button size="sm" variant="secondary" leadingIcon={<ArrowLeft />} onClick={p.onBack}>{p.backLabel}</Button>
         </div>
-        <div className="flex items-center gap-3 text-[0.875rem] text-muted">
-          <span>{p.loggedInAs} <span className="text-fg-soft">{p.email}</span></span>
+        <div className="flex min-w-0 items-center gap-3 text-[0.875rem] text-muted">
+          <span className="max-[879px]:min-w-0 max-[879px]:truncate">{p.loggedInAs} <span className="text-fg-soft">{p.email}</span></span>
           <Button size="sm" variant="secondary" leadingIcon={<LogOut />} onClick={p.onLogOut}>{p.logOutLabel}</Button>
         </div>
       </header>
 
-      <main className="absolute left-[9.25rem] top-0 flex h-full w-[29.125rem] flex-col items-center justify-center pb-[2.5rem]">
+      <main className="absolute left-[9.25rem] top-0 flex h-full w-[29.125rem] flex-col items-center justify-center pb-[2.5rem] max-[879px]:!left-0 max-[879px]:!w-full max-[879px]:px-6">
         <div role="progressbar" aria-label={labels?.setupProgress ?? "Setup progress"} aria-valuemin={0} aria-valuemax={p.steps} aria-valuenow={p.stepIndex + 1} className="mb-5 flex gap-1">
           {Array.from({ length: p.steps }, (_, i) => (
             <span key={i} className={cn("h-[0.1875rem] w-[1.375rem] rounded-full", i <= p.stepIndex ? "bg-fg" : "bg-raised")} />
@@ -100,7 +104,7 @@ export function OnboardingFlow({
       </main>
 
       {p.preview && (
-        <div aria-hidden className="pointer-events-none absolute left-[48.125rem] top-[4.25rem] h-[55.25rem] w-[47.5rem] overflow-hidden">
+        <div aria-hidden className="pointer-events-none absolute max-[879px]:hidden left-[48.125rem] top-[4.25rem] h-[55.25rem] w-[47.5rem] overflow-hidden">
           {p.preview}
         </div>
       )}

@@ -589,7 +589,7 @@ export function AgentInbox({
                       })}
                     </ol>
                   )}
-                  <div className="mt-2 flex justify-end gap-[0.4375rem]">
+                  <div className="mt-2 flex justify-end gap-[0.4375rem] @max-[44rem]:flex-wrap">
                     {it.status === "waiting" && it.approval ? (
                       <>
                         <button
@@ -630,7 +630,7 @@ export function AgentInbox({
   };
 
   return (
-    <div {...props} className={cn("w-[44.75rem] max-w-full", disabled && "opacity-60", className)}>
+    <div {...props} className={cn("@container w-[44.75rem] max-w-full", disabled && "opacity-60", className)}>
       <div className="flex h-8 items-center justify-between">
         <nav aria-label={t.breadcrumb} className="flex items-center pl-px text-[0.875rem]">
           <span className="text-[#77777d]">{section}</span>
@@ -667,7 +667,7 @@ export function AgentInbox({
         </ToggleGroup.Root>
       </div>
 
-      <div className={cn("-mx-px mt-3 grid items-start gap-[0.5625rem]", view === "board" ? "grid-cols-3" : "grid-cols-1")}>
+      <div className={cn("-mx-px mt-3 grid items-start gap-[0.5625rem]", view === "board" ? "grid-cols-3 @max-[34rem]:grid-cols-1" : "grid-cols-1")}>
         {columns.map((col) => {
           const list = state.filter((it) => it.columnId === col.id);
           const headingId = `${uid}-${col.id}`;

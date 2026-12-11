@@ -23,7 +23,7 @@ export const Playground: Story = {};
 
 const Label = ({ children }: { children: string }) => <p className="mb-[9px] mt-[21px] text-[13px] text-muted first:mt-0">{children}</p>;
 const Row = ({ children }: { children: React.ReactNode }) => (
-  <div className="flex items-center gap-[7px]">{children}</div>
+  <div className="flex flex-wrap items-center justify-center gap-[7px]">{children}</div>
 );
 
 /** Mirrors the reference recording (`videos/components/button-dark.mp4`). */

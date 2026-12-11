@@ -114,7 +114,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="h-[464px] pt-[22px]">
+      <div className="h-[464px] max-w-full pt-[22px]">
         <Story />
       </div>
     ),

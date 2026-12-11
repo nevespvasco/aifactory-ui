@@ -4,7 +4,7 @@
  * follows the spans and a usage breakdown.
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/{button,badge}, lucide-react.
  */
-import { useMemo, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import { GitBranch, Pause, Play, Share2, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/button";
@@ -140,7 +140,9 @@ export interface AgentInvestigationScreenProps extends Omit<HTMLAttributes<HTMLD
 }
 
 const PX = 50.6; // native px per second
-const NOWX = 1029;
+const NOWX_DESIGN = 1029; // now line, native px from the left of the timeline canvas (canvas is 1050 wide at design size)
+const NOW_GAP = 20; // canvas width - now line, kept when the canvas is narrower
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const LEAD_Y = 120;
 const SLOT_Y = [175, 230, 285];
 
@@ -162,6 +164,19 @@ export function AgentInvestigationScreen({
 }: AgentInvestigationScreenProps) {
   const labels = { ...defaultLabels, ...labelsProp };
   const A = useSimClock(autoPlay ?? true, startAt ?? 0, speed ?? 4, 1e6, 60);
+  // Narrow containers: the visible window gets shorter (the now line stays 21px from the right edge) instead of overflowing.
+  const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
+  const [canvasW, setCanvasW] = useState<number | null>(null);
+  useIsoLayoutEffect(() => {
+    if (!canvas) return;
+    const read = () => setCanvasW(canvas.clientWidth);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(canvas);
+    return () => ro.disconnect();
+  }, [canvas]);
+  const NOWX = canvasW === null ? NOWX_DESIGN : Math.min(NOWX_DESIGN, canvasW - NOW_GAP);
+  const narrow = NOWX < NOWX_DESIGN;
   const cycle = Math.floor(A / period);
   const r = A - cycle * period;
   const byId = useMemo(() => Object.fromEntries(agents.map((a) => [a.id, a])), [agents]);
@@ -192,23 +207,23 @@ export function AgentInvestigationScreen({
 
   return frame(
       <div className="relative">
-        <header className="flex h-[2.875rem] items-center justify-between px-5">
+        <header className="flex h-[2.875rem] items-center justify-between px-5 @max-[28rem]/main:h-auto @max-[28rem]/main:flex-wrap @max-[28rem]/main:gap-2 @max-[28rem]/main:py-2">
           <span className="text-[0.875rem] font-medium text-fg">{title}</span>
           <div className="flex items-center gap-1.5">
             <Button variant="secondary" size="sm" leadingIcon={<RotateCcw />} onClick={onReplay}>{labels.replay}</Button>
             <Button variant="secondary" size="sm" leadingIcon={<Share2 />} onClick={onShare}>{labels.share}</Button>
           </div>
         </header>
-        <div className="mx-auto w-[65.75rem]">
-          <div className="mt-2 flex items-center gap-3 text-[0.875rem] text-muted">
+        <div className="mx-auto w-full max-w-[65.75rem] @max-[66rem]/main:px-4">
+          <div className="mt-2 flex items-center gap-3 text-[0.875rem] text-muted @max-[58rem]/main:flex-wrap @max-[58rem]/main:gap-y-1">
             <span className="rounded-md bg-warning-bg px-2 text-[0.8125rem] font-medium leading-6 text-warning">{statusProp}</span>
             {meta.map((m) => (
               <span key={m} className="flex items-center gap-3"><span className="text-[#909096]">·</span>{m}</span>
             ))}
           </div>
-          <section className="mt-3 overflow-hidden rounded-xl border border-line bg-surface" style={{ height: 452 }} aria-label={runName}>
-            <div className="flex h-[3.375rem] items-center justify-between px-4">
-              <div className="flex items-center gap-2.5 text-[0.875rem]">
+          <section className="mt-3 overflow-hidden rounded-xl border border-line bg-surface @max-[40rem]/main:!h-auto" style={{ height: 452 }} aria-label={runName}>
+            <div className="flex h-[3.375rem] items-center justify-between px-4 @max-[40rem]/main:h-auto @max-[40rem]/main:flex-wrap @max-[40rem]/main:gap-2 @max-[40rem]/main:py-2">
+              <div className="flex items-center gap-2.5 text-[0.875rem] @max-[40rem]/main:flex-wrap">
                 <GitBranch className="size-4 text-muted" />
                 <span className="font-medium text-fg">{runName}</span>
                 {headline && (
@@ -222,8 +237,8 @@ export function AgentInvestigationScreen({
                 </button>
               </div>
             </div>
-            <div className="relative overflow-hidden border-t border-line" style={{ height: 268 }} role="img" aria-label={runName}>
-              {[15, 10, 5].map((s) => (
+            <div ref={setCanvas} className="relative overflow-hidden border-t border-line" style={{ height: 268 }} role="img" aria-label={runName}>
+              {[15, 10, 5].filter((s) => !narrow || NOWX - s * PX >= 24).map((s) => (
                 <div key={s} className="absolute inset-y-0 border-l border-white/[0.05]" style={{ left: NOWX - s * PX }}>
                   <span className="absolute left-0 top-[0.5rem] -translate-x-1/2 text-[0.75rem] text-[#909096]">{labels.secondsAgo ? labels.secondsAgo(s) : <>−{s}s</>}</span>
                 </div>
@@ -263,9 +278,13 @@ export function AgentInvestigationScreen({
                 {cycles.flatMap((c) => groups.map((g, gi) => <circle key={`o-${c}-${gi}`} cx={x(c, g.forkAt)} cy={LEAD_Y - 54} r="4" fill="#1b1b1d" stroke={lead.color} strokeWidth="1.5" />))}
               </svg>
               {cycles.flatMap((c) =>
-                groups.map((g, gi) => (
-                  <span key={`j-${c}-${gi}`} className="absolute -translate-x-1/2 rounded-[0.25rem] bg-info-bg px-1 text-[0.6875rem] leading-4 text-info" style={{ left: x(c, g.joinAt), top: LEAD_Y - 54 - 20 }}>{g.joinLabel}</span>
-                )),
+                groups.map((g, gi) => {
+                  const jx = x(c, g.joinAt);
+                  if (narrow && (jx < -60 || jx > NOWX + NOW_GAP + 60)) return null; // fully outside the canvas (only dropped when the canvas is narrower than at reference)
+                  return (
+                    <span key={`j-${c}-${gi}`} className="absolute -translate-x-1/2 rounded-[0.25rem] bg-info-bg px-1 text-[0.6875rem] leading-4 text-info" style={{ left: jx, top: LEAD_Y - 54 - 20 }}>{g.joinLabel}</span>
+                  );
+                }),
               )}
               <span className="absolute flex items-center gap-2 text-[0.875rem] text-fg" style={{ left: 27, top: LEAD_Y - 54 - 24 }}>
                 <PixelGlyph pattern={lead.glyph} color={lead.color} size={14} />
@@ -314,7 +333,7 @@ export function AgentInvestigationScreen({
                 <span className="text-fg">{labels.context}</span>
                 <span className="text-[#909096]">{labels.contextHint}</span>
               </div>
-              <ul className="mt-2.5 grid grid-flow-col grid-cols-2 grid-rows-3 gap-x-6 gap-y-1.5">
+              <ul className="mt-2.5 grid grid-flow-col grid-cols-2 grid-rows-3 gap-x-6 gap-y-1.5 @max-[40rem]/main:grid-flow-row @max-[40rem]/main:grid-cols-1 @max-[40rem]/main:grid-rows-none">
                 {agents.map((a) => {
                   const k = Math.round(lerp(a.context, r));
                   return (
@@ -329,7 +348,7 @@ export function AgentInvestigationScreen({
               </ul>
             </div>
           </section>
-          <div className="mt-6 grid grid-cols-2 gap-[0.8125rem] pb-8">
+          <div className="mt-6 grid grid-cols-2 gap-[0.8125rem] pb-8 @max-[48rem]/main:grid-cols-1">
             <section aria-label={labels.steps}>
               <div className="flex items-center gap-2 text-[0.8125rem] text-muted">{labels.steps}<span className="text-[#909096]">{spans.length}</span></div>
               <ul className="mt-2 overflow-hidden rounded-xl border border-line bg-surface">
@@ -337,7 +356,7 @@ export function AgentInvestigationScreen({
                   const st = status(s);
                   const ag = byId[s.agent]!;
                   return (
-                    <li key={s.id} className={cn("flex h-[2.875rem] items-center gap-2.5 border-b border-line/60 px-4 text-[0.875rem] last:border-0", st === "pending" && "opacity-45")}>
+                    <li key={s.id} className={cn("flex h-[2.875rem] items-center gap-2.5 border-b border-line/60 px-4 text-[0.875rem] last:border-0 @max-[34rem]/main:h-auto @max-[34rem]/main:flex-wrap @max-[34rem]/main:gap-y-0.5 @max-[34rem]/main:py-2", st === "pending" && "opacity-45")}>
                       <PixelGlyph pattern={ag.glyph} color={ag.color} size={13} />
                       <span className="text-fg">{s.label}</span>
                       <span className="text-muted">{ag.name}</span>
@@ -360,7 +379,7 @@ export function AgentInvestigationScreen({
                 </div>
                 <div className="mt-3 flex items-baseline gap-2"><span className="text-[1.375rem] font-medium text-fg">{usage.total}</span><span className="text-[0.875rem] text-muted">{usage.totalSuffix}</span></div>
                 <div className="mt-2 flex h-1.5 gap-px overflow-hidden rounded-full">{usage.segments.map((sg) => <span key={sg.id} style={{ flex: sg.share, background: sg.color }} />)}</div>
-                <ul className="mt-2.5 flex gap-4 text-[0.8125rem] text-muted">
+                <ul className="mt-2.5 flex gap-4 text-[0.8125rem] text-muted @max-[34rem]/main:flex-wrap @max-[34rem]/main:gap-y-1">
                   {usage.segments.map((sg) => <li key={sg.id} className="flex items-center gap-1.5"><span className="size-2 rounded-[0.1875rem]" style={{ background: sg.color }} />{sg.label}<span className="text-fg">{sg.value}</span></li>)}
                 </ul>
                 <div className="mt-4 text-[0.8125rem] text-muted">{labels.byAgent}</div>

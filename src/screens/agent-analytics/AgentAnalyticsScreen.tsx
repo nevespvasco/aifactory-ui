@@ -108,7 +108,8 @@ export interface AgentAnalyticsScreenProps extends Omit<HTMLAttributes<HTMLDivEl
   onViewAll?: () => void;
 }
 
-const COLS = "grid-cols-[326px_240px_255px_65px_101px_1fr]";
+const COLS =
+  "grid-cols-[326px_240px_255px_65px_101px_1fr] @max-[70rem]/main:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_3.5rem_4.5rem_minmax(0,0.7fr)] @max-[56rem]/main:grid-cols-1";
 
 function Chart({ c }: { c: AgentAnalyticsScreenProps["chart"] }) {
   const uid = useId();
@@ -175,20 +176,20 @@ export function AgentAnalyticsScreen({
       footer={footer}
       contentClassName="overflow-y-auto"
     >
-      <div className="px-[1.875rem] pb-6 pt-6">
+      <div className="px-[1.875rem] pb-6 pt-6 @max-[34rem]/main:px-4">
         <button type="button" onClick={() => onAgentClick?.(agentName)} className="inline-flex items-center gap-1.5 text-[1rem] font-medium text-fg hover:text-muted">
           {agentName}
           <ChevronDown className="size-4 text-muted" />
         </button>
-        <div className="mt-4 flex items-end justify-between border-b border-line">
-          <PillTabs variant="underline" tabs={tabs.map((t) => ({ id: t, label: t }))} value={tab} defaultValue={activeTab} onValueChange={onTabChange} aria-label={agentName} />
+        <div className="mt-4 flex items-end justify-between border-b border-line @max-[40rem]/main:flex-wrap">
+          <PillTabs variant="underline" tabs={tabs.map((t) => ({ id: t, label: t }))} value={tab} defaultValue={activeTab} onValueChange={onTabChange} aria-label={agentName} className="@max-[40rem]/main:flex-wrap" />
           <button type="button" onClick={onSettings} className="mb-1.5 inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem] text-muted hover:bg-white/[0.04] hover:text-fg">
             <Settings className="size-4 stroke-[1.5]" />
             {labels.settings}
           </button>
         </div>
-        <div className="mt-4 flex items-center justify-between">
-          <div role="group" aria-label={labels.range} className="flex gap-1">
+        <div className="mt-4 flex items-center justify-between @max-[40rem]/main:flex-wrap @max-[40rem]/main:gap-2">
+          <div role="group" aria-label={labels.range} className="flex gap-1 @max-[40rem]/main:flex-wrap">
             {ranges.map((r) => (
               <button
                 key={r}
@@ -213,7 +214,7 @@ export function AgentAnalyticsScreen({
             </Button>
           </div>
         </div>
-        <div className="mt-[1.375rem] grid grid-cols-4 gap-2.5">
+        <div className="mt-[1.375rem] grid grid-cols-4 gap-2.5 @max-[48rem]/main:grid-cols-2 @max-[26rem]/main:grid-cols-1">
           {kpis.map((k) => (
             <div key={k.id} className="h-[4.375rem] rounded-xl border border-line bg-surface px-3.5 py-2.5">
               <div className="flex items-center justify-between text-[0.8125rem] text-muted">
@@ -228,7 +229,7 @@ export function AgentAnalyticsScreen({
           ))}
         </div>
         <section className="mt-5 rounded-xl border border-line bg-surface px-4 pb-3 pt-[0.875rem]">
-          <div className="flex items-start justify-between">
+          <div className="flex items-start justify-between @max-[26rem]/main:flex-wrap">
             <div>
               <div className="text-[0.875rem] text-fg">{chart.title}</div>
               <div className="mt-0.5 flex items-baseline gap-2 text-[1.0625rem] font-medium text-fg">
@@ -251,7 +252,7 @@ export function AgentAnalyticsScreen({
           </ul>
           <Chart c={chart} />
           <div role="table" className="mt-3">
-            <div role="row" className={cn("grid h-9 items-center text-[0.8125rem] text-[#909096]", COLS)}>
+            <div role="row" className={cn("grid h-9 items-center text-[0.8125rem] text-[#909096] @max-[56rem]/main:hidden", COLS)}>
               <span role="columnheader">{tableProp.headers.model}</span>
               <span role="columnheader">{tableProp.headers.runs}</span>
               <span role="columnheader">{tableProp.headers.tokens}</span>
@@ -260,25 +261,25 @@ export function AgentAnalyticsScreen({
               <span role="columnheader" className="pl-5">{tableProp.headers.lastUsed}</span>
             </div>
             {tableProp.rows.map((r) => (
-              <div key={r.id} role="row" className={cn("grid h-[2.875rem] items-center border-t border-line text-[0.875rem] text-fg hover:bg-white/[0.02]", COLS)}>
-                <span role="cell" className="flex items-center gap-2 [&_svg]:size-[1.125rem]">
+              <div key={r.id} role="row" className={cn("grid h-[2.875rem] items-center border-t border-line text-[0.875rem] text-fg hover:bg-white/[0.02] @max-[56rem]/main:h-auto @max-[56rem]/main:gap-y-1 @max-[56rem]/main:py-3", COLS)}>
+                <span role="cell" className="flex items-center gap-2 [&_svg]:size-[1.125rem] @max-[56rem]/main:flex-wrap">
                   {r.icon}
                   {r.name}
                   <span className="text-[0.8125rem] text-[#909096]">{r.vendor}</span>
                 </span>
-                <span role="cell" className="flex items-center gap-2 pr-[1.5625rem]">
+                <span role="cell" data-label={tableProp.headers.runs} className="flex items-center gap-2 pr-[1.5625rem] @max-[56rem]/main:flex-wrap @max-[56rem]/main:pr-0 @max-[56rem]/main:before:w-20 @max-[56rem]/main:before:shrink-0 @max-[56rem]/main:before:text-[0.8125rem] @max-[56rem]/main:before:text-[#909096] @max-[56rem]/main:before:content-[attr(data-label)]">
                   {r.runs}
                   <Delta v={r.runsDelta} />
                   <Bar color={r.color} share={r.runsShare} />
                 </span>
-                <span role="cell" className="flex items-center gap-2 pr-[1.5625rem]">
+                <span role="cell" data-label={tableProp.headers.tokens} className="flex items-center gap-2 pr-[1.5625rem] @max-[56rem]/main:flex-wrap @max-[56rem]/main:pr-0 @max-[56rem]/main:before:w-20 @max-[56rem]/main:before:shrink-0 @max-[56rem]/main:before:text-[0.8125rem] @max-[56rem]/main:before:text-[#909096] @max-[56rem]/main:before:content-[attr(data-label)]">
                   {r.tokens}
                   <Delta v={r.tokensDelta} />
                   <Bar color={r.color} share={r.tokensShare} />
                 </span>
-                <span role="cell" className="text-right">{r.cost}</span>
-                <span role="cell" className="text-right">{r.success}</span>
-                <span role="cell" className="pl-5 text-muted">{r.lastUsed}</span>
+                <span role="cell" data-label={tableProp.headers.cost} className="text-right @max-[56rem]/main:text-left @max-[56rem]/main:before:inline-block @max-[56rem]/main:before:w-20 @max-[56rem]/main:before:text-[0.8125rem] @max-[56rem]/main:before:text-[#909096] @max-[56rem]/main:before:content-[attr(data-label)]">{r.cost}</span>
+                <span role="cell" data-label={tableProp.headers.success} className="text-right @max-[56rem]/main:text-left @max-[56rem]/main:before:inline-block @max-[56rem]/main:before:w-20 @max-[56rem]/main:before:text-[0.8125rem] @max-[56rem]/main:before:text-[#909096] @max-[56rem]/main:before:content-[attr(data-label)]">{r.success}</span>
+                <span role="cell" data-label={tableProp.headers.lastUsed} className="pl-5 text-muted @max-[56rem]/main:pl-0 @max-[56rem]/main:before:inline-block @max-[56rem]/main:before:w-20 @max-[56rem]/main:before:text-[0.8125rem] @max-[56rem]/main:before:text-[#909096] @max-[56rem]/main:before:content-[attr(data-label)]">{r.lastUsed}</span>
               </div>
             ))}
           </div>
@@ -294,7 +295,7 @@ function Delta({ v }: { v: string }) {
 
 function Bar({ color, share }: { color: string; share: number }) {
   return (
-    <span className="ml-auto h-[0.1875rem] w-[7.5rem] shrink-0 overflow-hidden rounded-full bg-raised">
+    <span className="ml-auto h-[0.1875rem] w-[7.5rem] shrink-0 overflow-hidden @max-[70rem]/main:w-14 rounded-full bg-raised">
       <span className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: color }} />
     </span>
   );

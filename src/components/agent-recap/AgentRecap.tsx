@@ -159,8 +159,8 @@ export function AgentRecap({
   const count = (s: AgentRecapStatus) => items.filter((it) => statusOf(it) === s).length;
 
   return (
-    <section {...props} aria-label={title} className={cn("w-[50.25rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-4 pb-[0.8125rem] shadow-card", className)}>
-      <header className="flex items-start">
+    <section {...props} aria-label={title} className={cn("@container w-[50.25rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-4 pb-[0.8125rem] shadow-card", className)}>
+      <header className="flex items-start @max-[36rem]:flex-wrap @max-[36rem]:gap-y-2">
         <div>
           <h3 className="mt-[0.125rem] text-[0.9375rem] font-medium leading-5 text-fg">{title}</h3>
           <p className="mt-[0.1875rem] flex items-center gap-[0.4375rem] text-[0.75rem] text-muted">
@@ -168,7 +168,7 @@ export function AgentRecap({
             <span className="rounded-[0.3125rem] bg-[#29292c] px-[0.375rem] text-[0.75rem] leading-[1.125rem] text-fg-soft">{duration}</span>
           </p>
         </div>
-        <ul className="ml-auto mt-[0.125rem] flex items-center gap-[0.875rem] text-[0.75rem] text-muted" aria-live="polite">
+        <ul className="ml-auto mt-[0.125rem] flex items-center gap-[0.875rem] text-[0.75rem] text-muted @max-[36rem]:ml-0 @max-[36rem]:flex-wrap @max-[36rem]:gap-y-1" aria-live="polite">
           {[columns[2], columns[0], columns[1]].map((c) => (
             <li key={c.status} className="flex items-center gap-[0.375rem]">
               {c.icon}
@@ -220,7 +220,7 @@ export function AgentRecap({
         <span>{until}</span>
       </div>
 
-      <div className="mt-[0.8125rem] grid grid-cols-3 gap-2">
+      <div className="mt-[0.8125rem] grid grid-cols-3 gap-2 @max-[40rem]:grid-cols-1">
         {columns.map((c) => {
           const list = items.filter((it) => statusOf(it) === c.status);
           return (

@@ -208,12 +208,12 @@ export function ClientContext({
     setDraft("");
   };
   return (
-    <section {...rest} className={cn("w-[65.75rem]", className)} style={{ ...style, zoom: scale }}>
-      <header className="flex items-start gap-3">
+    <section {...rest} className={cn("@container w-full max-w-[65.75rem]", className)} style={{ ...style, zoom: scale }}>
+      <header className="flex items-start gap-3 @max-[44rem]:flex-wrap">
         <span className="flex size-[2.625rem] shrink-0 items-center justify-center rounded-[0.625rem] bg-[#0a95ff] text-[1.25rem] font-medium text-white">
           {initial}
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 @max-[44rem]:basis-[14rem]">
           <h2 className="text-[1.75rem] font-medium leading-8 text-fg">{name}</h2>
           <p className="text-[0.875rem] leading-5 text-muted">{details}</p>
         </div>
@@ -228,7 +228,7 @@ export function ClientContext({
           </Button>
         </div>
       </header>
-      <ul className="mt-6 grid grid-cols-4 gap-4">
+      <ul className="mt-6 grid grid-cols-4 gap-4 @max-[44rem]:grid-cols-2">
         {metrics.map((m) => (
           <li key={m.id} className="h-[6.25rem] rounded-xl border border-line bg-[#1b1b1d] p-4">
             <p className="text-[0.875rem] leading-5 text-muted">{m.label}</p>
@@ -240,10 +240,10 @@ export function ClientContext({
         ))}
       </ul>
       <div className="mt-4 rounded-xl border border-line bg-[#1b1b1d] p-5 pt-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between @max-[44rem]:flex-wrap @max-[44rem]:gap-3">
           <SegmentedControl variant="track" size="lg" options={tabs} value={tab} onValueChange={setTab} aria-label={text.sections} />
-          <div className="flex items-center gap-3">
-            <label className="flex h-8 w-[14.375rem] items-center gap-2 rounded-lg bg-[#252527] px-3 text-muted focus-within:ring-1 focus-within:ring-white/25">
+          <div className="flex items-center gap-3 @max-[44rem]:w-full">
+            <label className="flex h-8 w-[14.375rem] @max-[44rem]:flex-1 items-center gap-2 rounded-lg bg-[#252527] px-3 text-muted focus-within:ring-1 focus-within:ring-white/25">
               <Search className="size-4 stroke-[1.5]" />
               <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label={searchPlaceholder} placeholder={searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-muted" />
             </label>

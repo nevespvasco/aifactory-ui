@@ -403,8 +403,9 @@ function AgentAvatar({
 
 function CursorLabel({ agent, state, money }: { agent: CursorAgent; state: AgentState; money: (amount: number) => string }) {
   const muted = agent.tone === "muted";
+  // Narrow cards: the label slides left so it never leaves the card (--cx is the cursor x, set by the caller).
   return (
-    <div className="absolute top-[1.125rem] left-[0.875rem] isolate animate-slide-up whitespace-nowrap [animation-delay:120ms]">
+    <div className="absolute top-[1.125rem] left-[0.875rem] isolate animate-slide-up whitespace-nowrap [animation-delay:120ms] @max-[43.5rem]:[translate:min(0px,calc(100cqw-var(--cx,0px)-100%-1.5rem))_0]">
       <span aria-hidden className="absolute inset-x-3 -bottom-1 -z-20 h-4 rounded-full bg-linear-to-r from-[#ff5aa5] via-[#9d6bff] to-[#4a8dff] opacity-60 blur-[0.4375rem]" />
       <span aria-hidden className="absolute inset-0 -z-10 translate-y-[1.5px] rounded-[0.5625rem] bg-linear-to-r from-[#ff7ab6] via-[#a77bff] to-[#5b9bff]" />
       <div className={cn("rounded-[0.5625rem] px-[0.5625rem] pt-[0.25rem] pb-[0.3125rem] shadow-[0_4px_14px_rgb(0_0_0/0.35)]", muted ? "bg-[#cfcfd2]" : "bg-[#f8f8f9]")}>
@@ -576,6 +577,8 @@ export function AgentCursors({
       const r = c.match ? el?.getClientRects()[0] : el?.getBoundingClientRect();
       if (r) next[`c:${c.id}`] = { x: 0, y: r.top - o.top };
     }
+    // Keep every cursor inside the card (text scrolled out of a code block on a narrow card would park it outside).
+    for (const a of agents) if (next[a.id]) next[a.id].x = Math.min(next[a.id].x, Math.max(0, o.width - 20));
     setPos((prev) => {
       const ks = Object.keys(next);
       if (
@@ -669,7 +672,7 @@ export function AgentCursors({
   const ordered = [...agents].sort((p, q) => (states.get(p.id)?.joinedAt ?? 0) - (states.get(q.id)?.joinedAt ?? 0));
 
   return (
-    <Tabs.Root {...props} value={table ? view : "doc"} onValueChange={(v) => setView(v as "doc" | "table")} className={cn("w-[43.875rem] max-w-full", className)}>
+    <Tabs.Root {...props} value={table ? view : "doc"} onValueChange={(v) => setView(v as "doc" | "table")} className={cn("@container w-[43.875rem] max-w-full", className)}>
       {table && (
         <Tabs.List aria-label={l.view} className="mb-[0.3125rem] flex gap-1.5">
           {(["doc", "table"] as const).map((v) => (
@@ -686,7 +689,7 @@ export function AgentCursors({
 
       <div ref={rootRef} className="relative rounded-xl border border-line bg-[#1c1c1e]">
         {/* Header */}
-        <div className="flex h-11 items-center border-b border-line pr-[0.625rem] pl-4">
+        <div className="flex h-11 items-center border-b border-line pr-[0.625rem] pl-4 @max-[40rem]:h-auto @max-[40rem]:min-h-11 @max-[40rem]:flex-wrap @max-[40rem]:gap-y-1 @max-[40rem]:py-1.5">
           <FileText aria-hidden className="size-[0.875rem] shrink-0 text-[#77777d]" strokeWidth={1.75} />
           <span className="ml-[0.5625rem] min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-[#8a8a90]">{path}</span>
           <div role="group" aria-label={l.agents} className="flex shrink-0 items-center gap-1">
@@ -785,7 +788,7 @@ export function AgentCursors({
                 );
               const f = figures.get(b.id)!;
               return (
-                <div key={b.id} ref={setEl(`b:${b.id}`)} className={cn(gap, "flex items-start gap-6")}>
+                <div key={b.id} ref={setEl(`b:${b.id}`)} className={cn(gap, "flex items-start gap-6 @max-[34rem]:flex-col @max-[34rem]:gap-3")}>
                   <div
                     ref={setEl(`fig:${b.id}`)}
                     role="img"
@@ -913,6 +916,7 @@ export function AgentCursors({
                   style={{
                     zIndex: i + 1,
                     transform: `translate(${p.x}px, ${p.y}px)`,
+                    ["--cx" as string]: `${p.x}px`,
                     opacity: shown ? (focus && focus !== a.id ? 0.25 : 1) : 0,
                     transition: play
                       ? `transform ${fast ? 140 : 520}ms ${fast ? "linear" : "cubic-bezier(0.22, 1, 0.36, 1)"}, opacity 250ms`

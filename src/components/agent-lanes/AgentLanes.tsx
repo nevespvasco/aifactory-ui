@@ -171,9 +171,9 @@ export function AgentLanes({
     <section
       {...props}
       aria-label={title}
-      className={cn("w-[47.5rem] max-w-full rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}
+      className={cn("@container w-[47.5rem] max-w-full overflow-x-auto rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}
     >
-      <header className="flex h-[3.125rem] items-center gap-[0.625rem] border-b border-line pl-[1.1875rem] pr-[1.0625rem]">
+      <header className="flex h-[3.125rem] items-center gap-[0.625rem] @max-[47.3rem]:min-w-[47.375rem] border-b border-line pl-[1.1875rem] pr-[1.0625rem]">
         {icon && <span className="mr-[0.125rem] flex size-3 items-center justify-center">{icon}</span>}
         <h3 className="text-[0.875rem] font-medium text-fg">{title}</h3>
         {running > 0 && (
@@ -197,7 +197,7 @@ export function AgentLanes({
         </button>
       </header>
 
-      <div className="grid pb-3 pl-[0.9375rem] pr-[1.0625rem]" style={{ gridTemplateColumns: `${labelWidth}px 1fr` }}>
+      <div className="grid pb-3 pl-[0.9375rem] pr-[1.0625rem] @max-[47.3rem]:min-w-[47.375rem]" style={{ gridTemplateColumns: `${labelWidth}px 1fr` }}>
         <div />
         <div className="relative h-[1.6875rem]" aria-hidden>
           {ticks.map((m) => (

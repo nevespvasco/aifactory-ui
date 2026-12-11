@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { CircleDashed, CornerDownRight, LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface RouterTag {
@@ -227,6 +228,7 @@ export function AgentRouter({
 }: AgentRouterProps) {
   const text = { ...defaultLabels, ...labelOverrides, chips: { ...defaultLabels.chips, ...labelOverrides?.chips }, agentStatus: { ...defaultLabels.agentStatus, ...labelOverrides?.agentStatus } };
   const uid = useId();
+  const fit = useFitScale<HTMLDivElement>(W);
   const startRouted = defaultRouted ?? initialRouted ?? 0;
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<"queued" | "routing">("queued");
@@ -297,7 +299,7 @@ export function AgentRouter({
         </span>
       </header>
 
-      <div className="relative mt-4" style={{ height: 417 }}>
+      <div ref={fit.ref} className="relative mt-4" style={{ height: 417, ...fit.style }}>
         <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" strokeWidth="1.25">
           <path d={`M${mid} 95V136`} stroke={routing ? "#4a8be0" : LINE} className="transition-[stroke] duration-300" />
           <path d={`M${mid + 112} 194H${mid + 150}`} stroke={flash === "human" ? "#4a8be0" : LINE} />

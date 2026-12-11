@@ -167,8 +167,8 @@ export function InvoiceCredit({
   const [tab, setTab] = useControllableState<InvoiceCreditTab>({ value: tabProp, defaultValue: defaultTab, onChange: onTabChange });
   const doc = tab === "credit" ? creditNote : invoice;
   return (
-    <section {...rest} className={cn("w-[51.0625rem]", className)} style={{ ...style, zoom: scale }}>
-      <div className="flex items-center justify-between">
+    <section {...rest} className={cn("@container w-full max-w-[51.0625rem]", className)} style={{ ...style, zoom: scale }}>
+      <div className="flex items-center justify-between @max-[36rem]:flex-wrap @max-[36rem]:gap-3">
         <div style={{ zoom: 1.4 }}>
           <SegmentedControl
             variant="track"
@@ -194,7 +194,7 @@ export function InvoiceCredit({
         <div aria-hidden className="absolute inset-x-4 -top-[0.4375rem] -z-0 h-4 rounded-t-2xl border border-b-0 border-line" />
         {doc ? (
           <>
-            <header className="flex items-start justify-between">
+            <header className="flex items-start justify-between @max-[36rem]:flex-wrap @max-[36rem]:gap-3">
               <div>
                 <p className="text-[1.75rem] font-medium leading-8 text-fg">{doc.amount}</p>
                 <p className="mt-2 text-[0.875rem] leading-5 text-[#909096]">
@@ -211,7 +211,7 @@ export function InvoiceCredit({
                 {doc.issuer.name}
               </p>
             </header>
-            <div className="mt-9 grid grid-cols-[389px_1fr]">
+            <div className="mt-9 grid grid-cols-[389px_1fr] @max-[48rem]:grid-cols-1 @max-[48rem]:gap-y-6">
               <div>
                 <p className={cap}>{captions.from}</p>
                 <Party p={doc.from} />
@@ -230,15 +230,15 @@ export function InvoiceCredit({
                 </div>
               ))}
             </dl>
-            <div className="mt-8">
-              <div className={cn("grid border-b border-line pb-[0.3125rem]", COLS, cap)}>
+            <div className="mt-8 @max-[48rem]:overflow-x-auto">
+              <div className={cn("grid border-b border-line pb-[0.3125rem] @max-[48rem]:min-w-[43rem]", COLS, cap)}>
                 <span>{captions.columns[0]}</span>
                 <span>{captions.columns[1]}</span>
                 <span className="text-right">{captions.columns[2]}</span>
                 <span className="text-right">{captions.columns[3]}</span>
                 <span className="text-right">{captions.columns[4]}</span>
               </div>
-              <div className="flex flex-col pt-[0.25rem]">
+              <div className="flex flex-col pt-[0.25rem] @max-[48rem]:min-w-[43rem]">
                 {doc.rows.map((r) =>
                   r.kind === "item" ? (
                     <div key={r.id} className="py-3">
@@ -257,7 +257,7 @@ export function InvoiceCredit({
                 )}
               </div>
             </div>
-            <dl className="mt-5 flex flex-col gap-0.5 pl-[27.5rem] text-[0.875rem] leading-[1.625rem]">
+            <dl className="mt-5 flex flex-col gap-0.5 pl-[27.5rem] text-[0.875rem] @max-[48rem]:pl-[40%] @max-[32rem]:pl-0 leading-[1.625rem]">
               {doc.totals.map((t) => (
                 <div key={t.label} className="flex justify-between">
                   <dt className={t.strong ? "font-medium text-fg" : "text-[#909096]"}>{t.label}</dt>

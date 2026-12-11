@@ -76,7 +76,7 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {
   args: { autoPlay: true },
   render: (args) => (
-    <div className="flex min-h-[518px] items-start">
+    <div className="flex min-h-[518px] max-w-full items-start">
       <AiAnswer {...args} />
     </div>
   ),
