@@ -50,6 +50,56 @@ export interface ChatLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "t
   className?: string;
 }
 
+/** Props of the conversation without the rail of the app shell. */
+export type ChatPaneProps = Omit<ChatLayoutProps, "shell">;
+
+/**
+ * Conversation + composer + side rail, without the AppShell: the app puts it in its own page. `className` goes on the
+ * root, which has no border or background of its own.
+ */
+export function ChatPane({ title, titleIcon, headerActions, actions, children, composer, threadWidth = 393, rail, className, ...rest }: ChatPaneProps) {
+  return (
+    <div {...rest} className={cn("flex h-full min-h-0 overflow-hidden", className)}>
+      <ChatPaneParts {...{ title, titleIcon, headerActions, actions, composer, threadWidth, rail }}>{children}</ChatPaneParts>
+    </div>
+  );
+}
+
+function ChatPaneParts({ title, titleIcon, headerActions, actions, children, composer, threadWidth, rail }: Omit<ChatPaneProps, "className">) {
+  return (
+    <>
+      <section
+        style={{ width: rail ? threadWidth : undefined }}
+        className={cn("flex min-w-0 shrink-0 flex-col", rail ? "border-r border-line" : "flex-1")}
+      >
+        <header className="flex h-12 shrink-0 items-center justify-between px-4">
+          <div className="flex items-center gap-2 text-[0.875rem] font-medium text-fg [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">
+            {titleIcon}
+            {title}
+          </div>
+          <div className="flex items-center gap-1">
+            {headerActions}
+            {actions?.map((a) => (
+              <IconButton key={a.id} aria-label={a.label} size="sm" disabled={a.disabled} onClick={() => a.onClick?.(a.id)}>
+                {a.icon}
+              </IconButton>
+            ))}
+          </div>
+        </header>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3" role="log" aria-live="polite">
+          {children}
+        </div>
+        {composer && (
+          <div className="shrink-0 p-3">
+            <ChatComposer {...composer} className={cn("max-w-none", composer.className)} />
+          </div>
+        )}
+      </section>
+      {rail && <div className="relative min-w-0 flex-1 overflow-hidden">{rail}</div>}
+    </>
+  );
+}
+
 /** Conversation + composer + side rail. Used by screens: ai-chat-agents (and ai-chat-* / agent-* screens). */
 export function ChatLayout({
   shell,
@@ -67,34 +117,7 @@ export function ChatLayout({
   return (
     <AppShell {...resolveLayoutShell(shell)} {...rest} collapsed className={className} contentClassName="overflow-hidden">
       <div className="flex h-full overflow-hidden rounded-xl border border-line-strong bg-[#141416]">
-        <section
-          style={{ width: rail ? threadWidth : undefined }}
-          className={cn("flex min-w-0 shrink-0 flex-col", rail ? "border-r border-line" : "flex-1")}
-        >
-          <header className="flex h-12 shrink-0 items-center justify-between px-4">
-            <div className="flex items-center gap-2 text-[0.875rem] font-medium text-fg [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">
-              {titleIcon}
-              {title}
-            </div>
-            <div className="flex items-center gap-1">
-              {headerActions}
-              {actions?.map((a) => (
-                <IconButton key={a.id} aria-label={a.label} size="sm" disabled={a.disabled} onClick={() => a.onClick?.(a.id)}>
-                  {a.icon}
-                </IconButton>
-              ))}
-            </div>
-          </header>
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3" role="log" aria-live="polite">
-            {children}
-          </div>
-          {composer && (
-            <div className="shrink-0 p-3">
-              <ChatComposer {...composer} className={cn("max-w-none", composer.className)} />
-            </div>
-          )}
-        </section>
-        {rail && <div className="relative min-w-0 flex-1 overflow-hidden">{rail}</div>}
+        <ChatPaneParts {...{ title, titleIcon, headerActions, actions, composer, threadWidth, rail }}>{children}</ChatPaneParts>
       </div>
     </AppShell>
   );

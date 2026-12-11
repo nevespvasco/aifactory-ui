@@ -15,8 +15,8 @@ import { useSimClock } from "../_shared/use-sim-clock";
 
 export interface BoardTask extends AgentInboxItem {
   /** Pixel glyph rows + colour of the task's agent. */
-  glyph: string[];
-  color: string;
+  glyph?: string[];
+  color?: string;
   /** Agent that runs it (detail panel). */
   agent?: string;
   /** Status line text in the detail panel, e.g. "Waiting for you". */
@@ -38,6 +38,8 @@ export interface AgentInboxBoardLabels {
   list: string;
   /** Approve button. */
   approve: string;
+  /** Open button of the detail panel (shown when `onOpen` is set). */
+  open: string;
   /** Reject button. */
   reject: string;
   /** Detail key: status. */
@@ -76,6 +78,7 @@ const defaultLabels: AgentInboxBoardLabels = {
   board: "Board",
   list: "List",
   approve: "Approve",
+  open: "Open",
   reject: "Reject",
   status: "Status",
   agent: "Agent",
@@ -136,9 +139,19 @@ export interface AgentInboxBoardScreenProps extends Omit<HTMLAttributes<HTMLDivE
   onCloseDetail?: (id: string, task: BoardTask) => void;
   /** Called when the detail panel toggle is pressed. */
   onTogglePanel?: () => void;
+  /** Shows an "Open" button in the detail panel and calls this with the task id and the task when it is pressed. */
+  onOpen?: (id: string, task: BoardTask) => void;
 }
 
+/** Props of the board without the sidebar frame: the app owns the shell, the clock and the decisions. */
+export type AgentInboxBoardProps = Omit<AgentInboxBoardScreenProps, "shell">;
+
 const mmss = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}m ${String(Math.floor(s % 60)).padStart(2, "0")}s` : `${Math.floor(s)}s`);
+
+function Glyph({ task }: { task: BoardTask }) {
+  if (task.glyph && task.color) return <PixelGlyph pattern={task.glyph} color={task.color} size={14} />;
+  return <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-subtle" />;
+}
 
 function StatusIcon({ s }: { s: BoardTask["status"] }) {
   if (s === "waiting") return <AlertTriangle className="size-3.5 text-warning" fill="currentColor" strokeWidth={1} />;
@@ -148,8 +161,7 @@ function StatusIcon({ s }: { s: BoardTask["status"] }) {
 }
 
 /** Agent inbox board screen. */
-export function AgentInboxBoardScreen({
-  shell,
+function useBoardParts({
   tasks,
   columns,
   tabs,
@@ -170,8 +182,8 @@ export function AgentInboxBoardScreen({
   onAgentsFilter,
   onCloseDetail,
   onTogglePanel,
-  ...rest
-}: AgentInboxBoardScreenProps) {
+  onOpen,
+}: Omit<AgentInboxBoardScreenProps, "shell">) {
   const labels = { ...defaultLabels, ...labelsProp };
   const t = useSimClock(live, 0, 1, 1e6, 250);
   const [sel, setSel] = useControllableState<string>({ value: selected, defaultValue: selectedId });
@@ -190,26 +202,14 @@ export function AgentInboxBoardScreen({
     if (x.status === "failed") return labels.failed;
     return mmss(x.elapsedSeconds ?? 0);
   };
-  const cols = columns.filter((c) => filter === "all" || (filter === "needs" && c.id === "needs") || (filter === "running" && c.id === "running") || (filter === "done" && c.id === "done"));
+  const cols = columns.filter((c) => filter === "all" || c.id === filter);
   const decide = (to: BoardTask["status"], cb?: (id: string, task: BoardTask) => void) => {
     if (!cur) return;
     setOverrides((o) => ({ ...o, [cur.id]: to }));
     cb?.(cur.id, cur);
   };
 
-  return (
-    <AgentFrame
-      {...rest}
-      shell={shell}
-      brand="Fieldwork"
-      activeId="Inbox"
-      nav={[
-        navSection("a", ["Thread", "Inbox", "Tasks", "Memory", "Skills"], { Inbox: labels.inboxBadge }),
-        navSection("w", ["Schedules", "Activity", "Usage", "Permissions", "Settings"], {}, "Workspace"),
-      ]}
-      asideWidth={366}
-      aside={
-        cur && (
+  const panel = cur ? (
         <DetailPanel
           tab={cur.title}
           tabIcon={<Inbox />}
@@ -219,6 +219,11 @@ export function AgentInboxBoardScreen({
         >
           <h2 className="text-[1.0625rem] font-medium leading-6 text-fg">{cur.title}</h2>
           <p className="mt-1 text-[0.875rem] leading-6 text-muted">{cur.description}</p>
+          {onOpen && (
+            <div className="mt-3 flex gap-2">
+              <Button variant="secondary" size="sm" onClick={() => onOpen(cur.id, cur)}>{labels.open}</Button>
+            </div>
+          )}
           {cur.status === "waiting" && cur.approval && (
             <div className="mt-3 flex gap-2">
               <Button variant="secondary" size="sm" onClick={() => decide("running", onApprove)}>{labels.approve}</Button>
@@ -230,7 +235,7 @@ export function AgentInboxBoardScreen({
               <span className="inline-flex items-center gap-2"><StatusIcon s={cur.status} />{cur.statusText}<span className="text-[#909096]">{time(cur)}</span></span>
             </KeyValue>
             <KeyValue label={labels.agent}>
-              <span className="inline-flex items-center gap-2"><PixelGlyph pattern={cur.glyph} color={cur.color} size={14} />{cur.agent}</span>
+              <span className="inline-flex items-center gap-2"><Glyph task={cur} />{cur.agent}</span>
             </KeyValue>
             <KeyValue label={labels.sources}>
               <span className="inline-flex items-center gap-2"><Search className="size-3.5 text-muted" />{labels.read(cur.searches ?? 0)}</span>
@@ -254,9 +259,9 @@ export function AgentInboxBoardScreen({
             </>
           )}
         </DetailPanel>
-        )
-      }
-    >
+  ) : null;
+
+  const main = (
       <div className="flex h-full flex-col">
         <header className="flex h-[2.875rem] shrink-0 items-center gap-2 px-3 @max-[52rem]/main:h-auto @max-[52rem]/main:flex-wrap @max-[52rem]/main:py-1.5">
           <PillTabs
@@ -267,7 +272,7 @@ export function AgentInboxBoardScreen({
             tabs={tabs.map((x) => ({ id: x.id, label: x.label, count: x.count }))}
           />
           <div className="ml-auto flex items-center gap-1.5 @max-[52rem]/main:flex-wrap">
-            <button type="button" onClick={onAgentsFilter} className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem] text-muted hover:bg-white/[0.05] hover:text-fg"><Filter className="size-4 stroke-[1.5]" />{labels.agents}</button>
+            {onAgentsFilter && <button type="button" onClick={onAgentsFilter} className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem] text-muted hover:bg-white/[0.05] hover:text-fg"><Filter className="size-4 stroke-[1.5]" />{labels.agents}</button>}
             <div role="group" aria-label={labels.view} className="flex gap-0.5">
               {([["board", Columns3, labels.board], ["list", List, labels.list]] as const).map(([id, Icon, label]) => (
                 <button key={id} type="button" aria-label={label} aria-pressed={view === id} onClick={() => setView(id)} className={cn("inline-flex size-7 items-center justify-center rounded-md text-muted hover:text-fg", view === id && "bg-raised text-fg")}>
@@ -275,7 +280,7 @@ export function AgentInboxBoardScreen({
                 </button>
               ))}
             </div>
-            <Button variant="primary" size="sm" leadingIcon={<Plus />} onClick={onNewTask}>{labels.newTask}</Button>
+            {onNewTask && <Button variant="primary" size="sm" leadingIcon={<Plus />} onClick={onNewTask}>{labels.newTask}</Button>}
           </div>
         </header>
         <div className={cn("flex min-h-0 flex-1 gap-3 overflow-y-auto px-3 pb-3 pt-1", view === "list" ? "flex-col" : "@max-[52rem]/main:flex-wrap @max-[52rem]/main:content-start")}>
@@ -285,7 +290,7 @@ export function AgentInboxBoardScreen({
             return (
               <section key={c.id} aria-label={c.label} className={cn("self-start rounded-xl border border-line bg-[#141416]", view === "board" ? "w-[16.5625rem] shrink-0 @max-[52rem]/main:max-w-full @max-[52rem]/main:grow" : "w-full")}>
                 <header className="flex h-9 items-center justify-between px-3 text-[0.75rem] tracking-wide text-muted">
-                  <span className="inline-flex w-4 justify-center">{c.id === "needs" ? <AlertTriangle className="size-3.5 text-warning" fill="currentColor" strokeWidth={1} /> : c.id === "running" ? <StatusIcon s="running" /> : <StatusIcon s="done" />}</span>
+                  <span className="inline-flex w-4 justify-center">{(c.id === "needs" || c.id === "needs-you") ? <AlertTriangle className="size-3.5 text-warning" fill="currentColor" strokeWidth={1} /> : c.id === "running" ? <StatusIcon s="running" /> : <StatusIcon s="done" />}</span>
                   <span className="uppercase">{c.label}</span>
                   <span className="rounded-md bg-raised px-1.5 text-[0.75rem] leading-[1.125rem] text-muted">{list.length}</span>
                 </header>
@@ -298,12 +303,12 @@ export function AgentInboxBoardScreen({
                         onClick={() => choose(x)}
                         className={cn("w-full rounded-lg border bg-[#18181a] px-3 py-2.5 text-left transition-colors hover:bg-[#1d1d1f]", x.id === sel ? "border-line-strong" : "border-line")}
                       >
-                        <div className="flex items-center gap-2 text-[0.875rem] font-medium text-fg"><PixelGlyph pattern={x.glyph} color={x.color} size={14} />{x.title}</div>
+                        <div className="flex items-center gap-2 text-[0.875rem] font-medium text-fg"><Glyph task={x} />{x.title}</div>
                         <p className="mt-1.5 line-clamp-2 text-[0.8125rem] leading-[1.1875rem] text-muted">{x.description}</p>
                         <div className="mt-2 flex items-center gap-1.5 text-[0.8125rem] text-fg">
                           <StatusIcon s={x.status} />
                           {time(x)}
-                          <span className="ml-auto flex items-center gap-2 text-[#909096]"><span className="inline-flex items-center gap-1"><Search className="size-3" />{x.searches}</span><span className="h-4 w-px bg-line" /><span className="inline-flex items-center gap-1"><Wrench className="size-3" />{x.toolCalls}</span></span>
+                          <span className="ml-auto flex items-center gap-2 text-[#909096]">{x.searches !== undefined && <span className="inline-flex items-center gap-1"><Search className="size-3" />{x.searches}</span>}{x.searches !== undefined && x.toolCalls !== undefined && <span className="h-4 w-px bg-line" />}{x.toolCalls !== undefined && <span className="inline-flex items-center gap-1"><Wrench className="size-3" />{x.toolCalls}</span>}</span>
                         </div>
                       </button>
                     </li>
@@ -314,7 +319,45 @@ export function AgentInboxBoardScreen({
           })}
         </div>
       </div>
+  );
+  return { main, panel };
+}
+
+/** Agent inbox board screen: Fieldwork sidebar, board and detail panel (a recording; `live` ticks the timers). */
+export function AgentInboxBoardScreen({ shell, live = true, ...props }: AgentInboxBoardScreenProps) {
+  const { main, panel } = useBoardParts({ ...props, live, onNewTask: props.onNewTask ?? (() => {}), onAgentsFilter: props.onAgentsFilter ?? (() => {}) });
+  const { tasks: _t, columns: _c, tabs: _tb, labels: labelsProp, selectedId: _s, selected: _sel, view: _v, defaultView: _dv, onViewChange: _ov, filter: _f, defaultFilter: _df, onFilterChange: _of, onSelectTask: _ost, onApprove: _oa, onReject: _or, onNewTask: _on, onAgentsFilter: _oaf, onCloseDetail: _ocd, onTogglePanel: _otp, onOpen: _oo, ...rest } = props;
+  const labels = { ...defaultLabels, ...labelsProp };
+  return (
+    <AgentFrame
+      {...rest}
+      shell={shell}
+      brand="Fieldwork"
+      activeId="Inbox"
+      nav={[
+        navSection("a", ["Thread", "Inbox", "Tasks", "Memory", "Skills"], { Inbox: labels.inboxBadge }),
+        navSection("w", ["Schedules", "Activity", "Usage", "Permissions", "Settings"], {}, "Workspace"),
+      ]}
+      asideWidth={366}
+      aside={panel}
+    >
+      {main}
     </AgentFrame>
+  );
+}
+
+/**
+ * Agent inbox board without the sidebar: a toolbar, the columns (or the list) and the detail panel beside them.
+ * The app owns the clock (`live` is off), the selection and what happens to a task (`onOpen`).
+ */
+export function AgentInboxBoard({ live = false, className, ...props }: AgentInboxBoardProps & HTMLAttributes<HTMLDivElement>) {
+  const { tasks: _t, columns: _c, tabs: _tb, labels: _l, selectedId: _s, selected: _sel, view: _v, defaultView: _dv, onViewChange: _ov, filter: _f, defaultFilter: _df, onFilterChange: _of, onSelectTask: _ost, onApprove: _oa, onReject: _or, onNewTask: _on, onAgentsFilter: _oaf, onCloseDetail: _ocd, onTogglePanel: _otp, onOpen: _oo, ...rest } = props;
+  const { main, panel } = useBoardParts({ ...props, live });
+  return (
+    <div {...rest} className={cn("@container/main flex h-full min-h-0 w-full", className)}>
+      <div className="min-w-0 flex-1">{main}</div>
+      {panel && <aside className="flex w-[22.875rem] shrink-0 flex-col border-l border-line @max-[52rem]/main:hidden">{panel}</aside>}
+    </div>
   );
 }
 void Check;

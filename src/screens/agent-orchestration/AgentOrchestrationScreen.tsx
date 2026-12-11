@@ -138,6 +138,16 @@ const pill: Record<OrchStatus, string> = {
   queued: "bg-transparent text-[#909096]",
 };
 
+const noop = () => {};
+
+/** Props of the canvas and trace without the sidebar frame. The app owns the clock: `autoPlay` is off and `runSeconds` / `liveSeconds` come from it. */
+export type AgentOrchestrationProps = Omit<AgentOrchestrationScreenProps, "shell"> & {
+  /** Called with the node id when a card is pressed. Cards are plain until it is set. */
+  onSelectNode?: (id: string) => void;
+  /** Extra classes on the canvas (for its height). */
+  canvasClassName?: string;
+};
+
 function StatusPill({ s, label }: { s: OrchStatus; label: string }) {
   return (
     <span className={cn("inline-flex h-[1.125rem] shrink-0 items-center gap-1 rounded-[0.3125rem] px-1 text-[0.625rem]", pill[s])}>
@@ -156,10 +166,9 @@ function FitLayer({ designWidth, style, ...rest }: HTMLAttributes<HTMLDivElement
   return <div ref={fit.ref} {...rest} style={{ ...style, ...fit.style }} />;
 }
 
-/** Agent orchestration screen. */
-export function AgentOrchestrationScreen({
-  shell, workflow, runId, liveLabel, nodes, rootId, statusLabels, trace, labels: labelsProp, autoPlay = true, tab: tabProp, defaultTab, onTabChange, zoom: zoomProp, defaultZoom, onZoomChange, formatCost, formatTokens, onPause, onStop, onCenter, ...rest
-}: AgentOrchestrationScreenProps) {
+export function AgentOrchestration({
+  workflow, runId, liveLabel, nodes, rootId, statusLabels, trace, labels: labelsProp, autoPlay = false, tab: tabProp, defaultTab, onTabChange, zoom: zoomProp, defaultZoom, onZoomChange, formatCost, formatTokens, onPause, onStop, onCenter, onSelectNode, canvasClassName, className, ...rest
+}: AgentOrchestrationProps) {
   const labels = { ...defaultLabels, ...labelsProp };
   const t = useSimClock(autoPlay, 0, 1, 1e6, 250);
   const [zoom, setZoom] = useControllableState<number>({ value: zoomProp, defaultValue: defaultZoom ?? 70, onChange: onZoomChange });
@@ -167,11 +176,7 @@ export function AgentOrchestrationScreen({
   const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
   const root = byId[rootId] ?? nodes[0];
   if (!root)
-    return (
-      <AgentFrame {...rest} shell={shell} brand="Northwind" activeId="Orchestrations" nav={orchNav} contentClassName="overflow-hidden">
-        <p className="px-5 pt-4 text-[0.875rem] text-muted">{labels.noAgents}</p>
-      </AgentFrame>
-    );
+    return <p {...rest} className={cn("px-5 pt-4 text-[0.875rem] text-muted", className)}>{labels.noAgents}</p>;
   const tops = nodes.filter((n) => n.parent === rootId);
   const busY = root.y + CARD_H + 20;
   const run = trace.runSeconds + t;
@@ -203,9 +208,8 @@ export function AgentOrchestrationScreen({
   });
 
   return (
-    <AgentFrame {...rest} shell={shell} brand="Northwind" activeId="Orchestrations" nav={orchNav} contentClassName="overflow-hidden">
-      <div className="flex h-full flex-col">
-        <div className="relative h-[41.875rem] shrink-0 overflow-hidden @max-[33rem]/main:h-[27rem] bg-[radial-gradient(circle,rgba(255,255,255,0.07)_1px,transparent_1.2px)] [background-size:24px_24px]">
+      <div {...rest} className={cn("@container/main flex h-full min-h-0 flex-col", className)}>
+        <div className={cn("relative h-[41.875rem] shrink-0 overflow-hidden @max-[33rem]/main:h-[27rem] bg-[radial-gradient(circle,rgba(255,255,255,0.07)_1px,transparent_1.2px)] [background-size:24px_24px]", canvasClassName)}>
           <div className="absolute left-2.5 top-2.5 z-10 flex h-8 max-w-[calc(100%-1.25rem)] items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[0.875rem] text-fg">
             {workflow}
             <ChevronDown className="size-3.5 text-muted" />
@@ -214,8 +218,8 @@ export function AgentOrchestrationScreen({
             <span className="rounded-[0.25rem] bg-raised px-1.5 text-[0.625rem] leading-4 tracking-wide text-muted">{liveLabel}</span>
           </div>
           <div className="absolute right-2.5 top-2.5 z-10 flex gap-2 @max-[33rem]/main:left-2.5 @max-[33rem]/main:right-auto @max-[33rem]/main:top-[3.25rem]">
-            <Button variant="secondary" size="sm" leadingIcon={<Pause />} onClick={onPause}>{labels.pause}</Button>
-            <Button variant="secondary" size="sm" leadingIcon={<Square />} onClick={onStop}>{labels.stop}</Button>
+            {onPause && <Button variant="secondary" size="sm" leadingIcon={<Pause />} onClick={onPause}>{labels.pause}</Button>}
+            {onStop && <Button variant="secondary" size="sm" leadingIcon={<Square />} onClick={onStop}>{labels.stop}</Button>}
           </div>
           <FitLayer designWidth={1160} className="absolute inset-0 origin-top @max-[33rem]/main:top-[5.5rem]" style={{ transform: `translateX(10px) scale(${zoom / 70})`, transformOrigin: "50% 0" }}>
             <svg className="absolute inset-0 overflow-visible" width="100%" height="100%" aria-hidden>{edges}</svg>
@@ -224,7 +228,12 @@ export function AgentOrchestrationScreen({
               return (
                 <div key={n.id} className={cn("absolute", n.status === "queued" && "opacity-60")} style={{ left: n.x, top: n.y }}>
                   <span className="absolute -top-[1.3125rem] left-0 rounded-[0.25rem] bg-raised px-1.5 text-[0.5625rem] leading-4 tracking-wide text-muted">{n.tag}</span>
-                  <article className="origin-top-left scale-[0.7] rounded-lg border border-line bg-[#1a1a1c] px-3 pt-2" style={{ width: CARD_W / 0.7, height: CARD_H / 0.7 }} aria-label={n.name}>
+                  <article
+                    className={cn("origin-top-left scale-[0.7] rounded-lg border border-line bg-[#1a1a1c] px-3 pt-2", onSelectNode && "cursor-pointer hover:border-line-strong focus-visible:outline-2")}
+                    style={{ width: CARD_W / 0.7, height: CARD_H / 0.7 }}
+                    aria-label={n.name}
+                    {...(onSelectNode ? { role: "button", tabIndex: 0, onClick: () => onSelectNode(n.id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelectNode(n.id); } } } : {})}
+                  >
                     <div className="flex h-6 items-center gap-2">
                       <span className="inline-flex size-6 items-center justify-center rounded-md bg-sunken [&_svg]:size-4">{n.icon}</span>
                       <span className="min-w-0 flex-1 truncate text-[0.875rem] font-medium text-fg">{n.name}</span>
@@ -297,6 +306,14 @@ export function AgentOrchestrationScreen({
           </div>
         </div>
       </div>
+  );
+}
+
+/** Agent orchestration screen: Northwind sidebar around the canvas and the trace (a recording; `autoPlay` ticks the clock). */
+export function AgentOrchestrationScreen({ shell, autoPlay = true, ...props }: AgentOrchestrationScreenProps) {
+  return (
+    <AgentFrame shell={shell} brand="Northwind" activeId="Orchestrations" nav={orchNav} contentClassName="overflow-hidden">
+      <AgentOrchestration {...props} autoPlay={autoPlay} onPause={props.onPause ?? noop} onStop={props.onStop ?? noop} />
     </AgentFrame>
   );
 }

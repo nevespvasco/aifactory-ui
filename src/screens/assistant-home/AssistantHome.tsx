@@ -2,8 +2,9 @@
  * Screen: assistant home (greeting, composer, quick-action chips).
  * Reuses: _shared/chat-screens (AssistantShell, homeComposer, PanelToggle), @/components/chat-composer, lucide-react.
  */
-import type { ReactNode } from "react";
-import { ChatComposer } from "@/components/chat-composer";
+import type { HTMLAttributes, ReactNode } from "react";
+import { cn } from "@/lib/cn";
+import { ChatComposer, type ChatComposerProps } from "@/components/chat-composer";
 import { AssistantShell, PanelToggle, homeComposer, type AssistantShellProps, type HomeComposerText } from "../_shared/chat-screens";
 
 export interface QuickAction {
@@ -22,6 +23,18 @@ export interface AssistantHomeProps extends Omit<AssistantShellProps, "children"
   /** Extra content under the chips (used by the overview variant). */
   children?: ReactNode;
   /** Replaces the greeting (the overview shows a logo). */
+  title?: ReactNode;
+  /** Props merged over the composer's defaults, so the app can drive it: `value` / `onValueChange`, `onSubmit`, `disabled`... */
+  composerProps?: ChatComposerProps;
+}
+
+export interface AssistantHomeBodyProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "children"> {
+  greeting: string;
+  composer: HomeComposerText;
+  composerProps?: ChatComposerProps;
+  actions: QuickAction[];
+  onAction?: (id: string) => void;
+  children?: ReactNode;
   title?: ReactNode;
 }
 
@@ -45,13 +58,25 @@ export function ActionChips({ actions, onAction }: { actions: QuickAction[]; onA
   );
 }
 
+/** Greeting, composer, chips and extra content, without the shell: the app drives the composer through `composerProps`. */
+export function AssistantHomeBody({ greeting, composer, composerProps, actions, onAction, children, title, className, ...rest }: AssistantHomeBodyProps) {
+  return (
+    <div {...rest} className={cn("@container/main flex min-h-full flex-col items-center px-6 pt-[16.8125rem] @max-[48rem]/main:pt-16 @max-[48rem]/main:pb-6", className)}>
+      {title ?? <h1 className="text-[1.8125rem] font-medium leading-9 tracking-[-0.01em] text-fg">{greeting}</h1>}
+      <ChatComposer {...homeComposer(composer, "mt-[1.375rem] max-w-[44.4375rem]", composerProps)} />
+      <ActionChips actions={actions} onAction={onAction} />
+      {children}
+    </div>
+  );
+}
+
 /** Assistant home: centred greeting, composer and shortcuts. */
-export function AssistantHome({ greeting, composer, actions, onAction, children, title, ...shell }: AssistantHomeProps) {
+export function AssistantHome({ greeting, composer, composerProps, actions, onAction, children, title, ...shell }: AssistantHomeProps) {
   return (
     <AssistantShell {...shell} headerActions={<PanelToggle />} contentClassName="overflow-y-auto">
       <div className="flex min-h-full flex-col items-center px-6 pt-[16.8125rem] @max-[48rem]/main:pt-16 @max-[48rem]/main:pb-6">
         {title ?? <h1 className="text-[1.8125rem] font-medium leading-9 tracking-[-0.01em] text-fg">{greeting}</h1>}
-        <ChatComposer {...homeComposer(composer, "mt-[1.375rem] max-w-[44.4375rem]")} />
+        <ChatComposer {...homeComposer(composer, "mt-[1.375rem] max-w-[44.4375rem]", composerProps)} />
         <ActionChips actions={actions} onAction={onAction} />
         {children}
       </div>
