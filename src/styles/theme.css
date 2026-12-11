@@ -25,7 +25,7 @@
   --color-fg: #ececee;
   --color-fg-soft: #c4c4c8;
   --color-muted: #9b9ba0;
-  --color-subtle: #6f6f75;
+  --color-subtle: #8c8c92; /* 4.5:1 on page, surface and raised (was #6f6f75, 3.0 on raised) */
   --color-faint: #4d4d52;
 
   /* Lines */
