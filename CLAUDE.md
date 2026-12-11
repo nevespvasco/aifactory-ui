@@ -46,6 +46,12 @@ Inside the kit, import with the `@/` alias (`@/components/button`); apps import 
 - Story-only helpers must stay out of anything `src/index.ts` exports: everything reachable from it ships.
 - No new runtime dependencies: every bare import becomes a dependency of every consuming app.
 
+## API contract
+
+Every item must be drivable from an app (data in, actions out, controllable state, translatable `labels`). The rules and the
+verification routine are in `CONVENTIONS.md` -> "Component API contract"; `node scripts/api-audit.mjs <filter>` shows what is missing
+per item. Use `useControllableState` from `@/lib/use-controllable-state` for every `x`/`defaultX`/`onXChange` pair.
+
 ## Commands
 
 `npm run storybook` · `npm run typecheck` · `npm run build` · `npm run gen:index` · `npm run gen:catalog`.

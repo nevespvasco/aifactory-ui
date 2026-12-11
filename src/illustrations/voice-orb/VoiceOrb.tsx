@@ -1,16 +1,21 @@
 // Reuses: radix-ui ToggleGroup (same pattern as @/components/segmented-control, sized to this recording).
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, type HTMLAttributes } from "react";
 import { ToggleGroup } from "radix-ui";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type VoiceOrbState = "idle" | "listening" | "thinking" | "speaking";
 
-export interface VoiceOrbProps {
-  /** Controlled state. Omit to let `autoPlay` cycle through `states`. */
+export interface VoiceOrbProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+  /** Controlled state. Omit to let a click or `autoPlay` drive it. */
   state?: VoiceOrbState;
-  /** Called when a segment is chosen. */
+  /** Initial state when uncontrolled (defaults to the first of `states`). */
+  defaultState?: VoiceOrbState;
+  /** Called when a segment is chosen or `autoPlay` moves to the next state. */
   onStateChange?: (state: VoiceOrbState) => void;
+  /** Accessible name of the segment control. */
+  groupLabel?: string;
   /** Cycle the states on a timer while uncontrolled. */
   autoPlay?: boolean;
   /** Order of the cycle. */
@@ -27,7 +32,6 @@ export interface VoiceOrbProps {
   size?: number;
   /** Highlight colour of the active dots. */
   accent?: string;
-  className?: string;
 }
 
 const N = 340;
@@ -49,7 +53,9 @@ const order: VoiceOrbState[] = ["idle", "listening", "thinking", "speaking"];
 /** Dot-matrix sphere that reshapes with the voice state (rest, listening glow, thinking ring, speaking ripple). */
 export function VoiceOrb({
   state,
+  defaultState,
   onStateChange,
+  groupLabel = "Voice state",
   autoPlay = true,
   states = order,
   stepMs = 2400,
@@ -59,10 +65,10 @@ export function VoiceOrb({
   size = 156,
   accent = "#5b8cff",
   className,
+  ...rest
 }: VoiceOrbProps) {
   const reduced = useReducedMotion();
-  const [auto, setAuto] = useState<VoiceOrbState>(states[0]);
-  const current = state ?? auto;
+  const [current, setCurrent] = useControllableState<VoiceOrbState>({ value: state, defaultValue: defaultState ?? states[0] ?? "idle", onChange: onStateChange });
   const cur = useRef(current);
   cur.current = current;
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -74,13 +80,13 @@ export function VoiceOrb({
     const next = () => {
       id = window.setTimeout(() => {
         i = (i + 1) % states.length;
-        setAuto(states[i]);
+        setCurrent(states[i]);
         next();
       }, holdMs[states[i]] ?? stepMs);
     };
     next();
     return () => clearTimeout(id);
-  }, [state, autoPlay, reduced, states, stepMs, holdMs]);
+  }, [state, autoPlay, reduced, states, stepMs, holdMs, setCurrent]);
 
   useEffect(() => {
     const el = canvas.current;
@@ -157,16 +163,16 @@ export function VoiceOrb({
 
   const uid = useId();
   return (
-    <div className={cn("flex flex-col items-center", className)}>
+    <div {...rest} className={cn("flex flex-col items-center", className)}>
       <canvas ref={canvas} role="img" aria-label={captions[current]} style={{ width: size, height: size }} />
       <p aria-live="polite" className={cn("mt-[2rem] h-4 text-[0.8125rem] leading-4 transition-colors", current === "idle" || current === "thinking" ? "text-muted" : "text-fg")}>
         {captions[current]}
       </p>
       <ToggleGroup.Root
         type="single"
-        aria-label="Voice state"
+        aria-label={groupLabel}
         value={current}
-        onValueChange={(v) => v && onStateChange?.(v as VoiceOrbState)}
+        onValueChange={(v) => v && setCurrent(v as VoiceOrbState)}
         className="mt-[1.5rem] flex h-[2.25rem] items-center rounded-full bg-[#27272a] p-[0.1875rem]"
       >
         {order.map((s) => (

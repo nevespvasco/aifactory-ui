@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Aperture } from "lucide-react";
 import { ReviewCenter, type ReviewItem, type ReviewToken } from "./ReviewCenter";
@@ -239,3 +240,56 @@ export const RejectReason: Story = { args: { defaultReasonOpen: true } };
 
 /** A contract clause with highlighted terms and editable output. */
 export const ContractClause: Story = { args: { defaultSelectedId: "redline-7-2" } };
+
+/** The app owns the list, the selection, the filter and the counter, and removes items itself. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [items, setItems] = useState(args.items);
+    const [reviewed, setReviewed] = useState(args.reviewed);
+    const [selectedId, setSelectedId] = useState<string | undefined>(args.items[0]?.id);
+    const [filter, setFilter] = useState<"all" | "high" | "unsure">("all");
+    return (
+      <ReviewCenter
+        {...args}
+        items={items}
+        onItemsChange={setItems}
+        reviewed={reviewed}
+        onReviewedChange={setReviewed}
+        selectedId={selectedId}
+        onSelectedIdChange={setSelectedId}
+        filter={filter}
+        onFilterChange={setFilter}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    title: "Centro de revisão",
+    rejectReasons: ["Incorreto", "Demasiado arriscado", "Não permitido", "Outro"],
+    labels: {
+      reviewed: "Revistos",
+      reviewedOf: (total) => `de ${total} revistos`,
+      oldest: "mais antigo",
+      undo: "Anular",
+      filter: "Filtro",
+      all: "Todos",
+      highRisk: "Risco alto",
+      unsure: "Incerto",
+      queue: "Fila",
+      why: "Porquê",
+      agentsNote: "Nota do agente",
+      rejectPrompt: "Porquê rejeitar?",
+      rejectQuestion: "Porquê?",
+      escape: "Esc",
+      approve: "Aprovar",
+      edit: "Editar",
+      reject: "Rejeitar",
+      skip: "Saltar",
+      approved: "Aprovado",
+      rejectedWith: (reason) => `Rejeitado · ${reason}`,
+    },
+  },
+};

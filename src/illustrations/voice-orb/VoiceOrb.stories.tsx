@@ -22,3 +22,6 @@ export const Idle: Story = { args: { state: "idle" } };
 export const Listening: Story = { args: { state: "listening" } };
 export const Thinking: Story = { args: { state: "thinking" } };
 export const Speaking: Story = { args: { state: "speaking" } };
+
+/** Uncontrolled: clicking a segment now changes the orb (it used to only fire the callback). */
+export const Clickable: Story = { args: { autoPlay: false, defaultState: "listening" } };

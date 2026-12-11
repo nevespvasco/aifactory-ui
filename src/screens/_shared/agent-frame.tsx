@@ -36,7 +36,7 @@ import {
   Layers,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { AppShell, type AppNavSection } from "../_layouts";
+import { AppShell, type AppNavSection, type AppShellBrand, type AppShellLabels, type AppShellUser } from "../_layouts";
 import { ShellProgressCard, ShellPromoCard, type ShellProgress, type ShellPromo } from "../app-shell/AppShellScreen";
 
 const ic = "size-[1.125rem] stroke-[1.5]";
@@ -83,7 +83,36 @@ export function navSection(id: string, labels: string[], badges: Record<string, 
   };
 }
 
+/** What the app plugs into the frame: navigation, search, the signed-in user and translated sidebar text. */
+export interface AgentShell {
+  /** Called with the nav item id (the English label, e.g. "Inbox") when a sidebar item is pressed. */
+  onNavigate?: (id: string) => void;
+  /** Called when the search field is pressed. */
+  onSearch?: () => void;
+  /** Called when the sidebar toggle is pressed. */
+  onToggleSidebar?: () => void;
+  /** Signed-in user shown in the sidebar footer. Defaults to the demo user. */
+  user?: AppShellUser;
+  /** Workspace chip (icon and click handler); its name comes from `brand`. */
+  brandIcon?: AppShellBrand["icon"];
+  onBrandClick?: () => void;
+  /** Search field text; "Search..." by default. */
+  searchPlaceholder?: string;
+  /** Keyboard hint inside the search field; "⌘K" by default, empty string hides it. */
+  searchShortcut?: string;
+  /** Translated sidebar item text by nav item id. */
+  navLabels?: Record<string, string>;
+  /** Translated sidebar section titles by section id. */
+  sectionLabels?: Record<string, string>;
+  /** Accessible names of the frame (sidebar, toggle, navigation, details). */
+  labels?: Partial<AppShellLabels>;
+  /** Render at real size filling the parent, without the fixed stage and CSS zoom. */
+  fluid?: boolean;
+}
+
 export interface AgentFrameProps {
+  /** App wiring (navigation, search, user, translations). */
+  shell?: AgentShell;
   /** Workspace name in the sidebar header. */
   brand: string;
   /** Sidebar sections (see `navSection`). */
@@ -103,15 +132,29 @@ export interface AgentFrameProps {
 }
 
 /** Sidebar + main card (+ detail panel) used by every agent screen. */
-export function AgentFrame({ brand, nav, activeId, footer, aside, asideWidth = 410, children, contentClassName }: AgentFrameProps) {
+export function AgentFrame({ shell = {}, brand, nav, activeId, footer, aside, asideWidth = 410, children, contentClassName }: AgentFrameProps) {
+  const { navLabels, sectionLabels } = shell;
+  const sections =
+    navLabels || sectionLabels
+      ? nav.map((sec) => ({
+          ...sec,
+          label: sectionLabels?.[sec.id] ?? sec.label,
+          items: sec.items.map((it) => ({ ...it, label: navLabels?.[it.id] ?? it.label })),
+        }))
+      : nav;
   return (
     <AppShell
-      brand={{ name: brand }}
-      nav={nav}
+      brand={{ name: brand, icon: shell.brandIcon, onClick: shell.onBrandClick }}
+      nav={sections}
       activeId={activeId}
-      searchPlaceholder="Search..."
-      searchShortcut="⌘K"
-      user={{ name: "Alex Morgan", initials: "AM" }}
+      onNavigate={shell.onNavigate}
+      onSearch={shell.onSearch}
+      onToggleSidebar={shell.onToggleSidebar}
+      labels={shell.labels}
+      fluid={shell.fluid}
+      searchPlaceholder={shell.searchPlaceholder ?? "Search..."}
+      searchShortcut={shell.searchShortcut === "" ? undefined : (shell.searchShortcut ?? "⌘K")}
+      user={shell.user ?? { name: "Alex Morgan", initials: "AM" }}
       sidebarFooter={
         footer && (
           <>
@@ -136,24 +179,28 @@ export interface DetailPanelProps {
   tabIcon?: ReactNode;
   /** Called when the tab's close button is pressed. */
   onClose?: () => void;
+  /** Called when the panel toggle (top right) is pressed. */
+  onTogglePanel?: () => void;
+  /** Accessible names of the two buttons. */
+  labels?: { closeTab?: string; togglePanel?: string };
   /** Panel body. */
   children: ReactNode;
   className?: string;
 }
 
 /** Right-hand detail panel: tab strip (tab pill + panel toggle) above a scrolling body. */
-export function DetailPanel({ tab, tabIcon, onClose, children, className }: DetailPanelProps) {
+export function DetailPanel({ tab, tabIcon, onClose, onTogglePanel, labels, children, className }: DetailPanelProps) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-11 shrink-0 items-center justify-between px-2">
         <div className="flex h-7 w-[10.3125rem] max-w-full items-center gap-2 rounded-md bg-surface px-2.5 text-[0.875rem] text-fg">
           {tabIcon && <span className="inline-flex shrink-0 text-muted [&_svg]:size-4 [&_svg]:stroke-[1.5]">{tabIcon}</span>}
           <span className="min-w-0 flex-1 truncate">{tab}</span>
-          <button type="button" aria-label="Close tab" onClick={onClose} className="inline-flex text-muted hover:text-fg">
+          <button type="button" aria-label={labels?.closeTab ?? "Close tab"} onClick={onClose} className="inline-flex text-muted hover:text-fg">
             <X className="size-3.5" />
           </button>
         </div>
-        <button type="button" aria-label="Toggle panel" className="mr-1 inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
+        <button type="button" aria-label={labels?.togglePanel ?? "Toggle panel"} onClick={onTogglePanel} className="mr-1 inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
           <PanelRight className="size-[1.125rem] stroke-[1.5]" />
         </button>
       </div>

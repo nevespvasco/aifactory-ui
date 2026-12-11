@@ -6,7 +6,7 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { AgentFrame, DetailPanel, navSection } from "../_shared/agent-frame";
+import { AgentFrame, DetailPanel, navSection, type AgentShell } from "../_shared/agent-frame";
 import { Caption, InlineSelect } from "../_shared/agent-bits";
 
 export interface AutonomyLevel {
@@ -59,6 +59,8 @@ export interface RedLine {
 }
 
 export interface AgentPermissionsScreenProps {
+  /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
+  shell?: AgentShell;
   title: string;
   intro: string;
   levelsTitle: string;
@@ -101,6 +103,7 @@ export function AgentPermissionsScreen(p: AgentPermissionsScreenProps) {
 
   return (
     <AgentFrame
+      shell={p.shell}
       brand="Fieldwork"
       activeId="Permissions"
       nav={[

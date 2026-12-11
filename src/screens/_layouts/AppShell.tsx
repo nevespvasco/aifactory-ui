@@ -8,7 +8,7 @@
  * Design screens in NATIVE px: native = recording CSS px / 0.586 = full-res frame px * 0.853.
  * Portalled overlays (menus, tooltips) render outside the zoomed root at 1:1; that is acceptable for static stories.
  */
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { ChevronDown, ChevronRight, PanelLeft } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/avatar";
@@ -64,7 +64,30 @@ export interface AppShellBrand {
   onClick?: () => void;
 }
 
-export interface AppShellProps {
+/** UI text of the frame, so it can be translated. */
+export interface AppShellLabels {
+  /** Accessible name of the sidebar. */
+  sidebar: string;
+  /** Accessible name of the sidebar toggle button. */
+  toggleSidebar: string;
+  /** Accessible name of the main navigation. */
+  primary: string;
+  /** Accessible name of the right panel. */
+  details: string;
+}
+
+const defaultLabels: AppShellLabels = { sidebar: "Sidebar", toggleSidebar: "Toggle sidebar", primary: "Primary", details: "Details" };
+
+export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+  /** Override the frame's UI text. */
+  labels?: Partial<AppShellLabels>;
+  /** Called when the sidebar toggle button is pressed. */
+  onToggleSidebar?: () => void;
+  /**
+   * Fill the parent (width/height 100%) at real size instead of the fixed 1526x952 stage scaled with CSS zoom.
+   * Use it when the screen is the app itself and not a picture of one.
+   */
+  fluid?: boolean;
   /** Workspace switcher in the sidebar header. Ignored when `sidebarHeader` is set. */
   brand?: AppShellBrand;
   /** Replaces the brand row (SettingsLayout puts its back link here). */
@@ -117,12 +140,15 @@ const row =
 
 /** Sidebar navigation list shared by AppShell and SettingsLayout. */
 export function AppNav({
+  label = "Primary",
   sections,
   activeId,
   onNavigate,
   collapsed,
   gap,
 }: {
+  /** Accessible name of the navigation. */
+  label?: string;
   sections: AppNavSection[];
   activeId?: string;
   onNavigate?: (id: string) => void;
@@ -131,7 +157,7 @@ export function AppNav({
   gap?: number;
 }) {
   return (
-    <nav aria-label="Primary" className={cn("flex flex-col", collapsed ? "items-center gap-1" : "gap-5")} style={!collapsed && gap !== undefined ? { gap } : undefined}>
+    <nav aria-label={label} className={cn("flex flex-col", collapsed ? "items-center gap-1" : "gap-5")} style={!collapsed && gap !== undefined ? { gap } : undefined}>
       {sections.map((s) => (
         <div key={s.id} className={cn("flex flex-col", collapsed ? "items-center gap-1" : "gap-px")}>
           {s.label && !collapsed && <div className="px-2 pb-1 pt-0.5 text-[0.8125rem] text-subtle">{s.label}</div>}
@@ -185,11 +211,21 @@ export function AppShell({
   children,
   className,
   contentClassName,
+  labels,
+  onToggleSidebar,
+  fluid,
+  style,
+  ...rest
 }: AppShellProps) {
+  const t = { ...defaultLabels, ...labels };
   return (
-    <div className={cn(screenRootClass, "flex gap-0 pl-0", flat ? "pr-0" : "py-2 pr-2.5", className)} style={screenRootStyle}>
+    <div
+      {...rest}
+      className={cn(screenRootClass, "flex gap-0 pl-0", flat ? "pr-0" : "py-2 pr-2.5", fluid && "h-full w-full", className)}
+      style={fluid ? style : { ...screenRootStyle, ...style }}
+    >
       <aside
-        aria-label="Sidebar"
+        aria-label={t.sidebar}
         className={cn(
           "flex shrink-0 flex-col",
           collapsed ? "w-[3.1875rem] items-center" : "w-[18rem]",
@@ -216,7 +252,8 @@ export function AppShell({
             )}
             <button
               type="button"
-              aria-label="Toggle sidebar"
+              aria-label={t.toggleSidebar}
+              onClick={onToggleSidebar}
               className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"
             >
               <PanelLeft className="size-[1.125rem] stroke-[1.5]" />
@@ -245,7 +282,7 @@ export function AppShell({
           </button>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <AppNav sections={nav} activeId={activeId} onNavigate={onNavigate} collapsed={collapsed} gap={navGap} />
+          <AppNav label={t.primary} sections={nav} activeId={activeId} onNavigate={onNavigate} collapsed={collapsed} gap={navGap} />
         </div>
         {!collapsed && sidebarFooter && <div className="mb-1 flex flex-col gap-1.5">{sidebarFooter}</div>}
         {user && (
@@ -286,7 +323,7 @@ export function AppShell({
         </div>
         {aside && (
           <aside
-            aria-label="Details"
+            aria-label={t.details}
             style={{ width: asideWidth }}
             className={cn("shrink-0 overflow-hidden", !flat && "rounded-xl border border-line-strong bg-[#161618]")}
           >

@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Inbox, Lock, Pencil, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface GateDiffLine {
   /** `add` and `remove` are tinted; `context` is plain. */
@@ -55,15 +56,90 @@ export interface DecidedGate {
   detail?: string;
 }
 
-export interface ApprovalGatesProps {
+/** Every piece of UI text, so the panel can be translated. Entries with counts are functions. */
+export interface ApprovalGatesLabels {
+  /** Status badge and counter while gates are open. */
+  waitingOnYou: string;
+  /** Status badge when nothing is open. */
+  allClear: string;
+  /** Counter and list heading for decided gates. */
+  decided: string;
+  /** Counter heading for the run state. */
+  run: string;
+  /** Run state with no open gate. */
+  runIdle: string;
+  /** Run state while gates hold steps back. */
+  runPaused: (heldSteps: number, openGates: number) => string;
+  blocking: string;
+  approved: string;
+  rejected: string;
+  fullContext: string;
+  /** Secondary action when a gate has no `secondaryLabel`. */
+  askForChanges: string;
+  reject: string;
+  approve: string;
+  /** Empty state when no gate is open. */
+  nothingWaiting: string;
+  /** "Holds 2 steps:" line under the gate. */
+  holds: (steps: number) => string;
+  /** "2 of 5" between the pager buttons. */
+  pageOf: (position: number, total: number) => string;
+  previousGate: string;
+  nextGate: string;
+  /** Accessible name of the pager. */
+  pendingGates: string;
+  /** Heading of a diff preview without its own `label`. */
+  changes: string;
+  /** Heading of a message preview without its own `label`. */
+  message: string;
+  /** Accessible name of a diff block; `file` is the preview's file name. */
+  diff: (file?: string) => string;
+  /** Screen-reader prefix of an added diff line. */
+  added: string;
+  /** Screen-reader prefix of a removed diff line. */
+  removed: string;
+  /** Time shown on a gate decided in this session. */
+  justNow: string;
+  /** Expanded note of a decided row without a `detail`. */
+  decidedDetail: (decision: "approved" | "rejected", time: string) => string;
+}
+
+export interface ApprovalGatesProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Panel title. */
   title?: string;
   /** Run the gates belong to. */
   subject?: string;
-  /** Gates waiting on the user when the panel mounts, most urgent first. */
+  /**
+   * Gates waiting on the user, most urgent first. The panel starts from this list and takes a new list whenever the
+   * prop changes. Pass `onGatesChange` to make it fully controlled: the panel then never edits the list itself.
+   */
   gates: ApprovalGate[];
-  /** Gates decided before the panel mounted, newest first. */
+  /** Called with the next list after a gate is decided (once its exit animation ends) or arrives. Makes `gates` controlled. */
+  onGatesChange?: (gates: ApprovalGate[]) => void;
+  /** Gates decided before the panel mounted, newest first. Controlled when `onDecidedChange` is passed. */
   decided?: DecidedGate[];
+  /** Called with the next decided list. Makes `decided` controlled. */
+  onDecidedChange?: (decided: DecidedGate[]) => void;
+  /** Index of the gate shown in the pager (controlled). */
+  gateIndex?: number;
+  /** Initial pager index when uncontrolled. */
+  defaultGateIndex?: number;
+  /** Called when the pager moves or resets after a decision. */
+  onGateIndexChange?: (index: number) => void;
+  /** Whether "Full context" is open (controlled). */
+  contextOpen?: boolean;
+  /** Initial "Full context" state when uncontrolled. */
+  defaultContextOpen?: boolean;
+  /** Called when "Full context" is toggled. */
+  onContextOpenChange?: (open: boolean) => void;
+  /** Id of the expanded decided row, or `null` for none (controlled). */
+  openDecidedId?: string | null;
+  /** Initially expanded decided row when uncontrolled. */
+  defaultOpenDecidedId?: string | null;
+  /** Called when a decided row is expanded or collapsed. */
+  onOpenDecidedChange?: (id: string | null) => void;
+  /** Override any UI text. */
+  labels?: Partial<ApprovalGatesLabels>;
   /** Gates that arrive later (e.g. pushed by a running agent). */
   incoming?: { afterMs: number; gate: ApprovalGate }[];
   /** Called when a gate is approved. */
@@ -72,16 +148,45 @@ export interface ApprovalGatesProps {
   onReject?: (gate: ApprovalGate) => void;
   /** Called from the secondary action. */
   onSecondary?: (gate: ApprovalGate) => void;
-  className?: string;
 }
 
 const label = "text-[0.625rem] font-medium uppercase tracking-[0.05em] text-[#909092]";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const NONE: DecidedGate[] = [];
 
-function Preview({ preview, open }: { preview: GatePreview; open: boolean }) {
+const defaultLabels: ApprovalGatesLabels = {
+  waitingOnYou: "Waiting on you",
+  allClear: "All clear",
+  decided: "Decided",
+  run: "Run",
+  runIdle: "Running – no gates open",
+  runPaused: (steps, gates) => `Paused – ${plural(steps, "step waits", "steps wait")} on ${plural(gates, "gate", "gates")}`,
+  blocking: "Blocking",
+  approved: "Approved",
+  rejected: "Rejected",
+  fullContext: "Full context",
+  askForChanges: "Ask for changes",
+  reject: "Reject",
+  approve: "Approve",
+  nothingWaiting: "Nothing is waiting on you",
+  holds: (n) => `Holds ${plural(n, "step", "steps")}:`,
+  pageOf: (i, n) => `${i} of ${n}`,
+  previousGate: "Previous gate",
+  nextGate: "Next gate",
+  pendingGates: "Pending gates",
+  changes: "Changes",
+  message: "Message",
+  diff: (file) => (file ? `Diff of ${file}` : "Diff"),
+  added: "added: ",
+  removed: "removed: ",
+  justNow: "just now",
+  decidedDetail: (decision, time) => `${decision === "approved" ? "Approved" : "Rejected"} by you ${time}.`,
+};
+
+function Preview({ preview, open, labels }: { preview: GatePreview; open: boolean; labels: ApprovalGatesLabels }) {
   return (
     <div>
-      <p className={cn(label, "leading-[0.875rem]")}>{preview.label ?? (preview.type === "diff" ? "Changes" : "Message")}</p>
+      <p className={cn(label, "leading-[0.875rem]")}>{preview.label ?? (preview.type === "diff" ? labels.changes : labels.message)}</p>
       {preview.type === "diff" ? (
         <div
           className={cn(
@@ -90,7 +195,7 @@ function Preview({ preview, open }: { preview: GatePreview; open: boolean }) {
           )}
           tabIndex={0}
           role="group"
-          aria-label={preview.file ? `Diff of ${preview.file}` : "Diff"}
+          aria-label={labels.diff(preview.file)}
         >
           {preview.file && <p className="px-[0.625rem] pb-[0.1875rem] pt-[0.3125rem] text-[0.6875rem] text-[#8f8f91]">{preview.file}</p>}
           <pre className="pb-1">
@@ -107,7 +212,7 @@ function Preview({ preview, open }: { preview: GatePreview; open: boolean }) {
                 <span aria-hidden className="w-[1.375rem] shrink-0 select-none pl-2">
                   {l.type === "add" ? "+" : l.type === "remove" ? "−" : " "}
                 </span>
-                <span className="sr-only">{l.type === "add" ? "added: " : l.type === "remove" ? "removed: " : ""}</span>
+                <span className="sr-only">{l.type === "add" ? labels.added : l.type === "remove" ? labels.removed : ""}</span>
                 {l.text}
               </span>
             ))}
@@ -128,29 +233,51 @@ function Preview({ preview, open }: { preview: GatePreview; open: boolean }) {
 export function ApprovalGates({
   title = "Approvals",
   subject,
-  gates: initialGates,
-  decided: initialDecided = [],
+  gates: gatesProp,
+  onGatesChange,
+  decided: decidedProp,
+  onDecidedChange,
+  gateIndex,
+  defaultGateIndex = 0,
+  onGateIndexChange,
+  contextOpen,
+  defaultContextOpen = false,
+  onContextOpenChange,
+  openDecidedId,
+  defaultOpenDecidedId = null,
+  onOpenDecidedChange,
+  labels: labelOverrides,
   incoming,
   onApprove,
   onReject,
   onSecondary,
   className,
+  ...rest
 }: ApprovalGatesProps) {
   const id = useId();
-  const [gates, setGates] = useState(initialGates);
-  const [decided, setDecided] = useState(initialDecided);
-  const [index, setIndex] = useState(0);
-  const [context, setContext] = useState(false);
+  const t = { ...defaultLabels, ...labelOverrides };
+  // The lists are controlled only when the app listens for their changes; otherwise `gates` / `decided` seed the
+  // panel and re-sync it when they change (the original behaviour).
+  const gatesControlled = onGatesChange !== undefined;
+  const [gates, setGates] = useControllableState<ApprovalGate[]>({ value: gatesControlled ? gatesProp : undefined, defaultValue: gatesProp, onChange: onGatesChange });
+  const [decided, setDecided] = useControllableState<DecidedGate[]>({
+    value: onDecidedChange ? (decidedProp ?? NONE) : undefined,
+    defaultValue: decidedProp ?? NONE,
+    onChange: onDecidedChange,
+  });
+  const [index, setIndex] = useControllableState({ value: gateIndex, defaultValue: defaultGateIndex, onChange: onGateIndexChange });
+  const [context, setContext] = useControllableState({ value: contextOpen, defaultValue: defaultContextOpen, onChange: onContextOpenChange });
   const [leaving, setLeaving] = useState<{ gate: ApprovalGate; decision: "approved" | "rejected" } | null>(null);
-  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [openRow, setOpenRow] = useControllableState<string | null>({ value: openDecidedId, defaultValue: defaultOpenDecidedId, onChange: onOpenDecidedChange });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
-    setGates(initialGates);
-    setDecided(initialDecided);
+    if (gatesControlled) return;
+    setGates(gatesProp);
+    if (!onDecidedChange) setDecided(decidedProp ?? NONE);
     setIndex(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialGates]);
+  }, [gatesProp]);
 
   useEffect(() => {
     if (!incoming?.length) return;
@@ -162,13 +289,11 @@ export function ApprovalGates({
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const current = gates[Math.min(index, gates.length - 1)];
+  // A gate the app already removed in onApprove/onReject stays on screen until its exit animation ends.
+  const current = gates[Math.min(index, gates.length - 1)] ?? leaving?.gate;
   const total = gates.length + decided.length;
   const heldSteps = gates.reduce((n, g) => n + (g.holds?.length ?? 0), 0);
-  const runText =
-    gates.length === 0
-      ? "Running – no gates open"
-      : `Paused – ${plural(heldSteps, "step waits", "steps wait")} on ${plural(gates.length, "gate", "gates")}`;
+  const runText = gates.length === 0 ? t.runIdle : t.runPaused(heldSteps, gates.length);
 
   const decide = (gate: ApprovalGate, decision: "approved" | "rejected") => {
     if (leaving) return;
@@ -176,7 +301,7 @@ export function ApprovalGates({
     setLeaving({ gate, decision });
     timer.current = setTimeout(() => {
       setGates((g) => g.filter((x) => x.id !== gate.id));
-      setDecided((d) => [{ id: gate.id, title: gate.title, agentName: gate.agentName, decision, time: "just now" }, ...d]);
+      setDecided((d) => [{ id: gate.id, title: gate.title, agentName: gate.agentName, decision, time: t.justNow }, ...d]);
       setIndex((i) => Math.max(0, Math.min(i, gates.length - 2)));
       setContext(false);
       setLeaving(null);
@@ -188,7 +313,7 @@ export function ApprovalGates({
   const isLeaving = current && leaving?.gate.id === current.id;
 
   return (
-    <section aria-labelledby={`${id}-title`} className={cn("w-[35rem] max-w-full", className)}>
+    <section {...rest} aria-labelledby={`${id}-title`} className={cn("w-[35rem] max-w-full", className)}>
       <style>{"@keyframes approval-gates-out{to{opacity:0;transform:translateY(-10px) scale(.98)}}"}</style>
 
       <div className="rounded-xl border border-line bg-[#1c1c1e] shadow-card">
@@ -203,22 +328,22 @@ export function ApprovalGates({
             )}
           >
             <span className="size-[0.3125rem] rounded-full bg-current" aria-hidden />
-            {gates.length ? "Waiting on you" : "All clear"}
+            {gates.length ? t.waitingOnYou : t.allClear}
           </span>
         </header>
         <dl className="flex h-[3.5rem] items-stretch px-3 py-[0.5625rem]" aria-live="polite">
           <div className="w-[7.5rem]">
-            <dt className={label}>Waiting on you</dt>
+            <dt className={label}>{t.waitingOnYou}</dt>
             <dd className="mt-px text-[0.8125rem] font-medium tabular-nums leading-[1.125rem] text-fg">{gates.length}</dd>
           </div>
           <div className="w-[6.125rem] border-l border-line pl-3">
-            <dt className={label}>Decided</dt>
+            <dt className={label}>{t.decided}</dt>
             <dd className="mt-px text-[0.8125rem] font-medium tabular-nums leading-[1.125rem] text-fg">
               {decided.length}/{total}
             </dd>
           </div>
           <div className="min-w-0 flex-1 border-l border-line pl-3">
-            <dt className={label}>Run</dt>
+            <dt className={label}>{t.run}</dt>
             <dd className="mt-px truncate text-[0.8125rem] font-medium leading-[1.125rem] text-fg">{runText}</dd>
           </div>
         </dl>
@@ -251,13 +376,13 @@ export function ApprovalGates({
                     leaving!.decision === "approved" ? "bg-[#1f3329] text-[#74c696]" : "bg-[#3d2a26] text-[#ff8f81]",
                   )}
                 >
-                  {leaving!.decision === "approved" ? "Approved" : "Rejected"}
+                  {leaving!.decision === "approved" ? t.approved : t.rejected}
                 </span>
               ) : (
                 current.blocking && (
                   <span className="inline-flex h-[1.1875rem] shrink-0 items-center gap-[0.3125rem] rounded-[0.3125rem] bg-[#3b281a] px-[0.4375rem] text-[0.75rem] font-medium text-[#ffba75]">
                     <Lock className="size-[0.625rem]" strokeWidth={2} aria-hidden />
-                    Blocking
+                    {t.blocking}
                   </span>
                 )
               )}
@@ -266,7 +391,7 @@ export function ApprovalGates({
             {current.description && <p className="mt-[0.5rem] text-[0.78125rem] leading-5 text-[#b6b6b8]">{current.description}</p>}
             {current.preview && (
               <div className="mt-[0.5rem]">
-                <Preview preview={current.preview} open={context} />
+                <Preview preview={current.preview} open={context} labels={t} />
               </div>
             )}
             {(current.context || current.preview) && (
@@ -277,7 +402,7 @@ export function ApprovalGates({
                   onClick={() => setContext((c) => !c)}
                   className="inline-flex h-5 items-center gap-[0.4375rem] rounded-sm text-[0.75rem] text-[#b3b3b5] transition-colors duration-150 ease-out-quint hover:text-fg"
                 >
-                  Full context
+                  {t.fullContext}
                   <ChevronDown className={cn("size-[0.6875rem] text-[#77777b] transition-transform duration-200 ease-out-quint", context && "rotate-180")} strokeWidth={1.75} />
                 </button>
                 {context && current.context && (
@@ -294,7 +419,7 @@ export function ApprovalGates({
                 className="inline-flex h-[1.875rem] items-center gap-[0.4375rem] rounded-md px-[0.375rem] text-[0.8125rem] text-[#b1b1b3] transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-45"
               >
                 <Pencil className="size-[0.8125rem]" strokeWidth={1.5} aria-hidden />
-                {current.secondaryLabel ?? "Ask for changes"}
+                {current.secondaryLabel ?? t.askForChanges}
               </button>
               <span className="flex-1" />
               <button
@@ -303,7 +428,7 @@ export function ApprovalGates({
                 onClick={() => decide(current, "rejected")}
                 className="inline-flex h-[1.875rem] items-center rounded-md border border-line bg-[#1c1c1e] px-3 text-[0.8125rem] font-medium text-fg shadow-button transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
               >
-                Reject
+                {t.reject}
               </button>
               <button
                 type="button"
@@ -311,14 +436,14 @@ export function ApprovalGates({
                 onClick={() => decide(current, "approved")}
                 className="inline-flex h-[1.875rem] items-center rounded-md bg-[#e5e5e7] px-3 text-[0.8125rem] font-medium text-solid-fg shadow-button transition-[background-color,transform,opacity] duration-150 ease-out-quint hover:bg-white active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60"
               >
-                Approve
+                {t.approve}
               </button>
             </div>
           </article>
         ) : (
           <div className="flex min-h-[7.5rem] animate-fade-in flex-col items-center justify-center rounded-[0.875rem] border border-dashed border-line-strong text-[0.8125rem] text-[#8d8d8f]">
             <Check className="mb-2 size-4 text-[#74c696]" strokeWidth={2} aria-hidden />
-            Nothing is waiting on you
+            {t.nothingWaiting}
           </div>
         )}
       </div>
@@ -329,20 +454,20 @@ export function ApprovalGates({
             <p key={current.id} className="flex min-w-0 animate-fade-in items-center gap-[0.375rem] text-[0.78125rem] text-[#8a8a8c]">
               <Lock className="size-[0.6875rem] shrink-0 text-[#f3b876]" strokeWidth={2} aria-hidden />
               <span className="truncate">
-                <span className="font-medium text-[#f3b876]">Holds {plural(current.holds.length, "step", "steps")}:</span>{" "}
+                <span className="font-medium text-[#f3b876]">{t.holds(current.holds.length)}</span>{" "}
                 {current.holds.join(", ")}
               </span>
             </p>
           )}
           {gates.length > 1 && (
-            <nav aria-label="Pending gates" className="ml-auto flex shrink-0 animate-fade-in items-center gap-1 text-[0.78125rem] tabular-nums text-[#8a8a8c]">
-              <button type="button" aria-label="Previous gate" disabled={index === 0 || !!leaving} onClick={() => { setIndex((i) => i - 1); setContext(false); }} className={pagerButton}>
+            <nav aria-label={t.pendingGates} className="ml-auto flex shrink-0 animate-fade-in items-center gap-1 text-[0.78125rem] tabular-nums text-[#8a8a8c]">
+              <button type="button" aria-label={t.previousGate} disabled={index === 0 || !!leaving} onClick={() => { setIndex((i) => i - 1); setContext(false); }} className={pagerButton}>
                 <ChevronLeft className="size-[0.8125rem]" strokeWidth={1.75} />
               </button>
               <span aria-live="polite" className="px-[0.375rem]">
-                {Math.min(index, gates.length - 1) + 1} of {gates.length}
+                {t.pageOf(Math.min(index, gates.length - 1) + 1, gates.length)}
               </span>
-              <button type="button" aria-label="Next gate" disabled={index >= gates.length - 1 || !!leaving} onClick={() => { setIndex((i) => i + 1); setContext(false); }} className={pagerButton}>
+              <button type="button" aria-label={t.nextGate} disabled={index >= gates.length - 1 || !!leaving} onClick={() => { setIndex((i) => i + 1); setContext(false); }} className={pagerButton}>
                 <ChevronRight className="size-[0.8125rem]" strokeWidth={1.75} />
               </button>
             </nav>
@@ -352,7 +477,7 @@ export function ApprovalGates({
 
       {decided.length > 0 && (
         <div className="mt-[0.3125rem]">
-          <p className={label}>Decided</p>
+          <p className={label}>{t.decided}</p>
           <ul className="mt-[0.25rem] space-y-1">
             {decided.map((d) => {
               const open = openRow === d.id;
@@ -376,14 +501,14 @@ export function ApprovalGates({
                     <span className="ml-[0.125rem] min-w-0 flex-1 truncate font-medium text-fg">{d.title}</span>
                     <span className="shrink-0 text-[0.71875rem] text-[#8b8b8d]">{d.agentName}</span>
                     <span className="ml-[0.125rem] shrink-0 text-[0.71875rem] text-[#b5b5b7]">
-                      {d.decision === "approved" ? "Approved" : "Rejected"}
+                      {d.decision === "approved" ? t.approved : t.rejected}
                       <span className="text-[#6f6f75]"> · {d.time}</span>
                     </span>
                     <ChevronDown className={cn("ml-[0.125rem] size-[0.6875rem] shrink-0 text-[#6f6f75] transition-transform duration-200 ease-out-quint", open && "rotate-180")} strokeWidth={1.75} aria-hidden />
                   </button>
                   {open && (
                     <p className="animate-fade-in border-t border-line px-[0.625rem] py-2 text-[0.78125rem] leading-[1.125rem] text-[#8d8d8f]">
-                      {d.detail ?? `${d.decision === "approved" ? "Approved" : "Rejected"} by you ${d.time}.`}
+                      {d.detail ?? t.decidedDetail(d.decision, d.time)}
                     </p>
                   )}
                 </li>

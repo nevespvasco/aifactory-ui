@@ -52,7 +52,7 @@ const meta = {
     arrivalInterval: 0.75,
     rateLimits: [{ at: 2.9, duration: 9 }],
     autoPlay: true,
-    onPauseChange: fn(),
+    onPausedChange: fn(),
     onConcurrencyChange: fn(),
   },
 } satisfies Meta<typeof AgentQueue>;
@@ -74,3 +74,26 @@ export const ReducedConcurrency: Story = { args: { rateLimits: [], defaultConcur
 
 /** Snapshot with the simulation stopped. */
 export const Static: Story = { args: { autoPlay: false } };
+
+/** Fed by the app: the panel renders this snapshot and the built-in simulation stays off. */
+export const FromSnapshot: Story = {
+  args: {
+    snapshot: {
+      queue: [{ id: "q1", job: pr, waited: 2.4 }, { id: "q2", job: score, waited: 1.1 }],
+      running: [
+        { id: "r1", job: j("Update roadmap page", 1.3, { tone: "blue", icon: <NotionGlyph size={11} /> }), elapsed: 0.9 },
+        null,
+        { id: "r3", job: j("Draft reply – Acme VIP", 2.0, { priority: true }), elapsed: 2.0, outcome: "done" },
+        null,
+      ],
+      done: 131,
+      failed: 3,
+      history,
+      throughput: 77,
+      waitP95: "13s",
+    },
+  },
+};
+
+/** The app owns the paused flag and the worker count. */
+export const Controlled: Story = { args: { rateLimits: [], paused: true, concurrency: 2 } };

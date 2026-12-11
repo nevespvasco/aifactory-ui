@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { ApprovalGates, type ApprovalGate, type DecidedGate } from "./ApprovalGates";
 import { ClaudeIcon } from "../autonomy-dial/brandIcons";
@@ -94,3 +95,44 @@ export const Overview: Story = { args: { incoming } };
 
 export const MessageGate: Story = { args: { gates: gates.slice(1), decided: [{ id: "pricing", title: "Change prices in pricing.ts", agentName: "Coder", decision: "approved", time: "just now" }, ...decided] } };
 export const AllClear: Story = { args: { gates: [], decided: [{ id: "email", title: "Email 1,284 trial users", agentName: "Growth agent", decision: "rejected", time: "2m ago" }, ...decided] } };
+
+/** Fully controlled: the app owns both lists and the pager, and learns about every change. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [open, setOpen] = useState(args.gates);
+    const [done, setDone] = useState(args.decided ?? []);
+    const [index, setIndex] = useState(0);
+    return (
+      <ApprovalGates {...args} gates={open} onGatesChange={setOpen} decided={done} onDecidedChange={setDone} gateIndex={index} onGateIndexChange={setIndex} />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    title: "Aprovações",
+    labels: {
+      waitingOnYou: "À espera de si",
+      allClear: "Tudo tratado",
+      decided: "Decididas",
+      run: "Execução",
+      runIdle: "A correr – sem aprovações abertas",
+      runPaused: (steps, gates) => `Em pausa – ${steps} passos à espera de ${gates} aprovações`,
+      blocking: "Bloqueia",
+      approved: "Aprovada",
+      rejected: "Rejeitada",
+      fullContext: "Contexto completo",
+      askForChanges: "Pedir alterações",
+      reject: "Rejeitar",
+      approve: "Aprovar",
+      nothingWaiting: "Nada à espera de si",
+      holds: (n) => `Retém ${n} passos:`,
+      pageOf: (i, n) => `${i} de ${n}`,
+      previousGate: "Aprovação anterior",
+      nextGate: "Aprovação seguinte",
+      pendingGates: "Aprovações pendentes",
+      justNow: "agora mesmo",
+    },
+  },
+};

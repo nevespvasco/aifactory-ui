@@ -2,6 +2,7 @@
 // box size, so two builds of the kit can be compared (e.g. before/after a mechanical CSS refactor).
 //   node scripts/style-sig.mjs capture <out.json> [filter] [--conc=4]    (Storybook on $SB, default :6006)
 //   node scripts/style-sig.mjs compare <a.json> <b.json>
+// STORY_ARGS="autoPlay:false" appends Storybook `args` to every story URL (use it to freeze self-playing demos).
 // Pages are loaded with prefers-reduced-motion so autoplaying demos settle; stories whose layout still
 // differs between two captures of the *same* code are flagged as unstable by `compare`'s --noise file.
 import { spawn } from "node:child_process";
@@ -105,7 +106,7 @@ async function worker() {
   while (cursor < stories.length) {
     const e = stories[cursor++];
     try {
-      await goto(tab, `${SB}/iframe.html?id=${e.id}&viewMode=story`);
+      await goto(tab, `${SB}/iframe.html?id=${e.id}&viewMode=story${process.env.STORY_ARGS ? `&args=${process.env.STORY_ARGS}` : ""}`);
       const r = await tab.s("Runtime.evaluate", { expression: SIG, returnByValue: true });
       result[e.id] = JSON.parse(r.result.value);
     } catch (err) { result[e.id] = { hashes: [], desc: [`error: ${err.message}`] }; }

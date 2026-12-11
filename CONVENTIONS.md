@@ -106,3 +106,35 @@ How apps consume the package: see `README.md`.
 Anything unreadable in a recording is marked in code, never presented as real data:
 `// placeholder: unreadable in recording`, `// placeholder: not shown in recording`, `// estimated from recording`,
 `// inferred from totals`, `// synthetic: not in recording`. Truncated text stays truncated (ellipsis), never "completed".
+
+## Component API contract (every item: components, blocks, screens, motion, illustrations)
+Goal: an app can drive any item completely: data in, actions out, state controllable, text translatable.
+`node scripts/api-audit.mjs [filter] [--summary]` measures it per item (an item is done at zero findings; accept a finding on purpose with
+`// api-audit-ignore <rule> <why>`). Work in batches and verify each one: `npx tsc --noEmit`, the audit, then
+`node scripts/style-sig.mjs capture <file> <filter>` and `compare` against `.refs/api/sig-base-a.json` (must be identical apart from the
+stories that already differ between `sig-base-a` and `sig-base-b`: those are noise), `node scripts/a11y.mjs <filter>`, `npm run gen:index`.
+
+1. **Visual parity.** Never hide, remove or swap the element type of a control that renders today; only wire it to an optional callback.
+   Controls that already hide without a callback keep doing so; do not add new ones. Fake controls inside decorative illustrations keep
+   their element: without a callback they get `tabIndex={-1}` and `aria-hidden`, with one they become interactive.
+2. **No default flips.** `autoPlay`, `scale`, the screen zoom and current behaviour stay. Add opt-in props instead (e.g. `fluid`).
+3. **State is a triplet** `x` / `defaultX` / `onXChange`, built with `useControllableState` (`@/lib/use-controllable-state`): controlled when
+   `x !== undefined` (so `null`/`false` are values), stable guarded setter, functional updates, `onChange` only on a real change. Never
+   hand-roll `prop ?? inner`. A list the item mutates is `items` / `defaultItems` / `onItemsChange` plus an action callback per change; an
+   item that leaves stays rendered until its exit animation ends. Hover, drag-in-progress and animation phases stay internal.
+4. **Actions.** Every interactive control calls an `onX(id, item)` callback (id first, then the data object). Callbacks such as `onCopy`
+   run in addition to the built-in behaviour, never instead of it. Optional callbacks may be omitted: the control still renders.
+5. **`autoPlay` demos** run only when uncontrolled and never call action callbacks (`onApprove`, `onReject`, `onAssign`, ...); they may
+   report state through `onXChange`.
+6. **Text.** All UI text (visible copy, aria-labels, placeholders, empty and status words) lives in `labels?: Partial<XLabels>` merged as
+   `{ ...defaultLabels, ...labels }` with the current English as default (reference: `flow-builder`). Entries with numbers or plurals are
+   functions: `more: (n: number) => \`+${n} more\``. Do not use the name `labels` for anything else.
+7. **Formatting.** Money and numbers take `locale` plus a `formatX` prop; no literal `"$"` or `"en-US"`.
+8. **Root and ids.** The root element takes `className` and the rest of its HTML attributes. Internal ids come from `useId()` (no literal
+   `id="..."`). Empty lists render an empty state (with a label) instead of throwing (`[0]!`).
+9. **Renames** keep the old name as a deprecated alias for one release (DatePicker `onChange` -> `onValueChange`, `onPauseChange` ->
+   `onPausedChange`). Rating's array `labels` becomes `valueLabels` (alias kept) so `labels` is always the text object.
+10. **By kind.** Motion: `paused`, `speed`, `onComplete` for one-shot effects. Illustrations: `aria-hidden` by default, `label` switches to
+    `role="img"`, copy via props, root takes HTML attributes. Screens: a `shell` object (`nav: {id,label,icon}[]` with ids separate from
+    labels, `activeNavId`, `onNavigate`, `onSearch`, `user`, `brand`, `labels`), toolbar actions as `{ label, onClick, disabled }`,
+    breadcrumbs as `{ id, label }[]`.

@@ -1,15 +1,19 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
+  type HTMLAttributes,
   type ReactNode,
 } from "react";
 import { ToggleGroup } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { BadgeCheck, Check, ChevronRight, RotateCcw, SquarePen, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 /* ------------------------------------------------------------------ types */
 
@@ -90,13 +94,77 @@ export interface ReviewItem {
   editable?: boolean;
 }
 
-export interface ReviewCenterProps {
-  /** Pending items, oldest first. */
+/** Every UI text, so the review center can be translated. */
+export interface ReviewCenterLabels {
+  /** Accessible name of the progress bar. */
+  reviewed: string;
+  /** "of 12 reviewed" after the count. */
+  reviewedOf: (total: number) => string;
+  /** Word before the age of the oldest item. */
+  oldest: string;
+  /** Age of an item, e.g. "5m". */
+  minutes: (minutes: number) => string;
+  undo: string;
+  /** Accessible name of the filter tabs. */
+  filter: string;
+  all: string;
+  highRisk: string;
+  unsure: string;
+  /** Accessible name of the queue list. */
+  queue: string;
+  /** Word before the agent's reason. */
+  why: string;
+  agentsNote: string;
+  /** Accessible name of the reject-reason group. */
+  rejectPrompt: string;
+  /** Question before the reject reasons. */
+  rejectQuestion: string;
+  /** Text of the button that closes the reason prompt. */
+  escape: string;
+  approve: string;
+  edit: string;
+  reject: string;
+  skip: string;
+  /** Status after an approval. */
+  approved: string;
+  /** Status after a rejection. */
+  rejectedWith: (reason: string) => string;
+  /** Screen-reader prefix of an added diff line. */
+  added: string;
+  /** Screen-reader prefix of a removed diff line. */
+  removed: string;
+}
+
+export interface ReviewCenterProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
+  /**
+   * Pending items, oldest first. The panel starts from this list and edits its own copy. Pass `onItemsChange` to make
+   * it controlled: the panel then never edits the list itself and asks you to.
+   */
   items: ReviewItem[];
-  /** Reviewed count before this session. */
+  /** Called with the next list when an item leaves (after its exit animation) or an undo puts it back. Makes `items` controlled. */
+  onItemsChange?: (items: ReviewItem[]) => void;
+  /** Reviewed count before this session. Controlled when `onReviewedChange` is passed. */
   reviewed: number;
+  /** Called with the next reviewed count. Makes `reviewed` controlled. */
+  onReviewedChange?: (reviewed: number) => void;
   /** Total items in the batch. */
   total: number;
+  /** Id of the selected item (controlled). */
+  selectedId?: string;
+  /** Called when the selection moves. */
+  onSelectedIdChange?: (id: string | undefined) => void;
+  /** Active filter tab (controlled). */
+  filter?: ReviewFilter;
+  /** Initial filter tab when uncontrolled. */
+  defaultFilter?: ReviewFilter;
+  /** Called when a filter tab is chosen. */
+  onFilterChange?: (filter: ReviewFilter) => void;
+  /** Whether the reject reason prompt is open (controlled). */
+  reasonOpen?: boolean;
+  /** Called when the reason prompt opens or closes. */
+  onReasonOpenChange?: (open: boolean) => void;
+  /** Override any UI text. */
+  labels?: Partial<ReviewCenterLabels>;
   /** Header title. */
   title?: string;
   /** Reasons offered after Reject (keys 1..n). */
@@ -105,21 +173,44 @@ export interface ReviewCenterProps {
   defaultSelectedId?: string;
   /** Opens the reject reason prompt on mount (for static states). */
   defaultReasonOpen?: boolean;
-  /** Plays the recording's demo: inspect both notes, then reject with the second reason. */
+  /** Plays the recording's demo: inspect both notes, then reject with the second reason. Only when uncontrolled; never calls `onReject`. */
   autoPlay?: boolean;
   /** Enables A/E/R/S/Z, 1-9 and Esc shortcuts. */
   shortcuts?: boolean;
-  onApprove?: (id: string) => void;
-  onEdit?: (id: string) => void;
-  onReject?: (id: string, reason: string) => void;
-  onSkip?: (id: string) => void;
-  onUndo?: (id: string) => void;
-  className?: string;
+  onApprove?: (id: string, item: ReviewItem) => void;
+  onEdit?: (id: string, item: ReviewItem) => void;
+  onReject?: (id: string, reason: string, item: ReviewItem) => void;
+  onSkip?: (id: string, item: ReviewItem) => void;
+  onUndo?: (id: string, item: ReviewItem) => void;
 }
 
 /* --------------------------------------------------------------- helpers */
 
-const riskLabel: Record<ReviewRisk, string> = { high: "High risk", unsure: "Unsure" };
+const defaultLabels: ReviewCenterLabels = {
+  reviewed: "Reviewed",
+  reviewedOf: (total) => `of ${total} reviewed`,
+  oldest: "oldest",
+  minutes: (m) => `${m}m`,
+  undo: "Undo",
+  filter: "Filter",
+  all: "All",
+  highRisk: "High risk",
+  unsure: "Unsure",
+  queue: "Queue",
+  why: "Why",
+  agentsNote: "Agent's note",
+  rejectPrompt: "Why reject?",
+  rejectQuestion: "Why?",
+  escape: "Esc",
+  approve: "Approve",
+  edit: "Edit",
+  reject: "Reject",
+  skip: "Skip",
+  approved: "Approved",
+  rejectedWith: (reason) => `Rejected · ${reason}`,
+  added: "added",
+  removed: "removed",
+};
 const riskClass: Record<ReviewRisk, string> = {
   high: "bg-[#382426] text-[#ed8f87]",
   unsure: "bg-warning-bg text-warning",
@@ -168,10 +259,12 @@ interface TokenProps {
   token: ReviewToken;
   code?: boolean;
   active: boolean;
+  /** Prefix that keeps note ids unique when several panels are on a page. */
+  idPrefix: string;
   onActivate: (id: string | null, el: HTMLElement | null) => void;
 }
 
-function Token({ token, code, active, onActivate }: TokenProps) {
+function Token({ token, code, active, idPrefix, onActivate }: TokenProps) {
   const tone = code ? toneClass[token.tone ?? "plain"] : undefined;
   if (!token.highlight) return <span className={tone}>{token.text}</span>;
   const interactive = !!token.noteId;
@@ -179,7 +272,7 @@ function Token({ token, code, active, onActivate }: TokenProps) {
     <span
       data-note={token.noteId}
       tabIndex={interactive ? 0 : undefined}
-      aria-describedby={interactive && active ? `note-${token.noteId}` : undefined}
+      aria-describedby={interactive && active ? `${idPrefix}note-${token.noteId}` : undefined}
       onMouseEnter={interactive ? (e) => onActivate(token.noteId!, e.currentTarget) : undefined}
       onMouseLeave={interactive ? () => onActivate(null, null) : undefined}
       onFocus={interactive ? (e) => onActivate(token.noteId!, e.currentTarget) : undefined}
@@ -203,10 +296,14 @@ function Token({ token, code, active, onActivate }: TokenProps) {
 function DiffView({
   files,
   activeNote,
+  idPrefix,
+  labels,
   onActivate,
 }: {
   files: ReviewDiffFile[];
   activeNote: string | null;
+  idPrefix: string;
+  labels: ReviewCenterLabels;
   onActivate: TokenProps["onActivate"];
 }) {
   return (
@@ -244,10 +341,10 @@ function DiffView({
                     {l.kind === "del" ? "-" : l.kind === "add" ? "+" : " "}
                   </span>
                   <span className="w-[1.0625rem] shrink-0 text-right text-[#78787a]">{l.number}</span>
-                  <span className="sr-only">{l.kind === "del" ? "removed" : l.kind === "add" ? "added" : ""}</span>
+                  <span className="sr-only">{l.kind === "del" ? labels.removed : l.kind === "add" ? labels.added : ""}</span>
                   <span className="pl-[1.875rem]">
                     {l.tokens.map((t, k) => (
-                      <Token key={k} token={t} code active={!!t.noteId && t.noteId === activeNote} onActivate={onActivate} />
+                      <Token key={k} token={t} code active={!!t.noteId && t.noteId === activeNote} idPrefix={idPrefix} onActivate={onActivate} />
                     ))}
                   </span>
                 </div>
@@ -260,10 +357,10 @@ function DiffView({
   );
 }
 
-function NotePopover({ note, anchor }: { note: ReviewNote; anchor: { x: number; y: number } }) {
+function NotePopover({ note, anchor, idPrefix, title }: { note: ReviewNote; anchor: { x: number; y: number }; idPrefix: string; title: string }) {
   return (
     <motion.div
-      id={`note-${note.id}`}
+      id={`${idPrefix}note-${note.id}`}
       role="tooltip"
       initial={{ opacity: 0, y: -4, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -274,7 +371,7 @@ function NotePopover({ note, anchor }: { note: ReviewNote; anchor: { x: number; 
     >
       <div className="flex items-center gap-1.5 text-[0.71875rem] font-medium tracking-[0.04em] text-[#e9b06a] uppercase">
         <TriangleAlert className="size-3.5" strokeWidth={1.75} />
-        Agent's note
+        {title}
       </div>
       <p className="mt-1 text-[0.8125rem] leading-5 text-fg">{note.text}</p>
       {note.chip && (
@@ -290,10 +387,14 @@ function Detail({
   item,
   activeNote,
   setActiveNote,
+  idPrefix,
+  labels,
 }: {
   item: ReviewItem;
   activeNote: string | null;
   setActiveNote: (id: string | null) => void;
+  idPrefix: string;
+  labels: ReviewCenterLabels;
 }) {
   const reduce = useReducedMotion();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -335,7 +436,7 @@ function Detail({
             <span className="text-[0.875rem] font-medium text-fg">{item.agent.name}</span>
             {item.risks?.[0] && (
               <span className={cn("rounded-[0.3125rem] px-1.5 py-px text-[0.78125rem] leading-5", riskClass[item.risks[0]])}>
-                {riskLabel[item.risks[0]]}
+                {item.risks[0] === "high" ? labels.highRisk : labels.unsure}
               </span>
             )}
           </div>
@@ -346,13 +447,15 @@ function Detail({
         {item.title}
       </motion.h3>
       <motion.p {...stagger(2)} className="mt-[0.6875rem] max-w-[26.25rem] text-[0.8125rem] leading-5 text-[#818183]">
-        <span className="font-medium text-[#a2a2a4]">Why</span> {item.why}
+        <span className="font-medium text-[#a2a2a4]">{labels.why}</span> {item.why}
       </motion.p>
       <motion.div {...stagger(3)} className="mt-4">
         {item.content.type === "diff" ? (
           <DiffView
             files={item.content.files}
             activeNote={activeNote}
+            idPrefix={idPrefix}
+            labels={labels}
             onActivate={(id, el) => {
               onActivate(id);
               place(el);
@@ -365,6 +468,7 @@ function Detail({
                 key={k}
                 token={t}
                 active={!!t.noteId && t.noteId === activeNote}
+                idPrefix={idPrefix}
                 onActivate={(id, el) => {
                   onActivate(id);
                   place(el);
@@ -395,7 +499,7 @@ function Detail({
           })}
         </motion.div>
       )}
-      <AnimatePresence>{note && anchor && <NotePopover key={note.id} note={note} anchor={anchor} />}</AnimatePresence>
+      <AnimatePresence>{note && anchor && <NotePopover key={note.id} note={note} anchor={anchor} idPrefix={idPrefix} title={labels.agentsNote} />}</AnimatePresence>
     </div>
   );
 }
@@ -409,12 +513,22 @@ const actionBtn =
 /** Review queue for agent output: a list of pending items with the selected one open (code or quoted text with the agent's notes), Approve / Edit / Reject / Skip with reject reasons, undo and keyboard shortcuts. */
 export function ReviewCenter({
   items: itemsProp,
+  onItemsChange,
   reviewed: reviewedProp,
+  onReviewedChange,
   total,
   title = "Review center",
   rejectReasons = ["Incorrect", "Too risky", "Not allowed", "Other"],
+  selectedId: selectedIdProp,
   defaultSelectedId,
+  onSelectedIdChange,
+  filter: filterProp,
+  defaultFilter = "all",
+  onFilterChange,
+  reasonOpen: reasonOpenProp,
   defaultReasonOpen = false,
+  onReasonOpenChange,
+  labels: labelOverrides,
   autoPlay = false,
   shortcuts = true,
   onApprove,
@@ -423,17 +537,28 @@ export function ReviewCenter({
   onSkip,
   onUndo,
   className,
+  ...rest
 }: ReviewCenterProps) {
   const reduce = useReducedMotion();
-  const [items, setItems] = useState(itemsProp);
-  const [reviewed, setReviewed] = useState(reviewedProp);
-  const [selectedId, setSelectedId] = useState(defaultSelectedId ?? itemsProp[0]?.id);
-  const [filter, setFilter] = useState<ReviewFilter>("all");
-  const [reasonOpen, setReasonOpen] = useState(defaultReasonOpen);
+  const t = { ...defaultLabels, ...labelOverrides };
+  const idPrefix = `${useId()}-`;
+  const [storedItems, setItems] = useControllableState<ReviewItem[]>({ value: onItemsChange ? itemsProp : undefined, defaultValue: itemsProp, onChange: onItemsChange });
+  const [reviewed, setReviewed] = useControllableState({ value: onReviewedChange ? reviewedProp : undefined, defaultValue: reviewedProp, onChange: onReviewedChange });
+  const [selectedId, setSelectedId] = useControllableState<string | undefined>({ value: selectedIdProp, defaultValue: defaultSelectedId ?? itemsProp[0]?.id, onChange: onSelectedIdChange });
+  const [filter, setFilter] = useControllableState<ReviewFilter>({ value: filterProp, defaultValue: defaultFilter, onChange: onFilterChange });
+  const [reasonOpen, setReasonOpen] = useControllableState({ value: reasonOpenProp, defaultValue: defaultReasonOpen, onChange: onReasonOpenChange });
   const [activeNote, setActiveNote] = useState<string | null>(null);
   /** Item being removed: stays dimmed in the list until it collapses. */
   const [leaving, setLeaving] = useState<string | null>(null);
-  const [last, setLast] = useState<{ item: ReviewItem; index: number; label: string } | null>(null);
+  /** Snapshot of the leaving item, so it stays on screen even if the app already dropped it from `items`. */
+  const [leavingSnap, setLeavingSnap] = useState<{ item: ReviewItem; index: number } | null>(null);
+  const [last, setLast] = useState<{ item: ReviewItem; index: number; label: string; rejected: boolean } | null>(null);
+  const items = useMemo(() => {
+    if (!leaving || !leavingSnap || storedItems.some((i) => i.id === leavingSnap.item.id)) return storedItems;
+    const copy = storedItems.slice();
+    copy.splice(Math.min(leavingSnap.index, copy.length), 0, leavingSnap.item);
+    return copy;
+  }, [storedItems, leaving, leavingSnap]);
   const timers = useRef<number[]>([]);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -450,10 +575,11 @@ export function ReviewCenter({
   const selected = items.find((i) => i.id === selectedId);
 
   const resolve = useCallback(
-    (id: string, label: string) => {
+    (id: string, label: string, rejected: boolean) => {
       const index = items.findIndex((i) => i.id === id);
       const item = items[index];
       if (!item) return;
+      setLeavingSnap({ item, index });
       const next = items.filter((i) => i.id !== id && i.id !== leaving)[Math.min(index, items.length - 2)];
       setReasonOpen(false);
       setActiveNote(null);
@@ -461,11 +587,12 @@ export function ReviewCenter({
       setReviewed((r) => r + 1);
       later(() => {
         setSelectedId(next?.id);
-        setLast({ item, index, label });
+        setLast({ item, index, label, rejected });
       }, reduce ? 0 : 260);
       later(() => {
         setItems((all) => all.filter((i) => i.id !== id));
         setLeaving(null);
+        setLeavingSnap(null);
       }, reduce ? 0 : 520);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -474,23 +601,24 @@ export function ReviewCenter({
 
   const approve = () => {
     if (!selected) return;
-    onApprove?.(selected.id);
-    resolve(selected.id, "Approved");
+    onApprove?.(selected.id, selected);
+    resolve(selected.id, t.approved, false);
   };
-  const reject = (reason: string) => {
+  /** `notify` is off for the autoPlay demo, which must not report fake decisions to the app. */
+  const reject = (reason: string, notify = true) => {
     if (!selected) return;
-    onReject?.(selected.id, reason);
-    resolve(selected.id, `Rejected · ${reason}`);
+    if (notify) onReject?.(selected.id, reason, selected);
+    resolve(selected.id, t.rejectedWith(reason), true);
   };
   const skip = () => {
-    if (!selected) return;
-    onSkip?.(selected.id);
+    if (!selected || live.length === 0) return;
+    onSkip?.(selected.id, selected);
     const idx = live.findIndex((i) => i.id === selected.id);
     setSelectedId(live[(idx + 1) % live.length]?.id);
   };
   const undo = () => {
     if (!last) return;
-    onUndo?.(last.item.id);
+    onUndo?.(last.item.id, last.item);
     setItems((all) => {
       const copy = all.filter((i) => i.id !== last.item.id);
       copy.splice(last.index, 0, last.item);
@@ -513,7 +641,7 @@ export function ReviewCenter({
       else if (k === "escape") setReasonOpen(false);
       else return;
     } else if (k === "a") approve();
-    else if (k === "e" && selected?.editable) onEdit?.(selected.id);
+    else if (k === "e" && selected?.editable) onEdit?.(selected.id, selected);
     else if (k === "r" && selected) setReasonOpen(true);
     else if (k === "s") skip();
     else if (k === "z" && last) undo();
@@ -531,7 +659,7 @@ export function ReviewCenter({
   const playRef = useRef({ items, reject });
   playRef.current = { items, reject };
   useEffect(() => {
-    if (!autoPlay) return;
+    if (!autoPlay || onItemsChange) return;
     const first = itemsProp.find((i) => i.id === (defaultSelectedId ?? itemsProp[0]?.id));
     const notes = first?.notes ?? [];
     const steps: [number, () => void][] = [
@@ -539,7 +667,7 @@ export function ReviewCenter({
       [2900, () => setActiveNote(notes[1]?.id ?? null)], // f174
       [4150, () => setActiveNote(null)], // f249
       [4400, () => setReasonOpen(true)], // f264
-      [4900, () => playRef.current.reject(rejectReasons[1] ?? rejectReasons[0])], // f294
+      [4900, () => playRef.current.reject(rejectReasons[1] ?? rejectReasons[0], false)], // f294
     ];
     const ids = steps.map(([ms, fn]) => window.setTimeout(fn, ms));
     return () => ids.forEach(clearTimeout);
@@ -547,14 +675,15 @@ export function ReviewCenter({
   }, [autoPlay]);
 
   const tabs: { value: ReviewFilter; label: string; count: number }[] = [
-    { value: "all", label: "All", count: counts.all },
-    { value: "high", label: "High risk", count: counts.high },
-    { value: "unsure", label: "Unsure", count: counts.unsure },
+    { value: "all", label: t.all, count: counts.all },
+    { value: "high", label: t.highRisk, count: counts.high },
+    { value: "unsure", label: t.unsure, count: counts.unsure },
   ];
   const showActions = !!selected && !leaving;
 
   return (
     <section
+      {...rest}
       aria-label={title}
       className={cn(
         "flex h-[37.4375rem] w-[47.25rem] flex-col overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] text-fg shadow-card",
@@ -567,7 +696,7 @@ export function ReviewCenter({
         <h2 className="text-[0.84375rem] font-medium text-fg">{title}</h2>
         <div
           role="progressbar"
-          aria-label="Reviewed"
+          aria-label={t.reviewed}
           aria-valuemin={0}
           aria-valuemax={total}
           aria-valuenow={reviewed}
@@ -575,7 +704,7 @@ export function ReviewCenter({
         >
           <motion.div
             className="h-full rounded-full bg-gradient-to-r from-[#2b3a49] to-[#6a8bab]"
-            animate={{ width: `${(reviewed / total) * 100}%` }}
+            animate={{ width: `${total > 0 ? (reviewed / total) * 100 : 0}%` }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           />
         </div>
@@ -583,10 +712,10 @@ export function ReviewCenter({
           <span className="font-medium text-fg">
             <RollingNumber value={reviewed} />
           </span>
-          of {total} reviewed
+          {t.reviewedOf(total)}
           <span className="px-1.5 text-faint">·</span>
-          oldest
-          {oldest && <span className="font-medium text-[#efba88]">{oldest.ageMinutes}m</span>}
+          {t.oldest}
+          {oldest && <span className="font-medium text-[#efba88]">{t.minutes(oldest.ageMinutes)}</span>}
         </span>
         <AnimatePresence>
           {last && !leaving && (
@@ -598,7 +727,7 @@ export function ReviewCenter({
               className="ml-auto flex items-center gap-3"
             >
               <span role="status" className="flex items-center gap-1.5 text-[#88888a]">
-                {last.label.startsWith("Rejected") ? (
+                {last.rejected ? (
                   <X className="size-3.5 text-danger" strokeWidth={2} />
                 ) : (
                   <Check className="size-3.5 text-success" strokeWidth={2} />
@@ -611,7 +740,7 @@ export function ReviewCenter({
                 className="-mr-1 inline-flex h-7 items-center gap-1.5 rounded-md px-1 font-medium text-fg hover:bg-raised"
               >
                 <RotateCcw className="size-3.5 text-fg-soft" strokeWidth={1.75} />
-                Undo
+                {t.undo}
                 <Kbd>Z</Kbd>
               </button>
             </motion.div>
@@ -626,24 +755,24 @@ export function ReviewCenter({
             type="single"
             value={filter}
             onValueChange={(v) => v && setFilter(v as ReviewFilter)}
-            aria-label="Filter"
+            aria-label={t.filter}
             className="flex h-[2.5625rem] shrink-0 items-center gap-1 border-b border-line px-2"
           >
-            {tabs.map((t) => (
+            {tabs.map((tab) => (
               <ToggleGroup.Item
-                key={t.value}
-                value={t.value}
+                key={tab.value}
+                value={tab.value}
                 className={cn(
                   "inline-flex h-6 items-center gap-1.5 rounded-md border border-transparent px-[0.5625rem] text-[0.8125rem] text-[#878689] transition-colors hover:text-fg",
                   "data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg",
                 )}
               >
-                {t.label}
-                <span className="text-[#7f838c] tabular-nums">{t.count}</span>
+                {tab.label}
+                <span className="text-[#7f838c] tabular-nums">{tab.count}</span>
               </ToggleGroup.Item>
             ))}
           </ToggleGroup.Root>
-          <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2" aria-label="Queue">
+          <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2" aria-label={t.queue}>
             <AnimatePresence initial={!reduce}>
               {visible.map((it, i) => {
                 const isSel = it.id === selectedId && !leaving;
@@ -693,7 +822,7 @@ export function ReviewCenter({
                                 it.id === oldest?.id ? "text-[#efba88]" : "text-[#5f5f62]",
                               )}
                             >
-                              {it.ageMinutes}m
+                              {t.minutes(it.ageMinutes)}
                             </span>
                           )}
                         </span>
@@ -717,7 +846,7 @@ export function ReviewCenter({
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.12 }}
                 >
-                  <Detail item={selected} activeNote={activeNote} setActiveNote={setActiveNote} />
+                  <Detail item={selected} activeNote={activeNote} setActiveNote={setActiveNote} idPrefix={idPrefix} labels={t} />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -741,10 +870,10 @@ export function ReviewCenter({
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.18 }}
                       role="group"
-                      aria-label="Why reject?"
+                      aria-label={t.rejectPrompt}
                     >
                       <div className="flex h-[3.125rem] items-center gap-2">
-                        <span className="mr-1 text-[0.84375rem] text-[#a0a0a2]">Why?</span>
+                        <span className="mr-1 text-[0.84375rem] text-[#a0a0a2]">{t.rejectQuestion}</span>
                         {rejectReasons.map((r, i) => (
                           <button
                             key={r}
@@ -762,7 +891,7 @@ export function ReviewCenter({
                         onClick={() => setReasonOpen(false)}
                         className="-mt-1 rounded-sm text-[0.8125rem] text-[#5f5f62] hover:text-muted"
                       >
-                        Esc
+                        {t.escape}
                       </button>
                     </motion.div>
                   ) : (
@@ -780,13 +909,13 @@ export function ReviewCenter({
                         className={cn(actionBtn, "bg-solid pr-1.5 text-solid-fg shadow-button hover:bg-solid-hover")}
                       >
                         <Check />
-                        Approve
+                        {t.approve}
                         <Kbd className="ml-1 h-4 min-w-4 bg-black/[0.12] text-[#555]">A</Kbd>
                       </button>
                       <button
                         type="button"
                         disabled={!selected?.editable}
-                        onClick={() => selected && onEdit?.(selected.id)}
+                        onClick={() => selected && onEdit?.(selected.id, selected)}
                         className={cn(
                           actionBtn,
                           "border border-line pr-1.5 text-fg hover:bg-raised disabled:border-white/[0.04] disabled:text-[#5c5c5f]",
@@ -794,7 +923,7 @@ export function ReviewCenter({
                         )}
                       >
                         <SquarePen />
-                        Edit
+                        {t.edit}
                         <Kbd className={cn("ml-1 h-4 min-w-4", !selected?.editable && "text-faint")}>E</Kbd>
                       </button>
                       <button
@@ -804,7 +933,7 @@ export function ReviewCenter({
                         className={cn(actionBtn, "border border-line bg-[#232325] pr-1.5 text-fg hover:bg-raised [&_svg]:text-fg-soft")}
                       >
                         <X />
-                        Reject
+                        {t.reject}
                         <Kbd className="ml-1">R</Kbd>
                       </button>
                       <button
@@ -813,7 +942,7 @@ export function ReviewCenter({
                         className={cn(actionBtn, "border border-line bg-[#232325] pr-1.5 text-fg hover:bg-raised [&_svg]:text-fg-soft")}
                       >
                         <ChevronRight />
-                        Skip
+                        {t.skip}
                         <Kbd className="ml-1">S</Kbd>
                       </button>
                     </motion.div>
