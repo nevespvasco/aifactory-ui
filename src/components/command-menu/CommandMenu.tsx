@@ -53,6 +53,8 @@ export interface CommandMenuProps {
   onSelect?: (item: CommandMenuItem) => void;
   /** Called when the query changes. */
   onQueryChange?: (query: string) => void;
+  /** Filter the groups by the query (default). Turn it off when you rank and filter them yourself from `onQueryChange`. */
+  shouldFilter?: boolean;
   /** Accessible title for the dialog. */
   title?: string;
   className?: string;
@@ -87,22 +89,23 @@ function Panel({
   emptyLabel = "No results found.",
   onSelect,
   onQueryChange,
+  shouldFilter = true,
   onDone,
   className,
 }: Pick<
   CommandMenuProps,
-  "groups" | "placeholder" | "footerHint" | "footerShortcut" | "emptyLabel" | "onSelect" | "onQueryChange" | "className"
+  "groups" | "placeholder" | "footerHint" | "footerShortcut" | "emptyLabel" | "onSelect" | "onQueryChange" | "shouldFilter" | "className"
 > & { onDone?: () => void }) {
   const uid = useId();
   const [query, setQuery] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = shouldFilter ? query.trim().toLowerCase() : "";
     return groups
       .map((g) => ({ ...g, items: q ? g.items.filter((i) => matches(i, q)) : g.items }))
       .filter((g) => g.items.length > 0);
-  }, [groups, query]);
+  }, [groups, query, shouldFilter]);
   const flat = useMemo(() => visible.flatMap((g) => g.items.filter((i) => !i.disabled)), [visible]);
 
   const [activeId, setActiveId] = useState<string | undefined>(flat[0]?.id);
@@ -147,7 +150,7 @@ function Panel({
   return (
     <div
       className={cn(
-        "flex max-h-[28rem] w-[37.5rem] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-[#1b1b1d] shadow-overlay",
+        "flex max-h-[28rem] w-[37.5rem] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-overlay shadow-overlay",
         className,
       )}
     >
