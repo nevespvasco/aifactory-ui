@@ -23,7 +23,7 @@ const log: LogLine[] = [
 ];
 
 const Label = ({ children, right }: { children: string; right?: string }) => (
-  <div className="flex items-center justify-between px-3 pb-2.5 pt-2.5 text-[11px] font-medium uppercase tracking-[0.05em] text-subtle">
+  <div className="flex items-center justify-between px-[14px] pb-2 pt-2 text-[11px] font-medium uppercase tracking-[0.05em] text-[#a8a8aa]">
     <span>{children}</span>
     {right && <span>{right}</span>}
   </div>
@@ -44,7 +44,7 @@ const Dot = ({ status }: { status: Run["status"] }) =>
 
 function Demo({ onLayout, direction }: { onLayout?: (s: number[]) => void; direction?: "horizontal" | "vertical" }) {
   return (
-    <div className="h-[340px] w-[580px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
+    <div className="h-[342px] w-[581px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
       <Resizable direction={direction} onLayout={onLayout}>
         <ResizablePanel defaultSize={34} minSize={20} maxSize={60}>
           <Label right="5">Runs</Label>
@@ -52,14 +52,14 @@ function Demo({ onLayout, direction }: { onLayout?: (s: number[]) => void; direc
             {runs.map((r, i) => (
               <li
                 key={r.title}
-                className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 ${i === 0 ? "bg-[#202022]" : ""}`}
+                className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 ${i === 0 ? "bg-[#222224]" : ""}`}
               >
                 <span className="flex w-2.5 justify-center">
                   <Dot status={r.status} />
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] leading-[20px] text-fg">{r.title}</span>
-                  <span className="block text-[12px] leading-[16px] text-subtle">{r.meta}</span>
+                  <span className="block text-[12px] leading-[16px] text-[#8a8a8c]">{r.meta}</span>
                 </span>
               </li>
             ))}
@@ -70,19 +70,19 @@ function Demo({ onLayout, direction }: { onLayout?: (s: number[]) => void; direc
           <Resizable direction="vertical">
             <ResizablePanel defaultSize={62} minSize={25}>
               <Label>Output</Label>
-              <div className="pl-3 pr-[17px]">
+              <div className="pl-[14px] pr-[15px]">
                 <h3 className="text-[13px] font-medium leading-[20px] text-fg">{runs[0]!.title}</h3>
-                <p className="mt-1 text-[13px] leading-[20px] text-muted">{output}</p>
+                <p className="mt-1 text-[13px] leading-[20px] text-[#aeaeb0]">{output}</p>
               </div>
             </ResizablePanel>
             <ResizableHandle aria-label="Resize output and log" />
             <ResizablePanel>
               <Label>Log</Label>
-              <ul className="space-y-0 px-3 font-mono text-[12px] leading-[20px]">
+              <ul className="space-y-0 px-[14px] font-mono text-[12px] leading-[20px]">
                 {log.map((l) => (
                   <li key={l.time} className="flex gap-2 whitespace-nowrap">
                     <span className="text-subtle">{l.time}</span>
-                    <span className="truncate text-fg-soft">{l.text}</span>
+                    <span className="truncate text-[#aaaaac]">{l.text}</span>
                   </li>
                 ))}
               </ul>

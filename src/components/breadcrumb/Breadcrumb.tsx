@@ -93,11 +93,11 @@ export function Breadcrumb({
                 <DropdownMenu.Trigger
                   aria-label={moreLabel}
                   className={cn(
-                    "inline-flex h-6 w-7 items-center justify-center rounded-sm text-[#9b9ba0]",
+                    "inline-flex h-6 w-[1.4375rem] items-center justify-center rounded-sm text-[#9b9ba0]",
                     "transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg data-[state=open]:bg-raised data-[state=open]:text-fg",
                   )}
                 >
-                  <Ellipsis className="size-[0.875rem]" strokeWidth={2} />
+                  <Ellipsis className="size-[0.8125rem]" strokeWidth={2} />
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
                   <DropdownMenu.Content

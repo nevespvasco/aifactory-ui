@@ -29,8 +29,8 @@ export const Overview: Story = {
       <div className="flex h-12 items-center border-b border-line px-4">
         <Breadcrumb {...args} />
       </div>
-      <div className="flex h-[136px] items-start gap-[10px] px-4 pt-4">
-        <CirclePlay className="mt-[3px] size-[14px] shrink-0 text-[#88888a]" strokeWidth={1.5} />
+      <div className="flex h-[136px] items-start gap-[10px] px-4 pt-[15.5px]">
+        <CirclePlay className="mt-[2.5px] size-[15px] shrink-0 text-[#88888a]" strokeWidth={1.5} />
         <div>
           <p className="text-[13px] leading-5 text-fg">{args.items[args.items.length - 1]?.label}</p>
           <p className="text-[12px] leading-5 text-[#88888a]">Finished 4 min ago · 23 tool calls</p>
