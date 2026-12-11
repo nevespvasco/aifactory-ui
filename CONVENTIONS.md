@@ -94,7 +94,9 @@ Status in `.refs/audit.csv`: pass = geometry ok and score >= 0.85; review = geom
 ## Package build (`npm run build`)
 `scripts/build-lib.mjs` writes `dist/` (git-ignored): ESM per module via `vite.lib.config.ts`, `.d.ts` via
 `tsconfig.build.json` (with `@/` rewritten to relative paths), and three stylesheets: `styles.css` (precompiled from
-`src/styles/library.css`), `theme.css` and `fonts.css` (copied). Consequences for component code:
+`src/styles/library.css`), `theme.css` and `fonts.css` (copied), plus `source/<folder-name>.css` per item: `@source`
+lines for the item's folder and every kit folder its emitted JS imports (transitively). Folder names must therefore be
+unique across `components|blocks|motion|illustrations|screens` (the build fails on a clash). Consequences for component code:
 - Everything reachable from `src/index.ts` ships. Story-only helpers (`story-icons`, `missionData`) must stay out of it.
 - Stay inside the dependency list: any new bare import becomes a runtime dependency of every consuming app.
 - `.ui-stage` and anything else Storybook-only belongs in `globals.css`, never in `theme.css`.

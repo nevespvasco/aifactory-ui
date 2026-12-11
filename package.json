@@ -24,6 +24,7 @@
     "./styles.css": "./dist/styles.css",
     "./theme.css": "./dist/theme.css",
     "./fonts.css": "./dist/fonts.css",
+    "./source/*.css": "./dist/source/*.css",
     "./package.json": "./package.json"
   },
   "files": [
