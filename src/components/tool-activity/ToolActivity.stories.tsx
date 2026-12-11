@@ -53,3 +53,20 @@ export const Static: Story = {
 };
 
 export const Disabled: Story = { args: { live: false, disabled: true } };
+
+/** Every UI text replaced through props and `labels`, counts formatted for another locale. */
+export const Translated: Story = {
+  args: {
+    live: false,
+    title: "Atividade do agente de pesquisa",
+    todayLabel: "Hoje",
+    unit: "chamadas",
+    actionLabel: "Abrir",
+    locale: "pt-PT",
+    previousCalls: 17_700,
+    labels: {
+      caption: (days, tools) => `${days} dias · ${tools} ferramentas`,
+      summary: ({ total, days, tools }) => `${total} chamadas em ${days} dias com ${tools.join(", ")}`,
+    },
+  },
+};

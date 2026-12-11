@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { TimePicker } from "./TimePicker";
@@ -13,6 +14,7 @@ const meta = {
     step: 30,
     hourCycle: 12,
     onValueChange: fn(),
+    onOpenChange: fn(),
   },
   argTypes: { hourCycle: { control: "inline-radio", options: [12, 24] } },
   decorators: [
@@ -59,3 +61,36 @@ export const Open: Story = { args: { defaultOpen: true } };
 export const TwentyFourHour: Story = { args: { hourCycle: 24, step: 15 } };
 export const Invalid: Story = { args: { error: "Pick a time during working hours." } };
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The app owns the time and the open state. */
+export const Controlled: Story = {
+  render: function Render(args) {
+    const [time, setTime] = useState<string | null>("14:00");
+    const [open, setOpen] = useState(false);
+    return (
+      <div className="flex flex-col gap-3">
+        <TimePicker
+          {...args}
+          value={time}
+          onValueChange={(v) => { setTime(v); args.onValueChange?.(v); }}
+          open={open}
+          onOpenChange={(v) => { setOpen(v); args.onOpenChange?.(v); }}
+        />
+        <button type="button" className="self-start rounded-md bg-[#2a2a2c] px-3 py-1 text-[13px] text-fg" onClick={() => setTime("09:30")}>
+          Back to 09:30
+        </button>
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    label: "Executar às",
+    optional: true,
+    placeholder: "Escolha uma hora",
+    hint: "Todos os dias úteis.",
+    labels: { optional: "Opcional", am: "da manhã", pm: "da tarde" },
+  },
+};

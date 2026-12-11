@@ -1,6 +1,7 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useMemo, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { ToggleGroup } from "radix-ui";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type TrendChartType = "line" | "area" | "bar";
 
@@ -39,7 +40,41 @@ export interface TrendMetric {
   data: number[];
 }
 
-export interface TrendChartProps {
+/** Every UI text of the chart that is not a prop of its own (title, range labels and metrics have props). Entries with values are functions. */
+export interface TrendChartLabels {
+  /** Accessible name of the chart-type toggle. */
+  chartType: string;
+  /** Accessible name of the range toggle. */
+  range: string;
+  /** Toggle label of the line type. */
+  line: string;
+  /** Toggle label of the area type. */
+  area: string;
+  /** Toggle label of the bar type. */
+  bar: string;
+  /** Name of the chart in its accessible label when `title` is not text. */
+  trend: string;
+  /** Word before the comparison value in the tooltip; the value follows it. */
+  previous: string;
+  /** Accessible name of the chart. Values arrive formatted with `formatValue`. */
+  summary: (info: { title: string; points: { label: string; value: string }[] }) => string;
+  /** Shown instead of the chart when `ranges` is empty. */
+  empty: string;
+}
+
+const defaultLabels: TrendChartLabels = {
+  chartType: "Chart type",
+  range: "Range",
+  line: "Line",
+  area: "Area",
+  bar: "Bar",
+  trend: "Trend",
+  previous: "prev",
+  summary: ({ title, points }) => `${title}: ${points.map((p) => `${p.label} ${p.value}`).join(", ")}`,
+  empty: "No data",
+};
+
+export interface TrendChartProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "color"> {
   /** Chart title. */
   title: ReactNode;
   /** Ranges, one toggle each. */
@@ -56,22 +91,26 @@ export interface TrendChartProps {
   defaultType?: TrendChartType;
   /** Called when the chart type changes. */
   onTypeChange?: (type: TrendChartType) => void;
-  /** Formats axis and tooltip values. */
+  /** Formats axis and tooltip values. Defaults to whole amounts in `currency`, formatted with `locale`. */
   formatValue?: (n: number) => string;
+  /** ISO 4217 code of the default `formatValue`. */
+  currency?: string;
+  /** BCP 47 locale of the default `formatValue` (defaults to English). */
+  locale?: string;
   /** Series colour. */
   color?: string;
   /** Small metric cards under the chart. */
   metrics?: TrendMetric[];
+  /** Override any UI text. */
+  labels?: Partial<TrendChartLabels>;
   className?: string;
 }
 
 const W = 510.5;
 const H = 152;
-const TYPES: { id: TrendChartType; label: string }[] = [
-  { id: "line", label: "Line" },
-  { id: "area", label: "Area" },
-  { id: "bar", label: "Bar" },
-];
+const TYPES: TrendChartType[] = ["line", "area", "bar"];
+// api-audit-ignore format the default locale is a single named constant, kept so values render as before
+const DEFAULT_LOCALE = "en-US";
 
 function niceMax(v: number) {
   const p = Math.pow(10, Math.floor(Math.log10(v || 1)));
@@ -114,17 +153,42 @@ export function TrendChart({
   type: typeProp,
   defaultType = "area",
   onTypeChange,
-  formatValue = (n) => `$${Math.round(n).toLocaleString("en-US")}`,
+  formatValue: formatValueProp,
+  currency = "USD",
+  locale = DEFAULT_LOCALE,
   color = "#1b8fef",
   metrics,
+  labels: labelOverrides,
   className,
+  ...rest
 }: TrendChartProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const gid = useId();
-  const [rangeState, setRangeState] = useState(defaultRange ?? ranges[0]?.id);
-  const [typeState, setTypeState] = useState<TrendChartType>(defaultType);
+  const money = useMemo(
+    () => new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }),
+    [locale, currency],
+  );
+  const formatValue = formatValueProp ?? ((n: number) => money.format(Math.round(n)));
+  const [rangeId, setRangeId] = useControllableState<string | undefined>({
+    value: rangeProp,
+    defaultValue: defaultRange ?? ranges[0]?.id,
+    onChange: (id) => {
+      if (id !== undefined) onRangeChange?.(id);
+    },
+  });
+  const [type, setType] = useControllableState<TrendChartType>({ value: typeProp, defaultValue: defaultType, onChange: onTypeChange });
   const [active, setActive] = useState<number | null>(null);
-  const cur = ranges.find((r) => r.id === (rangeProp ?? rangeState)) ?? ranges[0];
-  const type = typeProp ?? typeState;
+  const cur = ranges.find((r) => r.id === rangeId) ?? ranges[0];
+  if (!cur) {
+    return (
+      <div {...rest} className={cn("flex w-[36.25rem] flex-col gap-3", className)}>
+        <section className="rounded-xl border border-line bg-surface px-4 pb-[0.8125rem] pt-[0.875rem] shadow-card">
+          <h3 className="text-[0.8125rem] font-normal leading-5 text-muted">{title}</h3>
+          <p className="mt-1.5 text-[0.8125rem] text-subtle">{text.empty}</p>
+        </section>
+      </div>
+    );
+  }
   const pts = cur.points;
   const n = pts.length;
   const yMax = cur.yMax ?? niceMax(Math.max(...pts.map((p) => Math.max(p.value, p.previous ?? 0))));
@@ -154,7 +218,7 @@ export function TrendChart({
   const a = active != null ? pts[active] : null;
 
   return (
-    <div className={cn("flex w-[36.25rem] flex-col gap-3", className)}>
+    <div {...rest} className={cn("flex w-[36.25rem] flex-col gap-3", className)}>
       <section className="rounded-xl border border-line bg-surface px-4 pb-[0.8125rem] pt-[0.875rem] shadow-card">
         <div className="flex items-start justify-between">
           <div>
@@ -178,29 +242,27 @@ export function TrendChart({
           <div className="flex items-center gap-3">
             <ToggleGroup.Root
               type="single"
-              aria-label="Chart type"
+              aria-label={text.chartType}
               value={type}
               onValueChange={(v) => {
                 if (!v) return;
-                if (typeProp === undefined) setTypeState(v as TrendChartType);
-                onTypeChange?.(v as TrendChartType);
+                setType(v as TrendChartType);
               }}
               className="flex gap-0.5"
             >
               {TYPES.map((t) => (
-                <ToggleGroup.Item key={t.id} value={t.id} className={itemCls}>{t.label}</ToggleGroup.Item>
+                <ToggleGroup.Item key={t} value={t} className={itemCls}>{text[t]}</ToggleGroup.Item>
               ))}
             </ToggleGroup.Root>
             {ranges.length > 1 && (
               <ToggleGroup.Root
                 type="single"
-                aria-label="Range"
+                aria-label={text.range}
                 value={cur.id}
                 onValueChange={(v) => {
                   if (!v) return;
-                  if (rangeProp === undefined) setRangeState(v);
+                  setRangeId(v);
                   setActive(null);
-                  onRangeChange?.(v);
                 }}
                 className="flex gap-0.5"
               >
@@ -223,7 +285,7 @@ export function TrendChart({
             style={{ height: H }}
             tabIndex={0}
             role="img"
-            aria-label={`${typeof title === "string" ? title : "Trend"}: ${pts.map((p) => `${p.label} ${formatValue(p.value)}`).join(", ")}`}
+            aria-label={text.summary({ title: typeof title === "string" ? title : text.trend, points: pts.map((p) => ({ label: p.label, value: formatValue(p.value) })) })}
             onKeyDown={onKey}
             onBlur={() => setActive(null)}
             onPointerLeave={() => setActive(null)}
@@ -278,7 +340,7 @@ export function TrendChart({
                 >
                   <p className="text-subtle">{a.label}</p>
                   <p className="font-medium tabular-nums text-fg">{formatValue(a.value)}</p>
-                  {a.previous != null && <p className="tabular-nums text-muted">prev {formatValue(a.previous)}</p>}
+                  {a.previous != null && <p className="tabular-nums text-muted">{`${text.previous} `}{formatValue(a.previous)}</p>}
                 </div>
               </>
             )}

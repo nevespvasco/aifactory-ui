@@ -75,3 +75,17 @@ export const MiddlePage: Story = { args: { page: 26 }, render: (args) => <Card {
 export const LastPage: Story = { args: { page: 52 }, render: (args) => <Card {...args} /> };
 export const Disabled: Story = { args: { disabled: true }, render: (args) => <Card {...args} /> };
 export const FooterOnly: Story = { render: (args) => <div className="w-[640px] rounded-xl bg-sunken"><Pagination {...args} /></div> };
+
+/** Number formatting follows `locale`. */
+export const Locale: Story = { args: { locale: "pt-PT", page: 3 }, render: (args) => <Card {...args} /> };
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    pageSizeLabel: undefined,
+    locale: "pt-PT",
+    page: 3,
+    labels: { pagination: "Paginação", rowsPerPage: "Linhas por página", of: "de", previousPage: "Página anterior", nextPage: "Página seguinte", page: (n) => `Página ${n}` },
+  },
+  render: (args) => <Card {...args} />,
+};

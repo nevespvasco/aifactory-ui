@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Globe } from "lucide-react";
-import { ToolCallsNetwork, type NetworkToolCall, type ToolCallAgent } from "./ToolCallsNetwork";
+import { ToolCallsNetwork, type NetworkToolCall, type ToolCallAgent, type ToolCallFilter, type ToolCallSort } from "./ToolCallsNetwork";
 import { GeminiMark, GitHubMark, NotionMark, OpenAIMark, TerminalMark } from "../agent-findings/story-icons";
 
 const agents: Record<string, ToolCallAgent> = {
@@ -89,3 +90,70 @@ export const ErrorsOnly: Story = { args: { autoPlay: false, defaultTime: 67, def
 
 /** Mid-session, while the researcher fans out searches in parallel. */
 export const ParallelSearch: Story = { args: { autoPlay: false, defaultTime: 22.2, live: true } };
+
+/** The app owns the session clock, the filter tab, the search query and the sort direction. */
+export const Controlled: Story = {
+  args: { autoPlay: false, live: false },
+  render: function Render(args) {
+    const [time, setTime] = useState(64.4);
+    const [filter, setFilter] = useState<ToolCallFilter>("all");
+    const [query, setQuery] = useState("");
+    const [sort, setSort] = useState<ToolCallSort>("asc");
+    return (
+      <div className="flex flex-col gap-3">
+        <input
+          type="range"
+          min={0}
+          max={70}
+          step={0.1}
+          value={time}
+          aria-label="Session time"
+          onChange={(e) => setTime(Number(e.target.value))}
+          className="w-[47.3125rem] max-w-full"
+        />
+        <ToolCallsNetwork
+          {...args}
+          time={time}
+          onTimeChange={setTime}
+          filter={filter}
+          onFilterChange={setFilter}
+          query={query}
+          onQueryChange={setQuery}
+          sort={sort}
+          onSortChange={setSort}
+        />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`, with Portuguese number formats. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    defaultTime: 64.4,
+    live: true,
+    formatDuration: (s) => (s < 1 ? `${Math.round(s * 1000)} ms` : `${s.toFixed(1).replace(".", ",")} s`),
+    formatSize: (b) => (b < 1000 ? `${b} B` : `${(b / 1000).toFixed(1).replace(".", ",")} kB`),
+    formatClock: (s) => `${Math.round(s)} s`,
+    labels: {
+      filterByType: "Filtrar chamadas por tipo",
+      tabs: { all: "Todas", llm: "LLM", tools: "Ferramentas", errors: "Erros", retries: "Repetições" },
+      filterCalls: "Filtrar chamadas",
+      overview: (elapsed) => `Resumo da sessão, ${elapsed} decorridos`,
+      table: "Chamadas de ferramentas",
+      columnName: "Nome",
+      columnAgent: "Agente",
+      columnSize: "Tamanho",
+      columnTime: "Tempo",
+      columnWaterfall: "Cascata",
+      status: { running: "a correr", failed: "falhou", done: "concluída" },
+      row: (c, status) => `${c.name}${c.detail ? ` ${c.detail}` : ""}, ${status}`,
+      tokensShort: (tokens) => `${tokens} tok.`,
+      calls: (n) => <>{n} chamadas</>,
+      failed: (n) => <>{n} falhadas</>,
+      tokens: (tokens) => <>{tokens} tokens</>,
+      live: "Em direto",
+    },
+  },
+};

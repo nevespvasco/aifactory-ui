@@ -1,6 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, type HTMLAttributes } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
+
+// api-audit-ignore format the default `locale` is the original "en-US" so the look does not change; apps pass `locale` or `formatNumber`.
 
 export type PaginationItem = number | "ellipsis-start" | "ellipsis-end";
 
@@ -20,7 +22,21 @@ export function getPaginationItems(page: number, pageCount: number, siblings = 1
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
-export interface PaginationProps {
+/** Every piece of UI text, so the footer can be translated. */
+export interface PaginationLabels {
+  /** Accessible name of the nav landmark. */
+  pagination: string;
+  /** Label before the page-size select (overridden by `pageSizeLabel`). */
+  rowsPerPage: string;
+  /** The "of" in "1–25 of 1,284". */
+  of: string;
+  previousPage: string;
+  nextPage: string;
+  /** Accessible name of a numbered page button. */
+  page: (page: number) => string;
+}
+
+export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
   /** Current page, 1-based. */
   page: number;
   /** Called with the new page. */
@@ -33,16 +49,29 @@ export interface PaginationProps {
   pageSizeOptions?: number[];
   /** Called with the new page size. */
   onPageSizeChange?: (size: number) => void;
-  /** Label before the page-size select. */
+  /** Label before the page-size select; wins over `labels.rowsPerPage`. */
   pageSizeLabel?: string;
   /** Pages shown on each side of the current one. */
   siblings?: number;
   /** Disables every control. */
   disabled?: boolean;
+  /** BCP 47 locale used to format the range summary. Defaults to `en-US`. */
+  locale?: string;
+  /** Formats a number in the range summary; wins over `locale`. */
+  formatNumber?: (n: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<PaginationLabels>;
   className?: string;
 }
 
-const fmt = (n: number) => n.toLocaleString("en-US");
+const defaultLabels: PaginationLabels = {
+  pagination: "Pagination",
+  rowsPerPage: "Rows per page",
+  of: "of",
+  previousPage: "Previous page",
+  nextPage: "Next page",
+  page: (n) => `Page ${n}`,
+};
 
 const pageBtn =
   "inline-flex h-7 w-8 items-center justify-center rounded-md px-1 text-[0.8125rem] tabular-nums " +
@@ -56,11 +85,17 @@ export function Pagination({
   pageSize,
   pageSizeOptions = [10, 25, 50, 100],
   onPageSizeChange,
-  pageSizeLabel = "Rows per page",
+  pageSizeLabel,
   siblings = 1,
   disabled,
+  locale = "en-US",
+  formatNumber,
+  labels,
   className,
+  ...rest
 }: PaginationProps) {
+  const t = { ...defaultLabels, ...labels };
+  const fmt = formatNumber ?? ((n: number) => n.toLocaleString(locale));
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(Math.max(page, 1), pageCount);
   const items = useMemo(() => getPaginationItems(current, pageCount, siblings), [current, pageCount, siblings]);
@@ -70,10 +105,10 @@ export function Pagination({
   const options = pageSizeOptions.includes(pageSize) ? pageSizeOptions : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
 
   return (
-    <nav aria-label="Pagination" className={cn("flex h-12 items-center gap-4 pl-4 pr-2.5 text-[0.8125rem] text-muted", className)}>
+    <nav {...rest} aria-label={rest["aria-label"] ?? t.pagination} className={cn("flex h-12 items-center gap-4 pl-4 pr-2.5 text-[0.8125rem] text-muted", className)}>
       {pageSizeOptions.length > 0 && (
         <label className="flex items-center gap-2">
-          <span>{pageSizeLabel}</span>
+          <span>{pageSizeLabel ?? t.rowsPerPage}</span>
           <span className="relative">
             <select
               value={pageSize}
@@ -92,12 +127,12 @@ export function Pagination({
         </label>
       )}
       <span aria-live="polite" className="tabular-nums">
-        {fmt(from)}–{fmt(to)} <span className="text-subtle">of</span> {fmt(total)}
+        {fmt(from)}–{fmt(to)} <span className="text-subtle">{t.of}</span> {fmt(total)}
       </span>
       <div className="ml-auto flex items-center">
         <button
           type="button"
-          aria-label="Previous page"
+          aria-label={t.previousPage}
           disabled={disabled || current <= 1}
           onClick={() => go(current - 1)}
           className={cn(pageBtn, "text-subtle hover:bg-raised hover:text-fg")}
@@ -110,7 +145,7 @@ export function Pagination({
               key={it}
               type="button"
               disabled={disabled}
-              aria-label={`Page ${it}`}
+              aria-label={t.page(it)}
               aria-current={it === current ? "page" : undefined}
               onClick={() => go(it)}
               className={cn(pageBtn, it === current ? "bg-raised text-fg" : "text-muted hover:bg-raised hover:text-fg")}
@@ -125,7 +160,7 @@ export function Pagination({
         )}
         <button
           type="button"
-          aria-label="Next page"
+          aria-label={t.nextPage}
           disabled={disabled || current >= pageCount}
           onClick={() => go(current + 1)}
           className={cn(pageBtn, "text-subtle hover:bg-raised hover:text-fg")}

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { Database, Globe, Search } from "lucide-react";
@@ -79,6 +80,7 @@ const meta = {
     loop: false,
     onComplete: fn(),
     onToggleSpan: fn(),
+    onCollapsedChange: fn(),
   },
   argTypes: {
     spans: { control: false },
@@ -101,3 +103,57 @@ export const Completed: Story = { args: { time: 40, autoPlay: false } };
 
 /** Plays the run on repeat. */
 export const Looping: Story = { args: { loop: true, initialTime: 0 } };
+
+/** The app owns the playhead and the collapsed spans (`onTimeChange` is not logged: it fires on every tick). */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: function Render(args) {
+    const [time, setTime] = useState(24);
+    const [collapsed, setCollapsed] = useState<string[]>(["writer"]);
+    return (
+      <div className="flex flex-col gap-3">
+        <TraceWaterfall
+          {...args}
+          time={time}
+          onTimeChange={setTime}
+          collapsed={collapsed}
+          onCollapsedChange={(ids) => { setCollapsed(ids); args.onCollapsedChange?.(ids); }}
+        />
+        <input
+          type="range"
+          aria-label="Playhead"
+          min={0}
+          max={40}
+          step={0.1}
+          value={time}
+          onChange={(e) => setTime(Number(e.target.value))}
+          className="w-[47.25rem] max-w-full"
+        />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through props and `labels`, money in euros formatted for Portuguese. */
+export const Translated: Story = {
+  args: {
+    time: 20,
+    autoPlay: false,
+    title: "Rastreio",
+    subtitle: "Lançar a nova página de preços até sexta",
+    liveLabel: "Em curso",
+    doneLabel: "Concluído",
+    slowestLabel: "Mais lento",
+    spanLabel: "Etapa",
+    statLabels: ["Duração", "Custo", "Tokens", "Chamadas LLM", "Chamadas de ferramentas", "Erros"],
+    currency: "EUR",
+    locale: "pt-PT",
+    labels: {
+      expand: (name) => `Expandir ${name}`,
+      collapse: (name) => `Recolher ${name}`,
+      spansOf: (title) => `Etapas de ${title}`,
+      spans: "Etapas",
+      running: "em curso",
+    },
+  },
+};

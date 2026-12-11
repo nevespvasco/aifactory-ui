@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { ExperimentCard, type ExperimentMetric, type ExperimentVariant } from "./ExperimentCard";
 
@@ -62,3 +63,25 @@ export const Conversion: Story = { args: { defaultExpanded: true, defaultMetric:
 export const Revenue: Story = { args: { defaultExpanded: true, defaultMetric: "revenue" } };
 export const Bounce: Story = { args: { defaultExpanded: true, defaultMetric: "bounce" } };
 export const Paused: Story = { args: { defaultExpanded: true, status: "paused", statusLabel: "Paused" } };
+
+/** The app owns the expanded state and the active metric. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [expanded, setExpanded] = useState(true);
+    const [metric, setMetric] = useState("revenue");
+    return <ExperimentCard {...args} expanded={expanded} onExpandedChange={setExpanded} metric={metric} onMetricChange={setMetric} />;
+  },
+};
+
+/** Every UI text replaced through `labels` and the label props. */
+export const Translated: Story = {
+  args: {
+    title: "Texto do botão de registo",
+    statusLabel: undefined,
+    progressLabel: "Dia 9 de 14",
+    baseLabel: "Base",
+    pickWinnerLabel: "Escolher vencedor",
+    defaultExpanded: true,
+    labels: { metric: "Métrica", statuses: { running: "A decorrer", paused: "Em pausa", concluded: "Concluída" } },
+  },
+};

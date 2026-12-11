@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { TagInput } from "./TagInput";
@@ -63,3 +64,36 @@ export const Labels: Story = {
 };
 export const Empty: Story = { args: { defaultValue: [] } };
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The app owns the list: `value` plus `onValueChange`. */
+export const Controlled: Story = {
+  render: function Render(args) {
+    const [tags, setTags] = useState(["maya@acme.com"]);
+    return (
+      <div className="flex flex-col gap-3">
+        <TagInput {...args} value={tags} onValueChange={(next) => { setTags(next); args.onValueChange?.(next); }} />
+        <button type="button" className="self-start rounded-md bg-[#2a2a2c] px-3 py-1 text-[13px] text-fg" onClick={() => setTags([])}>
+          Clear all ({tags.length})
+        </button>
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    label: "Convidar pessoas",
+    hint: "Cole uma lista inteira.",
+    placeholder: "Adicionar mais...",
+    validate: (tag: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tag) ? undefined : `"${tag}" não é um email.`),
+    max: 3,
+    labels: {
+      added: "Adicionados",
+      remove: (tag) => `Remover ${tag}`,
+      limit: (max) => `Pode adicionar até ${max}.`,
+      announceAdded: (tags) => `Adicionado ${tags.join(", ")}`,
+      announceRemoved: (tag) => `Removido ${tag}`,
+    },
+  },
+};

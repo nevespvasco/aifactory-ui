@@ -1,7 +1,8 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { Brain, CircleCheck, CircleX, Repeat, Settings, Wrench } from "lucide-react";
-import { TokenFlow, type TokenFlowLink, type TokenFlowModel, type TokenFlowNode } from "./TokenFlow";
+import { TokenFlow, type TokenFlowLink, type TokenFlowUnit, type TokenFlowModel, type TokenFlowNode } from "./TokenFlow";
 import {
   AvatarMark,
   ClaudeMark,
@@ -108,3 +109,39 @@ export const InProgress: Story = { args: { progress: 0.5 } };
 
 /** Headline and ribbon weights in dollars. */
 export const CostView: Story = { args: { progress: 1, defaultUnit: "cost" } };
+
+/** The app owns the unit. */
+export const Controlled: Story = {
+  args: { progress: 1 },
+  render: function Render(args) {
+    const [unit, setUnit] = useState<TokenFlowUnit>("tokens");
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <TokenFlow {...args} unit={unit} onUnitChange={(u) => { setUnit(u); args.onUnitChange?.(u); }} />
+        <button type="button" className="rounded-md bg-[#2a2a2c] px-3 py-1 text-[13px] text-fg" onClick={() => setUnit(unit === "tokens" ? "cost" : "tokens")}>
+          Switch to {unit === "tokens" ? "cost" : "tokens"}
+        </button>
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`, money in euros formatted for Portuguese. */
+export const Translated: Story = {
+  args: {
+    progress: 1,
+    title: "Responder a uma pergunta de reembolso",
+    currency: "EUR",
+    locale: "pt-PT",
+    tokensLabel: "Tokens",
+    labels: {
+      unit: "Unidade",
+      tokens: "tokens",
+      tokensCount: (count) => `${count} tokens`,
+      lastRun: "Última execução",
+      cardSummary: (name, tokens, cost) => `${name}: ${tokens} tokens, ${cost}`,
+      shareOfAll: (percent) => `${percent} do total`,
+      pricePer1K: (price) => `${price} / 1K`,
+    },
+  },
+};

@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes } from "react";
 import { Tabs } from "radix-ui";
 import { AnimatePresence, animate, motion, useReducedMotion } from "motion/react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type ExperimentStatus = "running" | "paused" | "concluded";
 
@@ -43,7 +44,15 @@ export interface ExperimentMetric {
   values: Record<string, number>;
 }
 
-export interface ExperimentCardProps {
+/** Every UI text of the card that is not a prop of its own (`baseLabel`, `pickWinnerLabel`, `statusLabel`). */
+export interface ExperimentCardLabels {
+  /** Accessible name of the metric tab list. */
+  metric: string;
+  /** Status pill text per status; `statusLabel` still overrides it. */
+  statuses: Record<ExperimentStatus, string>;
+}
+
+export interface ExperimentCardProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   /** Experiment name. */
   title: string;
   /** Lifecycle state, drives the status pill colour. */
@@ -72,12 +81,18 @@ export interface ExperimentCardProps {
   defaultMetric?: string;
   /** Called when a metric tab is selected. */
   onMetricChange?: (metricId: string) => void;
-  /** Called when the footer action is pressed. */
-  onPickWinner?: () => void;
+  /** Called when the footer action is pressed, with the variant currently leading on the active metric. */
+  onPickWinner?: (variantId: string, variant: ExperimentVariant) => void;
   /** Self-plays the demo: expands, then steps through each metric once (uncontrolled state only). */
   autoPlay?: boolean;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<ExperimentCardLabels>;
 }
+
+const defaultLabels: ExperimentCardLabels = {
+  metric: "Metric",
+  statuses: { running: "Running", paused: "Paused", concluded: "Concluded" },
+};
 
 const STATUS_STYLES: Record<ExperimentStatus, { pill: string; dot: string }> = {
   running: { pill: "bg-[#2a352f] text-[#7ac79d]", dot: "bg-[#5fc88a] animate-pulse-soft" },
@@ -175,33 +190,32 @@ export function ExperimentCard({
   onMetricChange,
   onPickWinner,
   autoPlay,
+  labels: labelOverrides,
   className,
+  ...props
 }: ExperimentCardProps) {
+  const text = { ...defaultLabels, ...labelOverrides, statuses: { ...defaultLabels.statuses, ...labelOverrides?.statuses } };
   const reduced = !!useReducedMotion();
   const bodyId = useId();
-  const [expandedState, setExpandedState] = useState(defaultExpanded);
-  const [metricState, setMetricState] = useState(defaultMetric ?? metrics[0]?.id);
-  const expanded = expandedProp ?? expandedState;
-  const metricId = metricProp ?? metricState;
+  const [expanded, setExpanded] = useControllableState<boolean>({ value: expandedProp, defaultValue: defaultExpanded, onChange: onExpandedChange });
+  const [metricId, setMetric] = useControllableState<string | undefined>({
+    value: metricProp,
+    defaultValue: defaultMetric ?? metrics[0]?.id,
+    onChange: onMetricChange && ((id) => id !== undefined && onMetricChange(id)),
+  });
   const metric = metrics.find((m) => m.id === metricId) ?? metrics[0];
 
-  const setExpanded = (v: boolean) => {
-    if (expandedProp === undefined) setExpandedState(v);
-    onExpandedChange?.(v);
-  };
-  const setMetric = (id: string) => {
-    if (metricProp === undefined) setMetricState(id);
-    onMetricChange?.(id);
-  };
-
-  // Self-playing demo: expand, then step through the metrics once.
+  // Self-playing demo: expand, then step through the metrics once. It only runs on state the app does not control.
+  const expandedControlled = expandedProp !== undefined;
+  const metricControlled = metricProp !== undefined;
   useEffect(() => {
     if (!autoPlay) return;
     const timers: number[] = [];
-    timers.push(window.setTimeout(() => setExpandedState(true), 520));
-    metrics.slice(1).forEach((m, i) => {
-      timers.push(window.setTimeout(() => setMetricState(m.id), 2450 + i * 2150));
-    });
+    if (!expandedControlled) timers.push(window.setTimeout(() => setExpanded(true), 520));
+    if (!metricControlled)
+      metrics.slice(1).forEach((m, i) => {
+        timers.push(window.setTimeout(() => setMetric(m.id), 2450 + i * 2150));
+      });
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPlay]);
@@ -221,6 +235,7 @@ export function ExperimentCard({
 
   return (
     <div
+      {...props}
       className={cn(
         "w-[21.25rem] overflow-hidden rounded-xl border border-line bg-surface text-fg shadow-card",
         className,
@@ -241,7 +256,7 @@ export function ExperimentCard({
           <span className="flex items-center gap-2 text-xs leading-5">
             <span className={cn("inline-flex h-5 items-center gap-1.5 rounded-[0.3125rem] px-1.5", statusStyle.pill)}>
               <span aria-hidden className={cn("size-1.5 rounded-full", statusStyle.dot)} />
-              {statusLabel ?? status[0].toUpperCase() + status.slice(1)}
+              {statusLabel ?? text.statuses[status]}
             </span>
             {progressLabel && <span className="text-muted">{progressLabel}</span>}
           </span>
@@ -289,7 +304,7 @@ export function ExperimentCard({
               transition={{ duration: 0.22, ease }}
             >
               <Tabs.Root value={metric.id} onValueChange={setMetric}>
-                <Tabs.List aria-label="Metric" className="flex gap-1 px-3">
+                <Tabs.List aria-label={text.metric} className="flex gap-1 px-3">
                   {metrics.map((m) => {
                     const active = m.id === metric.id;
                     return (
@@ -357,7 +372,7 @@ export function ExperimentCard({
             {pickWinnerLabel !== null && (
               <button
                 type="button"
-                onClick={onPickWinner}
+                onClick={() => variants[winner] && onPickWinner?.(variants[winner].id, variants[winner])}
                 className="flex h-10 w-full items-center border-t border-line px-3 text-left text-xs text-muted transition-colors duration-150 hover:bg-[#202022] hover:text-fg disabled:opacity-45"
               >
                 {pickWinnerLabel}

@@ -4,12 +4,13 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
+  type HTMLAttributes,
   type ReactNode,
 } from "react";
 import { animate, useReducedMotion } from "motion/react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
 
 /** A 3x3 dot-matrix glyph, read row by row: "1" = dot, anything else = empty (e.g. "000101111"). */
@@ -47,7 +48,21 @@ export interface HandoffEvent {
   cost?: number;
 }
 
-export interface HandoffRelayProps {
+/** Every UI text of the relay that is not a prop of its own (`completeLabel`, `pauseLabel`, `resumeLabel`, `replayLabel`). */
+export interface HandoffRelayLabels {
+  /** Accessible name of the agent list. */
+  agents: string;
+  /** Accessible name of the log. */
+  relayLog: string;
+  /** Accessible name of the arrow between two agents in a hand-off entry. */
+  to: string;
+  /** Accessible name of the restart button. */
+  restartRun: string;
+  /** Unit after a time in seconds (clock and log entries). */
+  seconds: string;
+}
+
+export interface HandoffRelayProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Card title. */
   title?: string;
   /** Task the relay is working on, shown under the title. */
@@ -58,9 +73,17 @@ export interface HandoffRelayProps {
   events: HandoffEvent[];
   /** Run length in seconds. Defaults to 1.2s after the last event. */
   duration?: number;
-  /** Start the clock on mount. */
+  /** Start the clock on mount (initial value of `playing` when uncontrolled). */
   autoPlay?: boolean;
-  /** Clock position (seconds) to start from. */
+  /** Controlled playing state. */
+  playing?: boolean;
+  /** Called when the clock starts or stops (including when the run finishes). */
+  onPlayingChange?: (playing: boolean) => void;
+  /** Controlled clock position in seconds. The clock still ticks: feed `onTimeChange` back into it. */
+  time?: number;
+  /** Called with the new clock position (seconds) on every tick and on restart. */
+  onTimeChange?: (time: number) => void;
+  /** Clock position (seconds) to start from when `time` is not controlled. */
   initialTime?: number;
   /** Playback speed multiplier. */
   speed?: number;
@@ -80,8 +103,23 @@ export interface HandoffRelayProps {
   onRestart?: () => void;
   /** Called when the run reaches `duration`. */
   onComplete?: () => void;
-  className?: string;
+  /** ISO 4217 currency code of the run cost. */
+  currency?: string;
+  /** BCP 47 locale of the run cost. Without it the cost renders as `en-US` (the original look). */
+  locale?: string;
+  /** Formats the cumulative run cost in dollars. Defaults to `Intl.NumberFormat` with `currency` and `locale` (`<$0.01` below a cent). */
+  formatCost?: (cost: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<HandoffRelayLabels>;
 }
+
+const defaultLabels: HandoffRelayLabels = {
+  agents: "Agents",
+  relayLog: "Relay log",
+  to: "to",
+  restartRun: "Restart run",
+  seconds: "s",
+};
 
 const PENDING_DOT = "#3c3b40";
 const STEP_DOT = "#5f5f61";
@@ -144,8 +182,6 @@ const shimmerStyle = {
   backgroundSize: "200% 100%",
 } as const;
 
-const fmtCost = (c: number) => (c < 0.01 ? "<$0.01" : `$${c.toFixed(2)}`);
-
 /** Multi-agent relay: agents pass a baton along a pipeline while a live log streams below. */
 export function HandoffRelay({
   title = "Handoff Relay",
@@ -154,6 +190,10 @@ export function HandoffRelay({
   events,
   duration,
   autoPlay = true,
+  playing: playingProp,
+  onPlayingChange,
+  time: timeProp,
+  onTimeChange,
   initialTime = 0,
   speed = 1,
   completeLabel = "Run complete",
@@ -164,13 +204,35 @@ export function HandoffRelay({
   onResume,
   onRestart,
   onComplete,
+  currency = "USD",
+  locale,
+  formatCost,
+  labels: labelOverrides,
   className,
+  ...props
 }: HandoffRelayProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
+  // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original `$0.00` output).
+  const fmtCost =
+    formatCost ??
+    ((c: number) => {
+      const money = (n: number) =>
+        new Intl.NumberFormat(locale ?? "en-US", { style: "currency", currency, useGrouping: locale !== undefined }).format(n);
+      return c < 0.01 ? `<${money(0.01)}` : money(c);
+    });
   const reduce = useReducedMotion();
   const end =
     duration ?? (events.length ? events[events.length - 1].at + 1.2 : 1);
-  const [time, setTime] = useState(Math.min(initialTime, end));
-  const [playing, setPlaying] = useState(autoPlay && initialTime < end);
+  const [time, setTime] = useControllableState<number>({
+    value: timeProp,
+    defaultValue: Math.min(initialTime, end),
+    onChange: onTimeChange,
+  });
+  const [playing, setPlaying] = useControllableState<boolean>({
+    value: playingProp,
+    defaultValue: autoPlay && initialTime < end,
+    onChange: onPlayingChange,
+  });
   const done = time >= end;
   const live = playing && !done && !reduce;
   // Entries already present on mount render without an entrance animation.
@@ -260,6 +322,7 @@ export function HandoffRelay({
 
   return (
     <section
+      {...props}
       aria-label={title}
       className={cn(
         autoPlay && "animate-fade-in",
@@ -282,13 +345,16 @@ export function HandoffRelay({
           className="m-0 flex shrink-0 gap-2 text-[0.8125rem] leading-5 tabular-nums text-[#8c8c8f]"
           aria-live="off"
         >
-          <span>{time.toFixed(1)}s</span>
+          <span>
+            {time.toFixed(1)}
+            {text.seconds}
+          </span>
           <span>{fmtCost(cost)}</span>
         </p>
       </header>
 
       <ol
-        aria-label="Agents"
+        aria-label={text.agents}
         className="m-0 mt-[1.6875rem] flex list-none justify-center px-0 pb-[1.625rem]"
       >
         {agents.map((a, i) => {
@@ -356,7 +422,7 @@ export function HandoffRelay({
       <div className="border-t border-line">
         <ol
           ref={listRef}
-          aria-label="Relay log"
+          aria-label={text.relayLog}
           aria-live="polite"
           className="m-0 h-[11rem] list-none overflow-y-auto px-4 py-2 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-8px),transparent)] [&::-webkit-scrollbar]:hidden"
         >
@@ -396,7 +462,7 @@ export function HandoffRelay({
                       <span className="text-fg">{agents[from]?.name}</span>
                       <span
                         className="mx-2 text-[0.75rem] text-subtle"
-                        aria-label="to"
+                        aria-label={text.to}
                       >
                         →
                       </span>
@@ -412,7 +478,8 @@ export function HandoffRelay({
                   )}
                 </span>
                 <span className="shrink-0 tabular-nums text-[#8c8c8f]">
-                  {e.at.toFixed(1)}s
+                  {e.at.toFixed(1)}
+                  {text.seconds}
                 </span>
               </li>
             );
@@ -454,7 +521,7 @@ export function HandoffRelay({
           variant="ghost"
           size="sm"
           iconOnly
-          aria-label="Restart run"
+          aria-label={text.restartRun}
           onClick={restart}
           className="[&_svg]:size-[1.125rem]"
         >

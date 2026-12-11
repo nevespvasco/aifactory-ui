@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type HTMLAttributes, type ReactNode } from "react";
 import { Accordion } from "radix-ui";
 import { Check, ChevronDown, Minimize2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -21,7 +21,19 @@ export interface SetupGuideSection {
   items: SetupGuideItem[];
 }
 
-export interface SetupGuideProps {
+/** Every piece of UI text the card owns, so it can be translated. */
+export interface SetupGuideLabels {
+  /** Text of the header action (overridden by `editLabel`). */
+  edit: string;
+  /** Accessible name of the minimise button. */
+  minimize: string;
+  /** Accessible name of the close button. */
+  close: string;
+  /** Accessible name of the progress bar. */
+  setupProgress: string;
+}
+
+export interface SetupGuideProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Card heading. */
   title: ReactNode;
   /** Sections and their steps. */
@@ -34,7 +46,7 @@ export interface SetupGuideProps {
   onOpenSectionsChange?: (ids: string[]) => void;
   /** Called when a step's checkbox is toggled. If omitted the guide tracks completion itself. */
   onItemToggle?: (sectionId: string, itemId: string, done: boolean) => void;
-  /** Label of the text action in the header; hidden when `onEdit` is not provided. */
+  /** Label of the text action in the header (wins over `labels.edit`); hidden when `onEdit` is not provided. */
   editLabel?: ReactNode;
   /** Called when the Edit action is pressed. */
   onEdit?: () => void;
@@ -42,8 +54,17 @@ export interface SetupGuideProps {
   onMinimize?: () => void;
   /** Called when the close button is pressed. Hidden when omitted. */
   onClose?: () => void;
+  /** Override any UI text. */
+  labels?: Partial<SetupGuideLabels>;
   className?: string;
 }
+
+const defaultLabels: SetupGuideLabels = {
+  edit: "Edit",
+  minimize: "Minimize",
+  close: "Close",
+  setupProgress: "Setup progress",
+};
 
 const iconBtn =
   "inline-flex size-6 items-center justify-center rounded-sm text-muted transition-colors duration-150 hover:bg-raised hover:text-fg";
@@ -56,12 +77,15 @@ export function SetupGuide({
   defaultOpenSections,
   onOpenSectionsChange,
   onItemToggle,
-  editLabel = "Edit",
+  editLabel,
   onEdit,
   onMinimize,
   onClose,
+  labels,
   className,
+  ...rest
 }: SetupGuideProps) {
+  const t = { ...defaultLabels, ...labels };
   const [local, setLocal] = useState<Record<string, boolean>>({});
   const isDone = (s: SetupGuideSection, it: SetupGuideItem) => local[`${s.id}/${it.id}`] ?? !!it.done;
 
@@ -77,7 +101,7 @@ export function SetupGuide({
   };
 
   return (
-    <section className={cn("w-[20rem] overflow-hidden rounded-xl border border-line bg-surface text-[0.8125rem] shadow-card", className)}>
+    <section {...rest} className={cn("w-[20rem] overflow-hidden rounded-xl border border-line bg-surface text-[0.8125rem] shadow-card", className)}>
       <header className="px-4 pb-[0.875rem] pt-[0.875rem]">
         <div className="flex items-center gap-1">
           <h3 className="m-0 flex-1 text-[0.9375rem] font-medium leading-6 text-fg">{title}</h3>
@@ -87,16 +111,16 @@ export function SetupGuide({
               onClick={onEdit}
               className="mr-1.5 rounded-sm px-1 text-[0.8125rem] font-medium text-fg-soft transition-colors duration-150 hover:text-fg"
             >
-              {editLabel}
+              {editLabel ?? t.edit}
             </button>
           )}
           {onMinimize && (
-            <button type="button" aria-label="Minimize" onClick={onMinimize} className={iconBtn}>
+            <button type="button" aria-label={t.minimize} onClick={onMinimize} className={iconBtn}>
               <Minimize2 className="size-[0.9375rem]" strokeWidth={1.5} />
             </button>
           )}
           {onClose && (
-            <button type="button" aria-label="Close" onClick={onClose} className={cn(iconBtn, "-mr-1")}>
+            <button type="button" aria-label={t.close} onClick={onClose} className={cn(iconBtn, "-mr-1")}>
               <X className="size-4" strokeWidth={1.5} />
             </button>
           )}
@@ -104,7 +128,7 @@ export function SetupGuide({
         <div className="mt-3 flex items-center gap-2.5">
           <div
             role="progressbar"
-            aria-label="Setup progress"
+            aria-label={t.setupProgress}
             aria-valuemin={0}
             aria-valuemax={total}
             aria-valuenow={done}

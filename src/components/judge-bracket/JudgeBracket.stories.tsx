@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { JudgeBracket, type JudgeEntrant, type JudgeMatchResult } from "./JudgeBracket";
 import { ClaudeGlyph, GeminiGlyph, GrokGlyph, OpenAIGlyph } from "./story-icons";
@@ -92,6 +93,9 @@ const meta = {
     matchDuration: 1820,
     onDecide: fn(),
     onSelectMatch: fn(),
+    onDecidedChange: fn(),
+    onJudgingChange: fn(),
+    onSelectedMatchChange: fn(),
   },
   argTypes: {
     entrants: { control: false },
@@ -114,3 +118,47 @@ export const NotJudged: Story = { args: { autoPlay: false } };
 
 /** Every match decided. */
 export const Done: Story = { args: { initialDecided: 7, autoPlay: false } };
+
+/** The app owns the number of decided matches and the open match; `autoPlay` does not advance it. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [decided, setDecided] = useState(3);
+    const [selected, setSelected] = useState<number | null>(null);
+    return (
+      <div className="flex flex-col gap-3">
+        <button type="button" className="w-fit rounded-md border border-line px-2 py-1 text-xs text-fg" onClick={() => setDecided((d) => Math.min(7, d + 1))}>
+          Decide next match ({decided}/7)
+        </button>
+        <JudgeBracket {...args} decided={decided} onDecidedChange={setDecided} selectedMatch={selected} onSelectedMatchChange={setSelected} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels` and the label props. */
+export const Translated: Story = {
+  args: {
+    title: "Juiz",
+    judge: "Claude Opus",
+    initialDecided: 6,
+    autoPlay: false,
+    roundLabels: ["Quartos de final", "Meias-finais", "Final"],
+    idleLabel: "Ainda não avaliado",
+    judgingLabel: "A avaliar",
+    labels: {
+      bracket: (title, task) => `${title}: ${task}`,
+      done: "Concluído",
+      matchTitle: (round, number) => `${round} ${number}`,
+      entrant: (name, score, match) => `${name}${score !== undefined ? `, ${score}` : ""}, ${match}`,
+      advances: (winner, scores) => `${winner} avança · ${scores}`,
+      wins: (winner, scores) => `${winner} vence · ${scores}`,
+      comparing: (judge) => `${judge} está a comparar...`,
+      progress: (round, decided, total) => (
+        <>
+          {round} · {decided}/{total}
+        </>
+      ),
+    },
+    formatScore: (n) => n.toFixed(1).replace(".", ","),
+  },
+};

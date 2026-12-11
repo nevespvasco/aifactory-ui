@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { Resizable, ResizableHandle, ResizablePanel } from "./Resizable";
@@ -126,4 +127,28 @@ export const Vertical: Story = {
       </Resizable>
     </div>
   ),
+};
+
+/** The app owns the panel sizes through `sizes` / `onSizesChange`. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [sizes, setSizes] = useState([30, 70]);
+    return (
+      <div className="w-[420px]">
+        <div className="h-[200px] overflow-hidden rounded-xl border border-line bg-sunken">
+          <Resizable sizes={sizes} onSizesChange={setSizes} onLayout={args.onLayout}>
+            <ResizablePanel minSize={15}>
+              <Label>Runs</Label>
+            </ResizablePanel>
+            <ResizableHandle withGrip aria-label="Resize panels" />
+            <ResizablePanel minSize={15}>
+              <Label>Output</Label>
+            </ResizablePanel>
+          </Resizable>
+        </div>
+        <p className="mt-2 text-[12px] text-subtle">{sizes.map((s) => `${Math.round(s)}%`).join(" / ")}</p>
+        <button type="button" className="mt-1 text-[12px] text-fg-soft underline" onClick={() => setSizes([50, 50])}>Reset to 50 / 50</button>
+      </div>
+    );
+  },
 };

@@ -1,8 +1,34 @@
-import { useId, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type ClipboardEvent, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
-export interface TagInputProps {
+/** Every UI text of the field that is not a prop of its own (label, hint and placeholder have props). Entries with values are functions. */
+export interface TagInputLabels {
+  /** Quiet marker next to the label when `optional` is `true`. */
+  optional: string;
+  /** Accessible name of the list of tags. */
+  added: string;
+  /** Accessible name of a tag's remove button. */
+  remove: (tag: string) => string;
+  /** Error shown when the tag limit is reached. */
+  limit: (max: number) => string;
+  /** Screen-reader announcement after tags were added. */
+  announceAdded: (tags: string[]) => string;
+  /** Screen-reader announcement after a tag was removed. */
+  announceRemoved: (tag: string) => string;
+}
+
+const defaultLabels: TagInputLabels = {
+  optional: "Optional",
+  added: "Added",
+  remove: (tag) => `Remove ${tag}`,
+  limit: (max) => `You can add up to ${max}.`,
+  announceAdded: (tags) => `Added ${tags.join(", ")}`,
+  announceRemoved: (tag) => `Removed ${tag}`,
+};
+
+export interface TagInputProps extends Omit<HTMLAttributes<HTMLDivElement>, "defaultValue" | "onChange" | "placeholder"> {
   /** Field label, rendered above the input. */
   label: ReactNode;
   /** Shows a quiet "Optional" marker next to the label (pass a string to change the wording). */
@@ -27,6 +53,8 @@ export interface TagInputProps {
   validate?: (tag: string) => string | undefined | null;
   /** Blocks interaction. */
   disabled?: boolean;
+  /** Override any UI text. */
+  labels?: Partial<TagInputLabels>;
   /** Class for the outer wrapper. */
   className?: string;
 }
@@ -45,21 +73,18 @@ export function TagInput({
   splitOnSpace,
   validate,
   disabled,
+  labels: labelOverrides,
   className,
+  ...rest
 }: TagInputProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [inner, setInner] = useState<string[]>(defaultValue ?? []);
+  const [tags, commit] = useControllableState<string[]>({ value, defaultValue: defaultValue ?? [], onChange: onValueChange });
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
-  const tags = value ?? inner;
   const full = max !== undefined && tags.length >= max;
-
-  const commit = (next: string[]) => {
-    if (value === undefined) setInner(next);
-    onValueChange?.(next);
-  };
 
   const add = (raw: string) => {
     const parts = raw
@@ -72,7 +97,7 @@ export function TagInput({
     for (const part of parts) {
       if (next.some((t) => t.toLowerCase() === part.toLowerCase())) continue;
       if (max !== undefined && next.length >= max) {
-        problem = `You can add up to ${max}.`;
+        problem = text.limit(max);
         break;
       }
       const invalid = validate?.(part);
@@ -85,13 +110,13 @@ export function TagInput({
     setError(problem);
     if (next.length !== tags.length) {
       commit(next);
-      setStatus(`Added ${next.slice(tags.length).join(", ")}`);
+      setStatus(text.announceAdded(next.slice(tags.length)));
     }
     return !problem;
   };
 
   const remove = (index: number) => {
-    setStatus(`Removed ${tags[index]}`);
+    setStatus(text.announceRemoved(tags[index]!));
     commit(tags.filter((_, i) => i !== index));
     setError(null);
     inputRef.current?.focus();
@@ -123,11 +148,11 @@ export function TagInput({
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
 
   return (
-    <div className={cn("flex w-full flex-col", className)}>
+    <div {...rest} className={cn("flex w-full flex-col", className)}>
       <label htmlFor={id} className="mb-1.5 flex items-baseline gap-1.5 text-[0.8125rem] font-medium leading-5 text-fg">
         {label}
         {optional ? (
-          <span className="text-xs font-normal text-subtle">{typeof optional === "string" ? optional : "Optional"}</span>
+          <span className="text-xs font-normal text-subtle">{typeof optional === "string" ? optional : text.optional}</span>
         ) : null}
       </label>
       <div
@@ -145,7 +170,7 @@ export function TagInput({
           }
         }}
       >
-        <ul className="contents" aria-label="Added">
+        <ul className="contents" aria-label={text.added}>
           {tags.map((tag, i) => (
             <li
               key={tag}
@@ -165,7 +190,7 @@ export function TagInput({
               <span className="truncate">{tag}</span>
               <button
                 type="button"
-                aria-label={`Remove ${tag}`}
+                aria-label={text.remove(tag)}
                 disabled={disabled}
                 onClick={() => remove(i)}
                 className="inline-flex size-4 shrink-0 items-center justify-center rounded-xs text-muted transition-colors duration-150 hover:bg-hover hover:text-fg"

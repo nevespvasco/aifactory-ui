@@ -1,6 +1,7 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { TrendChart, type TrendRange } from "./TrendChart";
+import { TrendChart, type TrendChartType, type TrendRange } from "./TrendChart";
 
 const week: TrendRange = {
   id: "7d",
@@ -65,3 +66,40 @@ export const Overview: Story = {};
 export const Line: Story = { args: { defaultType: "line" } };
 export const Bar: Story = { args: { defaultType: "bar" } };
 export const ThirtyDays: Story = { args: { defaultRange: "30d" } };
+
+/** The app owns the range and the chart type. */
+export const Controlled: Story = {
+  render: function Render(args) {
+    const [range, setRange] = useState("30d");
+    const [type, setType] = useState<TrendChartType>("line");
+    return (
+      <TrendChart
+        {...args}
+        range={range}
+        onRangeChange={(id) => { setRange(id); args.onRangeChange?.(id); }}
+        type={type}
+        onTypeChange={(t) => { setType(t); args.onTypeChange?.(t); }}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`, values in euros formatted for Portuguese. */
+export const Translated: Story = {
+  args: {
+    title: "Gasto com IA",
+    currency: "EUR",
+    locale: "pt-PT",
+    labels: {
+      chartType: "Tipo de gráfico",
+      range: "Intervalo",
+      line: "Linha",
+      area: "Área",
+      bar: "Barras",
+      trend: "Tendência",
+      previous: "ant.",
+      summary: ({ title, points }) => `${title}: ${points.map((p) => `${p.label} ${p.value}`).join(", ")}`,
+      empty: "Sem dados",
+    },
+  },
+};

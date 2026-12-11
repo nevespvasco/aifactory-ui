@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Kbd, ShortcutList, type Shortcut } from "./Kbd";
 
@@ -45,3 +46,29 @@ export const Overview: Story = { render: () => list("win") };
 export const MacOS: Story = { render: () => list("mac") };
 export const Single: Story = { args: { keys: undefined, children: "Esc" } };
 export const Small: Story = { args: { size: "sm", keys: ["?"] } };
+
+/** The app owns the selected platform. */
+export const Controlled: Story = {
+  render: () => {
+    const [platform, setPlatform] = useState("mac");
+    return (
+      <div className="pb-10">
+        <ShortcutList platforms={[{ id: "mac", label: "macOS" }, { id: "win", label: "Windows" }]} shortcuts={shortcuts} platform={platform} onPlatformChange={setPlatform} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  render: () => (
+    <div className="pb-10">
+      <ShortcutList
+        platforms={[{ id: "mac", label: "macOS" }, { id: "win", label: "Windows" }]}
+        shortcuts={shortcuts}
+        defaultPlatform="win"
+        labels={{ keyboardShortcuts: "Atalhos de teclado", platform: "Plataforma", then: (k) => `depois ${k}` }}
+      />
+    </div>
+  ),
+};

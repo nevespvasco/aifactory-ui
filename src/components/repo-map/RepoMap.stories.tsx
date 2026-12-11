@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { RepoMap, type RepoMapAgent, type RepoMapDirectory, type RepoMapEvent } from "./RepoMap";
@@ -135,3 +136,38 @@ export const Untouched: Story = { args: { autoPlay: false, events: [], directori
 
 /** Plays forever. */
 export const Looping: Story = { args: { loop: true } };
+
+/** The app owns the timeline position through a scrubber. */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: function ControlledStory(args) {
+    const [time, setTime] = useState(3800);
+    return (
+      <div className="flex flex-col gap-3">
+        <RepoMap {...args} time={time} />
+        <input type="range" min={0} max={7000} step={50} value={time} onChange={(e) => setTime(Number(e.target.value))} aria-label="Timeline" />
+      </div>
+    );
+  },
+};
+
+/** Portuguese copy. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    time: 7000,
+    agents: agents.map((a, i) => ({ ...a, name: ["Agente de autenticação", "Agente de UI", "Agente de testes"][i] ?? a.name })),
+    changedLabel: (_c, total) => `de ${total} ficheiros alterados`,
+    conflictLabel: (n) => `${n} ${n === 1 ? "conflito" : "conflitos"}`,
+    conflictText: "Conflito",
+    labels: {
+      agents: "Agentes",
+      fileMap: (repo) => `Mapa de ficheiros de ${repo}`,
+      lines: (n) => <>{n} linhas</>,
+      fileDescription: (file, lines) => `${file}, ${lines} linhas`,
+      changedDescription: (file, added, removed, agent) => `${file}, +${added} -${removed} por ${agent}`,
+      editingDescription: (file, agent) => `${file}, a ser editado por ${agent}`,
+      conflictDescription: (file, text) => `${file}, ${text}`,
+    },
+  },
+};

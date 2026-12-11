@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
-import { MemoryGraph, type MemoryGraphMemory, type MemoryGraphTool } from "./MemoryGraph";
+import { MemoryGraph, type MemoryGraphActivity, type MemoryGraphMemory, type MemoryGraphTool } from "./MemoryGraph";
 
 /* Simplified stand-in glyphs for third-party marks. */
 const FileTile = ({ color, letter }: { color: string; letter: string }) => (
@@ -113,3 +114,37 @@ export const ToolInUse: Story = {
 };
 
 export const FiveMemories: Story = { args: { autoPlay: false } };
+
+/** The app owns the activity: selecting a card marks it as in use. */
+export const Controlled: Story = {
+  args: { memories: memories.slice(0, 4), autoPlay: false },
+  render: function ControlledStory(args) {
+    const [activity, setActivity] = useState<MemoryGraphActivity | null>(null);
+    return (
+      <MemoryGraph
+        {...args}
+        activity={activity}
+        onSelect={(kind, id) => {
+          args.onSelect?.(kind, id);
+          setActivity(kind === "tool" ? { label: `Using ${tools.find((t) => t.id === id)?.name}`, toolId: id } : { memoryIds: [id] });
+        }}
+      />
+    );
+  },
+};
+
+/** Portuguese copy. */
+export const Translated: Story = {
+  args: {
+    memories: memories.slice(0, 4),
+    autoPlay: false,
+    title: "O que o Assistente sabe e alcança",
+    idleLabel: "Assistente pessoal",
+    inUseLabel: "Em uso",
+    labels: {
+      memories: (n) => <>{n} memórias</>,
+      tools: (n) => <>{n} ferramentas</>,
+      toolsList: "Ferramentas",
+    },
+  },
+};

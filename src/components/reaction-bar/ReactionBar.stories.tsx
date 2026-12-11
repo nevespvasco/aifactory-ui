@@ -29,3 +29,16 @@ export const Active: Story = {
 };
 
 export const Disabled: Story = { args: { items: items.map((item) => ({ ...item, disabled: true })) } };
+
+/** Count formatting follows `locale`; the toolbar name comes from `labels`. */
+export const Translated: Story = {
+  args: {
+    locale: "pt-PT",
+    labels: { reactions: "Reações" },
+    items: [
+      { id: "like", label: "Gosto", icon: <Heart />, count: 12840, toggle: true, activeColor: "#f0667a", fillWhenActive: true },
+      { id: "reply", label: "Responder", icon: <MessageCircle />, count: 24 },
+      { id: "share", label: "Partilhar", icon: <Send /> },
+    ],
+  },
+};

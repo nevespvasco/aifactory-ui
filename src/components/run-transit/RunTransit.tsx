@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -9,7 +9,15 @@ export interface RunTransitEndpoint {
   detail?: ReactNode;
 }
 
-export interface RunTransitProps {
+/** Every UI text of the run, so it can be translated. */
+export interface RunTransitLabels {
+  /** Accessible name of the progress rail. */
+  transferProgress: string;
+  /** Text of the timer once the run has arrived. */
+  arrived: string;
+}
+
+export interface RunTransitProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Run title in the header. */
   title: ReactNode;
   /** Glyph in the header tile. */
@@ -36,8 +44,16 @@ export interface RunTransitProps {
   onOpen?: () => void;
   /** Called once when an auto-playing run reaches 100%. */
   onComplete?: () => void;
-  className?: string;
+  /** Formats the remaining time. Defaults to the exported `formatEta` ("13M 37S"). */
+  formatEta?: (seconds: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<RunTransitLabels>;
 }
+
+const defaultLabels: RunTransitLabels = {
+  transferProgress: "Transfer progress",
+  arrived: "ARRIVED",
+};
 
 /** "13M 37S" style countdown. */
 export function formatEta(seconds: number) {
@@ -91,8 +107,12 @@ export function RunTransit({
   openLabel = "Open",
   onOpen,
   onComplete,
+  formatEta: formatEtaProp = formatEta,
+  labels,
   className,
+  ...rest
 }: RunTransitProps) {
+  const text = { ...defaultLabels, ...labels };
   const [elapsed, setElapsed] = useState(0);
   const done = useRef(false);
 
@@ -121,7 +141,7 @@ export function RunTransit({
   }, [autoPlay, arrived, onComplete]);
 
   return (
-    <section className={cn("w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-px shadow-card", className)}>
+    <section {...rest} className={cn("w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-px shadow-card", className)}>
       <header className="flex h-[3rem] items-center gap-2.5 pl-3 pr-2.5">
         <span className="flex size-7 items-center justify-center rounded-md border border-line bg-surface [&_svg]:size-4">
           {icon ?? <DefaultIcon />}
@@ -154,7 +174,7 @@ export function RunTransit({
             {eta != null && (
               <>
                 <span className="text-faint">·</span>
-                <span className="tabular-nums text-[#e85fa3]">{arrived ? "ARRIVED" : formatEta(eta)}</span>
+                <span className="tabular-nums text-[#e85fa3]">{arrived ? text.arrived : formatEtaProp(eta)}</span>
               </>
             )}
           </span>
@@ -171,7 +191,7 @@ export function RunTransit({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(p * 100)}
-          aria-label="Transfer progress"
+          aria-label={text.transferProgress}
           className="relative mt-[1.125rem] h-[1.375rem] rounded-full bg-[#262628] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.03)]"
         >
           <div

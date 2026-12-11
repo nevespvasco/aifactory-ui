@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 /** One candidate solution entering the bracket. */
 export interface JudgeEntrant {
@@ -26,7 +27,27 @@ export interface JudgeMatchResult {
 
 export type JudgeBracketStatus = "idle" | "judging" | "done";
 
-export interface JudgeBracketProps {
+/** Every UI text of the bracket that is not a prop of its own (`title`, `roundLabels`, `idleLabel`, `judgingLabel`). Entries that carry values are functions. */
+export interface JudgeBracketLabels {
+  /** Accessible name of the whole bracket. */
+  bracket: (title: string, task: string) => string;
+  /** Pill label once every match is decided. */
+  done: string;
+  /** Name of a match in the first two rounds, e.g. "Semifinal 2". The final uses the round label alone. */
+  matchTitle: (round: string, number: number) => string;
+  /** Accessible name of a bracket card; `score` is formatted and only given once the match is decided. */
+  entrant: (name: string, score: string | undefined, match: string) => string;
+  /** Panel status of a decided match that is not the final; `scores` is e.g. "9.1 – 7.4". */
+  advances: (winner: string, scores: string) => string;
+  /** Panel status of the decided final. */
+  wins: (winner: string, scores: string) => string;
+  /** Panel status while the judge compares the open match. */
+  comparing: (judge: string) => string;
+  /** Header progress, e.g. "Semifinal · 5/7". */
+  progress: (round: string, decided: number, total: number) => ReactNode;
+}
+
+export interface JudgeBracketProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "results"> {
   /** Label at the start of the header. */
   title?: string;
   /** The task the entrants were built for. */
@@ -37,8 +58,22 @@ export interface JudgeBracketProps {
   entrants: JudgeEntrant[];
   /** 7 verdicts in play order: 4 quarterfinals, 2 semifinals, the final. */
   results: JudgeMatchResult[];
-  /** Number of matches already decided on mount (0–7). */
+  /** Controlled number of decided matches (0–7). When set, `autoPlay` does not advance it: feed `onDecidedChange` back. */
+  decided?: number;
+  /** Called with the new number of decided matches. */
+  onDecidedChange?: (decided: number) => void;
+  /** Number of matches already decided on mount (0–7) when `decided` is not controlled. */
   initialDecided?: number;
+  /** Controlled judging state (the pill and the "comparing" status). Without it, a controlled `decided` above 0 counts as judging. */
+  judging?: boolean;
+  /** Called when judging starts. */
+  onJudgingChange?: (judging: boolean) => void;
+  /** Controlled match open in the comparison panel (`null` follows the live match). */
+  selectedMatch?: number | null;
+  /** Initial open match when uncontrolled (`null` follows the live match). */
+  defaultSelectedMatch?: number | null;
+  /** Called with the match opened in the panel (`null` when the pin is released). */
+  onSelectedMatchChange?: (match: number | null) => void;
   /** Plays the tournament: starts judging after `startDelay`, then decides one match every `matchDuration`. */
   autoPlay?: boolean;
   /** Delay before judging starts, in ms. */
@@ -53,10 +88,28 @@ export interface JudgeBracketProps {
   judgingLabel?: string;
   /** Called when a match is decided. */
   onDecide?: (match: number, winner: JudgeEntrant) => void;
-  /** Called when a match is opened in the comparison panel. */
+  /** Called when a match card is pressed. */
   onSelectMatch?: (match: number) => void;
-  className?: string;
+  /** Formats a score. Defaults to one decimal. */
+  formatScore?: (score: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<JudgeBracketLabels>;
 }
+
+const defaultLabels: JudgeBracketLabels = {
+  bracket: (title, task) => `${title}: ${task}`,
+  done: "Done",
+  matchTitle: (round, number) => `${round} ${number}`,
+  entrant: (name, score, match) => `${name}${score !== undefined ? `, ${score}` : ""}, ${match}`,
+  advances: (winner, scores) => `${winner} advances · ${scores}`,
+  wins: (winner, scores) => `${winner} wins · ${scores}`,
+  comparing: (judge) => `${judge} is comparing...`,
+  progress: (round, decided, total) => (
+    <>
+      {round} · {decided}/{total}
+    </>
+  ),
+};
 
 const TOTAL = 7;
 const CARD_W = 208;
@@ -128,7 +181,14 @@ export function JudgeBracket({
   judge,
   entrants,
   results,
+  decided: decidedProp,
+  onDecidedChange,
   initialDecided = 0,
+  judging: judgingProp,
+  onJudgingChange,
+  selectedMatch: selectedProp,
+  defaultSelectedMatch = null,
+  onSelectedMatchChange,
   autoPlay = true,
   startDelay = 1600,
   matchDuration = 1820,
@@ -137,12 +197,32 @@ export function JudgeBracket({
   judgingLabel = "Judging",
   onDecide,
   onSelectMatch,
+  formatScore = (n) => n.toFixed(1),
+  labels: labelOverrides,
   className,
+  ...props
 }: JudgeBracketProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
-  const [decided, setDecided] = useState(() => Math.min(TOTAL, Math.max(0, initialDecided)));
-  const [judging, setJudging] = useState(initialDecided > 0 && initialDecided < TOTAL);
-  const [selected, setSelected] = useState<number | null>(null);
+  const clampDecided = (n: number) => Math.min(TOTAL, Math.max(0, n));
+  const [decidedRaw, setDecided] = useControllableState<number>({
+    value: decidedProp,
+    defaultValue: clampDecided(initialDecided),
+    onChange: onDecidedChange,
+  });
+  const decided = clampDecided(decidedRaw);
+  const decidedControlled = decidedProp !== undefined;
+  const [judgingState, setJudging] = useControllableState<boolean>({
+    value: judgingProp,
+    defaultValue: initialDecided > 0 && initialDecided < TOTAL,
+    onChange: onJudgingChange,
+  });
+  const judging = judgingState || (decidedControlled && judgingProp === undefined && decided > 0);
+  const [selected, setSelected] = useControllableState<number | null>({
+    value: selectedProp,
+    defaultValue: defaultSelectedMatch,
+    onChange: onSelectedMatchChange,
+  });
   // Only decisions made after mount animate in; pre-decided matches render settled.
   const mounted = useRef(false);
   useEffect(() => {
@@ -167,14 +247,15 @@ export function JudgeBracket({
   }, [entrants, results, decided]);
 
   useEffect(() => {
-    if (!autoPlay || status === "done") return;
+    // The demo clock only drives state the app does not control.
+    if (!autoPlay || status === "done" || decidedControlled) return;
     if (status === "idle") {
       const t = setTimeout(() => setJudging(true), startDelay);
       return () => clearTimeout(t);
     }
     const t = setTimeout(() => setDecided((d) => Math.min(TOTAL, d + 1)), matchDuration);
     return () => clearTimeout(t);
-  }, [autoPlay, status, decided, startDelay, matchDuration]);
+  }, [autoPlay, status, decided, startDelay, matchDuration, decidedControlled]);
 
   useEffect(() => {
     if (decided === 0) return;
@@ -192,7 +273,7 @@ export function JudgeBracket({
     onSelectMatch?.(m);
   };
 
-  const matchTitle = (m: number) => (roundOf(m) === 2 ? roundLabels[2] : `${roundLabels[roundOf(m)]} ${indexInRound(m) + 1}`);
+  const matchTitle = (m: number) => (roundOf(m) === 2 ? roundLabels[2] : text.matchTitle(roundLabels[roundOf(m)], indexInRound(m) + 1));
 
   // Card in column `col`, slot `i`: the entrant there (col 0), or the winner of the feeding match.
   const slot = (col: number, i: number) => {
@@ -250,7 +331,7 @@ export function JudgeBracket({
           type="button"
           onClick={() => select(s.match)}
           aria-pressed={shown === s.match}
-          aria-label={`${s.entrant.name}${s.score !== undefined ? `, ${s.score}` : ""}, ${matchTitle(s.match)}`}
+          aria-label={text.entrant(s.entrant.name, s.score !== undefined ? String(s.score) : undefined, matchTitle(s.match))}
           initial={col === 0 || !animateIn ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={fade(0.05, 0.45)}
@@ -275,7 +356,7 @@ export function JudgeBracket({
             </span>
           </motion.span>
           {s.score !== undefined && (
-            <span className={cn("shrink-0 tabular-nums text-[0.78125rem]", lost ? "text-subtle" : "text-fg")}>{s.score.toFixed(1)}</span>
+            <span className={cn("shrink-0 tabular-nums text-[0.78125rem]", lost ? "text-subtle" : "text-fg")}>{formatScore(s.score)}</span>
           )}
         </motion.button>,
       );
@@ -287,13 +368,13 @@ export function JudgeBracket({
   const shownWinner = bracket.winners[shown];
   const panelStatus =
     shownDecided && shownWinner
-      ? `${shownWinner.name} ${shown === TOTAL - 1 ? "wins" : "advances"} · ${results[shown]?.scores.map((n) => n.toFixed(1)).join(" – ")}`
+      ? (shown === TOTAL - 1 ? text.wins : text.advances)(shownWinner.name, results[shown]?.scores.map(formatScore).join(" – ") ?? "")
       : status === "judging" && shown === decided
-        ? `${judge} is comparing...`
+        ? text.comparing(judge)
         : idleLabel;
 
   return (
-    <section aria-label={`${title}: ${task}`} className={cn("flex w-[42.5rem] max-w-full flex-col text-[0.8125rem]", className)}>
+    <section {...props} aria-label={text.bracket(title, task)} className={cn("flex w-[42.5rem] max-w-full flex-col text-[0.8125rem]", className)}>
       <header className="flex h-5 items-center gap-2">
         <JudgeMark />
         <span className="font-medium text-fg">{title}</span>
@@ -311,11 +392,11 @@ export function JudgeBracket({
             {status === "judging" && (
               <span aria-hidden className="size-[0.5625rem] animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />
             )}
-            {status === "done" ? "Done" : judgingLabel}
+            {status === "done" ? text.done : judgingLabel}
           </motion.span>
         )}
         <span className="shrink-0 text-muted" aria-live="polite">
-          {roundLabels[roundOf(live)]} · {decided}/{TOTAL}
+          {text.progress(roundLabels[roundOf(live)], decided, TOTAL)}
         </span>
       </header>
 
@@ -363,7 +444,7 @@ export function JudgeBracket({
                   <IconTile>{e.icon}</IconTile>
                   <span className="truncate font-medium text-fg">{e.name}</span>
                   {shownDecided && (
-                    <span className="ml-auto text-[0.75rem] tabular-nums text-muted">{results[shown]?.scores[k]?.toFixed(1)}</span>
+                    <span className="ml-auto text-[0.75rem] tabular-nums text-muted">{results[shown]?.scores[k] !== undefined ? formatScore(results[shown].scores[k]) : undefined}</span>
                   )}
                 </div>
                 {e.meta && <p className="mt-[0.1875rem] truncate text-[0.6875rem] leading-4 text-subtle">{e.meta}</p>}

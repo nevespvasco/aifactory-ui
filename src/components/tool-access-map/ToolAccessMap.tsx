@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ToggleGroup } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type ToolStatus = "idle" | "running" | "failed";
 
@@ -59,13 +60,39 @@ export interface ToolCallEvent {
   result?: Exclude<ToolStatus, "running">;
 }
 
-export interface ToolAccessMapProps {
+/** Every UI text of the map that is not a prop of its own (`title` and the tool/agent data have props). Entries with values are functions. */
+export interface ToolAccessMapLabels {
+  /** Accessible name of the agent switcher. */
+  agent: string;
+  /** Header badge while calls run, e.g. "2 running". */
+  running: (count: number) => ReactNode;
+  /** Header count of granted tools, e.g. "4/7 tools". */
+  tools: (granted: number, total: number) => ReactNode;
+  /** Header count of all calls, e.g. "· 12 calls". */
+  calls: (count: number) => ReactNode;
+  /** Call count on a tool card, e.g. "3×". */
+  toolCalls: (count: number) => ReactNode;
+  /** Detail line of a granted tool without calls (when `detail` is not set). */
+  notUsed: string;
+  /** Detail line of a tool the agent may not use (when `detail` is not set). */
+  noAccess: string;
+  /** Accessible description of a tool the agent may not use. */
+  noAccessDescription: string;
+  /** Badge of a tool with a call in flight. */
+  statusRunning: string;
+  /** Badge of a tool whose last call failed. */
+  statusFailed: string;
+}
+
+export interface ToolAccessMapProps extends HTMLAttributes<HTMLDivElement> {
   /** Heading text. */
   title?: string;
   /** Agents in the switcher row. */
   agents?: ToolAccessAgent[];
   /** Id of the selected agent (controlled). */
   activeAgentId?: string;
+  /** Id of the selected agent when uncontrolled and nothing was picked yet. */
+  defaultActiveAgentId?: string;
   /** Called when another agent is picked in the switcher. */
   onAgentChange?: (id: string) => void;
   /** The selected agent's centre node. */
@@ -78,8 +105,26 @@ export interface ToolAccessMapProps {
   autoPlay?: boolean;
   /** Called when a tool card is clicked. Cards are buttons only when this is set. */
   onToolSelect?: (id: string) => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<ToolAccessMapLabels>;
 }
+
+const defaultLabels: ToolAccessMapLabels = {
+  agent: "Agent",
+  running: (n) => <>{n} running</>,
+  tools: (granted, total) => (
+    <>
+      {granted}/{total} tools
+    </>
+  ),
+  calls: (n) => <>· {n} calls</>,
+  toolCalls: (n) => <>{n}×</>,
+  notUsed: "Not used yet",
+  noAccess: "No access",
+  noAccessDescription: "no access",
+  statusRunning: "Running",
+  statusFailed: "Failed",
+};
 
 /* Layout (CSS px), measured from the recording. */
 const W = 675;
@@ -157,16 +202,27 @@ const HeaderGlyph = () => (
 export function ToolAccessMap({
   title = "Tool access",
   agents,
-  activeAgentId,
+  activeAgentId: activeAgentIdProp,
+  defaultActiveAgentId,
   onAgentChange,
   agent,
   tools: toolsProp,
   playback,
   autoPlay = true,
   onToolSelect,
+  labels: labelOverrides,
   className,
+  ...props
 }: ToolAccessMapProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
+  const [activeAgentId, setActiveAgentId] = useControllableState<string | undefined>({
+    value: activeAgentIdProp,
+    defaultValue: defaultActiveAgentId,
+    onChange: (id) => {
+      if (id !== undefined) onAgentChange?.(id);
+    },
+  });
   const [overrides, setOverrides] = useState<Record<string, Partial<ToolAccessTool>>>({});
   const baseRef = useRef(toolsProp);
   baseRef.current = toolsProp;
@@ -214,7 +270,7 @@ export function ToolAccessMap({
   const coderRight = CODER_X + CODER_W;
 
   return (
-    <div className={cn("w-[42.1875rem] max-w-full text-fg", className)}>
+    <div {...props} className={cn("w-[42.1875rem] max-w-full text-fg", className)}>
       <div className="flex h-5 items-center gap-[0.5625rem]">
         <HeaderGlyph />
         <h3 className="text-[0.8125rem] font-medium">{title}</h3>
@@ -231,23 +287,21 @@ export function ToolAccessMap({
                 aria-live="polite"
               >
                 <Spinner />
-                {running} running
+                {text.running(running)}
               </motion.span>
             )}
           </AnimatePresence>
-          <span>
-            {grantedCount}/{tools.length} tools
-          </span>
-          <span className="-ml-2.5">· {totalCalls} calls</span>
+          <span>{text.tools(grantedCount, tools.length)}</span>
+          <span className="-ml-2.5">{text.calls(totalCalls)}</span>
         </div>
       </div>
 
       {agents && agents.length > 0 && (
         <ToggleGroup.Root
           type="single"
-          value={activeAgentId}
-          onValueChange={(v) => v && onAgentChange?.(v)}
-          aria-label="Agent"
+          value={activeAgentId ?? ""}
+          onValueChange={(v) => v && setActiveAgentId(v)}
+          aria-label={text.agent}
           className="mt-[0.625rem] flex gap-[0.3125rem]"
         >
           {agents.map((a) => (
@@ -314,10 +368,10 @@ export function ToolAccessMap({
         </svg>
 
         {used.map((t, i) => (
-          <ToolCard key={t.id} tool={t} x={0} y={yL(i) - CARD_H / 2} w={CARD_W} onSelect={onToolSelect} />
+          <ToolCard key={t.id} tool={t} x={0} y={yL(i) - CARD_H / 2} w={CARD_W} onSelect={onToolSelect} text={text} />
         ))}
         {rest.map((t, i) => (
-          <ToolCard key={t.id} tool={t} x={RIGHT_X} y={yR(i) - CARD_H / 2} w={RIGHT_W} onSelect={onToolSelect} />
+          <ToolCard key={t.id} tool={t} x={RIGHT_X} y={yR(i) - CARD_H / 2} w={RIGHT_W} onSelect={onToolSelect} text={text} />
         ))}
 
         <div
@@ -350,19 +404,21 @@ function ToolCard({
   y,
   w,
   onSelect,
+  text,
 }: {
   tool: ToolAccessTool;
   x: number;
   y: number;
   w: number;
   onSelect?: (id: string) => void;
+  text: ToolAccessMapLabels;
 }) {
-  const idleDetail = tool.detail ?? (tool.granted ? ((tool.calls ?? 0) > 0 ? "" : "Not used yet") : "No access");
+  const idleDetail = tool.detail ?? (tool.granted ? ((tool.calls ?? 0) > 0 ? "" : text.notUsed) : text.noAccess);
   const Comp = onSelect ? "button" : "div";
   return (
     <Comp
       {...(onSelect ? { type: "button" as const, onClick: () => onSelect(tool.id) } : {})}
-      aria-description={tool.granted ? undefined : "no access"}
+      aria-description={tool.granted ? undefined : text.noAccessDescription}
       className={cn(
         "absolute flex flex-col rounded-[0.625rem] border bg-[#1c1c1e] pt-[0.375rem] pr-[0.625rem] pl-[0.5625rem] text-left",
         tool.granted ? "border-white/[0.07]" : "border-white/[0.05] bg-transparent",
@@ -374,14 +430,14 @@ function ToolCard({
         <Tile className={cn(!tool.granted && "bg-transparent ring-0")}>{tool.icon}</Tile>
         <span className="text-[0.75rem] leading-4 font-medium">{tool.name}</span>
         {(tool.calls ?? 0) > 0 && (
-          <span className="ml-auto text-[0.6875rem] text-subtle tabular-nums">{tool.calls}×</span>
+          <span className="ml-auto text-[0.6875rem] text-subtle tabular-nums">{text.toolCalls(tool.calls ?? 0)}</span>
         )}
       </div>
       <div className={cn("mt-[0.125rem] pl-[1.375rem] text-[0.6875rem] leading-4 whitespace-nowrap text-subtle", !tool.granted && "opacity-60")}>
         {tool.status === "running" ? (
-          <StatusPill tone="info">Running</StatusPill>
+          <StatusPill tone="info">{text.statusRunning}</StatusPill>
         ) : tool.status === "failed" ? (
-          <StatusPill tone="danger">Failed</StatusPill>
+          <StatusPill tone="danger">{text.statusFailed}</StatusPill>
         ) : (
           idleDetail
         )}

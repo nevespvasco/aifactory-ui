@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { CircleCheck, CircleDot, File, GitPullRequest, Link2, MessageSquare } from "lucide-react";
-import { ScheduledRuns, type ScheduledPlacement, type ScheduledTask } from "./ScheduledRuns";
+import { ScheduledRuns, type ScheduleMode, type ScheduledPlacement, type ScheduledTask } from "./ScheduledRuns";
 import { ClaudeGlyph, DriveGlyph, GeminiGlyph, GitHubGlyph, LinearGlyph, NotionGlyph, OpenAIGlyph, SlackGlyph } from "./story-icons";
 
 const files = (n: number) => ({ icon: <File />, value: n, label: `${n} files` });
@@ -108,5 +109,42 @@ export const AllScheduled: Story = {
       { dayId: "thu", session: 1, task: queue[4]! },
       { dayId: "tue", session: 2, task: queue[5]! },
     ],
+  },
+};
+
+/** The app owns the Auto/Manual mode. */
+export const Controlled: Story = {
+  render: function Render(args) {
+    const [mode, setMode] = useState<ScheduleMode>("manual");
+    return (
+      <div className="flex flex-col gap-3">
+        <button type="button" className="self-start text-[0.8125rem] text-fg-soft" onClick={() => setMode((m) => (m === "auto" ? "manual" : "auto"))}>
+          Switch to {mode === "auto" ? "manual" : "auto"}
+        </button>
+        <ScheduledRuns {...args} mode={mode} onModeChange={setMode} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels` and the text props. */
+export const Translated: Story = {
+  args: {
+    defaultMode: "manual",
+    title: "Esta semana",
+    subtitle: "sessões de 5 horas",
+    queueLabel: "Por agendar",
+    emptyLabel: "Tudo agendado",
+    formatTaskCount: (n) => `${n} tarefas`,
+    labels: {
+      agents: "Agentes",
+      mode: "Modo de agendamento",
+      auto: "Automático",
+      manual: "Manual",
+      queue: "Por agendar",
+      queueCount: (n) => `${n} por agendar`,
+      schedule: (task) => `Agendar ${task.title}`,
+      slot: (d, time, past) => `${d.weekday} ${d.date} ${time}${past ? " (passado)" : ""}`,
+    },
   },
 };

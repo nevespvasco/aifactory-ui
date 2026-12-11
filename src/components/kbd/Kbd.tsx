@@ -1,9 +1,16 @@
-import { useState, type HTMLAttributes, type ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { ToggleGroup } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type KbdSize = "sm" | "md";
+
+/** Text of a single key cap, so it can be translated. */
+export interface KbdLabels {
+  /** Accessible name of every key after the first in a multi-key cap. */
+  then: (key: string) => string;
+}
 
 export interface KbdProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
   /** Keys of one shortcut, rendered inside a single cap (e.g. `["Ctrl", "K"]`). */
@@ -12,10 +19,15 @@ export interface KbdProps extends Omit<HTMLAttributes<HTMLElement>, "children"> 
   children?: ReactNode;
   /** Cap height: sm 18px, md 20px. */
   size?: KbdSize;
+  /** Override any UI text. */
+  labels?: Partial<KbdLabels>;
 }
 
+const defaultKbdLabels: KbdLabels = { then: (k) => `then ${k}` };
+
 /** Keyboard key cap. */
-export function Kbd({ keys, children, size = "md", className, ...props }: KbdProps) {
+export function Kbd({ keys, children, size = "md", labels, className, ...props }: KbdProps) {
+  const t = { ...defaultKbdLabels, ...labels };
   return (
     <kbd
       className={cn(
@@ -28,7 +40,7 @@ export function Kbd({ keys, children, size = "md", className, ...props }: KbdPro
     >
       {keys
         ? keys.map((k, i) => (
-            <span key={i} aria-label={i > 0 ? `then ${k}` : undefined}>
+            <span key={i} aria-label={i > 0 ? t.then(k) : undefined}>
               {k}
             </span>
           ))
@@ -51,8 +63,16 @@ export interface Shortcut {
   keys: Record<string, string[]>;
 }
 
-export interface ShortcutListProps {
-  /** Uppercase heading. */
+/** Every piece of UI text the shortcut card owns, so it can be translated. */
+export interface ShortcutListLabels extends KbdLabels {
+  /** Heading (overridden by `title`). */
+  keyboardShortcuts: string;
+  /** Accessible name of the platform toggle. */
+  platform: string;
+}
+
+export interface ShortcutListProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
+  /** Uppercase heading; wins over `labels.keyboardShortcuts`. */
   title?: string;
   /** Platforms offered in the segmented toggle. */
   platforms: ShortcutPlatform[];
@@ -66,36 +86,44 @@ export interface ShortcutListProps {
   onPlatformChange?: (platform: string) => void;
   /** Footer content, e.g. a hint containing a `Kbd`. */
   footer?: ReactNode;
+  /** Override any UI text. */
+  labels?: Partial<ShortcutListLabels>;
   className?: string;
 }
 
+const defaultListLabels: ShortcutListLabels = { ...defaultKbdLabels, keyboardShortcuts: "Keyboard shortcuts", platform: "Platform" };
+
 /** Card listing keyboard shortcuts with a per-platform toggle. */
 export function ShortcutList({
-  title = "Keyboard shortcuts",
+  title,
   platforms,
   shortcuts,
   platform: platformProp,
   defaultPlatform,
   onPlatformChange,
   footer,
+  labels,
   className,
+  ...rest
 }: ShortcutListProps) {
+  const t = { ...defaultListLabels, ...labels };
   const reduce = useReducedMotion();
-  const [inner, setInner] = useState(defaultPlatform ?? platforms[0]?.id ?? "");
-  const platform = platformProp ?? inner;
+  const [platform, setPlatform] = useControllableState({
+    value: platformProp,
+    defaultValue: defaultPlatform ?? platforms[0]?.id ?? "",
+    onChange: onPlatformChange,
+  });
 
   return (
-    <section className={cn("w-[25.125rem] overflow-hidden rounded-xl border border-line bg-sunken shadow-card", className)}>
+    <section {...rest} className={cn("w-[25.125rem] overflow-hidden rounded-xl border border-line bg-sunken shadow-card", className)}>
       <header className="flex h-12 items-center justify-between border-b border-line pr-[0.6875rem] pl-4">
-        <h3 className="text-[0.625rem] font-medium tracking-[0.06em] text-muted uppercase">{title}</h3>
+        <h3 className="text-[0.625rem] font-medium tracking-[0.06em] text-muted uppercase">{title ?? t.keyboardShortcuts}</h3>
         <ToggleGroup.Root
           type="single"
           value={platform}
-          aria-label="Platform"
+          aria-label={t.platform}
           onValueChange={(v) => {
-            if (!v) return;
-            if (platformProp === undefined) setInner(v);
-            onPlatformChange?.(v);
+            if (v) setPlatform(v);
           }}
           className="flex rounded-md bg-surface p-px shadow-[0_0_0_1px_rgb(255_255_255/0.05)]"
         >
@@ -131,7 +159,7 @@ export function ShortcutList({
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.12 }}
                 >
-                  {s.keys[platform] && <Kbd keys={s.keys[platform]} />}
+                  {s.keys[platform] && <Kbd keys={s.keys[platform]} labels={{ then: t.then }} />}
                 </motion.span>
               </AnimatePresence>
             </dd>

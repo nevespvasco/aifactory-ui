@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ToggleGroup } from "radix-ui";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type TokenFlowUnit = "tokens" | "cost";
 
@@ -44,7 +45,35 @@ export interface TokenFlowLink {
   end?: number;
 }
 
-export interface TokenFlowProps {
+/** Every UI text of the diagram that is not a prop of its own (title and toggle options have props). Entries with values are functions. */
+export interface TokenFlowLabels {
+  /** Accessible name of the Tokens / cost toggle. */
+  unit: string;
+  /** The word after the token headline, e.g. "tokens". */
+  tokens: string;
+  /** A token count with its unit, e.g. "90K tokens". The count arrives formatted. */
+  tokensCount: (count: string) => string;
+  /** Prefix of the previous-run chip, e.g. "Last run". The count follows it. */
+  lastRun: string;
+  /** Accessible name of a card, e.g. "System prompt: 12.4K tokens, $0.07". Numbers arrive formatted. */
+  cardSummary: (name: string, tokens: string, cost: string) => string;
+  /** Share of a card in the whole run, e.g. "35% of all". The percentage arrives formatted. */
+  shareOfAll: (percent: string) => string;
+  /** Price of a model, e.g. "$0.0060 / 1K". The price arrives formatted. */
+  pricePer1K: (price: string) => string;
+}
+
+const defaultLabels: TokenFlowLabels = {
+  unit: "Unit",
+  tokens: "tokens",
+  tokensCount: (count) => `${count} tokens`,
+  lastRun: "Last run",
+  cardSummary: (name, tokens, cost) => `${name}: ${tokens} tokens, ${cost}`,
+  shareOfAll: (percent) => `${percent} of all`,
+  pricePer1K: (price) => `${price} / 1K`,
+};
+
+export interface TokenFlowProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   /** Run title. */
   title: ReactNode;
   /** Icon before the title. */
@@ -73,8 +102,22 @@ export interface TokenFlowProps {
   onUnitChange?: (unit: TokenFlowUnit) => void;
   /** Label of the tokens toggle option. */
   tokensLabel?: ReactNode;
-  /** Label of the cost toggle option. */
+  /** Label of the cost toggle option. Defaults to the symbol of `currency`. */
   costLabel?: ReactNode;
+  /** ISO 4217 code of the money (prices are given per 1K tokens in this currency). */
+  currency?: string;
+  /** BCP 47 locale of the default money formatters. Without it money renders as `en-US` (the original look). */
+  locale?: string;
+  /** Formats a cost on the cards and in the headline. Defaults to `Intl.NumberFormat` with `currency` and `locale` (headline: `$0` for none, `<$0.01` below one cent). */
+  formatCost?: (value: number) => string;
+  /** Formats a model's price per 1K tokens. Defaults to four decimals in `currency`. */
+  formatPrice?: (value: number) => string;
+  /** Formats a token count on the cards (`12.3K`). */
+  formatTokens?: (value: number) => string;
+  /** Formats the token count in the headline and the last-run chip (`90K`). */
+  formatHeadTokens?: (value: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<TokenFlowLabels>;
   className?: string;
 }
 
@@ -93,10 +136,10 @@ const PX_PER_TOKEN = 0.15 / 1000;
 const PX_PER_DOLLAR = 25;
 const MIN_W = 1.2;
 
-const fmtTokens = (n: number) => (n < 1000 ? String(Math.round(n)) : `${(n / 1000).toFixed(1)}K`);
-const fmtHeadTokens = (n: number) => (n < 1000 ? String(Math.round(n)) : `${Math.round(n / 1000)}K`);
-const fmtCost = (n: number) => `$${n.toFixed(2)}`;
-const fmtHeadCost = (n: number) => (n <= 0 ? "$0" : n < 0.01 ? "<$0.01" : `$${n.toFixed(2)}`);
+// api-audit-ignore format the default locale is a single named constant, kept so money renders as before
+const DEFAULT_LOCALE = "en-US";
+const defaultTokens = (n: number) => (n < 1000 ? String(Math.round(n)) : `${(n / 1000).toFixed(1)}K`);
+const defaultHeadTokens = (n: number) => (n < 1000 ? String(Math.round(n)) : `${Math.round(n / 1000)}K`);
 const fmtPct = (p: number) => (p <= 0 ? "0%" : p < 0.01 ? "<1%" : `${Math.round(p * 100)}%`);
 
 function linkAt(l: TokenFlowLink, t: number) {
@@ -157,12 +200,45 @@ export function TokenFlow({
   defaultUnit = "tokens",
   onUnitChange,
   tokensLabel = "Tokens",
-  costLabel = "$",
+  costLabel,
+  currency = "USD",
+  locale,
+  formatCost,
+  formatPrice,
+  formatTokens: formatTokensProp,
+  formatHeadTokens: formatHeadTokensProp,
+  labels: labelOverrides,
   className,
+  style,
+  ...rest
 }: TokenFlowProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const reduced = useReducedMotion();
-  const [unitState, setUnitState] = useState<TokenFlowUnit>(defaultUnit);
-  const unit = unitProp ?? unitState;
+  const [unit, setUnitValue] = useControllableState<TokenFlowUnit>({ value: unitProp, defaultValue: defaultUnit, onChange: onUnitChange });
+  const money = useMemo(() => {
+    const nf = (digits: number) =>
+      new Intl.NumberFormat(locale ?? DEFAULT_LOCALE, {
+        style: "currency",
+        currency,
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+        useGrouping: locale !== undefined,
+      });
+    const two = nf(2);
+    const zero = nf(0);
+    const four = nf(4);
+    return {
+      symbol: two.formatToParts(0).find((p) => p.type === "currency")?.value ?? currency,
+      cost: (n: number) => two.format(n),
+      headCost: (n: number) => (n <= 0 ? zero.format(0) : n < 0.01 ? `<${two.format(0.01)}` : two.format(n)),
+      price: (n: number) => four.format(n),
+    };
+  }, [locale, currency]);
+  const fmtTokens = formatTokensProp ?? defaultTokens;
+  const fmtHeadTokens = formatHeadTokensProp ?? defaultHeadTokens;
+  const fmtCost = formatCost ?? money.cost;
+  const fmtHeadCost = formatCost ?? money.headCost;
+  const fmtPrice = formatPrice ?? money.price;
   const [hover, setHover] = useState<string | null>(null);
 
   const runEnd = useMemo(() => Math.max(0, ...links.map((l) => l.end ?? l.start ?? 0)), [links]);
@@ -268,8 +344,7 @@ export function TokenFlow({
 
   const setUnit = (v: string) => {
     if (v !== "tokens" && v !== "cost") return;
-    if (unitProp === undefined) setUnitState(v);
-    onUnitChange?.(v);
+    setUnitValue(v);
   };
 
   const renderCard = (node: TokenFlowNode, kind: "source" | "model" | "outcome", top: number) => {
@@ -289,7 +364,7 @@ export function TokenFlow({
         key={node.id}
         tabIndex={0}
         role="group"
-        aria-label={`${typeof node.label === "string" ? node.label : node.id}: ${fmtTokens(tk)} tokens, ${fmtCost(cost)}`}
+        aria-label={text.cardSummary(typeof node.label === "string" ? node.label : node.id, fmtTokens(tk), fmtCost(cost))}
         onPointerEnter={() => setHover(node.id)}
         onPointerLeave={() => setHover(null)}
         onFocus={() => setHover(node.id)}
@@ -340,7 +415,7 @@ export function TokenFlow({
               />
             </span>
             <span className="ml-auto whitespace-nowrap">
-              {model ? `$${model.pricePer1K.toFixed(4)} / 1K` : `${fmtPct(total > 0 ? tk / total : 0)} of all`}
+              {model ? text.pricePer1K(fmtPrice(model.pricePer1K)) : text.shareOfAll(fmtPct(total > 0 ? tk / total : 0))}
             </span>
           </div>
         </div>
@@ -349,7 +424,7 @@ export function TokenFlow({
   };
 
   return (
-    <div className={cn("flex flex-col text-fg", className)} style={{ width: WIDTH }}>
+    <div {...rest} className={cn("flex flex-col text-fg", className)} style={{ width: WIDTH, ...style }}>
       <div className="flex h-6 items-center">
         {icon ? <span className="mr-2 flex w-4 justify-center text-[0.8125rem] [&_svg]:size-[0.8125rem]">{icon}</span> : null}
         <h3 className="text-[0.8125rem] font-medium">{title}</h3>
@@ -357,13 +432,13 @@ export function TokenFlow({
           type="single"
           value={unit}
           onValueChange={setUnit}
-          aria-label="Unit"
+          aria-label={text.unit}
           className="ml-auto flex items-center gap-0.5"
         >
           {(
             [
               ["tokens", tokensLabel],
-              ["cost", costLabel],
+              ["cost", costLabel ?? money.symbol],
             ] as const
           ).map(([v, label]) => (
             <ToggleGroup.Item
@@ -381,15 +456,15 @@ export function TokenFlow({
           {unit === "cost" ? fmtHeadCost(totalCost) : fmtHeadTokens(total)}
         </span>
         <span className="ml-1 mt-1.5 text-[0.75rem] text-muted">
-          {unit === "cost" ? "" : "tokens"}
+          {unit === "cost" ? "" : text.tokens}
         </span>
         <span aria-hidden className="mx-2 mt-1.5 h-3 w-px bg-white/15" />
         <span className="mt-1.5 text-[0.75rem] text-muted">
-          {unit === "cost" ? `${fmtHeadTokens(total)} tokens` : fmtHeadCost(totalCost)}
+          {unit === "cost" ? text.tokensCount(fmtHeadTokens(total)) : fmtHeadCost(totalCost)}
         </span>
         {lastRunTokens !== undefined ? (
           <span className="ml-2.5 mt-1 rounded-md bg-[#303032] px-[0.4375rem] py-[0.125rem] text-[0.75rem] leading-[1rem] text-fg-soft">
-            Last run {fmtHeadTokens(lastRunTokens)}
+            {`${text.lastRun} `}{fmtHeadTokens(lastRunTokens)}
           </span>
         ) : null}
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNo
 import { motion, useReducedMotion } from "motion/react";
 import { ChevronDown, Sparkle } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type TraceSpanKind = "agent" | "llm" | "tool";
 
@@ -35,6 +36,28 @@ export interface TraceSpan {
   children?: TraceSpan[];
 }
 
+/** Every UI text of the viewer that is not a prop of its own (title, badges, column header and counter labels have props). Entries with values are functions. */
+export interface TraceWaterfallLabels {
+  /** Accessible name of a collapsed span's toggle, e.g. "Expand Researcher". */
+  expand: (name: string) => string;
+  /** Accessible name of an expanded span's toggle, e.g. "Collapse Researcher". */
+  collapse: (name: string) => string;
+  /** Accessible name of the span tree when `title` is text, e.g. "Trace spans". */
+  spansOf: (title: string) => string;
+  /** Accessible name of the span tree otherwise. */
+  spans: string;
+  /** Accessible description of a span that is still running. */
+  running: string;
+}
+
+const defaultLabels: TraceWaterfallLabels = {
+  expand: (name) => `Expand ${name}`,
+  collapse: (name) => `Collapse ${name}`,
+  spansOf: (title) => `${title} spans`,
+  spans: "Spans",
+  running: "running",
+};
+
 export interface TraceWaterfallProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   /** Header title. */
   title?: ReactNode;
@@ -44,6 +67,8 @@ export interface TraceWaterfallProps extends Omit<HTMLAttributes<HTMLDivElement>
   spans: TraceSpan[];
   /** Controlled playhead, in seconds. When set, `autoPlay` is ignored. */
   time?: number;
+  /** Called with the new playhead (seconds) whenever it moves, including every tick of `autoPlay`. */
+  onTimeChange?: (time: number) => void;
   /** Playhead to start from when uncontrolled. */
   initialTime?: number;
   /** Advance the playhead in real time until the trace ends. */
@@ -68,8 +93,26 @@ export interface TraceWaterfallProps extends Omit<HTMLAttributes<HTMLDivElement>
   statLabels?: [string, string, string, string, string, string];
   /** Called once when the playhead reaches the end of the trace. */
   onComplete?: () => void;
-  /** Called when a span row is expanded or collapsed. */
-  onToggleSpan?: (id: string, expanded: boolean) => void;
+  /** Called when a span row is expanded or collapsed (`expanded` is the new state), with the span as third argument. */
+  onToggleSpan?: (id: string, expanded: boolean, span?: TraceSpan) => void;
+  /** Controlled ids of the collapsed spans. */
+  collapsed?: string[];
+  /** Ids of the spans that start collapsed (uncontrolled). */
+  defaultCollapsed?: string[];
+  /** Called with the new list of collapsed span ids. */
+  onCollapsedChange?: (ids: string[]) => void;
+  /** ISO 4217 code of the money. */
+  currency?: string;
+  /** BCP 47 locale of the default money formatter. Without it money renders as `en-US` (the original look). */
+  locale?: string;
+  /** Formats a cost in the counter and on the rows. Defaults to `Intl.NumberFormat` with `currency` and `locale` (rows show three decimals below one cent). */
+  formatCost?: (value: number) => string;
+  /** Formats a duration in seconds (`850ms`, `2.4s`, `12s`) in the counter and on the rows. */
+  formatDuration?: (seconds: number) => string;
+  /** Formats a token count (`1.2k`). */
+  formatTokens?: (value: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<TraceWaterfallLabels>;
 }
 
 /* ------------------------------------------------------------------ model */
@@ -129,10 +172,8 @@ function fmtDuration(sec: number) {
   return `${Math.round(sec)}s`;
 }
 
-function fmtCost(d: number) {
-  if (d < 0.01) return `$${d.toFixed(3)}`;
-  return `$${d.toFixed(2)}`;
-}
+// api-audit-ignore format the default locale is a single named constant, kept so money renders as before
+const DEFAULT_LOCALE = "en-US";
 
 function fmtTokens(n: number) {
   if (Math.round(n) < 1000) return `${Math.round(n)}`;
@@ -230,15 +271,39 @@ export function TraceWaterfall({
   statLabels = ["Duration", "Cost", "Tokens", "LLM calls", "Tool calls", "Errors"],
   onComplete,
   onToggleSpan,
+  onTimeChange,
+  collapsed: collapsedProp,
+  defaultCollapsed,
+  onCollapsedChange,
+  currency = "USD",
+  locale,
+  formatCost,
+  formatDuration = fmtDuration,
+  formatTokens = fmtTokens,
+  labels: labelOverrides,
   className,
   ...props
 }: TraceWaterfallProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
+  const money = useMemo(() => {
+    const nf = (digits: number) =>
+      new Intl.NumberFormat(locale ?? DEFAULT_LOCALE, {
+        style: "currency",
+        currency,
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+        useGrouping: locale !== undefined,
+      });
+    return { two: nf(2), three: nf(3) };
+  }, [locale, currency]);
+  const fmtTotalCost = formatCost ?? ((d: number) => money.two.format(d));
+  const fmtRowCost = formatCost ?? ((d: number) => (d < 0.01 ? money.three.format(d) : money.two.format(d)));
   const reduce = useReducedMotion();
   const flat = useMemo(() => flatten(spans), [spans]);
   const total = useMemo(() => Math.max(0, ...flat.map((f) => f.end)), [flat]);
 
-  const [internal, setInternal] = useState(initialTime);
-  const now = Math.min(time ?? internal, total);
+  const [playhead, setPlayhead] = useControllableState<number>({ value: time, defaultValue: initialTime, onChange: onTimeChange });
+  const now = Math.min(playhead, total);
   const done = now >= total;
 
   const completeRef = useRef(onComplete);
@@ -259,7 +324,7 @@ export function TraceWaterfall({
       const ts = Date.now();
       const dt = Math.min(0.5, (ts - last) / 1000);
       last = ts;
-      setInternal((t) => {
+      setPlayhead((t) => {
         if (t >= total) {
           if (!loop) return t;
           restartAt += dt;
@@ -275,17 +340,12 @@ export function TraceWaterfall({
     return () => window.clearInterval(id);
   }, [time, autoPlay, speed, loop, total, initialTime]);
 
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
-  const toggle = (id: string) => {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      const expanded = next.has(id);
-      if (expanded) next.delete(id);
-      else next.add(id);
-      onToggleSpan?.(id, expanded);
-      return next;
-    });
-  };
+  const [collapsedList, setCollapsedList] = useControllableState<string[]>({
+    value: collapsedProp,
+    defaultValue: defaultCollapsed ?? [],
+    onChange: onCollapsedChange,
+  });
+  const collapsed = useMemo(() => new Set(collapsedList), [collapsedList]);
 
   // Counters.
   const started = flat.filter((f) => f.span.start <= now);
@@ -326,11 +386,16 @@ export function TraceWaterfall({
     return false;
   };
   const rows = started.filter((f) => !hidden(f));
+  const toggle = (id: string) => {
+    const expanded = collapsed.has(id);
+    setCollapsedList(expanded ? collapsedList.filter((c) => c !== id) : [...collapsedList, id]);
+    onToggleSpan?.(id, expanded, byId.get(id)?.span);
+  };
 
   const stats: string[] = [
-    fmtDuration(now),
-    `$${totals.cost.toFixed(2)}`,
-    fmtTokens(totals.tokens),
+    formatDuration(now),
+    fmtTotalCost(totals.cost),
+    formatTokens(totals.tokens),
     String(llmCalls),
     String(toolCalls),
     String(errors),
@@ -385,7 +450,7 @@ export function TraceWaterfall({
       </dl>
 
       {/* Waterfall */}
-      <div className="relative" role="tree" aria-label={typeof title === "string" ? `${title} spans` : "Spans"}>
+      <div className="relative" role="tree" aria-label={typeof title === "string" ? text.spansOf(title) : text.spans}>
         {/* Grid lines, divider and playhead span header + body. */}
         <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0" style={{ left: SPAN_COL }}>
           <span className="absolute inset-y-0 left-0 w-px bg-line-strong" />
@@ -434,14 +499,14 @@ export function TraceWaterfall({
               const style = barStyle[s.error && !running ? "error" : s.kind];
               const barEnd = Math.min(now, f.end);
               const label =
-                fmtDuration(elapsed) + (u.cost >= 0.0005 ? ` · ${fmtCost(u.cost)}` : "");
+                formatDuration(elapsed) + (u.cost >= 0.0005 ? ` · ${fmtRowCost(u.cost)}` : "");
               return (
                 <div
                   key={s.id}
                   role="treeitem"
                   aria-level={f.depth + 1}
                   aria-expanded={f.hasChildren ? !isCollapsed : undefined}
-                  aria-description={running ? "running" : undefined}
+                  aria-description={running ? text.running : undefined}
                   // Rows grow in from zero height when they first appear (CSS @starting-style).
                   className="relative flex h-[1.875rem] overflow-hidden transition-[height] duration-300 ease-out-quint starting:h-0"
                 >
@@ -459,7 +524,7 @@ export function TraceWaterfall({
                       {f.hasChildren ? (
                         <button
                           type="button"
-                          aria-label={isCollapsed ? `Expand ${s.name}` : `Collapse ${s.name}`}
+                          aria-label={isCollapsed ? text.expand(s.name) : text.collapse(s.name)}
                           onClick={() => toggle(s.id)}
                           className="flex size-3 items-center justify-center rounded-[0.1875rem] text-subtle transition-colors hover:text-fg"
                         >

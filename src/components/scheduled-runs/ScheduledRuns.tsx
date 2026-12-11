@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ToggleGroup } from "radix-ui";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 /* ------------------------------------------------------------------------------------------------
  * Types
@@ -67,7 +68,25 @@ export interface ScheduleAgent {
 
 export type ScheduleMode = "auto" | "manual";
 
-export interface ScheduledRunsProps {
+/** Every UI text of the calendar that is not a prop of its own (`title`, `queueLabel`, `emptyLabel`, `formatTaskCount` have props). */
+export interface ScheduledRunsLabels {
+  /** Accessible name of the stacked agent marks. */
+  agents: string;
+  /** Accessible name of the Auto/Manual toggle. */
+  mode: string;
+  auto: string;
+  manual: string;
+  /** Accessible name of the queue panel when `queueLabel` is not a string. */
+  queue: string;
+  /** Accessible name of the queue count, e.g. "6 to schedule". */
+  queueCount: (count: number) => string;
+  /** Accessible name of a queued card in Manual mode, e.g. "Schedule Upgrade to React 19". */
+  schedule: (task: ScheduledTask) => string;
+  /** Accessible name of one session cell, e.g. "Tue 27 07:00 (past)". */
+  slot: (day: ScheduleDay, time: string, past: boolean) => string;
+}
+
+export interface ScheduledRunsProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Heading. */
   title?: ReactNode;
   /** Muted text after the heading. */
@@ -108,8 +127,20 @@ export interface ScheduledRunsProps {
   emptyLabel?: ReactNode;
   /** Formats the task total in the toolbar. */
   formatTaskCount?: (count: number) => ReactNode;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<ScheduledRunsLabels>;
 }
+
+const defaultLabels: ScheduledRunsLabels = {
+  agents: "Agents",
+  mode: "Scheduling mode",
+  auto: "Auto",
+  manual: "Manual",
+  queue: "To schedule",
+  queueCount: (n) => `${n} to schedule`,
+  schedule: (task) => `Schedule ${task.title}`,
+  slot: (d, time, past) => `${d.weekday} ${d.date} ${time}${past ? " (past)" : ""}`,
+};
 
 /* ------------------------------------------------------------------------------------------------
  * Scheduling
@@ -178,9 +209,10 @@ interface TaskCardProps {
   appear?: boolean;
   reduced: boolean;
   onActivate?: () => void;
+  scheduleLabel: (task: ScheduledTask) => string;
 }
 
-function TaskCard({ layoutId, task, percent, part, past, lifted, appear, reduced, onActivate }: TaskCardProps) {
+function TaskCard({ layoutId, task, percent, part, past, lifted, appear, reduced, onActivate, scheduleLabel }: TaskCardProps) {
   const desc = `${task.agent} · ${task.description}`;
   const body = (
     <>
@@ -237,7 +269,7 @@ function TaskCard({ layoutId, task, percent, part, past, lifted, appear, reduced
         <button
           type="button"
           onClick={onActivate}
-          aria-label={`Schedule ${task.title}`}
+          aria-label={scheduleLabel(task)}
           className="block w-full rounded-md px-1.5 pb-1 pt-[0.3125rem] text-left outline-none transition-colors hover:bg-white/[0.03] focus-visible:ring-2 focus-visible:ring-accent"
         >
           <motion.div layout="position" className="relative flex flex-col">
@@ -286,12 +318,14 @@ export function ScheduledRuns({
   queueLabel = "To schedule",
   emptyLabel = "Everything's scheduled",
   formatTaskCount = (n) => `${n} tasks`,
+  labels: labelOverrides,
   className,
+  ...props
 }: ScheduledRunsProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const reduced = !!useReducedMotion();
   const groupId = useId();
-  const [innerMode, setInnerMode] = useState<ScheduleMode>(defaultMode);
-  const mode = modeProp ?? innerMode;
+  const [mode, setMode] = useControllableState<ScheduleMode>({ value: modeProp, defaultValue: defaultMode, onChange: onModeChange });
 
   const order = useMemo(() => days.flatMap((d) => sessions.map((_, i) => slotId(d.id, i))), [days, sessions]);
   const closed = useMemo(() => {
@@ -306,7 +340,7 @@ export function ScheduledRuns({
     return set;
   }, [days, sessions, now]);
 
-  const initialPlaced = useMemo<Placed[]>(
+  const seedPlaced = useMemo<Placed[]>(
     () =>
       scheduled.map((p, i) => ({
         key: p.part && p.part[0] > 1 ? `${p.task.id}#${p.part[0]}` : p.task.id || `s${i}`,
@@ -319,7 +353,7 @@ export function ScheduledRuns({
   );
 
   const [queue, setQueue] = useState<ScheduledTask[]>(queueProp);
-  const [placed, setPlaced] = useState<Placed[]>(initialPlaced);
+  const [placed, setPlaced] = useState<Placed[]>(seedPlaced);
   const [lifting, setLifting] = useState<string | null>(null);
   const [flying, setFlying] = useState<string | null>(null);
   const [merging, setMerging] = useState<string | null>(null);
@@ -333,8 +367,8 @@ export function ScheduledRuns({
   // Reset when the data changes.
   useEffect(() => {
     setQueue(queueProp);
-    setPlaced(initialPlaced);
-  }, [queueProp, initialPlaced]);
+    setPlaced(seedPlaced);
+  }, [queueProp, seedPlaced]);
 
   const toPlacement = useCallback(
     (p: Placed): ScheduledPlacement => {
@@ -432,10 +466,9 @@ export function ScheduledRuns({
     void runOne(task, wait, () => false);
   };
 
-  const setMode = (v: string) => {
+  const onToggle = (v: string) => {
     if (v !== "auto" && v !== "manual") return;
-    setInnerMode(v);
-    onModeChange?.(v);
+    setMode(v);
   };
 
   const total = queueProp.length + new Set(scheduled.map((p) => p.task.id)).size;
@@ -443,14 +476,14 @@ export function ScheduledRuns({
 
   return (
     <LayoutGroup id={groupId}>
-      <section className={cn("w-[50.25rem] max-w-full select-none font-sans", className)}>
+      <section {...props} className={cn("w-[50.25rem] max-w-full select-none font-sans", className)}>
         {/* Toolbar */}
         <header className="flex h-7 items-center gap-3">
           <h2 className="text-[0.9375rem] font-medium tracking-[-0.01em] text-fg">{title}</h2>
           {subtitle && <span className="text-[0.71875rem] text-[#8a8a8c]">{subtitle}</span>}
           <div className="ml-auto flex items-center">
             {agents.length > 0 && (
-              <ul className="mr-[0.8125rem] flex items-center" aria-label="Agents">
+              <ul className="mr-[0.8125rem] flex items-center" aria-label={text.agents}>
                 {agents.map((a, i) => (
                   <li
                     key={a.id}
@@ -470,8 +503,8 @@ export function ScheduledRuns({
             <ToggleGroup.Root
               type="single"
               value={mode}
-              onValueChange={setMode}
-              aria-label="Scheduling mode"
+              onValueChange={onToggle}
+              aria-label={text.mode}
               className="flex h-7 items-center rounded-lg border border-line bg-[#2b2b2d] p-[0.125rem]"
             >
               <ToggleGroup.Item
@@ -479,13 +512,13 @@ export function ScheduledRuns({
                 className="flex h-full items-center gap-1.5 rounded-md border border-transparent px-2.5 text-[0.78125rem] text-[#b5b5b7] transition-colors hover:text-fg data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg"
               >
                 <Sparkles className="size-[0.6875rem]" strokeWidth={1.75} aria-hidden />
-                Auto
+                {text.auto}
               </ToggleGroup.Item>
               <ToggleGroup.Item
                 value="manual"
                 className="flex h-full items-center rounded-md border border-transparent px-2.5 text-[0.78125rem] text-[#b5b5b7] transition-colors hover:text-fg data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg"
               >
-                Manual
+                {text.manual}
               </ToggleGroup.Item>
             </ToggleGroup.Root>
           </div>
@@ -494,14 +527,14 @@ export function ScheduledRuns({
         <div className="mt-[0.8125rem] flex">
           {/* Queue */}
           <aside
-            aria-label={typeof queueLabel === "string" ? queueLabel : "To schedule"}
+            aria-label={typeof queueLabel === "string" ? queueLabel : text.queue}
             className="relative ml-px flex h-[31.8125rem] w-[13.625rem] shrink-0 flex-col rounded-xl bg-[#121214] px-[0.1875rem]"
           >
             <div className="flex h-[2.3125rem] shrink-0 items-center justify-between pl-[0.5625rem] pr-[0.3125rem] pt-px">
               <span className="text-[0.71875rem] text-[#8a8a8c]">{queueLabel}</span>
               <span
                 className="grid h-[1.125rem] min-w-5 place-items-center rounded-[0.3125rem] bg-white/[0.07] px-1 text-[0.6875rem] tabular-nums text-[#b1b1b3]"
-                aria-label={`${queue.length} to schedule`}
+                aria-label={text.queueCount(queue.length)}
               >
                 {queue.length}
               </span>
@@ -516,6 +549,7 @@ export function ScheduledRuns({
                     lifted={lifting === t.id}
                     reduced={reduced}
                     onActivate={mode === "manual" ? () => scheduleNow(t) : undefined}
+                    scheduleLabel={text.schedule}
                   />
                 </li>
               ))}
@@ -564,6 +598,8 @@ export function ScheduledRuns({
                 nowDayIndex={nowDayIndex}
                 nowSession={now?.session}
                 reduced={reduced}
+                slotLabel={text.slot}
+                scheduleLabel={text.schedule}
               />
             ))}
           </div>
@@ -585,9 +621,11 @@ interface RowProps {
   nowDayIndex: number;
   nowSession?: number;
   reduced: boolean;
+  slotLabel: ScheduledRunsLabels["slot"];
+  scheduleLabel: ScheduledRunsLabels["schedule"];
 }
 
-function Row({ time, si, days, placed, merging, flying, closed, capacity, nowDayIndex, nowSession, reduced }: RowProps) {
+function Row({ time, si, days, placed, merging, flying, closed, capacity, nowDayIndex, nowSession, reduced, slotLabel, scheduleLabel }: RowProps) {
   return (
     <>
       <div className="pr-[0.1875rem] pt-[0.375rem] text-right text-[0.6875rem] tabular-nums leading-4 text-[#68686c]">{time}</div>
@@ -603,7 +641,7 @@ function Row({ time, si, days, placed, merging, flying, closed, capacity, nowDay
           <div
             key={id}
             role="group"
-            aria-label={`${d.weekday} ${d.date} ${time}${past ? " (past)" : ""}`}
+            aria-label={slotLabel(d, time, past)}
             className="relative rounded-[0.625rem] border border-line bg-[#252527]"
           >
             {di === nowDayIndex && si === nowSession && (
@@ -625,6 +663,7 @@ function Row({ time, si, days, placed, merging, flying, closed, capacity, nowDay
                     lifted={flying === p.task.id}
                     appear={!!p.part && p.part[0] > 1}
                     reduced={reduced}
+                    scheduleLabel={scheduleLabel}
                   />
                 );
               })}

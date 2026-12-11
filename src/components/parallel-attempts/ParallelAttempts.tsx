@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 
@@ -57,7 +57,15 @@ export interface ParallelAttempt {
   outcome?: AttemptOutcome;
 }
 
-export interface ParallelAttemptsProps {
+/** Every UI text, so the panel can be translated. Entries with numbers return nodes so the number keeps its own text node. */
+export interface ParallelAttemptsLabels {
+  /** Accessible name of each progress bar. */
+  attemptProgress: string;
+  /** Header counter, e.g. "2 of 3 done". `done` arrives already emphasised. */
+  doneOf: (done: ReactNode, total: number) => ReactNode;
+}
+
+export interface ParallelAttemptsProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Bold heading, e.g. "Best of 3". */
   title: string;
   /** The task all attempts are solving. */
@@ -72,10 +80,25 @@ export interface ParallelAttemptsProps {
   onSelectAttempt?: (id: string) => void;
   /** Called once when an attempt settles during auto-play. */
   onAttemptSettle?: (id: string, status: Exclude<AttemptStatus, "running">) => void;
-  className?: string;
+  /** Currency code used to format spend. */
+  currency?: string;
+  /** BCP 47 locale for spend. Without it spend uses `en-US` (the original look). */
+  locale?: string;
+  /** Formats every amount of spend. Defaults to `Intl.NumberFormat` with `currency` and `locale`. */
+  formatCost?: (amount: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<ParallelAttemptsLabels>;
 }
 
-const money = (v: number) => `$${v.toFixed(2)}`;
+const defaultLabels: ParallelAttemptsLabels = {
+  attemptProgress: "Attempt progress",
+  doneOf: (done, total) => (
+    <>
+      {done} of {total} done
+    </>
+  ),
+};
+
 const cents = (v: number) => Math.round(v * 100) / 100;
 
 function useElapsed(active: boolean) {
@@ -143,13 +166,13 @@ const fillTone: Record<AttemptStatus, string> = {
   failed: "bg-[#46424b] shadow-[inset_0_0_0_1px_rgb(150_146_160/0.45)]",
 };
 
-function Bar({ value, status, shimmer, delay }: { value: number; status: AttemptStatus; shimmer: boolean; delay: number }) {
+function Bar({ value, status, shimmer, delay, label }: { value: number; status: AttemptStatus; shimmer: boolean; delay: number; label: string }) {
   const pct = Math.max(0, Math.min(100, value));
   return (
     <div
       className="relative h-2 flex-1 overflow-hidden rounded-full bg-[#262528]"
       role="progressbar"
-      aria-label="Attempt progress"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(pct)}
@@ -198,8 +221,26 @@ export function ParallelAttempts({
   icon,
   onSelectAttempt,
   onAttemptSettle,
+  currency = "USD",
+  locale,
+  formatCost,
+  labels,
   className,
+  ...rest
 }: ParallelAttemptsProps) {
+  const text = { ...defaultLabels, ...labels };
+  // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original output);
+  // grouping stays off in that case because the original `toFixed(2)` never grouped.
+  const money =
+    formatCost ??
+    ((v: number) =>
+      new Intl.NumberFormat(locale ?? "en-US", {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        useGrouping: locale !== undefined,
+      }).format(v));
   const reduce = useReducedMotion();
   const t = useElapsed(autoPlay);
   const rows = attempts.map((a) => ({ a, r: resolve(a, t, autoPlay) }));
@@ -218,14 +259,14 @@ export function ParallelAttempts({
   });
 
   return (
-    <section className={cn("w-[45.125rem] max-w-full", className)} aria-label={`${title}: ${task}`}>
+    <section {...rest} className={cn("w-[45.125rem] max-w-full", className)} aria-label={`${title}: ${task}`}>
       <style>{"@keyframes pa-sweep{0%{transform:translateX(-62%)}48%,100%{transform:translateX(62%)}}"}</style>
       <header className="mb-4 flex h-5 items-center gap-2 pr-0.5 pl-[0.21875rem] text-[0.8125rem]">
         {icon ?? <StackMark />}
         <span className="font-medium text-fg">{title}</span>
         <span className="min-w-0 flex-1 truncate text-[#858488]">{task}</span>
         <span className="shrink-0 text-xs text-[#858488] tabular-nums" aria-live="polite">
-          <span className="font-medium text-fg">{done}</span> of {attempts.length} done
+          {text.doneOf(<span className="font-medium text-fg">{done}</span>, attempts.length)}
         </span>
         <span className="ml-[0.3125rem] shrink-0 font-medium text-fg tabular-nums">{money(total)}</span>
       </header>
@@ -269,7 +310,7 @@ export function ParallelAttempts({
                   </span>
                 </span>
                 <span className="ml-5 flex flex-1 items-center">
-                  <Bar value={r.progress} status={r.status} shimmer={!reduce} delay={-i * 0.55} />
+                  <Bar value={r.progress} status={r.status} shimmer={!reduce} delay={-i * 0.55} label={text.attemptProgress} />
                 </span>
                 <span className="flex w-[6.75rem] shrink-0 flex-col items-end text-[0.8125rem] leading-[1.125rem] tabular-nums">
                   <span

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -20,7 +20,20 @@ export interface ToolActivityDay {
   counts: number[];
 }
 
-export interface ToolActivityProps {
+/** Every UI text of the card that is not a prop of its own (title, today label, unit and action label have props). Entries with values are functions. */
+export interface ToolActivityLabels {
+  /** Muted line under the total when no `caption` is given, e.g. "14 days · 5 tools". */
+  caption: (days: number, tools: number) => string;
+  /** Accessible name of the dot matrix. The total arrives formatted. */
+  summary: (info: { total: string; days: number; tools: string[] }) => string;
+}
+
+const defaultLabels: ToolActivityLabels = {
+  caption: (days, tools) => `${days} days · ${tools} tools`,
+  summary: ({ total, days, tools }) => `${total} calls over ${days} days across ${tools.join(", ")}`,
+};
+
+export interface ToolActivityProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Card title. */
   title: ReactNode;
   /** Icon in the header tile. */
@@ -47,12 +60,20 @@ export interface ToolActivityProps {
   onAction?: () => void;
   /** Disables the header action. */
   disabled?: boolean;
+  /** BCP 47 locale of the call counts (defaults to English). */
+  locale?: string;
+  /** Formats the total number of calls. Defaults to `Intl.NumberFormat` with `locale`. */
+  formatCount?: (value: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<ToolActivityLabels>;
   className?: string;
 }
 
 const COL = 19.25;
 const ROW = 16.5;
 const OFF = "#2f2f32";
+// api-audit-ignore format the default locale is a single named constant, kept so counts render as before
+const DEFAULT_LOCALE = "en-US";
 
 /** Tool-call dot matrix (tools × days). While `live`, today's column lights up as calls arrive and the counters tick. */
 export function ToolActivity({
@@ -69,15 +90,23 @@ export function ToolActivity({
   actionLabel = "Open",
   onAction,
   disabled,
+  locale = DEFAULT_LOCALE,
+  formatCount,
+  labels: labelOverrides,
   className,
+  ...rest
 }: ToolActivityProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
+  const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const count = formatCount ?? ((v: number) => nf.format(v));
   const last = days.length - 1;
-  const [added, setAdded] = useState<number[]>(() => tools.map(() => 0));
+  // simulated calls per tool on today's column (missing entries count as 0)
+  const [added, setAdded] = useState<number[]>([]);
   const [pulse, setPulse] = useState<{ row: number; n: number } | null>(null);
   const n = useRef(0);
 
   useEffect(() => {
-    setAdded(tools.map(() => 0));
+    setAdded([]);
     n.current = 0;
   }, [tools, days]);
 
@@ -88,7 +117,7 @@ export function ToolActivity({
       const i = n.current++;
       // deterministic pseudo-random row so the demo is repeatable
       const row = Math.floor((((i * 2654435761) >>> 0) / 4294967296) * tools.length);
-      setAdded((prev) => prev.map((v, r) => (r === row ? v + 1 : v)));
+      setAdded((prev) => Array.from({ length: tools.length }, (_, r) => (prev[r] ?? 0) + (r === row ? 1 : 0)));
       setPulse({ row, n: i });
     }, interval);
     return () => window.clearInterval(t);
@@ -102,7 +131,7 @@ export function ToolActivity({
   const h = (tools.length - 1) * ROW + 7;
 
   return (
-    <section className={cn("w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-0.5 shadow-card", className)}>
+    <section {...rest} className={cn("w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-0.5 shadow-card", className)}>
       <header className="flex h-[3rem] items-center gap-2.5 pl-3 pr-2.5">
         {icon != null && (
           <span aria-hidden className="flex size-7 items-center justify-center rounded-md border border-line bg-surface text-[#f0995a] [&_svg]:size-3.5">
@@ -131,18 +160,18 @@ export function ToolActivity({
             <span className="tabular-nums text-[#ec5fa8]">{today}</span>
           </span>
           <p className="mt-[0.8125rem] flex items-baseline gap-1.5 text-[1.125rem] leading-6" aria-live="off">
-            <span className="font-medium tabular-nums text-fg">{total.toLocaleString("en-US")}</span>
+            <span className="font-medium tabular-nums text-fg">{count(total)}</span>
             <span className="text-muted">{unit}</span>
           </p>
           <p className="mt-0.5 text-xs leading-5 text-subtle">
-            {caption ?? `${days.length} days · ${tools.length} tools`}
+            {caption ?? text.caption(days.length, tools.length)}
           </p>
         </div>
 
         <div className="relative flex-1">
           <div
             role="img"
-            aria-label={`${total.toLocaleString("en-US")} calls over ${days.length} days across ${tools.map((t) => t.label).join(", ")}`}
+            aria-label={text.summary({ total: count(total), days: days.length, tools: tools.map((t) => t.label) })}
             className="absolute"
             style={{ left: 19, top: 26, width: w, height: h }}
           >

@@ -2,13 +2,26 @@ import {
   forwardRef,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
-  useState,
   type ReactNode,
   type TextareaHTMLAttributes,
 } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
+
+/** Every UI text of the field that is not a prop of its own (label, hint, error and placeholder have props). */
+export interface TextAreaLabels {
+  /** Quiet marker next to the label when `optional` is `true`. */
+  optional: string;
+  /** Accessible name of the expand button while collapsed. */
+  expand: string;
+  /** Accessible name of the expand button while expanded. */
+  collapse: string;
+}
+
+const defaultLabels: TextAreaLabels = { optional: "Optional", expand: "Expand", collapse: "Collapse" };
 
 export interface TextAreaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "defaultValue"> {
   /** Field label, rendered above the textarea. */
@@ -37,17 +50,28 @@ export interface TextAreaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
   expandable?: boolean;
   /** Height used while expanded, in text rows. */
   expandedRows?: number;
+  /** Controlled expanded state. */
+  expanded?: boolean;
+  /** Initial expanded state (uncontrolled). */
+  defaultExpanded?: boolean;
   /** Called when the expand button is toggled. */
   onExpandedChange?: (expanded: boolean) => void;
   /** Called on Cmd/Ctrl+Enter. */
   onSubmit_?: (value: string) => void;
+  /** BCP 47 locale of the counter numbers (defaults to English). */
+  locale?: string;
+  /** Formats a number of the `current/max` counter. Defaults to `Intl.NumberFormat` with `locale`. */
+  formatCount?: (value: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<TextAreaLabels>;
   /** Class for the outer wrapper. */
   className?: string;
 }
 
 const LINE = 20;
 const PAD = 14; // 6px top + 6px bottom + 2px border
-const nf = new Intl.NumberFormat("en-US");
+// api-audit-ignore format the default locale is a single named constant, kept so the counter renders as before
+const DEFAULT_LOCALE = "en-US";
 
 /** Auto-growing multi-line input with label, hint, counter and optional expand toggle. */
 export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextArea(
@@ -67,8 +91,13 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
     showCount,
     expandable,
     expandedRows = 12,
+    expanded: expandedProp,
+    defaultExpanded = false,
     onExpandedChange,
     onSubmit_,
+    locale = DEFAULT_LOCALE,
+    formatCount,
+    labels: labelOverrides,
     className,
     id,
     disabled,
@@ -77,12 +106,14 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
   },
   ref,
 ) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const auto = useId();
   const areaId = id ?? auto;
   const innerRef = useRef<HTMLTextAreaElement | null>(null);
-  const [inner, setInner] = useState(defaultValue ?? "");
-  const [expanded, setExpanded] = useState(false);
-  const current = value ?? inner;
+  const [current, setCurrent] = useControllableState({ value, defaultValue: defaultValue ?? "", onChange: onValueChange });
+  const [expanded, setExpanded] = useControllableState({ value: expandedProp, defaultValue: defaultExpanded, onChange: onExpandedChange });
+  const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const count = formatCount ?? ((n: number) => nf.format(n));
   const min = (expanded ? Math.max(expandedRows, minRows) : minRows) * LINE + PAD;
   const max = Math.max(maxRows, expanded ? expandedRows : 0) * LINE + PAD;
 
@@ -104,7 +135,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
       >
         {label}
         {optional ? (
-          <span className="text-xs font-normal text-subtle">{typeof optional === "string" ? optional : "Optional"}</span>
+          <span className="text-xs font-normal text-subtle">{typeof optional === "string" ? optional : text.optional}</span>
         ) : null}
       </label>
       <div className="relative">
@@ -121,8 +152,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           onChange={(e) => {
-            if (value === undefined) setInner(e.target.value);
-            onValueChange?.(e.target.value);
+            setCurrent(e.target.value);
             onChange?.(e);
           }}
           onKeyDown={(e) => {
@@ -145,12 +175,11 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
         {expandable ? (
           <button
             type="button"
-            aria-label={expanded ? "Collapse" : "Expand"}
+            aria-label={expanded ? text.collapse : text.expand}
             aria-pressed={expanded}
             disabled={disabled}
             onClick={() => {
               setExpanded(!expanded);
-              onExpandedChange?.(!expanded);
             }}
             className="absolute right-1.5 top-1.5 inline-flex size-6 items-center justify-center rounded-sm text-subtle transition-colors duration-150 hover:bg-raised hover:text-fg disabled:pointer-events-none"
           >
@@ -173,7 +202,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
           )}
           {showCount && maxLength ? (
             <span className={cn("shrink-0 tabular-nums tracking-wide", over ? "text-[#e5776e]" : "text-subtle")} aria-live="polite">
-              {nf.format(current.length)}/{nf.format(maxLength)}
+              {count(current.length)}/{count(maxLength)}
             </span>
           ) : null}
         </div>

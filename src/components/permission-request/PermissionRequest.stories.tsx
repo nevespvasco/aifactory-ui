@@ -154,3 +154,39 @@ export const Granted: Story = {
     />
   ),
 };
+
+/** The app owns the selected scope. */
+export const Controlled: Story = {
+  render: function ControlledStory(args) {
+    const [scope, setScope] = useState("always");
+    return (
+      <PermissionRequest
+        {...args}
+        scope={scope}
+        onScopeChange={(v) => {
+          args.onScopeChange?.(v);
+          setScope(v);
+        }}
+      />
+    );
+  },
+};
+
+/** Portuguese copy. */
+export const Translated: Story = {
+  args: {
+    ...pushArgs,
+    verb: "quer",
+    action: "fazer push para main",
+    risk: "Arriscado",
+    reason: "A correção do teste instável do checkout passou na revisão e em todas as 214 verificações.",
+    detailsTitle: "O que vai acontecer",
+    scopes: [
+      { value: "once", label: "Só uma vez", allowLabel: "Permitir uma vez" },
+      { value: "hour", label: "1 hora", allowLabel: "Permitir por 1 hora" },
+      { value: "always", label: "Sempre", allowLabel: "Permitir sempre" },
+    ],
+    denyLabel: "Recusar",
+    labels: { grantDuration: "Duração da permissão", escKey: "Esc" },
+  },
+};

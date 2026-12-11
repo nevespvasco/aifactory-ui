@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 
@@ -18,7 +18,29 @@ export interface ReviewAgent {
 
 export type ReviewPhase = "writing" | "reviewing" | "revising";
 
-export interface SelfReviewLoopProps {
+/** Every UI text of the loop that is not a prop of its own (`title`, `subject` and the agent names have props). Entries with values are functions. */
+export interface SelfReviewLoopLabels {
+  /** Status words of the phases, capitalised ("Writing"). */
+  phases: Record<ReviewPhase, string>;
+  /** Header status while running, e.g. "Round 2 · Reviewing". */
+  round: (round: number, phase: string) => string;
+  /** Header status once the last round passed, e.g. "Passed in 3 rounds". */
+  passedIn: (rounds: number) => string;
+  /** Header status once the last round is below the pass score. */
+  below: (passScore: number, rounds: number) => string;
+  /** Small word under the dial score once passed. */
+  passed: string;
+  /** Small word under the dial score before passing, e.g. "Pass 85". */
+  pass: (passScore: number) => string;
+  /** Log row of the draft being written, e.g. "Writing draft 2". */
+  writingDraft: (draft: number) => string;
+  /** Log row of the draft being reviewed, e.g. "Reviewing draft 2". */
+  reviewingDraft: (draft: number) => string;
+  /** Dial score shown before any round is scored. */
+  noScore: string;
+}
+
+export interface SelfReviewLoopProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Card label. */
   title?: ReactNode;
   /** What is being written and reviewed. */
@@ -43,8 +65,21 @@ export interface SelfReviewLoopProps {
   slots?: number;
   /** Called once each time the last round finishes, with whether it passed. */
   onComplete?: (passed: boolean) => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<SelfReviewLoopLabels>;
 }
+
+const defaultLabels: SelfReviewLoopLabels = {
+  phases: { writing: "Writing", reviewing: "Reviewing", revising: "Revising" },
+  round: (round, phase) => `Round ${round} · ${phase}`,
+  passedIn: (n) => `Passed in ${n} round${n === 1 ? "" : "s"}`,
+  below: (passScore, n) => `Below ${passScore} after ${n} round${n === 1 ? "" : "s"}`,
+  passed: "Passed",
+  pass: (passScore) => `Pass ${passScore}`,
+  writingDraft: (n) => `Writing draft ${n}`,
+  reviewingDraft: (n) => `Reviewing draft ${n}`,
+  noScore: "–",
+};
 
 const BLUE = "#4d82e6";
 const VIOLET = "#8d5cf0";
@@ -141,8 +176,12 @@ export function SelfReviewLoop({
   phaseMs = { writing: 1750, reviewing: 1150, revising: 1500 },
   slots = 5,
   onComplete,
+  labels: labelOverrides,
   className,
+  ...props
 }: SelfReviewLoopProps) {
+  const text = { ...defaultLabels, ...labelOverrides, phases: { ...defaultLabels.phases, ...labelOverrides?.phases } };
+  const uid = useId();
   const reduced = useReducedMotion();
   const lap = phaseMs.writing + phaseMs.reviewing + phaseMs.revising;
   const total = lap * rounds.length;
@@ -204,17 +243,18 @@ export function SelfReviewLoop({
 
   const statusText = finished
     ? passed
-      ? `Passed in ${rounds.length} round${rounds.length === 1 ? "" : "s"}`
-      : `Below ${passScore} after ${rounds.length} round${rounds.length === 1 ? "" : "s"}`
-    : `Round ${ri + 1} · ${phase[0].toUpperCase()}${phase.slice(1)}`;
+      ? text.passedIn(rounds.length)
+      : text.below(passScore, rounds.length)
+    : text.round(ri + 1, text.phases[phase]);
 
   const writerLive = !finished && phase !== "reviewing";
   const criticLive = !finished && phase === "reviewing";
-  const activeRow = !finished && phase !== "revising" ? `${phase === "writing" ? "Writing" : "Reviewing"} draft ${ri + 1}` : null;
+  const activeRow = !finished && phase !== "revising" ? (phase === "writing" ? text.writingDraft(ri + 1) : text.reviewingDraft(ri + 1)) : null;
   const rowCount = scored + (activeRow ? 1 : 0);
 
   return (
     <section
+      {...props}
       className={cn("w-[37.5rem] rounded-[0.875rem] border border-line bg-[#1b1b1d] text-[0.8125rem] shadow-card", className)}
       aria-label={typeof title === "string" ? title : undefined}
     >
@@ -230,17 +270,17 @@ export function SelfReviewLoop({
         <div className="relative size-[12.1875rem] shrink-0">
           <svg viewBox="0 0 200 200" className="size-full" aria-hidden>
             <defs>
-              <radialGradient id="srl-plate" cx="50%" cy="40%" r="60%">
+              <radialGradient id={`${uid}plate`} cx="50%" cy="40%" r="60%">
                 <stop offset="0" stopColor="#222224" />
                 <stop offset="1" stopColor="#19191b" />
               </radialGradient>
-              <radialGradient id="srl-glow" cx="35%" cy="15%" r="60%">
+              <radialGradient id={`${uid}glow`} cx="35%" cy="15%" r="60%">
                 <stop offset="0" stopColor="#5b6cf0" stopOpacity="0.22" />
                 <stop offset="1" stopColor="#5b6cf0" stopOpacity="0" />
               </radialGradient>
             </defs>
-            <circle cx={C} cy={C} r="96" fill="url(#srl-plate)" stroke="rgb(255 255 255 / 0.05)" />
-            <circle cx={C} cy={C} r="96" fill="url(#srl-glow)" opacity={scored > 0 || phaseIndex > 0 ? 1 : 0} style={{ transition: "opacity 600ms" }} />
+            <circle cx={C} cy={C} r="96" fill={`url(#${uid}plate)`} stroke="rgb(255 255 255 / 0.05)" />
+            <circle cx={C} cy={C} r="96" fill={`url(#${uid}glow)`} opacity={scored > 0 || phaseIndex > 0 ? 1 : 0} style={{ transition: "opacity 600ms" }} />
             {[85, 74, 63, 52, 41].map((r) => (
               <circle key={r} cx={C} cy={C} r={r} fill="none" stroke="rgb(255 255 255 / 0.035)" />
             ))}
@@ -293,10 +333,10 @@ export function SelfReviewLoop({
                 passed ? "text-[#43d17c]" : "text-fg",
               )}
             >
-              {display ?? "–"}
+              {display ?? text.noScore}
             </span>
             <span className={cn("text-[0.625rem] leading-3 transition-colors duration-300", passed ? "text-[#43d17c]" : "text-subtle")}>
-              {passed ? "Passed" : `Pass ${passScore}`}
+              {passed ? text.passed : text.pass(passScore)}
             </span>
           </div>
         </div>

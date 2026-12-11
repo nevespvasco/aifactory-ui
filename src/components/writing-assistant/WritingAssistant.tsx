@@ -1,6 +1,7 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useRef, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowUp, Mic } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface WritingAssistantMessage {
   /** Unique id. */
@@ -11,7 +12,19 @@ export interface WritingAssistantMessage {
   content: ReactNode;
 }
 
-export interface WritingAssistantProps {
+/** Every piece of UI text the panel owns, so it can be translated. */
+export interface WritingAssistantLabels {
+  /** Accessible name of the send button. */
+  send: string;
+  /** Accessible name of the mic button. */
+  dictate: string;
+  /** Screen-reader prefix of a user message (keep the trailing space). */
+  you: string;
+  /** Screen-reader prefix of an assistant message (keep the trailing space). */
+  assistant: string;
+}
+
+export interface WritingAssistantProps extends Omit<HTMLAttributes<HTMLElement>, "defaultValue" | "onSubmit" | "children"> {
   /** Assistant name. */
   name: ReactNode;
   /** Tagline under the name. */
@@ -42,8 +55,17 @@ export interface WritingAssistantProps {
   animated?: boolean;
   /** Disables input, chips and buttons. */
   disabled?: boolean;
+  /** Override any UI text. */
+  labels?: Partial<WritingAssistantLabels>;
   className?: string;
 }
+
+const defaultLabels: WritingAssistantLabels = {
+  send: "Send",
+  dictate: "Dictate",
+  you: "You: ",
+  assistant: "Assistant: ",
+};
 
 const css = `
 @keyframes wa-a{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(-70px,-30px) scale(1.15)}66%{transform:translate(-20px,40px) scale(.9)}}
@@ -68,16 +90,14 @@ export function WritingAssistant({
   onVoice,
   animated = true,
   disabled,
+  labels,
   className,
+  ...rest
 }: WritingAssistantProps) {
-  const [state, setState] = useState(defaultValue);
-  const value = valueProp ?? state;
+  const t = { ...defaultLabels, ...labels };
+  const [value, setValue] = useControllableState({ value: valueProp, defaultValue, onChange: onValueChange });
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
-  const setValue = (v: string) => {
-    if (valueProp === undefined) setState(v);
-    onValueChange?.(v);
-  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const text = value.trim();
@@ -89,7 +109,7 @@ export function WritingAssistant({
   const blob = "absolute rounded-full blur-[2.375rem] will-change-transform";
 
   return (
-    <section className={cn("relative flex h-[25.0625rem] w-[23.75rem] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
+    <section {...rest} className={cn("relative flex h-[25.0625rem] w-[23.75rem] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
       <style>{css}</style>
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 top-[3.75rem] overflow-hidden">
         <span className={blob} style={{ right: 20, bottom: -10, width: 230, height: 190, background: "rgba(150,90,170,.27)", animation: animated ? "wa-a 9s ease-in-out infinite" : undefined }} />
@@ -140,7 +160,7 @@ export function WritingAssistant({
                   m.role === "user" ? "self-end bg-hover text-fg" : "self-start text-fg-soft",
                 )}
               >
-                <span className="sr-only">{m.role === "user" ? "You: " : "Assistant: "}</span>
+                <span className="sr-only">{m.role === "user" ? t.you : t.assistant}</span>
                 {m.content}
               </li>
             ))}
@@ -161,12 +181,12 @@ export function WritingAssistant({
           className="min-w-0 flex-1 bg-transparent text-[0.84375rem] text-fg outline-none placeholder:text-subtle disabled:opacity-45"
         />
         {value.trim() ? (
-          <button type="submit" disabled={disabled} aria-label="Send" className="flex size-6 items-center justify-center rounded-full bg-solid text-solid-fg transition-transform duration-150 hover:bg-solid-hover active:scale-95 disabled:opacity-45">
+          <button type="submit" disabled={disabled} aria-label={t.send} className="flex size-6 items-center justify-center rounded-full bg-solid text-solid-fg transition-transform duration-150 hover:bg-solid-hover active:scale-95 disabled:opacity-45">
             <ArrowUp className="size-3.5 stroke-2" />
           </button>
         ) : (
           onVoice && (
-            <button type="button" onClick={onVoice} disabled={disabled} aria-label="Dictate" className="-mr-1 flex size-6 items-center justify-center rounded-sm text-muted transition-colors duration-150 hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-45">
+            <button type="button" onClick={onVoice} disabled={disabled} aria-label={t.dictate} className="-mr-1 flex size-6 items-center justify-center rounded-sm text-muted transition-colors duration-150 hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-45">
               <Mic className="size-3.5 stroke-[1.75]" />
             </button>
           )

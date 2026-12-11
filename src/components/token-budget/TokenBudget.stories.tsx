@@ -54,3 +54,19 @@ export const WithinBudget: Story = {
 };
 
 export const Disabled: Story = { args: { live: false, disabled: true } };
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    live: false,
+    title: "Tokens do agente de pesquisa",
+    actionLabel: "Abrir",
+    labels: {
+      avgPerRun: "média / execução",
+      limit: "Limite",
+      withinBudget: "Dentro do orçamento",
+      overBudget: (count) => `${count} acima do orçamento`,
+      summary: ({ runs, average, limit, over }) => `${runs} execuções, média ${average} tokens, limite ${limit}, ${over} acima do orçamento`,
+    },
+  },
+};

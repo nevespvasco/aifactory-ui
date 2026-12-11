@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import {
   HandoffSwimlanes,
@@ -62,6 +63,8 @@ const meta = {
     onStepComplete: fn(),
     onApprove: fn(),
     onComplete: fn(),
+    onPlayingChange: fn(),
+    onTimeChange: fn(),
   },
   argTypes: {
     agents: { control: false },
@@ -88,4 +91,34 @@ export const AwaitingApproval: Story = { args: { autoPlay: false, initialTime: 9
 /** The gate was pre-approved and the run reached the end. */
 export const Complete: Story = {
   args: { autoPlay: false, initialTime: 30, approvedGates: ["approve"] },
+};
+
+/** The app owns the clock and the playing state. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [time, setTime] = useState(3.3);
+    const [playing, setPlaying] = useState(false);
+    return (
+      <div className="flex flex-col gap-3">
+        <button type="button" className="w-fit rounded-md border border-line px-2 py-1 text-xs text-fg" onClick={() => setPlaying((p) => !p)}>
+          {playing ? "Pause" : "Play"} ({time.toFixed(1)}s)
+        </button>
+        <HandoffSwimlanes {...args} time={time} onTimeChange={setTime} playing={playing} onPlayingChange={setPlaying} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels` and the label props. */
+export const Translated: Story = {
+  args: {
+    title: "Corrigir a faturação",
+    autoPlay: false,
+    initialTime: 9,
+    runningLabel: "A executar",
+    waitingLabel: "À espera",
+    doneLabel: "Concluído",
+    formatProgress: (done, total) => `${done} de ${total}`,
+    labels: { stepDone: " (concluído)" },
+  },
 };

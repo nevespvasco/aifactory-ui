@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNo
 import { useReducedMotion } from "motion/react";
 import { Check, History, Pause, Play, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface RewindStep {
   /** Step label; truncated with an ellipsis while the step is still short. */
@@ -42,6 +43,38 @@ export interface RewindAttempt {
 
 export type RewindPhase = "branch" | "run" | "fail" | "rewind" | "hold" | "done";
 
+/** Every UI text, so the timeline can be translated. `formatStatus` and `formatDrop` still override the status line and the rewind note. */
+export interface RewindBranchesLabels {
+  /** Accessible name of the clock in the header. */
+  playhead: string;
+  /** Accessible name of the pause button. */
+  pause: string;
+  /** Accessible name of the play button. */
+  play: string;
+  /** Accessible name of the timeline graphic. */
+  timelineName: (now: string, total: string, status: string) => string;
+  /** Status while an attempt works. */
+  atWork: (name: string) => string;
+  /** Status once an attempt has passed. */
+  passed: (name: string) => string;
+  /** Status once an attempt has stopped. */
+  stopped: (name: string) => string;
+  /** Status while rewinding; `checkpoint` is the checkpoint name. */
+  rewindingTo: (checkpoint: string) => string;
+  /** Checkpoint name used when the attempt has none. */
+  checkpoint: string;
+  /** Context panel note while rewinding; `size` is the dropped size, e.g. "12k". */
+  rewindDrops: (size: string) => string;
+  /** Context panel note otherwise; `size` is the context window, e.g. "200k". */
+  window: (size: string) => string;
+  /** Accessible name of an attempt's context meter. */
+  contextOf: (name: string) => string;
+  /** Text value of a context meter. */
+  contextValue: (kept: string, window: string) => string;
+  /** Text value of the meter of an attempt that has not started. */
+  notStarted: string;
+}
+
 export interface RewindBranchesProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   /** Task title shown in the header. */
   title: ReactNode;
@@ -49,10 +82,12 @@ export interface RewindBranchesProps extends Omit<HTMLAttributes<HTMLDivElement>
   attempts: RewindAttempt[];
   /** Real seconds of playback shown on mount. */
   startAt?: number;
-  /** Play the run on mount. */
+  /** Play the run on mount. Ignored while `playing` is set. */
   autoPlay?: boolean;
   /** Controlled playing state (pause button). */
   playing?: boolean;
+  /** Initial playing state when uncontrolled. Defaults to `autoPlay`. */
+  defaultPlaying?: boolean;
   /** Called when the pause / play button is pressed. */
   onPlayingChange?: (playing: boolean) => void;
   /** Timeline seconds per real second while an attempt works. */
@@ -88,6 +123,8 @@ export interface RewindBranchesProps extends Omit<HTMLAttributes<HTMLDivElement>
   onRewind?: (attempt: RewindAttempt, to: number) => void;
   /** Called when an attempt passes. */
   onComplete?: (attempt: RewindAttempt) => void;
+  /** Override any UI text. */
+  labels?: Partial<RewindBranchesLabels>;
 }
 
 const W = 772;
@@ -115,15 +152,22 @@ const clockText = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(Math
 const k = (n: number) => `${Math.round(n / 1000)}k`;
 const easeOutCubic = (p: number) => 1 - (1 - p) ** 3;
 
-const defaultStatus = (phase: RewindPhase, a: RewindAttempt, cp: string | undefined) =>
-  phase === "fail" || phase === "rewind" || phase === "hold"
-    ? `Rewinding to ${cp ?? "checkpoint"}`
-    : phase === "done"
-      ? a.outcome?.status === "passed"
-        ? `${a.name} passed`
-        : `${a.name} stopped`
-      : `${a.name} at work`;
-const defaultDrop = (n: number) => `Rewind drops ${k(n)}`;
+const defaultLabels: RewindBranchesLabels = {
+  playhead: "Playhead",
+  pause: "Pause",
+  play: "Play",
+  timelineName: (now, total, status) => `Timeline at ${now} of ${total}: ${status}`,
+  atWork: (name) => `${name} at work`,
+  passed: (name) => `${name} passed`,
+  stopped: (name) => `${name} stopped`,
+  rewindingTo: (cp) => `Rewinding to ${cp}`,
+  checkpoint: "checkpoint",
+  rewindDrops: (size) => `Rewind drops ${size}`,
+  window: (size) => `${size} window`,
+  contextOf: (name) => `${name} context`,
+  contextValue: (kept, window) => `${kept} of ${window}`,
+  notStarted: "not started",
+};
 
 interface Seg {
   attempt: number;
@@ -186,6 +230,7 @@ export function RewindBranches({
   startAt = 0,
   autoPlay = true,
   playing: playingProp,
+  defaultPlaying,
   onPlayingChange,
   speed = 5,
   rewindDuration = 1.4,
@@ -198,16 +243,33 @@ export function RewindBranches({
   contextWindow = 200_000,
   liveBarPercent = 6,
   revealDuration = 0.45,
-  formatStatus = defaultStatus,
-  formatDrop = defaultDrop,
+  formatStatus: formatStatusProp,
+  formatDrop: formatDropProp,
   onRewind,
   onComplete,
+  labels,
   className,
   ...props
 }: RewindBranchesProps) {
+  const text = { ...defaultLabels, ...labels };
+  const formatStatus =
+    formatStatusProp ??
+    ((phase: RewindPhase, a: RewindAttempt, cp: string | undefined) =>
+      phase === "fail" || phase === "rewind" || phase === "hold"
+        ? text.rewindingTo(cp ?? text.checkpoint)
+        : phase === "done"
+          ? a.outcome?.status === "passed"
+            ? text.passed(a.name)
+            : text.stopped(a.name)
+          : text.atWork(a.name));
+  const formatDrop = formatDropProp ?? ((n: number) => text.rewindDrops(k(n)));
   const reduced = useReducedMotion();
-  const [playingState, setPlayingState] = useState(autoPlay);
-  const playing = (playingProp ?? playingState) && !reduced;
+  const [playingValue, setPlaying] = useControllableState({
+    value: playingProp,
+    defaultValue: defaultPlaying ?? autoPlay,
+    onChange: onPlayingChange,
+  });
+  const playing = playingValue && !reduced;
 
   // Script of phases, in real seconds.
   const { segs, total, bases } = useMemo(() => {
@@ -234,6 +296,7 @@ export function RewindBranches({
     return { segs, total: at, bases };
   }, [attempts, speed, rewindDuration]);
 
+  // api-audit-ignore mirror-state `clock` is the playback clock (an animation phase); `startAt` only sets its first position and resyncs it when it changes.
   const [clock, setClock] = useState(startAt);
   const clockRef = useRef(startAt);
   const cbRef = useRef({ onRewind, onComplete });
@@ -510,14 +573,10 @@ export function RewindBranches({
     return { kept: peak - (peak - finalKept) * shrink, showPeak: true, reveal };
   };
   const note =
-    rewinding && curRow ? formatDrop(Math.max(0, curRow.peak - tokensOf(attempt, bases[cur], attempt.rewindTo ?? sim))) : `${k(contextWindow)} window`;
+    rewinding && curRow ? formatDrop(Math.max(0, curRow.peak - tokensOf(attempt, bases[cur], attempt.rewindTo ?? sim))) : text.window(k(contextWindow));
 
   const status = attempt ? formatStatus(phase, attempt, cpLabel) : "";
-  const toggle = () => {
-    const next = !(playingProp ?? playingState);
-    setPlayingState(next);
-    onPlayingChange?.(next);
-  };
+  const toggle = () => setPlaying(!playingValue);
 
   return (
     <div {...props} className={cn("relative", className)} style={{ width: W, ...props.style }}>
@@ -552,14 +611,14 @@ export function RewindBranches({
           </span>
           <span
             role="timer"
-            aria-label="Playhead"
+            aria-label={text.playhead}
             className="ml-auto rounded-md bg-[#2a2a2d] px-[0.4375rem] text-xs leading-[1.0625rem] tabular-nums text-fg-soft"
           >
             {clockText(sim)} / {clockText(duration)}
           </span>
           <button
             type="button"
-            aria-label={playing ? "Pause" : "Play"}
+            aria-label={playing ? text.pause : text.play}
             aria-pressed={!playing}
             disabled={!!reduced}
             onClick={toggle}
@@ -575,7 +634,7 @@ export function RewindBranches({
 
         <div
           role="img"
-          aria-label={`Timeline at ${clockText(sim)} of ${clockText(duration)}: ${status}`}
+          aria-label={text.timelineName(clockText(sim), clockText(duration), status)}
           className="relative"
           style={{ height }}
         >
@@ -660,7 +719,7 @@ export function RewindBranches({
             </div>
             <ul>
               {rows.map(({ a, started, peak, kept, abandoned }, j) => {
-                const text = started ? k(peak) : "–";
+                const peakText = started ? k(peak) : "–";
                 const pct = (n: number) => Math.min(100, (n / contextWindow) * 100);
                 const bar = barOf(j, peak, kept);
                 const target = bar.kept == null ? liveBarPercent : pct(bar.kept);
@@ -681,11 +740,11 @@ export function RewindBranches({
                     <span className="ml-2.5 w-[6.25rem] shrink-0 truncate text-muted">{a.name}</span>
                     <span
                       role="meter"
-                      aria-label={`${a.name} context`}
+                      aria-label={text.contextOf(a.name)}
                       aria-valuemin={0}
                       aria-valuemax={contextWindow}
                       aria-valuenow={Math.round(started ? kept : 0)}
-                      aria-valuetext={started ? `${k(kept)} of ${k(contextWindow)}` : "not started"}
+                      aria-valuetext={started ? text.contextValue(k(kept), k(contextWindow)) : text.notStarted}
                       className={cn("relative h-[0.3125rem] min-w-0 flex-1 overflow-hidden rounded-full", started ? "bg-[#343436]" : "bg-[#2b2b2d]")}
                     >
                       {started && (
@@ -704,7 +763,7 @@ export function RewindBranches({
                       )}
                     </span>
                     <span className={cn("w-[2.375rem] shrink-0 text-right tabular-nums", started ? "font-medium text-fg" : "text-subtle")}>
-                      {text}
+                      {peakText}
                     </span>
                   </li>
                 );

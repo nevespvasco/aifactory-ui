@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type ResizableDirection = "horizontal" | "vertical";
 
@@ -25,13 +26,21 @@ export interface ResizableProps extends Omit<HTMLAttributes<HTMLDivElement>, "on
   direction?: ResizableDirection;
   /** Panels and handles, in order: Panel, Handle, Panel, ... */
   children: ReactNode;
-  /** Called with the panel sizes (percent, summing to 100) while dragging. */
+  /** Called with the panel sizes (percent, summing to 100) when a drag ends or a key moves a handle. */
   onLayout?: (sizes: number[]) => void;
+  /** Panel sizes in percent, in panel order (controlled). Wins over the panels' own `size`. */
+  sizes?: number[];
+  /** Initial panel sizes when uncontrolled; defaults to each panel's `defaultSize`. */
+  defaultSizes?: number[];
+  /** Called with the next sizes on every change, including each step of a drag. Pair with `sizes` to control the layout. */
+  onSizesChange?: (sizes: number[]) => void;
   /** Percent moved by one arrow-key press on a handle. */
   keyboardStep?: number;
 }
 
 export interface ResizablePanelProps extends HTMLAttributes<HTMLDivElement> {
+  /** Controlled size in percent of the group; set it on every panel you want to drive. Unset panels share the remaining space equally. */
+  size?: number;
   /** Initial size in percent of the group. Unset panels share the remaining space equally. */
   defaultSize?: number;
   /** Minimum size in percent. */
@@ -63,8 +72,8 @@ const IndexContext = createContext(0);
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-function initialSizes(panels: ReactElement<ResizablePanelProps>[]): number[] {
-  const given = panels.map((p) => p.props.defaultSize);
+function resolveSizes(panels: ReactElement<ResizablePanelProps>[], pick: (p: ResizablePanelProps) => number | undefined): number[] {
+  const given = panels.map((p) => pick(p.props));
   const used = given.reduce<number>((a, s) => a + (s ?? 0), 0);
   const free = given.filter((s) => s === undefined).length;
   return given.map((s) => s ?? (free ? Math.max(0, 100 - used) / free : 0));
@@ -72,14 +81,19 @@ function initialSizes(panels: ReactElement<ResizablePanelProps>[]): number[] {
 
 /** A group of panels separated by draggable, keyboard-accessible handles. */
 export const Resizable = forwardRef<HTMLDivElement, ResizableProps>(function Resizable(
-  { direction = "horizontal", children, onLayout, keyboardStep = 5, className, ...props },
+  { direction = "horizontal", children, onLayout, sizes: sizesProp, defaultSizes, onSizesChange, keyboardStep = 5, className, ...props },
   ref,
 ) {
   const items = Children.toArray(children).filter(isValidElement) as ReactElement<
     ResizablePanelProps & ResizableHandleProps
   >[];
   const panels = items.filter((c) => c.type === ResizablePanel) as ReactElement<ResizablePanelProps>[];
-  const [sizes, setSizes] = useState(() => initialSizes(panels));
+  const panelSized = panels.some((p) => p.props.size !== undefined);
+  const [sizes, setSizes] = useControllableState<number[]>({
+    value: sizesProp ?? (panelSized ? resolveSizes(panels, (p) => p.size) : undefined),
+    defaultValue: defaultSizes ?? resolveSizes(panels, (p) => p.defaultSize),
+    onChange: onSizesChange,
+  });
   const sizesRef = useRef(sizes);
   sizesRef.current = sizes;
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -152,7 +166,7 @@ export const Resizable = forwardRef<HTMLDivElement, ResizableProps>(function Res
 
 /** A resizable region. Place between handles inside `Resizable`. */
 export const ResizablePanel = forwardRef<HTMLDivElement, ResizablePanelProps>(function ResizablePanel(
-  { defaultSize: _d, minSize: _mi, maxSize: _ma, className, style, ...props },
+  { size: _s, defaultSize: _d, minSize: _mi, maxSize: _ma, className, style, ...props },
   ref,
 ) {
   const ctx = useContext(GroupContext);

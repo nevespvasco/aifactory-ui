@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { TextArea } from "./TextArea";
@@ -70,4 +71,38 @@ export const Disabled: Story = { args: { disabled: true } };
 /** `hideLabel` keeps the label in the DOM for screen readers but removes it visually. */
 export const HiddenLabel: Story = {
   args: { label: "Test message", hideLabel: true, optional: false, placeholder: "Paste a message to test against the rules", defaultValue: "", showCount: false, expandable: false, minRows: 2 },
+};
+
+/** The app owns the text and the expanded state. */
+export const Controlled: Story = {
+  render: function Render(args) {
+    const [text, setText] = useState("Draft kept by the app.");
+    const [expanded, setExpanded] = useState(false);
+    return (
+      <div className="flex flex-col gap-3">
+        <TextArea
+          {...args}
+          value={text}
+          onValueChange={(v) => { setText(v); args.onValueChange?.(v); }}
+          expanded={expanded}
+          onExpandedChange={(v) => { setExpanded(v); args.onExpandedChange?.(v); }}
+        />
+        <button type="button" className="self-start rounded-md bg-[#2a2a2c] px-3 py-1 text-[13px] text-fg" onClick={() => setText("")}>
+          Reset
+        </button>
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`, and the counter formatted for another locale. */
+export const Translated: Story = {
+  args: {
+    label: "Contexto da empresa",
+    optional: true,
+    hint: "Adicionado a todas as conversas.",
+    maxLength: 5000,
+    locale: "pt-PT",
+    labels: { optional: "Opcional", expand: "Expandir", collapse: "Recolher" },
+  },
 };

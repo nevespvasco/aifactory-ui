@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { SetupGuide, type SetupGuideSection } from "./SetupGuide";
 
@@ -59,5 +60,31 @@ export const Complete: Story = {
   args: {
     sections: sections.map((s) => ({ ...s, items: s.items.map((it) => ({ ...it, done: true })) })),
     defaultOpenSections: ["workspace"],
+  },
+};
+
+/** The app owns the open sections and the step completion. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [open, setOpen] = useState<string[]>(["billing"]);
+    const [done, setDone] = useState<Record<string, boolean>>({});
+    return (
+      <SetupGuide
+        {...args}
+        openSections={open}
+        onOpenSectionsChange={setOpen}
+        sections={sections.map((s) => ({ ...s, items: s.items.map((it) => ({ ...it, done: done[`${s.id}/${it.id}`] ?? it.done })) }))}
+        onItemToggle={(sectionId, itemId, next) => setDone((d) => ({ ...d, [`${sectionId}/${itemId}`]: next }))}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    title: "Guia de configuração",
+    editLabel: undefined,
+    labels: { edit: "Editar", minimize: "Minimizar", close: "Fechar", setupProgress: "Progresso da configuração" },
   },
 };

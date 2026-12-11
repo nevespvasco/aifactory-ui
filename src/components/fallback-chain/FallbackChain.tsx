@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { Clock, MessageSquareText, Route } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -47,7 +47,49 @@ export interface FallbackChainState {
   attempts: FallbackAttemptState[];
 }
 
-export interface FallbackChainProps {
+/** Every UI text of the chain that is not a prop of its own (`requestLabel`, `responseLabel`, `timeoutError`). Entries that carry values are functions. */
+export interface FallbackChainLabels {
+  /** Accessible name of the diagram; receives the title. */
+  chain: (title: string) => string;
+  /** Accessible name of the ordered list of targets. */
+  fallbackOrder: string;
+  /** Header and target status while nothing has started. */
+  waiting: string;
+  /** Header when every target failed; `total` is the number of targets. */
+  allFailed: (total: number) => ReactNode;
+  /** Header while running or after an answer, e.g. "Attempt 2 of 4". */
+  attempt: (current: number, total: number, answered: boolean) => ReactNode;
+  /** Screen-reader word before the elapsed time. */
+  elapsed: string;
+  /** Screen-reader word before the cost (keep the trailing space). */
+  cost: string;
+  /** Unit after a duration under one second. */
+  ms: string;
+  /** Unit after a duration of a second or more. */
+  seconds: string;
+  /** Status of the attempt in flight. */
+  trying: string;
+  /** Status of the target that answered. */
+  answered: string;
+  /** Status of the target that goes next. */
+  next: string;
+  /** Status of the targets after the one that answered. */
+  skipped: string;
+  /** Failure reason when a target has no `error` of its own. */
+  failed: string;
+  /** Accessible name of a target's time bar. */
+  timeUsed: (model: string) => string;
+  /** Screen-reader summary of a target. */
+  attemptStatus: (attempt: number, status: string) => string;
+  /** Response node subtitle when a target answered. */
+  via: (model: string) => string;
+  /** Response node subtitle when every target failed. */
+  noResponse: string;
+  /** Response node subtitle while waiting. */
+  responseWaiting: string;
+}
+
+export interface FallbackChainProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   /** Heading above the diagram, e.g. the task being routed. */
   title: string;
   /** Targets in fallback order. */
@@ -72,8 +114,47 @@ export interface FallbackChainProps {
   onAttemptChange?: (index: number, status: FallbackAttemptStatus) => void;
   /** Fires once when the chain answers or runs out of targets. */
   onComplete?: (state: FallbackChainState) => void;
-  className?: string;
+  /** ISO 4217 currency code of the costs. */
+  currency?: string;
+  /** BCP 47 locale of the costs. Without it costs render as `en-US` (the original look). */
+  locale?: string;
+  /** Formats a cost in dollars. Defaults to `Intl.NumberFormat` with `currency` and `locale` (`$0`, `<$0.0001`, four decimals). */
+  formatCost?: (cost: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<FallbackChainLabels>;
 }
+
+const defaultLabels: FallbackChainLabels = {
+  chain: (title) => `${title}: fallback chain`,
+  fallbackOrder: "Fallback order",
+  waiting: "Waiting",
+  allFailed: (total) => (
+    <>
+      All <span className="font-medium text-fg">{total}</span>
+      {" failed"}
+    </>
+  ),
+  attempt: (current, total, answered) => (
+    <>
+      {answered ? "Answered on attempt" : "Attempt"}{" "}
+      <span className="mx-[0.125rem] font-medium text-fg">{current}</span> of {total}
+    </>
+  ),
+  elapsed: "Elapsed",
+  cost: "Cost ",
+  ms: "ms",
+  seconds: "s",
+  trying: "Trying...",
+  answered: "Answered",
+  next: "Up next",
+  skipped: "Not needed",
+  failed: "Failed",
+  timeUsed: (model) => `${model} time used`,
+  attemptStatus: (attempt, status) => `Attempt ${attempt}: ${status}`,
+  via: (model) => `via ${model}`,
+  noResponse: "No response",
+  responseWaiting: "Waiting...",
+};
 
 /* ---------------------------------------------------------------- simulation */
 
@@ -82,6 +163,8 @@ export function computeFallbackState(
   t: number,
   timeoutMs: number,
   timeoutError: string,
+  /** Failure reason for a target that fails without an `error` of its own. */
+  failedError = "Failed",
 ): FallbackChainState {
   const attempts: FallbackAttemptState[] = targets.map(() => ({ status: "waiting", elapsedMs: 0, cost: 0 }));
   if (t < 0 || targets.length === 0) return { phase: "idle", current: -1, totalMs: 0, totalCost: 0, attempts };
@@ -108,7 +191,7 @@ export function computeFallbackState(
       return { phase: "answered", current: i, totalMs: start + resolvesAt, totalCost: totalCost(), attempts };
     }
     a.status = "failed";
-    a.error = tg.durationMs == null || tg.durationMs >= timeoutMs ? timeoutError : (tg.error ?? "Failed");
+    a.error = tg.durationMs == null || tg.durationMs >= timeoutMs ? timeoutError : (tg.error ?? failedError);
     start += resolvesAt;
   }
   return {
@@ -142,21 +225,20 @@ function useChainClock(autoPlay: boolean, startDelay: number, controlled: number
 
 /* ---------------------------------------------------------------- formatting */
 
-function Duration({ ms, className }: { ms: number; className?: string }) {
+function Duration({ ms, unitMs, unitS, className }: { ms: number; unitMs: string; unitS: string; className?: string }) {
   if (ms < 1000)
     return (
       <span className={className}>
         {Math.max(0, Math.floor(ms / 50) * 50)}
-        <span className="text-[#8f8e93]">ms</span>
+        <span className="text-[#8f8e93]">{unitMs}</span>
       </span>
     );
-  return <span className={className}>{(Math.floor(ms / 100) / 10).toFixed(1)}s</span>;
-}
-
-function formatCost(c: number) {
-  if (c <= 0) return "$0";
-  if (c < 0.0001) return "<$0.0001";
-  return `$${c.toFixed(4)}`;
+  return (
+    <span className={className}>
+      {(Math.floor(ms / 100) / 10).toFixed(1)}
+      {unitS}
+    </span>
+  );
 }
 
 /* ---------------------------------------------------------------- geometry (CSS px) */
@@ -206,14 +288,37 @@ export function FallbackChain({
   timeMs,
   onAttemptChange,
   onComplete,
+  currency = "USD",
+  locale,
+  formatCost: formatCostProp,
+  labels: labelOverrides,
   className,
+  ...props
 }: FallbackChainProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
+  const arrowId = `${useId().replace(/:/g, "")}-arrow`;
+  // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original `$0.0000` output).
+  const formatCost =
+    formatCostProp ??
+    ((c: number) => {
+      const money = (n: number, digits: number) =>
+        new Intl.NumberFormat(locale ?? "en-US", {
+          style: "currency",
+          currency,
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+          useGrouping: locale !== undefined,
+        }).format(n);
+      if (c <= 0) return money(0, 0);
+      if (c < 0.0001) return `<${money(0.0001, 4)}`;
+      return money(c, 4);
+    });
   const reduced = useReducedMotion();
   const stopAt = targets.length * timeoutMs + 100;
   const t = useChainClock(autoPlay, startDelay, timeMs, stopAt);
   const state = useMemo(
-    () => computeFallbackState(targets, t, timeoutMs, timeoutError),
-    [targets, t, timeoutMs, timeoutError],
+    () => computeFallbackState(targets, t, timeoutMs, timeoutError, text.failed),
+    [targets, t, timeoutMs, timeoutError, text.failed],
   );
 
   // Callbacks on transitions.
@@ -246,7 +351,7 @@ export function FallbackChain({
           : "bg-danger-strong";
 
   return (
-    <div className={cn("w-[46.25rem] max-w-full font-sans text-[0.875rem] leading-5", className)}>
+    <div {...props} className={cn("w-[46.25rem] max-w-full font-sans text-[0.875rem] leading-5", className)}>
       {/* Header */}
       <div className="mb-[0.6875rem] flex h-5 items-center justify-between gap-4 pl-[0.25rem] pr-[0.125rem]">
         <h3 className="truncate text-[0.8125rem] font-medium text-fg">{title}</h3>
@@ -254,27 +359,22 @@ export function FallbackChain({
           <span className="flex items-center gap-[0.4375rem]">
             <span aria-hidden className={cn("size-[0.375rem] rounded-full", dot)} />
             {state.phase === "idle" ? (
-              <span className="text-[#8d8d8f]">Waiting</span>
+              <span className="text-[#8d8d8f]">{text.waiting}</span>
             ) : state.phase === "exhausted" ? (
-              <span className="text-[#8d8d8f]">
-                All <span className="font-medium text-fg">{n}</span> failed
-              </span>
+              <span className="text-[#8d8d8f]">{text.allFailed(n)}</span>
             ) : (
-              <span className="text-[#8d8d8f]">
-                {state.phase === "answered" ? "Answered on attempt" : "Attempt"}{" "}
-                <span className="mx-[0.125rem] font-medium text-fg">{state.current + 1}</span> of {n}
-              </span>
+              <span className="text-[#8d8d8f]">{text.attempt(state.current + 1, n, state.phase === "answered")}</span>
             )}
           </span>
           <span aria-hidden className="mx-[0.75rem] h-4 w-px bg-line-strong" />
           <span className="flex items-center gap-[0.3125rem] text-fg-soft">
             <Clock aria-hidden className="size-[0.8125rem] text-[#8d8d8f]" strokeWidth={1.75} />
-            <span className="sr-only">Elapsed</span>
-            <Duration ms={state.totalMs} className="text-[#e6e6e8]" />
+            <span className="sr-only">{text.elapsed}</span>
+            <Duration ms={state.totalMs} unitMs={text.ms} unitS={text.seconds} className="text-[#e6e6e8]" />
           </span>
           <span aria-hidden className="mx-[0.75rem] h-4 w-px bg-line-strong" />
           <span className="text-[#e6e6e8]">
-            <span className="sr-only">Cost </span>
+            <span className="sr-only">{text.cost}</span>
             {formatCost(state.totalCost)}
           </span>
         </div>
@@ -283,7 +383,7 @@ export function FallbackChain({
       {/* Diagram */}
       <div
         role="group"
-        aria-label={`${title}: fallback chain`}
+        aria-label={text.chain(title)}
         className="relative overflow-hidden rounded-xl border border-[#2f2f31] bg-[#18181a]"
         style={{
           height,
@@ -303,7 +403,7 @@ export function FallbackChain({
           fill="none"
         >
           <defs>
-            <marker id="fc-arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+            <marker id={arrowId} viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
               <path d="M0.5 0.8 5 3 0.5 5.2" stroke="#6a6a6d" strokeWidth="1" fill="none" strokeLinecap="round" />
             </marker>
           </defs>
@@ -326,7 +426,7 @@ export function FallbackChain({
                 <path
                   d={out}
                   className={transition}
-                  markerEnd="url(#fc-arrow)"
+                  markerEnd={`url(#${arrowId})`}
                   {...(i === answered
                     ? { stroke: tone.green, strokeWidth: 1.4 }
                     : { stroke: "#4c4c4f", strokeWidth: 1.1, strokeDasharray: "1.6 2.6", strokeLinecap: "round" as const })}
@@ -353,7 +453,7 @@ export function FallbackChain({
         </div>
 
         {/* Targets */}
-        <ol aria-label="Fallback order">
+        <ol aria-label={text.fallbackOrder}>
           {targets.map((tg, i) => {
             const a = state.attempts[i];
             const st = a.status;
@@ -363,16 +463,16 @@ export function FallbackChain({
             const barColor = st === "failed" ? tone.redBar : st === "answered" ? tone.greenBar : tone.blueBar;
             const statusText =
               st === "trying"
-                ? "Trying..."
+                ? text.trying
                 : st === "failed"
                   ? a.error
                   : st === "answered"
-                    ? "Answered"
+                    ? text.answered
                     : st === "next"
-                      ? "Up next"
+                      ? text.next
                       : st === "skipped"
-                        ? "Not needed"
-                        : "Waiting";
+                        ? text.skipped
+                        : text.waiting;
             return (
               <li
                 key={tg.id}
@@ -422,7 +522,7 @@ export function FallbackChain({
                     <span className="truncate text-[0.71875rem] text-[#68676c]">{tg.provider}</span>
                   </span>
                   <span className="shrink-0 text-[0.75rem] tabular-nums text-[#f2f1f5]">
-                    {ran ? <Duration ms={a.elapsedMs} /> : <span className="text-[#55545a]">–</span>}
+                    {ran ? <Duration ms={a.elapsedMs} unitMs={text.ms} unitS={text.seconds} /> : <span className="text-[#55545a]">–</span>}
                   </span>
                 </div>
                 <div className="absolute left-[2.875rem] right-[0.75rem] top-[1.46875rem] flex items-baseline justify-between gap-3 leading-[1.1875rem]">
@@ -447,7 +547,7 @@ export function FallbackChain({
                 {/* Segmented progress */}
                 <div
                   role="progressbar"
-                  aria-label={`${tg.model} time used`}
+                  aria-label={text.timeUsed(tg.model)}
                   aria-valuemin={0}
                   aria-valuemax={timeoutMs}
                   aria-valuenow={Math.round(a.elapsedMs)}
@@ -467,7 +567,7 @@ export function FallbackChain({
                     );
                   })}
                 </div>
-                <span className="sr-only">{`Attempt ${i + 1}: ${statusText}`}</span>
+                <span className="sr-only">{text.attemptStatus(i + 1, statusText ?? "")}</span>
               </li>
             );
           })}
@@ -495,7 +595,7 @@ export function FallbackChain({
               {responseLabel}
             </span>
             <span className="block truncate text-[0.75rem] leading-[1rem] text-[#8f8e93]">
-              {answered >= 0 ? `via ${targets[answered].model}` : state.phase === "exhausted" ? "No response" : "Waiting..."}
+              {answered >= 0 ? text.via(targets[answered].model) : state.phase === "exhausted" ? text.noResponse : text.responseWaiting}
             </span>
           </span>
         </div>

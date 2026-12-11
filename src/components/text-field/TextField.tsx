@@ -1,6 +1,32 @@
 import { forwardRef, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { Check, Copy, Eye, EyeOff, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
+
+/** Every UI text of the field that is not a prop of its own (label, hint, error, prefix and placeholder have props). */
+export interface TextFieldLabels {
+  /** Quiet marker next to the label when `optional` is `true`. */
+  optional: string;
+  /** Accessible name of the clear button. */
+  clear: string;
+  /** Accessible name of the password toggle while the password is visible. */
+  hidePassword: string;
+  /** Accessible name of the password toggle while the password is hidden. */
+  showPassword: string;
+  /** Accessible name of the copy button. */
+  copy: string;
+  /** Accessible name of the copy button right after copying. */
+  copied: string;
+}
+
+const defaultLabels: TextFieldLabels = {
+  optional: "Optional",
+  clear: "Clear",
+  hidePassword: "Hide password",
+  showPassword: "Show password",
+  copy: "Copy",
+  copied: "Copied",
+};
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "prefix" | "size" | "value" | "defaultValue"> {
   /** Field label, rendered above the input. */
@@ -31,6 +57,8 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   onCopy_?: (value: string) => void;
   /** Monospaced value (keys, ids). */
   mono?: boolean;
+  /** Override any UI text. */
+  labels?: Partial<TextFieldLabels>;
   /** Class for the outer wrapper. */
   className?: string;
 }
@@ -57,6 +85,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
     copyable,
     onCopy_,
     mono,
+    labels: labelOverrides,
     className,
     id,
     type = "text",
@@ -66,17 +95,13 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
   },
   ref,
 ) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const auto = useId();
   const inputId = id ?? auto;
   const innerRef = useRef<HTMLInputElement | null>(null);
-  const [inner, setInner] = useState(defaultValue ?? "");
   const [revealed, setRevealed] = useState(false);
   const [copied, setCopied] = useState(false);
-  const current = value ?? inner;
-  const set = (v: string) => {
-    if (value === undefined) setInner(v);
-    onValueChange?.(v);
-  };
+  const [current, set] = useControllableState({ value, defaultValue: defaultValue ?? "", onChange: onValueChange });
   const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
 
   return (
@@ -84,7 +109,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
       <label htmlFor={inputId} className="mb-1.5 flex items-baseline gap-1.5 text-[0.8125rem] font-medium leading-5 text-fg">
         {label}
         {optional ? (
-          <span className="text-xs font-normal text-subtle">{typeof optional === "string" ? optional : "Optional"}</span>
+          <span className="text-xs font-normal text-subtle">{typeof optional === "string" ? optional : text.optional}</span>
         ) : null}
       </label>
       <div
@@ -131,7 +156,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         {clearable && current && !disabled ? (
           <button
             type="button"
-            aria-label="Clear"
+            aria-label={text.clear}
             className={iconButton}
             onClick={() => {
               set("");
@@ -146,7 +171,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         {type === "password" && revealable ? (
           <button
             type="button"
-            aria-label={revealed ? "Hide password" : "Show password"}
+            aria-label={revealed ? text.hidePassword : text.showPassword}
             aria-pressed={revealed}
             disabled={disabled}
             className={iconButton}
@@ -158,7 +183,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         {copyable ? (
           <button
             type="button"
-            aria-label={copied ? "Copied" : "Copy"}
+            aria-label={copied ? text.copied : text.copy}
             disabled={disabled}
             className={iconButton}
             onClick={() => {

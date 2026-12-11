@@ -43,3 +43,33 @@ export const NotPassed: Story = {
     ],
   },
 };
+
+/** Every UI text replaced through `labels` and the text props. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    title: "Autorrevisão",
+    subject: "E-mail de lançamento do Pricing v2",
+    writer: { name: "Redator" },
+    critic: { name: "Crítico" },
+    labels: {
+      phases: { writing: "A escrever", reviewing: "A rever", revising: "A rever" },
+      round: (round, phase) => `Ronda ${round} · ${phase}`,
+      passedIn: (n) => `Aprovado em ${n} ${n === 1 ? "ronda" : "rondas"}`,
+      below: (passScore, n) => `Abaixo de ${passScore} após ${n} ${n === 1 ? "ronda" : "rondas"}`,
+      passed: "Aprovado",
+      pass: (passScore) => `Mínimo ${passScore}`,
+      writingDraft: (n) => `A escrever o rascunho ${n}`,
+      reviewingDraft: (n) => `A rever o rascunho ${n}`,
+    },
+  },
+};
+
+/** The same card mid-run, driven by the labels while playing. */
+export const TranslatedRunning: Story = {
+  args: {
+    ...Translated.args,
+    autoPlay: true,
+    loop: true,
+  },
+};

@@ -109,3 +109,34 @@ export const AllGranted: Story = {
     tools: tools.map((t) => ({ ...t, granted: true, status: t.status === "failed" ? "idle" : t.status, detail: t.detail ?? (t.calls ? "Last call 940ms" : undefined) })),
   },
 };
+
+/** The map keeps the picked agent itself, starting from `defaultActiveAgentId`. */
+export const Uncontrolled: Story = {
+  args: { activeAgentId: undefined, defaultActiveAgentId: "researcher", playback: undefined },
+};
+
+/** Every UI text replaced through `labels` and the text props. */
+export const Translated: Story = {
+  args: {
+    title: "Acesso a ferramentas",
+    playback: undefined,
+    tools: tools.map((t) => (t.id === "terminal" ? { ...t, status: "running" as const } : { ...t, detail: t.detail?.replace("Last call", "Última chamada") })),
+    agent: { ...coder, status: "A correr", task: "Construir a página de preços e ligar o checkout" },
+    labels: {
+      agent: "Agente",
+      running: (n) => <>{n} a correr</>,
+      tools: (granted, total) => (
+        <>
+          {granted}/{total} ferramentas
+        </>
+      ),
+      calls: (n) => <>· {n} chamadas</>,
+      toolCalls: (n) => <>{n}×</>,
+      notUsed: "Ainda não usada",
+      noAccess: "Sem acesso",
+      noAccessDescription: "sem acesso",
+      statusRunning: "A correr",
+      statusFailed: "Falhou",
+    },
+  },
+};

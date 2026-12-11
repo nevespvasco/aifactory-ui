@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -22,7 +22,29 @@ export interface TokenBudgetRun {
   tokens: number;
 }
 
-export interface TokenBudgetProps {
+/** Every UI text of the card that is not a prop of its own (title, action label and model labels have props). Entries with values are functions. */
+export interface TokenBudgetLabels {
+  /** Unit after the average, e.g. "avg / run". */
+  avgPerRun: string;
+  /** Name of the limit marker. */
+  limit: string;
+  /** Status while no run is over the limit. */
+  withinBudget: string;
+  /** Status when runs are over the limit, e.g. "3 over budget". */
+  overBudget: (count: number) => string;
+  /** Accessible name of the chart. The numbers arrive formatted with `formatTokens`. */
+  summary: (info: { runs: number; average: string; limit: string; over: number }) => string;
+}
+
+const defaultLabels: TokenBudgetLabels = {
+  avgPerRun: "avg / run",
+  limit: "Limit",
+  withinBudget: "Within budget",
+  overBudget: (count) => `${count} over budget`,
+  summary: ({ runs, average, limit, over }) => `${runs} runs, average ${average} tokens, limit ${limit}, ${over} over budget`,
+};
+
+export interface TokenBudgetProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Card title. */
   title: ReactNode;
   /** Icon in the header tile. */
@@ -49,6 +71,8 @@ export interface TokenBudgetProps {
   disabled?: boolean;
   /** Formats token counts (`166k`). */
   formatTokens?: (n: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<TokenBudgetLabels>;
   className?: string;
 }
 
@@ -74,8 +98,11 @@ export function TokenBudget({
   onAction,
   disabled,
   formatTokens = defaultFormat,
+  labels: labelOverrides,
   className,
+  ...rest
 }: TokenBudgetProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const [extra, setExtra] = useState<TokenBudgetRun[]>([]);
   const tick = useRef(0);
 
@@ -106,7 +133,7 @@ export function TokenBudget({
   const plotW = (maxBars - 1) * STEP + BAR_W + 10;
 
   return (
-    <section className={cn("w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-0.5 shadow-card", className)}>
+    <section {...rest} className={cn("w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-0.5 shadow-card", className)}>
       <header className="flex h-[3rem] items-center gap-2.5 pl-3 pr-2">
         {icon != null && (
           <span aria-hidden className="flex size-7 items-center justify-center rounded-md border border-line bg-surface text-success [&_svg]:size-3.5 [&_svg]:stroke-2">
@@ -131,17 +158,17 @@ export function TokenBudget({
         <div className="flex h-6 items-center">
           <p className="flex items-baseline gap-1 whitespace-nowrap">
             <span className="text-[1.125rem] font-medium tabular-nums text-fg">{formatTokens(avg)}</span>
-            <span className="text-xs text-muted">avg / run</span>
+            <span className="text-xs text-muted">{text.avgPerRun}</span>
           </p>
           <span aria-hidden className="ml-4 h-px flex-1 bg-gradient-to-r from-transparent to-line-strong" />
           <span className="flex h-[1.375rem] items-center gap-1.5 rounded-sm border border-line bg-sunken px-2 text-[0.65625rem] font-medium uppercase tracking-[0.02em]">
-            <span className="text-fg-soft">Limit</span>
+            <span className="text-fg-soft">{text.limit}</span>
             <span className="text-faint">·</span>
             <span className="text-[#ec5fa8]">{formatTokens(limit)}</span>
           </span>
           <span aria-hidden className="mr-4 h-px flex-1 bg-gradient-to-l from-transparent to-line-strong" />
           <p className={cn("whitespace-nowrap text-[0.78125rem]", over ? "text-[#ec5fa8]" : "text-muted")} aria-live="polite">
-            {over ? `${over} over budget` : "Within budget"}
+            {over ? text.overBudget(over) : text.withinBudget}
           </p>
         </div>
 
@@ -149,7 +176,7 @@ export function TokenBudget({
           className="relative mt-2"
           style={{ height: PLOT_H + HEAD + 8 }}
           role="img"
-          aria-label={`${visible.length} runs, average ${formatTokens(avg)} tokens, limit ${formatTokens(limit)}, ${over} over budget`}
+          aria-label={text.summary({ runs: visible.length, average: formatTokens(avg), limit: formatTokens(limit), over })}
         >
           <span className="absolute left-0 text-[0.65625rem] leading-none text-[#ec5fa8]" style={{ top: HEAD - 4 }}>
             {formatTokens(limit).toLowerCase()}

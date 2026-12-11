@@ -2,7 +2,9 @@
  * Story-only marks for the Token Flow recording. Not exported from the package;
  * the component receives icons through `icon` / `badges` props.
  */
-import type { SVGProps } from "react";
+import { useId, type SVGProps } from "react";
+
+// api-audit-ignore copy "PDF" is the artwork of a story-only file icon, not UI text
 
 type P = SVGProps<SVGSVGElement>;
 const base = (p: P) => ({ width: "1em", height: "1em", viewBox: "0 0 16 16", "aria-hidden": true, ...p }) as P;
@@ -17,20 +19,23 @@ export const DotsMark = (p: P) => (
   </svg>
 );
 
-export const AvatarMark = (p: P) => (
+export const AvatarMark = (p: P) => {
+  const gradient = useId();
+  return (
   <svg {...base(p)}>
     <defs>
-      <linearGradient id="tf-av" x1="0" y1="0" x2="1" y2="1">
+      <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="#8fa6d8" />
         <stop offset="1" stopColor="#5a6aa0" />
       </linearGradient>
     </defs>
-    <circle cx="8" cy="8" r="7.5" fill="url(#tf-av)" />
+    <circle cx="8" cy="8" r="7.5" fill={`url(#${gradient})`} />
     <circle cx="8" cy="6.6" r="2.6" fill="#e8c4a8" />
     <path d="M3.2 13.4c.9-2.3 2.700-3.300 4.800-3.300s3.900 1 4.800 3.300A7.300 7.300 0 0 1 8 15.500a7.300 7.300 0 0 1-4.800-2.100z" fill="#2d3550" />
     <path d="M5.300 6.100c.2-1.900 1.300-2.700 2.700-2.700s2.600.8 2.700 2.700c-.8-.9-1.600-1.200-2.700-1.200S6.100 5.200 5.300 6.100z" fill="#3b2a22" />
   </svg>
-);
+  );
+};
 
 export const PdfMark = (p: P) => (
   <svg {...base(p)}>

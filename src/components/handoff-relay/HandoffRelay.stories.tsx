@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import {
   HandoffRelay,
@@ -127,6 +128,8 @@ const meta = {
     onResume: fn(),
     onRestart: fn(),
     onComplete: fn(),
+    onPlayingChange: fn(),
+    onTimeChange: fn(),
   },
   argTypes: {
     agents: { control: false },
@@ -147,3 +150,29 @@ export const Paused: Story = { args: { autoPlay: false, initialTime: 3.6 } };
 
 /** Every agent has run; the footer offers a replay. */
 export const Complete: Story = { args: { autoPlay: false, initialTime: 99 } };
+
+/** The app owns the clock and the playing state. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [time, setTime] = useState(3.6);
+    const [playing, setPlaying] = useState(false);
+    return <HandoffRelay {...args} time={time} onTimeChange={setTime} playing={playing} onPlayingChange={setPlaying} />;
+  },
+};
+
+/** Every UI text replaced through `labels`, the button labels and the money through `locale` / `currency`. */
+export const Translated: Story = {
+  args: {
+    title: "Revezamento",
+    task: "Resumir os motivos de cancelamento do 2.º trimestre",
+    autoPlay: false,
+    initialTime: 5.6,
+    locale: "pt-PT",
+    currency: "EUR",
+    completeLabel: "Execução concluída",
+    pauseLabel: "Pausar",
+    resumeLabel: "Retomar",
+    replayLabel: "Repetir",
+    labels: { agents: "Agentes", relayLog: "Registo", to: "para", restartRun: "Reiniciar execução", seconds: " s" },
+  },
+};

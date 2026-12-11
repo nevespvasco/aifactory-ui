@@ -54,3 +54,17 @@ export const ChecklistDone: Story = {
     <SpinnerChecklist title="Checks" checks={checks.map((c) => ({ ...c, done: true }))} onRerun={fn()} />
   ),
 };
+
+/** Every UI text replaced through `labels`. */
+export const ChecklistTranslated: Story = {
+  render: () => (
+    <SpinnerChecklist
+      title="Verificações"
+      checks={[
+        { id: "lint", label: "Lint", done: true, duration: "4s" },
+        { id: "test", label: "Testes" },
+      ]}
+      labels={{ running: "A executar", rerun: "Repetir", checkRunning: "A executar", done: "Concluído" }}
+    />
+  ),
+};

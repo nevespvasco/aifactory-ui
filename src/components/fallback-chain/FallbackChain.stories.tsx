@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { FallbackChain, type FallbackTarget } from "./FallbackChain";
 import { ClaudeMark, GeminiMark, GrokMark, OpenAIMark } from "./story-icons";
@@ -64,5 +65,69 @@ export const Exhausted: Story = {
     targets: targets.map((t, i) =>
       i === 0 ? t : { ...t, outcome: "fail" as const, error: i === 2 ? "Overloaded · 529" : "Server error · 500" },
     ),
+  },
+};
+
+/** The app owns the clock (here a plain state; wire it to a slider or a live run). */
+export const Controlled: Story = {
+  render: (args) => {
+    const [timeMs, setTimeMs] = useState(2500);
+    return (
+      <div className="flex flex-col gap-3">
+        <input
+          type="range"
+          min={0}
+          max={9000}
+          step={100}
+          value={timeMs}
+          aria-label="Clock"
+          onChange={(e) => setTimeMs(Number(e.target.value))}
+          className="w-64"
+        />
+        <FallbackChain {...args} timeMs={timeMs} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`, the label props and the money through `locale` / `currency`. */
+export const Translated: Story = {
+  args: {
+    title: "Resumir pedido de suporte",
+    timeMs: 7000,
+    requestLabel: "Pedido",
+    responseLabel: "Resposta",
+    timeoutError: "Tempo esgotado",
+    locale: "pt-PT",
+    currency: "EUR",
+    labels: {
+      chain: (title) => `${title}: cadeia de recurso`,
+      fallbackOrder: "Ordem de recurso",
+      waiting: "A aguardar",
+      allFailed: (total) => (
+        <>
+          Falharam todas as <span className="font-medium text-fg">{total}</span>
+        </>
+      ),
+      attempt: (current, total, answered) => (
+        <>
+          {answered ? "Respondeu na tentativa" : "Tentativa"}{" "}
+          <span className="mx-[0.125rem] font-medium text-fg">{current}</span> de {total}
+        </>
+      ),
+      elapsed: "Decorrido",
+      cost: "Custo ",
+      seconds: "s",
+      trying: "A tentar...",
+      answered: "Respondeu",
+      next: "A seguir",
+      skipped: "Desnecessário",
+      failed: "Falhou",
+      timeUsed: (model) => `${model}: tempo usado`,
+      attemptStatus: (attempt, status) => `Tentativa ${attempt}: ${status}`,
+      via: (model) => `via ${model}`,
+      noResponse: "Sem resposta",
+      responseWaiting: "A aguardar...",
+    },
   },
 };

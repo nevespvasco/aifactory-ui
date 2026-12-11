@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Sparkle } from "lucide-react";
 import { DelegateBoard } from "./DelegateBoard";
@@ -142,3 +143,39 @@ export const Idle: Story = {};
 
 /** Auto switch on: the board delegates everything itself. */
 export const Auto: Story = { args: { defaultAuto: true } };
+
+/** The app owns the Auto switch. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [auto, setAuto] = useState(false);
+    return <DelegateBoard {...args} auto={auto} onAutoChange={setAuto} />;
+  },
+};
+
+/** Every UI text replaced through `labels`, money through `locale` / `currency`. */
+export const Translated: Story = {
+  args: {
+    title: "Delegar",
+    hint: "Arraste uma tarefa para um agente",
+    locale: "pt-PT",
+    currency: "EUR",
+    labels: {
+      auto: "Automático",
+      unassigned: "Por atribuir",
+      help: "Prima Enter para pegar na tarefa e escolha um agente. Escape cancela.",
+      agents: "Agentes",
+      estimate: (minutes) => <>~{minutes} min</>,
+      inQueues: (cost) => <>{cost} em filas</>,
+      perMinute: (rate) => <>{rate}/min</>,
+      addedTime: (minutes, until) => (
+        <>
+          +{minutes}m até {until}
+        </>
+      ),
+      busyUntil: (time) => <>Ocupado até {time}</>,
+      free: "Livre",
+      assignTo: (agent) => `Atribuir a ${agent}`,
+      queue: (agent) => `Fila de ${agent}`,
+    },
+  },
+};

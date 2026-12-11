@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Folder, GitBranch } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -72,7 +72,25 @@ export interface RepoMapConflictEvent {
 
 export type RepoMapEvent = RepoMapParkEvent | RepoMapEditEvent | RepoMapConflictEvent;
 
-export interface RepoMapProps {
+/** Every UI text, so the map can be translated. Entries with numbers return nodes or strings as noted. */
+export interface RepoMapLabels {
+  /** Accessible name of the agent legend. */
+  agents: string;
+  /** Accessible name of the map. */
+  fileMap: (repo: string) => string;
+  /** Line count in an untouched tile, e.g. "120 lines" (the number stays its own text node). */
+  lines: (count: number) => ReactNode;
+  /** Accessible description of an untouched tile. */
+  fileDescription: (file: string, lines: number) => string;
+  /** Accessible description of a changed tile. */
+  changedDescription: (file: string, added: number, removed: number, agent: string) => string;
+  /** Accessible description of a tile being edited. */
+  editingDescription: (file: string, agent: string) => string;
+  /** Accessible description of a conflicted tile; `conflictText` is the `conflictText` prop. */
+  conflictDescription: (file: string, conflictText: string) => string;
+}
+
+export interface RepoMapProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Repository name, e.g. "acme/web". */
   repo: string;
   /** Branch the agents work on. */
@@ -100,8 +118,19 @@ export interface RepoMapProps {
   conflictText?: string;
   /** Called when a file tile is clicked. */
   onFileSelect?: (file: RepoMapFile) => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<RepoMapLabels>;
 }
+
+const defaultLabels: RepoMapLabels = {
+  agents: "Agents",
+  fileMap: (repo) => `${repo} file map`,
+  lines: (n) => <>{n} lines</>,
+  fileDescription: (file, lines) => `${file} ${lines} lines`,
+  changedDescription: (file, added, removed, agent) => `${file}, +${added} -${removed} by ${agent}`,
+  editingDescription: (file, agent) => `${file}, being edited by ${agent}`,
+  conflictDescription: (file, conflictText) => `${file}, ${conflictText}`,
+};
 
 /* ---------- timeline ---------- */
 
@@ -177,6 +206,7 @@ function boundaries(events: RepoMapEvent[]) {
 }
 
 function useTimeline(events: RepoMapEvent[], autoPlay: boolean, loop: boolean, loopDelay: number, time: number) {
+  // api-audit-ignore mirror-state `t` is the timeline clock (an animation phase); `autoPlay` only picks its first frame, `time` is the controlled position.
   const [t, setT] = useState(autoPlay ? 0 : time);
   useEffect(() => {
     if (!autoPlay) {
@@ -250,6 +280,7 @@ function Tile({
   status,
   agentById,
   conflictText,
+  text,
   onSelect,
   reduced,
 }: {
@@ -258,6 +289,7 @@ function Tile({
   status: FileStatus;
   agentById: Record<string, RepoMapAgent>;
   conflictText: string;
+  text: RepoMapLabels;
   onSelect?: (f: RepoMapFile) => void;
   reduced: boolean;
 }) {
@@ -274,12 +306,12 @@ function Tile({
   };
   const desc =
     status.kind === "changed"
-      ? `${file.name}, +${status.added} -${status.removed} by ${agentById[status.agent]?.name ?? status.agent}`
+      ? text.changedDescription(file.name, status.added, status.removed, agentById[status.agent]?.name ?? status.agent)
       : status.kind === "editing"
-        ? `${file.name}, being edited by ${agent?.name}`
+        ? text.editingDescription(file.name, agent?.name ?? "")
         : status.kind === "conflict"
-          ? `${file.name}, ${conflictText}`
-          : `${file.name} ${file.lines} lines`;
+          ? text.conflictDescription(file.name, conflictText)
+          : text.fileDescription(file.name, file.lines);
   // Overlay key: same agent keeps the same overlay from editing to changed, so it doesn't re-rise.
   const overlayKey = conflict ? "conflict" : agent ? `${agent.id}${status.kind === "changed" && status.via ? "-r" : ""}` : null;
   const editing = status.kind === "editing";
@@ -344,7 +376,7 @@ function Tile({
               ) : conflict ? (
                 <span className="text-[#d9a066]">{conflictText}</span>
               ) : (
-                <span className="text-muted">{file.lines} lines</span>
+                <span className="text-muted">{text.lines(file.lines)}</span>
               )}
             </span>
           )}
@@ -372,8 +404,11 @@ export function RepoMap({
   conflictLabel = (n) => `${n} conflict${n === 1 ? "" : "s"}`,
   conflictText = "Conflict",
   onFileSelect,
+  labels,
   className,
+  ...rest
 }: RepoMapProps) {
+  const text = { ...defaultLabels, ...labels };
   const reduced = !!useReducedMotion();
   const t = useTimeline(events, autoPlay && !reduced, loop, loopDelay, reduced && autoPlay ? Number.POSITIVE_INFINITY : time);
   const snap = useMemo(() => snapshot(directories, agents, events, t), [directories, agents, events, t]);
@@ -428,7 +463,7 @@ export function RepoMap({
   }, [agents, snap.tokens, layout]);
 
   return (
-    <div className={cn("flex w-[45rem] max-w-full animate-fade-in flex-col", className)}>
+    <div {...rest} className={cn("flex w-[45rem] max-w-full animate-fade-in flex-col", className)}>
       <div className="flex h-5 items-center gap-2">
         <Folder aria-hidden className="size-4 text-[#5b8def]" strokeWidth={1.75} />
         <span className="text-[0.84375rem] font-semibold text-fg">{repo}</span>
@@ -458,7 +493,7 @@ export function RepoMap({
         </span>
       </div>
 
-      <ul className="mt-[0.5625rem] flex gap-[0.34375rem]" aria-label="Agents">
+      <ul className="mt-[0.5625rem] flex gap-[0.34375rem]" aria-label={text.agents}>
         {agents.map((a) => (
           <li
             key={a.id}
@@ -477,7 +512,7 @@ export function RepoMap({
         ref={mapRef}
         className="relative mt-[0.9375rem] h-[21.125rem] rounded-xl border border-white/[0.035] bg-[#1c1c1e]"
         role="group"
-        aria-label={`${repo} file map`}
+        aria-label={text.fileMap(repo)}
       >
         {size.w > 0 &&
           layout.dirBoxes.map(({ dir, box }) => (
@@ -499,6 +534,7 @@ export function RepoMap({
                 status={snap.files[f.id]}
                 agentById={agentById}
                 conflictText={conflictText}
+                text={text}
                 onSelect={onFileSelect}
                 reduced={reduced}
               />

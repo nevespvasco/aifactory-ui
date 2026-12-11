@@ -35,3 +35,17 @@ export const Overview: Story = {};
 export const Static: Story = { args: { autoPlay: false, progress: 0.28, etaSeconds: 9 * 60 + 49 } };
 export const JustStarted: Story = { args: { autoPlay: false, progress: 0, etaSeconds: 13 * 60 + 37 } };
 export const Arrived: Story = { args: { autoPlay: false, progress: 1, etaSeconds: 0 } };
+
+/** Portuguese copy and countdown. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    progress: 1,
+    etaSeconds: 0,
+    title: "Migração de clientes",
+    etaLabel: "Previsão",
+    openLabel: "Abrir",
+    formatEta: (s) => `${Math.floor(s / 60)} min ${s % 60} s`,
+    labels: { transferProgress: "Progresso da transferência", arrived: "CHEGOU" },
+  },
+};

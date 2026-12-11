@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { RewindBranches, type RewindAttempt } from "./RewindBranches";
@@ -82,3 +83,47 @@ export const Resolved: Story = { args: { autoPlay: false, startAt: 16.2 } };
 
 /** Timeline only, without the context panel. */
 export const WithoutContext: Story = { args: { showContext: false, autoPlay: false, startAt: 6.9 } };
+
+/** The app owns the playing flag. */
+export const Controlled: Story = {
+  args: { startAt: 8.6 },
+  render: function ControlledStory(args) {
+    const [playing, setPlaying] = useState(false);
+    return (
+      <RewindBranches
+        {...args}
+        playing={playing}
+        onPlayingChange={(next) => {
+          args.onPlayingChange?.(next);
+          setPlaying(next);
+        }}
+      />
+    );
+  },
+};
+
+/** Portuguese copy. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    startAt: 6.9,
+    nowLabel: "agora",
+    contextLabel: "Contexto",
+    labels: {
+      playhead: "Cabeça de reprodução",
+      pause: "Pausar",
+      play: "Reproduzir",
+      timelineName: (now, total, status) => `Linha temporal em ${now} de ${total}: ${status}`,
+      atWork: (name) => `${name} a trabalhar`,
+      passed: (name) => `${name} passou`,
+      stopped: (name) => `${name} parou`,
+      rewindingTo: (cp) => `A recuar para ${cp}`,
+      checkpoint: "ponto de controlo",
+      rewindDrops: (size) => `O recuo liberta ${size}`,
+      window: (size) => `janela de ${size}`,
+      contextOf: (name) => `Contexto de ${name}`,
+      contextValue: (kept, window) => `${kept} de ${window}`,
+      notStarted: "não iniciada",
+    },
+  },
+};

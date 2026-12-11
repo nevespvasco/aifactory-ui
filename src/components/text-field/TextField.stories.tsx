@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { TextField } from "./TextField";
@@ -80,3 +81,40 @@ export const Copyable: Story = {
   args: { label: "API key", mono: true, readOnly: true, copyable: true, defaultValue: "aui_demo_4f9a2c71e8b3" },
 };
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The app owns the value. */
+export const Controlled: Story = {
+  args: { clearable: true },
+  render: function Render(args) {
+    const [value, setValue] = useState("Maya Labs");
+    return (
+      <div className="flex flex-col gap-3">
+        <TextField {...args} value={value} onValueChange={(v) => { setValue(v); args.onValueChange?.(v); }} />
+        <button type="button" className="self-start rounded-md bg-[#2a2a2c] px-3 py-1 text-[13px] text-fg" onClick={() => setValue("Maya Labs")}>
+          Reset
+        </button>
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    label: "Palavra-passe",
+    optional: true,
+    type: "password",
+    revealable: true,
+    clearable: true,
+    copyable: true,
+    defaultValue: "correct-horse-42",
+    labels: {
+      optional: "Opcional",
+      clear: "Limpar",
+      hidePassword: "Ocultar palavra-passe",
+      showPassword: "Mostrar palavra-passe",
+      copy: "Copiar",
+      copied: "Copiado",
+    },
+  },
+};

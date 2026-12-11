@@ -1,9 +1,22 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, type HTMLAttributes, type ReactNode } from "react";
 import { Select } from "radix-ui";
 import { Check, ChevronDown, Clock } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
-export interface TimePickerProps {
+/** Every UI text of the picker that is not a prop of its own (label, hint, error and placeholder have props). */
+export interface TimePickerLabels {
+  /** Quiet marker next to the label when `optional` is `true`. */
+  optional: string;
+  /** Suffix of morning times in the 12-hour display. */
+  am: string;
+  /** Suffix of afternoon times in the 12-hour display. */
+  pm: string;
+}
+
+const defaultLabels: TimePickerLabels = { optional: "Optional", am: "AM", pm: "PM" };
+
+export interface TimePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, "defaultValue" | "onChange" | "placeholder"> {
   /** Field label, rendered above the trigger. */
   label: ReactNode;
   /** Shows a quiet "Optional" marker next to the label (pass a string to change the wording). */
@@ -32,10 +45,16 @@ export interface TimePickerProps {
   clearable?: boolean;
   /** Blocks interaction. */
   disabled?: boolean;
-  /** Opens the list on mount. */
+  /** Controlled open state of the list. */
+  open?: boolean;
+  /** Opens the list on mount (uncontrolled). */
   defaultOpen?: boolean;
+  /** Called when the list opens or closes. */
+  onOpenChange?: (open: boolean) => void;
   /** Form field name. */
   name?: string;
+  /** Override any UI text. */
+  labels?: Partial<TimePickerLabels>;
   /** Class for the outer wrapper. */
   className?: string;
 }
@@ -48,12 +67,12 @@ const toMinutes = (t: string) => {
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Formats a 24-hour `HH:mm` string for display. */
-export function formatTime(value: string, hourCycle: 12 | 24 = 12) {
+export function formatTime(value: string, hourCycle: 12 | 24 = 12, labels: Pick<TimePickerLabels, "am" | "pm"> = defaultLabels) {
   const total = toMinutes(value);
   const h = Math.floor(total / 60) % 24;
   const m = total % 60;
   if (hourCycle === 24) return `${pad(h)}:${pad(m)}`;
-  return `${h % 12 === 0 ? 12 : h % 12}:${pad(m)} ${h < 12 ? "AM" : "PM"}`;
+  return `${h % 12 === 0 ? 12 : h % 12}:${pad(m)} ${h < 12 ? labels.am : labels.pm}`;
 }
 
 /** Time-of-day picker: a field-styled trigger opening a keyboard-navigable list of times (Radix `Select`). */
@@ -72,13 +91,18 @@ export function TimePicker({
   hourCycle = 12,
   clearable,
   disabled,
-  defaultOpen,
+  open,
+  defaultOpen = false,
+  onOpenChange,
   name,
+  labels: labelOverrides,
   className,
+  ...rest
 }: TimePickerProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const id = useId();
-  const [inner, setInner] = useState<string | null>(defaultValue);
-  const current = value === undefined ? inner : value;
+  const [current, setCurrent] = useControllableState<string | null>({ value, defaultValue, onChange: onValueChange });
+  const [isOpen, setOpen] = useControllableState({ value: open, defaultValue: defaultOpen, onChange: onOpenChange });
 
   const options = useMemo(() => {
     const out: string[] = [];
@@ -91,22 +115,21 @@ export function TimePicker({
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
 
   return (
-    <div className={cn("flex w-full flex-col", className)}>
+    <div {...rest} className={cn("flex w-full flex-col", className)}>
       <label id={`${id}-label`} htmlFor={id} className="mb-1.5 flex items-baseline gap-1.5 text-[0.8125rem] font-medium leading-5 text-fg">
         {label}
         {optional ? (
-          <span className="text-xs font-normal text-subtle">{typeof optional === "string" ? optional : "Optional"}</span>
+          <span className="text-xs font-normal text-subtle">{typeof optional === "string" ? optional : text.optional}</span>
         ) : null}
       </label>
       <Select.Root
         value={current ?? ""}
         onValueChange={(v) => {
-          const next = v === NONE || v === "" ? null : v;
-          if (value === undefined) setInner(next);
-          onValueChange?.(next);
+          setCurrent(v === NONE || v === "" ? null : v);
         }}
         disabled={disabled}
-        defaultOpen={defaultOpen}
+        open={isOpen}
+        onOpenChange={setOpen}
         name={name}
       >
         <Select.Trigger
@@ -124,7 +147,7 @@ export function TimePicker({
         >
           <Clock aria-hidden className="size-4 shrink-0 stroke-[1.5] text-muted" />
           <span className="min-w-0 flex-1 truncate">
-            <Select.Value placeholder={placeholder}>{current ? formatTime(current, hourCycle) : undefined}</Select.Value>
+            <Select.Value placeholder={placeholder}>{current ? formatTime(current, hourCycle, text) : undefined}</Select.Value>
           </span>
           <Select.Icon asChild>
             <ChevronDown className="size-3.5 shrink-0 stroke-[1.5] text-muted transition-transform duration-200 ease-out-quint group-data-[state=open]:rotate-180" />
@@ -144,7 +167,7 @@ export function TimePicker({
               ) : null}
               {options.map((t) => (
                 <Select.Item key={t} value={t} className={itemClass}>
-                  <Select.ItemText>{formatTime(t, hourCycle)}</Select.ItemText>
+                  <Select.ItemText>{formatTime(t, hourCycle, text)}</Select.ItemText>
                   <Select.ItemIndicator className="ml-auto">
                     <Check className="size-3.5 stroke-2 text-fg-soft" />
                   </Select.ItemIndicator>

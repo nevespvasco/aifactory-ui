@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ToggleGroup } from "radix-ui";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowLeftRight, ChevronUp, CircleX, Clock, Database, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type ToolCallKind = "llm" | "tool";
 export type ToolCallFilter = "all" | "llm" | "tools" | "errors" | "retries";
@@ -52,7 +53,63 @@ export interface NetworkToolCall {
   lane?: number;
 }
 
-export interface ToolCallsNetworkProps {
+/** Every UI text of the network. Entries that carry values are functions; numbers go through the `formatX` props first. */
+export interface ToolCallsNetworkLabels {
+  /** Accessible name of the filter tabs. */
+  filterByType: string;
+  /** Tab names by filter. */
+  tabs: Record<ToolCallFilter, string>;
+  /** Placeholder and accessible name of the search box. */
+  filterCalls: string;
+  /** Accessible name of the overview strip; `elapsed` is the formatted session clock. */
+  overview: (elapsed: string) => string;
+  /** Accessible name of the table. */
+  table: string;
+  columnName: string;
+  columnAgent: string;
+  columnSize: string;
+  columnTime: string;
+  columnWaterfall: string;
+  /** Accessible name of a row: the call's name and detail, then this status. */
+  status: { running: string; failed: string; done: string };
+  /** Accessible name of a row, e.g. "github.search_code query, running". */
+  row: (call: NetworkToolCall, status: string) => string;
+  /** Size cell of a model call, e.g. "1.2K tok"; `tokens` is already formatted. */
+  tokensShort: (tokens: string) => string;
+  /** Size cell of a call without a size yet. */
+  noSize: string;
+  /** Footer: calls so far, e.g. "12 calls". */
+  calls: (count: number) => ReactNode;
+  /** Footer: failed calls, e.g. "1 failed". */
+  failed: (count: number) => ReactNode;
+  /** Footer: token total, e.g. "8.4K tokens"; `tokens` is already formatted. */
+  tokens: (tokens: string) => ReactNode;
+  /** Badge shown while the session plays. */
+  live: string;
+}
+
+const defaultLabels: ToolCallsNetworkLabels = {
+  filterByType: "Filter calls by type",
+  tabs: { all: "All", llm: "LLM", tools: "Tools", errors: "Errors", retries: "Retries" },
+  filterCalls: "Filter calls",
+  overview: (elapsed) => `Session overview, ${elapsed} elapsed`,
+  table: "Tool calls",
+  columnName: "Name",
+  columnAgent: "Agent",
+  columnSize: "Size",
+  columnTime: "Time",
+  columnWaterfall: "Waterfall",
+  status: { running: "running", failed: "failed", done: "done" },
+  row: (c, status) => `${c.name}${c.detail ? ` ${c.detail}` : ""}, ${status}`,
+  tokensShort: (tokens) => `${tokens} tok`,
+  noSize: "–",
+  calls: (n) => <>{n} calls</>,
+  failed: (n) => <>{n} failed</>,
+  tokens: (tokens) => <>{tokens} tokens</>,
+  live: "Live",
+};
+
+export interface ToolCallsNetworkProps extends HTMLAttributes<HTMLDivElement> {
   /** All calls of the session (future calls stay hidden until `time` reaches their start). */
   calls: NetworkToolCall[];
   /** Agents keyed by `NetworkToolCall.agent`. */
@@ -83,15 +140,34 @@ export interface ToolCallsNetworkProps {
   defaultFilter?: ToolCallFilter;
   /** Called when the filter tab changes. */
   onFilterChange?: (filter: ToolCallFilter) => void;
+  /** Controlled search query. */
+  query?: string;
+  /** Initial search query when uncontrolled. */
+  defaultQuery?: string;
   /** Called when the search query changes. */
   onQueryChange?: (query: string) => void;
+  /** Controlled waterfall sort direction. */
+  sort?: ToolCallSort;
+  /** Initial sort direction when uncontrolled. */
+  defaultSort?: ToolCallSort;
   /** Called when the waterfall sort direction changes. */
   onSortChange?: (sort: ToolCallSort) => void;
   /** Called when a row is activated (click / Enter). */
   onCallSelect?: (call: NetworkToolCall) => void;
   /** Called on every clock tick while playing. */
   onTimeChange?: (time: number) => void;
-  className?: string;
+  /** Formats the duration of a call (default "320ms", "2.4s", "18s"). */
+  formatDuration?: (seconds: number) => string;
+  /** Formats a response size in bytes (default "1.2 KB"). */
+  formatSize?: (bytes: number) => string;
+  /** Formats a token count (default "1.2K"). */
+  formatTokens?: (tokens: number) => string;
+  /** Formats the session clock in the footer and the overview name (default "1m 05s"). */
+  formatClock?: (seconds: number) => string;
+  /** Formats a tick of the overview strip (default "15s", "1m 30s"). */
+  formatTick?: (seconds: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<ToolCallsNetworkLabels>;
 }
 
 /* ---------- formatting ---------- */
@@ -102,18 +178,18 @@ export function formatCallDuration(s: number) {
   if (s < 10) return `${s.toFixed(1)}s`;
   return `${Math.round(s)}s`;
 }
-const formatTokens = (n: number) => (n < 1000 ? `${Math.round(n)}` : `${trimZero((n / 1000).toFixed(1))}K`);
-function formatSize(b: number) {
+const defaultFormatTokens = (n: number) => (n < 1000 ? `${Math.round(n)}` : `${trimZero((n / 1000).toFixed(1))}K`);
+function defaultFormatSize(b: number) {
   if (b < 1000) return `${Math.round(b)} B`;
   const kb = b / 1000;
   return `${kb < 100 ? kb.toFixed(1) : Math.round(kb)} KB`;
 }
-function formatClock(s: number) {
+function defaultFormatClock(s: number) {
   const t = Math.round(s);
   if (t < 60) return `${t}s`;
   return `${Math.floor(t / 60)}m ${String(t % 60).padStart(2, "0")}s`;
 }
-function formatTick(s: number) {
+function defaultFormatTick(s: number) {
   if (s < 60) return `${s}s`;
   const m = Math.floor(s / 60);
   const r = s % 60;
@@ -173,12 +249,12 @@ function AgentGlyph({ agent }: { agent: ToolCallAgent }) {
   );
 }
 
-function WaterfallBar({ call, x, w }: { call: LiveCall; x: number; w: number }) {
+function WaterfallBar({ call, x, w, uid }: { call: LiveCall; x: number; w: number; uid: string }) {
   const tone = call.phase === "error" ? BAR.error : BAR[call.kind];
   const width = Math.max(w, 4);
   const hatch = call.kind === "llm" && call.phase !== "error" ? Math.min(width, (call.ttft ?? 0) * (w / call.elapsed || 0)) : 0;
   const runningTool = call.phase === "running" && call.kind === "tool";
-  const pid = `tcn-hatch-${call.id}`;
+  const pid = `${uid}hatch-${call.id}`;
   return (
     <svg
       className="absolute top-1/2 -translate-y-1/2 overflow-visible"
@@ -238,26 +314,44 @@ export function ToolCallsNetwork({
   filter: filterProp,
   defaultFilter = "all",
   onFilterChange,
+  query: queryProp,
+  defaultQuery = "",
   onQueryChange,
+  sort: sortProp,
+  defaultSort = "asc",
   onSortChange,
   onCallSelect,
   onTimeChange,
+  formatDuration = formatCallDuration,
+  formatSize = defaultFormatSize,
+  formatTokens = defaultFormatTokens,
+  formatClock = defaultFormatClock,
+  formatTick = defaultFormatTick,
+  labels: labelOverrides,
   className,
+  ...props
 }: ToolCallsNetworkProps) {
+  const text = {
+    ...defaultLabels,
+    ...labelOverrides,
+    tabs: { ...defaultLabels.tabs, ...labelOverrides?.tabs },
+    status: { ...defaultLabels.status, ...labelOverrides?.status },
+  };
+  const uid = useId();
   const reduced = !!useReducedMotion();
   const lastEnd = useMemo(() => Math.max(0, ...calls.map((c) => c.start + c.duration)), [calls]);
   const stopAt = endTime ?? lastEnd;
 
-  const [innerTime, setInnerTime] = useState(defaultTime);
-  const [playing, setPlaying] = useState(autoPlay);
-  const now = time ?? (reduced && autoPlay ? stopAt : innerTime);
+  const [clock, setClock] = useControllableState<number>({ value: time, defaultValue: defaultTime, onChange: onTimeChange });
+  // The clock keeps running until it reaches `stopAt`; `autoPlay` turns it on, reaching the end turns it off.
+  const [ended, setEnded] = useState(false);
+  const playing = autoPlay && !ended;
+  const now = time ?? (reduced && autoPlay ? stopAt : clock);
 
-  const tickRef = useRef(onTimeChange);
-  tickRef.current = onTimeChange;
-  const clockRef = useRef(innerTime);
+  const clockRef = useRef(clock);
   useEffect(() => {
     if (!autoPlay || time !== undefined || reduced) return;
-    setPlaying(true);
+    setEnded(false);
     let raf = 0;
     let last = performance.now();
     const loop = (ts: number) => {
@@ -265,19 +359,17 @@ export function ToolCallsNetwork({
       last = ts;
       const next = Math.min(stopAt, clockRef.current + dt * speed);
       clockRef.current = next;
-      setInnerTime(next);
-      tickRef.current?.(next);
-      if (next >= stopAt) setPlaying(false);
+      setClock(next);
+      if (next >= stopAt) setEnded(true);
       else raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [autoPlay, time, reduced, speed, stopAt]);
+  }, [autoPlay, time, reduced, speed, stopAt, setClock]);
 
-  const [innerFilter, setInnerFilter] = useState<ToolCallFilter>(defaultFilter);
-  const filter = filterProp ?? innerFilter;
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<ToolCallSort>("asc");
+  const [filter, setFilter] = useControllableState<ToolCallFilter>({ value: filterProp, defaultValue: defaultFilter, onChange: onFilterChange });
+  const [query, setQuery] = useControllableState<string>({ value: queryProp, defaultValue: defaultQuery, onChange: onQueryChange });
+  const [sort, setSort] = useControllableState<ToolCallSort>({ value: sortProp, defaultValue: defaultSort, onChange: onSortChange });
 
   const lanes = useMemo(() => packLanes(calls), [calls]);
 
@@ -347,23 +439,16 @@ export function ToolCallsNetwork({
   const ticks = [];
   for (let s = 15; s < overviewDuration; s += 15) ticks.push(s);
 
-  const setF = (f: ToolCallFilter) => {
-    if (filterProp === undefined) setInnerFilter(f);
-    onFilterChange?.(f);
-  };
-
-  const tabs: { value: ToolCallFilter; label: string }[] = [
-    { value: "all", label: "All" },
-    { value: "llm", label: "LLM" },
-    { value: "tools", label: "Tools" },
-    { value: "errors", label: "Errors" },
-    { value: "retries", label: "Retries" },
-  ];
+  const tabs: { value: ToolCallFilter; label: string }[] = (["all", "llm", "tools", "errors", "retries"] as const).map((value) => ({
+    value,
+    label: text.tabs[value],
+  }));
 
   const isLive = live ?? playing;
 
   return (
     <div
+      {...props}
       className={cn(
         "w-[47.3125rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] text-[0.8125rem] shadow-[0_2px_8px_rgb(0_0_0/0.35)]",
         className,
@@ -375,8 +460,8 @@ export function ToolCallsNetwork({
           <ToggleGroup.Root
             type="single"
             value={filter}
-            onValueChange={(v) => v && setF(v as ToolCallFilter)}
-            aria-label="Filter calls by type"
+            onValueChange={(v) => v && setFilter(v as ToolCallFilter)}
+            aria-label={text.filterByType}
             className="flex h-7 items-center rounded-lg bg-[#2a2a2c] p-0.5"
           >
             {tabs.map((t) => (
@@ -396,10 +481,9 @@ export function ToolCallsNetwork({
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
-                onQueryChange?.(e.target.value);
               }}
-              placeholder="Filter calls"
-              aria-label="Filter calls"
+              placeholder={text.filterCalls}
+              aria-label={text.filterCalls}
               className="min-w-0 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle"
             />
           </label>
@@ -412,14 +496,14 @@ export function ToolCallsNetwork({
           viewBox={`0 0 ${ovW} 52`}
           className="mt-2.5 block max-w-full"
           role="img"
-          aria-label={`Session overview, ${formatClock(now)} elapsed`}
+          aria-label={text.overview(formatClock(now))}
         >
           <defs>
-            <clipPath id="tcn-ov-clip">
+            <clipPath id={`${uid}ov-clip`}>
               <rect x="0" y="0" width={ovW} height="52" rx="8" />
             </clipPath>
           </defs>
-          <g clipPath="url(#tcn-ov-clip)">
+          <g clipPath={`url(#${uid}ov-clip)`}>
             <rect width={ovW} height="52" fill="#242426" />
             {ticks.map((s) => (
               <g key={s}>
@@ -459,32 +543,30 @@ export function ToolCallsNetwork({
       </div>
 
       {/* Table */}
-      <div role="table" aria-label="Tool calls" className="relative">
+      <div role="table" aria-label={text.table} className="relative">
         <div role="rowgroup">
           <div role="row" className="flex h-7 items-center border-b border-line text-xs text-muted">
             <span role="columnheader" className="pl-[2.25rem]" style={{ width: COL.dot + COL.tile + 8 + COL.name }}>
-              Name
+              {text.columnName}
             </span>
             <span role="columnheader" style={{ width: COL.agent }}>
-              Agent
+              {text.columnAgent}
             </span>
             <span role="columnheader" className="pr-3 text-right" style={{ width: COL.size }}>
-              Size
+              {text.columnSize}
             </span>
             <span role="columnheader" className="pr-3 text-right" style={{ width: COL.time }}>
-              Time
+              {text.columnTime}
             </span>
             <span role="columnheader" aria-sort={sort === "asc" ? "ascending" : "descending"} style={{ marginLeft: COL.gap }}>
               <button
                 type="button"
                 onClick={() => {
-                  const next = sort === "asc" ? "desc" : "asc";
-                  setSort(next);
-                  onSortChange?.(next);
+                  setSort(sort === "asc" ? "desc" : "asc");
                 }}
                 className="-mx-1 inline-flex items-center gap-1 rounded-sm px-1 font-medium text-fg transition-colors hover:bg-white/5"
               >
-                Waterfall
+                {text.columnWaterfall}
                 <ChevronUp
                   className={cn("size-3 transition-transform duration-200 ease-out-quint", sort === "desc" && "rotate-180")}
                   strokeWidth={2}
@@ -512,7 +594,7 @@ export function ToolCallsNetwork({
                 key={c.id}
                 role="row"
                 tabIndex={0}
-                aria-label={`${c.name}${c.detail ? ` ${c.detail}` : ""}, ${running ? "running" : error ? "failed" : "done"}`}
+                aria-label={text.row(c, running ? text.status.running : error ? text.status.failed : text.status.done)}
                 onClick={() => onCallSelect?.(c)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -564,9 +646,9 @@ export function ToolCallsNetwork({
                 </span>
                 <span role="cell" className="shrink-0 text-right text-fg-soft tabular-nums" style={{ width: COL.size }}>
                   {c.kind === "llm" && c.liveTokens != null ? (
-                    `${formatTokens(c.liveTokens)} tok`
+                    text.tokensShort(formatTokens(c.liveTokens))
                   ) : running || c.size == null ? (
-                    <span className="text-faint">–</span>
+                    <span className="text-faint">{text.noSize}</span>
                   ) : (
                     formatSize(c.size)
                   )}
@@ -576,7 +658,7 @@ export function ToolCallsNetwork({
                   className={cn("shrink-0 text-right tabular-nums", error ? "text-danger" : "text-fg-soft")}
                   style={{ width: COL.time }}
                 >
-                  {formatCallDuration(c.elapsed)}
+                  {formatDuration(c.elapsed)}
                 </span>
                 <span role="cell" className="relative h-full shrink-0 overflow-hidden" style={{ marginLeft: COL.gap, width: WF_W }}>
                   {x + Math.max(w, 4) > 0 && x < WF_W && (
@@ -587,7 +669,7 @@ export function ToolCallsNetwork({
                       animate={{ scaleX: 1, opacity: 1 }}
                       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <WaterfallBar call={c} x={0} w={w} />
+                      <WaterfallBar call={c} x={0} w={w} uid={uid} />
                     </motion.span>
                   )}
                 </span>
@@ -608,7 +690,7 @@ export function ToolCallsNetwork({
       <div className="flex h-10 items-center gap-3.5 border-t border-line pr-3 pl-[0.9375rem] text-[0.8125rem] text-muted">
         <span className="flex items-center gap-1.5">
           <ArrowLeftRight className="size-3.5 text-subtle" strokeWidth={1.6} aria-hidden />
-          {counts.all} calls
+          {text.calls(counts.all)}
         </span>
         <span className="flex items-center gap-1.5">
           <CircleX
@@ -616,11 +698,11 @@ export function ToolCallsNetwork({
             strokeWidth={1.6}
             aria-hidden
           />
-          {counts.errors} failed
+          {text.failed(counts.errors)}
         </span>
         <span className="flex items-center gap-1.5">
           <Database className="size-3.5 text-subtle" strokeWidth={1.6} aria-hidden />
-          {formatTokens(totalTokens)} tokens
+          {text.tokens(formatTokens(totalTokens))}
         </span>
         <span className="flex items-center gap-1.5 tabular-nums">
           <Clock className="size-3.5 text-subtle" strokeWidth={1.6} aria-hidden />
@@ -629,7 +711,7 @@ export function ToolCallsNetwork({
         {isLive && (
           <span className="ml-auto flex h-5 items-center gap-1.5 rounded-md bg-[#173250] px-2 text-xs font-medium text-[#75b3ee]">
             <span aria-hidden className="size-[0.3125rem] animate-pulse-soft rounded-full bg-[#4f8ad0]" />
-            Live
+            {text.live}
           </span>
         )}
       </div>

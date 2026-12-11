@@ -1,9 +1,10 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { RadioGroup } from "radix-ui";
 import { motion, useReducedMotion } from "motion/react";
 import { CornerDownLeft, Check, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/button";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface PermissionScope {
   /** Unique value, reported through `onScopeChange` / `onAllow`. */
@@ -25,7 +26,16 @@ export interface PermissionDetail {
   meta?: ReactNode;
 }
 
-export interface PermissionRequestProps {
+/** Every UI text of the request, so it can be translated. */
+export interface PermissionRequestLabels {
+  /** Accessible name of the grant-duration segmented control. */
+  grantDuration: string;
+  /** Key hint inside the deny button. */
+  escKey: string;
+}
+
+export interface PermissionRequestProps
+  extends Omit<HTMLAttributes<HTMLElement>, "children" | "onAnimationStart" | "onDrag" | "onDragStart" | "onDragEnd"> {
   /** Agent asking for permission. */
   agent: { name: string; icon: ReactNode };
   /** Action phrase shown in bold, e.g. "push to main". */
@@ -62,8 +72,14 @@ export interface PermissionRequestProps {
   denyLabel?: string;
   /** Animate rows in on mount. */
   animateIn?: boolean;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<PermissionRequestLabels>;
 }
+
+const defaultLabels: PermissionRequestLabels = {
+  grantDuration: "Grant duration",
+  escKey: "Esc",
+};
 
 const Kbd = ({ children, dark }: { children: ReactNode; dark?: boolean }) => (
   <kbd
@@ -96,21 +112,24 @@ export function PermissionRequest({
   onDeny,
   denyLabel = "Deny",
   animateIn = true,
+  labels,
   className,
+  onKeyDown: onKeyDownProp,
+  ...rest
 }: PermissionRequestProps) {
+  const text = { ...defaultLabels, ...labels };
   const reduce = useReducedMotion();
   const labelId = useId();
-  const [inner, setInner] = useState(defaultScope ?? scopes[0]?.value ?? "");
-  const value = scopeProp ?? inner;
+  const [value, setScope] = useControllableState({
+    value: scopeProp,
+    defaultValue: defaultScope ?? scopes[0]?.value ?? "",
+    onChange: onScopeChange,
+  });
   const current = scopes.find((s) => s.value === value) ?? scopes[0];
   const animate = animateIn && !reduce;
 
-  const setScope = (v: string) => {
-    setInner(v);
-    onScopeChange?.(v);
-  };
-
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    onKeyDownProp?.(e);
     if (e.key === "Escape") {
       e.preventDefault();
       onDeny?.();
@@ -131,6 +150,7 @@ export function PermissionRequest({
 
   return (
     <motion.section
+      {...rest}
       role="group"
       aria-labelledby={labelId}
       onKeyDown={onKeyDown}
@@ -193,7 +213,7 @@ export function PermissionRequest({
         <RadioGroup.Root
           value={value}
           onValueChange={setScope}
-          aria-label="Grant duration"
+          aria-label={text.grantDuration}
           className="grid gap-2.5"
           style={{ gridTemplateColumns: `repeat(${scopes.length}, minmax(0, 1fr))` }}
         >
@@ -215,7 +235,7 @@ export function PermissionRequest({
           <Button
             variant="ghost"
             className="h-[1.875rem] border border-line px-[0.5rem] text-fg hover:bg-raised"
-            trailingIcon={<Kbd>Esc</Kbd>}
+            trailingIcon={<Kbd>{text.escKey}</Kbd>}
             onClick={onDeny}
           >
             {denyLabel}

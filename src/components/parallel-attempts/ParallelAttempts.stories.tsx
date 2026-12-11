@@ -98,3 +98,23 @@ export const Settled: Story = {
     attempts: attempts.map((a, i) => ({ ...a, progress: [100, 100, 61][i], cost: [0.31, 0.27, 0.18][i] })),
   },
 };
+
+/** Portuguese copy and euro spend with Portuguese number formats. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    title: "Melhor de 3",
+    task: "Corrigir o teste instável do checkout",
+    attempts: attempts.map((a, i) => ({ ...a, progress: [100, 100, 61][i], cost: [0.31, 0.27, 0.18][i] })),
+    currency: "EUR",
+    locale: "pt-PT",
+    labels: {
+      attemptProgress: "Progresso da tentativa",
+      doneOf: (done, total) => (
+        <>
+          {done} de {total} concluídas
+        </>
+      ),
+    },
+  },
+};

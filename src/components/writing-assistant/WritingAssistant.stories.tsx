@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { WritingAssistant } from "./WritingAssistant";
 
@@ -45,3 +46,24 @@ export const Conversation: Story = {
 
 export const Typing: Story = { args: { defaultValue: "Polish my email to the billing team" } };
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The app owns the input value. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [value, setValue] = useState("Make it shorter");
+    return <WritingAssistant {...args} value={value} onValueChange={setValue} />;
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    name: "Quill",
+    tagline: "O seu companheiro de escrita.",
+    prompt: "O que vamos escrever?",
+    placeholder: "Pergunte o que quiser...",
+    suggestions: ["Melhorar o meu email", "Encurtar", "Corrigir o tom"],
+    defaultValue: "Encurtar",
+    labels: { send: "Enviar", dictate: "Ditar", you: "Você: ", assistant: "Assistente: " },
+  },
+};

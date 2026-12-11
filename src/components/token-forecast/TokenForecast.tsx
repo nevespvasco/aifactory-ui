@@ -1,7 +1,8 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, type HTMLAttributes, type ReactNode } from "react";
 import { ToggleGroup } from "radix-ui";
 import { motion, useReducedMotion, type Transition } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 /** One forecast step: the expected value plus an inner (likely) and outer (possible) range. */
 export interface TokenForecastPoint {
@@ -53,7 +54,20 @@ export interface TokenForecastRange {
   label: string;
 }
 
-export interface TokenForecastProps {
+/** Every UI text of the card that is not a prop of its own (title, `nowLabel`, ticks, markers, stats and ranges have props). Entries with values are functions. */
+export interface TokenForecastLabels {
+  /** Accessible name of the range toggle. */
+  range: string;
+  /** Accessible name of the chart. The values arrive formatted with `formatValue`. */
+  summary: (info: { title: string; now: string; forecast: string }) => string;
+}
+
+const defaultLabels: TokenForecastLabels = {
+  range: "Range",
+  summary: ({ title, now, forecast }) => `${title}: ${now} now, forecast ${forecast}`,
+};
+
+export interface TokenForecastProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Card heading. */
   title: string;
   /** Observed values, one per step (oldest first). The last one is "now". */
@@ -86,6 +100,8 @@ export interface TokenForecastProps {
   onRangeChange?: (value: string) => void;
   /** Play the build-up animation on mount and whenever the range changes. */
   autoPlay?: boolean;
+  /** Override any UI text. */
+  labels?: Partial<TokenForecastLabels>;
   className?: string;
 }
 
@@ -164,13 +180,21 @@ export function TokenForecast({
   defaultRange,
   onRangeChange,
   autoPlay = true,
+  labels: labelOverrides,
   className,
+  ...rest
 }: TokenForecastProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const uid = useId().replace(/:/g, "");
   const reduce = useReducedMotion();
   const animate = autoPlay && !reduce;
-  const [innerRange, setInnerRange] = useState(defaultRange ?? ranges[0]?.value);
-  const current = range ?? innerRange;
+  const [current, setCurrent] = useControllableState<string | undefined>({
+    value: range,
+    defaultValue: defaultRange ?? ranges[0]?.value,
+    onChange: (v) => {
+      if (v !== undefined) onRangeChange?.(v);
+    },
+  });
 
   const geo = useMemo(() => {
     const total = actual.length + forecast.length;
@@ -220,6 +244,7 @@ export function TokenForecast({
 
   return (
     <section
+      {...rest}
       className={cn(
         "w-[35.625rem] max-w-full rounded-xl border border-line bg-surface p-4 pt-3 shadow-card",
         className,
@@ -234,10 +259,9 @@ export function TokenForecast({
             value={current}
             onValueChange={(v) => {
               if (!v) return;
-              setInnerRange(v);
-              onRangeChange?.(v);
+              setCurrent(v);
             }}
-            aria-label="Range"
+            aria-label={text.range}
             className="flex items-center gap-0.5"
           >
             {ranges.map((r) => (
@@ -259,9 +283,11 @@ export function TokenForecast({
         width="100%"
         className="mt-1 block overflow-visible"
         role="img"
-        aria-label={`${title}: ${formatValue(actual[geo.nowI])} now, forecast ${formatValue(
-          forecast[forecast.length - 1]?.value ?? actual[geo.nowI],
-        )}`}
+        aria-label={text.summary({
+          title,
+          now: formatValue(actual[geo.nowI]),
+          forecast: formatValue(forecast[forecast.length - 1]?.value ?? actual[geo.nowI]),
+        })}
       >
         <defs>
           <linearGradient id={`${uid}-line`} gradientUnits="userSpaceOnUse" x1={PL} x2={geo.x(geo.hl)} y1={0} y2={0}>

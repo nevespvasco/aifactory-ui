@@ -6,11 +6,13 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type HTMLAttributes,
   type ReactNode,
 } from "react";
 import { useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 /** A 3x3 dot-matrix glyph, read row by row: "1" = dot, anything else = empty (e.g. "101010101"). */
 export type SwimlaneGlyph = string;
@@ -58,7 +60,13 @@ export interface SwimlaneEdge {
   bendX?: number;
 }
 
-export interface HandoffSwimlanesProps {
+/** Every UI text of the run view that is not a prop of its own (`formatProgress`, `runningLabel`, `waitingLabel`, `doneLabel`). */
+export interface HandoffSwimlanesLabels {
+  /** Screen-reader suffix after the label of a finished task (keep the leading space). */
+  stepDone: string;
+}
+
+export interface HandoffSwimlanesProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Card title. */
   title: string;
   /** One lane per agent, top to bottom. */
@@ -67,9 +75,17 @@ export interface HandoffSwimlanesProps {
   steps: SwimlaneStep[];
   /** Hand-offs between steps (drawn as orthogonal connectors). */
   edges: SwimlaneEdge[];
-  /** Start the clock on mount. */
+  /** Start the clock on mount (initial value of `playing` when uncontrolled; a later change of `autoPlay` resyncs it). */
   autoPlay?: boolean;
-  /** Clock position (seconds) to start from. */
+  /** Controlled playing state. */
+  playing?: boolean;
+  /** Called when the clock starts or stops (an approval resumes it). */
+  onPlayingChange?: (playing: boolean) => void;
+  /** Controlled clock position in seconds. The clock still ticks: feed `onTimeChange` back into it. */
+  time?: number;
+  /** Called with the new clock position (seconds) on every tick. */
+  onTimeChange?: (time: number) => void;
+  /** Clock position (seconds) to start from when `time` is not controlled. */
   initialTime?: number;
   /** Playback speed multiplier. */
   speed?: number;
@@ -84,13 +100,18 @@ export interface HandoffSwimlanesProps {
   /** Gate ids that start out approved (they pass as soon as they are reached). */
   approvedGates?: string[];
   /** Called when a step completes. */
-  onStepComplete?: (stepId: string) => void;
-  /** Called when a gate is approved by the user. */
-  onApprove?: (stepId: string) => void;
+  onStepComplete?: (stepId: string, step: SwimlaneStep) => void;
+  /** Called when a gate is approved by the user (never by the demo clock). */
+  onApprove?: (stepId: string, step: SwimlaneStep) => void;
   /** Called when the end step is reached. */
   onComplete?: () => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<HandoffSwimlanesLabels>;
 }
+
+const defaultLabels: HandoffSwimlanesLabels = {
+  stepDone: " (done)",
+};
 
 /* Geometry (px). */
 const LANE_H = 59.25;
@@ -202,6 +223,10 @@ export function HandoffSwimlanes({
   steps,
   edges,
   autoPlay = true,
+  playing: playingProp,
+  onPlayingChange,
+  time: timeProp,
+  onTimeChange,
   initialTime = 0,
   speed = 1,
   formatProgress = (d, n) => `${d} of ${n}`,
@@ -212,11 +237,14 @@ export function HandoffSwimlanes({
   onStepComplete,
   onApprove,
   onComplete,
+  labels: labelOverrides,
   className,
+  ...props
 }: HandoffSwimlanesProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const uid = useId().replace(/:/g, "");
-  const [time, setTime] = useState(initialTime);
+  const [time, setTime] = useControllableState<number>({ value: timeProp, defaultValue: initialTime, onChange: onTimeChange });
   const [approvals, setApprovals] = useState<Record<string, number>>(() =>
     Object.fromEntries((approvedGates ?? []).map((id) => [id, 0])),
   );
@@ -234,7 +262,7 @@ export function HandoffSwimlanes({
     const t = timing[s.id];
     return t && [t.reveal, t.start + EDGE_DRAW, t.done].some((v) => Number.isFinite(v) && v > time);
   });
-  const [playing, setPlaying] = useState(autoPlay);
+  const [playing, setPlaying] = useControllableState<boolean>({ value: playingProp, defaultValue: autoPlay, onChange: onPlayingChange });
   const running = playing && hasFuture;
 
   useEffect(() => {
@@ -250,11 +278,12 @@ export function HandoffSwimlanes({
   }, [running, speed]);
 
   useEffect(() => {
-    setPlaying(autoPlay);
+    if (playingProp === undefined) setPlaying(autoPlay);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPlay]);
 
   // Fire completion callbacks for steps that crossed their done time since the last tick.
-  const prevTime = useRef(initialTime);
+  const prevTime = useRef(time);
   const cbs = useRef({ onStepComplete, onComplete });
   cbs.current = { onStepComplete, onComplete };
   useEffect(() => {
@@ -264,17 +293,17 @@ export function HandoffSwimlanes({
       const d = timing[s.id]?.done;
       if (d == null || !(d > from && d <= time)) continue;
       if (s.kind === "end") cbs.current.onComplete?.();
-      else if (s.kind !== "start") cbs.current.onStepComplete?.(s.id);
+      else if (s.kind !== "start") cbs.current.onStepComplete?.(s.id, s);
     }
   }, [time, steps, timing]);
 
   const approve = useCallback(
-    (id: string) => {
-      setApprovals((a) => ({ ...a, [id]: time }));
+    (step: SwimlaneStep) => {
+      setApprovals((a) => ({ ...a, [step.id]: time }));
       setPlaying(true);
-      onApprove?.(id);
+      onApprove?.(step.id, step);
     },
-    [time, onApprove],
+    [time, onApprove, setPlaying],
   );
 
   const laneIndex = useMemo(() => new Map(agents.map((a, i) => [a.id, i])), [agents]);
@@ -298,6 +327,7 @@ export function HandoffSwimlanes({
 
   return (
     <section
+      {...props}
       aria-label={title}
       className={cn(
         "w-[50.3125rem] rounded-2xl border border-line bg-surface px-[1.125rem] pb-[0.8125rem] shadow-card",
@@ -443,7 +473,7 @@ export function HandoffSwimlanes({
               <Tag
                 key={s.id}
                 type={waiting ? "button" : undefined}
-                onClick={waiting ? () => approve(s.id) : undefined}
+                onClick={waiting ? () => approve(s) : undefined}
                 aria-label={waiting ? s.label : undefined}
                 className={cn(
                   "group absolute flex flex-col items-center border-0 bg-transparent p-0 transition-opacity duration-150",
@@ -534,7 +564,7 @@ export function HandoffSwimlanes({
                   />
                 )}
                 {s.label}
-                {done && <span className="sr-only"> (done)</span>}
+                {done && <span className="sr-only">{text.stepDone}</span>}
               </span>
             </div>
           );

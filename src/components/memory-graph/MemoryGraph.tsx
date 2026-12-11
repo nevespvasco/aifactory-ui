@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 
@@ -46,7 +46,17 @@ export interface MemoryGraphStep extends MemoryGraphActivity {
   duration: number;
 }
 
-export interface MemoryGraphProps {
+/** Every UI text, so the graph can be translated. Entries with numbers return nodes so the number stays its own text node. */
+export interface MemoryGraphLabels {
+  /** Counter in the header, e.g. "3 memories". */
+  memories: (count: number) => ReactNode;
+  /** Counter in the header, e.g. "4 tools". */
+  tools: (count: number) => ReactNode;
+  /** Accessible name of the tool tile list inside the centre node. */
+  toolsList: string;
+}
+
+export interface MemoryGraphProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children" | "onSelect"> {
   /** Heading above the graph. */
   title: string;
   /** Assistant name in the centre node. */
@@ -71,8 +81,15 @@ export interface MemoryGraphProps {
   hubToolOrder?: string[];
   /** Called when a memory or tool card is activated. */
   onSelect?: (kind: "memory" | "tool", id: string) => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<MemoryGraphLabels>;
 }
+
+const defaultLabels: MemoryGraphLabels = {
+  memories: (n) => <>{n} memories</>,
+  tools: (n) => <>{n} tools</>,
+  toolsList: "Tools",
+};
 
 const W = 759;
 const H = 514;
@@ -213,8 +230,11 @@ export function MemoryGraph({
   inUseLabel = "In use",
   hubToolOrder,
   onSelect,
+  labels,
   className,
+  ...rest
 }: MemoryGraphProps) {
+  const l = { ...defaultLabels, ...labels };
   const reduce = useReducedMotion();
   const playing = Boolean(autoPlay && sequence?.length);
   const [stepIndex, setStepIndex] = useState(0);
@@ -275,12 +295,12 @@ export function MemoryGraph({
   );
 
   return (
-    <section className={cn("w-[47.4375rem] max-w-full", className)} aria-label={title}>
+    <section {...rest} className={cn("w-[47.4375rem] max-w-full", className)} aria-label={title}>
       <header className="flex h-6 items-center justify-between">
         <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
         <p className="flex gap-[0.6875rem] text-xs text-subtle" aria-live="polite">
-          <span>{visibleCount} memories</span>
-          <span>{tools.length} tools</span>
+          <span>{l.memories(visibleCount)}</span>
+          <span>{l.tools(tools.length)}</span>
         </p>
       </header>
 
@@ -381,7 +401,7 @@ export function MemoryGraph({
               </span>
             </span>
           </div>
-          <ul className="mt-[0.625rem] flex gap-[0.3125rem] px-[1rem]" aria-label="Tools">
+          <ul className="mt-[0.625rem] flex gap-[0.3125rem] px-[1rem]" aria-label={l.toolsList}>
             {(hubToolOrder ? hubToolOrder.map((id) => tools.find((t) => t.id === id)).filter((t): t is MemoryGraphTool => Boolean(t)) : tools)
               .map((t) => {
                 const active = t.id === current?.toolId;

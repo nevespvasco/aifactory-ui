@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { TokenForecast, type TokenForecastPoint } from "./TokenForecast";
@@ -99,3 +100,41 @@ export const Static: Story = { args: { autoPlay: false } };
 
 /** Without event markers or highlight. */
 export const Plain: Story = { args: { markers: [], highlightFrom: undefined, stats: [] } };
+
+/** The app owns the selected range. */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: function Render(args) {
+    const [range, setRange] = useState("12m");
+    return <TokenForecast {...args} range={range} onRangeChange={(v) => { setRange(v); args.onRangeChange?.(v); }} />;
+  },
+};
+
+/** Every UI text replaced through props and `labels`. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    title: "Previsão de tokens dos agentes 2026",
+    nowLabel: "Hoje",
+    ticks: [
+      { index: 0, label: "Jul" },
+      { index: 4, label: "Ago" },
+      { index: 9, label: "Set" },
+      { index: 13, label: "Out" },
+      { index: 17, label: "Nov" },
+      { index: 22, label: "Dez" },
+    ],
+    stats: [
+      { label: "Usados esta semana", value: "7,4M", unit: "tokens" },
+      { label: "Previsão até ao fim do ano", value: "9,8M", unit: "tokens", badge: "+32%" },
+    ],
+    ranges: [
+      { value: "6m", label: "6 meses" },
+      { value: "12m", label: "12 meses" },
+    ],
+    labels: {
+      range: "Intervalo",
+      summary: ({ title, now, forecast }) => `${title}: ${now} agora, previsão ${forecast}`,
+    },
+  },
+};

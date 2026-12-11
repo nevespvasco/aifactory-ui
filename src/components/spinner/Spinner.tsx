@@ -58,35 +58,54 @@ export interface SpinnerCheck {
   done?: boolean;
 }
 
-export interface SpinnerChecklistProps {
+/** Every piece of UI text the checklist owns, so it can be translated. */
+export interface SpinnerChecklistLabels {
+  /** Button label while checks are running (overridden by `runningLabel`). */
+  running: string;
+  /** Button label once every check is done (overridden by `rerunLabel`). */
+  rerun: string;
+  /** Accessible name of the spinner on a running row. */
+  checkRunning: string;
+  /** Accessible name of the tick on a finished row. */
+  done: string;
+}
+
+export interface SpinnerChecklistProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Card title. */
   title: ReactNode;
   /** Checks, run in parallel. */
   checks: SpinnerCheck[];
   /** Plays the run on mount using each check's `completeAt`. */
   autoPlay?: boolean;
-  /** Button label while checks are running. */
+  /** Button label while checks are running; wins over `labels.running`. */
   runningLabel?: string;
-  /** Button label once every check is done. */
+  /** Button label once every check is done; wins over `labels.rerun`. */
   rerunLabel?: string;
   /** Called when the re-run button is pressed (the run restarts when `autoPlay` is on). */
   onRerun?: () => void;
   /** Called once when every check has completed. */
   onComplete?: () => void;
+  /** Override any UI text. */
+  labels?: Partial<SpinnerChecklistLabels>;
   className?: string;
 }
+
+const defaultLabels: SpinnerChecklistLabels = { running: "Running", rerun: "Re-run", checkRunning: "Running", done: "Done" };
 
 /** A card of parallel checks: each row spins until done, then shows a tick and its duration. */
 export function SpinnerChecklist({
   title,
   checks,
   autoPlay = false,
-  runningLabel = "Running",
-  rerunLabel = "Re-run",
+  runningLabel,
+  rerunLabel,
   onRerun,
   onComplete,
+  labels,
   className,
+  ...rest
 }: SpinnerChecklistProps) {
+  const t = { ...defaultLabels, ...labels };
   const [run, setRun] = useState(0);
   const [played, setPlayed] = useState<Record<string, boolean>>({});
   const onCompleteRef = useRef(onComplete);
@@ -112,6 +131,7 @@ export function SpinnerChecklist({
 
   return (
     <section
+      {...rest}
       aria-busy={!allDone}
       className={cn("w-[22.5rem] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card", className)}
     >
@@ -138,7 +158,7 @@ export function SpinnerChecklist({
           )}
         >
           {allDone ? <RotateCw className="size-3 stroke-2 text-fg-soft" /> : <Spinner size={12} label="" />}
-          {allDone ? rerunLabel : runningLabel}
+          {allDone ? (rerunLabel ?? t.rerun) : (runningLabel ?? t.running)}
         </button>
       </header>
       <ul>
@@ -153,7 +173,7 @@ export function SpinnerChecklist({
                     done ? "scale-50 opacity-0" : "scale-100 opacity-100",
                   )}
                 >
-                  {done ? null : <Spinner size={12} label="Running" />}
+                  {done ? null : <Spinner size={12} label={t.checkRunning} />}
                 </span>
                 <span
                   className={cn(
@@ -161,7 +181,7 @@ export function SpinnerChecklist({
                     done ? "scale-100 opacity-100" : "scale-50 opacity-0",
                   )}
                 >
-                  {done ? <Check aria-label="Done" className="size-3.5 stroke-2 text-muted" /> : null}
+                  {done ? <Check aria-label={t.done} className="size-3.5 stroke-2 text-muted" /> : null}
                 </span>
               </span>
               <span className="min-w-0 flex-1 truncate">{c.label}</span>
