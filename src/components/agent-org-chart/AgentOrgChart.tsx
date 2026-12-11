@@ -1,9 +1,20 @@
-import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { ArrowRight, X } from "lucide-react";
+import { Popover } from "radix-ui";
+import { Button } from "@/components/button";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { useFitScale } from "@/lib/use-fit-scale";
 
 export type OrgAgentStatus = "working" | "waiting" | "idle";
+
+/** A question an agent is waiting on, shown with Reply / Approve in its owner's detail card. */
+export interface OrgAsk {
+  /** Id of the agent that asks. */
+  agentId: string;
+  /** What the agent asks, e.g. "Refund €640 for order #48213?". */
+  question: ReactNode;
+}
 
 export interface OrgNode {
   id: string;
@@ -25,6 +36,8 @@ export interface OrgNode {
   moreTools?: number;
   /** Agents: current status. */
   status?: OrgAgentStatus;
+  /** People: the open question of one of their agents, shown with Reply / Approve in the detail card. */
+  ask?: OrgAsk;
 }
 
 export interface OrgStatusEvent {
@@ -50,6 +63,14 @@ export interface AgentOrgChartLabels {
   statuses: Record<OrgAgentStatus, string>;
   /** Accessible description of an agent's status. */
   statusDescriptions: Record<OrgAgentStatus, string>;
+  /** Detail card: label before the person this one reports to. */
+  reportsTo: string;
+  /** Detail card: reply button of an open question. */
+  reply: string;
+  /** Detail card: approve button of an open question. */
+  approve: string;
+  /** Detail card: accessible name of the close button. */
+  close: string;
 }
 
 export interface AgentOrgChartProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -66,6 +87,16 @@ export interface AgentOrgChartProps extends Omit<HTMLAttributes<HTMLElement>, "t
   onNodeSelect?: (node: OrgNode) => void;
   /** Called when an owner's "asks" row is activated. */
   onEscalationOpen?: (agent: OrgNode, owner: OrgNode) => void;
+  /** Id of the person whose detail card is open, or `null` for none (controlled). Activating a person's card toggles it. Only people open a card. */
+  openNode?: string | null;
+  /** Initial open card when `openNode` is not set. Closed by default. */
+  defaultOpenNode?: string | null;
+  /** Called with the id of the card that opens, or `null` when it closes (Esc, ×, click outside, activating the open card again). */
+  onOpenNodeChange?: (id: string | null) => void;
+  /** Called when "Approve" in a person's card is activated. The card stays open until the app closes it. */
+  onApprove?: (node: OrgNode, ask: OrgAsk) => void;
+  /** Called when "Reply" in a person's card is activated. */
+  onReply?: (node: OrgNode, ask: OrgAsk) => void;
   /** Override any UI text. */
   labels?: Partial<AgentOrgChartLabels>;
 }
@@ -82,6 +113,10 @@ const defaultLabels: AgentOrgChartLabels = {
   owns: (n) => `Owns ${n} ${n === 1 ? "agent" : "agents"}`,
   statuses: { working: "Working", waiting: "Waiting", idle: "Idle" },
   statusDescriptions: { working: "working", waiting: "waiting", idle: "idle" },
+  reportsTo: "Reports to",
+  reply: "Reply",
+  approve: "Approve",
+  close: "Close",
 };
 
 const W = 183;
@@ -89,6 +124,9 @@ const H = 80.5;
 const SLOT = 196;
 const LEVEL = 116;
 const AMBER = "#f0a955";
+/** Opacity of everything outside the open card's path, and the colour of the path itself. */
+const RECEDE = 0.4;
+const LIT = "#9b9b9f";
 
 /** Who owns which agent: people and agents in one reporting tree; a waiting agent escalates to its owner. */
 export function AgentOrgChart({
@@ -99,6 +137,11 @@ export function AgentOrgChart({
   escalationDelay = 1.6,
   onNodeSelect,
   onEscalationOpen,
+  openNode,
+  defaultOpenNode = null,
+  onOpenNodeChange,
+  onApprove,
+  onReply,
   labels: labelOverrides,
   className,
   style,
@@ -116,6 +159,11 @@ export function AgentOrgChart({
   const [introT, setIntro] = useState(0);
   const intro = autoPlay ? introT : 1;
   const timers = useRef<number[]>([]);
+  const [openId, setOpenId] = useControllableState<string | null>({ value: openNode, defaultValue: defaultOpenNode, onChange: onOpenNodeChange });
+  const rootRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const lastOpen = useRef<string | null>(null);
+  const detailId = useId();
 
   useEffect(() => {
     if (!autoPlay) return;
@@ -164,9 +212,31 @@ export function AgentOrgChart({
   const people = nodes.filter((n) => n.kind === "person").length;
   const working = agents.filter((a) => statusOf(a) === "working").length;
   const waiting = agents.filter((a) => statusOf(a) === "waiting").length;
+  // The card of one person: that person and the one they report to stay lit, everything else recedes.
+  const open = openId == null ? undefined : nodes.find((n) => n.id === openId && n.kind === "person");
+  if (open) lastOpen.current = open.id;
+  const lit = (id: string) => !open || id === open.id || id === open.parentId;
+  /** Agents below a node, through other agents only (the ones a person owns). */
+  const ownedOf = (id: string) => {
+    const owned: OrgNode[] = [];
+    const walk = (nodeId: string) =>
+      (layout.kids.get(nodeId) ?? []).forEach((k) => {
+        if (k.kind === "agent") {
+          owned.push(k);
+          walk(k.id);
+        }
+      });
+    walk(id);
+    return owned;
+  };
+  // The card is anchored to the open node's element, which stays mounted when another card opens.
+  const nodeEls = useRef(new Map<string, HTMLDivElement>());
+  const openRef = useRef<string | null>(null);
+  openRef.current = open?.id ?? null;
+  const anchor = useMemo(() => ({ get current() { return nodeEls.current.get(openRef.current ?? "") ?? null; } }) as { current: HTMLDivElement }, []);
 
   return (
-    <section {...props} aria-label={title} className={cn("max-w-full", className)} style={{ ...style, width: layout.width }}>
+    <section {...props} ref={rootRef} aria-label={title} className={cn("max-w-full", className)} style={{ ...style, width: layout.width }}>
       <header className="flex h-5 items-center">
         <h3 className="text-[0.84375rem] font-medium text-fg">{title}</h3>
         <span className="ml-auto flex items-center gap-[0.5625rem] text-[0.78125rem] text-subtle" aria-live="polite">
@@ -201,15 +271,25 @@ export function AgentOrgChart({
                     return `M${px} ${y0 + 3.5}V${ym - r}q0 ${r} ${s * r} ${r}H${kx - s * r}q${s * r} 0 ${s * r} ${r}V${kp.y - 4}`;
                   })();
                   const hot = statusOf(k) === "waiting";
+                  const onPath = open?.id === k.id;
+                  const recede = !!open && !onPath;
                   return (
                     <g key={k.id}>
-                      <path d={d} stroke="#4b4b50" pathLength={1} strokeDasharray={`${intro} 1`} />
+                      <path
+                        d={d}
+                        stroke={onPath ? LIT : "#4b4b50"}
+                        strokeWidth={onPath ? 2 : undefined}
+                        opacity={recede ? RECEDE : undefined}
+                        className={open ? "transition-[opacity,stroke] duration-200" : undefined}
+                        pathLength={1}
+                        strokeDasharray={`${intro} 1`}
+                      />
                       <path d={d} stroke="#c98a3e" strokeWidth="1.5" className="transition-opacity duration-500" opacity={hot ? 1 : 0} />
                       <path
                         d={`M${kx - 3.5} ${kp.y - 6.5}h7l-3.500 6Z`}
                         className="transition-[fill,opacity] duration-500"
-                        fill={hot ? "#c98a3e" : "#55555a"}
-                        opacity={intro >= 1 ? 1 : 0}
+                        fill={hot ? "#c98a3e" : onPath ? LIT : "#55555a"}
+                        opacity={intro >= 1 ? (recede && !hot ? RECEDE : 1) : 0}
                       />
                     </g>
                   );
@@ -223,15 +303,7 @@ export function AgentOrgChart({
           const p = layout.pos.get(n.id);
           if (!p) return null;
           const kids = layout.kids.get(n.id) ?? [];
-          const owned: OrgNode[] = [];
-          const walk = (id: string) =>
-            (layout.kids.get(id) ?? []).forEach((k) => {
-              if (k.kind === "agent") {
-                owned.push(k);
-                walk(k.id);
-              }
-            });
-          walk(n.id);
+          const owned = ownedOf(n.id);
           const leads = kids.length > 0 && kids.every((k) => k.kind === "person");
           const status = statusOf(n);
           const ask = kids.find((k) => k.kind === "agent" && statusOf(k) === "waiting" && asked.has(k.id));
@@ -240,17 +312,27 @@ export function AgentOrgChart({
           return (
             <div
               key={n.id}
+              ref={(el) => {
+                if (el) nodeEls.current.set(n.id, el);
+                else nodeEls.current.delete(n.id);
+              }}
               role="treeitem"
+              data-org-node={n.id}
               aria-description={n.kind === "agent" ? text.statusDescriptions[status] : undefined}
               className={cn(
                 "absolute rounded-[0.625rem] bg-[#1c1c1e] shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_1px_2px_rgb(0_0_0/0.3)] transition-shadow duration-500",
                 ask && "shadow-[0_0_0_1px_rgb(201_138_62/0.3),0_0_0_4px_rgb(201_138_62/0.08)]",
+                open && "transition-[box-shadow,opacity] duration-200",
               )}
-              style={{ left: p.x, top: p.y, width: W, height: H }}
+              style={{ left: p.x, top: p.y, width: W, height: H, opacity: lit(n.id) ? undefined : RECEDE }}
             >
               <button
                 type="button"
-                onClick={() => onNodeSelect?.(n)}
+                {...(n.kind === "person" ? { "aria-haspopup": "dialog" as const, "aria-expanded": open?.id === n.id } : null)}
+                onClick={() => {
+                  onNodeSelect?.(n);
+                  if (n.kind === "person") setOpenId((cur) => (cur === n.id ? null : n.id));
+                }}
                 className="flex h-[3.25rem] w-full items-center gap-[0.5625rem] rounded-[0.625rem] pl-[0.625rem] pr-2 text-left shadow-[inset_0_0_0_1px_rgb(255_255_255/0.04)] transition-[filter] duration-150 hover:brightness-110"
                 style={{
                   background:
@@ -357,20 +439,194 @@ export function AgentOrgChart({
             const c = layout.kids.get(p.id) ?? [];
             if (!c.length) return null;
             const pp = layout.pos.get(p.id)!;
+            const hot = c.some((k) => statusOf(k) === "waiting");
+            const onPath = !!open && open.parentId === p.id;
             return (
               <circle
                 key={p.id}
                 cx={pp.x + W / 2}
                 cy={pp.y + H}
                 r={3.25}
-                fill="#1f1f21"
-                className="transition-[stroke] duration-500"
-                stroke={c.some((k) => statusOf(k) === "waiting") ? "#c98a3e" : "#55555a"}
+                fill={onPath ? "#2c2c30" : "#1f1f21"}
+                className={open ? "transition-[stroke,opacity] duration-200" : "transition-[stroke] duration-500"}
+                stroke={hot ? "#c98a3e" : onPath ? LIT : "#55555a"}
+                opacity={open && !lit(p.id) && !hot ? RECEDE : undefined}
               />
             );
           })}
         </svg>
       </div>
+
+      {/* Outside the scaled tree: the card is placed in screen px, then scaled like the chart (`zoom`) so it follows the chart. */}
+      <Popover.Root
+        modal={false}
+        open={!!open}
+        onOpenChange={(o) => {
+          if (!o) setOpenId(null);
+        }}
+      >
+        <Popover.Anchor virtualRef={anchor} />
+        <Popover.Content
+          ref={contentRef}
+          side="top"
+          align="center"
+          sideOffset={6 * fit.scale}
+          collisionPadding={8}
+          tabIndex={-1}
+          style={fit.style}
+          aria-labelledby={detailId}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            contentRef.current?.focus({ preventScroll: true });
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            rootRef.current?.querySelector<HTMLElement>(`[data-org-node="${lastOpen.current}"] button`)?.focus({ preventScroll: true });
+          }}
+          onInteractOutside={(e) => {
+            // The cards toggle the panel themselves; a press on one must not close it first.
+            if ((e.target as Element | null)?.closest("[data-org-node]")) e.preventDefault();
+          }}
+          className="group/detail relative z-50 w-[17.8125rem] origin-[var(--radix-popover-content-transform-origin)] animate-pop-in rounded-xl border border-white/[0.04] bg-[#2c2c30] py-3 pb-[0.6875rem] pl-3 pr-[0.6875rem] shadow-overlay outline-none"
+        >
+          {open && (
+            <OrgDetail
+              node={open}
+              parent={nodes.find((n) => n.id === open.parentId)}
+              owned={ownedOf(open.id)}
+              statusOf={statusOf}
+              text={text}
+              titleId={detailId}
+              onApprove={onApprove}
+              onReply={onReply}
+              onClose={() => setOpenId(null)}
+            />
+          )}
+        </Popover.Content>
+      </Popover.Root>
     </section>
+  );
+}
+
+const tileStyle = (tint: string) => ({
+  background: `color-mix(in srgb, ${tint} 22%, #2c2c30)`,
+  borderColor: `color-mix(in srgb, ${tint} 30%, #2c2c30)`,
+});
+
+/** Agent tile of the detail card. */
+function DetailTile({ node }: { node: OrgNode }) {
+  return (
+    <span className="flex size-[1.125rem] shrink-0 items-center justify-center rounded-[0.3125rem] border [&>*]:scale-[0.9]" style={tileStyle(node.color ?? "#8a8a90")}>
+      {node.avatar}
+    </span>
+  );
+}
+
+interface OrgDetailProps {
+  node: OrgNode;
+  parent?: OrgNode;
+  owned: OrgNode[];
+  statusOf: (n: OrgNode) => OrgAgentStatus;
+  text: AgentOrgChartLabels;
+  titleId: string;
+  onApprove?: (node: OrgNode, ask: OrgAsk) => void;
+  onReply?: (node: OrgNode, ask: OrgAsk) => void;
+  onClose: () => void;
+}
+
+/** Body of a person's detail card: who they are, the open question, who they report to, the agents they own. */
+function OrgDetail({ node, parent, owned, statusOf, text, titleId, onApprove, onReply, onClose }: OrgDetailProps) {
+  const ask = node.ask;
+  const asking = ask ? owned.find((a) => a.id === ask.agentId) : undefined;
+  return (
+    <>
+      <div className="flex items-center gap-[0.5625rem]">
+        <span className="relative -top-px flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#3a3a3e] [&>*]:size-full">{node.avatar}</span>
+        <div className="min-w-0">
+          <p id={titleId} className="m-0 truncate text-[0.8125rem] font-medium leading-[1.0625rem] text-white">
+            {node.name}
+          </p>
+          <p className="relative top-px m-0 truncate text-[0.75rem] leading-[1.0625rem] text-[#949497]">{node.subtitle}</p>
+        </div>
+      </div>
+
+      {ask && (
+        <div className="mt-[0.5625rem] rounded-lg border border-[#5e4d3b] bg-[#3d3734] p-[0.5625rem]">
+          {asking && (
+            <p className="m-0 flex items-center gap-1.5 text-[0.75rem] font-medium leading-[1.125rem] text-[#f0a955]">
+              <DetailTile node={asking} />
+              {text.asks(asking.name)}
+            </p>
+          )}
+          <p className="m-0 mt-1 text-[0.8125rem] font-medium leading-[1.125rem] text-fg">{ask.question}</p>
+          <div className="mt-3 flex justify-end gap-1.5">
+            <Button
+              size="sm"
+              onClick={() => onReply?.(node, ask)}
+              className="h-6 rounded-md border border-white/[0.07] bg-[#2c2c30] px-[0.4375rem] text-[0.75rem] font-medium text-white shadow-none hover:bg-[#35353a]"
+            >
+              {text.reply}
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => onApprove?.(node, ask)}
+              className="h-6 rounded-md bg-white px-[0.4375rem] text-[0.75rem] font-medium text-[#1f1f21] shadow-none hover:bg-white/90"
+            >
+              {text.approve}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {parent && (
+        <div className="mt-2.5 flex items-center border-t border-white/[0.08] py-2.5 text-[0.75rem] leading-[1.125rem] text-[#949497]">
+          <span className="relative top-px w-[5.25rem] shrink-0">{text.reportsTo}</span>
+          <span className="flex min-w-0 items-center gap-[0.4375rem] text-[0.75rem] text-fg">
+            <span className="flex size-[1.125rem] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#3a3a3e] [&>*]:size-full">{parent.avatar}</span>
+            <span className="relative top-px truncate">{parent.name}</span>
+          </span>
+        </div>
+      )}
+
+      {owned.length > 0 && (
+        <div className="border-t border-white/[0.08] pt-[0.6875rem]">
+          <p className="m-0 text-[0.75rem] leading-4 text-[#949497]">{text.owns(owned.length)}</p>
+          <ul className="m-0 mt-1 list-none p-0">
+            {owned.map((a) => {
+              const st = statusOf(a);
+              return (
+                <li key={a.id} className="flex h-7 items-center gap-[0.4375rem] text-[0.75rem] text-fg">
+                  <DetailTile node={a} />
+                  <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                  {a.modelIcon && <span className="mr-0.5 flex size-3 shrink-0 items-center justify-center">{a.modelIcon}</span>}
+                  <span className="flex min-w-[2.9375rem] justify-end">
+                    <span
+                      className={cn(
+                        "text-[0.75rem]",
+                        st === "working" && "text-[#afafb0]",
+                        st === "idle" && "text-faint",
+                        st === "waiting" && "-mr-[0.3125rem] rounded-[0.25rem] bg-[#3a2819] px-[0.3125rem] font-medium leading-[1.125rem] text-[#f0a955]",
+                      )}
+                    >
+                      {text.statuses[st]}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      <button
+        type="button"
+        aria-label={text.close}
+        onClick={onClose}
+        className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-md text-muted opacity-0 transition-opacity hover:bg-white/[0.06] hover:text-fg focus-visible:opacity-100 group-hover/detail:opacity-100"
+      >
+        <X className="size-3.5" strokeWidth={1.75} />
+      </button>
+    </>
   );
 }

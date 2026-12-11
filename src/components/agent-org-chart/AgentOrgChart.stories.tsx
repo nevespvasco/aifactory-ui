@@ -93,6 +93,33 @@ export const Escalated: Story = {
   args: { autoPlay: false, events: [], nodes: nodes.map((n) => (n.id === "refunds" ? { ...n, status: "waiting" as const } : n)) },
 };
 
+/** Static: Noah's card open (reference screenshot): his open question with Reply / Approve, who he reports to and the agents he owns; the rest recedes. */
+export const DetailOpen: Story = {
+  args: {
+    autoPlay: false,
+    events: [],
+    openNode: "noah",
+    onOpenNodeChange: fn(),
+    onApprove: fn(),
+    onReply: fn(),
+    nodes: nodes.map((n) =>
+      n.id === "refunds"
+        ? { ...n, status: "waiting" as const }
+        : n.id === "noah"
+          ? { ...n, ask: { agentId: "refunds", question: "Refund €640 for order #48213?" } }
+          : n,
+    ),
+  },
+  // Room above the chart: the card sits above Noah and would otherwise flip below him.
+  decorators: [
+    (Story) => (
+      <div style={{ paddingTop: 120, width: "100%", display: "flex", justifyContent: "center" }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
 /** Every UI text replaced through `labels`. */
 export const Translated: Story = {
   args: {
@@ -110,6 +137,10 @@ export const Translated: Story = {
       owns: (n) => `Tem ${n} ${n === 1 ? "agente" : "agentes"}`,
       statuses: { working: "A trabalhar", waiting: "À espera", idle: "Inativo" },
       statusDescriptions: { working: "a trabalhar", waiting: "à espera", idle: "inativo" },
+      reportsTo: "Reporta a",
+      reply: "Responder",
+      approve: "Aprovar",
+      close: "Fechar",
     },
   },
 };
