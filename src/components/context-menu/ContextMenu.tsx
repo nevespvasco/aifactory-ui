@@ -11,8 +11,10 @@ export interface ContextMenuItem {
   label: string;
   /** Leading icon (16px). */
   icon?: ReactNode;
-  /** Keyboard hint at the right edge, e.g. "⌘O". */
-  shortcut?: string;
+  /** Keyboard hint at the right edge, e.g. "⌘O" (text, or your own key caps). */
+  shortcut?: ReactNode;
+  /** A second, quieter line under the label for choices that are not self-explanatory. */
+  description?: ReactNode;
   /** Destructive styling. */
   danger?: boolean;
   /** Non-interactive, dimmed. */
@@ -52,7 +54,7 @@ export interface ContextMenuProps {
 }
 
 const surface =
-  "z-50 min-w-[10.5rem] rounded-xl border border-line-strong bg-[#1f1f21] p-[0.21875rem] shadow-overlay " +
+  "z-50 min-w-[10.5rem] rounded-xl border border-line-strong bg-overlay p-[0.21875rem] shadow-overlay " +
   "origin-[var(--radix-context-menu-content-transform-origin)] data-[state=open]:animate-pop-in";
 
 const itemClass =
@@ -60,7 +62,7 @@ const itemClass =
   "transition-colors duration-100 data-[highlighted]:bg-hover data-[highlighted]:text-fg data-[state=open]:bg-hover " +
   "data-[disabled]:pointer-events-none data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.6]";
 
-const dangerClass = "text-[#e8695f] data-[highlighted]:bg-[#3a2523] data-[highlighted]:text-[#f07f75]";
+const dangerClass = "text-danger data-[highlighted]:bg-danger-bg data-[highlighted]:text-danger-strong";
 
 function Entries({ items, onSelect }: { items: ContextMenuEntry[]; onSelect?: (id: string) => void }) {
   return (
@@ -76,6 +78,7 @@ function Entries({ items, onSelect }: { items: ContextMenuEntry[]; onSelect?: (i
             </Radix.Label>
           );
         }
+        const description = entry.description;
         const inner = (
           <>
             {entry.icon !== undefined && (
@@ -83,7 +86,10 @@ function Entries({ items, onSelect }: { items: ContextMenuEntry[]; onSelect?: (i
                 {entry.icon}
               </span>
             )}
-            <span className="flex-1 truncate">{entry.label}</span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate">{entry.label}</span>
+              {description && <span className="truncate text-[0.75rem] text-subtle">{description}</span>}
+            </span>
           </>
         );
         if (entry.items?.length) {
@@ -105,7 +111,7 @@ function Entries({ items, onSelect }: { items: ContextMenuEntry[]; onSelect?: (i
           <Radix.Item
             key={entry.id}
             disabled={entry.disabled}
-            className={cn(itemClass, entry.danger && dangerClass)}
+            className={cn(itemClass, entry.description && "h-auto py-1.5", entry.danger && dangerClass)}
             onSelect={() => {
               entry.onSelect?.();
               onSelect?.(entry.id);
