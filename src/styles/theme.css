@@ -53,6 +53,15 @@
   --color-accent-soft: #3a4f7a;
   --color-claude: #d97757;
 
+  /* Code blocks */
+  --color-code-bg: #1b1b1d;
+  --color-code-plain: #dcdce0;
+  --color-code-keyword: #c5a8f6;
+  --color-code-string: #5fd3b9;
+  --color-code-number: #f0a26e;
+  --color-code-comment: #6c6c72;
+  --color-code-function: #82b4f2;
+
   --radius-xs: 0.25rem;
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
