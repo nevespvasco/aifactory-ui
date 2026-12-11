@@ -7,10 +7,10 @@ import {
   type ReactNode,
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, CircleAlert, Info, X } from "lucide-react";
+import { Check, CircleAlert, Info, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-export type ToastType = "default" | "success" | "error" | "info" | "loading";
+export type ToastType = "default" | "success" | "warning" | "error" | "info" | "loading";
 
 export interface ToastAction {
   /** Button label. */
@@ -44,6 +44,7 @@ export interface ToastApi {
   /** Shows a plain toast and returns its id. */
   (title: ReactNode, options?: ToastOptions): string;
   success: (title: ReactNode, options?: ToastOptions) => string;
+  warning: (title: ReactNode, options?: ToastOptions) => string;
   error: (title: ReactNode, options?: ToastOptions) => string;
   info: (title: ReactNode, options?: ToastOptions) => string;
   loading: (title: ReactNode, options?: ToastOptions) => string;
@@ -92,6 +93,7 @@ export function createToastStore(): ToastStore {
 
   const toast = ((title: ReactNode, options?: ToastOptions) => push("default", title, options)) as ToastApi;
   toast.success = (t, o) => push("success", t, o);
+  toast.warning = (t, o) => push("warning", t, o);
   toast.error = (t, o) => push("error", t, o);
   toast.info = (t, o) => push("info", t, o);
   toast.loading = (t, o) => push("loading", t, o);
@@ -371,6 +373,8 @@ function ToastIcon({ data }: { data: ToastData }) {
           <Check className="size-2 stroke-[3]" />
         </span>
       );
+    case "warning":
+      return <TriangleAlert className="size-3.5 animate-pop-in stroke-[1.75] text-warning" />;
     case "error":
       return <CircleAlert className="size-3.5 animate-pop-in stroke-[1.75] text-danger" />;
     case "info":
