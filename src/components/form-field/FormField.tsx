@@ -139,9 +139,9 @@ export function FormField({
 const control =
   "w-full rounded-md border border-line bg-surface px-[0.5625rem] text-[0.8125rem] text-fg placeholder:text-subtle " +
   "transition-[border-color,box-shadow,background-color] duration-150 ease-out-quint outline-none " +
-  "hover:border-line-strong focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_rgb(91_141_239/0.22)] " +
+  "hover:border-line-strong focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-accent)_22%,transparent)] " +
   "aria-[invalid=true]:border-danger-line aria-[invalid=true]:hover:border-danger-strong " +
-  "aria-[invalid=true]:focus-visible:border-danger-strong aria-[invalid=true]:focus-visible:shadow-[0_0_0_3px_rgb(217_101_92/0.2)] " +
+  "aria-[invalid=true]:focus-visible:border-danger-strong aria-[invalid=true]:focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-danger-strong)_20%,transparent)] " +
   "disabled:cursor-not-allowed";
 
 /** Single-line text control styled for `FormField`. */
@@ -159,13 +159,18 @@ export const FieldTextarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttribu
   },
 );
 
+export interface FieldSelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
+  /** Class for the element that wraps the select and its chevron. */
+  wrapperClassName?: string;
+}
+
 /** Native select styled for `FormField`. */
-export const FieldSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function FieldSelect(
-  { className, children, ...props },
+export const FieldSelect = forwardRef<HTMLSelectElement, FieldSelectProps>(function FieldSelect(
+  { className, wrapperClassName, children, ...props },
   ref,
 ) {
   return (
-    <div className="relative">
+    <div className={cn("relative", wrapperClassName)}>
       <select ref={ref} className={cn(control, "h-[2.0625rem] cursor-pointer appearance-none pr-8", className)} {...props}>
         {children}
       </select>
