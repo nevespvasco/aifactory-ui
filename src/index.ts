@@ -9,6 +9,7 @@ export * from "./components/agent-checkpoints";
 export * from "./components/agent-consensus";
 export * from "./components/agent-crew";
 export * from "./components/agent-cursors";
+export * from "./components/agent-dispatcher";
 export * from "./components/agent-finder";
 export * from "./components/agent-findings";
 export * from "./components/agent-flame-graph";
