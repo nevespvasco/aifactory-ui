@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
+import { Popover } from "radix-ui";
+import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { Badge } from "@/components/badge";
 import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -29,6 +32,10 @@ export interface MetroLine {
   color: string;
   /** Model vendor mark shown in the legend chip. */
   icon?: ReactNode;
+  /** Model name shown in the detail panel (see `openLine`), e.g. "Gemini 3 Pro". */
+  model?: string;
+  /** Vendor mark in front of `model` in the detail panel. Falls back to `icon`. */
+  modelIcon?: ReactNode;
   /** Ordered stops. The line's train departs once every other line passing through its first station has arrived there. */
   stops: MetroStop[];
 }
@@ -43,6 +50,12 @@ export interface AgentMetroMapLabels {
   map: string;
   /** Accessible name of a station; `reached` is true once a train got there. */
   station: (label: string, reached: boolean) => string;
+  /** Badge on the station a line's train is at, in the detail panel. */
+  now: string;
+  /** Accessible name of the detail panel's close button. */
+  close: string;
+  /** Accessible name of the list of stops in the detail panel. */
+  stops: string;
 }
 
 export interface AgentMetroMapProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -75,6 +88,19 @@ export interface AgentMetroMapProps extends Omit<HTMLAttributes<HTMLElement>, "t
   onFocusedLineChange?: (lineId: string | null) => void;
   /** Called when a legend chip is pressed, in addition to toggling the highlight. */
   onLineSelect?: (line: MetroLine) => void;
+  /**
+   * Id of the line whose detail panel is open (controlled); `null` closes it. Separate from `focusedLine`: the panel
+   * shows the line's model and its stops (reached ones in the line colour, the current one marked `labels.now`, later
+   * ones faded) and dims the other lines. Pressing a legend chip only opens it when this prop, `defaultOpenLine` or
+   * `onOpenLineChange` is set, so maps that do not use it behave as before.
+   */
+  openLine?: string | null;
+  /** Initially open line id when uncontrolled. Closed by default. */
+  defaultOpenLine?: string | null;
+  /** Called with the next open line id (`null` when the panel closes: ×, Esc or outside press). */
+  onOpenLineChange?: (lineId: string | null) => void;
+  /** Called with the station each line's train is working toward (`lineId` -> `stationId`; the last stop once it arrived, absent while the line has not started) on mount and whenever one changes. */
+  onCurrentStationsChange?: (current: Record<string, string>) => void;
   /** Override any UI text. */
   labels?: Partial<AgentMetroMapLabels>;
 }
@@ -84,8 +110,13 @@ const defaultLabels: AgentMetroMapLabels = {
   lines: "Lines",
   map: "Map",
   station: (label, reached) => `${label}${reached ? " (reached)" : ""}`,
+  now: "Now",
+  close: "Close",
+  stops: "Stops",
 };
 
+/** A line colour mixed into the panel background, for stops the train has not reached. */
+const tint = (color: string, percent: number) => `color-mix(in srgb, ${color} ${percent}%, #1c1c1e)`;
 const PAD_X = 56;
 const PAD_TOP = 56.5;
 const PAD_BOTTOM = 43;
@@ -111,6 +142,10 @@ export function AgentMetroMap({
   defaultFocusedLine = null,
   onFocusedLineChange,
   onLineSelect,
+  openLine: openLineProp,
+  defaultOpenLine,
+  onOpenLineChange,
+  onCurrentStationsChange,
   labels: labelOverrides,
   className,
   style,
@@ -123,6 +158,16 @@ export function AgentMetroMap({
     defaultValue: defaultFocusedLine,
     onChange: onFocusedLineChange,
   });
+  const [openId, setOpenId] = useControllableState<string | null>({
+    value: openLineProp,
+    defaultValue: defaultOpenLine ?? null,
+    onChange: onOpenLineChange,
+  });
+  // The legend only opens the panel for apps that use the open-line API, so existing maps keep their behaviour.
+  const openable = openLineProp !== undefined || defaultOpenLine !== undefined || onOpenLineChange !== undefined;
+  const panelId = useId();
+  const anchorRef = useRef<HTMLElement | null>(null);
+  const outsideRef = useRef(false);
 
   const model = useMemo(() => {
     const byId = new Map(stations.map((s) => [s.id, s]));
@@ -219,12 +264,23 @@ export function AgentMetroMap({
     const from = b.stationAt[i];
     const to = b.stationAt[Math.min(n, i + 1)];
     const dist = from.dist + (to.dist - from.dist) * f;
-    if (started) {
-      const reach = f > 0 ? i + 1 : i;
-      b.stationAt.slice(0, reach + 1).forEach((st) => visited.set(st.id, [...(visited.get(st.id) ?? []), b.line.color]));
-    }
-    return { ...b, started, dist, moving: f > 0 && f < 1, done: lp >= n && n > 0 };
+    // Index of the last station the train reached or is leaving for; -1 before the line starts.
+    const reach = started ? (f > 0 ? i + 1 : i) : -1;
+    // Index of the station the train is working toward (the next stop once it left one, the last stop once it finished).
+    const heading = started ? Math.min(n, i + 1) : -1;
+    // The open line also lights the station its train is heading for, so the map agrees with its detail panel.
+    const lit = b.line.id === openId ? heading : reach;
+    if (started) b.stationAt.slice(0, lit + 1).forEach((st) => visited.set(st.id, [...(visited.get(st.id) ?? []), b.line.color]));
+    return { ...b, started, dist, heading, current: b.stationAt[heading]?.id, moving: f > 0 && f < 1, done: lp >= n && n > 0 };
   });
+
+  const currentKey = trains.map((b) => `${b.line.id}\u0000${b.current ?? ""}`).join("\u0001");
+  const onCurrentRef = useRef(onCurrentStationsChange);
+  onCurrentRef.current = onCurrentStationsChange;
+  useEffect(() => {
+    onCurrentRef.current?.(Object.fromEntries(trains.flatMap((b) => (b.current ? [[b.line.id, b.current] as const] : []))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `currentKey` is the serialised `trains[].current`.
+  }, [currentKey]);
 
   const at = (b: (typeof trains)[number], dist: number): Pt => {
     let rest = Math.max(0, Math.min(b.total, dist));
@@ -238,7 +294,11 @@ export function AgentMetroMap({
     return b.pts[0];
   };
 
-  const dimmed = (id: string) => focusLine !== null && focusLine !== id;
+  const openTrain = openId === null ? undefined : trains.find((b) => b.line.id === openId);
+  const detail = openTrain?.line.id ?? null;
+  // Opening a line's panel dims the other lines the same way a legend highlight does.
+  const emphasis = detail ?? focusLine;
+  const dimmed = (id: string) => emphasis !== null && emphasis !== id;
   const labelStyle = (s: MetroStation, p: Pt) => {
     switch (s.labelPosition ?? "top") {
       case "bottom": return { x: p.x, y: p.y + 24, anchor: "middle" as const };
@@ -259,33 +319,136 @@ export function AgentMetroMap({
     >
       <div className="px-[1.375rem] pt-5">
         {title && <h3 className="text-[0.875rem] font-medium leading-5 text-fg">{title}</h3>}
-        <ul className="mt-[0.5rem] flex flex-wrap gap-[0.375rem]" aria-label={t.lines}>
-          {lines.map((l) => (
-            <li key={l.id}>
-              <button
-                type="button"
-                aria-pressed={focusLine === l.id}
-                onClick={() => {
-                  setFocusLine((v) => (v === l.id ? null : l.id));
-                  onLineSelect?.(l);
-                }}
-                className={cn(
-                  "flex h-7 items-center gap-[0.4375rem] rounded-lg bg-[#262628] pl-[0.5625rem] pr-[0.5rem] text-[0.75rem] font-medium text-fg-soft shadow-button transition-[background-color,opacity,color] duration-150 hover:bg-[#2e2e31] hover:text-fg",
-                  focusLine === l.id && "bg-[#2e2e31] text-fg",
-                  dimmed(l.id) && "opacity-50",
-                )}
-              >
-                <span className="h-[0.15625rem] w-3 rounded-full" style={{ background: l.color }} />
-                {l.name}
-                {l.icon && (
-                  <span className="flex size-[1.125rem] items-center justify-center rounded-[0.3125rem] border border-line bg-[#1c1c1e]">
-                    {l.icon}
-                  </span>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <Popover.Root
+          open={!!openTrain}
+          modal={false}
+          onOpenChange={(o) => {
+            if (!o) setOpenId(null);
+          }}
+        >
+          <Popover.Anchor virtualRef={anchorRef} />
+          <ul className="mt-[0.5rem] flex flex-wrap gap-[0.375rem]" aria-label={t.lines}>
+            {lines.map((l) => {
+              const open = detail === l.id;
+              return (
+                <li key={l.id}>
+                  <button
+                    ref={(el) => {
+                      // Keep the last open chip after the panel closes, so focus can return to it.
+                      if (open && el) anchorRef.current = el;
+                    }}
+                    type="button"
+                    data-metro-chip=""
+                    aria-pressed={focusLine === l.id}
+                    aria-haspopup={openable ? "dialog" : undefined}
+                    aria-expanded={openable ? open : undefined}
+                    aria-controls={open ? panelId : undefined}
+                    onClick={() => {
+                      setFocusLine((v) => (v === l.id ? null : l.id));
+                      if (openable) setOpenId((v) => (v === l.id ? null : l.id));
+                      onLineSelect?.(l);
+                    }}
+                    className={cn(
+                      "flex h-7 items-center gap-[0.4375rem] rounded-lg bg-[#262628] pl-[0.5625rem] pr-[0.5rem] text-[0.75rem] font-medium text-fg-soft shadow-button transition-[background-color,opacity,color] duration-150 hover:bg-[#2e2e31] hover:text-fg",
+                      focusLine === l.id && "bg-[#2e2e31] text-fg",
+                      dimmed(l.id) && (focusLine !== null ? "opacity-50" : "text-muted opacity-70"),
+                      open && "bg-[#2c2c2f] text-fg ring-1 ring-inset ring-line-strong",
+                    )}
+                  >
+                    <span className="h-[0.15625rem] w-3 rounded-full" style={{ background: l.color }} />
+                    {l.name}
+                    {l.icon && (
+                      <span className={cn("flex size-[1.125rem] items-center justify-center rounded-[0.3125rem] border border-line bg-[#1c1c1e]", detail !== null && "bg-transparent")}>
+                        {l.icon}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {openTrain && (
+            <Popover.Content
+              id={panelId}
+              side="bottom"
+              align="center"
+              sideOffset={10}
+              collisionPadding={8}
+              aria-labelledby={`${panelId}-title`}
+              onOpenAutoFocus={(e) => {
+                e.preventDefault();
+                outsideRef.current = false;
+                (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
+              }}
+              onCloseAutoFocus={(e) => {
+                e.preventDefault();
+                if (!outsideRef.current) anchorRef.current?.focus({ preventScroll: true });
+              }}
+              onInteractOutside={(e) => {
+                // A legend chip handles its own press (it toggles or switches the open line).
+                if ((e.target as HTMLElement | null)?.closest?.("[data-metro-chip]")) e.preventDefault();
+                else outsideRef.current = true;
+              }}
+              className="z-50 w-64 max-w-[var(--radix-popover-content-available-width)] origin-[var(--radix-popover-content-transform-origin)] animate-pop-in rounded-xl border border-line bg-[#1c1c1e] p-[0.5625rem] shadow-overlay outline-none"
+            >
+              <div className="flex h-5 items-center gap-1.5">
+                <span aria-hidden className="grid size-4 shrink-0 grid-cols-3 place-content-center place-items-center gap-[0.09375rem] px-0.5 opacity-50">
+                  {Array.from({ length: 9 }, (_, i) => (
+                    <span key={i} className="size-[0.1875rem] rounded-[0.5px] animate-pulse-soft" style={{ background: openTrain.line.color, animationDelay: `${((i * 7) % 9) * -0.18}s` }} />
+                  ))}
+                </span>
+                <h4 id={`${panelId}-title`} className="m-0 text-[0.78125rem] font-medium leading-5 text-white">
+                  {openTrain.line.name}
+                </h4>
+                <Popover.Close
+                  aria-label={t.close}
+                  className="-mr-0.5 ml-auto grid size-5 place-items-center rounded-md text-[#85858a] transition-colors duration-150 hover:text-fg"
+                >
+                  <X className="size-[0.8125rem]" strokeWidth={1.75} aria-hidden />
+                </Popover.Close>
+              </div>
+              {(openTrain.line.model || openTrain.line.modelIcon || openTrain.line.icon) && (
+                <div className="mt-2 flex h-[1.125rem] items-center gap-1.5 text-[0.71875rem] leading-[1.125rem] text-[#85858a]">
+                  {(openTrain.line.modelIcon ?? openTrain.line.icon) && (
+                    <span className="flex size-[1.125rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-line bg-[#2c2c2f]">
+                      {openTrain.line.modelIcon ?? openTrain.line.icon}
+                    </span>
+                  )}
+                  {openTrain.line.model}
+                </div>
+              )}
+              <ol className="m-0 mt-2 list-none border-t border-line p-0 pt-2" aria-label={t.stops}>
+                {openTrain.stationAt.map((st, k) => {
+                  const reached = k <= openTrain.heading;
+                  const now = k === openTrain.heading;
+                  const color = openTrain.line.color;
+                  const label = stations.find((s) => s.id === st.id)?.label ?? st.id;
+                  return (
+                    <li key={`${st.id}-${k}`} aria-current={now ? "step" : undefined} className="relative flex h-[1.375rem] items-center pl-[1.375rem]">
+                      {k > 0 && (
+                        <span aria-hidden className="absolute left-[0.46875rem] top-0 h-1/2 w-[0.1875rem] -translate-x-1/2" style={{ background: reached ? color : tint(color, 28) }} />
+                      )}
+                      {k < openTrain.stationAt.length - 1 && (
+                        <span aria-hidden className="absolute bottom-0 left-[0.46875rem] h-1/2 w-[0.1875rem] -translate-x-1/2" style={{ background: k + 1 <= openTrain.heading ? color : tint(color, 28) }} />
+                      )}
+                      <span
+                        aria-hidden
+                        className="absolute left-[0.46875rem] top-1/2 size-[0.6875rem] -translate-x-1/2 -translate-y-1/2 rounded-full border-[0.15625rem] bg-[#2c2c2f]"
+                        style={{ borderColor: reached ? color : tint(color, 30) }}
+                      />
+                      <span className={cn("text-[0.71875rem] leading-[1.125rem]", reached ? "text-fg" : "text-[#85858a]")}>{label}</span>
+                      {now && (
+                        <Badge size="sm" className="ml-2 bg-[#1b2c4d] text-[0.65rem] text-[#6ea6fb]">
+                          {t.now}
+                        </Badge>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </Popover.Content>
+          )}
+        </Popover.Root>
       </div>
 
       <div ref={fit.ref} className="relative mt-3" style={{ height: model.height, ...fit.style }}>
@@ -310,7 +473,8 @@ export function AgentMetroMap({
             const owner = model.built.find((b) => b.stationAt.some((st) => st.id === s.id));
             const color = owner?.line.color ?? "#888";
             const lab = labelStyle(s, p);
-            const fade = dimmed(owner?.line.id ?? "") && !model.built.some((b) => b.line.id === focusLine && b.stationAt.some((st) => st.id === s.id));
+            const onOpen = openTrain?.stationAt.some((st) => st.id === s.id) ?? false;
+            const fade = dimmed(owner?.line.id ?? "") && !model.built.some((b) => b.line.id === emphasis && b.stationAt.some((st) => st.id === s.id));
             return (
               <g
                 key={s.id}
@@ -332,7 +496,7 @@ export function AgentMetroMap({
                   cx={p.x}
                   cy={p.y}
                   r={5}
-                  fill="#1c1c1e"
+                  fill={onOpen ? "#2c2c2f" : "#1c1c1e"}
                   stroke={hit ? (shared ? "#d6d6da" : color) : shared ? "#5c5c61" : color}
                   strokeOpacity={hit || shared ? 1 : 0.4}
                   strokeWidth={2}
@@ -343,7 +507,11 @@ export function AgentMetroMap({
                   x={lab.x}
                   y={lab.y}
                   textAnchor={lab.anchor}
-                  className={cn("select-none text-[0.75rem] font-medium transition-[fill] duration-300 group-hover:fill-[#ececee]", hit ? "fill-[#ececee]" : "fill-[#77777c]")}
+                  className={cn(
+                    "select-none text-[0.75rem] font-medium transition-[fill] duration-300 group-hover:fill-[#ececee]",
+                    hit ? "fill-[#ececee]" : onOpen ? "fill-[#85858a]" : "fill-[#77777c]",
+                    onOpen && s.id === openTrain?.current && "fill-[#fafafa]",
+                  )}
                 >
                   {s.label}
                 </text>

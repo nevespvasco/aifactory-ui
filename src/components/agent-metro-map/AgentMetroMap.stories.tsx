@@ -29,12 +29,12 @@ const stations: MetroStation[] = [
 ];
 
 const lines: MetroLine[] = [
-  { id: "planner", name: "Planner", color: "#4f86f0", icon: <ClaudeGlyph size={12} />, stops: ["brief", "split", "track", "review", "staging", "sign-off", "production"] },
-  { id: "coder", name: "Coder", color: "#a45bf0", icon: <OpenAIGlyph size={13} />, stops: ["split", "branch", "write-fix", "tests", "review"] },
-  { id: "writer", name: "Writer", color: "#2cc5a6", icon: <GeminiGlyph size={12} />, stops: ["split", "draft", "screenshots", "proofread", "review"] },
-  { id: "researcher", name: "Researcher", color: "#e8873a", icon: <ClaudeGlyph size={12} />, stops: ["question", "search", "read-docs", "write-fix"] },
-  { id: "qa", name: "QA", color: "#e0488c", icon: <OpenAIGlyph size={13} />, stops: ["review", { x: 6.1, y: 3 }, "e2e", "load", "sign-off"] },
-  { id: "support", name: "Support", color: "#5d6fd8", icon: <GeminiGlyph size={12} />, stops: ["proofread", "help", "translate", "publish"] },
+  { id: "planner", name: "Planner", color: "#4f86f0", icon: <ClaudeGlyph size={12} />, model: "Claude Opus 5.5", stops: ["brief", "split", "track", "review", "staging", "sign-off", "production"] },
+  { id: "coder", name: "Coder", color: "#a45bf0", icon: <OpenAIGlyph size={13} />, model: "GPT-6 Codex", stops: ["split", "branch", "write-fix", "tests", "review"] },
+  { id: "writer", name: "Writer", color: "#2cc5a6", icon: <GeminiGlyph size={12} />, model: "Gemini 3 Pro", stops: ["split", "draft", "screenshots", "proofread", "review"] },
+  { id: "researcher", name: "Researcher", color: "#e8873a", icon: <ClaudeGlyph size={12} />, model: "Claude Sonnet 5.5", stops: ["question", "search", "read-docs", "write-fix"] },
+  { id: "qa", name: "QA", color: "#e0488c", icon: <OpenAIGlyph size={13} />, model: "GPT-6", stops: ["review", { x: 6.1, y: 3 }, "e2e", "load", "sign-off"] },
+  { id: "support", name: "Support", color: "#5d6fd8", icon: <GeminiGlyph size={12} />, model: "Gemini 3 Flash", stops: ["proofread", "help", "translate", "publish"] },
 ];
 
 const meta = {
@@ -87,5 +87,26 @@ export const Translated: Story = {
       map: "Mapa",
       station: (label, reached) => `${label}${reached ? " (alcançada)" : ""}`,
     },
+  },
+};
+
+/**
+ * The Writer legend chip is open (reference screenshot): its detail panel lists the line's stops, the others are dimmed.
+ * The app owns `openLine`; × and Esc report `null` through `onOpenLineChange`.
+ */
+export const DetailOpen: Story = {
+  args: { autoPlay: false, progress: 2, openLine: "writer", onOpenLineChange: fn(), onCurrentStationsChange: fn() },
+  render: (args) => {
+    const [open, setOpen] = useState<string | null>(args.openLine ?? null);
+    return (
+      <AgentMetroMap
+        {...args}
+        openLine={open}
+        onOpenLineChange={(id) => {
+          setOpen(id);
+          args.onOpenLineChange?.(id);
+        }}
+      />
+    );
   },
 };
