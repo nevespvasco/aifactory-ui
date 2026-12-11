@@ -24,11 +24,11 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const variants: Record<BadgeVariant, string> = {
-  neutral: "bg-[#232325] text-[#b5b5b7]",
-  info: "bg-[#112a49] text-[#80bdfe]",
-  warning: "bg-[#372114] text-[#ffb963]",
-  success: "bg-[#132e1b] text-[#71ca94]",
-  danger: "bg-[#381b17] text-[#fa9485]",
+  neutral: "bg-overlay text-fg-soft",
+  info: "bg-info-bg text-info",
+  warning: "bg-warning-bg text-warning",
+  success: "bg-success-bg text-success",
+  danger: "bg-danger-bg text-danger",
   accent: "bg-[#2f253d] text-[#cbabf6]",
 };
 
