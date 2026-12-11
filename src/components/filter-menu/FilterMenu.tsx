@@ -135,7 +135,7 @@ export function FilterMenu({
 
   return (
     <div
-      className={cn("w-[27.625rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
+      className={cn("w-[27.625rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
       {...rest}
     >
       <div className="border-b border-line px-[1.125rem] pt-4 pb-[0.8125rem]">

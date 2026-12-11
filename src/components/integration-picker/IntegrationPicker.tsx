@@ -211,7 +211,7 @@ export function IntegrationPicker({
   };
 
   return (
-    <section {...rest} className={cn("w-[41.375rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
+    <section {...rest} className={cn("@container w-full max-w-[41.375rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
       <header className="flex h-[3rem] items-center gap-[0.375rem] border-b border-line pr-3 pl-[0.625rem]">
         {onBack && (
           <button
@@ -242,8 +242,8 @@ export function IntegrationPicker({
         <Key wide>⌘/</Key>
       </header>
 
-      <div className="flex h-[22.25rem]">
-        <div ref={listRef} id={`${uid}-list`} role="listbox" aria-label={scopeLabel} className="w-[17.5rem] shrink-0 overflow-y-auto border-r border-line pb-1 [scrollbar-width:none]">
+      <div className="flex h-[22.25rem] @max-[34rem]:h-auto @max-[34rem]:flex-col">
+        <div ref={listRef} id={`${uid}-list`} role="listbox" aria-label={scopeLabel} className="w-[17.5rem] shrink-0 overflow-y-auto border-r border-line pb-1 [scrollbar-width:none] @max-[34rem]:max-h-[15rem] @max-[34rem]:w-full @max-[34rem]:border-r-0 @max-[34rem]:border-b">
           {groups.length === 0 && <p className="px-3 py-6 text-center text-[0.8125rem] text-subtle">{t.noResults}</p>}
           {groups.map((g) => (
             <div key={g.key} role="group" aria-label={g.label}>
@@ -371,7 +371,7 @@ export function IntegrationPicker({
         </div>
       </div>
 
-      <footer className="flex h-[2.3125rem] items-center gap-[0.1875rem] border-t border-line pr-3 pl-3 text-[0.75rem] text-muted">
+      <footer className="flex h-[2.3125rem] items-center gap-[0.1875rem] border-t border-line pr-3 pl-3 text-[0.75rem] text-muted @max-[34rem]:h-auto @max-[34rem]:min-h-[2.3125rem] @max-[34rem]:flex-wrap @max-[34rem]:gap-y-1 @max-[34rem]:py-1.5 @max-[34rem]:whitespace-nowrap">
         <span className="mr-[0.5625rem] size-[0.3125rem] rounded-[1.5px] bg-success" aria-hidden />
         <span aria-live="polite">
           {t.connectedCount(total, integrations.length)}

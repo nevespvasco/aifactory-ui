@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface WorkbenchFile {
   /** Stable id. */
@@ -169,6 +170,9 @@ export function AgentWorkbench({
 
   // Geometry of the fan-out lines between the assistant and the tools.
   const rootRef = useRef<HTMLDivElement>(null);
+  // Fixed-size map: below its design width (the three cards and their links) it shrinks with CSS zoom.
+  const fit = useFitScale<HTMLDivElement>(804);
+  const k = fit.scale;
   const assistantRef = useRef<HTMLDivElement>(null);
   const toolRefs = useRef<(HTMLLIElement | null)[]>([]);
   const [geo, setGeo] = useState<{ w: number; h: number; y0: number; y1: number; from: number[]; to: number[] } | null>(null);
@@ -178,25 +182,26 @@ export function AgentWorkbench({
     const a = assistantRef.current;
     if (!root || !a) return;
     const measure = () => {
+      // Rects are reported in zoomed (visual) px; the overlay is laid out in the zoomed space, so divide by the scale (1 at reference).
       const r = root.getBoundingClientRect();
       const ar = a.getBoundingClientRect();
       const to = toolRefs.current.slice(0, tools.length).map((el) => {
         const tr = el!.getBoundingClientRect();
-        return tr.left - r.left + tr.width / 2;
+        return (tr.left - r.left + tr.width / 2) / k;
       });
       const first = toolRefs.current[0]?.getBoundingClientRect();
       const from = to.map((c, i) => {
-        const even = ar.left - r.left + ((i + 1) * ar.width) / (tools.length + 1);
-        return c > ar.left - r.left + 24 && c < ar.right - r.left - 24 ? c : even;
+        const even = (ar.left - r.left + ((i + 1) * ar.width) / (tools.length + 1)) / k;
+        return c > (ar.left - r.left + 24) / k && c < (ar.right - r.left - 24) / k ? c : even;
       });
-      setGeo({ w: r.width, h: r.height, y0: ar.bottom - r.top, y1: (first?.top ?? r.bottom) - r.top, from, to });
+      setGeo({ w: r.width / k, h: r.height / k, y0: (ar.bottom - r.top) / k, y1: ((first?.top ?? r.bottom) - r.top) / k, from, to });
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(root);
     ro.observe(a);
     return () => ro.disconnect();
-  }, [tools.length]);
+  }, [tools.length, k]);
 
   const fan = (i: number) => {
     if (!geo) return "";
@@ -209,7 +214,7 @@ export function AgentWorkbench({
   };
 
   return (
-    <div {...props} ref={rootRef} className={cn("relative w-[50.25rem] max-w-full", className)} role="group" aria-label={text.workbench(assistant.name)}>
+    <div {...props} ref={(el) => { rootRef.current = el; fit.ref.current = el; }} className={cn("relative w-[50.25rem] max-w-full", className)} style={{ ...props.style, ...fit.style }} role="group" aria-label={text.workbench(assistant.name)}>
       <style>{"@keyframes agent-workbench-flow{from{stroke-dashoffset:22}to{stroke-dashoffset:-100}}"}</style>
 
       <div className="flex items-center">

@@ -45,7 +45,7 @@ const ActionButton = ({ active, ...props }: ButtonHTMLAttributes<HTMLButtonEleme
 );
 
 const Card = ({ children }: { children: ReactNode }) => (
-  <div className="w-[400px] overflow-hidden rounded-xl border border-line bg-sunken shadow-card">{children}</div>
+  <div className="w-[400px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">{children}</div>
 );
 
 /** Mirrors the reference recording (`videos/components/tooltip-dark.mp4`): the search tooltip is open. */

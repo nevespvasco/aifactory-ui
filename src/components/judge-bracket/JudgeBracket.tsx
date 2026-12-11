@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type HTMLAttributes, type ReactNode } from 
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 /** One candidate solution entering the bracket. */
 export interface JudgeEntrant {
@@ -229,6 +230,8 @@ export function JudgeBracket({
     mounted.current = true;
   }, []);
   const animateIn = mounted.current && !reduce;
+  const fit = useFitScale<HTMLDivElement>(COL_X[2] + CARD_W);
+  const fitStyle = fit.style && { width: COL_X[2] + CARD_W, ...fit.style };
 
   const status: JudgeBracketStatus = decided >= TOTAL ? "done" : judging ? "judging" : "idle";
 
@@ -374,7 +377,7 @@ export function JudgeBracket({
         : idleLabel;
 
   return (
-    <section {...props} aria-label={text.bracket(title, task)} className={cn("flex w-[42.5rem] max-w-full flex-col text-[0.8125rem]", className)}>
+    <section {...props} aria-label={text.bracket(title, task)} className={cn("@container flex w-[42.5rem] max-w-full flex-col text-[0.8125rem]", className)}>
       <header className="flex h-5 items-center gap-2">
         <JudgeMark />
         <span className="font-medium text-fg">{title}</span>
@@ -400,13 +403,13 @@ export function JudgeBracket({
         </span>
       </header>
 
-      <div className="mt-2 grid h-4 items-center text-[0.625rem] tracking-[0.06em] text-subtle uppercase" style={{ gridTemplateColumns: `${COL_X[1]}px ${COL_X[2] - COL_X[1]}px 1fr` }}>
+      <div className="mt-2 grid h-4 items-center text-[0.625rem] tracking-[0.06em] text-subtle uppercase" style={{ gridTemplateColumns: `${COL_X[1]}px ${COL_X[2] - COL_X[1]}px 1fr`, ...fitStyle }}>
         {roundLabels.map((l) => (
           <span key={l}>{l}</span>
         ))}
       </div>
 
-      <div className="relative mt-2 h-[24rem] w-full">
+      <div ref={fit.ref} className="relative mt-2 h-[24rem] w-full" style={fitStyle}>
         <svg className="pointer-events-none absolute inset-0 overflow-visible" width="100%" height="384" aria-hidden>
           {paths}
         </svg>
@@ -429,7 +432,7 @@ export function JudgeBracket({
           initial={reduce ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={fade(0, 0.2)}
-          className="mt-2.5 grid grid-cols-2 gap-2"
+          className="mt-2.5 grid grid-cols-2 gap-2 @max-[34rem]:grid-cols-1"
         >
           {[a, b].map((e, k) =>
             e ? (

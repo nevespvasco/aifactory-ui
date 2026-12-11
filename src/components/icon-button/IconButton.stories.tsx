@@ -22,7 +22,7 @@ type Story = StoryObj<typeof meta>;
 function RunsCard() {
   const [liked, setLiked] = useState(true);
   return (
-    <section className="mb-10 w-[402px] overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
+    <section className="mb-10 w-[402px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
       <header className="flex h-[52px] items-center gap-[5.5px] border-b border-line pr-[11px] pl-4">
         <h3 className="mr-auto text-[10px] font-medium tracking-[0.06em] text-muted uppercase">
           Runs <span className="ml-1 text-subtle">24</span>

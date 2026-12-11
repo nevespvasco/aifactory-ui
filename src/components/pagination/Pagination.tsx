@@ -105,7 +105,7 @@ export function Pagination({
   const options = pageSizeOptions.includes(pageSize) ? pageSizeOptions : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
 
   return (
-    <nav {...rest} aria-label={rest["aria-label"] ?? t.pagination} className={cn("flex h-12 items-center gap-4 pl-4 pr-2.5 text-[0.8125rem] text-muted", className)}>
+    <nav {...rest} aria-label={rest["aria-label"] ?? t.pagination} className={cn("flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 py-2 pl-4 pr-2.5 text-[0.8125rem] text-muted", className)}>
       {pageSizeOptions.length > 0 && (
         <label className="flex items-center gap-2">
           <span>{pageSizeLabel ?? t.rowsPerPage}</span>

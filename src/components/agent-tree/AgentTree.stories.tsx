@@ -90,7 +90,7 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {
   args: { root: orchestrator, live: true, clockSpeed: 8, events },
   render: (args) => (
-    <div className="min-h-[550px]">
+    <div className="min-h-[550px] max-w-full">
       <AgentTree {...args} />
     </div>
   ),

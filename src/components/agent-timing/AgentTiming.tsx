@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface TimingSegment {
   /** Start, in seconds from the beginning of the run. */
@@ -126,6 +127,8 @@ export function AgentTiming({
   className,
 }: AgentTimingProps) {
   const uid = useId().replace(/:/g, "");
+  // Design width of the chart row = the card's content box at its own width (45rem minus the 1px borders).
+  const fit = useFitScale<HTMLDivElement>(718);
   const reduced = useReducedMotion();
   const lastEnd = Math.max(0, ...lanes.flatMap((l) => (l.segments ?? []).map((s) => s.end)));
   const stopAt = Math.min(duration, playUntil ?? lastEnd);
@@ -177,7 +180,7 @@ export function AgentTiming({
         <p className="text-[0.8125rem] font-medium tabular-nums text-fg" aria-label={`Elapsed ${fmt(t)}`}>{fmt(t)}</p>
       </header>
 
-      <div className="relative flex pl-4 pr-[1.125rem]">
+      <div ref={fit.ref} className="relative flex pl-4 pr-[1.125rem]" style={fit.style}>
         <ul className="w-[7.5rem] shrink-0" style={{ height }}>
           {lanes.map((l, i) => {
             const seg = current(l);

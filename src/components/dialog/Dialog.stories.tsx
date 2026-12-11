@@ -80,7 +80,7 @@ export const Overview: Story = {
   render: (args) => {
     const [panel, setPanel] = useState<HTMLDivElement | null>(null);
     return (
-      <div ref={setPanel} className="relative h-[420px] w-[560px] overflow-hidden rounded-xl border border-line bg-surface">
+      <div ref={setPanel} className="relative h-[420px] w-[560px] max-w-full overflow-hidden rounded-xl border border-line bg-surface">
         <p className="flex h-11 items-center gap-2 border-b border-line px-4 text-[10.5px] font-medium tracking-wider text-fg">
           AGENTS <span className="text-xs font-normal">{agents.length}</span>
         </p>

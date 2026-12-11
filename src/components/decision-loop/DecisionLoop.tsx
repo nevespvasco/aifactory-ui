@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type HTMLAttributes, type Rea
 import { motion, useReducedMotion } from "motion/react";
 import { Check, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 /* ------------------------------------------------------------------ types */
@@ -386,6 +387,7 @@ export function DecisionLoop({
   const animated = autoPlay && !reduce;
   const [playing, setPlaying] = useControllableState({ value: playingProp, defaultValue: animated, onChange: onPlayingChange });
   const [t, setT] = useState(animated ? 0 : SETTLED);
+  const fit = useFitScale<HTMLDivElement>(W);
   const [run, setRun] = useState(0);
   const tRef = useRef(t);
   tRef.current = t;
@@ -446,8 +448,9 @@ export function DecisionLoop({
     return (
       <div
         {...rest}
+        ref={fit.ref}
         className={cn("relative grid shrink-0 place-items-center text-left text-[0.8125rem] text-muted", className)}
-        style={{ width: W, height: H, ...style }}
+        style={{ width: W, height: H, ...style, ...fit.style }}
       >
         {text.empty}
       </div>
@@ -490,8 +493,9 @@ export function DecisionLoop({
   return (
     <div
       {...rest}
+      ref={fit.ref}
       className={cn("relative shrink-0 select-none text-left", className)}
-      style={{ width: W, height: H, ...style }}
+      style={{ width: W, height: H, ...style, ...fit.style }}
       data-step={t}
     >
       {/* wires */}

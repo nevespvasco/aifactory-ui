@@ -226,7 +226,7 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {
   args: { autoPlay: true },
   render: (args) => (
-    <div className="flex min-h-[637px] items-center">
+    <div className="flex min-h-[637px] max-w-full items-center">
       <ReviewCenter {...args} />
     </div>
   ),

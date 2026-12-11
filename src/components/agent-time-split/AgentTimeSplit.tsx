@@ -112,7 +112,7 @@ export function AgentTimeSplit({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className={cn("w-[31.125rem] max-w-full rounded-[0.875rem] border border-[#323234] bg-[#242426] p-px shadow-card", className)}
+      className={cn("@container w-[31.125rem] max-w-full rounded-[0.875rem] border border-[#323234] bg-[#242426] p-px shadow-card", className)}
     >
       <header className="flex h-[3rem] items-center gap-[0.625rem] pl-3 pr-[0.625rem]">
         {icon && (
@@ -175,7 +175,7 @@ export function AgentTimeSplit({
           ))}
         </div>
 
-        <dl className="mt-[0.875rem] grid" style={{ gridTemplateColumns: `repeat(${rows.length}, 118px)` }}>
+        <dl className="mt-[0.875rem] grid @max-[30rem]:grid-cols-2! @max-[30rem]:gap-y-3" style={{ gridTemplateColumns: `repeat(${rows.length}, 118px)` }}>
           {rows.map((s, i) => (
             <div key={s.id} className="relative pl-[0.625rem]">
               <span aria-hidden className="absolute inset-y-0 left-0 w-[1.5px] rounded-full" style={{ background: s.color }} />

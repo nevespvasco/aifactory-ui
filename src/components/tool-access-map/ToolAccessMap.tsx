@@ -3,6 +3,7 @@ import { ToggleGroup } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export type ToolStatus = "idle" | "running" | "failed";
 
@@ -216,6 +217,7 @@ export function ToolAccessMap({
 }: ToolAccessMapProps) {
   const text = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
+  const fit = useFitScale<HTMLDivElement>(W);
   const [activeAgentId, setActiveAgentId] = useControllableState<string | undefined>({
     value: activeAgentIdProp,
     defaultValue: defaultActiveAgentId,
@@ -270,11 +272,11 @@ export function ToolAccessMap({
   const coderRight = CODER_X + CODER_W;
 
   return (
-    <div {...props} className={cn("w-[42.1875rem] max-w-full text-fg", className)}>
-      <div className="flex h-5 items-center gap-[0.5625rem]">
+    <div {...props} className={cn("@container w-[42.1875rem] max-w-full text-fg", className)}>
+      <div className="flex h-5 items-center gap-[0.5625rem] @max-[40rem]:h-auto @max-[40rem]:flex-wrap">
         <HeaderGlyph />
         <h3 className="text-[0.8125rem] font-medium">{title}</h3>
-        <div className="ml-auto flex items-center gap-[1.375rem] text-[0.75rem] text-muted tabular-nums">
+        <div className="ml-auto flex items-center gap-[1.375rem] text-[0.75rem] text-muted tabular-nums @max-[40rem]:flex-wrap @max-[40rem]:gap-x-4 @max-[40rem]:gap-y-1">
           <AnimatePresence>
             {running > 0 && (
               <motion.span
@@ -302,7 +304,7 @@ export function ToolAccessMap({
           value={activeAgentId ?? ""}
           onValueChange={(v) => v && setActiveAgentId(v)}
           aria-label={text.agent}
-          className="mt-[0.625rem] flex gap-[0.3125rem]"
+          className="mt-[0.625rem] flex gap-[0.3125rem] @max-[40rem]:flex-wrap"
         >
           {agents.map((a) => (
             <ToggleGroup.Item
@@ -322,7 +324,7 @@ export function ToolAccessMap({
         </ToggleGroup.Root>
       )}
 
-      <div className="relative mt-[1.0625rem]" style={{ height: H }}>
+      <div ref={fit.ref} className="relative mt-[1.0625rem]" style={{ height: H, ...fit.style }}>
         <svg className="pointer-events-none absolute inset-0 overflow-visible" width={W} height={H} aria-hidden fill="none">
           {rest.map((t, i) =>
             t.granted ? null : (

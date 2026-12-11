@@ -141,7 +141,7 @@ export function RunTransit({
   }, [autoPlay, arrived, onComplete]);
 
   return (
-    <section {...rest} className={cn("w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-px shadow-card", className)}>
+    <section {...rest} className={cn("@container w-[31.25rem] max-w-full rounded-[0.875rem] border border-line bg-[#232325] p-px shadow-card", className)}>
       <header className="flex h-[3rem] items-center gap-2.5 pl-3 pr-2.5">
         <span className="flex size-7 items-center justify-center rounded-md border border-line bg-surface [&_svg]:size-4">
           {icon ?? <DefaultIcon />}

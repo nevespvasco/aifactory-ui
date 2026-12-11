@@ -255,8 +255,8 @@ export function DelegateBoard({
   const targetId = held ? over : (demo?.agentId ?? (peek && activeTask ? suggest(activeTask)?.id : null));
 
   return (
-    <section {...props} aria-label={title} className={cn("w-[47.25rem] rounded-2xl border border-line bg-surface shadow-card", className)}>
-      <header className="flex h-[3.4375rem] items-center gap-2.5 border-b border-line pr-[0.875rem] pl-5">
+    <section {...props} aria-label={title} className={cn("@container w-[47.25rem] max-w-full rounded-2xl border border-line bg-surface shadow-card", className)}>
+      <header className="flex h-[3.4375rem] items-center gap-2.5 border-b border-line pr-[0.875rem] pl-5 @max-[40rem]:h-auto @max-[40rem]:min-h-[3.4375rem] @max-[40rem]:flex-wrap @max-[40rem]:py-2">
         {icon && <span className="grid size-3 place-items-center text-info [&_svg]:size-3">{icon}</span>}
         <h3 className="ml-0.5 text-[0.84375rem] font-medium text-fg">{title}</h3>
         <p className="text-[0.78125rem] text-muted">{hint}</p>
@@ -272,8 +272,8 @@ export function DelegateBoard({
         </label>
       </header>
 
-      <div className="flex gap-3 p-3 pl-[0.8125rem]">
-        <div className="w-[14.6875rem] shrink-0 rounded-xl bg-white/[0.035] p-1.5">
+      <div className="flex gap-3 p-3 pl-[0.8125rem] @max-[44rem]:flex-col">
+        <div className="w-[14.6875rem] shrink-0 rounded-xl @max-[44rem]:w-full bg-white/[0.035] p-1.5">
           <p id={unassignedId} className="flex h-[1.875rem] items-center gap-1.5 px-1.5 text-[0.78125rem] text-muted">
             {text.unassigned}
             <span className="rounded-xs border border-line bg-surface px-1.5 text-[0.6875rem] leading-4 text-fg-soft tabular-nums">
@@ -423,7 +423,7 @@ export function DelegateBoard({
                               animate={{ opacity: 1, x: 0, scale: 1 }}
                               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                               className={cn(
-                                "flex h-6 items-center gap-1.5 rounded-sm px-2 text-[0.78125rem] whitespace-nowrap",
+                                "flex h-6 items-center gap-1.5 rounded-sm px-2 text-[0.78125rem] whitespace-nowrap @max-[44rem]:h-auto @max-[44rem]:min-h-6 @max-[44rem]:max-w-full @max-[44rem]:py-0.5 @max-[44rem]:whitespace-normal",
                                 i === 0 ? "bg-[#1c3554] font-medium text-info" : "border border-line bg-surface text-muted",
                               )}
                             >

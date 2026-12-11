@@ -450,19 +450,19 @@ export function ToolCallsNetwork({
     <div
       {...props}
       className={cn(
-        "w-[47.3125rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] text-[0.8125rem] shadow-[0_2px_8px_rgb(0_0_0/0.35)]",
+        "@container w-[47.3125rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] text-[0.8125rem] shadow-[0_2px_8px_rgb(0_0_0/0.35)]",
         className,
       )}
     >
       {/* Toolbar + overview */}
       <div className="border-b border-line px-3 pt-2.5 pb-2.5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between @max-[46rem]:flex-wrap @max-[46rem]:gap-2">
           <ToggleGroup.Root
             type="single"
             value={filter}
             onValueChange={(v) => v && setFilter(v as ToolCallFilter)}
             aria-label={text.filterByType}
-            className="flex h-7 items-center rounded-lg bg-[#2a2a2c] p-0.5"
+            className="flex h-7 items-center rounded-lg bg-[#2a2a2c] p-0.5 @max-[46rem]:h-auto @max-[46rem]:flex-wrap"
           >
             {tabs.map((t) => (
               <ToggleGroup.Item
@@ -474,7 +474,7 @@ export function ToolCallsNetwork({
               </ToggleGroup.Item>
             ))}
           </ToggleGroup.Root>
-          <label className="flex h-7 w-[15rem] items-center gap-2 rounded-lg bg-[#2c2c2e] px-2.5 text-subtle transition-shadow focus-within:shadow-[0_0_0_1px_rgb(255_255_255/0.16)]">
+          <label className="flex h-7 w-[15rem] items-center @max-[46rem]:w-full gap-2 rounded-lg bg-[#2c2c2e] px-2.5 text-subtle transition-shadow focus-within:shadow-[0_0_0_1px_rgb(255_255_255/0.16)]">
             <Search className="size-[0.9375rem] shrink-0" strokeWidth={1.6} aria-hidden />
             <input
               type="search"
@@ -494,7 +494,7 @@ export function ToolCallsNetwork({
           width={ovW}
           height={52}
           viewBox={`0 0 ${ovW} 52`}
-          className="mt-2.5 block max-w-full"
+          className="mt-2.5 block max-w-full @max-[46rem]:h-auto"
           role="img"
           aria-label={text.overview(formatClock(now))}
         >
@@ -543,8 +543,8 @@ export function ToolCallsNetwork({
       </div>
 
       {/* Table */}
-      <div role="table" aria-label={text.table} className="relative">
-        <div role="rowgroup">
+      <div role="table" aria-label={text.table} className="relative @max-[46rem]:overflow-x-auto">
+        <div role="rowgroup" className="@max-[46rem]:min-w-[45.8125rem]">
           <div role="row" className="flex h-7 items-center border-b border-line text-xs text-muted">
             <span role="columnheader" className="pl-[2.25rem]" style={{ width: COL.dot + COL.tile + 8 + COL.name }}>
               {text.columnName}
@@ -580,7 +580,7 @@ export function ToolCallsNetwork({
         <div
           ref={bodyRef}
           role="rowgroup"
-          className="relative overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="relative overflow-y-auto [scrollbar-width:none] @max-[46rem]:min-w-[45.8125rem] [&::-webkit-scrollbar]:hidden"
           style={{ height: visibleRows * ROW_H + 4.5, paddingTop: 4.5 }}
         >
           {rows.map((c) => {
@@ -687,7 +687,7 @@ export function ToolCallsNetwork({
       </div>
 
       {/* Footer */}
-      <div className="flex h-10 items-center gap-3.5 border-t border-line pr-3 pl-[0.9375rem] text-[0.8125rem] text-muted">
+      <div className="flex h-10 items-center gap-3.5 border-t border-line pr-3 pl-[0.9375rem] text-[0.8125rem] text-muted @max-[46rem]:h-auto @max-[46rem]:flex-wrap @max-[46rem]:gap-y-1 @max-[46rem]:py-2">
         <span className="flex items-center gap-1.5">
           <ArrowLeftRight className="size-3.5 text-subtle" strokeWidth={1.6} aria-hidden />
           {text.calls(counts.all)}

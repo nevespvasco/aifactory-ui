@@ -54,7 +54,7 @@ function FilesDemo({ openOn, onSelect }: { openOn?: string; onSelect?: (id: stri
   }, [openOn]);
   return (
     <ContextMenu items={spaceItems} onSelect={onSelect}>
-      <div ref={ref} className="w-[400px] rounded-xl border border-line bg-[#18181a]">
+      <div ref={ref} className="w-[400px] max-w-full rounded-xl border border-line bg-[#18181a]">
         <p className="m-0 flex h-12 items-center gap-1.5 px-4 text-[11px] font-medium tracking-[0.03em] text-muted">
           FILES <span className="text-[12px] font-normal text-subtle">{files.length}</span>
         </p>

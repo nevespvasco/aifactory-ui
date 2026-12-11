@@ -30,7 +30,7 @@ const thumb =
 /** Mirrors the reference recording (`videos/components/rating-dark.mp4`). */
 export const Overview: Story = {
   render: (args) => (
-    <div className="w-[400px] rounded-[14px] border border-line bg-sunken">
+    <div className="w-[400px] max-w-full rounded-[14px] border border-line bg-sunken">
       <div className="px-4 pb-[13px] pt-3.5">
         <div className="flex items-center gap-2.5">
           <AgentGlyph />

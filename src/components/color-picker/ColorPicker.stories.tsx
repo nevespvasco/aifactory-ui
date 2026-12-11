@@ -28,7 +28,7 @@ const Dots = () => (
 export const Overview: Story = {
   args: { defaultOpen: true },
   render: (args) => (
-    <div className="mb-[308px] w-[420px] overflow-hidden rounded-xl border border-line bg-sunken">
+    <div className="mb-[308px] w-[420px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken">
       <div className="flex items-center gap-3 px-4 py-3">
         <span className="grid size-7 place-items-center rounded-lg bg-[#2a1b38] text-[#a651f0]"><Dots /></span>
         <div className="min-w-0 flex-1">

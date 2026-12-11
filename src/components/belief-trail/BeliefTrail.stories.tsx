@@ -57,7 +57,7 @@ export const Overview: Story = {
     const [active, setActive] = useState(trails[0]!.id);
     const trail = trails.find((t) => t.id === active)!;
     return (
-      <div className="flex flex-col items-center gap-5">
+      <div className="flex max-w-full flex-col items-center gap-5">
         <div role="tablist" aria-label="Question" className="flex h-7 items-center rounded-md bg-[#2a2a2c] p-[2px]">
           {trails.map((t) => (
             <button
@@ -111,7 +111,7 @@ export const Controlled: Story = {
     const [readCount, setReadCount] = useState(2);
     const [reading, setReading] = useState(true);
     return (
-      <div className="flex flex-col items-center gap-4">
+      <div className="flex max-w-full flex-col items-center gap-4">
         <div className="flex gap-2">
           <button type="button" className="rounded-md bg-[#2a2a2c] px-3 py-1 text-[13px] text-fg" onClick={() => setReadCount((c) => Math.max(0, c - 1))}>
             Previous

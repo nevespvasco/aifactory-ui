@@ -32,7 +32,7 @@ function RecentRuns({ initial = "loading", animated = true }: { initial?: "data"
   const [view, setView] = useState(initial);
   const loading = view === "loading";
   return (
-    <section className="w-[420px] overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
+    <section className="w-[420px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
       <header className="flex h-12 items-center justify-between border-b border-line pl-4 pr-2.5">
         <h3 className="text-[13px] font-medium text-fg">Recent runs</h3>
         <div role="radiogroup" aria-label="View" className="flex rounded-md bg-[#232325] p-0.5">

@@ -38,7 +38,7 @@ const Menu = () => (
 /** Mirrors the reference recording (`videos/components/card-dark.mp4`). */
 export const Overview: Story = {
   render: (args) => (
-    <div className="w-[400px]">
+    <div className="w-[400px] max-w-full">
       <Card {...args}>
         <CardHeader
           icon={<PulseGlyph />}

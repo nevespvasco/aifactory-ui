@@ -517,7 +517,7 @@ export function FlowBuilder({
   });
 
   return (
-    <div className={cn("flex h-[34rem] w-[38.75rem] max-w-full flex-col pt-7", className)} {...props}>
+    <div className={cn("@container flex h-[34rem] w-[38.75rem] max-w-full flex-col pt-7", className)} {...props}>
       <div className="flex h-7 items-center justify-between">
         <div className="flex min-w-0 items-baseline gap-2">
           <h3 className="truncate text-[0.8125rem] font-medium text-fg">{title}</h3>
@@ -550,7 +550,7 @@ export function FlowBuilder({
         tabIndex={0}
         role="region"
         aria-label={labels.canvas}
-        className="relative mt-1 overflow-y-auto overflow-x-hidden rounded-md [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,black_22px,black_calc(100%-4px),transparent)] [&::-webkit-scrollbar]:hidden"
+        className="relative mt-1 overflow-y-auto overflow-x-hidden rounded-md @max-[38rem]:overflow-x-auto [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,black_22px,black_calc(100%-4px),transparent)] [&::-webkit-scrollbar]:hidden"
         style={{ height: canvasHeight }}
       >
         <div className="relative mx-auto" style={{ width, height }}>

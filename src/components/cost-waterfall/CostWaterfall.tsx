@@ -396,8 +396,8 @@ export function CostWaterfall({
 
   const statLabel = "text-[0.59375rem] font-medium uppercase tracking-[0.06em] text-subtle";
   return (
-    <section {...props} className={cn("w-[47.25rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e]", className)}>
-      <header className="flex h-12 items-center gap-2 pl-[1.125rem] pr-3">
+    <section {...props} className={cn("@container w-[47.25rem] max-w-full overflow-x-auto rounded-xl border border-line bg-[#1c1c1e]", className)}>
+      <header className="flex h-12 items-center gap-2 pl-[1.125rem] pr-3 @max-[46rem]:h-auto @max-[46rem]:flex-wrap @max-[46rem]:py-2">
         <span aria-hidden className="text-[#4da3f5] [&_svg]:size-[0.875rem]">{icon ?? <Sparkles />}</span>
         <h3 className="m-0 ml-1 text-[0.8125rem] font-semibold text-fg">{title}</h3>
         {subtitle && <span className="truncate text-[0.8125rem] text-muted">{subtitle}</span>}
@@ -433,12 +433,12 @@ export function CostWaterfall({
         </span>
       </header>
 
-      <dl className="m-0 flex h-[4.3125rem] items-center border-t border-line">
-        <div className="w-[13.9375rem] pl-[1.375rem]">
+      <dl className="m-0 flex h-[4.3125rem] items-center border-t border-line @max-[46rem]:h-auto @max-[46rem]:flex-col @max-[46rem]:items-stretch @max-[46rem]:gap-y-2 @max-[46rem]:py-2">
+        <div className="w-[13.9375rem] pl-[1.375rem] @max-[46rem]:w-full">
           <dt className={statLabel}>{text.totalCost}</dt>
           <dd className="m-0 mt-1 text-[0.9375rem] font-medium text-fg tabular-nums">{fmtCost(totalCost)}</dd>
         </div>
-        <div className="flex h-[2.625rem] w-[13.875rem] flex-col justify-center border-l border-line pl-4">
+        <div className="flex h-[2.625rem] w-[13.875rem] flex-col justify-center border-l border-line pl-4 @max-[46rem]:w-full @max-[46rem]:border-l-0 @max-[46rem]:pl-[1.375rem]">
           <dt className={statLabel}>{text.totalTokens}</dt>
           <dd className="m-0 mt-1 text-[0.9375rem] font-medium text-fg tabular-nums">
             {totalIn + totalOut ? fmtTok(totalIn + totalOut) : "0"}
@@ -447,7 +447,7 @@ export function CostWaterfall({
             </span>
           </dd>
         </div>
-        <div className="flex h-[2.625rem] flex-1 flex-col justify-center border-l border-line pl-4">
+        <div className="flex h-[2.625rem] flex-1 flex-col justify-center border-l border-line pl-4 @max-[46rem]:flex-none @max-[46rem]:border-l-0 @max-[46rem]:pl-[1.375rem]">
           <dt className={statLabel}>{text.mostExpensive}</dt>
           <dd className="m-0 mt-1 truncate text-[0.9375rem] font-medium text-fg tabular-nums">
             {top ? (
@@ -462,8 +462,8 @@ export function CostWaterfall({
         </div>
       </dl>
 
-      <div role="table" aria-label={title} className="relative border-t border-line">
-        <div role="row" className="flex h-[1.875rem] items-center border-b border-line pr-4 text-[0.65625rem] font-medium uppercase tracking-[0.06em] text-subtle">
+      <div role="table" aria-label={title} className="relative border-t border-line @max-[46rem]:overflow-x-auto">
+        <div role="row" className="flex h-[1.875rem] items-center border-b border-line pr-4 text-[0.65625rem] font-medium uppercase tracking-[0.06em] text-subtle @max-[46rem]:min-w-[46rem]">
           <span role="columnheader" className="w-[15.625rem] shrink-0 pl-4">{text.columns.step}</span>
           <span role="columnheader" className="relative h-full shrink-0" style={{ width: CHART }}>
             {[0, 1, 2].map((i) => (
@@ -480,7 +480,7 @@ export function CostWaterfall({
         {[0, 1, 2].map((i) => (
           <span key={i} aria-hidden className="pointer-events-none absolute bottom-0 top-0 w-px bg-line" style={{ left: 250 + i * TICK }} />
         ))}
-        <div role="rowgroup" className="relative">
+        <div role="rowgroup" className="relative @max-[46rem]:min-w-[46rem]">
           <AnimatePresence initial={false}>
             {rows.length === 0 ? (
               <motion.p

@@ -115,7 +115,7 @@ export function ShortcutList({
   });
 
   return (
-    <section {...rest} className={cn("w-[25.125rem] overflow-hidden rounded-xl border border-line bg-sunken shadow-card", className)}>
+    <section {...rest} className={cn("w-[25.125rem] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card", className)}>
       <header className="flex h-12 items-center justify-between border-b border-line pr-[0.6875rem] pl-4">
         <h3 className="text-[0.625rem] font-medium tracking-[0.06em] text-muted uppercase">{title ?? t.keyboardShortcuts}</h3>
         <ToggleGroup.Root

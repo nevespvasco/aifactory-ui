@@ -115,7 +115,7 @@ export function SegmentedControl({
       disabled={disabled}
       data-variant={variant}
       className={cn(
-        "relative inline-flex items-center",
+        "relative inline-flex items-center @max-[24rem]:max-w-full @max-[24rem]:overflow-x-auto",
         variant === "pills" && "gap-2",
         variant === "track" && "rounded-md bg-overlay p-0.5",
         variant === "underline" && "gap-6 border-b border-line",

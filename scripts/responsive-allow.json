@@ -17,5 +17,14 @@
   "screens-agent-investigation--overview": [
     "clipped",
     "cut"
+  ],
+  "primitives-scroll-area--overview": [
+    "cut"
+  ],
+  "agents-review-center--overview": [
+    "cut"
+  ],
+  "agents-tool-calls-network--overview": [
+    "cut"
   ]
 }

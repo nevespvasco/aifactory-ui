@@ -137,7 +137,7 @@ export function RunningNow({
           sideOffset={6}
           onOpenAutoFocus={(e) => e.preventDefault()}
           onInteractOutside={modal ? undefined : (e) => openProp === true && e.preventDefault()}
-          className="z-50 w-[21.25rem] origin-[var(--radix-popover-content-transform-origin)] animate-pop-in overflow-hidden rounded-xl border border-line bg-[#1e1e20] shadow-overlay outline-none"
+          className="z-50 w-[21.25rem] max-w-[var(--radix-popover-content-available-width)] origin-[var(--radix-popover-content-transform-origin)] animate-pop-in overflow-hidden rounded-xl border border-line bg-[#1e1e20] shadow-overlay outline-none"
         >
           <h4 className="m-0 flex h-[1.9375rem] items-end gap-1.5 px-3 pb-[0.3125rem] text-[0.625rem] font-medium uppercase leading-4 tracking-[0.07em] text-subtle">
             {heading}

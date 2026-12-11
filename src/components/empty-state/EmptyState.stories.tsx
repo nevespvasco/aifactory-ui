@@ -46,7 +46,7 @@ export const Playground: Story = {};
 /** Mirrors the reference recording (`videos/components/empty-state-dark.mp4`). */
 export const Overview: Story = {
   render: (args) => (
-    <div className="w-[440px]">
+    <div className="w-[440px] max-w-full">
       <p className="mb-2 px-0.5 text-[10px] leading-[22px] font-medium uppercase tracking-wider text-muted">
         Schedules <span className="ml-1 text-subtle">0</span>
       </p>

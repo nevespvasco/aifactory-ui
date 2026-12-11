@@ -23,7 +23,7 @@ const shortcuts: Shortcut[] = [
 ];
 
 const list = (defaultPlatform: string) => (
-  <div className="pb-10">
+  <div className="w-full max-w-[25.125rem] pb-10">
   <ShortcutList
     title="Keyboard shortcuts"
     platforms={[
@@ -52,7 +52,7 @@ export const Controlled: Story = {
   render: () => {
     const [platform, setPlatform] = useState("mac");
     return (
-      <div className="pb-10">
+      <div className="w-full max-w-[25.125rem] pb-10">
         <ShortcutList platforms={[{ id: "mac", label: "macOS" }, { id: "win", label: "Windows" }]} shortcuts={shortcuts} platform={platform} onPlatformChange={setPlatform} />
       </div>
     );
@@ -62,7 +62,7 @@ export const Controlled: Story = {
 /** Every UI text replaced through `labels`. */
 export const Translated: Story = {
   render: () => (
-    <div className="pb-10">
+    <div className="w-full max-w-[25.125rem] pb-10">
       <ShortcutList
         platforms={[{ id: "mac", label: "macOS" }, { id: "win", label: "Windows" }]}
         shortcuts={shortcuts}

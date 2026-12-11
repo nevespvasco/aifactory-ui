@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type 
 import { useReducedMotion } from "motion/react";
 import { Clock, MessageSquareText, Route } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 /** Lifecycle of one target in the chain. */
 export type FallbackAttemptStatus = "waiting" | "next" | "trying" | "failed" | "answered" | "skipped";
@@ -336,6 +337,7 @@ export function FallbackChain({
 
   const n = targets.length;
   const height = Math.max(H, 44 + n * CARD_PITCH - (CARD_PITCH - CARD_H));
+  const fit = useFitScale<HTMLDivElement>(W);
   const cy = height / 2;
   const cardTop = (i: number) => (height - (n * CARD_PITCH - (CARD_PITCH - CARD_H))) / 2 + i * CARD_PITCH;
   const answered = state.phase === "answered" ? state.current : -1;
@@ -382,11 +384,13 @@ export function FallbackChain({
 
       {/* Diagram */}
       <div
+        ref={fit.ref}
         role="group"
         aria-label={text.chain(title)}
         className="relative overflow-hidden rounded-xl border border-[#2f2f31] bg-[#18181a]"
         style={{
           height,
+          ...(fit.style && { width: W, ...fit.style }),
           backgroundImage: "radial-gradient(circle, #29292b 0.9px, transparent 1.3px)",
           backgroundSize: "12px 12px",
           backgroundPosition: "5px 5px",

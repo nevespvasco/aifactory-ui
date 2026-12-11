@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check, Pause } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export type PipelineStepStatus = "idle" | "active" | "done";
 
@@ -282,13 +283,14 @@ export function DecisionPipeline({
   const rows = Math.ceil(steps.length / columns);
   const width = columns * W + (columns - 1) * GAP_X;
   const height = rows * H + (rows - 1) * GAP_Y;
+  const fit = useFitScale<HTMLDivElement>(width);
 
   const statusOf = (i: number): PipelineStepStatus =>
     i < cursor ? "done" : i === cursor ? (travelling ? "done" : "active") : "idle";
   const edgeOf = (i: number): EdgeState => (i < cursor ? "done" : i === cursor && travelling ? "travel" : "idle");
 
   return (
-    <div className={cn("relative", className)} style={{ width, height }}>
+    <div ref={fit.ref} className={cn("relative", className)} style={{ width, height, ...fit.style }}>
       <ol
         className="grid list-none p-0"
         style={{ gridTemplateColumns: `repeat(${columns}, ${W}px)`, columnGap: GAP_X, rowGap: GAP_Y }}

@@ -44,7 +44,7 @@ function DigestCard(props: PopoverProps) {
   const [value, setValue] = useState(props.defaultValue ?? "monday");
   const label = options.find((o) => o.value === value)?.label;
   return (
-    <div className="w-[420px] self-center rounded-xl border border-line bg-sunken" style={{ marginBottom: 260 }}>
+    <div className="w-[420px] max-w-full self-center rounded-xl border border-line bg-sunken" style={{ marginBottom: 260 }}>
       <div className="flex items-center justify-between gap-4 pb-3.5 pl-4 pr-3.5 pt-4">
         <div className="min-w-0">
           <p className="text-[13px] font-medium text-fg">Weekly digest</p>

@@ -59,8 +59,8 @@ const Row = ({ glyph, time, children }: { glyph: string[]; time: string; childre
 /** Mirrors the reference recording (`videos/components/hover-card-dark.mp4`): the card is held open over the feed. */
 export const Overview: Story = {
   render: (args) => (
-    <div className="h-[392px]">
-      <section className="w-[422px] rounded-xl border border-line bg-sunken px-4 pt-[15px] pb-[5px] shadow-card">
+    <div className="h-[392px] max-w-full">
+      <section className="w-[422px] max-w-full rounded-xl border border-line bg-sunken px-4 pt-[15px] pb-[5px] shadow-card">
         <h3 className="mb-[9px] text-[10px] font-medium tracking-[0.07em] text-muted uppercase">Activity</h3>
         <ul>
           <Row glyph={scout} time="2m">

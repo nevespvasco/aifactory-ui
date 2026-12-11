@@ -9,7 +9,8 @@ const FULL = Array(9).fill(true);
 const ROWS = [true, true, true, true, false, true, false, false, false];
 
 const agent = (color: string, pattern: boolean[]) => (status: CaseTaskStatus) => (
-  <PulseGlyph color={color} pattern={pattern} paused={status !== "working"} />
+  // `key` remounts the glyph when it starts/stops, so React never mixes its `animation` shorthand with `animationDelay` in one update.
+  <PulseGlyph key={status === "working" ? "on" : "off"} color={color} pattern={pattern} paused={status !== "working"} />
 );
 
 /** Stand-in portraits; the recording uses photos. */

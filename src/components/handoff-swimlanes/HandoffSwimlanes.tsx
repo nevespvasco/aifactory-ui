@@ -340,11 +340,11 @@ export function HandoffSwimlanes({
       {...props}
       aria-label={title}
       className={cn(
-        "w-[50.3125rem] rounded-2xl border border-line bg-surface px-[1.125rem] pb-[0.8125rem] shadow-card",
+        "@container w-[50.3125rem] max-w-full overflow-x-auto rounded-2xl border border-line bg-surface px-[1.125rem] pb-[0.8125rem] shadow-card",
         className,
       )}
     >
-      <header className="flex h-12 items-center justify-between border-b border-line pt-[0.125rem]">
+      <header className="flex h-12 items-center justify-between border-b border-line pt-[0.125rem] @max-[46rem]:min-w-[47.9375rem]">
         <h3 className="m-0 truncate text-[0.8125rem] font-medium leading-5 text-white">{title}</h3>
         <div className="flex items-center gap-2.5">
           <span className="text-[0.75rem] leading-5 tabular-nums text-[#8c8c8e]" aria-live="polite">
@@ -365,7 +365,7 @@ export function HandoffSwimlanes({
         </div>
       </header>
 
-      <div className="relative" style={{ height: lanesH }}>
+      <div className="relative @max-[46rem]:min-w-[47.9375rem]" style={{ height: lanesH }}>
         {agents.map((a, i) => (
           <div
             key={a.id}

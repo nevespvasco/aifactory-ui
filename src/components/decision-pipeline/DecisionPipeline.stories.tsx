@@ -109,7 +109,7 @@ const meta = {
   args: { steps, columns: 3, autoPlay: true, loop: false, onStepChange: fn(), onComplete: fn() },
   decorators: [
     (Story) => (
-      <div className="flex min-h-[502px] items-center">
+      <div className="flex min-h-[502px] max-w-full items-center">
         <Story />
       </div>
     ),

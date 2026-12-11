@@ -3,6 +3,7 @@ import { useReducedMotion } from "motion/react";
 import { Check, History, Pause, Play, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface RewindStep {
   /** Step label; truncated with an ellipsis while the step is still short. */
@@ -252,6 +253,7 @@ export function RewindBranches({
   ...props
 }: RewindBranchesProps) {
   const text = { ...defaultLabels, ...labels };
+  const fit = useFitScale<HTMLDivElement>(W);
   const formatStatus =
     formatStatusProp ??
     ((phase: RewindPhase, a: RewindAttempt, cp: string | undefined) =>
@@ -579,7 +581,7 @@ export function RewindBranches({
   const toggle = () => setPlaying(!playingValue);
 
   return (
-    <div {...props} className={cn("relative", className)} style={{ width: W, ...props.style }}>
+    <div {...props} ref={fit.ref} className={cn("relative", className)} style={{ width: W, ...props.style, ...fit.style }}>
       <style>{KEYFRAMES}</style>
       <section
         aria-label={typeof title === "string" ? title : undefined}

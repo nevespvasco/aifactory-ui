@@ -45,7 +45,7 @@ const FileGlyph = ({ ext }: { ext: string }) => (
 /** Mirrors the reference recording (`videos/components/scroll-area-dark.mp4`). */
 export const Overview: Story = {
   render: (args) => (
-    <section className="w-[380px] overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
+    <section className="w-[380px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
       <header className="flex h-11 items-center justify-between border-b border-line px-4">
         <h3 className="m-0 text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Sources</h3>
         <span className="text-[12px] text-subtle">{sources.length} read</span>

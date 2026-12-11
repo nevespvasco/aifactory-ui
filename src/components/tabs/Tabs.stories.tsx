@@ -16,7 +16,7 @@ type Story = StoryObj<typeof meta>;
 /** Filter tabs with counts, as in the agent activity and inbox screens. */
 export const Overview: Story = {
   render: (args) => (
-    <Tabs {...args} className="w-[420px]">
+    <Tabs {...args} className="w-[420px] max-w-full">
       <TabsList aria-label="Activity">
         <TabsTrigger value="all" count={24}>All</TabsTrigger>
         <TabsTrigger value="needs" count={3} hot>Needs you</TabsTrigger>
@@ -33,7 +33,7 @@ export const Overview: Story = {
 export const Underline: Story = {
   args: { variant: "underline", defaultValue: "overview" },
   render: (args) => (
-    <Tabs {...args} className="w-[420px]">
+    <Tabs {...args} className="w-[420px] max-w-full">
       <TabsList aria-label="Analytics" className="border-b border-line">
         <TabsTrigger value="overview">Overview</TabsTrigger>
         <TabsTrigger value="models">Models</TabsTrigger>

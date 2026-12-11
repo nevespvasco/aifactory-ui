@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Check, ChevronDown, Clock, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 export type AgentTreeStatus = "running" | "done" | "needs-you" | "failed" | "queued";
@@ -180,6 +181,7 @@ export function AgentTree({
       }).format(n));
   const money = (n: number) => (n > 0 && n < 0.005 ? text.lessThan(fmtMoney(0.01)) : fmtMoney(n));
   const uid = useId();
+  const fit = useFitScale<HTMLDivElement>(728);
   const [nodes, setNodes] = useState(() => flatten(root));
   const [collapsed, setCollapsed] = useControllableState<string[]>({ value: collapsedIds, defaultValue: defaultCollapsedIds, onChange: onCollapsedIdsChange });
 
@@ -336,7 +338,7 @@ export function AgentTree({
         </p>
       </header>
 
-      <div className="mt-[0.875rem] flex w-[45.5rem] max-w-full flex-col items-center">
+      <div ref={fit.ref} className="mt-[0.875rem] flex w-[45.5rem] max-w-full flex-col items-center" style={fit.style}>
         <div className="relative">
           {card(rootNode)}
           {kids.length > 0 && <Port className="-bottom-[0.21875rem] left-1/2 -translate-x-1/2" />}

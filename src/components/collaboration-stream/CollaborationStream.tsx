@@ -411,12 +411,12 @@ export function CollaborationStream({
 
   return (
     <div
-      className={cn("flex w-[48.25rem] max-w-full flex-col", className)}
+      className={cn("@container flex w-[48.25rem] max-w-full flex-col", className)}
       style={{ height, ...style }}
       {...props}
     >
       {/* header */}
-      <div className="flex h-7 shrink-0 items-center justify-between pr-2">
+      <div className="flex h-7 shrink-0 items-center justify-between pr-2 @max-[36rem]:h-auto @max-[36rem]:flex-wrap @max-[36rem]:gap-y-1">
         <ToggleGroup.Root
           type="single"
           value={filter}
@@ -425,7 +425,7 @@ export function CollaborationStream({
             setFilter(v);
           }}
           aria-label={text.filterMessages}
-          className="flex items-center gap-1"
+          className="flex items-center gap-1 @max-[36rem]:flex-wrap"
         >
           {[{ id: "all", name: everyoneLabel } as StreamAgent, ...tabs].map((a) => (
             <ToggleGroup.Item

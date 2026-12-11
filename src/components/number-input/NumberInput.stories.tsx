@@ -36,7 +36,7 @@ export const Playground: Story = {};
 export const Overview: Story = {
   decorators: [],
   render: (args) => (
-    <div className="flex w-[364px] flex-col gap-4 rounded-xl bg-sunken p-5 shadow-card">
+    <div className="flex w-[364px] max-[400px]:max-w-full flex-col gap-4 rounded-xl bg-sunken p-5 shadow-card">
       <NumberInput {...args} />
       <NumberInput
         label="Budget per run"

@@ -47,7 +47,7 @@ const Label = ({ children }: { children: string }) => <p className="m-0 text-[12
 export const Overview: Story = {
   args: { autoAdvance: 1400 },
   render: (args) => (
-    <div className="w-[440px] rounded-xl border border-line bg-surface px-5 pb-5 pt-5 shadow-card">
+    <div className="@container w-[440px] max-w-full rounded-xl border border-line bg-surface px-5 pb-5 pt-5 shadow-card">
       <Label>Dashboard</Label>
       <SegmentedControl {...args} options={dashboard} variant="pills" aria-label="Dashboard" className="mt-2" />
       <hr className="mb-4 mt-4 border-0 border-t border-line" />

@@ -125,7 +125,7 @@ const meta = {
   argTypes: { tasks: { control: false }, agents: { control: false }, icon: { control: false } },
   decorators: [
     (Story) => (
-      <div className="flex min-h-[546px] items-center">
+      <div className="flex min-h-[546px] max-w-full items-center">
         <Story />
       </div>
     ),

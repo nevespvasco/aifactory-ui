@@ -26,7 +26,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="w-[404px] rounded-xl border border-line bg-sunken p-5 shadow-card">
+      <div className="w-[404px] max-w-full rounded-xl border border-line bg-sunken p-5 shadow-card">
         <Story />
       </div>
     ),

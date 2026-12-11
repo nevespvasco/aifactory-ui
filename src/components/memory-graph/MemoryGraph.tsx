@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface MemoryGraphMemory {
   /** Stable id, referenced by `activity` and `sequence`. */
@@ -239,6 +240,7 @@ export function MemoryGraph({
   const playing = Boolean(autoPlay && sequence?.length);
   const [stepIndex, setStepIndex] = useState(0);
   const [learned, setLearned] = useState<string[]>([]);
+  const fit = useFitScale<HTMLDivElement>(W);
 
   useEffect(() => {
     if (!playing || !sequence) return;
@@ -304,7 +306,7 @@ export function MemoryGraph({
         </p>
       </header>
 
-      <div className="relative" style={{ width: W, height: H - 24 }}>
+      <div ref={fit.ref} className="relative" style={{ width: W, height: H - 24, ...fit.style }}>
         <svg aria-hidden className="absolute left-0 top-[-1.5rem] overflow-visible" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           {memLayout.map((p) =>
             isVisible(p.id) ? (

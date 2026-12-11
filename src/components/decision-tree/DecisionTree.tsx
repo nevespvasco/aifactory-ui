@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type HTMLAttributes, ty
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface DecisionOption {
   id: string;
@@ -190,6 +191,9 @@ export function DecisionTree({
   const [other, setOther] = useState("");
   const wrap = useRef<HTMLDivElement>(null);
   const [boxes, setBoxes] = useState<Record<string, Box>>({});
+  const fit = useFitScale<HTMLElement>(756);
+  const zoomRef = useRef(1);
+  zoomRef.current = fit.scale;
 
   const go = useCallback(
     (n: number) => {
@@ -207,10 +211,11 @@ export function DecisionTree({
     const el = wrap.current;
     if (!el) return;
     const o = el.getBoundingClientRect();
+    const k = zoomRef.current;
     const next: Record<string, Box> = {};
     el.querySelectorAll<HTMLElement>("[data-node]").forEach((n) => {
       const r = n.getBoundingClientRect();
-      next[n.dataset.node!] = { l: r.left - o.left, r: r.right - o.left, t: r.top - o.top, b: r.bottom - o.top };
+      next[n.dataset.node!] = { l: (r.left - o.left) / k, r: (r.right - o.left) / k, t: (r.top - o.top) / k, b: (r.bottom - o.top) / k };
     });
     setBoxes(next);
   }, []);
@@ -223,12 +228,14 @@ export function DecisionTree({
     ro.observe(el);
     el.querySelectorAll("[data-node]").forEach((n) => ro.observe(n));
     return () => ro.disconnect();
-  }, [measure, decision?.id, picked]);
+  }, [measure, decision?.id, picked, fit.scale]);
 
   if (!decision)
     return (
       <section
         {...rest}
+        ref={fit.ref}
+        style={{ ...rest.style, ...fit.style }}
         aria-label={title}
         className={cn("grid h-[33.875rem] w-[47.25rem] place-items-center text-[0.8125rem] text-subtle", className)}
       >
@@ -301,6 +308,8 @@ export function DecisionTree({
   return (
     <section
       {...rest}
+      ref={fit.ref}
+      style={{ ...rest.style, ...fit.style }}
       aria-label={title}
       onKeyDown={onKeyDown}
       className={cn("flex h-[33.875rem] w-[47.25rem] flex-col", className)}

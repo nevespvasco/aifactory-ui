@@ -126,7 +126,7 @@ export function IntegrationSettings({
   };
 
   return (
-    <section className={cn("w-[35.125rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)} {...rest}>
+    <section className={cn("w-[35.125rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)} {...rest}>
       <header className="flex h-[5rem] items-center gap-[0.875rem] pr-[1.125rem] pl-[1.0625rem]">
         <span className="grid size-[2.75rem] shrink-0 place-items-center rounded-[0.625rem] bg-sunken shadow-[0_0_0_1px_rgb(255_255_255/0.05)] [&_svg]:size-[1.875rem]">
           {icon}

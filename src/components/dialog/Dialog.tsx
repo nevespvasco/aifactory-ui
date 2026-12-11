@@ -46,7 +46,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
       <RadixDialog.Overlay
         className={cn(
           container ? "absolute rounded-[inherit]" : "fixed",
-          "inset-0 z-50 grid place-items-center overflow-y-auto bg-black/65 p-4",
+          "inset-0 z-50 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-black/65 p-4",
           "data-[state=open]:animate-fade-in data-[state=closed]:opacity-0 data-[state=closed]:transition-opacity data-[state=closed]:duration-150",
           overlayClassName,
         )}

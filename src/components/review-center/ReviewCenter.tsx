@@ -307,7 +307,7 @@ function DiffView({
   onActivate: TokenProps["onActivate"];
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-line bg-[#1b1b1d]">
+    <div className="overflow-hidden rounded-lg border border-line bg-[#1b1b1d] @max-[46rem]:overflow-visible">
       {files.map((f, i) => (
         <div key={f.dir + f.name} className={cn(i > 0 && "border-t border-line")}>
           <div className="flex h-9 items-center justify-between px-4 text-[0.8125rem]">
@@ -326,7 +326,7 @@ function DiffView({
                 <div
                   key={j}
                   className={cn(
-                    "flex whitespace-pre",
+                    "flex whitespace-pre @max-[46rem]:whitespace-break-spaces @max-[46rem]:[overflow-wrap:anywhere]",
                     l.kind === "del" && "bg-[#2a2021]",
                     l.kind === "add" && "bg-[#202626]",
                   )}
@@ -367,7 +367,7 @@ function NotePopover({ note, anchor, idPrefix, title }: { note: ReviewNote; anch
       exit={{ opacity: 0, y: -2, scale: 0.98 }}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
       style={{ left: anchor.x - 150, top: anchor.y + 12 }}
-      className="pointer-events-none absolute z-20 w-[18.75rem] rounded-xl border border-line-strong bg-[#212123] p-3 pt-2.5 shadow-overlay"
+      className="pointer-events-none absolute z-20 w-[18.75rem] @max-[46rem]:left-4! @max-[46rem]:right-4! @max-[46rem]:w-auto rounded-xl border border-line-strong bg-[#212123] p-3 pt-2.5 shadow-overlay"
     >
       <div className="flex items-center gap-1.5 text-[0.71875rem] font-medium tracking-[0.04em] text-[#e9b06a] uppercase">
         <TriangleAlert className="size-3.5" strokeWidth={1.75} />
@@ -426,7 +426,7 @@ function Detail({
         };
 
   return (
-    <div ref={wrapRef} className="relative pr-4 pl-[1.1875rem] pt-4 pb-4">
+    <div ref={wrapRef} className="relative pr-4 pl-[1.1875rem] pt-4 pb-4 @max-[46rem]:pb-44">
       <motion.div {...stagger(0)} className="flex items-center gap-3">
         <span className="flex size-[2.0625rem] items-center justify-center rounded-lg border border-line bg-[#1f1f21] [&_svg]:size-[1.125rem]">
           {item.icon}
@@ -686,12 +686,12 @@ export function ReviewCenter({
       {...rest}
       aria-label={title}
       className={cn(
-        "flex h-[37.4375rem] w-[47.25rem] flex-col overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] text-fg shadow-card",
+        "@container flex h-[37.4375rem] w-[47.25rem] max-w-full flex-col overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] text-fg shadow-card",
         className,
       )}
     >
       {/* Header */}
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-4 text-[0.8125rem]">
+      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-4 text-[0.8125rem] @max-[46rem]:h-auto @max-[46rem]:min-h-12 @max-[46rem]:flex-wrap @max-[46rem]:gap-y-1 @max-[46rem]:py-2">
         <BadgeCheck className="size-[0.9375rem] text-[#74b0e4]" strokeWidth={1.75} />
         <h2 className="text-[0.84375rem] font-medium text-fg">{title}</h2>
         <div
@@ -748,9 +748,9 @@ export function ReviewCenter({
         </AnimatePresence>
       </header>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 @max-[46rem]:flex-col">
         {/* Queue */}
-        <aside className="flex w-[16.6875rem] shrink-0 flex-col border-r border-line bg-canvas">
+        <aside className="flex w-[16.6875rem] shrink-0 flex-col border-r border-line bg-canvas @max-[46rem]:max-h-[12.5rem] @max-[46rem]:w-full @max-[46rem]:border-r-0 @max-[46rem]:border-b">
           <ToggleGroup.Root
             type="single"
             value={filter}
@@ -838,7 +838,7 @@ export function ReviewCenter({
 
         {/* Detail */}
         <div className="relative flex min-w-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 overflow-hidden">
+          <div className="min-h-0 flex-1 overflow-hidden @max-[46rem]:overflow-auto">
             <AnimatePresence mode="wait" initial={false}>
               {selected && (
                 <motion.div
@@ -859,7 +859,7 @@ export function ReviewCenter({
                 animate={{ opacity: 1, height: reasonOpen ? 83 : 51 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute inset-x-0 bottom-0 z-10 overflow-hidden border-t border-line bg-[#1c1c1e] px-4"
+                className="absolute inset-x-0 bottom-0 z-10 overflow-hidden border-t border-line bg-[#1c1c1e] px-4 @max-[46rem]:h-auto!"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   {reasonOpen ? (
@@ -872,7 +872,7 @@ export function ReviewCenter({
                       role="group"
                       aria-label={t.rejectPrompt}
                     >
-                      <div className="flex h-[3.125rem] items-center gap-2">
+                      <div className="flex h-[3.125rem] items-center gap-2 @max-[46rem]:h-auto @max-[46rem]:min-h-[3.125rem] @max-[46rem]:flex-wrap @max-[46rem]:py-2">
                         <span className="mr-1 text-[0.84375rem] text-[#a0a0a2]">{t.rejectQuestion}</span>
                         {rejectReasons.map((r, i) => (
                           <button
@@ -901,7 +901,7 @@ export function ReviewCenter({
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.15 }}
-                      className="flex h-[3.125rem] items-center gap-[0.4375rem]"
+                      className="flex h-[3.125rem] items-center gap-[0.4375rem] @max-[46rem]:h-auto @max-[46rem]:min-h-[3.125rem] @max-[46rem]:flex-wrap @max-[46rem]:py-2"
                     >
                       <button
                         type="button"

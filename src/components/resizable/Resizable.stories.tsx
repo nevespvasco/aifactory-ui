@@ -44,7 +44,7 @@ const Dot = ({ status }: { status: Run["status"] }) =>
 
 function Demo({ onLayout, direction }: { onLayout?: (s: number[]) => void; direction?: "horizontal" | "vertical" }) {
   return (
-    <div className="h-[340px] w-[580px] overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
+    <div className="h-[340px] w-[580px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
       <Resizable direction={direction} onLayout={onLayout}>
         <ResizablePanel defaultSize={34} minSize={20} maxSize={60}>
           <Label right="5">Runs</Label>

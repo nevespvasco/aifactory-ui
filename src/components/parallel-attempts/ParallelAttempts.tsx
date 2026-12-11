@@ -259,7 +259,7 @@ export function ParallelAttempts({
   });
 
   return (
-    <section {...rest} className={cn("w-[45.125rem] max-w-full", className)} aria-label={`${title}: ${task}`}>
+    <section {...rest} className={cn("@container w-[45.125rem] max-w-full", className)} aria-label={`${title}: ${task}`}>
       <style>{"@keyframes pa-sweep{0%{transform:translateX(-62%)}48%,100%{transform:translateX(62%)}}"}</style>
       <header className="mb-4 flex h-5 items-center gap-2 pr-0.5 pl-[0.21875rem] text-[0.8125rem]">
         {icon ?? <StackMark />}
@@ -281,7 +281,7 @@ export function ParallelAttempts({
               <Comp
                 {...(onSelectAttempt ? { type: "button" as const, onClick: () => onSelectAttempt(a.id) } : {})}
                 className={cn(
-                  "flex h-[3.9375rem] w-full items-center rounded-xl border border-line bg-surface pr-[1.0625rem] pl-[0.6875rem] text-left",
+                  "flex h-[3.9375rem] w-full items-center rounded-xl border border-line bg-surface pr-[1.0625rem] pl-[0.6875rem] text-left @max-[40rem]:h-auto @max-[40rem]:flex-wrap @max-[40rem]:py-2.5",
                   onSelectAttempt &&
                     "cursor-pointer transition-colors duration-150 ease-out-quint hover:bg-[#212023] disabled:pointer-events-none disabled:opacity-45",
                 )}
@@ -289,7 +289,7 @@ export function ParallelAttempts({
                 <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-white/[0.06] bg-[#222124] shadow-card [&_svg]:size-3.5">
                   {a.icon}
                 </span>
-                <span className="ml-3.5 flex w-[17.375rem] min-w-0 shrink-0 flex-col">
+                <span className="ml-3.5 flex w-[17.375rem] min-w-0 shrink-0 flex-col @max-[40rem]:w-0 @max-[40rem]:flex-1 @max-[40rem]:shrink">
                   <span className="flex h-5 min-w-0 items-center text-[0.8125rem]">
                     <span className="max-w-[5.625rem] shrink-0 truncate font-medium text-fg">{a.model}</span>
                     <span aria-hidden className="mx-[0.4375rem] text-subtle">·</span>
@@ -309,7 +309,7 @@ export function ParallelAttempts({
                     </AnimatePresence>
                   </span>
                 </span>
-                <span className="ml-5 flex flex-1 items-center">
+                <span className="ml-5 flex flex-1 items-center @max-[40rem]:order-last @max-[40rem]:mt-2 @max-[40rem]:ml-0 @max-[40rem]:basis-full">
                   <Bar value={r.progress} status={r.status} shimmer={!reduce} delay={-i * 0.55} label={text.attemptProgress} />
                 </span>
                 <span className="flex w-[6.75rem] shrink-0 flex-col items-end text-[0.8125rem] leading-[1.125rem] tabular-nums">

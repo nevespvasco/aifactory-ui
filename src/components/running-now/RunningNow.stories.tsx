@@ -43,7 +43,7 @@ const Logo = () => (
 
 function TopBar({ children }: { children: React.ReactNode }) {
   return (
-    <div className="-mt-[330px] flex h-12 w-[720px] items-center justify-between rounded-xl border border-line bg-[#19191b] pl-3.5 pr-2.5">
+    <div className="-mt-[330px] flex h-12 w-[720px] max-w-full items-center justify-between rounded-xl border border-line bg-[#19191b] pl-3.5 pr-2.5">
       <div className="flex items-center gap-2 text-[13px]">
         <Logo />
         <span>

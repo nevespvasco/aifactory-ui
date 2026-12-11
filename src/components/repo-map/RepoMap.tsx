@@ -283,6 +283,7 @@ function Tile({
   text,
   onSelect,
   reduced,
+  labelMinWidth,
 }: {
   file: RepoMapFile;
   box: Box;
@@ -292,10 +293,12 @@ function Tile({
   text: RepoMapLabels;
   onSelect?: (f: RepoMapFile) => void;
   reduced: boolean;
+  /** Narrowest tile that still shows its label (wider when the whole map is squeezed). */
+  labelMinWidth: number;
 }) {
   const agent = status.kind === "editing" || status.kind === "changed" ? agentById[status.agent] : undefined;
   const conflict = status.kind === "conflict";
-  const showLabel = box.w >= 52;
+  const showLabel = box.w >= labelMinWidth;
   const tint = agent ? agent.color : conflict ? WARN : undefined;
   const style: CSSProperties = {
     left: box.x,
@@ -537,6 +540,7 @@ export function RepoMap({
                 text={text}
                 onSelect={onFileSelect}
                 reduced={reduced}
+                labelMinWidth={size.w < 700 ? 72 : 52}
               />
             )),
           )}

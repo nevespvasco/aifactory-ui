@@ -47,7 +47,7 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/components/avatar-dark.mp4`). */
 export const Overview: Story = {
   render: () => (
-    <div className="w-[380px] overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+    <div className="w-[380px] max-w-full overflow-hidden rounded-xl border border-line bg-surface shadow-card">
       <div className="flex h-12 items-center justify-between border-b border-line px-4">
         <span className="text-[13px] font-medium text-fg">Release 4.2</span>
         <AvatarGroup

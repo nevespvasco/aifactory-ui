@@ -54,7 +54,7 @@ const Label = ({ id, children }: { id: string; children: string }) => (
 /** Mirrors the reference recording (`videos/components/toggle-group-dark.mp4`). */
 export const Overview: Story = {
   render: () => (
-    <div className="w-[440px] rounded-xl border border-line bg-surface p-5 shadow-card">
+    <div className="w-[440px] max-w-full rounded-xl border border-line bg-surface p-5 shadow-card">
       <div className="flex flex-col gap-1.5">
         <Label id="tg-runs">Show runs</Label>
         <ToggleGroup

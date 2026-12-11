@@ -1,5 +1,6 @@
 import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface MachineState {
@@ -176,6 +177,7 @@ export function AgentStateMachine({
   const rows = Math.max(0, ...states.map((s) => s.row));
   const width = X0 + cols * DX + NW + 25;
   const height = Y0 + rows * DY + NH + 39.5;
+  const fit = useFitScale<HTMLElement>(width);
   const start = states[0];
 
   // Orthogonal routing by relative grid position. Returns the path, pill position, source dot and arrow.
@@ -224,7 +226,7 @@ export function AgentStateMachine({
   const routed = transitions.map((t) => ({ t, r: route(t), n: fired(t), hot: t.from === previous && t.to === current }));
 
   return (
-    <section {...props} aria-label={text.stateMachine(name)} className={cn("relative max-w-full rounded-2xl border border-line bg-[#1c1c1e] shadow-card", className)} style={{ width, height }}>
+    <section {...props} ref={fit.ref} aria-label={text.stateMachine(name)} className={cn("relative max-w-full rounded-2xl border border-line bg-[#1c1c1e] shadow-card", className)} style={{ width, height, ...fit.style }}>
       <header className="absolute inset-x-0 top-5 flex h-5 items-center gap-2 pl-[1.4375rem] pr-[1.375rem]">
         {icon && <span className={cn("flex size-[0.8125rem] items-center justify-center", !finished && "animate-pulse-soft")}>{icon}</span>}
         <h3 className="ml-[0.1875rem] text-[0.84375rem] font-medium text-fg">{name}</h3>

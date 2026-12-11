@@ -108,7 +108,7 @@ export function RunWindow({
   ].filter((l, i, a) => a.findIndex((x) => x.t === l.t) === i || l.strong);
 
   return (
-    <section className={cn("w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-px shadow-card", className)}>
+    <section className={cn("@container w-[31.25rem] max-w-full rounded-[0.875rem] border border-line bg-[#232325] p-px shadow-card", className)}>
       <header className="flex h-[3rem] items-center gap-2.5 pl-3 pr-2.5">
         <span className="flex size-7 items-center justify-center rounded-md border border-line bg-surface text-[#f0645a] [&_svg]:size-4">
           {icon ?? <CalendarMinus2 className="!size-[1.0625rem]" strokeWidth={2.25} />}

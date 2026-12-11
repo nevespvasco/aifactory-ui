@@ -185,7 +185,10 @@ export function PulseGlyph({ color = "#4f7fe0", paused, pattern = H, className }
           style={
             {
               background: on ? color : "transparent",
-              animation: on && !paused ? "card-pulse-dot 1.4s ease-in-out infinite" : undefined,
+              animationName: on && !paused ? "card-pulse-dot" : undefined,
+              animationDuration: on && !paused ? "1.4s" : undefined,
+              animationTimingFunction: on && !paused ? "ease-in-out" : undefined,
+              animationIterationCount: on && !paused ? "infinite" : undefined,
               animationDelay: `${-(((i % 3) * 0.17 + Math.floor(i / 3) * 0.29) % 1.4)}s`,
             } as CSSProperties
           }

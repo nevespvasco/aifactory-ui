@@ -40,7 +40,7 @@ const sortItems: DropdownMenuEntry[] = [
 function RunsDemo({ defaultOpen, onSelect }: { defaultOpen?: boolean; onSelect?: (id: string) => void }) {
   const [notify, setNotify] = useState(true);
   return (
-    <div className="w-[400px] pb-[140px]"><div className="rounded-xl border border-line bg-[#18181a]">
+    <div className="w-[400px] max-w-full pb-[140px]"><div className="rounded-xl border border-line bg-[#18181a]">
       <div className="flex h-11 items-center justify-between px-4 pt-0.5">
         <span className="text-[11px] font-medium tracking-[0.06em] text-muted">RUNS</span>
         <DropdownMenu items={sortItems} onSelect={onSelect}>

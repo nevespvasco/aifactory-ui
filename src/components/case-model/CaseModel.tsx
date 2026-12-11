@@ -3,6 +3,7 @@ import { Tabs } from "radix-ui";
 import { Check, Clock, FileText, Flag, Folder, Pause, Play, RotateCcw } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 export type CaseTaskStatus = "waiting" | "working" | "done" | "skipped";
@@ -312,6 +313,7 @@ export function CaseModel({
   const boxes = new Map(layout.flat().map((b) => [b.item.id, b]));
   const stageH = Math.max(...layout.map((col) => (col.length ? col[col.length - 1].y + col[col.length - 1].h : TOP))) + 24;
   const W = stages.length * STAGE_W + (stages.length - 1) * STAGE_GAP;
+  const fit = useFitScale<HTMLDivElement>(W + 28);
 
   const links: ReactNode[] = [];
   layout.forEach((col) =>
@@ -372,8 +374,9 @@ export function CaseModel({
         restart();
       }}
       {...props}
-      className={cn("relative text-fg", className)}
-      style={{ ...style, width: W + 28 }}
+      ref={fit.ref}
+      className={cn("relative max-w-full text-fg", className)}
+      style={{ ...style, width: W + 28, ...fit.style }}
     >
       <div className="flex h-[2.5625rem] items-end justify-between">
         <Tabs.List aria-label={labels.cases} className="flex h-full items-end">

@@ -255,7 +255,7 @@ export function SelfReviewLoop({
   return (
     <section
       {...props}
-      className={cn("w-[37.5rem] rounded-[0.875rem] border border-line bg-[#1b1b1d] text-[0.8125rem] shadow-card", className)}
+      className={cn("@container w-[37.5rem] max-w-full rounded-[0.875rem] border border-line bg-[#1b1b1d] text-[0.8125rem] shadow-card", className)}
       aria-label={typeof title === "string" ? title : undefined}
     >
       <header className="flex h-12 items-center gap-2 px-4">
@@ -265,9 +265,9 @@ export function SelfReviewLoop({
           {statusText}
         </span>
       </header>
-      <div className="flex gap-[1.625rem] pb-[1.4375rem] pl-[0.875rem] pr-4 pt-0">
+      <div className="flex gap-[1.625rem] pb-[1.4375rem] pl-[0.875rem] pr-4 pt-0 @max-[34rem]:flex-col @max-[34rem]:gap-4">
         {/* dial */}
-        <div className="relative size-[12.1875rem] shrink-0">
+        <div className="relative size-[12.1875rem] shrink-0 @max-[34rem]:mx-auto">
           <svg viewBox="0 0 200 200" className="size-full" aria-hidden>
             <defs>
               <radialGradient id={`${uid}plate`} cx="50%" cy="40%" r="60%">
@@ -341,7 +341,7 @@ export function SelfReviewLoop({
           </div>
         </div>
         {/* log */}
-        <div className="mt-[0.375rem] h-[11.5625rem] min-w-0 flex-1 rounded-xl bg-[#232325] px-[0.21875rem] pt-[0.3125rem]">
+        <div className="mt-[0.375rem] h-[11.5625rem] min-w-0 flex-1 rounded-xl @max-[34rem]:mt-0 @max-[34rem]:flex-none bg-[#232325] px-[0.21875rem] pt-[0.3125rem]">
           <div className="flex h-[1.3125rem] items-center gap-[1.125rem] pl-[0.625rem] text-[0.75rem] font-medium text-fg">
             <span className="flex items-center gap-[0.4375rem]">
               {writer.icon ?? <PixelMark color={BLUE} live={writerLive} dim={criticLive} variant={0} />}

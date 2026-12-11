@@ -476,12 +476,12 @@ export function ScheduledRuns({
 
   return (
     <LayoutGroup id={groupId}>
-      <section {...props} className={cn("w-[50.25rem] max-w-full select-none font-sans", className)}>
+      <section {...props} className={cn("@container w-[50.25rem] max-w-full select-none font-sans", className)}>
         {/* Toolbar */}
-        <header className="flex h-7 items-center gap-3">
+        <header className="flex h-7 items-center gap-3 @max-[49rem]:h-auto @max-[49rem]:flex-wrap @max-[49rem]:gap-y-2">
           <h2 className="text-[0.9375rem] font-medium tracking-[-0.01em] text-fg">{title}</h2>
           {subtitle && <span className="text-[0.71875rem] text-[#8a8a8c]">{subtitle}</span>}
-          <div className="ml-auto flex items-center">
+          <div className="ml-auto flex items-center @max-[49rem]:flex-wrap @max-[49rem]:gap-y-2">
             {agents.length > 0 && (
               <ul className="mr-[0.8125rem] flex items-center" aria-label={text.agents}>
                 {agents.map((a, i) => (
@@ -524,11 +524,11 @@ export function ScheduledRuns({
           </div>
         </header>
 
-        <div className="mt-[0.8125rem] flex">
+        <div className="mt-[0.8125rem] flex @max-[49rem]:flex-col @max-[49rem]:gap-3">
           {/* Queue */}
           <aside
             aria-label={typeof queueLabel === "string" ? queueLabel : text.queue}
-            className="relative ml-px flex h-[31.8125rem] w-[13.625rem] shrink-0 flex-col rounded-xl bg-[#121214] px-[0.1875rem]"
+            className="relative ml-px flex h-[31.8125rem] w-[13.625rem] shrink-0 flex-col rounded-xl bg-[#121214] px-[0.1875rem] @max-[49rem]:h-auto @max-[49rem]:min-h-24 @max-[49rem]:w-auto @max-[49rem]:pb-[0.1875rem]"
           >
             <div className="flex h-[2.3125rem] shrink-0 items-center justify-between pl-[0.5625rem] pr-[0.3125rem] pt-px">
               <span className="text-[0.71875rem] text-[#8a8a8c]">{queueLabel}</span>
@@ -568,9 +568,9 @@ export function ScheduledRuns({
 
           {/* Calendar */}
           <div
-            className="grid flex-1 gap-x-1 gap-y-1"
+            className="grid flex-1 gap-x-1 gap-y-1 @max-[49rem]:flex-none @max-[49rem]:overflow-x-auto @max-[49rem]:[--day-min:11rem]"
             style={{
-              gridTemplateColumns: `47px repeat(${days.length}, minmax(0, 1fr))`,
+              gridTemplateColumns: `47px repeat(${days.length}, minmax(var(--day-min, 0px), 1fr))`,
               gridTemplateRows: `28px repeat(${sessions.length}, 156px)`,
             }}
           >

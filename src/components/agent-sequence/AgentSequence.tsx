@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface SequenceParticipant {
   id: string;
@@ -80,6 +81,7 @@ export function AgentSequence({
   const lane = new Map(participants.map((p, i) => [p.id, GUTTER + i * LANE]));
   const colorOf = (id: string) => participants.find((p) => p.id === id)?.color;
   const width = GUTTER + (participants.length - 1) * LANE + 60;
+  const fit = useFitScale<HTMLDivElement>(width);
 
   // Vertical layout.
   let y = 61.5;
@@ -124,7 +126,7 @@ export function AgentSequence({
         </span>
       </header>
 
-      <div className="relative mt-[1.125rem]" style={{ height, width }}>
+      <div ref={fit.ref} className="relative mt-[1.125rem]" style={{ height, width, ...fit.style }}>
         {/* Lifelines, frames, activations and arrows */}
         <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none">
           {participants.map((p) => (

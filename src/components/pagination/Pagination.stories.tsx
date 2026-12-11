@@ -34,7 +34,7 @@ function Card(args: React.ComponentProps<typeof Pagination>) {
   const [page, setPage] = useState(args.page);
   const [size, setSize] = useState(args.pageSize);
   return (
-    <div className="w-[640px] overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
+    <div className="w-[640px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
       <div className="flex h-11 items-center gap-1.5 border-b border-line px-4 text-[11px]">
         <span className="font-medium uppercase tracking-wide text-muted">Runs</span>
         <span className="text-subtle">{args.total.toLocaleString("en-US")}</span>

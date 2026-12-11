@@ -37,7 +37,7 @@ const runs: Run[] = [
 /** Mirrors the reference recording (`videos/components/badge-dark.mp4`). */
 export const Overview: Story = {
   render: () => (
-    <div className="w-[400px] overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
+    <div className="w-[400px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
       <div className="flex h-11 items-center justify-between border-b border-line px-4">
         <div className="flex items-center gap-1.5">
           <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#b3b3b5]">Runs</span>

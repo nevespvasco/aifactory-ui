@@ -23,7 +23,7 @@ const meta = {
   argTypes: { validate: { control: false } },
   decorators: [
     (Story) => (
-      <div className="w-[400px] rounded-xl border border-line bg-sunken p-5 shadow-card">
+      <div className="w-[400px] max-w-full rounded-xl border border-line bg-sunken p-5 shadow-card">
         <Story />
       </div>
     ),

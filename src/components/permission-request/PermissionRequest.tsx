@@ -157,7 +157,7 @@ export function PermissionRequest({
       initial={animate ? { opacity: 0, scale: 0.98, y: 8 } : false}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className={cn("w-[25.875rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
+      className={cn("w-[25.875rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
     >
       <div className="px-4 pb-3 pt-4">
         <div className="flex items-start gap-3">
@@ -290,7 +290,7 @@ export function PermissionGrant({
       initial={reduce ? false : { opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className={cn("relative w-[26.25rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
+      className={cn("relative w-[26.25rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
     >
       <div className="flex items-center gap-3 px-4 py-3">
         <span className="grid size-[1.125rem] place-items-center rounded-full border-[1.5px] border-success text-success">

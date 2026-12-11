@@ -67,7 +67,7 @@ function Demo({ email, demo }: { email: string; demo: string }) {
   }, [demo]);
 
   return (
-    <div className="w-[400px] overflow-hidden rounded-xl border border-line bg-canvas text-center">
+    <div className="w-[400px] max-w-full overflow-hidden rounded-xl border border-line bg-canvas text-center">
       <div className="flex flex-col items-center px-8 pb-[19px] pt-6">
         <span className="grid size-10 place-items-center rounded-lg border border-line bg-surface text-muted">
           <Mail className="size-4" strokeWidth={1.5} />

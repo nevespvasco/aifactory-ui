@@ -24,7 +24,7 @@ const items: SwitchListItem[] = [
 function OverviewDemo({ onCheckedChange }: { onCheckedChange?: (id: string, checked: boolean) => void }) {
   const [compact, setCompact] = useState(false);
   return (
-    <div className="flex w-[400px] flex-col gap-4">
+    <div className="flex w-[400px] max-w-full flex-col gap-4">
       <SwitchList aria-label="Notifications" items={items} compact={compact} onCheckedChange={onCheckedChange} />
       <SwitchField className="pl-1" label="Compact rows" checked={compact} onCheckedChange={setCompact} />
     </div>

@@ -25,7 +25,7 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/components/breadcrumb-dark.mp4`). */
 export const Overview: Story = {
   render: (args) => (
-    <div className="w-[460px] overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
+    <div className="w-[460px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
       <div className="flex h-12 items-center border-b border-line px-4">
         <Breadcrumb {...args} />
       </div>

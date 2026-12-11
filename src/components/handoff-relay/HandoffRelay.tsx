@@ -326,7 +326,7 @@ export function HandoffRelay({
       aria-label={title}
       className={cn(
         autoPlay && "animate-fade-in",
-        "w-[25rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card",
+        "w-[25rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface shadow-card",
         className,
       )}
     >

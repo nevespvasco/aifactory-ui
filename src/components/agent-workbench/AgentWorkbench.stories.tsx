@@ -64,7 +64,7 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {
   args: { autoPlay: true },
   render: (args) => (
-    <div className="min-h-[424px]">
+    <div className="min-h-[424px] max-w-full">
       <AgentWorkbench {...args} />
     </div>
   ),

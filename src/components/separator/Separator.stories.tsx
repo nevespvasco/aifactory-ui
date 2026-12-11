@@ -42,7 +42,7 @@ const stats = ["12 runs", "1 failed", "41 min"];
 /** Mirrors the reference recording (`videos/components/separator-dark.mp4`). */
 export const Overview: Story = {
   render: (args) => (
-    <section className="w-[400px] overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
+    <section className="w-[400px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
       <header className="flex h-12 items-center justify-between px-4">
         <h3 className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Run history</h3>
         <div className="flex h-4 items-center gap-2 text-[13px] text-subtle">
