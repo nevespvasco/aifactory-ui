@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -39,7 +39,29 @@ export interface WorkbenchStep {
   detail?: string;
 }
 
-export interface AgentWorkbenchProps {
+/** Every UI text of the workbench, so it can be translated. Entries with values are functions. */
+export interface AgentWorkbenchLabels {
+  /** Accessible name of the whole map; `name` is the assistant name. */
+  workbench: (name: string) => string;
+  /** Accessible name of the request card; `name` is the user name. */
+  request: (name: string) => string;
+  /** Status chip once every step is done. */
+  done: string;
+  /** Status chip while the assistant works. */
+  working: string;
+  /** Accessible name of the live step log. */
+  activity: string;
+  /** Count under the files title, e.g. "3 files". */
+  fileCount: (count: number) => string;
+  /** Accessible name of the tool list. */
+  tools: string;
+  /** Tool chip while the assistant calls it. */
+  calling: string;
+  /** Tool chip when it is idle. */
+  ready: string;
+}
+
+export interface AgentWorkbenchProps extends HTMLAttributes<HTMLDivElement> {
   /** Person who made the request. */
   user: { name: string; avatar?: ReactNode; message: string };
   /** The assistant in the middle. */
@@ -52,7 +74,7 @@ export interface AgentWorkbenchProps {
   steps: WorkbenchStep[];
   /** Index of the step in progress (controlled). `steps.length` means everything is done. */
   activeStep?: number;
-  /** Walks through the steps on its own. */
+  /** Walks through the steps on its own. Only runs while `activeStep` is not set. */
   autoPlay?: boolean;
   /** Milliseconds per step during auto-play. */
   stepMs?: number;
@@ -60,8 +82,21 @@ export interface AgentWorkbenchProps {
   onStepChange?: (index: number) => void;
   /** Log lines kept visible in the assistant card. */
   maxVisibleSteps?: number;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<AgentWorkbenchLabels>;
 }
+
+const defaultLabels: AgentWorkbenchLabels = {
+  workbench: (name) => `${name} workbench`,
+  request: (name) => `Request from ${name}`,
+  done: "Done",
+  working: "Working",
+  activity: "Activity",
+  fileCount: (n) => `${n} ${n === 1 ? "file" : "files"}`,
+  tools: "Tools",
+  calling: "Calling",
+  ready: "Ready",
+};
 
 const IDLE = "#2e3d58";
 const ACTIVE = "#4f7fe0";
@@ -102,15 +137,19 @@ export function AgentWorkbench({
   stepMs = 2000,
   onStepChange,
   maxVisibleSteps = 3,
+  labels: labelOverrides,
   className,
+  ...props
 }: AgentWorkbenchProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
+  const playing = autoPlay && activeProp === undefined;
   const uid = useId();
   const [auto, setAuto] = useState(0);
   const cb = useRef(onStepChange);
   cb.current = onStepChange;
 
   useEffect(() => {
-    if (!autoPlay) return;
+    if (!playing) return;
     setAuto(0);
     let i = 0;
     const t = setInterval(() => {
@@ -120,9 +159,9 @@ export function AgentWorkbench({
       cb.current?.(i);
     }, stepMs);
     return () => clearInterval(t);
-  }, [autoPlay, stepMs, steps.length]);
+  }, [playing, stepMs, steps.length]);
 
-  const active = Math.max(0, Math.min(steps.length, autoPlay ? auto : (activeProp ?? steps.length)));
+  const active = Math.max(0, Math.min(steps.length, playing ? auto : (activeProp ?? steps.length)));
   const current = steps[active];
   const done = active >= steps.length;
   const target = current?.target;
@@ -170,11 +209,11 @@ export function AgentWorkbench({
   };
 
   return (
-    <div ref={rootRef} className={cn("relative w-[50.25rem] max-w-full", className)} role="group" aria-label={`${assistant.name} workbench`}>
+    <div {...props} ref={rootRef} className={cn("relative w-[50.25rem] max-w-full", className)} role="group" aria-label={text.workbench(assistant.name)}>
       <style>{"@keyframes agent-workbench-flow{from{stroke-dashoffset:22}to{stroke-dashoffset:-100}}"}</style>
 
       <div className="flex items-center">
-        <section aria-label={`Request from ${user.name}`} className={cn(card, "w-[12.875rem] shrink-0 bg-[#19191b] p-[0.8125rem]")}>
+        <section aria-label={text.request(user.name)} className={cn(card, "w-[12.875rem] shrink-0 bg-[#19191b] p-[0.8125rem]")}>
           <div className="flex items-center gap-2">
             {user.avatar && <span className="flex size-[1.625rem] shrink-0 overflow-hidden rounded-full" aria-hidden>{user.avatar}</span>}
             <p className="truncate text-[0.8125rem] font-medium text-fg">{user.name}</p>
@@ -199,11 +238,11 @@ export function AgentWorkbench({
               )}
             >
               {done ? <Check className="size-[0.6875rem]" strokeWidth={2.5} aria-hidden /> : <Spinner className="size-[0.6875rem]" />}
-              {done ? "Done" : "Working"}
+              {done ? text.done : text.working}
             </span>
           </div>
           <ol
-            aria-label="Activity"
+            aria-label={text.activity}
             aria-live="polite"
             className="mt-[0.5625rem] flex flex-col rounded-[0.625rem] border border-line bg-[#212123] px-[0.5625rem] py-[0.3125rem]"
             style={{ minHeight: maxVisibleSteps * 24 + 11 }}
@@ -236,7 +275,7 @@ export function AgentWorkbench({
             <div className="min-w-0">
               <p id={`${uid}-files`} className="truncate text-[0.8125rem] font-medium leading-4 text-fg">{files.title}</p>
               <p className="text-[0.75rem] leading-4 text-[#8e8e90]">
-                {files.items.length} {files.items.length === 1 ? "file" : "files"}
+                {text.fileCount(files.items.length)}
               </p>
             </div>
           </div>
@@ -259,7 +298,7 @@ export function AgentWorkbench({
         </section>
       </div>
 
-      <ul className="mt-[4rem] flex gap-4" aria-label="Tools">
+      <ul className="mt-[4rem] flex gap-4" aria-label={text.tools}>
         {tools.map((t, i) => {
           const calling = target?.type === "tool" && target.id === t.id;
           return (
@@ -283,7 +322,7 @@ export function AgentWorkbench({
                     calling ? "bg-[#212936] text-[#92b4fc]" : "bg-[#2a2a2c] text-[#bcbcbc]",
                   )}
                 >
-                  {calling ? "Calling" : "Ready"}
+                  {calling ? text.calling : text.ready}
                 </span>
               </div>
               <p key={calling ? "now" : "last"} className="mt-[0.625rem] flex h-[1.125rem] animate-fade-in items-center justify-between gap-3 text-[0.75rem]">

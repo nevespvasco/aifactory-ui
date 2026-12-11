@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Globe, Lightbulb, Sparkle } from "lucide-react";
 import { ModelPicker } from "./ModelPicker";
@@ -28,6 +29,9 @@ const meta = {
     onValueChange: fn(),
     onOptionChange: fn(),
     onSubmit: fn(),
+    onOpenChange: fn(),
+    onPromptChange: fn(),
+    onCheckedChange: fn(),
   },
   argTypes: { models: { control: false }, options: { control: false } },
   decorators: [
@@ -48,3 +52,50 @@ export const Overview: Story = { args: { defaultOpen: true } };
 export const Closed: Story = {};
 
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The app owns the selected model, the open state, the prompt and the toggles. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [value, setValue] = useState("haiku");
+    const [open, setOpen] = useState(true);
+    const [prompt, setPrompt] = useState("Summarize this thread");
+    const [checked, setChecked] = useState<Record<string, boolean>>({ thinking: true, web: false });
+    return (
+      <ModelPicker
+        {...args}
+        value={value}
+        onValueChange={setValue}
+        open={open}
+        onOpenChange={setOpen}
+        prompt={prompt}
+        onPromptChange={setPrompt}
+        checked={checked}
+        onCheckedChange={setChecked}
+      />
+    );
+  },
+};
+
+/** Every UI text and number format replaced. */
+export const Translated: Story = {
+  args: {
+    defaultOpen: true,
+    placeholder: "Pergunte qualquer coisa...",
+    modelLabel: "Modelo",
+    variesLabel: "Varia",
+    locale: "pt-PT",
+    formatPrice: (n, locale) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n),
+    formatLatency: (n, locale) => `${n.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`,
+    metrics: [
+      { id: "speed", label: "Rapidez" },
+      { id: "quality", label: "Qualidade" },
+      { id: "cost", label: "Custo" },
+    ],
+    labels: {
+      send: "Enviar",
+      firstToken: "até ao primeiro token",
+      perMillionTokens: "/ M tokens",
+      meter: (metric, score) => `${metric} ${score} de 5`,
+    },
+  },
+};

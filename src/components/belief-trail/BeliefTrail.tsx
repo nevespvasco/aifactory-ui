@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export interface BeliefStep {
@@ -14,7 +14,23 @@ export interface BeliefStep {
 
 export type BeliefTrailStatus = "waiting" | "reading" | "done";
 
-export interface BeliefTrailProps {
+/** Every UI text of the trail that is not a prop of its own (card label and axis have props). Entries with values are functions. */
+export interface BeliefTrailLabels {
+  /** Header status before the first source is read. */
+  waiting: string;
+  /** Header status while reading, e.g. "Reading 2/6". */
+  progress: (current: number, total: number) => string;
+  /** Word before the source being read right now. */
+  isReading: string;
+  /** Word before a source that was read. */
+  read: string;
+  /** Word before the final verdict. */
+  concluded: string;
+  /** Accessible name of a source's delta, e.g. "plus 18 points". `delta` is signed. */
+  delta: (delta: number) => string;
+}
+
+export interface BeliefTrailProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Card label. */
   label?: string;
   /** The yes/no question the agent is settling. */
@@ -35,8 +51,18 @@ export interface BeliefTrailProps {
   timing?: { waitMs: number; readMs: number; settleMs: number };
   /** Called when auto-play reaches the conclusion. */
   onConclude?: (belief: number) => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<BeliefTrailLabels>;
 }
+
+const defaultLabels: BeliefTrailLabels = {
+  waiting: "Waiting for sources",
+  progress: (current, total) => `Reading ${current}/${total}`,
+  isReading: "is reading",
+  read: "read",
+  concluded: "concluded",
+  delta: (d) => `${d >= 0 ? "plus" : "minus"} ${Math.abs(d)} points`,
+};
 
 const W = 112; // chart width
 const ROW = 36;
@@ -91,8 +117,11 @@ export function BeliefTrail({
   autoPlay = false,
   timing = defaultTiming,
   onConclude,
+  labels: labelOverrides,
   className,
+  ...props
 }: BeliefTrailProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const id = useId();
   const n = steps.length;
   const [auto, setAuto] = useState({ count: 0, reading: false, concluded: false });
@@ -146,6 +175,7 @@ export function BeliefTrail({
 
   return (
     <section
+      {...props}
       aria-labelledby={`${id}-label`}
       className={cn("w-[38.75rem] max-w-full rounded-[0.875rem] border border-line bg-[#1b1b1d] px-4 pb-[0.75rem] pt-[0.875rem] shadow-card", className)}
     >
@@ -162,7 +192,7 @@ export function BeliefTrail({
           ) : (
             <span className="flex items-center gap-[0.4375rem] text-[0.75rem] tabular-nums text-[#89898b]">
               <Pie value={n ? count / n : 0} />
-              {count === 0 && !reading ? "Waiting for sources" : `Reading ${Math.min(n, count + (reading ? 1 : 0))}/${n}`}
+              {count === 0 && !reading ? text.waiting : text.progress(Math.min(n, count + (reading ? 1 : 0)), n)}
             </span>
           )}
         </span>
@@ -224,7 +254,7 @@ export function BeliefTrail({
             return (
               <li key={s.id} className="flex h-9 items-center" style={autoPlay ? { animation: "belief-trail-in 0.35s ease-out both" } : undefined}>
                 <Glyph busy={isReading} />
-                <span className={cn("ml-2 shrink-0 text-[0.8125rem]", isReading ? "text-[#89898b]" : "text-[#a9a9ab]")}>{isReading ? "is reading" : "read"}</span>
+                <span className={cn("ml-2 shrink-0 text-[0.8125rem]", isReading ? "text-[#89898b]" : "text-[#a9a9ab]")}>{isReading ? text.isReading : text.read}</span>
                 <span className="ml-[0.375rem] inline-flex h-[1.375rem] min-w-0 items-center gap-[0.4375rem] rounded-[0.375rem] bg-[#262628] pl-[0.3125rem] pr-[0.4375rem] text-[0.78125rem] text-fg">
                   {s.icon && <span className="flex shrink-0 text-[0.875rem] [&_svg]:size-[0.875rem]" aria-hidden>{s.icon}</span>}
                   <span className="truncate">{s.title}</span>
@@ -233,7 +263,7 @@ export function BeliefTrail({
                   <span
                     className="ml-auto shrink-0 pl-3 pr-[0.375rem] text-[0.78125rem] tabular-nums"
                     style={{ color: s.delta >= 0 ? "#4f86ea" : "#dd5f9c", animation: autoPlay ? "belief-trail-in 0.3s both" : undefined }}
-                    aria-label={`${s.delta >= 0 ? "plus" : "minus"} ${Math.abs(s.delta)} points`}
+                    aria-label={text.delta(s.delta)}
                   >
                     {s.delta >= 0 ? "+" : "−"}
                     {Math.abs(s.delta)}
@@ -245,7 +275,7 @@ export function BeliefTrail({
           {concluded ? (
             <li className="flex h-9 items-center" style={autoPlay ? { animation: "belief-trail-in 0.35s ease-out both" } : undefined}>
               <Glyph />
-              <span className="ml-2 text-[0.8125rem] text-[#a9a9ab]">concluded</span>
+              <span className="ml-2 text-[0.8125rem] text-[#a9a9ab]">{text.concluded}</span>
               <span className={cn(badge, "ml-[0.375rem] h-[1.375rem] rounded-[0.375rem] text-[0.8125rem] text-[#7a9ff7]")}>{verdict}</span>
             </li>
           ) : (

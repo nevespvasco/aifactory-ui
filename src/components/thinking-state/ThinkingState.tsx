@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export interface ThinkingSource {
@@ -19,18 +19,43 @@ export interface ThinkingStep {
   label: string;
 }
 
-export interface ThinkingStateProps {
+/** Every UI text of the thinking view, so it can be translated. */
+export interface ThinkingStateLabels {
   /** Header label shown next to the timer. */
-  label?: string;
+  thinking: string;
   /** Search row label while sources are still being gathered. */
-  searchingLabel?: string;
+  searching: string;
   /** Search row label once searching has finished. */
+  searched: string;
+  /** Accessible name of the source chip list. */
+  sources: string;
+  /** Overflow chip, e.g. "+3 more". */
+  more: (hidden: number) => string;
+  /** Header timer, e.g. "7s". */
+  seconds: (seconds: number) => ReactNode;
+}
+
+const defaultLabels: ThinkingStateLabels = {
+  thinking: "Thinking",
+  searching: "Searching",
+  searched: "Searched",
+  sources: "Sources",
+  more: (n) => `+${n} more`,
+  seconds: (n) => <>{n}s</>,
+};
+
+export interface ThinkingStateProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+  /** Header label shown next to the timer. Same as `labels.thinking`; wins when both are set. */
+  label?: string;
+  /** Search row label while sources are still being gathered. Same as `labels.searching`; wins when both are set. */
+  searchingLabel?: string;
+  /** Search row label once searching has finished. Same as `labels.searched`; wins when both are set. */
   searchedLabel?: string;
   /** Sources found by the search, shown as chips. */
   sources?: ThinkingSource[];
   /** How many source chips to show before collapsing the rest into "+N more". */
   maxSources?: number;
-  /** Formats the overflow chip. */
+  /** Formats the overflow chip. Same as `labels.more`; wins when both are set. */
   formatMore?: (hidden: number) => string;
   /** Reasoning steps shown under the search block. */
   steps?: ThinkingStep[];
@@ -51,7 +76,8 @@ export interface ThinkingStateProps {
   stepDuration?: number;
   /** Called whenever the active step changes during autoPlay. */
   onActiveStepChange?: (step: number) => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<ThinkingStateLabels>;
 }
 
 const ACTIVE_BLUE = "#58b0fa";
@@ -172,12 +198,12 @@ function SourceChip({ source }: { source: ThinkingSource }) {
 
 /** Live view of an assistant's reasoning: a ticking "Thinking" header, the sources a search pulled in, and a timeline of steps. */
 export function ThinkingState({
-  label = "Thinking",
-  searchingLabel = "Searching",
-  searchedLabel = "Searched",
+  label,
+  searchingLabel,
+  searchedLabel,
   sources = [],
   maxSources = 4,
-  formatMore = (n) => `+${n} more`,
+  formatMore,
   steps = [],
   activeStep,
   autoPlay = true,
@@ -186,8 +212,12 @@ export function ThinkingState({
   searchDuration = 2200,
   stepDuration = 1250,
   onActiveStepChange,
+  labels: labelOverrides,
   className,
+  ...props
 }: ThinkingStateProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
+  // api-audit-ignore mirror-state `t` is the auto-play clock (an animation phase); `autoPlay` only picks its first frame, `activeStep` / `elapsed` are the controlled values.
   const [t, setT] = useState(autoPlay ? -1 : Infinity);
   const startRef = useRef(0);
 
@@ -232,12 +262,13 @@ export function ThinkingState({
     }
   }, [autoPlay, step, onActiveStepChange]);
 
-  if (!started) return <div className={cn("w-full", className)} aria-busy />;
+  if (!started) return <div {...props} className={cn("w-full", className)} aria-busy />;
 
   return (
     <div
       role="status"
       aria-live="polite"
+      {...props}
       aria-busy={!complete}
       className={cn("flex w-full flex-col text-[0.8125rem] leading-5", className)}
     >
@@ -247,9 +278,9 @@ export function ThinkingState({
           <ThinkingIcon active={!complete} />
         </span>
         <Shimmer active={!complete} className="font-medium">
-          {label}
+          {label ?? text.thinking}
         </Shimmer>
-        <span className="tabular-nums text-subtle">{shownSeconds}s</span>
+        <span className="tabular-nums text-subtle">{text.seconds(shownSeconds)}</span>
       </div>
 
       {(sources.length > 0 || searching) && (
@@ -259,7 +290,7 @@ export function ThinkingState({
               <SearchGlobeIcon />
             </span>
             <Shimmer active={searching}>
-              {searching ? searchingLabel : searchedLabel}
+              {searching ? (searchingLabel ?? text.searching) : (searchedLabel ?? text.searched)}
             </Shimmer>
           </div>
           {!searching && (
@@ -272,7 +303,7 @@ export function ThinkingState({
             />
           )}
           {chipCount > 0 && (
-            <ul className="mt-[0.5625rem] flex flex-wrap gap-x-[0.3125rem] gap-y-[0.3125rem] pl-[1.625rem]" aria-label="Sources">
+            <ul className="mt-[0.5625rem] flex flex-wrap gap-x-[0.3125rem] gap-y-[0.3125rem] pl-[1.625rem]" aria-label={text.sources}>
               {visible.slice(0, shownChips).map((s) => (
                 <li key={s.id} className={cn("max-w-full", animateIn && ENTER)}>
                   <SourceChip source={s} />
@@ -281,7 +312,7 @@ export function ThinkingState({
               {hidden > 0 && shownChips > visible.length && (
                 <li className={cn(animateIn && ENTER)}>
                   <span className="inline-flex h-[1.65625rem] items-center rounded-[0.375rem] border border-line bg-[#1c1c1e] px-2 text-xs leading-none text-fg-soft shadow-card">
-                    {formatMore(hidden)}
+                    {(formatMore ?? text.more)(hidden)}
                   </span>
                 </li>
               )}

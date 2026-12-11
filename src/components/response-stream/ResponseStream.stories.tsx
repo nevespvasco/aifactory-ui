@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
-import { ResponseStream } from "./ResponseStream";
+import { ResponseStream, type ResponseStreamStatus } from "./ResponseStream";
 
 const text =
   "Roll the new billing page out in three steps. First, ship it behind a flag to the internal team for a week " +
@@ -20,6 +21,8 @@ const meta = {
     onContinue: fn(),
     onDismiss: fn(),
     onComplete: fn(),
+    onStatusChange: fn(),
+    onRevealedChange: fn(),
   },
   argTypes: {
     defaultStatus: { control: "inline-radio", options: ["streaming", "stopped", "done", "dismissed"] },
@@ -40,3 +43,30 @@ export const Streaming: Story = {};
 export const Stopped: Story = { args: { defaultStatus: "stopped", defaultRevealed: 33 } };
 
 export const Complete: Story = { args: { defaultStatus: "done" } };
+
+/** The app owns the status and the revealed word count; the stream only reports changes. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [status, setStatus] = useState<ResponseStreamStatus>("streaming");
+    const [revealed, setRevealed] = useState(0);
+    return (
+      <ResponseStream
+        {...args}
+        status={status}
+        onStatusChange={setStatus}
+        revealed={revealed}
+        onRevealedChange={setRevealed}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    defaultStatus: "stopped",
+    defaultRevealed: 33,
+    prompt: "Como devemos lançar a nova página de faturação?",
+    labels: { writing: "A escrever", stop: "Parar", stopKey: "Esc", stopped: "Parado", continue: "Continuar", dismiss: "Dispensar" },
+  },
+};

@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
 
 /* ------------------------------------------------------------------ types */
@@ -79,7 +80,20 @@ export function DecisionStatus({ children, className }: { children: ReactNode; c
 
 /* --------------------------------------------------------- the card piece */
 
-export interface DecisionCardViewProps {
+/** Fixed UI texts of the card. The badge, pill, placeholder and defer button keep their own props. */
+export interface DecisionCardLabels {
+  /** Accessible name of the pager's previous button. */
+  previousDecision: string;
+  /** Accessible name of the pager's next button. */
+  nextDecision: string;
+}
+
+const defaultLabels: DecisionCardLabels = {
+  previousDecision: "Previous decision",
+  nextDecision: "Next decision",
+};
+
+export interface DecisionCardViewProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
   /** The decision to show. */
   decision: DecisionData;
   /** 0-based position in the queue (for the "1 of 3" pager). */
@@ -106,7 +120,8 @@ export interface DecisionCardViewProps {
   onLater?: () => void;
   /** Blocks all interaction. */
   disabled?: boolean;
-  className?: string;
+  /** Override the pager's accessible names. */
+  labels?: Partial<DecisionCardLabels>;
 }
 
 const numBox =
@@ -127,8 +142,12 @@ export function DecisionCardView({
   onNext,
   onLater,
   disabled,
+  labels,
   className,
+  onKeyDown: onKeyDownProp,
+  ...rest
 }: DecisionCardViewProps) {
+  const text = { ...defaultLabels, ...labels };
   const { options, layout = "list" } = decision;
   const qid = useId();
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -138,6 +157,7 @@ export function DecisionCardView({
   const pick = (option: DecisionChoice) => !disabled && onAnswer?.({ kind: "option", option });
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    onKeyDownProp?.(e);
     if (disabled || e.metaKey || e.ctrlKey || e.altKey) return;
     const inInput = e.target instanceof HTMLInputElement;
     if (inInput) {
@@ -177,6 +197,7 @@ export function DecisionCardView({
 
   return (
     <section
+      {...rest}
       aria-labelledby={qid}
       onKeyDown={onKeyDown}
       className={cn(
@@ -200,7 +221,7 @@ export function DecisionCardView({
               variant="ghost"
               size="sm"
               iconOnly
-              aria-label="Previous decision"
+              aria-label={text.previousDecision}
               disabled={disabled || !onPrev}
               onClick={onPrev}
               className="size-6 [&_svg]:size-3.5"
@@ -214,7 +235,7 @@ export function DecisionCardView({
               variant="ghost"
               size="sm"
               iconOnly
-              aria-label="Next decision"
+              aria-label={text.nextDecision}
               disabled={disabled || !onNext}
               onClick={onNext}
               className="size-6 [&_svg]:size-3.5"
@@ -335,9 +356,24 @@ export function DecisionCardView({
 /* ------------------------------------------------------------- the queue */
 
 export interface DecisionCardProps
-  extends Omit<DecisionCardViewProps, "decision" | "index" | "total" | "onAnswer" | "onPrev" | "onNext" | "onLater"> {
-  /** Pending decisions, in order. Answered ones leave the queue. */
+  extends Omit<
+      DecisionCardViewProps,
+      "decision" | "index" | "total" | "onAnswer" | "onPrev" | "onNext" | "onLater" | keyof HTMLAttributes<HTMLElement>
+    >,
+    Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+  /**
+   * Pending decisions, in order. Answered ones leave the queue. The card starts from this list and takes a new list
+   * whenever the prop changes. Pass `onDecisionsChange` to make it fully controlled: the card then never edits the list itself.
+   */
   decisions: DecisionData[];
+  /** Called with the next queue after a decision is answered or deferred. Makes `decisions` controlled. */
+  onDecisionsChange?: (decisions: DecisionData[]) => void;
+  /** 0-based position shown in the pager (controlled). */
+  index?: number;
+  /** Initial pager position when uncontrolled. */
+  defaultIndex?: number;
+  /** Called when the pager moves or resets after an answer. */
+  onIndexChange?: (index: number) => void;
   /** Status line shown before anything is answered. */
   status?: ReactNode;
   /** Status line after an answer, e.g. `(a) => \`${a.option.label} – on it.\``. */
@@ -348,7 +384,10 @@ export interface DecisionCardProps
   onDecide?: (decision: DecisionData, answer: DecisionAnswer) => void;
   /** Fired when a decision is deferred (it moves to the end of the queue). */
   onDefer?: (decision: DecisionData) => void;
-  /** Self-playing demo: answers the first decision with its recommended option after `autoPlayDelay`. */
+  /**
+   * Self-playing demo: answers the first decision with its recommended option after `autoPlayDelay`. Runs only when the
+   * queue is uncontrolled and never calls `onDecide` or `onDefer`.
+   */
   autoPlay?: boolean;
   /** Milliseconds before the autoplay answer. */
   autoPlayDelay?: number;
@@ -360,6 +399,10 @@ export interface DecisionCardProps
  */
 export function DecisionCard({
   decisions,
+  onDecisionsChange,
+  index: indexProp,
+  defaultIndex = 0,
+  onIndexChange,
   status,
   ackLabel = (a) => (a.kind === "option" ? a.option.label : a.text),
   doneLabel,
@@ -367,49 +410,77 @@ export function DecisionCard({
   onDefer,
   autoPlay,
   autoPlayDelay = 3300,
+  badgeLabel,
+  recommendedLabel,
+  otherLabel,
+  laterLabel,
+  formatPosition,
+  disabled,
+  labels,
   className,
-  ...cardProps
+  ...rest
 }: DecisionCardProps) {
-  const [queue, setQueue] = useState(decisions);
-  const [index, setIndex] = useState(0);
-  const [line, setLine] = useState<ReactNode>(status);
+  // The queue is controlled only when the app listens for its changes; otherwise `decisions` seeds the card and
+  // re-syncs it when the prop changes (the original behaviour).
+  const controlled = onDecisionsChange !== undefined;
+  const [queue, setQueue] = useControllableState<DecisionData[]>({
+    value: controlled ? decisions : undefined,
+    defaultValue: decisions,
+    onChange: onDecisionsChange,
+  });
+  const [index, setIndex] = useControllableState({ value: indexProp, defaultValue: defaultIndex, onChange: onIndexChange });
+  /** Acknowledgement left by the last answer; wrapped so a `null` status line stays distinguishable. */
+  const [ack, setAck] = useState<{ line: ReactNode } | null>(null);
+  const line = ack ? ack.line : status;
 
   useEffect(() => {
+    if (controlled) return;
     setQueue(decisions);
     setIndex(0);
-    setLine(status);
+    setAck(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [decisions, status]);
+  useEffect(() => {
+    if (controlled) setAck(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
 
   const current = queue[Math.min(index, queue.length - 1)];
 
-  const answer = (d: DecisionData, a: DecisionAnswer) => {
+  const answer = (d: DecisionData, a: DecisionAnswer, silent?: boolean) => {
     const rest = queue.filter((q) => q.id !== d.id);
-    setLine(rest.length === 0 && doneLabel !== undefined ? doneLabel : ackLabel(a, d));
+    setAck({ line: rest.length === 0 && doneLabel !== undefined ? doneLabel : ackLabel(a, d) });
     setQueue(rest);
     setIndex((i) => Math.min(i, Math.max(rest.length - 1, 0)));
-    onDecide?.(d, a);
+    if (!silent) onDecide?.(d, a);
   };
 
   const answerRef = useRef(answer);
   answerRef.current = answer;
   const first = decisions[0];
   useEffect(() => {
-    if (!autoPlay || !first) return;
+    if (!autoPlay || controlled || !first) return;
     const pickOpt = first.options.find((o) => o.recommended) ?? first.options[0];
     if (!pickOpt) return;
-    const t = window.setTimeout(() => answerRef.current(first, { kind: "option", option: pickOpt }), autoPlayDelay);
+    const t = window.setTimeout(() => answerRef.current(first, { kind: "option", option: pickOpt }, true), autoPlayDelay);
     return () => window.clearTimeout(t);
-  }, [autoPlay, autoPlayDelay, first]);
+  }, [autoPlay, controlled, autoPlayDelay, first]);
 
   const step = (dir: number) => setIndex((i) => (i + dir + queue.length) % queue.length);
 
   return (
-    <div className={cn("flex w-full max-w-[37.5rem] flex-col items-stretch gap-[0.9375rem]", className)}>
+    <div {...rest} className={cn("flex w-full max-w-[37.5rem] flex-col items-stretch gap-[0.9375rem]", className)}>
       {line != null && <DecisionStatus>{line}</DecisionStatus>}
       {current && (
         <div key={current.id} className="animate-[fade-in_250ms_var(--ease-out-quint)_80ms_both]">
           <DecisionCardView
-            {...cardProps}
+            badgeLabel={badgeLabel}
+            recommendedLabel={recommendedLabel}
+            otherLabel={otherLabel}
+            laterLabel={laterLabel}
+            formatPosition={formatPosition}
+            disabled={disabled}
+            labels={labels}
             decision={current}
             index={Math.min(index, queue.length - 1)}
             total={queue.length}

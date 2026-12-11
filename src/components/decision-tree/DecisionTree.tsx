@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface DecisionOption {
   id: string;
@@ -44,7 +45,45 @@ export interface Decision {
   otherPlaceholder?: string;
 }
 
-export interface DecisionTreeProps {
+/** Fixed UI texts of the tree, so they can be translated. Entries with values are functions. */
+export interface DecisionTreeLabels {
+  /** Heading counter: "3 waiting for you". */
+  waiting: (count: number) => ReactNode;
+  /** Pager position: "1 of 3". */
+  position: (position: number, total: number) => ReactNode;
+  /** Accessible name of the pager tabs. */
+  decision: string;
+  /** Accessible name of one pager tab (1-based). */
+  decisionN: (position: number) => string;
+  /** Tag on the branch or option the agent recommends. */
+  agentPick: string;
+  /** Footer hint before the option numbers, once a branch is picked. */
+  then: string;
+  /** Footer hint before the branch numbers. */
+  pickBranch: string;
+  /** Footer hint before the next-decision key. */
+  next: string;
+  /** Shown instead of the tree when there are no decisions. */
+  empty: string;
+}
+
+const defaultLabels: DecisionTreeLabels = {
+  waiting: (n) => <>{n} waiting for you</>,
+  position: (p, n) => (
+    <>
+      {p} of {n}
+    </>
+  ),
+  decision: "Decision",
+  decisionN: (n) => `Decision ${n}`,
+  agentPick: "Agent's pick",
+  then: "Then",
+  pickBranch: "Pick a branch",
+  next: "next",
+  empty: "No decisions waiting",
+};
+
+export interface DecisionTreeProps extends Omit<HTMLAttributes<HTMLElement>, "children" | "title"> {
   /** Heading. */
   title?: string;
   /** Glyph before the heading. */
@@ -55,13 +94,18 @@ export interface DecisionTreeProps {
   index?: number;
   defaultIndex?: number;
   onIndexChange?: (index: number) => void;
+  /** Id of the picked branch whose follow-up is open, or `null` for none (controlled). */
+  branchId?: string | null;
   /** Pre-picked branch id (uncontrolled start). */
   defaultBranchId?: string;
+  /** Called when a branch with a follow-up is opened, or closed again (`null`, also when the decision changes). */
+  onBranchIdChange?: (branchId: string | null) => void;
   /** A branch was picked. */
   onPickBranch?: (decisionId: string, branchId: string) => void;
   /** A decision is fully answered: `path` is `[branchId, optionId?]` or `["other", text]`. */
   onResolve?: (decisionId: string, path: string[]) => void;
-  className?: string;
+  /** Override any fixed UI text. */
+  labels?: Partial<DecisionTreeLabels>;
 }
 
 const Kbd = ({ children, className }: { children: ReactNode; className?: string }) => (
@@ -121,16 +165,26 @@ export function DecisionTree({
   index,
   defaultIndex = 0,
   onIndexChange,
+  branchId,
   defaultBranchId,
+  onBranchIdChange,
   onPickBranch,
   onResolve,
+  labels,
   className,
+  onKeyDown: onKeyDownProp,
+  ...rest
 }: DecisionTreeProps) {
+  const text = { ...defaultLabels, ...labels };
   const reduce = useReducedMotion();
-  const [inner, setInner] = useState(defaultIndex);
-  const i = Math.min(index ?? inner, decisions.length - 1);
-  const decision = decisions[i];
-  const [picked, setPicked] = useState<string | null>(defaultBranchId ?? null);
+  const [current, setIndex] = useControllableState({ value: index, defaultValue: defaultIndex, onChange: onIndexChange });
+  const i = Math.min(current, decisions.length - 1);
+  const decision: Decision | undefined = decisions[i];
+  const [picked, setPicked] = useControllableState<string | null>({
+    value: branchId,
+    defaultValue: defaultBranchId ?? null,
+    onChange: onBranchIdChange,
+  });
   const [hot, setHot] = useState<string | null>(null);
   const [hotOpt, setHotOpt] = useState<string | null>(null);
   const [other, setOther] = useState("");
@@ -140,14 +194,13 @@ export function DecisionTree({
   const go = useCallback(
     (n: number) => {
       const next = (n + decisions.length) % decisions.length;
-      setInner(next);
+      setIndex(next);
       setPicked(null);
       setHot(null);
       setHotOpt(null);
       setOther("");
-      onIndexChange?.(next);
     },
-    [decisions.length, onIndexChange],
+    [decisions.length, setIndex, setPicked],
   );
 
   const measure = useCallback(() => {
@@ -170,7 +223,18 @@ export function DecisionTree({
     ro.observe(el);
     el.querySelectorAll("[data-node]").forEach((n) => ro.observe(n));
     return () => ro.disconnect();
-  }, [measure, decision.id, picked]);
+  }, [measure, decision?.id, picked]);
+
+  if (!decision)
+    return (
+      <section
+        {...rest}
+        aria-label={title}
+        className={cn("grid h-[33.875rem] w-[47.25rem] place-items-center text-[0.8125rem] text-subtle", className)}
+      >
+        {text.empty}
+      </section>
+    );
 
   const pickBranch = (b: DecisionBranch) => {
     if (picked) return;
@@ -184,7 +248,8 @@ export function DecisionTree({
   const optionCount = pickedBranch?.followUp?.options.length ?? 0;
   const branchCount = decision.branches.length + (decision.otherPlaceholder ? 1 : 0);
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    onKeyDownProp?.(e);
     if ((e.target as HTMLElement).tagName === "INPUT") return;
     if (e.key === "ArrowRight") return go(i + 1);
     if (e.key === "ArrowLeft") return go(i - 1);
@@ -235,6 +300,7 @@ export function DecisionTree({
 
   return (
     <section
+      {...rest}
       aria-label={title}
       onKeyDown={onKeyDown}
       className={cn("flex h-[33.875rem] w-[47.25rem] flex-col", className)}
@@ -242,16 +308,16 @@ export function DecisionTree({
       <header className="flex h-[1.625rem] items-center gap-2 text-[0.8125rem]">
         {icon && <span className="grid size-4 place-items-center text-info [&_svg]:size-4">{icon}</span>}
         <h3 className="font-medium text-fg">{title}</h3>
-        <span className="text-[0.78125rem] text-subtle">{decisions.length} waiting for you</span>
+        <span className="text-[0.78125rem] text-subtle">{text.waiting(decisions.length)}</span>
         <div className="ml-auto flex items-center gap-2.5 text-[0.8125rem] text-subtle">
-          <div role="tablist" aria-label="Decision" className="flex items-center gap-1">
+          <div role="tablist" aria-label={text.decision} className="flex items-center gap-1">
             {decisions.map((d, n) => (
               <button
                 key={d.id}
                 type="button"
                 role="tab"
                 aria-selected={n === i}
-                aria-label={`Decision ${n + 1}`}
+                aria-label={text.decisionN(n + 1)}
                 onClick={() => go(n)}
                 className={cn(
                   "size-1 rounded-[1.5px] transition-colors after:absolute after:-inset-1.5 relative",
@@ -260,9 +326,7 @@ export function DecisionTree({
               />
             ))}
           </div>
-          <span>
-            {i + 1} of {decisions.length}
-          </span>
+          <span>{text.position(i + 1, decisions.length)}</span>
         </div>
       </header>
 
@@ -338,7 +402,7 @@ export function DecisionTree({
                     {b.icon && <Tile className="text-fg">{b.icon}</Tile>}
                     <span className="text-[0.84375rem] leading-4 whitespace-nowrap text-fg">{b.title}</span>
                   </span>
-                  {b.agentPick && <span className="mt-0.5 block pl-[1.5625rem] text-xs leading-4 text-info">Agent&apos;s pick</span>}
+                  {b.agentPick && <span className="mt-0.5 block pl-[1.5625rem] text-xs leading-4 text-info">{text.agentPick}</span>}
                 </button>
 
                 {b.followUp && (
@@ -375,7 +439,7 @@ export function DecisionTree({
                               {active && <Kbd>{k + 1}</Kbd>}
                               {o.icon && <Tile className="size-4">{o.icon}</Tile>}
                               <span className="text-[0.78125rem] leading-[1.125rem] whitespace-nowrap text-fg">{o.title}</span>
-                              {o.agentPick && <span className="text-xs whitespace-nowrap text-info">Agent&apos;s pick</span>}
+                              {o.agentPick && <span className="text-xs whitespace-nowrap text-info">{text.agentPick}</span>}
                             </span>
                             <span className="mt-0.5 flex items-center gap-2.5">
                               <span
@@ -452,7 +516,7 @@ export function DecisionTree({
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4 }}
           >
-            Then <Kbd>1</Kbd>
+            {`${text.then} `}<Kbd>1</Kbd>
             {optionCount > 1 && (
               <>
                 – <Kbd>{optionCount}</Kbd>
@@ -467,10 +531,10 @@ export function DecisionTree({
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4, delay: 0.5 }}
           >
-            Pick a branch <Kbd>1</Kbd> – <Kbd>{branchCount}</Kbd>
+            {`${text.pickBranch} `}<Kbd>1</Kbd> – <Kbd>{branchCount}</Kbd>
             {decisions.length > 1 && (
               <>
-                <span className="px-1">·</span> next <Kbd>→</Kbd>
+                <span className="px-1">·</span>{` ${text.next} `}<Kbd>→</Kbd>
               </>
             )}
           </motion.span>

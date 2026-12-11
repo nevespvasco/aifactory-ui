@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowUp, Check, CircleDashed, CornerDownLeft, CornerDownRight, Pause, Play, X, Zap } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface SteeringStep {
   id: string;
@@ -18,7 +19,50 @@ export type SteeringScriptAction =
   | { at: number; type: "type"; text: string; charsPerSecond?: number }
   | { at: number; type: "send"; mode: SteeringMode };
 
-export interface AgentSteeringProps {
+/** A note waiting for the next step. */
+export interface SteeringQueueItem {
+  id: number;
+  text: string;
+}
+
+/** Every UI text of the component, so it can be translated. Entries with values are functions. */
+export interface AgentSteeringLabels {
+  /** Header progress, e.g. "Step 2 of 5". */
+  stepOf: (step: number, total: number) => string;
+  /** Run status words in the header. */
+  status: { done: string; paused: string; running: string };
+  /** Header elapsed time of the whole run, e.g. "2m 06s". `seconds` is the run time so far. */
+  elapsed: (seconds: number) => string;
+  /** Time shown beside a step, e.g. "1.4s". */
+  stepTime: (seconds: number) => string;
+  /** Accessible names of the pause button. */
+  pause: string;
+  resume: string;
+  /** Accessible names of the step state icons. */
+  stepStates: { done: string; running: string; pending: string };
+  /** Badge on a note once the step picked it up. */
+  pickedUp: string;
+  /** Heading above the queued notes. */
+  queued: string;
+  /** Button that applies a queued note to the running step. */
+  now: string;
+  /** Accessible name of the remove button of a queued note. */
+  remove: (text: string) => string;
+  /** Accessible name of the input. */
+  inputLabel: string;
+  /** Accessible name of the send button. */
+  send: string;
+  /** Accessible name of the Enter key icons in the hint. */
+  enter: string;
+  /** Hint beside Enter. */
+  hintNext: string;
+  /** Hint beside Ctrl + Enter. */
+  hintInterrupt: string;
+  /** Key cap text for Ctrl. */
+  ctrl: string;
+}
+
+export interface AgentSteeringProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "placeholder"> {
   /** Task name. */
   title: string;
   /** Model label. */
@@ -34,15 +78,57 @@ export interface AgentSteeringProps {
   initialElapsed?: number;
   /** Advance the run automatically. */
   autoPlay?: boolean;
-  /** Timed typing / sending that drives the input without a user. */
+  /** Timed typing / sending that drives the input without a user. Scripted sends never call `onSteer`. */
   script?: SteeringScriptAction[];
   placeholder?: string;
   /** Called when the user sends a message. `next-step` queues it; `interrupt` applies it to the running step. */
   onSteer?: (message: string, mode: SteeringMode) => void;
+  /** Controlled paused state. */
+  paused?: boolean;
+  /** Initial paused state when uncontrolled. */
+  defaultPaused?: boolean;
+  /** Called when the run is paused or resumed. */
+  onPausedChange?: (paused: boolean) => void;
+  /** @deprecated Use `onPausedChange`. */
   onPauseChange?: (paused: boolean) => void;
   onComplete?: () => void;
-  className?: string;
+  /** Controlled notes queued for the next step. */
+  queue?: SteeringQueueItem[];
+  /** Initial queue when uncontrolled. */
+  defaultQueue?: SteeringQueueItem[];
+  /** Called with the next queue whenever a note is added, removed or handed to the next step. */
+  onQueueChange?: (queue: SteeringQueueItem[]) => void;
+  /** Called when the user removes a queued note. */
+  onQueueRemove?: (id: number, item: SteeringQueueItem) => void;
+  /** Controlled input text. */
+  message?: string;
+  /** Initial input text when uncontrolled. */
+  defaultMessage?: string;
+  /** Called with the input text as it changes. */
+  onMessageChange?: (message: string) => void;
+  /** Override any UI text. */
+  labels?: Partial<AgentSteeringLabels>;
 }
+
+const defaultLabels: AgentSteeringLabels = {
+  stepOf: (n, total) => `Step ${n} of ${total}`,
+  status: { done: "Done", paused: "Paused", running: "Running" },
+  elapsed: (s) => fmt(s),
+  stepTime: (s) => `${s.toFixed(1)}s`,
+  pause: "Pause",
+  resume: "Resume",
+  stepStates: { done: "Done", running: "Running", pending: "Pending" },
+  pickedUp: "Picked up",
+  queued: "Queued for the next step",
+  now: "Now",
+  remove: (text) => `Remove “${text}”`,
+  inputLabel: "Steer the agent",
+  send: "Send for the next step",
+  enter: "Enter",
+  hintNext: "next step",
+  hintInterrupt: "interrupt now",
+  ctrl: "Ctrl",
+};
 
 interface Sim {
   index: number;
@@ -75,10 +161,28 @@ export function AgentSteering({
   script,
   placeholder = "Steer the agent...",
   onSteer,
+  paused: pausedProp,
+  defaultPaused = false,
+  onPausedChange,
   onPauseChange,
   onComplete,
+  queue: queueProp,
+  defaultQueue,
+  onQueueChange,
+  onQueueRemove,
+  message: messageProp,
+  defaultMessage = "",
+  onMessageChange,
+  labels: labelOverrides,
   className,
+  ...props
 }: AgentSteeringProps) {
+  const text = {
+    ...defaultLabels,
+    ...labelOverrides,
+    status: { ...defaultLabels.status, ...labelOverrides?.status },
+    stepStates: { ...defaultLabels.stepStates, ...labelOverrides?.stepStates },
+  };
   const inputId = useId();
   const [sim, setSim] = useState<Sim>(() => ({
     index: initialStep,
@@ -87,14 +191,21 @@ export function AgentSteering({
     spent: Object.fromEntries(steps.slice(0, initialStep).map((s) => [s.id, s.duration])),
     notes: {},
   }));
-  const [queue, setQueue] = useState<{ id: number; text: string }[]>([]);
-  const [paused, setPaused] = useState(false);
-  const [value, setValue] = useState("");
+  const [queue, setQueue] = useControllableState<SteeringQueueItem[]>({ value: queueProp, defaultValue: defaultQueue ?? [], onChange: onQueueChange });
+  const [paused, setPaused] = useControllableState({
+    value: pausedProp,
+    defaultValue: defaultPaused,
+    onChange: (next) => {
+      onPausedChange?.(next);
+      onPauseChange?.(next);
+    },
+  });
+  const [value, setValue] = useControllableState({ value: messageProp, defaultValue: defaultMessage, onChange: onMessageChange });
   const queueRef = useRef(queue);
   queueRef.current = queue;
   const valueRef = useRef(value);
   valueRef.current = value;
-  const seq = useRef(0);
+  const seq = useRef(Math.max(-1, ...(defaultQueue ?? queueProp ?? []).map((q) => q.id)) + 1);
   const done = sim.index >= steps.length;
 
   useEffect(() => {
@@ -127,13 +238,13 @@ export function AgentSteering({
     }
   }, [done, onComplete]);
 
-  const send = (mode: SteeringMode, text = valueRef.current) => {
-    const message = text.trim();
+  const send = (mode: SteeringMode, scripted = false) => {
+    const message = valueRef.current.trim();
     if (!message || done) return;
     if (mode === "interrupt") interrupt(message);
     else setQueue((q) => [...q, { id: seq.current++, text: message }]);
     setValue("");
-    onSteer?.(message, mode);
+    if (!scripted) onSteer?.(message, mode);
   };
   const interrupt = (message: string) =>
     setSim((s) => {
@@ -146,7 +257,7 @@ export function AgentSteering({
     if (!script?.length) return;
     const timers: number[] = [];
     script.forEach((a) => {
-      if (a.type === "send") timers.push(window.setTimeout(() => send(a.mode), a.at * 1000));
+      if (a.type === "send") timers.push(window.setTimeout(() => send(a.mode, true), a.at * 1000));
       else
         [...a.text].forEach((_, i) =>
           timers.push(window.setTimeout(() => setValue(a.text.slice(0, i + 1)), (a.at + i / (a.charsPerSecond ?? 24)) * 1000)),
@@ -157,7 +268,7 @@ export function AgentSteering({
   }, [script]);
 
   return (
-    <section aria-label={title} className={cn("w-[28.75rem] max-w-full rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}>
+    <section {...props} aria-label={title} className={cn("w-[28.75rem] max-w-full rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}>
       <header className="flex h-[4.125rem] items-center gap-[0.4375rem] border-b border-line pl-[1.0625rem] pr-[0.8125rem]">
         {icon && <span className="flex size-[0.9375rem] shrink-0 items-center justify-center text-[#4ea1f3]">{icon}</span>}
         <div className="min-w-0 flex-1 pl-[0.3125rem]">
@@ -168,24 +279,21 @@ export function AgentSteering({
                 {model} <span className="mx-[0.3125rem] text-faint">·</span>
               </>
             )}
-            Step {Math.min(sim.index + 1, steps.length)} of {steps.length}
+            {text.stepOf(Math.min(sim.index + 1, steps.length), steps.length)}
           </p>
         </div>
         <span role="status" className="flex items-center gap-[0.4375rem] whitespace-nowrap text-[0.8125rem] tabular-nums text-fg-soft">
           <span className={cn("relative size-[0.4375rem] rounded-full", done ? "bg-[#4ec98a]" : paused ? "bg-[#f0a955]" : "bg-[#4ea1f3]")}>
             {!done && !paused && <span className="absolute -inset-[0.1875rem] animate-pulse-soft rounded-full bg-[#4ea1f3]/35" />}
           </span>
-          {done ? "Done" : paused ? "Paused" : "Running"} · {fmt(sim.total)}
+          {done ? text.status.done : paused ? text.status.paused : text.status.running} · {text.elapsed(sim.total)}
         </span>
         <button
           type="button"
-          aria-label={paused ? "Resume" : "Pause"}
+          aria-label={paused ? text.resume : text.pause}
           aria-pressed={paused}
           disabled={done}
-          onClick={() => {
-            setPaused(!paused);
-            onPauseChange?.(!paused);
-          }}
+          onClick={() => setPaused(!paused)}
           className="ml-[-0.125rem] flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-[#19191b] text-fg-soft shadow-card transition-colors hover:bg-raised hover:text-fg active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40"
         >
           {paused ? <Play className="size-[0.6875rem] fill-current" /> : <Pause className="size-[0.75rem] fill-current" strokeWidth={0} />}
@@ -204,12 +312,12 @@ export function AgentSteering({
                 <span className="flex size-[0.875rem] shrink-0 items-center justify-center">
                   {state === "done" ? (
                     <span className="flex size-[0.875rem] animate-pop-in items-center justify-center rounded-full bg-[#4ea1f3]">
-                      <Check className="size-[0.5625rem] text-[#10233b]" strokeWidth={3.5} aria-label="Done" />
+                      <Check className="size-[0.5625rem] text-[#10233b]" strokeWidth={3.5} aria-label={text.stepStates.done} />
                     </span>
                   ) : state === "running" ? (
-                    <span className={cn("size-[0.8125rem] rounded-full border-[1.75px] border-[#2a3a55] border-r-[#4ea1f3]", !paused && "animate-spin")} role="img" aria-label="Running" />
+                    <span className={cn("size-[0.8125rem] rounded-full border-[1.75px] border-[#2a3a55] border-r-[#4ea1f3]", !paused && "animate-spin")} role="img" aria-label={text.stepStates.running} />
                   ) : (
-                    <CircleDashed className="size-[0.875rem] text-faint" strokeWidth={1.75} aria-label="Pending" />
+                    <CircleDashed className="size-[0.875rem] text-faint" strokeWidth={1.75} aria-label={text.stepStates.pending} />
                   )}
                 </span>
                 <span
@@ -227,7 +335,7 @@ export function AgentSteering({
                   {label}
                 </span>
                 {state !== "pending" && (
-                  <span className="text-[0.8125rem] tabular-nums text-subtle">{(state === "done" ? (sim.spent[s.id] ?? s.duration) : sim.stepElapsed).toFixed(1)}s</span>
+                  <span className="text-[0.8125rem] tabular-nums text-subtle">{text.stepTime(state === "done" ? (sim.spent[s.id] ?? s.duration) : sim.stepElapsed)}</span>
                 )}
               </div>
               {notes?.map((n, k) => (
@@ -239,7 +347,7 @@ export function AgentSteering({
                   <span className="min-w-0 flex-1 truncate">{n}</span>
                   <span className="flex shrink-0 items-center gap-[0.3125rem] font-medium text-[#4ea1f3]">
                     <Check className="size-[0.625rem]" strokeWidth={3} aria-hidden />
-                    Picked up
+                    {text.pickedUp}
                   </span>
                 </p>
               ))}
@@ -252,7 +360,7 @@ export function AgentSteering({
         {queue.length > 0 && (
           <div className="mb-4 animate-slide-up" aria-live="polite">
             <p className="flex items-center gap-[0.4375rem] text-[0.65625rem] font-medium uppercase tracking-[0.06em] text-muted">
-              Queued for the next step
+              {text.queued}
               <span className="rounded-[0.25rem] bg-[#29292c] px-[0.3125rem] text-[0.65625rem] leading-[0.9375rem] tabular-nums text-fg-soft">{queue.length}</span>
             </p>
             <ul className="mt-[0.5625rem]">
@@ -270,12 +378,15 @@ export function AgentSteering({
                     className="flex h-6 items-center gap-[0.3125rem] rounded-md px-[0.4375rem] text-[0.8125rem] text-fg-soft transition-colors hover:bg-raised hover:text-fg"
                   >
                     <Zap className="size-[0.625rem] fill-current" strokeWidth={0} aria-hidden />
-                    Now
+                    {text.now}
                   </button>
                   <button
                     type="button"
-                    aria-label={`Remove “${q.text}”`}
-                    onClick={() => setQueue((list) => list.filter((x) => x.id !== q.id))}
+                    aria-label={text.remove(q.text)}
+                    onClick={() => {
+                      setQueue((list) => list.filter((x) => x.id !== q.id));
+                      onQueueRemove?.(q.id, q);
+                    }}
                     className="flex size-6 items-center justify-center rounded-md text-subtle transition-colors hover:bg-raised hover:text-fg"
                   >
                     <X className="size-[0.6875rem]" strokeWidth={2} />
@@ -293,7 +404,7 @@ export function AgentSteering({
           className="flex h-[2.5625rem] items-center rounded-[0.625rem] bg-[#262628] pl-[0.6875rem] pr-[0.28125rem] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.04)] transition-shadow focus-within:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)]"
         >
           <label htmlFor={inputId} className="sr-only">
-            Steer the agent
+            {text.inputLabel}
           </label>
           <input
             id={inputId}
@@ -312,7 +423,7 @@ export function AgentSteering({
           />
           <button
             type="submit"
-            aria-label="Send for the next step"
+            aria-label={text.send}
             disabled={!value.trim() || done}
             className="flex size-[1.875rem] shrink-0 items-center justify-center rounded-[0.4375rem] bg-solid text-solid-fg shadow-button transition-[background-color,color,transform] duration-150 hover:bg-solid-hover active:scale-[0.95] disabled:bg-[#3a3a3d] disabled:text-[#1f1f21] disabled:shadow-none"
           >
@@ -320,11 +431,11 @@ export function AgentSteering({
           </button>
         </form>
         <p className="mt-[0.5625rem] flex items-center gap-[0.25rem] text-[0.8125rem] text-muted">
-          <Kbd><CornerDownLeft className="size-[0.5rem]" strokeWidth={2.5} aria-label="Enter" /></Kbd>
-          <span className="mr-[0.6875rem]">next step</span>
-          <Kbd>Ctrl</Kbd>
-          <Kbd><CornerDownLeft className="size-[0.5rem]" strokeWidth={2.5} aria-label="Enter" /></Kbd>
-          <span>interrupt now</span>
+          <Kbd><CornerDownLeft className="size-[0.5rem]" strokeWidth={2.5} aria-label={text.enter} /></Kbd>
+          <span className="mr-[0.6875rem]">{text.hintNext}</span>
+          <Kbd>{text.ctrl}</Kbd>
+          <Kbd><CornerDownLeft className="size-[0.5rem]" strokeWidth={2.5} aria-label={text.enter} /></Kbd>
+          <span>{text.hintInterrupt}</span>
         </p>
       </div>
     </section>

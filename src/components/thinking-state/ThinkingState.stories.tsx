@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { ThinkingState, type ThinkingSource, type ThinkingStep } from "./ThinkingState";
 
@@ -89,3 +90,43 @@ export const Reading: Story = { args: { autoPlay: false, activeStep: 0, elapsed:
 export const CheckingDates: Story = { args: { autoPlay: false, activeStep: 2, elapsed: 5 } };
 
 export const Complete: Story = { args: { autoPlay: false, activeStep: 3, elapsed: 7 } };
+
+/** The app owns the progress: the slider moves the active step and the timer. */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: (args) => {
+    const [step, setStep] = useState(1);
+    return (
+      <div className="flex flex-col gap-4">
+        <input type="range" min={-1} max={3} value={step} onChange={(e) => setStep(Number(e.target.value))} aria-label="Active step" />
+        <ThinkingState {...args} activeStep={step} elapsed={step + 3} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels` (the English `label` props from the shared args are cleared). */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    activeStep: 3,
+    elapsed: 7,
+    maxSources: 3,
+    label: undefined,
+    searchingLabel: undefined,
+    searchedLabel: undefined,
+    labels: {
+      thinking: "A pensar",
+      searching: "A pesquisar",
+      searched: "Pesquisou",
+      sources: "Fontes",
+      more: (n) => `+${n} mais`,
+      seconds: (n) => `${n} s`,
+    },
+    steps: [
+      { id: "read", label: "A ler 7 fontes sobre a viagem" },
+      { id: "compare", label: "A comparar voos e hotéis" },
+      { id: "dates", label: "A verificar as datas no calendário da equipa" },
+    ],
+  },
+};

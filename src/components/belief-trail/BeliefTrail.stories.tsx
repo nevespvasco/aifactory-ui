@@ -85,3 +85,46 @@ export const Concluded: Story = {};
 export const Reading: Story = { args: { readCount: 2, reading: true } };
 export const Waiting: Story = { args: { readCount: 0 } };
 export const LeansNo: Story = { args: { question: trails[1]!.question, steps: trails[1]!.steps } };
+
+/** Every UI text replaced through `labels`, `label` and `axis`. */
+export const Translated: Story = {
+  args: {
+    label: "Percurso de convicção",
+    question: "O AI Act aplica-se ao nosso chatbot de apoio?",
+    axis: ["Não", "Sim"],
+    readCount: 2,
+    reading: true,
+    labels: {
+      waiting: "À espera de fontes",
+      progress: (current, total) => `A ler ${current}/${total}`,
+      isReading: "está a ler",
+      read: "leu",
+      concluded: "concluiu",
+      delta: (d) => `${d >= 0 ? "mais" : "menos"} ${Math.abs(d)} pontos`,
+    },
+  },
+};
+
+/** The app drives how many sources were read and whether the next one is being read. */
+export const Controlled: Story = {
+  render: function Render(args) {
+    const [readCount, setReadCount] = useState(2);
+    const [reading, setReading] = useState(true);
+    return (
+      <div className="flex flex-col items-center gap-4">
+        <div className="flex gap-2">
+          <button type="button" className="rounded-md bg-[#2a2a2c] px-3 py-1 text-[13px] text-fg" onClick={() => setReadCount((c) => Math.max(0, c - 1))}>
+            Previous
+          </button>
+          <button type="button" className="rounded-md bg-[#2a2a2c] px-3 py-1 text-[13px] text-fg" onClick={() => setReadCount((c) => Math.min(aiAct.length, c + 1))}>
+            Next
+          </button>
+          <button type="button" className="rounded-md bg-[#2a2a2c] px-3 py-1 text-[13px] text-fg" aria-pressed={reading} onClick={() => setReading((r) => !r)}>
+            Reading
+          </button>
+        </div>
+        <BeliefTrail {...args} readCount={readCount} reading={reading} />
+      </div>
+    );
+  },
+};

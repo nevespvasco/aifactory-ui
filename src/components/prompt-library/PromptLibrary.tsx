@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, type HTMLAttributes } from "react";
 import { ToggleGroup } from "radix-ui";
 import { ArrowRight, Check, Copy, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type PromptLibraryTone = "blue" | "purple" | "yellow" | "green" | "neutral";
 
@@ -41,13 +42,29 @@ export type PromptLibraryDemoStep =
       interval?: number;
     };
 
-export interface PromptLibraryProps {
+export interface PromptLibraryProps extends Omit<HTMLAttributes<HTMLElement>, "onCopy" | "onSelect"> {
   /** Heading of the template list. */
   title: string;
   /** Templates to browse. */
   templates: PromptLibraryTemplate[];
-  /** Initially selected template id. Defaults to the first. */
+  /** Selected template id (controlled). */
+  selectedId?: string;
+  /** Initially selected template id when uncontrolled. Defaults to the first. */
   defaultSelectedId?: string;
+  /** Called with the template id whenever the selection changes (also during the `demo`). */
+  onSelectedIdChange?: (templateId: string) => void;
+  /** Search text (controlled). */
+  query?: string;
+  /** Initial search text when uncontrolled. */
+  defaultQuery?: string;
+  /** Called as the search text changes. */
+  onQueryChange?: (query: string) => void;
+  /** Field values by template id, then field key (controlled). Falls back to each field's `defaultValue`. */
+  values?: Record<string, Record<string, string>>;
+  /** Initial field values when uncontrolled. */
+  defaultValues?: Record<string, Record<string, string>>;
+  /** Called with the full values map as a field is typed into (also during the `demo`). */
+  onValuesChange?: (values: Record<string, Record<string, string>>) => void;
   /** Search field placeholder. */
   searchPlaceholder?: string;
   /** Label above the rendered prompt. */
@@ -68,12 +85,10 @@ export interface PromptLibraryProps {
   onCopy?: (prompt: string) => void;
   /** Fires with the rendered prompt and template id when the primary action is pressed. */
   onUse?: (prompt: string, templateId: string) => void;
-  /** Fires when another template is selected. */
+  /** Fires when the user picks another template (not during the `demo`). */
   onSelect?: (templateId: string) => void;
   /** Scripted selection and typing replayed after mount (the self-playing demo of the recording). */
   demo?: PromptLibraryDemoStep[];
-  /** Class for the card. */
-  className?: string;
 }
 
 const tagTones: Record<PromptLibraryTone, string> = {
@@ -101,7 +116,15 @@ function Tag({ tone = "neutral", children }: { tone?: PromptLibraryTone; childre
 export function PromptLibrary({
   title,
   templates,
+  selectedId: selectedIdProp,
   defaultSelectedId,
+  onSelectedIdChange,
+  query: queryProp,
+  defaultQuery = "",
+  onQueryChange,
+  values: valuesProp,
+  defaultValues,
+  onValuesChange,
   searchPlaceholder = "Search templates",
   previewLabel = "Preview",
   emptyLabel = "No templates found",
@@ -115,10 +138,19 @@ export function PromptLibrary({
   onSelect,
   demo,
   className,
+  ...rest
 }: PromptLibraryProps) {
-  const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState(defaultSelectedId ?? templates[0]?.id ?? "");
-  const [values, setValues] = useState<Record<string, Record<string, string>>>({});
+  const [query, setQuery] = useControllableState({ value: queryProp, defaultValue: defaultQuery, onChange: onQueryChange });
+  const [selectedId, setSelectedId] = useControllableState({
+    value: selectedIdProp,
+    defaultValue: defaultSelectedId ?? templates[0]?.id ?? "",
+    onChange: onSelectedIdChange,
+  });
+  const [values, setValues] = useControllableState<Record<string, Record<string, string>>>({
+    value: valuesProp,
+    defaultValue: defaultValues ?? {},
+    onChange: onValuesChange,
+  });
   const [active, setActive] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -136,10 +168,11 @@ export function PromptLibrary({
   const tokens = Math.ceil(rendered.length / 4);
   const ready = keys.length === filled;
 
-  const select = (id: string) => {
+  const select = (id: string, silent?: boolean) => {
     setSelectedId(id);
     setActive(null);
-    onSelect?.(id);
+    // The scripted demo only reports state; it never calls the action callbacks.
+    if (!silent) onSelect?.(id);
   };
 
   useEffect(() => {
@@ -151,7 +184,7 @@ export function PromptLibrary({
       if (step.type === "select") {
         const id = step.id;
         current = id;
-        later(step.at, () => select(id));
+        later(step.at, () => select(id, true));
       } else {
         const id = current;
         const interval = step.interval ?? 90;
@@ -172,6 +205,7 @@ export function PromptLibrary({
 
   return (
     <section
+      {...rest}
       aria-label={title}
       className={cn("w-[38.75rem] overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}
     >

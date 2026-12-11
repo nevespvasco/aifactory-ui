@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Tabs } from "radix-ui";
 import { Check, Clock, FileText, Flag, Folder, Pause, Play, RotateCcw } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type CaseTaskStatus = "waiting" | "working" | "done" | "skipped";
 export type CaseTone = "blue" | "purple" | "pink" | "teal" | "orange";
@@ -74,9 +75,23 @@ export interface CaseModelLabels {
   pause: string;
   play: string;
   restart: string;
+  /** Accessible name of the case tab list. */
+  cases: string;
+  /** Accessible name of the case file list. */
+  caseFiles: string;
+  /** Screen-reader suffix of a file or milestone that is not there yet (keep the leading space). */
+  pending: string;
+  /** Screen-reader suffix of a milestone that was reached (keep the leading space). */
+  reached: string;
+  /** Words for task statuses in a task's accessible name. */
+  taskStatuses: Record<CaseTaskStatus, string>;
+  /** Accessible name of a task card; `status` is already translated. */
+  task: (title: string, status: string) => string;
+  /** Time a task spent working, e.g. "3s". */
+  seconds: (seconds: number) => string;
 }
 
-export interface CaseModelProps {
+export interface CaseModelProps extends Omit<HTMLAttributes<HTMLDivElement>, "defaultValue" | "dir"> {
   /** Case tabs. */
   cases: CaseTab[];
   /** Selected case (controlled). */
@@ -89,8 +104,16 @@ export interface CaseModelProps {
   files?: CaseFile[];
   /** Stages, left to right. */
   stages: CaseStage[];
-  /** Runs the case on mount. */
+  /** Runs the case on mount. Same as `defaultPlaying`; `defaultPlaying` wins when both are set. */
   autoPlay?: boolean;
+  /** Controlled play state. While `true` the run advances; the app pauses or resumes it. */
+  playing?: boolean;
+  /** Initial play state when uncontrolled. Defaults to `autoPlay`. */
+  defaultPlaying?: boolean;
+  /** Called when the run starts, pauses, resumes, restarts or finishes. */
+  onPlayingChange?: (playing: boolean) => void;
+  /** Called when the restart button is pressed, in addition to restarting. */
+  onRestart?: () => void;
   /** Seconds between a task becoming ready and starting work. */
   startDelay?: number;
   /** Freeze the run at this many seconds (useful for static states). */
@@ -99,7 +122,6 @@ export interface CaseModelProps {
   onComplete?: () => void;
   /** Status / control copy. */
   labels?: Partial<CaseModelLabels>;
-  className?: string;
 }
 
 const defaultLabels: CaseModelLabels = {
@@ -110,6 +132,13 @@ const defaultLabels: CaseModelLabels = {
   pause: "Pause",
   play: "Play",
   restart: "Restart",
+  cases: "Cases",
+  caseFiles: "Case files",
+  pending: " (pending)",
+  reached: " (reached)",
+  taskStatuses: { waiting: "waiting", working: "working", done: "done", skipped: "skipped" },
+  task: (title, status) => `${title}: ${status}`,
+  seconds: (s) => `${s}s`,
 };
 
 const tabTones: Record<CaseTone, { bg: string; fg: string }> = {
@@ -194,17 +223,28 @@ export function CaseModel({
   files = [],
   stages,
   autoPlay = true,
+  playing: playingProp,
+  defaultPlaying,
+  onPlayingChange,
+  onRestart,
   startDelay = 0.6,
   time,
   onComplete,
   labels: labelsProp,
   className,
+  style,
+  ...props
 }: CaseModelProps) {
-  const labels = { ...defaultLabels, ...labelsProp };
+  const labels = { ...defaultLabels, ...labelsProp, taskStatuses: { ...defaultLabels.taskStatuses, ...labelsProp?.taskStatuses } };
   const reduce = useReducedMotion();
-  const [innerCase, setInnerCase] = useState(defaultCaseId ?? cases[0]?.id);
-  const active = caseId ?? innerCase;
-  const [playing, setPlaying] = useState(autoPlay);
+  const [active, setActive] = useControllableState<string | undefined>({
+    value: caseId,
+    defaultValue: defaultCaseId ?? cases[0]?.id,
+    onChange: (id) => {
+      if (id !== undefined) onCaseChange?.(id);
+    },
+  });
+  const [playing, setPlaying] = useControllableState({ value: playingProp, defaultValue: defaultPlaying ?? autoPlay, onChange: onPlayingChange });
   const [clock, setClock] = useState(0);
   const t = time ?? clock;
   const plan = useMemo(() => schedule(stages, files, startDelay), [stages, files, startDelay]);
@@ -328,15 +368,15 @@ export function CaseModel({
     <Tabs.Root
       value={active}
       onValueChange={(v) => {
-        setInnerCase(v);
-        onCaseChange?.(v);
+        setActive(v);
         restart();
       }}
+      {...props}
       className={cn("relative text-fg", className)}
-      style={{ width: W + 28 }}
+      style={{ ...style, width: W + 28 }}
     >
       <div className="flex h-[2.5625rem] items-end justify-between">
-        <Tabs.List aria-label="Cases" className="flex h-full items-end">
+        <Tabs.List aria-label={labels.cases} className="flex h-full items-end">
           {cases.map((c) => {
             const tone = tabTones[c.tone ?? "blue"];
             return (
@@ -358,7 +398,7 @@ export function CaseModel({
           })}
         </Tabs.List>
         <div className="flex items-center gap-1 pb-[0.5rem]">
-          <ul aria-label="Case files" className="mr-1.5 flex items-center gap-1">
+          <ul aria-label={labels.caseFiles} className="mr-1.5 flex items-center gap-1">
             {files.map((f) => {
               const here = isAvailable(f.id);
               return (
@@ -371,7 +411,7 @@ export function CaseModel({
                 >
                   {here ? <FileText className="size-[0.625rem] text-[#4aa3f5]" strokeWidth={2} /> : <Clock className="size-[0.625rem]" strokeWidth={2} />}
                   {f.label}
-                  {!here && <span className="sr-only"> (pending)</span>}
+                  {!here && <span className="sr-only">{labels.pending}</span>}
                 </li>
               );
             })}
@@ -385,7 +425,16 @@ export function CaseModel({
           >
             {playing ? <Pause /> : <Play />}
           </button>
-          <button type="button" className={iconBtn} aria-label={labels.restart} disabled={time !== undefined} onClick={restart}>
+          <button
+            type="button"
+            className={iconBtn}
+            aria-label={labels.restart}
+            disabled={time !== undefined}
+            onClick={() => {
+              restart();
+              onRestart?.();
+            }}
+          >
             <RotateCcw />
           </button>
         </div>
@@ -430,7 +479,7 @@ export function CaseModel({
                   <span className={cn("truncate text-[0.6875rem] transition-colors duration-500", reached ? "text-fg" : "text-fg-soft")}>
                     {item.title}
                   </span>
-                  <span className="sr-only">{reached ? " (reached)" : " (pending)"}</span>
+                  <span className="sr-only">{reached ? labels.reached : labels.pending}</span>
                 </div>
               );
             }
@@ -441,7 +490,7 @@ export function CaseModel({
             return (
               <article
                 key={item.id}
-                aria-label={`${item.title}: ${status}`}
+                aria-label={labels.task(item.title, labels.taskStatuses[status])}
                 className={cn(
                   "absolute overflow-hidden rounded-[0.625rem] bg-[#1b1b1d] shadow-[0_1px_3px_rgb(0_0_0/0.4)]",
                   item.optional && "border border-dashed border-white/15 shadow-none",
@@ -516,7 +565,7 @@ export function CaseModel({
                       </span>
                     )
                   ) : (
-                    <span className="text-muted tabular-nums">{Math.max(1, Math.round(elapsed))}s</span>
+                    <span className="text-muted tabular-nums">{labels.seconds(Math.max(1, Math.round(elapsed)))}</span>
                   )}
                 </div>
               </article>

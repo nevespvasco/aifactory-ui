@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Check, ChevronDown, Clock, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type AgentTreeStatus = "running" | "done" | "needs-you" | "failed" | "queued";
 
@@ -33,7 +34,27 @@ export type AgentTreeEvent =
   | { afterMs: number; type: "spawn"; parentId: string; node: AgentTreeNode }
   | { afterMs: number; type: "update"; id: string; patch: Partial<Omit<AgentTreeNode, "id" | "children">> };
 
-export interface AgentTreeProps {
+/** Every UI text of the tree, so it can be translated. Entries with values are functions. */
+export interface AgentTreeLabels {
+  /** Status badge words. */
+  status: Record<AgentTreeStatus, string>;
+  /** Accessible name of an agent card; `status` is already translated. */
+  card: (name: string, status: string) => string;
+  /** Header agent count, e.g. "3 agents". */
+  agents: (count: number) => string;
+  /** Header count of running agents, e.g. "2 running". */
+  running: (count: number) => string;
+  /** Header needs-you button, e.g. "1 needs you". */
+  needYou: (count: number) => string;
+  /** Run time on a card, e.g. "41s". */
+  seconds: (seconds: number) => string;
+  /** Cost shown for a tiny amount; `formatted` is the formatted minimum amount, e.g. "<$0.01". */
+  lessThan: (formatted: string) => string;
+  /** Accessible name of the sub-agent toggle. */
+  toggle: (open: boolean, count: number, name: string) => string;
+}
+
+export interface AgentTreeProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Panel title. */
   title?: string;
   /** Icon next to the title. */
@@ -46,12 +67,34 @@ export interface AgentTreeProps {
   clockSpeed?: number;
   /** Scripted changes replayed after mount: agents spawning, finishing or asking for input. */
   events?: AgentTreeEvent[];
+  /** Controlled ids of agents whose sub-agents are collapsed. */
+  collapsedIds?: string[];
   /** Ids of agents whose sub-agents start collapsed. */
   defaultCollapsedIds?: string[];
+  /** Called with the next collapsed ids when a sub-agent list is shown or hidden. */
+  onCollapsedIdsChange?: (ids: string[]) => void;
   /** Called when the "needs you" badge in the header is activated, with the agents that wait. */
   onNeedsYouClick?: (ids: string[]) => void;
-  className?: string;
+  /** ISO 4217 currency code of every cost. */
+  currency?: string;
+  /** BCP 47 locale for money. Without it money uses `en-US` (the original look). */
+  locale?: string;
+  /** Formats every amount of money. Defaults to `Intl.NumberFormat` with `currency` and `locale`. */
+  formatMoney?: (amount: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<AgentTreeLabels>;
 }
+
+const defaultLabels: AgentTreeLabels = {
+  status: { running: "Running", done: "Done", "needs-you": "Needs you", failed: "Failed", queued: "Queued" },
+  card: (name, status) => `${name}, ${status}`,
+  agents: (n) => `${n} ${n === 1 ? "agent" : "agents"}`,
+  running: (n) => `${n} running`,
+  needYou: (n) => `${n} ${n === 1 ? "needs" : "need"} you`,
+  seconds: (s) => `${s}s`,
+  lessThan: (formatted) => `<${formatted}`,
+  toggle: (open, count, name) => `${open ? "Hide" : "Show"} ${count} sub-agents of ${name}`,
+};
 
 interface Flat extends Omit<AgentTreeNode, "children"> {
   parentId: string | null;
@@ -72,18 +115,17 @@ function flatten(root: AgentTreeNode) {
 const BLUE = "#59a8e3";
 const CARD_W = 216;
 const GAP = 40;
-const money = (n: number) => (n > 0 && n < 0.005 ? "<$0.01" : `$${n.toFixed(2)}`);
 
-const statusMeta: Record<AgentTreeStatus, { label: string; cls: string }> = {
-  running: { label: "Running", cls: "bg-[#152a47] text-[#7ec2ff]" },
-  done: { label: "Done", cls: "bg-[#163525] text-[#6cca96]" },
-  "needs-you": { label: "Needs you", cls: "bg-[#4f2608] text-[#feb662]" },
-  failed: { label: "Failed", cls: "bg-[#3d2a26] text-[#ff8f81]" },
-  queued: { label: "Queued", cls: "bg-[#262628] text-[#9b9ba0]" },
+const statusCls: Record<AgentTreeStatus, string> = {
+  running: "bg-[#152a47] text-[#7ec2ff]",
+  done: "bg-[#163525] text-[#6cca96]",
+  "needs-you": "bg-[#4f2608] text-[#feb662]",
+  failed: "bg-[#3d2a26] text-[#ff8f81]",
+  queued: "bg-[#262628] text-[#9b9ba0]",
 };
 
-function StatusBadge({ status }: { status: AgentTreeStatus }) {
-  const m = statusMeta[status];
+function StatusBadge({ status, label }: { status: AgentTreeStatus; label: string }) {
+  const m = { label, cls: statusCls[status] };
   return (
     <span key={status} className={cn("inline-flex h-[1.1875rem] shrink-0 animate-fade-in items-center gap-[0.375rem] rounded-[0.3125rem] px-[0.375rem] text-[0.6875rem] font-medium", m.cls)}>
       {status === "running" && (
@@ -112,13 +154,34 @@ export function AgentTree({
   live = false,
   clockSpeed = 1,
   events,
+  collapsedIds,
   defaultCollapsedIds = [],
+  onCollapsedIdsChange,
   onNeedsYouClick,
+  currency = "USD",
+  locale,
+  formatMoney,
+  labels: labelOverrides,
   className,
+  ...props
 }: AgentTreeProps) {
+  const text = { ...defaultLabels, ...labelOverrides, status: { ...defaultLabels.status, ...labelOverrides?.status } };
+  // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original output);
+  // grouping stays off in that case because the original `toFixed(2)` never grouped.
+  const fmtMoney =
+    formatMoney ??
+    ((n: number) =>
+      new Intl.NumberFormat(locale ?? "en-US", {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        useGrouping: locale !== undefined,
+      }).format(n));
+  const money = (n: number) => (n > 0 && n < 0.005 ? text.lessThan(fmtMoney(0.01)) : fmtMoney(n));
   const uid = useId();
   const [nodes, setNodes] = useState(() => flatten(root));
-  const [collapsed, setCollapsed] = useState<string[]>(defaultCollapsedIds);
+  const [collapsed, setCollapsed] = useControllableState<string[]>({ value: collapsedIds, defaultValue: defaultCollapsedIds, onChange: onCollapsedIdsChange });
 
   useEffect(() => {
     setNodes(flatten(root));
@@ -169,7 +232,7 @@ export function AgentTree({
     const open = !collapsed.includes(n.id);
     return (
       <article
-        aria-label={`${n.name}, ${statusMeta[n.status].label}`}
+        aria-label={text.card(n.name, text.status[n.status])}
         className="relative flex h-[7rem] w-[13.5rem] shrink-0 flex-col rounded-[0.625rem] border border-line bg-[#1c1c1e] p-[0.625rem] pb-[0.5625rem] shadow-card transition-colors duration-200 ease-out-quint hover:border-line-strong"
       >
         <div className="flex items-start gap-2">
@@ -180,7 +243,7 @@ export function AgentTree({
             <p className="truncate text-[0.8125rem] font-medium leading-[1.0625rem] text-fg">{n.name}</p>
             <p className="truncate text-[0.6875rem] leading-[0.875rem] text-[#8f8f91]">{n.model}</p>
           </div>
-          <StatusBadge status={n.status} />
+          <StatusBadge status={n.status} label={text.status[n.status]} />
         </div>
         <p className="mt-[0.375rem] line-clamp-2 text-[0.75rem] leading-4 text-[#b4b4b6]">
           {n.tools && n.tools.length > 0 && (
@@ -194,14 +257,14 @@ export function AgentTree({
         </p>
         <div className="mt-auto flex h-[1.125rem] items-center justify-between text-[0.71875rem]">
           <p className="tabular-nums text-[#8b8b8d]">
-            <span className="font-medium text-[#f3f3f5]">{money(totals[n.id] ?? 0)}</span> · {n.seconds ?? 0}s
+            <span className="font-medium text-[#f3f3f5]">{money(totals[n.id] ?? 0)}</span> · {text.seconds(n.seconds ?? 0)}
           </p>
           {n.childIds.length > 0 && (
             <button
               type="button"
               aria-expanded={open}
               aria-controls={`${uid}-${n.id}`}
-              aria-label={`${open ? "Hide" : "Show"} ${n.childIds.length} sub-agents of ${n.name}`}
+              aria-label={text.toggle(open, n.childIds.length, n.name)}
               onClick={() => toggle(n.id)}
               className="-mr-1 inline-flex h-5 items-center gap-1 rounded-sm px-1 tabular-nums text-[#8b8b8d] transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg"
             >
@@ -252,20 +315,20 @@ export function AgentTree({
   };
 
   return (
-    <section aria-labelledby={`${uid}-title`} className={cn("w-[47.5rem] max-w-full", className)}>
+    <section {...props} aria-labelledby={`${uid}-title`} className={cn("w-[47.5rem] max-w-full", className)}>
       <header className="flex h-6 items-center gap-[0.625rem] pl-1 pr-[0.125rem]">
         {icon && <span aria-hidden className="flex text-[#47b1ff] [&_svg]:size-[0.8125rem]">{icon}</span>}
         <h3 id={`${uid}-title`} className="text-[0.8125rem] font-medium text-fg">{title}</h3>
         <p className="ml-auto flex items-center gap-[0.6875rem] text-[0.75rem] tabular-nums text-[#909092]" aria-live="off">
-          <span>{all.length} {all.length === 1 ? "agent" : "agents"}</span>
-          {running > 0 && <span className="text-[#7fb2f3]">{running} running</span>}
+          <span>{text.agents(all.length)}</span>
+          {running > 0 && <span className="text-[#7fb2f3]">{text.running(running)}</span>}
           {waiting.length > 0 && (
             <button
               type="button"
               onClick={() => onNeedsYouClick?.(waiting.map((w) => w.id))}
               className="inline-flex h-[1.375rem] animate-pop-in items-center gap-1 rounded-[0.375rem] bg-[#3f2518] pl-[0.4375rem] pr-[0.3125rem] font-medium text-[#ffb864] transition-colors duration-150 ease-out-quint hover:bg-[#50301f]"
             >
-              {waiting.length} {waiting.length === 1 ? "needs" : "need"} you
+              {text.needYou(waiting.length)}
               <ChevronDown className="size-[0.6875rem]" strokeWidth={2} aria-hidden />
             </button>
           )}

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Share2 } from "lucide-react";
 import { DecisionTree, type Decision } from "./DecisionTree";
@@ -138,6 +139,7 @@ const meta = {
     icon: <Share2 className="-scale-x-100" />,
     decisions,
     onIndexChange: fn(),
+    onBranchIdChange: fn(),
     onPickBranch: fn(),
     onResolve: fn(),
   },
@@ -155,3 +157,40 @@ export const BranchPicked: Story = { args: { defaultBranchId: "rollback" } };
 
 /** A decision whose branches have no follow-ups. */
 export const SimpleBranches: Story = { args: { defaultIndex: 2 } };
+
+/** The app owns the visible decision and the open branch. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [index, setIndex] = useState(0);
+    const [branchId, setBranchId] = useState<string | null>("rollback");
+    return (
+      <div className="flex flex-col gap-3">
+        <button type="button" className="w-fit rounded-md bg-raised px-3 py-1 text-[0.8125rem] text-fg" onClick={() => { setIndex(1); setBranchId(null); }}>
+          Jump to the invoice
+        </button>
+        <DecisionTree {...args} index={index} onIndexChange={setIndex} branchId={branchId} onBranchIdChange={setBranchId} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced. */
+export const Translated: Story = {
+  args: {
+    title: "Decisões",
+    labels: {
+      waiting: (n) => <>{n} à sua espera</>,
+      position: (p, n) => (
+        <>
+          {p} de {n}
+        </>
+      ),
+      decision: "Decisão",
+      decisionN: (n) => `Decisão ${n}`,
+      agentPick: "Sugestão do agente",
+      then: "Depois",
+      pickBranch: "Escolha um ramo",
+      next: "seguinte",
+    },
+  },
+};

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
-import { RunControls, type RunBlock } from "./RunControls";
+import { RunControls, type RunBlock, type RunStatus } from "./RunControls";
 
 const blocks: RunBlock[] = [
   {
@@ -47,6 +48,7 @@ const meta = {
     onRemoveQueued: fn(),
     onModeChange: fn(),
     onPermissionChange: fn(),
+    onStatusChange: fn(),
   },
   argTypes: {
     status: { control: "inline-radio", options: ["thinking", "writing", "done", "stopped"] },
@@ -63,3 +65,61 @@ export const Overview: Story = {};
 export const Thinking: Story = { args: { autoPlay: false, status: "thinking" } };
 export const Done: Story = { args: { autoPlay: false, status: "done", contextPercent: 55 } };
 export const EmptyQueue: Story = { args: { autoPlay: false, status: "done", queue: [], contextPercent: 55 } };
+
+/** The app owns the run state, the mode and the permission policy. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [status, setStatus] = useState<RunStatus>("writing");
+    const [mode, setMode] = useState("chat");
+    const [permission, setPermission] = useState("read");
+    return (
+      <RunControls
+        {...args}
+        autoPlay={false}
+        status={status}
+        onStop={() => setStatus("stopped")}
+        onRetry={() => setStatus("writing")}
+        elapsedMs={4200}
+        mode={mode}
+        onModeChange={setMode}
+        permission={permission}
+        onPermissionChange={setPermission}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`, the duration through `formatElapsed`. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    status: "done",
+    elapsedMs: 4200,
+    contextPercent: 55,
+    prompt: "Planeia quatro dias em Lisboa em março.",
+    agentName: "Planeador de viagens",
+    formatElapsed: (ms) => `${Math.round(ms / 1000)} s`,
+    queue: [{ id: "q1", text: "Acrescenta uma lista de bagagem" }],
+    labels: {
+      conversation: "Conversa",
+      thinking: "A pensar",
+      writing: (steered) => `A escrever${steered ? " · orientado" : ""}`,
+      stopped: "Parado",
+      done: "Concluído",
+      doneIn: (time) => `Concluído em ${time}`,
+      escKey: "Esc",
+      toStop: "para parar",
+      next: "Seguinte",
+      removeQueued: (text) => `Remover pedido em fila: ${text}`,
+      retry: "Repetir",
+      steerAgent: "Orientar o agente",
+      messageAgent: "Escrever ao agente",
+      steerPlaceholder: "Orienta o agente ou põe em fila o que vem a seguir…",
+      idlePlaceholder: "Pergunta ao agente…",
+      mode: "Modo",
+      contextUsed: (percent) => `${percent}% do contexto usado`,
+      stop: "Parar",
+      send: "Enviar",
+    },
+  },
+};

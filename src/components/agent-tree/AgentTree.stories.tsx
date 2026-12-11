@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Sparkles } from "lucide-react";
 import { AgentTree, type AgentTreeEvent, type AgentTreeNode } from "./AgentTree";
@@ -78,7 +79,7 @@ const meta = {
   title: "Agents/Agent Tree",
   component: AgentTree,
   tags: ["autodocs"],
-  args: { title: "Agents", icon: <Sparkles className="fill-current" />, root: finished, live: false, clockSpeed: 1, onNeedsYouClick: fn() },
+  args: { title: "Agents", icon: <Sparkles className="fill-current" />, root: finished, live: false, clockSpeed: 1, onNeedsYouClick: fn(), onCollapsedIdsChange: fn() },
   argTypes: { icon: { control: false } },
 } satisfies Meta<typeof AgentTree>;
 
@@ -98,3 +99,30 @@ export const Overview: Story = {
 export const Finished: Story = {};
 export const Collapsed: Story = { args: { defaultCollapsedIds: ["researcher", "coder"] } };
 export const SingleAgent: Story = { args: { root: orchestrator } };
+
+/** The app owns which agents are collapsed. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [collapsedIds, setCollapsedIds] = useState<string[]>(["researcher"]);
+    return <AgentTree {...args} collapsedIds={collapsedIds} onCollapsedIdsChange={setCollapsedIds} />;
+  },
+};
+
+/** Every UI text replaced through `labels`, money formatted for a Portuguese locale and euros. */
+export const Translated: Story = {
+  args: {
+    title: "Agentes",
+    locale: "pt-PT",
+    currency: "EUR",
+    labels: {
+      status: { running: "A executar", done: "Concluído", "needs-you": "Precisa de si", failed: "Falhou", queued: "Na fila" },
+      card: (name, status) => `${name}, ${status}`,
+      agents: (n) => `${n} ${n === 1 ? "agente" : "agentes"}`,
+      running: (n) => `${n} em execução`,
+      needYou: (n) => `${n} ${n === 1 ? "precisa" : "precisam"} de si`,
+      seconds: (s) => `${s}s`,
+      lessThan: (formatted) => `<${formatted}`,
+      toggle: (open, count, name) => `${open ? "Ocultar" : "Mostrar"} ${count} subagentes de ${name}`,
+    },
+  },
+};

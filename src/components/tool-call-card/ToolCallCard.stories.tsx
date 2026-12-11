@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Database, FileText, Search } from "lucide-react";
 import { ToolCallCard, ToolCallGroup, type ToolCall, type ToolCallStep } from "./ToolCallCard";
@@ -43,7 +44,7 @@ const meta = {
   title: "AI/Tool Call Card",
   component: ToolCallGroup,
   tags: ["autodocs"],
-  args: { calls: [search], onRetry: fn(), onOpenChange: fn() },
+  args: { calls: [search], onRetry: fn(), onOpenChange: fn(), onCodeCopy: fn(), onCallOpenChange: fn(), onElapsedChange: fn() },
   argTypes: { calls: { control: false }, steps: { control: false } },
   decorators: [
     (Story) => (
@@ -81,4 +82,40 @@ export const AllDone: Story = {
 
 export const SingleCard: Story = {
   render: () => <ToolCallCard call={{ ...search, status: "success", durationMs: 1500 }} defaultOpen />,
+};
+
+/** The app owns the list's open state and the elapsed total; the group never counts by itself. */
+export const Controlled: Story = {
+  args: { calls: [{ ...search, status: "success", durationMs: 1500 }, fetchFailed] },
+  render: (args) => {
+    const [open, setOpen] = useState(true);
+    const [elapsed, setElapsed] = useState(2700);
+    return (
+      <div className="flex flex-col gap-4">
+        <input type="range" min={0} max={10000} step={100} value={elapsed} onChange={(e) => setElapsed(Number(e.target.value))} aria-label="Elapsed" />
+        <ToolCallGroup {...args} open={open} onOpenChange={setOpen} elapsed={elapsed} onElapsedChange={setElapsed} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`, durations through `formatDuration`. */
+export const Translated: Story = {
+  args: {
+    elapsedMs: 2700,
+    calls: [{ ...search, status: "success", durationMs: 1500, result: { count: 5 } }, fetchFailed],
+    formatDuration: (ms) => `${(ms / 1000).toFixed(1).replace(".", ",")} s`,
+    labels: {
+      running: "em execução",
+      done: "concluído",
+      failed: "Falhou",
+      retry: "Tentar de novo",
+      arguments: "Argumentos",
+      result: "Resultado",
+      copied: "Copiado",
+      copy: (heading) => `Copiar ${heading.toLowerCase()}`,
+      used: (n) => `Usou ${n} ${n === 1 ? "ferramenta" : "ferramentas"}`,
+      failedCount: (n) => `· ${n} com falha`,
+    },
+  },
 };

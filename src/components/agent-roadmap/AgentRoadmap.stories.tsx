@@ -52,3 +52,17 @@ export const Overview: Story = {};
 
 /** No animation, wider weeks. */
 export const Zoomed: Story = { args: { animate: false, start: "2026-05-04", weekWidth: 56, weeks: 14 } };
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    animate: false,
+    labels: {
+      roadmap: "Roteiro",
+      statuses: { "on-track": "No prazo", behind: "Atrasado", "at-risk": "Em risco", paused: "Em pausa", done: "Concluído", planned: "Planeado" },
+      task: (title, status, percent, from, to) => `${title}: ${status}, ${percent}% concluído, de ${from} a ${to}`,
+      months: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
+      today: (month, day) => `${day} ${month}`,
+    },
+  },
+};

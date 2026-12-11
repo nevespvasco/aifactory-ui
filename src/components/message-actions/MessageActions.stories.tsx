@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
-import { MessageActions } from "./MessageActions";
+import { MessageActions, type MessageRating } from "./MessageActions";
 
 const answer = "Version 2.4 adds shared workspaces, cuts sync time in half and fixes the export bug on Windows.";
 
@@ -17,6 +18,8 @@ const meta = {
     onRate: fn(),
     onReadAloud: fn(),
     onFeedback: fn(),
+    onRatingChange: fn(),
+    onFeedbackOpenChange: fn(),
   },
   decorators: [
     (Story) => (
@@ -53,3 +56,34 @@ export const Disabled: Story = { args: { disabled: true } };
 
 /** Optional download action (off by default): `onDownload` adds it after read-aloud. */
 export const WithDownload: Story = { args: { onDownload: fn(), downloadLabel: "Download" } };
+
+/** The app owns the rating and whether the feedback form is open. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [rating, setRating] = useState<MessageRating>("down");
+    const [open, setOpen] = useState(true);
+    return <MessageActions {...args} rating={rating} onRatingChange={setRating} feedbackOpen={open} onFeedbackOpenChange={setOpen} />;
+  },
+};
+
+/** Every UI text replaced through `labels` and the text props. */
+export const Translated: Story = {
+  args: {
+    defaultRating: "down",
+    defaultFeedbackOpen: true,
+    feedbackTitle: "O que correu mal?",
+    reasons: ["Pouco preciso", "Demasiado longo", "Não seguiu as instruções", "Outro"],
+    sendLabel: "Enviar",
+    thanksLabel: "Obrigado!",
+    copiedLabel: "Copiado",
+    labels: {
+      toolbar: "Ações da mensagem",
+      copy: "Copiar",
+      regenerate: "Gerar de novo",
+      goodResponse: "Boa resposta",
+      badResponse: "Má resposta",
+      readAloud: "Ler em voz alta",
+      closeFeedback: "Fechar feedback",
+    },
+  },
+};

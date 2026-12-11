@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Select, Switch, ToggleGroup } from "radix-ui";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface ModelRoute {
   /** Stable id. */
@@ -43,7 +44,41 @@ export interface ModelRouterFallback {
   to: string;
 }
 
-export interface ModelRouterProps {
+/** Every piece of UI text that has no dedicated prop, so the editor can be translated. */
+export interface ModelRouterLabels {
+  /** Accessible name of the strategy segmented control. */
+  routingStrategy: string;
+  /** Heading of the routes table. */
+  routes: string;
+  /** Column heading: traffic share. */
+  share: string;
+  /** Column heading: p95 latency. */
+  p95: string;
+  /** Column heading: price per 1K tokens. */
+  pricePer1k: string;
+  /** Label of the fallback switch. */
+  fallback: string;
+  /** Accessible name of the "from" route select. */
+  fallBackFrom: string;
+  /** Accessible name of the "to" route select. */
+  fallBackTo: string;
+  /** Footer status while the policy differs from the deployed one. */
+  unsavedChanges: string;
+}
+
+const defaultLabels: ModelRouterLabels = {
+  routingStrategy: "Routing strategy",
+  routes: "Routes",
+  share: "Share",
+  p95: "p95",
+  pricePer1k: "$ / 1K",
+  fallback: "Fallback",
+  fallBackFrom: "Fall back from",
+  fallBackTo: "Fall back to",
+  unsavedChanges: "Unsaved changes",
+};
+
+export interface ModelRouterProps extends HTMLAttributes<HTMLElement> {
   /** Card heading. */
   title: string;
   /** Environment the policy runs in. */
@@ -56,10 +91,16 @@ export interface ModelRouterProps {
   routes: ModelRoute[];
   /** Routing strategies offered in the segmented control. */
   strategies: ModelRouterStrategy[];
-  /** Strategy that is currently deployed. */
-  defaultStrategy: string;
-  /** Deployed fallback rule. */
-  defaultFallback: ModelRouterFallback;
+  /** Selected strategy id (controlled). */
+  strategy?: string;
+  /** Strategy that is currently deployed (initial selection when uncontrolled; defaults to the first strategy). */
+  defaultStrategy?: string;
+  /** Fallback rule (controlled). */
+  fallback?: ModelRouterFallback;
+  /** Deployed fallback rule (initial value when uncontrolled; defaults to off, first route to second). */
+  defaultFallback?: ModelRouterFallback;
+  /** Override any UI text that has no dedicated prop. */
+  labels?: Partial<ModelRouterLabels>;
   /** Status line in the footer. */
   status: string;
   /** Deploy button label. */
@@ -72,7 +113,6 @@ export interface ModelRouterProps {
   onFallbackChange?: (fallback: ModelRouterFallback) => void;
   /** Called with the pending policy. The button is enabled only when something changed. */
   onDeploy?: (policy: { strategy: string; fallback: ModelRouterFallback }) => void;
-  className?: string;
 }
 
 const FLOW_W = 444;
@@ -145,8 +185,11 @@ export function ModelRouter({
   costUnit = "/ 1K tokens",
   routes,
   strategies,
-  defaultStrategy,
-  defaultFallback,
+  strategy: strategyProp,
+  defaultStrategy = strategies[0]?.id ?? "",
+  fallback: fallbackProp,
+  defaultFallback = { enabled: false, from: routes[0]?.id ?? "", to: routes[1]?.id ?? routes[0]?.id ?? "" },
+  labels: labelOverrides,
   status,
   deployLabel = "Deploy policy",
   animated = true,
@@ -154,11 +197,14 @@ export function ModelRouter({
   onFallbackChange,
   onDeploy,
   className,
+  ...rest
 }: ModelRouterProps) {
+  const t = { ...defaultLabels, ...labelOverrides };
+  const glowId = `${useId().replace(/:/g, "")}-glow`;
   const reduce = useReducedMotion();
-  const [deployed, setDeployed] = useState({ strategy: defaultStrategy, fallback: defaultFallback });
-  const [strategyId, setStrategyId] = useState(defaultStrategy);
-  const [fallback, setFallback] = useState(defaultFallback);
+  const [strategyId, setStrategyId] = useControllableState({ value: strategyProp, defaultValue: defaultStrategy, onChange: onStrategyChange });
+  const [fallback, setFallback] = useControllableState({ value: fallbackProp, defaultValue: defaultFallback, onChange: onFallbackChange });
+  const [deployed, setDeployed] = useState({ strategy: strategyId, fallback });
   const strategy = strategies.find((s) => s.id === strategyId) ?? strategies[0];
   const dirty =
     strategyId !== deployed.strategy ||
@@ -167,16 +213,14 @@ export function ModelRouter({
     fallback.to !== deployed.fallback.to;
 
   const updateFallback = (patch: Partial<ModelRouterFallback>) => {
-    const next = { ...fallback, ...patch };
-    setFallback(next);
-    onFallbackChange?.(next);
+    setFallback((prev) => ({ ...prev, ...patch }));
   };
 
   const gap = routes.length > 1 ? Math.min(30, (FLOW_H - 30) / (routes.length - 1)) : 0;
   const y0 = FLOW_H / 2 - (gap * (routes.length - 1)) / 2;
 
   return (
-    <section className={cn("w-[30rem] max-w-full rounded-[0.875rem] border border-line bg-surface p-[1.125rem] shadow-card", className)} aria-label={title}>
+    <section {...rest} className={cn("w-[30rem] max-w-full rounded-[0.875rem] border border-line bg-surface p-[1.125rem] shadow-card", className)} aria-label={title}>
       <header className="flex h-5 items-center justify-between">
         <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
         <span className="flex h-6 items-center gap-[0.4375rem] rounded-[0.4375rem] border border-line bg-sunken px-2 text-xs text-fg-soft">
@@ -190,13 +234,13 @@ export function ModelRouter({
           <p className="text-xs leading-4 text-subtle">{costCaption}</p>
           <p className="mt-[0.3125rem] flex items-baseline gap-[0.4375rem]">
             <motion.span
-              key={strategy.blendedCost}
+              key={strategy?.blendedCost}
               initial={reduce ? false : { opacity: 0, y: 3 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.25 }}
               className="text-[1.375rem] font-semibold leading-7 tracking-[-0.01em] tabular-nums text-fg"
             >
-              {strategy.blendedCost}
+              {strategy?.blendedCost}
             </motion.span>
             <span className="text-xs text-subtle">{costUnit}</span>
           </p>
@@ -207,9 +251,8 @@ export function ModelRouter({
           onValueChange={(v) => {
             if (!v) return;
             setStrategyId(v);
-            onStrategyChange?.(v);
           }}
-          aria-label="Routing strategy"
+          aria-label={t.routingStrategy}
           className="-mr-[0.125rem] mt-[0.25rem] flex"
         >
           {strategies.map((s) => (
@@ -227,13 +270,13 @@ export function ModelRouter({
       <div className="relative mt-[1.625rem]" style={{ height: FLOW_H }}>
         <svg aria-hidden width={FLOW_W} height={FLOW_H} viewBox={`0 0 ${FLOW_W} ${FLOW_H}`} className="absolute inset-0 overflow-visible">
           <defs>
-            <filter id="mr-glow" x="-20%" y="-400%" width="140%" height="900%">
+            <filter id={glowId} x="-20%" y="-400%" width="140%" height="900%">
               <feGaussianBlur stdDeviation="1.6" />
             </filter>
           </defs>
           {routes.map((r, i) => {
             const y = y0 + i * gap;
-            const share = strategy.stats[r.id]?.share ?? 0;
+            const share = strategy?.stats[r.id]?.share ?? 0;
             const d = routePath(y);
             const width = 1.25 + (share / 100) * 7;
             return (
@@ -254,7 +297,7 @@ export function ModelRouter({
                         strokeLinecap="round"
                         pathLength={1}
                         strokeDasharray="0.1 1"
-                        filter={k === 0 ? "url(#mr-glow)" : undefined}
+                        filter={k === 0 ? `url(#${glowId})` : undefined}
                         initial={{ strokeDashoffset: 0.1 }}
                         animate={{ strokeDashoffset: -1, strokeWidth: Math.max(1.75, width * 0.5) + (k === 0 ? 1.5 : 0) }}
                         transition={{
@@ -281,15 +324,15 @@ export function ModelRouter({
       <table className="mt-[2.625rem] w-full border-collapse text-[0.78125rem] tabular-nums text-fg-soft">
         <thead>
           <tr className="h-5 text-xs text-subtle">
-            <th className="text-left text-[0.8125rem] font-medium text-fg">Routes</th>
-            <th className="w-[6.5rem] text-right font-normal">Share</th>
-            <th className="w-[3.0625rem] text-right font-normal">p95</th>
-            <th className="w-[3.9375rem] text-right font-normal">$ / 1K</th>
+            <th className="text-left text-[0.8125rem] font-medium text-fg">{t.routes}</th>
+            <th className="w-[6.5rem] text-right font-normal">{t.share}</th>
+            <th className="w-[3.0625rem] text-right font-normal">{t.p95}</th>
+            <th className="w-[3.9375rem] text-right font-normal">{t.pricePer1k}</th>
           </tr>
         </thead>
         <tbody>
           {routes.map((r, i) => {
-            const s = strategy.stats[r.id];
+            const s = strategy?.stats[r.id];
             return (
               <tr key={r.id} className={cn("h-8", i === 0 && "h-9 [&>td]:pt-1")}>
                 <td>
@@ -329,19 +372,19 @@ export function ModelRouter({
           >
             <Switch.Thumb className="block size-3 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-out-quint data-[state=checked]:translate-x-[0.875rem]" />
           </Switch.Root>
-          Fallback
+          {t.fallback}
         </label>
         <div className={cn("ml-auto flex items-center gap-[0.4375rem] transition-opacity", !fallback.enabled && "opacity-50")}>
-          <RouteSelect label="Fall back from" value={fallback.from} onChange={(v) => updateFallback({ from: v })} routes={routes} disabled={!fallback.enabled} />
+          <RouteSelect label={t.fallBackFrom} value={fallback.from} onChange={(v) => updateFallback({ from: v })} routes={routes} disabled={!fallback.enabled} />
           <ArrowRight aria-hidden className="size-3.5 text-subtle" strokeWidth={1.5} />
-          <RouteSelect label="Fall back to" value={fallback.to} onChange={(v) => updateFallback({ to: v })} routes={routes} disabled={!fallback.enabled} />
+          <RouteSelect label={t.fallBackTo} value={fallback.to} onChange={(v) => updateFallback({ to: v })} routes={routes} disabled={!fallback.enabled} />
         </div>
       </div>
 
       <footer className="mt-[0.875rem] flex h-[1.875rem] items-center justify-between">
         <p className="flex items-center gap-[0.5625rem] text-xs text-subtle" role="status">
           <span aria-hidden className={cn("size-[0.3125rem] rounded-full", dirty ? "bg-warning" : "bg-[#3fb970]")} />
-          {dirty ? "Unsaved changes" : status}
+          {dirty ? t.unsavedChanges : status}
         </p>
         <button
           type="button"

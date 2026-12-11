@@ -1,8 +1,9 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, type HTMLAttributes, type ReactNode } from "react";
 import { ToggleGroup } from "radix-ui";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { Lock, LockOpen, OctagonAlert, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type AutonomyMode = "ask" | "risky" | "auto";
 export type AutonomyRisk = "safe" | "risky" | "destructive";
@@ -25,7 +26,25 @@ export interface AutonomyModeOption {
   label: string;
 }
 
-export interface AutonomyDialProps {
+/** Every UI text of the dial that is not a prop of its own (level names, group headings and title have props). Entries with values are functions. */
+export interface AutonomyDialLabels {
+  /** Accessible name of the level switch. */
+  autonomyLevel: string;
+  /** Tags of the actions that are not safe. */
+  risk: Record<Exclude<AutonomyRisk, "safe">, string>;
+  /** Accessible name of an action row. `risk` is the translated tag (none for safe actions), `group` the translated group heading. */
+  row: (action: string, risk: string | undefined, group: string, locked: boolean) => string;
+  /** Accessible name of the lock button while locked. */
+  unlock: (action: string) => string;
+  /** Accessible name of the lock button while unlocked. */
+  lock: (action: string) => string;
+  /** Tooltip of the lock button while locked. */
+  lockedTitle: string;
+  /** Tooltip of the lock button while unlocked. */
+  lockTitle: string;
+}
+
+export interface AutonomyDialProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Agent name. */
   title: string;
   /** Line under the title. */
@@ -54,8 +73,19 @@ export interface AutonomyDialProps {
   askLabel?: string;
   /** Disables all controls. */
   disabled?: boolean;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<AutonomyDialLabels>;
 }
+
+const defaultLabels: AutonomyDialLabels = {
+  autonomyLevel: "Autonomy level",
+  risk: { risky: "Risky", destructive: "Destructive" },
+  row: (action, risk, group, locked) => `${action}${risk ? `, ${risk.toLowerCase()}` : ""}: ${group.toLowerCase()}${locked ? ", locked" : ""}`,
+  unlock: (action) => `Unlock ${action}`,
+  lock: (action) => `Always ask before: ${action}`,
+  lockedTitle: "Locked: always asks first",
+  lockTitle: "Lock to always ask",
+};
 
 const defaultModes: AutonomyModeOption[] = [
   { value: "ask", label: "Always ask" },
@@ -70,9 +100,9 @@ export function runsOnItsOwn(action: AutonomyAction, mode: AutonomyMode, locked:
   return action.risk === "safe";
 }
 
-const riskTag: Record<Exclude<AutonomyRisk, "safe">, { cls: string; label: string; Icon: typeof Lock }> = {
-  risky: { cls: "bg-[#392620] text-[#ffb56b]", label: "Risky", Icon: TriangleAlert },
-  destructive: { cls: "bg-[#451f1e] text-[#fd8e85]", label: "Destructive", Icon: OctagonAlert },
+const riskTag: Record<Exclude<AutonomyRisk, "safe">, { cls: string; Icon: typeof Lock }> = {
+  risky: { cls: "bg-[#392620] text-[#ffb56b]", Icon: TriangleAlert },
+  destructive: { cls: "bg-[#451f1e] text-[#fd8e85]", Icon: OctagonAlert },
 };
 
 function Count({ value }: { value: number }) {
@@ -110,25 +140,21 @@ export function AutonomyDial({
   autoLabel = "Runs on its own",
   askLabel = "Asks you first",
   disabled,
+  labels: labelOverrides,
   className,
+  ...props
 }: AutonomyDialProps) {
+  const text = { ...defaultLabels, ...labelOverrides, risk: { ...defaultLabels.risk, ...labelOverrides?.risk } };
   const id = useId();
   const reduced = useReducedMotion();
-  const [modeInner, setModeInner] = useState(defaultMode);
-  const [lockedInner, setLockedInner] = useState(defaultLockedIds);
-  const mode = modeProp ?? modeInner;
-  const locked = lockedProp ?? lockedInner;
+  const [mode, setModeState] = useControllableState<AutonomyMode>({ value: modeProp, defaultValue: defaultMode, onChange: onModeChange });
+  const [locked, setLocked] = useControllableState<string[]>({ value: lockedProp, defaultValue: defaultLockedIds, onChange: onLockedChange });
 
   const setMode = (v: string) => {
     if (!v) return; // keep one level selected
-    setModeInner(v as AutonomyMode);
-    onModeChange?.(v as AutonomyMode);
+    setModeState(v as AutonomyMode);
   };
-  const toggleLock = (actionId: string) => {
-    const next = locked.includes(actionId) ? locked.filter((x) => x !== actionId) : [...locked, actionId];
-    setLockedInner(next);
-    onLockedChange?.(next);
-  };
+  const toggleLock = (actionId: string) => setLocked((list) => (list.includes(actionId) ? list.filter((x) => x !== actionId) : [...list, actionId]));
 
   const auto = actions.filter((a) => runsOnItsOwn(a, mode, locked.includes(a.id)));
   const ask = actions.filter((a) => !runsOnItsOwn(a, mode, locked.includes(a.id)));
@@ -142,7 +168,7 @@ export function AutonomyDial({
         key={a.id}
         layout="position"
         transition={spring}
-        aria-label={`${a.label}${tag ? `, ${tag.label.toLowerCase()}` : ""}: ${group.toLowerCase()}${isLocked ? ", locked" : ""}`}
+        aria-label={text.row(a.label, a.risk === "safe" ? undefined : text.risk[a.risk], group, isLocked)}
         className="group/row flex h-[2.025rem] items-center gap-3"
       >
         <span className="flex size-[1.125rem] shrink-0 items-center justify-center text-[1.125rem] text-fg" aria-hidden>
@@ -152,7 +178,7 @@ export function AutonomyDial({
         {tag && (
           <span className={cn("-ml-[0.1875rem] inline-flex h-[1.1875rem] shrink-0 items-center gap-1 rounded-[0.3125rem] px-[0.3125rem] text-[0.75rem] font-medium", tag.cls)}>
             <tag.Icon className="size-[0.6875rem]" strokeWidth={1.75} aria-hidden />
-            {tag.label}
+            {text.risk[a.risk as Exclude<AutonomyRisk, "safe">]}
           </span>
         )}
         {a.lockable !== false && (
@@ -160,8 +186,8 @@ export function AutonomyDial({
             type="button"
             disabled={disabled}
             aria-pressed={isLocked}
-            aria-label={isLocked ? `Unlock ${a.label}` : `Always ask before: ${a.label}`}
-            title={isLocked ? "Locked: always asks first" : "Lock to always ask"}
+            aria-label={isLocked ? text.unlock(a.label) : text.lock(a.label)}
+            title={isLocked ? text.lockedTitle : text.lockTitle}
             onClick={() => toggleLock(a.id)}
             className={cn(
               "ml-auto flex size-6 shrink-0 items-center justify-center rounded-sm text-[#77777b] transition-[opacity,color,background-color] duration-150 ease-out-quint",
@@ -178,6 +204,7 @@ export function AutonomyDial({
 
   return (
     <section
+      {...props}
       aria-labelledby={`${id}-title`}
       className={cn("w-[27rem] max-w-full overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}
     >
@@ -194,7 +221,7 @@ export function AutonomyDial({
           value={mode}
           onValueChange={setMode}
           disabled={disabled}
-          aria-label="Autonomy level"
+          aria-label={text.autonomyLevel}
           className="mt-[1rem] grid gap-2"
           style={{ gridTemplateColumns: `repeat(${modes.length}, minmax(0, 1fr))` }}
         >

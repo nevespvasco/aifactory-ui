@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, ChevronDown, Copy, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type ToolCallStatus = "running" | "success" | "error";
 
@@ -27,6 +28,43 @@ export interface ToolCall {
   /** Result payload; rendered as highlighted JSON. */
   result?: unknown;
 }
+
+/** Every UI text of the tool call card and group, so it can be translated. */
+export interface ToolCallLabels {
+  /** Screen-reader text of the status while a call runs. */
+  running: string;
+  /** Screen-reader text of the status once a call succeeded. */
+  done: string;
+  /** Status word of a failed call. */
+  failed: string;
+  /** Retry button of a failed call. */
+  retry: string;
+  /** Heading of the arguments block. */
+  arguments: string;
+  /** Heading of the result block. */
+  result: string;
+  /** Accessible name of the copy button right after copying. */
+  copied: string;
+  /** Accessible name of the copy button; receives the block heading (`labels.arguments` / `labels.result`). */
+  copy: (heading: string) => string;
+  /** Group summary once every call finished, e.g. "Used 2 tools". */
+  used: (count: number) => ReactNode;
+  /** Group summary suffix when calls failed, e.g. "· 1 failed". */
+  failedCount: (count: number) => ReactNode;
+}
+
+const defaultLabels: ToolCallLabels = {
+  running: "running",
+  done: "done",
+  failed: "Failed",
+  retry: "Retry",
+  arguments: "Arguments",
+  result: "Result",
+  copied: "Copied",
+  copy: (heading) => `Copy ${heading.toLowerCase()}`,
+  used: (n) => <>Used {n} {n === 1 ? "tool" : "tools"}</>,
+  failedCount: (n) => <>· {n} failed</>,
+};
 
 const fmtSec = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
@@ -64,10 +102,11 @@ function Json({ value }: { value: unknown }) {
   );
 }
 
-function CodeBlock({ label, value }: { label: string; value: unknown }) {
+function CodeBlock({ label, value, labels, onCodeCopy }: { label: string; value: unknown; labels: ToolCallLabels; onCodeCopy?: () => void }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
     void navigator.clipboard?.writeText(JSON.stringify(value, null, 2));
+    onCodeCopy?.();
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1400);
   };
@@ -78,7 +117,7 @@ function CodeBlock({ label, value }: { label: string; value: unknown }) {
         <button
           type="button"
           onClick={copy}
-          aria-label={copied ? "Copied" : `Copy ${label.toLowerCase()}`}
+          aria-label={copied ? labels.copied : labels.copy(label)}
           className="flex size-[1.875rem] items-center justify-center rounded-md border border-line bg-surface text-muted transition-colors duration-150 hover:bg-hover hover:text-fg [&_svg]:size-3.5"
         >
           {copied ? <Check className="text-success" /> : <Copy />}
@@ -100,7 +139,7 @@ export function ToolSpinner({ className }: { className?: string }) {
   );
 }
 
-export interface ToolCallCardProps {
+export interface ToolCallCardProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** The call to render. */
   call: ToolCall;
   /** Controlled expanded state. */
@@ -110,38 +149,55 @@ export interface ToolCallCardProps {
   /** Called when the row is toggled. */
   onOpenChange?: (open: boolean) => void;
   /** Called when Retry is pressed on a failed call; the button is hidden when omitted. */
-  onRetry?: (id: string) => void;
-  className?: string;
+  onRetry?: (id: string, call: ToolCall) => void;
+  /** Called after the arguments or result block was copied to the clipboard. */
+  onCodeCopy?: (id: string, part: "arguments" | "result", call: ToolCall) => void;
+  /** Formats a duration in ms. Defaults to seconds with one decimal ("1.5s"). */
+  formatDuration?: (ms: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<ToolCallLabels>;
 }
 
 /** One tool call: status row that expands to the error, arguments and result. */
-export function ToolCallCard({ call, open: openProp, defaultOpen, onOpenChange, onRetry, className }: ToolCallCardProps) {
+export function ToolCallCard({
+  call,
+  open: openProp,
+  defaultOpen,
+  onOpenChange,
+  onRetry,
+  onCodeCopy,
+  formatDuration = fmtSec,
+  labels: labelOverrides,
+  className,
+  ...props
+}: ToolCallCardProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const panelId = useId();
-  const [openState, setOpenState] = useState(defaultOpen ?? call.status === "error");
+  const [open, setOpen] = useControllableState({
+    value: openProp,
+    defaultValue: defaultOpen ?? call.status === "error",
+    onChange: onOpenChange,
+  });
   const prevStatus = useRef(call.status);
   useEffect(() => {
     // a call that just failed opens itself; a retried one closes again
     if (prevStatus.current !== call.status && openProp === undefined) {
-      if (call.status === "error") setOpenState(true);
-      if (prevStatus.current === "error" && call.status === "running") setOpenState(false);
+      if (call.status === "error") setOpen(true);
+      if (prevStatus.current === "error" && call.status === "running") setOpen(false);
     }
     prevStatus.current = call.status;
-  }, [call.status, openProp]);
-  const open = openProp ?? openState;
+  }, [call.status, openProp, setOpen]);
   const running = call.status === "running";
   const elapsed = useElapsed(running);
   const measured = useRef(0);
   if (running) measured.current = elapsed;
   const time = running ? elapsed : (call.durationMs ?? measured.current);
   const hasDetails = call.error != null || call.args !== undefined || call.result !== undefined;
-  const toggle = () => {
-    if (openProp === undefined) setOpenState(!open);
-    onOpenChange?.(!open);
-  };
+  const toggle = () => setOpen(!open);
 
   return (
-    <div className={cn("animate-slide-up overflow-hidden rounded-xl border border-line bg-[#1d1d1f] shadow-card", className)}>
+    <div {...props} className={cn("animate-slide-up overflow-hidden rounded-xl border border-line bg-[#1d1d1f] shadow-card", className)}>
       <button
         type="button"
         onClick={toggle}
@@ -157,8 +213,8 @@ export function ToolCallCard({ call, open: openProp, defaultOpen, onOpenChange, 
           {running && (
             <>
               <ToolSpinner />
-              <span className="text-subtle">{fmtSec(time)}</span>
-              <span className="sr-only">running</span>
+              <span className="text-subtle">{formatDuration(time)}</span>
+              <span className="sr-only">{text.running}</span>
             </>
           )}
           {call.status === "success" && (
@@ -166,14 +222,14 @@ export function ToolCallCard({ call, open: openProp, defaultOpen, onOpenChange, 
               <span aria-hidden className="flex size-[0.8125rem] items-center justify-center rounded-full bg-[#4aa3f5] text-surface">
                 <Check className="size-[0.5625rem] stroke-[3.5]" />
               </span>
-              <span className="text-subtle">{fmtSec(time)}</span>
-              <span className="sr-only">done</span>
+              <span className="text-subtle">{formatDuration(time)}</span>
+              <span className="sr-only">{text.done}</span>
             </>
           )}
           {call.status === "error" && (
             <>
               <ErrorDot />
-              <span className="font-medium text-[#f0796c]">Failed</span>
+              <span className="font-medium text-[#f0796c]">{text.failed}</span>
             </>
           )}
         </span>
@@ -200,17 +256,21 @@ export function ToolCallCard({ call, open: openProp, defaultOpen, onOpenChange, 
                   {onRetry && (
                     <button
                       type="button"
-                      onClick={() => onRetry(call.id)}
+                      onClick={() => onRetry(call.id, call)}
                       className="inline-flex h-[1.875rem] shrink-0 items-center gap-2 rounded-md border border-line bg-surface pl-2 pr-[0.6875rem] text-sm font-medium text-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.97]"
                     >
                       <RotateCcw aria-hidden className="size-3.5 stroke-[1.75] text-fg-soft" />
-                      Retry
+                      {text.retry}
                     </button>
                   )}
                 </div>
               )}
-              {call.args !== undefined && <CodeBlock label="Arguments" value={call.args} />}
-              {call.result !== undefined && <CodeBlock label="Result" value={call.result} />}
+              {call.args !== undefined && (
+                <CodeBlock label={text.arguments} value={call.args} labels={text} onCodeCopy={() => onCodeCopy?.(call.id, "arguments", call)} />
+              )}
+              {call.result !== undefined && (
+                <CodeBlock label={text.result} value={call.result} labels={text} onCodeCopy={() => onCodeCopy?.(call.id, "result", call)} />
+              )}
             </div>
           </motion.div>
         )}
@@ -236,7 +296,7 @@ export interface ToolCallStep {
   patch: Partial<Omit<ToolCall, "id">>;
 }
 
-export interface ToolCallGroupProps {
+export interface ToolCallGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Calls, in order. */
   calls: ToolCall[];
   /** Scripted updates played over time when `autoPlay` is set (demo / replay of a recorded run). */
@@ -245,6 +305,10 @@ export interface ToolCallGroupProps {
   autoPlay?: boolean;
   /** Time already spent before mount, in ms (added to the live total). */
   elapsedMs?: number;
+  /** Controlled total in ms. When set the group does not count by itself; the app advances it. */
+  elapsed?: number;
+  /** Called with the total (ms) whenever it changes (every tick while the group counts by itself). */
+  onElapsedChange?: (elapsed: number) => void;
   /** Summary text while any call is running. */
   runningLabel?: ReactNode;
   /** Controlled open state of the list. */
@@ -254,8 +318,15 @@ export interface ToolCallGroupProps {
   /** Called when the summary row is toggled. */
   onOpenChange?: (open: boolean) => void;
   /** Called when Retry is pressed on a failed call. */
-  onRetry?: (id: string) => void;
-  className?: string;
+  onRetry?: (id: string, call: ToolCall) => void;
+  /** Called after the arguments or result block of a call was copied. */
+  onCodeCopy?: (id: string, part: "arguments" | "result", call: ToolCall) => void;
+  /** Called when a call's row is expanded or collapsed. */
+  onCallOpenChange?: (id: string, open: boolean) => void;
+  /** Formats a duration in ms. Defaults to seconds with one decimal ("1.5s"). */
+  formatDuration?: (ms: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<ToolCallLabels>;
 }
 
 /** Collapsible summary ("Using tools… · 2.1s" / "Used 2 tools · 1 failed") above a stack of `ToolCallCard`s. */
@@ -264,13 +335,21 @@ export function ToolCallGroup({
   steps,
   autoPlay,
   elapsedMs = 0,
+  elapsed: elapsedProp,
+  onElapsedChange,
   runningLabel = "Using tools...",
   open: openProp,
   defaultOpen = true,
   onOpenChange,
   onRetry,
+  onCodeCopy,
+  onCallOpenChange,
+  formatDuration = fmtSec,
+  labels: labelOverrides,
   className,
+  ...props
 }: ToolCallGroupProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const [calls, setCalls] = useState(callsProp);
   useEffect(() => setCalls(callsProp), [callsProp]);
   useEffect(() => {
@@ -287,16 +366,16 @@ export function ToolCallGroup({
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [autoPlay, steps]);
 
-  const [openState, setOpenState] = useState(defaultOpen);
-  const open = openProp ?? openState;
+  const [open, setOpen] = useControllableState({ value: openProp, defaultValue: defaultOpen, onChange: onOpenChange });
   const listId = useId();
   const anyRunning = calls.some((c) => c.status === "running");
   const failed = calls.filter((c) => c.status === "error").length;
 
   // wall-clock total: accumulates only while something is running
-  const [total, setTotal] = useState(elapsedMs);
+  const [total, setTotal] = useControllableState({ value: elapsedProp, defaultValue: elapsedMs, onChange: onElapsedChange });
+  const counting = elapsedProp === undefined;
   useEffect(() => {
-    if (!anyRunning) return;
+    if (!anyRunning || !counting) return;
     let last = Date.now();
     const t = window.setInterval(() => {
       const now = Date.now();
@@ -305,22 +384,19 @@ export function ToolCallGroup({
       setTotal((v) => v + delta);
     }, 100);
     return () => window.clearInterval(t);
-  }, [anyRunning]);
+  }, [anyRunning, counting, setTotal]);
 
-  const retry = (id: string) => {
-    onRetry?.(id);
+  const retry = (id: string, call: ToolCall) => {
+    onRetry?.(id, call);
   };
 
   return (
-    <div className={cn("flex w-full flex-col", className)}>
+    <div {...props} className={cn("flex w-full flex-col", className)}>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={listId}
-        onClick={() => {
-          if (openProp === undefined) setOpenState(!open);
-          onOpenChange?.(!open);
-        }}
+        onClick={() => setOpen(!open)}
         className="flex h-6 w-fit items-center rounded-sm text-sm"
       >
         <span aria-hidden className="mr-[0.5625rem] flex">
@@ -341,17 +417,25 @@ export function ToolCallGroup({
               {runningLabel}
             </span>
           ) : (
-            <span className="font-medium text-fg">Used {calls.length} {calls.length === 1 ? "tool" : "tools"}</span>
+            <span className="font-medium text-fg">{text.used(calls.length)}</span>
           )}
-          {!anyRunning && failed > 0 && <span className="ml-1.5 text-[#f0796c]">· {failed} failed</span>}
-          <span className="ml-1.5 tabular-nums text-subtle">· {fmtSec(total)}</span>
+          {!anyRunning && failed > 0 && <span className="ml-1.5 text-[#f0796c]">{text.failedCount(failed)}</span>}
+          <span className="ml-1.5 tabular-nums text-subtle">· {formatDuration(total)}</span>
         </span>
         <ChevronDown aria-hidden className={cn("ml-2.5 size-3.5 stroke-2 text-muted transition-transform duration-200 ease-out-quint", open && "rotate-180")} />
       </button>
       {open && (
         <div id={listId} className="mt-[0.6875rem] flex flex-col gap-2">
           {calls.map((c) => (
-            <ToolCallCard key={c.id} call={c} onRetry={onRetry ? retry : undefined} />
+            <ToolCallCard
+              key={c.id}
+              call={c}
+              onRetry={onRetry ? retry : undefined}
+              onCodeCopy={onCodeCopy}
+              onOpenChange={onCallOpenChange ? (o) => onCallOpenChange(c.id, o) : undefined}
+              formatDuration={formatDuration}
+              labels={labelOverrides}
+            />
           ))}
         </div>
       )}

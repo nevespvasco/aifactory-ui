@@ -1,17 +1,56 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, Download, RotateCw, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type MessageRating = "up" | "down" | null;
 
-export interface MessageActionsProps {
+/** Every piece of UI text that has no dedicated prop, so the row can be translated. */
+export interface MessageActionsLabels {
+  /** Accessible name of the toolbar. */
+  toolbar: string;
+  /** Accessible name of the copy action. */
+  copy: string;
+  /** Accessible name of the regenerate action. */
+  regenerate: string;
+  /** Accessible name of the thumbs-up action. */
+  goodResponse: string;
+  /** Accessible name of the thumbs-down action. */
+  badResponse: string;
+  /** Accessible name of the read-aloud action. */
+  readAloud: string;
+  /** Accessible name of the button that closes the feedback form. */
+  closeFeedback: string;
+}
+
+const defaultLabels: MessageActionsLabels = {
+  toolbar: "Message actions",
+  copy: "Copy",
+  regenerate: "Regenerate",
+  goodResponse: "Good response",
+  badResponse: "Bad response",
+  readAloud: "Read aloud",
+  closeFeedback: "Close feedback",
+};
+
+export interface MessageActionsProps extends Omit<HTMLAttributes<HTMLDivElement>, "onCopy"> {
   /** Text placed on the clipboard by the copy action. */
   copyText?: string;
-  /** Initial rating. */
+  /** Rating (controlled). `null` is a real value: no rating. */
+  rating?: MessageRating;
+  /** Initial rating when uncontrolled. */
   defaultRating?: MessageRating;
+  /** Called with the next rating, in addition to `onRate`. */
+  onRatingChange?: (rating: MessageRating) => void;
+  /** Whether the feedback form is open (controlled). */
+  feedbackOpen?: boolean;
   /** Open the feedback form on mount (only meaningful with `defaultRating="down"`). */
   defaultFeedbackOpen?: boolean;
+  /** Called when the feedback form opens or closes. */
+  onFeedbackOpenChange?: (open: boolean) => void;
+  /** Override any UI text that has no dedicated prop. */
+  labels?: Partial<MessageActionsLabels>;
   /** Reasons pre-selected in the feedback form. */
   defaultReasons?: string[];
   /** Heading of the feedback form. */
@@ -44,7 +83,6 @@ export interface MessageActionsProps {
   onReadAloud?: (playing: boolean) => void;
   /** Called with the selected reasons when feedback is sent. */
   onFeedback?: (reasons: string[]) => void;
-  className?: string;
 }
 
 const CopyGlyph = () => (
@@ -82,8 +120,13 @@ function ActionButton({
 /** Action row under an assistant message: copy, regenerate, rate, read aloud, with an inline feedback form. */
 export function MessageActions({
   copyText,
+  rating: ratingProp,
   defaultRating = null,
+  onRatingChange,
+  feedbackOpen,
   defaultFeedbackOpen = false,
+  onFeedbackOpenChange,
+  labels: labelOverrides,
   defaultReasons = [],
   feedbackTitle = "What went wrong?",
   reasons = [],
@@ -101,11 +144,13 @@ export function MessageActions({
   downloadLabel = "Download",
   onDownload,
   className,
+  ...rest
 }: MessageActionsProps) {
+  const t = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const [copied, setCopied] = useState(false);
-  const [rating, setRating] = useState<MessageRating>(defaultRating);
-  const [open, setOpen] = useState(defaultFeedbackOpen);
+  const [rating, setRating] = useControllableState<MessageRating>({ value: ratingProp, defaultValue: defaultRating, onChange: onRatingChange });
+  const [open, setOpen] = useControllableState({ value: feedbackOpen, defaultValue: defaultFeedbackOpen, onChange: onFeedbackOpenChange });
   const [selected, setSelected] = useState<string[]>(defaultReasons);
   const [sent, setSent] = useState(false);
   const [reading, setReading] = useState(false);
@@ -133,10 +178,10 @@ export function MessageActions({
   };
 
   return (
-    <div className={className}>
-      <div role="toolbar" aria-label="Message actions" className="flex h-11 items-center gap-0.5 px-2">
+    <div {...rest} className={className}>
+      <div role="toolbar" aria-label={t.toolbar} className="flex h-11 items-center gap-0.5 px-2">
         <span className="relative">
-          <ActionButton label="Copy" onClick={copy} disabled={disabled}>
+          <ActionButton label={t.copy} onClick={copy} disabled={disabled}>
             <AnimatePresence mode="wait" initial={false}>
               {copied ? (
                 <motion.span
@@ -178,7 +223,7 @@ export function MessageActions({
           </AnimatePresence>
         </span>
         <ActionButton
-          label="Regenerate"
+          label={t.regenerate}
           disabled={disabled}
           onClick={() => {
             setSpin((s) => s + 1);
@@ -189,11 +234,11 @@ export function MessageActions({
             <RotateCw strokeWidth={1.75} />
           </motion.span>
         </ActionButton>
-        <ActionButton label="Good response" pressed={rating === "up"} disabled={disabled} onClick={() => rate("up")}>
+        <ActionButton label={t.goodResponse} pressed={rating === "up"} disabled={disabled} onClick={() => rate("up")}>
           <ThumbsUp fill="currentColor" strokeWidth={1.5} />
         </ActionButton>
         <ActionButton
-          label="Bad response"
+          label={t.badResponse}
           pressed={rating === "down"}
           aria-expanded={reasons.length ? open : undefined}
           disabled={disabled}
@@ -202,7 +247,7 @@ export function MessageActions({
           <ThumbsDown fill="currentColor" strokeWidth={1.5} />
         </ActionButton>
         <ActionButton
-          label="Read aloud"
+          label={t.readAloud}
           pressed={reading}
           disabled={disabled}
           onClick={() => {
@@ -234,7 +279,7 @@ export function MessageActions({
                 <legend className="float-left text-[0.8125rem] font-medium text-fg">{feedbackTitle}</legend>
                 <button
                   type="button"
-                  aria-label="Close feedback"
+                  aria-label={t.closeFeedback}
                   onClick={() => setOpen(false)}
                   className="-mr-1.5 flex size-6 items-center justify-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg"
                 >

@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type HTMLAttributes, type ReactNode } from "react";
 import { CircleCheck, TriangleAlert, User } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type AgentRecapStatus = "needs-you" | "failed" | "done";
 
@@ -24,7 +25,24 @@ export interface AgentRecapItem {
   secondaryAction?: string;
 }
 
-export interface AgentRecapProps {
+/** Every UI text of the recap, so it can be translated. Entries that carry values are functions. */
+export interface AgentRecapLabels {
+  /** Column heading and header count word by status; `needs-you` heads the column. */
+  statuses: Record<AgentRecapStatus, string>;
+  /** Word after each header count, e.g. "3 need you". */
+  counts: Record<AgentRecapStatus, string>;
+  /** Start of the window under the title, e.g. "Since 6:40 PM". */
+  since: (since: string) => ReactNode;
+  /** Accessible name of the activity chart. */
+  chart: (since: string, until: string) => string;
+  /** Badge of a finished item that was undone. */
+  undone: string;
+  undo: string;
+  /** Button that brings an undone item back. */
+  redo: string;
+}
+
+export interface AgentRecapProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   title?: string;
   /** Start label, e.g. "6:40 PM". */
   since: string;
@@ -37,18 +55,43 @@ export interface AgentRecapProps {
   items: AgentRecapItem[];
   /** Draw the chart in and reveal the items in time order on mount. */
   animate?: boolean;
+  /** Ids of the items moved to Done by their primary action (controlled). */
+  resolved?: string[];
+  /** Ids resolved at mount when uncontrolled. */
+  defaultResolved?: string[];
+  /** Called with the next resolved ids when a primary action or an undo changes them. */
+  onResolvedChange?: (ids: string[]) => void;
+  /** Ids of the done items that were undone and are struck out (controlled). */
+  undone?: string[];
+  /** Ids undone at mount when uncontrolled. */
+  defaultUndone?: string[];
+  /** Called with the next undone ids when Undo or Redo is pressed on a done item. */
+  onUndoneChange?: (ids: string[]) => void;
   /** Primary action of a needs-you / failed item. The item then moves to Done. */
   onAction?: (item: AgentRecapItem) => void;
   onSecondaryAction?: (item: AgentRecapItem) => void;
   /** Undo of a done item. */
   onUndo?: (item: AgentRecapItem) => void;
-  className?: string;
+  /** Called when an undone item is brought back with Redo. */
+  onRedo?: (item: AgentRecapItem) => void;
+  /** Override any UI text. */
+  labels?: Partial<AgentRecapLabels>;
 }
 
-const columns: { status: AgentRecapStatus; label: string; icon: ReactNode }[] = [
-  { status: "needs-you", label: "Needs you", icon: <User className="size-[0.8125rem]" strokeWidth={1.75} /> },
-  { status: "failed", label: "Failed", icon: <TriangleAlert className="size-[0.8125rem]" strokeWidth={1.75} /> },
-  { status: "done", label: "Done", icon: <CircleCheck className="size-[0.8125rem]" strokeWidth={1.75} /> },
+const defaultLabels: AgentRecapLabels = {
+  statuses: { "needs-you": "Needs you", failed: "Failed", done: "Done" },
+  counts: { "needs-you": "need you", failed: "failed", done: "done" },
+  since: (since) => <>Since {since}</>,
+  chart: (since, until) => `Agent activity from ${since} to ${until}`,
+  undone: "Undone",
+  undo: "Undo",
+  redo: "Redo",
+};
+
+const columns: { status: AgentRecapStatus; icon: ReactNode }[] = [
+  { status: "needs-you", icon: <User className="size-[0.8125rem]" strokeWidth={1.75} /> },
+  { status: "failed", icon: <TriangleAlert className="size-[0.8125rem]" strokeWidth={1.75} /> },
+  { status: "done", icon: <CircleCheck className="size-[0.8125rem]" strokeWidth={1.75} /> },
 ];
 const dot: Record<AgentRecapStatus, string> = { "needs-you": "#f0a04a", failed: "#f0625f", done: "#d9d9dc" };
 const CW = 772;
@@ -68,14 +111,28 @@ export function AgentRecap({
   durationMinutes,
   items,
   animate = true,
+  resolved: resolvedProp,
+  defaultResolved = [],
+  onResolvedChange,
+  undone: undoneProp,
+  defaultUndone = [],
+  onUndoneChange,
   onAction,
   onSecondaryAction,
   onUndo,
+  onRedo,
+  labels: labelOverrides,
   className,
+  ...props
 }: AgentRecapProps) {
-  const [intro, setIntro] = useState(animate ? 0 : 1);
+  const text = { ...defaultLabels, ...labelOverrides, statuses: { ...defaultLabels.statuses, ...labelOverrides?.statuses }, counts: { ...defaultLabels.counts, ...labelOverrides?.counts } };
+  const uid = useId();
+  // Progress of the intro animation; it only counts while `animate` is on, otherwise the chart is fully drawn.
+  const [introT, setIntro] = useState(0);
+  const intro = animate ? introT : 1;
   useEffect(() => {
-    if (!animate) return setIntro(1);
+    if (!animate) return;
+    setIntro(0);
     const t0 = performance.now();
     const id = window.setInterval(() => {
       const p = Math.min(1, (performance.now() - t0) / 900);
@@ -85,15 +142,12 @@ export function AgentRecap({
     return () => window.clearInterval(id);
   }, [animate]);
 
-  // Local resolution state: resolved items move to Done, undone items are struck out.
-  const [resolved, setResolved] = useState<Set<string>>(new Set());
-  const [undone, setUndone] = useState<Set<string>>(new Set());
-  const toggle = (set: Set<string>, id: string) => {
-    const next = new Set(set);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next;
-  };
+  // Resolution state: resolved items move to Done, undone items are struck out.
+  const [resolvedIds, setResolved] = useControllableState<string[]>({ value: resolvedProp, defaultValue: defaultResolved, onChange: onResolvedChange });
+  const [undoneIds, setUndone] = useControllableState<string[]>({ value: undoneProp, defaultValue: defaultUndone, onChange: onUndoneChange });
+  const resolved = new Set(resolvedIds);
+  const undone = new Set(undoneIds);
+  const toggle = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
   const statusOf = (it: AgentRecapItem): AgentRecapStatus => (resolved.has(it.id) ? "done" : it.status);
 
   const weight = (it: AgentRecapItem) => (it.count ? 0.64 + 0.24 * Math.min(1, it.count / 38) : 0.67);
@@ -105,12 +159,12 @@ export function AgentRecap({
   const count = (s: AgentRecapStatus) => items.filter((it) => statusOf(it) === s).length;
 
   return (
-    <section aria-label={title} className={cn("w-[50.25rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-4 pb-[0.8125rem] shadow-card", className)}>
+    <section {...props} aria-label={title} className={cn("w-[50.25rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-4 pb-[0.8125rem] shadow-card", className)}>
       <header className="flex items-start">
         <div>
           <h3 className="mt-[0.125rem] text-[0.9375rem] font-medium leading-5 text-fg">{title}</h3>
           <p className="mt-[0.1875rem] flex items-center gap-[0.4375rem] text-[0.75rem] text-muted">
-            Since {since}
+            {text.since(since)}
             <span className="rounded-[0.3125rem] bg-[#29292c] px-[0.375rem] text-[0.75rem] leading-[1.125rem] text-fg-soft">{duration}</span>
           </p>
         </div>
@@ -119,19 +173,19 @@ export function AgentRecap({
             <li key={c.status} className="flex items-center gap-[0.375rem]">
               {c.icon}
               <span className="ml-[1px] font-semibold tabular-nums text-fg-soft">{count(c.status)}</span>
-              {c.status === "needs-you" ? "need you" : c.status}
+              {text.counts[c.status]}
             </li>
           ))}
         </ul>
       </header>
 
-      <svg viewBox={`0 0 ${CW} ${CH}`} className="mt-[0.8125rem] block w-full overflow-visible" role="img" aria-label={`Agent activity from ${since} to ${until}`}>
+      <svg viewBox={`0 0 ${CW} ${CH}`} className="mt-[0.8125rem] block w-full overflow-visible" role="img" aria-label={text.chart(since, until)}>
         <defs>
-          <linearGradient id="recap-fill" x1="0" x2="0" y1="0" y2="1">
+          <linearGradient id={`${uid}fill`} x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor="#fff" stopOpacity="0.09" />
             <stop offset="1" stopColor="#fff" stopOpacity="0.01" />
           </linearGradient>
-          <clipPath id="recap-clip">
+          <clipPath id={`${uid}clip`}>
             <rect x="0" y="-6" width={CW * intro} height={CH + 12} />
           </clipPath>
         </defs>
@@ -143,8 +197,8 @@ export function AgentRecap({
             <line key={gy} x1="0" x2={CW} y1={gy} y2={gy} />
           ))}
         </g>
-        <g clipPath="url(#recap-clip)">
-          <path d={`${path}L${CW} ${CH}L0 ${CH}Z`} fill="url(#recap-fill)" />
+        <g clipPath={`url(#${uid}clip)`}>
+          <path d={`${path}L${CW} ${CH}L0 ${CH}Z`} fill={`url(#${uid}fill)`} />
           <path d={path} fill="none" stroke="#a3a3a8" strokeWidth="1.25" strokeLinejoin="round" />
         </g>
         {items.map((it) => (
@@ -170,10 +224,10 @@ export function AgentRecap({
         {columns.map((c) => {
           const list = items.filter((it) => statusOf(it) === c.status);
           return (
-            <section key={c.status} aria-label={c.label} className="min-h-[19.8125rem] rounded-xl bg-[#161618] p-1">
+            <section key={c.status} aria-label={text.statuses[c.status]} className="min-h-[19.8125rem] rounded-xl bg-[#161618] p-1">
               <header className="flex h-[1.9375rem] items-center gap-[0.625rem] pl-[0.75rem] pr-[0.5625rem] text-[0.71875rem] font-medium text-muted">
                 {c.icon}
-                <span className="ml-[0.125rem]">{c.label}</span>
+                <span className="ml-[0.125rem]">{text.statuses[c.status]}</span>
                 <span className="ml-auto min-w-[1.25rem] rounded-[0.3125rem] bg-[#262628] px-[0.375rem] text-center text-[0.75rem] leading-[1.125rem] tabular-nums text-fg-soft">
                   {list.length}
                 </span>
@@ -211,18 +265,19 @@ export function AgentRecap({
                                 gone ? "bg-[#29292c] text-muted" : "bg-[#1f3a2b] text-[#4ec98a]",
                               )}
                             >
-                              {gone ? "Undone" : "Done"}
+                              {gone ? text.undone : text.statuses.done}
                             </span>
                             <button
                               type="button"
                               className={quiet}
                               onClick={() => {
-                                if (resolved.has(it.id)) setResolved(toggle(resolved, it.id));
-                                else setUndone(toggle(undone, it.id));
+                                if (resolved.has(it.id)) setResolved(toggle(resolvedIds, it.id));
+                                else setUndone(toggle(undoneIds, it.id));
                                 if (!gone) onUndo?.(it);
+                                else onRedo?.(it);
                               }}
                             >
-                              {gone ? "Redo" : "Undo"}
+                              {gone ? text.redo : text.undo}
                             </button>
                           </>
                         ) : (
@@ -237,7 +292,7 @@ export function AgentRecap({
                                 type="button"
                                 className={solid}
                                 onClick={() => {
-                                  setResolved(toggle(resolved, it.id));
+                                  setResolved(toggle(resolvedIds, it.id));
                                   onAction?.(it);
                                 }}
                               >

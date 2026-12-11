@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { PromptHistory, type PromptHistoryDemoStep, type PromptHistoryItem } from "./PromptHistory";
 
@@ -142,5 +143,30 @@ export const Forked: Story = {
         version: 2,
       },
     ],
+  },
+};
+
+/** The app owns the list: an edit calls `onItemsChange` with the forked list. (No `fn()` for it in the shared args: passing it makes `items` controlled.) */
+export const Controlled: Story = {
+  render: (args) => {
+    const [list, setList] = useState<PromptHistoryItem[]>(items);
+    return <PromptHistory {...args} items={list} onItemsChange={setList} />;
+  },
+};
+
+/** Every UI text and the cost format replaced. */
+export const Translated: Story = {
+  args: {
+    title: "Histórico de prompts",
+    subtitle: "E-mail de lançamento",
+    submitLabel: "Enviar edição",
+    locale: "pt-PT",
+    formatCost: (cost, locale) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(cost),
+    labels: {
+      editPrompt: "Editar prompt",
+      editField: (text) => `Editar prompt: ${text}`,
+      promptCount: (n) => `${n} ${n === 1 ? "prompt" : "prompts"}`,
+      versionCount: (n) => `${n} versões`,
+    },
   },
 };

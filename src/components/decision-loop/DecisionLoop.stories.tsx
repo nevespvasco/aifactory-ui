@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { DecisionLoop, type LoopDestination } from "./DecisionLoop";
 
@@ -139,6 +140,43 @@ export const Static: Story = {
 /** Threshold above the model's confidence: the rules fail and the ticket goes to a person. */
 export const AskAPerson: Story = {
   args: { defaultThreshold: 0.95 },
+  parameters: { stage: false },
+  render: Overview.render,
+};
+
+/** The app owns the threshold and the play state. */
+export const Controlled: Story = {
+  parameters: { stage: false },
+  render: (args) => {
+    const [threshold, setThreshold] = useState(0.9);
+    const [playing, setPlaying] = useState(false);
+    return (
+      <div className="ui-stage" style={{ minHeight: 543 }}>
+        <DecisionLoop {...args} threshold={threshold} onThresholdChange={setThreshold} playing={playing} onPlayingChange={setPlaying} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    learnLabel: "Aprender",
+    pauseLabel: "Pausar ciclo",
+    playLabel: "Iniciar ciclo",
+    classifier: { ...meta.args.classifier, title: "Triagem de pedidos", choiceLabel: "Escolha", pendingLabel: "A decidir..." },
+    labels: {
+      if: "SE",
+      and: "E",
+      then: "ENTÃO",
+      else: "SENÃO",
+      passed: "cumprida",
+      failed: "falhada",
+      lowerThreshold: (field) => `Baixar o limiar de ${field}`,
+      raiseThreshold: (field) => `Subir o limiar de ${field}`,
+    },
+  },
   parameters: { stage: false },
   render: Overview.render,
 };

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Activity, Check, Pause } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -31,7 +31,21 @@ export interface RoadmapTask {
   dependsOn?: string[];
 }
 
-export interface AgentRoadmapProps {
+/** Every UI text of the roadmap, so it can be translated. Entries that carry values are functions. */
+export interface AgentRoadmapLabels {
+  /** Accessible name of the roadmap. */
+  roadmap: string;
+  /** Status word on a task (badge name and accessible text); `planned` is only used in the task's accessible name. */
+  statuses: Record<RoadmapStatus, string>;
+  /** Accessible name of a task bar, e.g. "Backfill: On track, 64% done, 2026-04-06 to 2026-07-03". */
+  task: (title: string, status: string, percent: number, from: string, to: string) => string;
+  /** Short month names, January first, used on the date axis. */
+  months: readonly string[];
+  /** Text of the "today" marker, e.g. "Jun 9". */
+  today: (month: string, day: number) => string;
+}
+
+export interface AgentRoadmapProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   tasks: RoadmapTask[];
   /** First day shown, ISO date. Ticks fall every 7 days from here. */
   start: string;
@@ -43,32 +57,58 @@ export interface AgentRoadmapProps {
   weekWidth?: number;
   /** Grow the bars in on mount. */
   animate?: boolean;
+  /** Called when a task bar is activated. */
   onTaskSelect?: (task: RoadmapTask) => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<AgentRoadmapLabels>;
 }
+
+const defaultLabels: AgentRoadmapLabels = {
+  roadmap: "Roadmap",
+  statuses: { "on-track": "On track", behind: "Behind", "at-risk": "At risk", paused: "Paused", done: "Done", planned: "Planned" },
+  task: (title, status, percent, from, to) => `${title}: ${status}, ${percent}% done, ${from} to ${to}`,
+  months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  today: (month, day) => `${month} ${day}`,
+};
 
 const DAY = 86400000;
 const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const LEFT = 23.5;
 const ROW = 62;
 const TOP = 104;
 const BAR = 23.5;
 
-const badge: Record<Exclude<RoadmapStatus, "planned">, { cls: string; label: string; icon: ReactNode }> = {
-  "on-track": { cls: "bg-[#1f3a2b] text-[#5fd08f]", label: "On track", icon: <Activity className="size-[0.625rem]" strokeWidth={2.5} /> },
-  behind: { cls: "bg-[#44301c] text-[#f0983e]", label: "Behind", icon: <Activity className="size-[0.625rem]" strokeWidth={2.5} /> },
-  "at-risk": { cls: "bg-[#4a2224] text-[#f0625f]", label: "At risk", icon: <Activity className="size-[0.625rem]" strokeWidth={2.5} /> },
-  paused: { cls: "bg-[#1f3350] text-[#5aa2f2]", label: "Paused", icon: <Pause className="size-[0.5rem] fill-current" strokeWidth={1} /> },
-  done: { cls: "bg-[#2e2c52] text-[#a79df5]", label: "Done", icon: <Check className="size-[0.625rem]" strokeWidth={3} /> },
+const badge: Record<Exclude<RoadmapStatus, "planned">, { cls: string; icon: ReactNode }> = {
+  "on-track": { cls: "bg-[#1f3a2b] text-[#5fd08f]", icon: <Activity className="size-[0.625rem]" strokeWidth={2.5} /> },
+  behind: { cls: "bg-[#44301c] text-[#f0983e]", icon: <Activity className="size-[0.625rem]" strokeWidth={2.5} /> },
+  "at-risk": { cls: "bg-[#4a2224] text-[#f0625f]", icon: <Activity className="size-[0.625rem]" strokeWidth={2.5} /> },
+  paused: { cls: "bg-[#1f3350] text-[#5aa2f2]", icon: <Pause className="size-[0.5rem] fill-current" strokeWidth={1} /> },
+  done: { cls: "bg-[#2e2c52] text-[#a79df5]", icon: <Check className="size-[0.625rem]" strokeWidth={3} /> },
 };
 const HATCH = "repeating-linear-gradient(135deg, rgb(150 135 230 / 0.2) 0 1px, transparent 1px 6px)";
 
 /** Gantt-style roadmap of long-running agent work: progress, slips, milestones and dependencies against today. */
-export function AgentRoadmap({ tasks, start, weeks = 23, today, weekWidth = 36, animate = true, onTaskSelect, className }: AgentRoadmapProps) {
-  const [intro, setIntro] = useState(animate ? 0 : 1);
+export function AgentRoadmap({
+  tasks,
+  start,
+  weeks = 23,
+  today,
+  weekWidth = 36,
+  animate = true,
+  onTaskSelect,
+  labels: labelOverrides,
+  className,
+  style,
+  ...props
+}: AgentRoadmapProps) {
+  const text = { ...defaultLabels, ...labelOverrides, statuses: { ...defaultLabels.statuses, ...labelOverrides?.statuses } };
+  const MONTHS = text.months;
+  // Progress of the intro animation; it only counts while `animate` is on, otherwise the roadmap is fully drawn.
+  const [introT, setIntro] = useState(0);
+  const intro = animate ? introT : 1;
   useEffect(() => {
-    if (!animate) return setIntro(1);
+    if (!animate) return;
+    setIntro(0);
     const t0 = performance.now();
     const id = window.setInterval(() => {
       const p = Math.min(1, (performance.now() - t0) / 900);
@@ -96,16 +136,17 @@ export function AgentRoadmap({ tasks, start, weeks = 23, today, weekWidth = 36, 
   }
 
   const geo = new Map(tasks.map((t, i) => [t.id, { x0: x(t.start), x1: x(t.end), y: TOP + i * ROW, task: t }]));
-  const todayLabel = today ? `${MONTHS[new Date(day(today) * DAY).getUTCMonth()]} ${new Date(day(today) * DAY).getUTCDate()}` : "";
+  const todayLabel = today ? text.today(MONTHS[new Date(day(today) * DAY).getUTCMonth()], new Date(day(today) * DAY).getUTCDate()) : "";
 
   return (
     <section
-      aria-label="Roadmap"
+      {...props}
+      aria-label={text.roadmap}
       className={cn(
         "relative w-[48.25rem] max-w-full overflow-hidden rounded-2xl border border-line bg-[#1c1c1e] shadow-card [mask-image:linear-gradient(90deg,transparent,#000_37px,#000_calc(100%-94px),transparent)]",
         className,
       )}
-      style={{ height }}
+      style={{ ...style, height }}
     >
       <div aria-hidden className="absolute inset-0">
         {ticks.map((t) => (
@@ -173,9 +214,9 @@ export function AgentRoadmap({ tasks, start, weeks = 23, today, weekWidth = 36, 
                 {t.icon && <span className="flex size-3 items-center justify-center text-subtle">{t.icon}</span>}
                 <span className="text-[0.75rem] font-medium text-fg-soft">{t.title}</span>
                 {b && (
-                  <span title={b.label} className={cn("ml-[0.125rem] flex size-4 items-center justify-center rounded-full", b.cls)}>
+                  <span title={text.statuses[status]} className={cn("ml-[0.125rem] flex size-4 items-center justify-center rounded-full", b.cls)}>
                     {b.icon}
-                    <span className="sr-only">{b.label}</span>
+                    <span className="sr-only">{text.statuses[status]}</span>
                   </span>
                 )}
                 {t.agentIcon && (
@@ -187,7 +228,7 @@ export function AgentRoadmap({ tasks, start, weeks = 23, today, weekWidth = 36, 
               <button
                 type="button"
                 onClick={() => onTaskSelect?.(t)}
-                aria-label={`${t.title}: ${b?.label ?? "Planned"}, ${Math.round(p * 100)}% done, ${t.start} to ${t.forecastEnd ?? t.end}`}
+                aria-label={text.task(t.title, text.statuses[status], Math.round(p * 100), t.start, t.forecastEnd ?? t.end)}
                 className="group absolute rounded-[0.3125rem] outline-offset-2"
                 style={{ left: g.x0, top: g.y, width: (fx ?? g.x1) - g.x0, height: BAR }}
               >

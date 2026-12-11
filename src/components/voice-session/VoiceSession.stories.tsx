@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { AlignLeft, CircleStop, Cpu, Globe, Volume2 } from "lucide-react";
 import { VoiceSession, type VoiceLatencyStage, type VoiceSegment, type VoiceSpeaker } from "./VoiceSession";
@@ -61,6 +62,7 @@ const meta = {
     onPausedChange: fn(),
     onBargeIn: fn(),
     onSettings: fn(),
+    onTimeChange: fn(),
   },
   argTypes: { speakers: { control: false }, segments: { control: false }, stages: { control: false } },
 } satisfies Meta<typeof VoiceSession>;
@@ -76,3 +78,46 @@ export const Listening: Story = { args: { time: 2250, autoPlay: false } };
 export const Thinking: Story = { args: { time: 3742, autoPlay: false } };
 export const Speaking: Story = { args: { time: 5250, autoPlay: false } };
 export const Disabled: Story = { args: { time: 5250, autoPlay: false, disabled: true } };
+
+/** The app owns the clock and the paused flag; the session only reports changes. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [time, setTime] = useState(3742);
+    const [paused, setPaused] = useState(false);
+    return (
+      <div className="flex flex-col gap-4">
+        <input type="range" min={-7000} max={9500} value={time} onChange={(e) => setTime(Number(e.target.value))} aria-label="Clock" />
+        <VoiceSession {...args} time={time} onTimeChange={setTime} paused={paused} onPausedChange={setPaused} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    time: 5250,
+    autoPlay: false,
+    name: "Atlas",
+    description: "Apoio à faturação",
+    formatClock: (ms) => `${Math.floor(ms / 1000)} s`,
+    labels: {
+      settings: "Definições da sessão",
+      waveform: "Forma de onda dos dois interlocutores",
+      turn: (n) => `Turno ${n}`,
+      statuses: { listening: "a ouvir", thinking: "a pensar", speaking: "a falar", paused: "em pausa" },
+      ms: (v) => `${v} ms`,
+      msUnit: "ms",
+      voiceToVoice: "de voz para voz",
+      measuring: "A medir",
+      budgetDelta: (ms, under) => `${ms} ms ${under ? "abaixo" : "acima"}`,
+      latencyBar: (total, budget) => `Latência ${total} de ${budget} ms de orçamento`,
+      elapsed: "Decorrido",
+      turns: (n) => `${n} turnos`,
+      p50: (v) => `P50 ${v} ms`,
+      pause: "Pausar",
+      resume: "Retomar",
+      bargeIn: "Interromper",
+    },
+  },
+};

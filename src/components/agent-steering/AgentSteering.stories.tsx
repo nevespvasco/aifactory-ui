@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Sparkles } from "lucide-react";
-import { AgentSteering, type SteeringStep } from "./AgentSteering";
+import { AgentSteering, type SteeringQueueItem, type SteeringStep } from "./AgentSteering";
 
 const steps: SteeringStep[] = [
   { id: "read", title: "Read schema and 14 migrations", duration: 1.4 },
@@ -25,7 +26,10 @@ const meta = {
     initialElapsed: 126,
     autoPlay: true,
     onSteer: fn(),
-    onPauseChange: fn(),
+    onPausedChange: fn(),
+    onQueueChange: fn(),
+    onQueueRemove: fn(),
+    onMessageChange: fn(),
     onComplete: fn(),
     className: "mb-auto mt-[61px]",
   },
@@ -62,5 +66,55 @@ export const Interrupted: Story = {
       { at: 0.3, type: "type", text: "Stop – target the replica, not prod", charsPerSecond: 40 },
       { at: 1.4, type: "send", mode: "interrupt" },
     ],
+  },
+};
+
+/** The app owns the pause switch, the queued notes and the input text. */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: (args) => {
+    const [paused, setPaused] = useState(false);
+    const [queue, setQueue] = useState<SteeringQueueItem[]>([{ id: 1, text: "Use Postgres 16 syntax" }]);
+    const [message, setMessage] = useState("");
+    return (
+      <AgentSteering
+        {...args}
+        paused={paused}
+        onPausedChange={setPaused}
+        queue={queue}
+        onQueueChange={setQueue}
+        message={message}
+        onMessageChange={setMessage}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    title: "Migrar a tabela de utilizadores",
+    placeholder: "Oriente o agente...",
+    defaultQueue: [{ id: 1, text: "Usar sintaxe do Postgres 16" }],
+    labels: {
+      stepOf: (n, total) => `Passo ${n} de ${total}`,
+      status: { done: "Concluído", paused: "Em pausa", running: "A executar" },
+      elapsed: (s) => (s < 60 ? `${Math.floor(s)}s` : `${Math.floor(s / 60)}min ${String(Math.floor(s % 60)).padStart(2, "0")}s`),
+      stepTime: (s) => `${s.toFixed(1).replace(".", ",")}s`,
+      pause: "Pausar",
+      resume: "Retomar",
+      stepStates: { done: "Concluído", running: "A executar", pending: "Pendente" },
+      pickedUp: "Recebido",
+      queued: "Na fila para o próximo passo",
+      now: "Agora",
+      remove: (text) => `Remover “${text}”`,
+      inputLabel: "Orientar o agente",
+      send: "Enviar para o próximo passo",
+      enter: "Enter",
+      hintNext: "próximo passo",
+      hintInterrupt: "interromper agora",
+      ctrl: "Ctrl",
+    },
   },
 };

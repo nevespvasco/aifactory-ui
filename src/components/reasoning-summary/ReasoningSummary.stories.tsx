@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { ChartColumn, CodeXml, FlaskConical, Search } from "lucide-react";
 import { ReasoningSummary, type ReasoningAgent, type ReasoningPhase, type ReasoningSource, type ReasoningStep } from "./ReasoningSummary";
@@ -127,3 +128,33 @@ export const Searching: Story = { args: { autoPlay: false, elapsed: 2.3 } };
 
 /** Run finished: all phases recorded, animations stopped. */
 export const Complete: Story = { args: { autoPlay: false } };
+
+/** The app drives the clock: `elapsed` is owned by a wrapper (here a slider), so the internal clock is off. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [elapsed, setElapsed] = useState(4.2);
+    return (
+      <div className="flex flex-col gap-3">
+        <ReasoningSummary {...args} elapsed={elapsed} />
+        <input type="range" min={0} max={7.85} step={0.05} value={elapsed} onChange={(e) => setElapsed(Number(e.target.value))} aria-label="Elapsed" />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels` and the text props. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    elapsed: 2.3,
+    title: "Raciocínio",
+    sourcesLabel: "Pesquisou 24 fontes",
+    labels: {
+      timeline: (title) => `Cronologia de ${title}`,
+      signal: (level) => `Sinal ${level} de 4`,
+      queued: "Em fila",
+      sources: "Fontes",
+      showSources: "Mostrar fontes",
+    },
+  },
+};

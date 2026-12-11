@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { AgentRecap, type AgentRecapItem } from "./AgentRecap";
 import { GitHubGlyph, LinearGlyph, SlackGlyph } from "@/components/agent-lanes/story-icons";
@@ -34,6 +35,9 @@ const meta = {
     onAction: fn(),
     onSecondaryAction: fn(),
     onUndo: fn(),
+    onRedo: fn(),
+    onResolvedChange: fn(),
+    onUndoneChange: fn(),
   },
 } satisfies Meta<typeof AgentRecap>;
 
@@ -45,3 +49,44 @@ export const Overview: Story = {};
 
 /** A quiet night: nothing failed, nothing to approve. */
 export const AllDone: Story = { args: { animate: false, items: items.filter((i) => i.status === "done") } };
+
+/** The app owns which items are resolved and which are undone, and can reset them from outside. */
+export const Controlled: Story = {
+  args: { animate: false },
+  render: (args) => {
+    const [resolved, setResolved] = useState<string[]>(["merge"]);
+    const [undone, setUndone] = useState<string[]>([]);
+    return (
+      <div className="flex flex-col gap-3">
+        <button
+          type="button"
+          className="self-start text-[0.8125rem] text-fg-soft"
+          onClick={() => {
+            setResolved([]);
+            setUndone([]);
+          }}
+        >
+          Reset
+        </button>
+        <AgentRecap {...args} resolved={resolved} onResolvedChange={setResolved} undone={undone} onUndoneChange={setUndone} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    animate: false,
+    title: "Enquanto esteve fora",
+    labels: {
+      statuses: { "needs-you": "Precisa de si", failed: "Falhou", done: "Concluído" },
+      counts: { "needs-you": "precisam de si", failed: "falharam", done: "concluídos" },
+      since: (since) => <>Desde {since}</>,
+      chart: (since, until) => `Atividade dos agentes de ${since} a ${until}`,
+      undone: "Desfeito",
+      undo: "Desfazer",
+      redo: "Refazer",
+    },
+  },
+};

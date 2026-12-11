@@ -92,3 +92,24 @@ export const AllClear: Story = { args: { autoPlay: false, events: [] } };
 export const Escalated: Story = {
   args: { autoPlay: false, events: [], nodes: nodes.map((n) => (n.id === "refunds" ? { ...n, status: "waiting" as const } : n)) },
 };
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    ...Escalated.args,
+    title: "Operações",
+    labels: {
+      waiting: (n) => <>{n} à espera</>,
+      summary: (people, working, agents) => (
+        <>
+          {people} pessoas · {working}/{agents} a trabalhar
+        </>
+      ),
+      asks: (name) => <>{name} pede</>,
+      leads: (n) => `Lidera ${n} pessoas`,
+      owns: (n) => `Tem ${n} ${n === 1 ? "agente" : "agentes"}`,
+      statuses: { working: "A trabalhar", waiting: "À espera", idle: "Inativo" },
+      statusDescriptions: { working: "a trabalhar", waiting: "à espera", idle: "inativo" },
+    },
+  },
+};

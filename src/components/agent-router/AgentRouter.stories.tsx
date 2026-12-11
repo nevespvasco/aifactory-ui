@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Mail, MessageCircle, Ticket } from "lucide-react";
-import { AgentRouter, type RouterAgent, type RouterRequest } from "./AgentRouter";
+import { AgentRouter, type RouterAgent, type RouterLast, type RouterRequest } from "./AgentRouter";
 import { ClaudeGlyph, GeminiGlyph, OpenAIGlyph } from "@/components/agent-lanes/story-icons";
 
 const Dots = ({ color, cells }: { color: string; cells: [number, number][] }) => (
@@ -62,6 +63,8 @@ const meta = {
     queueSeconds: 1.2,
     routingSeconds: 2.2,
     onRoute: fn(),
+    onRoutedChange: fn(),
+    onLastRoutedChange: fn(),
     onTaskSelect: fn(),
   },
 } satisfies Meta<typeof AgentRouter>;
@@ -80,3 +83,54 @@ export const Idle: Story = { args: { autoPlay: false } };
 
 /** Keeps cycling through the inbox. */
 export const Looping: Story = { args: { loop: true } };
+
+/** The app owns the counter and the last routed request; the inbox does not play by itself. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [routed, setRouted] = useState(7);
+    const [last, setLast] = useState<RouterLast | null>({ title: "Invoice address change", confidence: 96 });
+    return (
+      <div className="flex flex-col gap-3">
+        <button
+          type="button"
+          className="self-start text-[0.8125rem] text-fg-soft"
+          onClick={() => {
+            setRouted(routed + 1);
+            setLast({ title: "Refund for order #4821", confidence: 94 });
+          }}
+        >
+          Mark one more as routed
+        </button>
+        <AgentRouter {...args} routed={routed} onRoutedChange={setRouted} lastRouted={last} onLastRoutedChange={setLast} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    title: "Caixa de entrada de suporte",
+    humanLabel: "Humano",
+    labels: {
+      inboxEmpty: "Caixa vazia",
+      chips: { new: "Novo", routing: "A encaminhar", idle: "Inativo" },
+      routingNow: "1 a encaminhar",
+      routed: (n) => <>{n} encaminhados</>,
+      matching: "A procurar um agente…",
+      inQueue: "Na fila",
+      reading: (title) => `A ler “${title}”`,
+      waitingForRequests: "À espera de pedidos",
+      sure: (c) => `${c}% de certeza`,
+      noConfidence: "–",
+      nothingYet: "Ainda nada",
+      agentStatus: { working: "A trabalhar", idle: "Inativo" },
+      waitingForWork: "À espera de trabalho",
+      inQueueCount: (n) => <>{n} na fila</>,
+      taskQueueOf: (name) => `Fila de tarefas de ${name}`,
+      taskQueue: "Fila de tarefas",
+      noTasks: "Ainda sem tarefas",
+    },
+  },
+};

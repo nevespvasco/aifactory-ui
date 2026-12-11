@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { List } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -55,7 +55,29 @@ export interface ReasoningSource {
   icon: ReactNode;
 }
 
-export interface ReasoningSummaryProps {
+/** Every piece of UI text that has no dedicated prop, so the summary can be translated. */
+export interface ReasoningSummaryLabels {
+  /** Accessible name of the timeline bar, given the title. */
+  timeline: (title: string) => string;
+  /** Accessible name of an agent's confidence signal. */
+  signal: (level: number) => string;
+  /** Accessible name of the signal of an agent that has not started. */
+  queued: string;
+  /** Accessible name of the sources list. */
+  sources: string;
+  /** Accessible name of the button that opens the sources. */
+  showSources: string;
+}
+
+const defaultLabels: ReasoningSummaryLabels = {
+  timeline: (title) => `${title} timeline`,
+  signal: (level) => `Signal ${level} of 4`,
+  queued: "Queued",
+  sources: "Sources",
+  showSources: "Show sources",
+};
+
+export interface ReasoningSummaryProps extends HTMLAttributes<HTMLElement> {
   /** Header label. */
   title?: string;
   /** Phase definitions, shown in the grid once they start. */
@@ -82,7 +104,8 @@ export interface ReasoningSummaryProps {
   onSourcesClick?: () => void;
   /** Called once the timeline has finished. */
   onComplete?: () => void;
-  className?: string;
+  /** Override any UI text that has no dedicated prop. */
+  labels?: Partial<ReasoningSummaryLabels>;
 }
 
 const fmt = (s: number) => `${(Math.floor(s * 10 + 1e-6) / 10).toFixed(1)}s`;
@@ -162,8 +185,11 @@ export function ReasoningSummary({
   speed = 1,
   onSourcesClick,
   onComplete,
+  labels: labelOverrides,
   className,
+  ...rest
 }: ReasoningSummaryProps) {
+  const labels = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const total = useMemo(() => steps.reduce((a, s) => a + s.duration, 0), [steps]);
   const clock = useClock(elapsed === undefined && autoPlay, Math.min(startAt, total), total, speed, onComplete);
@@ -189,6 +215,7 @@ export function ReasoningSummary({
 
   return (
     <section
+      {...rest}
       aria-label={title}
       className={cn("w-[26.3125rem] rounded-xl border border-line bg-surface text-[0.8125rem]", className)}
     >
@@ -216,7 +243,7 @@ export function ReasoningSummary({
 
         <div
           role="progressbar"
-          aria-label={`${title} timeline`}
+          aria-label={labels.timeline(title)}
           aria-valuemin={0}
           aria-valuemax={Math.round(total * 10) / 10}
           aria-valuenow={Math.round(t * 10) / 10}
@@ -303,7 +330,7 @@ export function ReasoningSummary({
                 {a.icon}
               </Tile>
               <span className="truncate font-medium text-fg">{a.name}</span>
-              <span className="ml-0.5" role="img" aria-label={startedAgent ? `Signal ${a.signal} of 4` : "Queued"}>
+              <span className="ml-0.5" role="img" aria-label={startedAgent ? labels.signal(a.signal) : labels.queued}>
                 <Signal level={startedAgent ? a.signal : 4} color={startedAgent ? tones[firstTone].bar : "#4f7fe0"} />
               </span>
               <span className="ml-auto text-muted">{a.activity}</span>
@@ -314,7 +341,7 @@ export function ReasoningSummary({
       </ul>
 
       <div className="flex items-center gap-2 border-t border-line px-4 py-[0.8125rem]">
-        <ul className="flex shrink-0 items-center" aria-label="Sources">
+        <ul className="flex shrink-0 items-center" aria-label={labels.sources}>
           {sources.map((s, i) => (
             <li
               key={s.id}
@@ -333,7 +360,7 @@ export function ReasoningSummary({
         <button
           type="button"
           onClick={onSourcesClick}
-          aria-label="Show sources"
+          aria-label={labels.showSources}
           className="ml-auto grid size-6 place-items-center rounded-sm text-muted transition-colors hover:bg-raised hover:text-fg disabled:opacity-45 [&_svg]:size-4 [&_svg]:stroke-[1.5]"
         >
           <List />

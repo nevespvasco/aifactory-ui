@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type HTMLAttributes } from "react";
+import { useCallback, useEffect, useMemo, useRef, type HTMLAttributes } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Play, Square, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type ResponseStreamStatus = "streaming" | "stopped" | "done" | "dismissed";
 
@@ -36,10 +37,18 @@ export interface ResponseStreamProps extends Omit<HTMLAttributes<HTMLDivElement>
   agentName: string;
   /** Full response text; it is revealed word by word. */
   text: string;
+  /** Controlled status. When set the app owns it and updates it from `onStatusChange`. */
+  status?: ResponseStreamStatus;
   /** Initial status. `streaming` starts revealing words immediately. */
   defaultStatus?: ResponseStreamStatus;
+  /** Called with the next status whenever it changes (stop, continue, dismiss, completion). */
+  onStatusChange?: (status: ResponseStreamStatus) => void;
+  /** Controlled number of revealed words. When set the app advances it from `onRevealedChange`. */
+  revealed?: number;
   /** Number of words already revealed on mount (defaults to all when not streaming). */
   defaultRevealed?: number;
+  /** Called with the revealed word count each time a word is revealed. */
+  onRevealedChange?: (revealed: number) => void;
   /** Milliseconds between words. */
   wordInterval?: number;
   /** Delay before the first word, in ms. */
@@ -95,8 +104,12 @@ export function ResponseStream({
   prompt,
   agentName,
   text,
+  status: statusProp,
   defaultStatus = "streaming",
+  onStatusChange,
+  revealed: revealedProp,
   defaultRevealed,
+  onRevealedChange,
   wordInterval = 95,
   startDelay = 0,
   autoStopAt,
@@ -112,10 +125,16 @@ export function ResponseStream({
   const labels = { ...defaultLabels, ...labelsProp };
   const reduce = useReducedMotion();
   const words = useMemo(() => text.split(/\s+/).filter(Boolean), [text]);
-  const [status, setStatus] = useState<ResponseStreamStatus>(defaultStatus);
-  const [revealed, setRevealed] = useState(
-    () => defaultRevealed ?? (defaultStatus === "streaming" ? 0 : words.length),
-  );
+  const [status, setStatus] = useControllableState<ResponseStreamStatus>({
+    value: statusProp,
+    defaultValue: defaultStatus,
+    onChange: onStatusChange,
+  });
+  const [revealed, setRevealed] = useControllableState<number>({
+    value: revealedProp,
+    defaultValue: defaultRevealed ?? ((statusProp ?? defaultStatus) === "streaming" ? 0 : words.length),
+    onChange: onRevealedChange,
+  });
   const autoStopped = useRef(false);
   // Words present on mount appear without the reveal animation.
   const mountRevealed = useRef(revealed);
@@ -124,12 +143,12 @@ export function ResponseStream({
   const stop = useCallback(() => {
     setStatus((s) => (s === "streaming" ? "stopped" : s));
     onStop?.();
-  }, [onStop]);
+  }, [onStop, setStatus]);
 
   const resume = useCallback(() => {
     setStatus("streaming");
     onContinue?.();
-  }, [onContinue]);
+  }, [onContinue, setStatus]);
 
   // Reveal words while streaming.
   useEffect(() => {
@@ -146,7 +165,7 @@ export function ResponseStream({
       clearTimeout(t);
       if (interval) clearInterval(interval);
     };
-  }, [status, wordInterval, startDelay, words.length]);
+  }, [status, wordInterval, startDelay, words.length, setRevealed]);
 
   // Completion and demo auto-stop.
   useEffect(() => {
@@ -158,7 +177,7 @@ export function ResponseStream({
       autoStopped.current = true;
       stop();
     }
-  }, [revealed, status, words.length, autoStopAt, stop, onComplete]);
+  }, [revealed, status, words.length, autoStopAt, stop, onComplete, setStatus]);
 
   useEffect(() => {
     if (status !== "stopped" || !autoStopped.current || autoResumeMs === undefined) return;

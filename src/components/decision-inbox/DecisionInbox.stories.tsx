@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { DecisionInbox, type DecisionInboxItem } from "./DecisionInbox";
 
@@ -47,3 +48,19 @@ export const SingleDecision: Story = { args: { decisions: [decisions[1]] } };
 export const Empty: Story = { args: { decisions: [] } };
 
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The app owns the list: answering reports the remaining decisions and the app stores them. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [list, setList] = useState(decisions);
+    return <DecisionInbox {...args} decisions={list} onDecisionsChange={setList} />;
+  },
+};
+
+/** Heading and empty state replaced (the inbox has no other fixed text). */
+export const Translated: Story = {
+  args: {
+    formatHeading: (n) => (n === 1 ? "1 precisa da sua decisão" : `${n} precisam da sua decisão`),
+    emptyLabel: "Tudo em dia",
+  },
+};

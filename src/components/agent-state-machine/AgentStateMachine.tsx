@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface MachineState {
   id: string;
@@ -29,7 +30,29 @@ export interface MachineStep {
   hold?: number;
 }
 
-export interface AgentStateMachineProps {
+/** Every UI text of the state machine, so it can be translated. Entries that carry values are functions. */
+export interface AgentStateMachineLabels {
+  /** Accessible name of the diagram, e.g. "Atlas state machine". */
+  stateMachine: (agentName: string) => string;
+  /** Header counter, e.g. "1 transition" / "3 transitions". */
+  transitions: (count: number) => ReactNode;
+  /** Header status once the run reached a final state. */
+  done: string;
+  /** Header status while running, e.g. "Running · Planning"; `stateLabel` is "–" before the first state. */
+  running: (stateLabel: string) => string;
+  /** Placeholder for the current state before the run started. */
+  none: string;
+  /** Accessible description of a state that was entered, e.g. "6s, entered 2 times". */
+  entered: (seconds: number, visits: number) => string;
+  /** Suffix of the description of the current state, e.g. ", current". */
+  current: string;
+  /** Time and visits on a state's node, e.g. "6s · 2×". */
+  visits: (seconds: number, visits: number) => string;
+  /** Count on an edge, e.g. "3×". */
+  count: (count: number) => ReactNode;
+}
+
+export interface AgentStateMachineProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Agent name. */
   name: string;
   /** Glyph before the name. */
@@ -41,15 +64,31 @@ export interface AgentStateMachineProps {
   transitions: MachineTransition[];
   /** The run so far: states in the order they were entered. */
   run: MachineStep[];
-  /** Replay the run step by step. */
+  /** Replay the run step by step. Only while `step` is not set; it reports each step through `onStepChange`. */
   autoPlay?: boolean;
-  /** Steps shown when not auto-playing (defaults to the whole run). */
+  /** Steps of the run shown (controlled). While set, `autoPlay` does not run. Defaults to the whole run. */
   step?: number;
+  /** Called with the number of steps shown whenever it changes (also during `autoPlay`). */
+  onStepChange?: (step: number) => void;
   /** Copy for states the run has not entered. */
   idleLabel?: string;
+  /** Called when a state node is activated. */
   onStateSelect?: (state: MachineState) => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<AgentStateMachineLabels>;
 }
+
+const defaultLabels: AgentStateMachineLabels = {
+  stateMachine: (name) => `${name} state machine`,
+  transitions: (n) => <>{n} {n === 1 ? "transition" : "transitions"}</>,
+  done: "Done",
+  running: (label) => `Running · ${label}`,
+  none: "–",
+  entered: (seconds, visits) => `${seconds}s, entered ${visits} times`,
+  current: ", current",
+  visits: (seconds, visits) => `${seconds}s · ${visits}×`,
+  count: (n) => <>{n}×</>,
+};
 
 const NW = 151;
 const NH = 58.5;
@@ -80,18 +119,30 @@ export function AgentStateMachine({
   run,
   autoPlay = true,
   step,
+  onStepChange,
   idleLabel = "Not reached",
   onStateSelect,
+  labels: labelOverrides,
   className,
+  ...props
 }: AgentStateMachineProps) {
-  const [shown, setShown] = useState(autoPlay ? Math.min(1, run.length) : (step ?? run.length));
-  const [intro, setIntro] = useState(autoPlay ? 0 : 1);
+  const text = { ...defaultLabels, ...labelOverrides };
+  // The replay only runs while the app does not control `step`.
+  const playing = autoPlay && step === undefined;
+  const [shown, setShown] = useControllableState<number>({
+    value: step,
+    defaultValue: playing ? Math.min(1, run.length) : run.length,
+    onChange: onStepChange,
+  });
+  // Progress of the intro animation; it only counts while the replay plays, otherwise the diagram is fully drawn.
+  const [introT, setIntro] = useState(0);
+  const intro = playing ? introT : 1;
   useEffect(() => {
-    if (!autoPlay) {
+    if (!playing) {
       setShown(step ?? run.length);
-      setIntro(1);
       return;
     }
+    setIntro(0);
     setShown(Math.min(1, run.length));
     const t0 = performance.now();
     const iv = window.setInterval(() => {
@@ -108,7 +159,7 @@ export function AgentStateMachine({
       window.clearInterval(iv);
       ids.forEach((id) => window.clearTimeout(id));
     };
-  }, [autoPlay, step, run]);
+  }, [playing, step, run, setShown]);
 
   const taken = run.slice(0, shown);
   const current = taken[taken.length - 1]?.state;
@@ -173,18 +224,18 @@ export function AgentStateMachine({
   const routed = transitions.map((t) => ({ t, r: route(t), n: fired(t), hot: t.from === previous && t.to === current }));
 
   return (
-    <section aria-label={`${name} state machine`} className={cn("relative max-w-full rounded-2xl border border-line bg-[#1c1c1e] shadow-card", className)} style={{ width, height }}>
+    <section {...props} aria-label={text.stateMachine(name)} className={cn("relative max-w-full rounded-2xl border border-line bg-[#1c1c1e] shadow-card", className)} style={{ width, height }}>
       <header className="absolute inset-x-0 top-5 flex h-5 items-center gap-2 pl-[1.4375rem] pr-[1.375rem]">
         {icon && <span className={cn("flex size-[0.8125rem] items-center justify-center", !finished && "animate-pulse-soft")}>{icon}</span>}
         <h3 className="ml-[0.1875rem] text-[0.84375rem] font-medium text-fg">{name}</h3>
         {modelIcon && <span className="flex size-[1.125rem] items-center justify-center rounded-[0.3125rem] border border-line bg-[#232325]">{modelIcon}</span>}
         {model && <span className="-ml-[0.1875rem] text-[0.78125rem] text-muted">{model}</span>}
         <span className="ml-auto text-[0.78125rem] tabular-nums text-muted">
-          {Math.max(0, taken.length - 1)} {taken.length - 1 === 1 ? "transition" : "transitions"}
+          {text.transitions(Math.max(0, taken.length - 1))}
         </span>
         <span role="status" className={cn("ml-[0.125rem] flex h-[1.1875rem] items-center gap-[0.375rem] rounded-[0.3125rem] px-[0.4375rem] text-[0.75rem] font-medium", finished ? "bg-[#1f3a2b] text-[#6fd39a]" : "bg-[#1b2c4d] text-[#6ea6fb]")}>
           <span className={cn("size-[0.3125rem] rounded-full bg-current", !finished && "animate-pulse-soft")} />
-          {finished ? "Done" : `Running · ${byId.get(current ?? "")?.label ?? "–"}`}
+          {finished ? text.done : text.running(byId.get(current ?? "")?.label ?? text.none)}
         </span>
       </header>
 
@@ -216,7 +267,7 @@ export function AgentStateMachine({
             type="button"
             onClick={() => onStateSelect?.(s)}
             aria-current={active ? "step" : undefined}
-            aria-description={`${st.visits ? `${st.seconds}s, entered ${st.visits} times` : idleLabel}${active ? ", current" : ""}`}
+            aria-description={`${st.visits ? text.entered(st.seconds, st.visits) : idleLabel}${active ? text.current : ""}`}
             className={cn(
               "absolute rounded-[0.625rem] border pl-[0.75rem] pr-[0.625rem] pt-[0.5rem] text-left transition-[background-color,border-color,box-shadow] duration-300",
               active
@@ -233,7 +284,7 @@ export function AgentStateMachine({
             </span>
             <span className="mt-[0.125rem] flex h-5 items-center justify-between pl-[1.125rem]">
               <span className={cn("whitespace-nowrap text-[0.71875rem] tabular-nums", active ? "text-[#7fa4f0]" : st.visits ? "text-muted" : "text-subtle")}>
-                {st.visits ? `${st.seconds}s · ${st.visits}×` : idleLabel}
+                {st.visits ? text.visits(st.seconds, st.visits) : idleLabel}
               </span>
               {s.tools && s.tools.length > 0 && (
                 <span className="flex h-[1.0625rem] items-center rounded-[0.3125rem] border border-line bg-[#1c1c1e] px-[0.1875rem]">
@@ -261,7 +312,7 @@ export function AgentStateMachine({
             )}
             style={{ left: r.pill[0], top: r.pill[1], opacity: intro >= 1 ? 1 : 0 }}
           >
-            {n}×
+            {text.count(n)}
           </span>
         ) : null,
       )}

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { PromptLibrary, type PromptLibraryDemoStep, type PromptLibraryTemplate } from "./PromptLibrary";
 
@@ -47,7 +48,7 @@ const meta = {
   title: "AI/Prompt Library",
   component: PromptLibrary,
   tags: ["autodocs"],
-  args: { title: "Prompts", templates, onCopy: fn(), onUse: fn(), onSelect: fn() },
+  args: { title: "Prompts", templates, onCopy: fn(), onUse: fn(), onSelect: fn(), onSelectedIdChange: fn(), onQueryChange: fn(), onValuesChange: fn() },
   argTypes: { templates: { control: false }, demo: { control: false } },
   decorators: [
     (Story) => (
@@ -84,5 +85,40 @@ export const Ready: Story = {
           }
         : t,
     ),
+  },
+};
+
+/** The app owns the selected template, the search text and the field values. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [selectedId, setSelectedId] = useState("error");
+    const [query, setQuery] = useState("");
+    const [values, setValues] = useState<Record<string, Record<string, string>>>({ error: { language: "Python" } });
+    return (
+      <PromptLibrary
+        {...args}
+        selectedId={selectedId}
+        onSelectedIdChange={setSelectedId}
+        query={query}
+        onQueryChange={setQuery}
+        values={values}
+        onValuesChange={setValues}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced through the text props. */
+export const Translated: Story = {
+  args: {
+    title: "Prompts",
+    searchPlaceholder: "Pesquisar modelos",
+    previewLabel: "Pré-visualização",
+    emptyLabel: "Nenhum modelo encontrado",
+    copyLabel: "Copiar",
+    copiedLabel: "Copiado",
+    useLabel: "Usar prompt",
+    filledLabel: (filled, total) => `${filled} de ${total} preenchidos`,
+    tokensLabel: (tokens) => `~${tokens} tokens`,
   },
 };

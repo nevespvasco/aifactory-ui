@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Check, Clock, List, Loader, Play, Plus } from "lucide-react";
 import { Button } from "@/components/button";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface AgentPlanStep {
   id: string;
@@ -21,25 +22,86 @@ export type AgentPlanScriptAction =
 
 export type AgentPlanPhase = "edit" | "running" | "done";
 
-export interface AgentPlanProps {
+/** Every UI text of the plan, so it can be translated. Entries that carry values are functions. */
+export interface AgentPlanLabels {
+  /** Header counter, e.g. "Plan · 5 steps". */
+  plan: (steps: number) => ReactNode;
+  /** Accessible name of the step list while editing. */
+  stepsHelp: string;
+  /** Accessible name of the step list once the plan runs. */
+  progress: string;
+  /** Accessible name of the spinner on the running step; also the footer word while running. */
+  running: string;
+  /** Accessible name of the check on a finished step; also the footer word once done. */
+  done: string;
+  /** Accessible name of a step's rename field, e.g. "Rename step 2". */
+  renameStep: (position: number) => string;
+  /** Duration after a step or in the footer, e.g. "1.3s". `seconds` is already rounded. */
+  seconds: (seconds: string | number) => ReactNode;
+  /** Footer status while the plan runs or after it, e.g. "Running · 2 of 5"; `state` is `running` or `done` above. */
+  status: (state: string, current: number, total: number) => ReactNode;
+  /** Button that appends a step. */
+  addStep: string;
+  /** Title of a step added with the button. */
+  newStep: string;
+  cancel: string;
+  /** Button that runs the plan. */
+  run: string;
+}
+
+export interface AgentPlanProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Goal the plan achieves. */
   title: string;
-  /** Initial steps. The user can reorder, rename and add steps before running. */
+  /**
+   * Steps shown. The plan keeps its own copy (reorder, rename, add) and reports every change through `onStepsChange`;
+   * it starts over from this list whenever the array changes, so an app that stores the reported list and passes it back controls it.
+   */
   steps: AgentPlanStep[];
   /** Rough duration shown top right while editing, e.g. "~2 min". */
   estimate?: string;
-  /** Phase to start in. */
+  /** Phase of the plan (controlled). While set, `script` does not run and the app moves the plan on in `onPhaseChange`. */
+  phase?: AgentPlanPhase;
+  /** Phase to start in when uncontrolled. */
   defaultPhase?: AgentPlanPhase;
-  /** Timed actions (seconds after mount) that drive the plan without user input. */
+  /** Called when the plan starts, finishes or is reset to editing. */
+  onPhaseChange?: (phase: AgentPlanPhase) => void;
+  /** Timed actions (seconds after mount) that drive the plan without user input. Only when `phase` is uncontrolled; never calls `onRun` or `onComplete`. */
   script?: AgentPlanScriptAction[];
   /** Hint in the footer while editing. */
   hint?: string;
+  /** Called with the next list after a reorder, rename or added step (also for scripted moves). */
   onStepsChange?: (steps: AgentPlanStep[]) => void;
+  /** Called with the steps when the user presses Run plan. */
   onRun?: (steps: AgentPlanStep[]) => void;
   onCancel?: () => void;
+  /** Called when a run started by the user finishes. */
   onComplete?: () => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<AgentPlanLabels>;
 }
+
+const defaultLabels: AgentPlanLabels = {
+  plan: (n) => (
+    <>
+      Plan · {n} {n === 1 ? "step" : "steps"}
+    </>
+  ),
+  stepsHelp: "Steps. Alt plus arrow keys reorder, Enter renames.",
+  progress: "Plan progress",
+  running: "Running",
+  done: "Done",
+  renameStep: (n) => `Rename step ${n}`,
+  seconds: (s) => <>{s}s</>,
+  status: (state, current, total) => (
+    <>
+      {state} · {current} of {total}
+    </>
+  ),
+  addStep: "Add step",
+  newStep: "New step",
+  cancel: "Cancel",
+  run: "Run plan",
+};
 
 const ROW = 54;
 const move = <T,>(list: T[], from: number, to: number) => {
@@ -54,18 +116,27 @@ export function AgentPlan({
   title,
   steps: initial,
   estimate,
+  phase: phaseProp,
   defaultPhase = "edit",
+  onPhaseChange,
   script,
   hint = "Drag to reorder · double-click to rename",
   onStepsChange,
   onRun,
   onCancel,
   onComplete,
+  labels: labelOverrides,
   className,
+  ...props
 }: AgentPlanProps) {
+  const text = { ...defaultLabels, ...labelOverrides };
   const [steps, setSteps] = useState(initial);
   useEffect(() => setSteps(initial), [initial]);
-  const [phase, setPhase] = useState<AgentPlanPhase>(defaultPhase);
+  const [phase, setPhase] = useControllableState<AgentPlanPhase>({ value: phaseProp, defaultValue: defaultPhase, onChange: onPhaseChange });
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  // True while the current run was started by `script`: such a run is a demo and never reports `onRun` / `onComplete`.
+  const scripted = useRef(false);
   const [elapsed, setElapsed] = useState(0);
   const [editing, setEditing] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ id: string; from: number; dy: number } | null>(null);
@@ -77,38 +148,41 @@ export function AgentPlan({
     setSteps(next);
     onStepsChange?.(next);
   };
-  const run = () => {
-    if (phase !== "edit") return;
+  const run = (fromScript = false) => {
+    if (phaseRef.current !== "edit") return;
+    scripted.current = fromScript;
     setEditing(null);
     setElapsed(0);
     setPhase("running");
-    onRun?.(stepsRef.current);
+    if (!fromScript) onRun?.(stepsRef.current);
   };
 
-  // Scripted self-play.
+  // Scripted self-play: only while the phase is uncontrolled.
+  const scriptable = phaseProp === undefined;
   useEffect(() => {
-    if (!script?.length) return;
+    if (!scriptable || !script?.length) return;
     const ids = script.map((a) =>
       window.setTimeout(() => {
-        if (a.type === "run") run();
+        if (a.type === "run") run(true);
         else commit(move(stepsRef.current, a.from, a.to));
       }, a.at * 1000),
     );
     return () => ids.forEach((id) => window.clearTimeout(id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [script]);
+  }, [script, scriptable]);
 
   const durations = steps.map((s) => s.duration ?? 1.2);
   const total = durations.reduce((a, b) => a + b, 0);
   useEffect(() => {
     if (phase !== "running") return;
+    setElapsed(0);
     const t0 = performance.now();
     const id = window.setInterval(() => {
       const t = (performance.now() - t0) / 1000;
       if (t >= total) {
         setElapsed(total);
         setPhase("done");
-        onComplete?.();
+        if (!scripted.current) onComplete?.();
         window.clearInterval(id);
       } else setElapsed(t);
     }, 50);
@@ -174,13 +248,11 @@ export function AgentPlan({
   const domOrder = steps.map((s, i) => ({ s, i })).sort((a, b) => (a.s.id < b.s.id ? -1 : 1));
 
   return (
-    <section aria-label={title} className={cn("w-[27.5rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}>
+    <section {...props} aria-label={title} className={cn("w-[27.5rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}>
       <header className="px-4 pt-[0.875rem]">
         <div className="flex h-5 items-center gap-2 text-[0.75rem] text-muted">
           <List className="size-[0.8125rem]" strokeWidth={1.75} aria-hidden />
-          <span>
-            Plan · {steps.length} {steps.length === 1 ? "step" : "steps"}
-          </span>
+          <span>{text.plan(steps.length)}</span>
           {estimate && (
             <span className={cn("ml-auto flex items-center gap-[0.375rem] transition-opacity duration-300", live && "opacity-0")}>
               <Clock className="size-[0.75rem]" strokeWidth={1.75} aria-hidden />
@@ -194,7 +266,7 @@ export function AgentPlan({
       <ol
         className="relative mt-[0.8125rem]"
         style={{ height: steps.length * ROW }}
-        aria-label={live ? "Plan progress" : "Steps. Alt plus arrow keys reorder, Enter renames."}
+        aria-label={live ? text.progress : text.stepsHelp}
       >
         {live && (
           <span aria-hidden className="absolute left-[1.46875rem] top-[1.6875rem] w-px bg-line-strong" style={{ height: (steps.length - 1) * ROW }}>
@@ -233,10 +305,10 @@ export function AgentPlan({
                 )}
               >
                 {st.state === "running" ? (
-                  <Loader className="size-[0.8125rem] animate-spin text-[#5a9cf0] [animation-duration:1.4s]" strokeWidth={2.25} aria-label="Running" />
+                  <Loader className="size-[0.8125rem] animate-spin text-[#5a9cf0] [animation-duration:1.4s]" strokeWidth={2.25} aria-label={text.running} />
                 ) : st.state === "done" ? (
                   <span className="flex size-4 animate-pop-in items-center justify-center rounded-full bg-[#4b96f2]">
-                    <Check className="size-[0.625rem] text-white" strokeWidth={3} aria-label="Done" />
+                    <Check className="size-[0.625rem] text-white" strokeWidth={3} aria-label={text.done} />
                   </span>
                 ) : (
                   i + 1
@@ -246,7 +318,7 @@ export function AgentPlan({
                 {editing === s.id ? (
                   <input
                     autoFocus
-                    aria-label={`Rename step ${i + 1}`}
+                    aria-label={text.renameStep(i + 1)}
                     defaultValue={s.title}
                     onPointerDown={(e) => e.stopPropagation()}
                     onBlur={(e) => {
@@ -274,7 +346,7 @@ export function AgentPlan({
               </span>
               {live && st.state !== "pending" && (
                 <span className={cn("ml-2 animate-fade-in pt-[0.375rem] text-[0.75rem] tabular-nums leading-5", st.state === "running" ? "text-fg-soft" : "text-subtle")}>
-                  {st.spent.toFixed(1)}s
+                  {text.seconds(st.spent.toFixed(1))}
                 </span>
               )}
             </li>
@@ -289,13 +361,13 @@ export function AgentPlan({
             tabIndex={live ? -1 : 0}
             onClick={() => {
               const id = `step-${Date.now()}`;
-              commit([...steps, { id, title: "New step" }]);
+              commit([...steps, { id, title: text.newStep }]);
               setEditing(id);
             }}
             className="ml-[1.5rem] flex h-[2.125rem] items-center gap-[1.0625rem] rounded-md pl-[0.3125rem] pr-3 text-[0.8125rem] text-subtle transition-colors hover:text-fg"
           >
             <Plus className="size-[0.6875rem]" strokeWidth={2} aria-hidden />
-            Add step
+            {text.addStep}
           </button>
         </div>
       </div>
@@ -308,20 +380,18 @@ export function AgentPlan({
             ) : (
               <Check className="size-[0.8125rem] text-[#6fd39a]" strokeWidth={2.5} aria-hidden />
             )}
-            <span>
-              {phase === "running" ? "Running" : "Done"} · {phase === "running" ? current : steps.length} of {steps.length}
-            </span>
-            <span className="ml-auto text-[0.75rem] tabular-nums text-subtle">{Math.max(1, Math.ceil(t))}s</span>
+            <span>{text.status(phase === "running" ? text.running : text.done, phase === "running" ? current : steps.length, steps.length)}</span>
+            <span className="ml-auto text-[0.75rem] tabular-nums text-subtle">{text.seconds(Math.max(1, Math.ceil(t)))}</span>
           </span>
         ) : (
           <>
             <span className="text-[0.75rem] text-subtle">{hint}</span>
             <span className="ml-auto flex items-center gap-2">
               <Button variant="ghost" size="sm" className="border border-line bg-[#19191b] px-[0.6875rem] text-[0.8125rem] text-fg" onClick={onCancel}>
-                Cancel
+                {text.cancel}
               </Button>
-              <Button variant="primary" size="sm" className="gap-[0.5625rem] pl-[0.625rem] pr-[0.875rem] text-[0.8125rem]" onClick={run} disabled={steps.length === 0} trailingIcon={<Play className="!size-[0.5rem] fill-current" />}>
-                Run plan
+              <Button variant="primary" size="sm" className="gap-[0.5625rem] pl-[0.625rem] pr-[0.875rem] text-[0.8125rem]" onClick={() => run()} disabled={steps.length === 0} trailingIcon={<Play className="!size-[0.5rem] fill-current" />}>
+                {text.run}
               </Button>
             </span>
           </>

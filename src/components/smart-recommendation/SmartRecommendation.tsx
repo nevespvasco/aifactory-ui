@@ -1,8 +1,9 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, type HTMLAttributes, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowUpDown, Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
 
 export interface RecommendationAlternative {
@@ -14,7 +15,17 @@ export interface RecommendationAlternative {
   description?: string;
 }
 
-export interface SmartRecommendationProps {
+/** Every UI text of the card that is not passed as a prop, so it can be translated. */
+export interface SmartRecommendationLabels {
+  /** Label of the Alternatives button. */
+  alternatives: string;
+}
+
+const defaultLabels: SmartRecommendationLabels = {
+  alternatives: "Alternatives",
+};
+
+export interface SmartRecommendationProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Card heading. */
   title: ReactNode;
   /** Leading glyph; defaults to a blue sparkle. */
@@ -29,7 +40,7 @@ export interface SmartRecommendationProps {
   acceptLabel: ReactNode;
   /** Called when the primary button is pressed. */
   onAccept?: () => void;
-  /** Label of the secondary button. */
+  /** Label of the secondary button. Same as `labels.alternatives`; wins when both are set. */
   alternativesLabel?: ReactNode;
   /** Other options offered in the Alternatives menu. Omit to hide the button. */
   alternatives?: RecommendationAlternative[];
@@ -45,7 +56,8 @@ export interface SmartRecommendationProps {
   onOpenChange?: (open: boolean) => void;
   /** Disables every action. */
   disabled?: boolean;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<SmartRecommendationLabels>;
 }
 
 function Sparkle() {
@@ -84,7 +96,7 @@ export function SmartRecommendation({
   signalStrength = 3,
   acceptLabel,
   onAccept,
-  alternativesLabel = "Alternatives",
+  alternativesLabel,
   alternatives,
   selectedAlternative,
   onSelectAlternative,
@@ -92,19 +104,18 @@ export function SmartRecommendation({
   defaultOpen = true,
   onOpenChange,
   disabled,
+  labels: labelOverrides,
   className,
+  ...props
 }: SmartRecommendationProps) {
-  const [openState, setOpenState] = useState(defaultOpen);
-  const open = openProp ?? openState;
+  const text = { ...defaultLabels, ...labelOverrides };
+  const [open, setOpen] = useControllableState({ value: openProp, defaultValue: defaultOpen, onChange: onOpenChange });
   const reduced = useReducedMotion();
   const bodyId = useId();
-  const toggle = () => {
-    setOpenState(!open);
-    onOpenChange?.(!open);
-  };
+  const toggle = () => setOpen(!open);
 
   return (
-    <section className={cn("w-[27.5rem] overflow-hidden rounded-xl border border-line bg-surface text-[0.8125rem] shadow-card", className)}>
+    <section {...props} className={cn("w-[27.5rem] overflow-hidden rounded-xl border border-line bg-surface text-[0.8125rem] shadow-card", className)}>
       <h3 className="m-0">
         <button
           type="button"
@@ -152,8 +163,9 @@ export function SmartRecommendation({
         {alternatives && alternatives.length > 0 && (
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
+              {/* api-audit-ignore dead-button DropdownMenu.Trigger asChild injects the click / keyboard handlers that open the menu. */}
               <Button size="sm" className="bg-[#19191b] text-[0.8125rem]" disabled={disabled} leadingIcon={<ArrowUpDown className="!size-3.5 !text-muted" />}>
-                {alternativesLabel}
+                {alternativesLabel ?? text.alternatives}
               </Button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>

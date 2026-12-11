@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Sparkles } from "lucide-react";
-import { AutonomyDial, type AutonomyAction } from "./AutonomyDial";
+import { AutonomyDial, type AutonomyAction, type AutonomyMode } from "./AutonomyDial";
 import { DriveIcon, GmailIcon, HubSpotIcon, NotionIcon, StripeIcon } from "./brandIcons";
 
 const actions: AutonomyAction[] = [
@@ -47,3 +48,36 @@ export const FullAuto: Story = { args: { defaultMode: "auto" } };
 export const FullAutoWithLocks: Story = { args: { defaultMode: "auto", defaultLockedIds: ["spend", "delete"] } };
 export const AlwaysAsk: Story = { args: { defaultMode: "ask" } };
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The app owns the level and the locked ids. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [mode, setMode] = useState<AutonomyMode>("auto");
+    const [lockedIds, setLockedIds] = useState<string[]>(["delete"]);
+    return <AutonomyDial {...args} mode={mode} onModeChange={setMode} lockedIds={lockedIds} onLockedChange={setLockedIds} />;
+  },
+};
+
+/** Every UI text replaced through `labels`, `modes` and the heading props. */
+export const Translated: Story = {
+  args: {
+    title: "Agente de vendas",
+    description: "O que pode fazer sem lhe perguntar",
+    modes: [
+      { value: "ask", label: "Perguntar sempre" },
+      { value: "risky", label: "Se arriscado" },
+      { value: "auto", label: "Automático" },
+    ],
+    autoLabel: "Age sozinho",
+    askLabel: "Pergunta primeiro",
+    labels: {
+      autonomyLevel: "Nível de autonomia",
+      risk: { risky: "Arriscado", destructive: "Destrutivo" },
+      row: (action, risk, group, locked) => `${action}${risk ? `, ${risk.toLowerCase()}` : ""}: ${group.toLowerCase()}${locked ? ", bloqueado" : ""}`,
+      unlock: (action) => `Desbloquear ${action}`,
+      lock: (action) => `Perguntar sempre antes de: ${action}`,
+      lockedTitle: "Bloqueado: pergunta sempre primeiro",
+      lockTitle: "Bloquear para perguntar sempre",
+    },
+  },
+};

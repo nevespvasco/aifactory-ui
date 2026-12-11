@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -33,12 +33,31 @@ export interface OrgStatusEvent {
   status: OrgAgentStatus;
 }
 
-export interface AgentOrgChartProps {
+/** Every UI text of the chart, so it can be translated. Entries that carry values are functions. */
+export interface AgentOrgChartLabels {
+  /** Header badge with the number of waiting agents, e.g. "2 waiting". */
+  waiting: (count: number) => ReactNode;
+  /** Header summary, e.g. "3 people · 2/5 working". */
+  summary: (people: number, working: number, agents: number) => ReactNode;
+  /** Escalation row on an owner's card, e.g. "Atlas asks". */
+  asks: (agentName: string) => ReactNode;
+  /** Footer of a person who leads other people, e.g. "Leads 3 people". */
+  leads: (count: number) => string;
+  /** Footer of a person who owns agents, e.g. "Owns 1 agent". */
+  owns: (count: number) => string;
+  /** Status word on an agent's card. */
+  statuses: Record<OrgAgentStatus, string>;
+  /** Accessible description of an agent's status. */
+  statusDescriptions: Record<OrgAgentStatus, string>;
+}
+
+export interface AgentOrgChartProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Team name. */
   title: string;
   nodes: OrgNode[];
   /** Scripted status changes, applied over time while `autoPlay` is on. */
   events?: OrgStatusEvent[];
+  /** Plays the intro and applies `events` over time. It never calls `onNodeSelect` or `onEscalationOpen`. */
   autoPlay?: boolean;
   /** Seconds between an agent starting to wait and its owner being asked. */
   escalationDelay?: number;
@@ -46,8 +65,23 @@ export interface AgentOrgChartProps {
   onNodeSelect?: (node: OrgNode) => void;
   /** Called when an owner's "asks" row is activated. */
   onEscalationOpen?: (agent: OrgNode, owner: OrgNode) => void;
-  className?: string;
+  /** Override any UI text. */
+  labels?: Partial<AgentOrgChartLabels>;
 }
+
+const defaultLabels: AgentOrgChartLabels = {
+  waiting: (n) => <>{n} waiting</>,
+  summary: (people, working, agents) => (
+    <>
+      {people} people · {working}/{agents} working
+    </>
+  ),
+  asks: (name) => <>{name} asks</>,
+  leads: (n) => `Leads ${n} people`,
+  owns: (n) => `Owns ${n} ${n === 1 ? "agent" : "agents"}`,
+  statuses: { working: "Working", waiting: "Waiting", idle: "Idle" },
+  statusDescriptions: { working: "working", waiting: "waiting", idle: "idle" },
+};
 
 const W = 183;
 const H = 80.5;
@@ -64,18 +98,27 @@ export function AgentOrgChart({
   escalationDelay = 1.6,
   onNodeSelect,
   onEscalationOpen,
+  labels: labelOverrides,
   className,
+  style,
+  ...props
 }: AgentOrgChartProps) {
+  const text = {
+    ...defaultLabels,
+    ...labelOverrides,
+    statuses: { ...defaultLabels.statuses, ...labelOverrides?.statuses },
+    statusDescriptions: { ...defaultLabels.statusDescriptions, ...labelOverrides?.statusDescriptions },
+  };
   const [overrides, setOverrides] = useState<Record<string, OrgAgentStatus>>({});
   const [asked, setAsked] = useState<Set<string>>(() => new Set(nodes.filter((n) => n.status === "waiting").map((n) => n.id)));
-  const [intro, setIntro] = useState(autoPlay ? 0 : 1);
+  // Progress of the intro animation; it only counts while `autoPlay` is on, otherwise the chart is fully drawn.
+  const [introT, setIntro] = useState(0);
+  const intro = autoPlay ? introT : 1;
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
-    if (!autoPlay) {
-      setIntro(1);
-      return;
-    }
+    if (!autoPlay) return;
+    setIntro(0);
     const t0 = performance.now();
     const iv = window.setInterval(() => {
       const p = Math.min(1, (performance.now() - t0) / 800);
@@ -121,17 +164,17 @@ export function AgentOrgChart({
   const waiting = agents.filter((a) => statusOf(a) === "waiting").length;
 
   return (
-    <section aria-label={title} className={cn("max-w-full", className)} style={{ width: layout.width }}>
+    <section {...props} aria-label={title} className={cn("max-w-full", className)} style={{ ...style, width: layout.width }}>
       <header className="flex h-5 items-center">
         <h3 className="text-[0.84375rem] font-medium text-fg">{title}</h3>
         <span className="ml-auto flex items-center gap-[0.5625rem] text-[0.78125rem] text-subtle" aria-live="polite">
           {waiting > 0 && (
             <span className="animate-pop-in rounded-[0.3125rem] bg-[#3a2819] px-[0.4375rem] text-[0.75rem] font-medium leading-[1.1875rem] text-[#f0a955]">
-              {waiting} waiting
+              {text.waiting(waiting)}
             </span>
           )}
           <span className="tabular-nums">
-            {people} people · {working}/{agents.length} working
+            {text.summary(people, working, agents.length)}
           </span>
         </span>
       </header>
@@ -196,7 +239,7 @@ export function AgentOrgChart({
             <div
               key={n.id}
               role="treeitem"
-              aria-description={n.kind === "agent" ? status : undefined}
+              aria-description={n.kind === "agent" ? text.statusDescriptions[status] : undefined}
               className={cn(
                 "absolute rounded-[0.625rem] bg-[#1c1c1e] shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_1px_2px_rgb(0_0_0/0.3)] transition-shadow duration-500",
                 ask && "shadow-[0_0_0_1px_rgb(201_138_62/0.3),0_0_0_4px_rgb(201_138_62/0.08)]",
@@ -253,7 +296,7 @@ export function AgentOrgChart({
                       >
                         {ask.avatar}
                       </span>
-                      {ask.name} asks
+                      {text.asks(ask.name)}
                       <ArrowRight className="ml-auto size-[0.625rem]" strokeWidth={2} />
                     </button>
                   ) : (
@@ -276,7 +319,7 @@ export function AgentOrgChart({
                         )}
                       </span>
                       <span className={leads ? "ml-[0.1875rem]" : undefined}>
-                        {leads ? `Leads ${kids.length} people` : `Owns ${owned.length} ${owned.length === 1 ? "agent" : "agents"}`}
+                        {leads ? text.leads(kids.length) : text.owns(owned.length)}
                       </span>
                     </span>
                   )
@@ -299,7 +342,7 @@ export function AgentOrgChart({
                         status === "waiting" && "-mr-1 rounded-[0.25rem] bg-[#3a2819] px-[0.3125rem] font-medium leading-[1.0625rem] text-[#f0a955]",
                       )}
                     >
-                      {status === "working" ? "Working" : status === "waiting" ? "Waiting" : "Idle"}
+                      {text.statuses[status]}
                     </span>
                   </>
                 )}

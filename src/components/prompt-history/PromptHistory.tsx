@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
+
+// api-audit-ignore format the default `formatCost` keeps the original "$" output; apps pass `formatCost` and `locale`.
 
 export interface PromptHistoryAttachment {
   /** Stacked file/app icons (14px). Brand marks are supplied by the caller. */
@@ -54,27 +57,53 @@ export type PromptHistoryDemoStep =
       pendingFor?: number;
     };
 
-export interface PromptHistoryProps {
+/** Every piece of UI text that has no dedicated prop, so the timeline can be translated. */
+export interface PromptHistoryLabels {
+  /** Tooltip of a prompt button. */
+  editPrompt: string;
+  /** Accessible name of the edit field, given the prompt text. */
+  editField: (text: string) => string;
+  /** Summary count of prompts, e.g. "3 prompts". */
+  promptCount: (count: number) => string;
+  /** Summary count of versions, e.g. "2 versions". */
+  versionCount: (count: number) => string;
+}
+
+const defaultLabels: PromptHistoryLabels = {
+  editPrompt: "Edit prompt",
+  editField: (text) => `Edit prompt: ${text}`,
+  promptCount: (n) => `${n} prompt${n === 1 ? "" : "s"}`,
+  versionCount: (n) => `${n} versions`,
+};
+
+export interface PromptHistoryProps extends HTMLAttributes<HTMLElement> {
   /** Card heading. */
   title: string;
   /** Conversation or thread name next to the heading. */
   subtitle?: string;
   /** Icon before the heading. */
   icon?: ReactNode;
-  /** Prompts in chronological order. */
+  /**
+   * Prompts in chronological order. The timeline starts from this list and edits its own copy when a prompt is edited.
+   * Pass `onItemsChange` to make it controlled: the timeline then never edits the list itself and asks you to.
+   */
   items: PromptHistoryItem[];
-  /** Formats a cost value. */
-  formatCost?: (cost: number) => string;
+  /** Called with the next list when an edit forks a new version. Makes `items` controlled (and turns `demo` off). */
+  onItemsChange?: (items: PromptHistoryItem[]) => void;
+  /** Locale passed to `formatCost`. */
+  locale?: string;
+  /** Formats a cost value (default: `$` and two decimals). */
+  formatCost?: (cost: number, locale?: string) => string;
+  /** Override any UI text that has no dedicated prop. */
+  labels?: Partial<PromptHistoryLabels>;
   /** Fires when an edited prompt is submitted; the edit forks a new version. */
   onEditSubmit?: (id: string, text: string) => void;
-  /** Scripted edits/appends replayed after mount (the self-playing demo of the recording). */
+  /** Scripted edits/appends replayed after mount when uncontrolled (the self-playing demo; it never calls `onEditSubmit`). */
   demo?: PromptHistoryDemoStep[];
   /** Milliseconds per typed character in the demo. */
   typingInterval?: number;
   /** Accessible label of the submit button in the editor. */
   submitLabel?: string;
-  /** Class for the card. */
-  className?: string;
 }
 
 const ROW = 30;
@@ -166,35 +195,44 @@ export function PromptHistory({
   subtitle,
   icon,
   items,
+  onItemsChange,
+  locale,
   formatCost = (cost) => `$${cost.toFixed(2)}`,
+  labels: labelOverrides,
   onEditSubmit,
   demo,
   typingInterval = 42,
   submitLabel = "Submit edit",
   className,
+  ...rest
 }: PromptHistoryProps) {
-  const [list, setList] = useState(items);
+  const t = { ...defaultLabels, ...labelOverrides };
+  const itemsControlled = onItemsChange !== undefined;
+  const [list, setList] = useControllableState({ value: itemsControlled ? items : undefined, defaultValue: items, onChange: onItemsChange });
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const scripted = useRef(false);
 
-  useEffect(() => setList(items), [items]);
+  useEffect(() => {
+    if (!itemsControlled) setList(items);
+  }, [items, itemsControlled, setList]);
 
   useEffect(() => {
     if (editing && !scripted.current) inputRef.current?.select();
   }, [editing]);
 
-  const submit = (id: string, text: string, result?: Partial<PromptHistoryItem>) => {
+  const submit = (id: string, text: string, result?: Partial<PromptHistoryItem>, silent?: boolean) => {
     const value = text.trim();
     setEditing(null);
     if (!value) return;
     setList((prev) => fork(prev, id, value, result));
-    onEditSubmit?.(id, value);
+    // The scripted demo only reports state; it never calls the action callbacks.
+    if (!silent) onEditSubmit?.(id, value);
   };
 
   useEffect(() => {
-    if (!demo?.length) return;
+    if (!demo?.length || itemsControlled) return;
     const timers: number[] = [];
     const later = (ms: number, run: () => void) => timers.push(window.setTimeout(run, ms));
     for (const step of demo) {
@@ -214,30 +252,32 @@ export function PromptHistory({
         if (step.submit !== false)
           later(start + step.text.length * typingInterval + 280, () => {
             scripted.current = false;
-            submit(step.id, step.text, step.result);
+            submit(step.id, step.text, step.result, true);
           });
       }
     }
     return () => timers.forEach((timer) => window.clearTimeout(timer));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [demo, typingInterval]);
+  }, [demo, typingInterval, itemsControlled]);
 
   const summary = useMemo(() => {
     const versions = Math.max(1, ...list.map((item) => item.version ?? 1));
     const total = list.reduce((sum, item) => sum + (item.cost ?? 0), 0);
     return [
-      `${list.length} prompt${list.length === 1 ? "" : "s"}`,
-      versions > 1 ? `${versions} versions` : null,
-      list.some((item) => item.cost !== undefined) ? formatCost(total) : null,
+      t.promptCount(list.length),
+      versions > 1 ? t.versionCount(versions) : null,
+      list.some((item) => item.cost !== undefined) ? formatCost(total, locale) : null,
     ]
       .filter(Boolean)
       .join(" · ");
-  }, [list, formatCost]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list, formatCost, locale, t.promptCount, t.versionCount]);
 
   const forked = list.some((item) => item.superseded);
 
   return (
     <section
+      {...rest}
       aria-label={title}
       className={cn("w-[36.25rem] rounded-[0.875rem] border border-line bg-[#1c1c1e] pb-2.5 pl-[0.9375rem] pr-3 pt-[0.375rem] shadow-card", className)}
     >
@@ -287,7 +327,7 @@ export function PromptHistory({
                     <input
                       ref={inputRef}
                       autoFocus
-                      aria-label={`Edit prompt: ${item.text}`}
+                      aria-label={t.editField(item.text)}
                       value={draft}
                       onChange={(event) => setDraft(event.target.value)}
                       onKeyDown={(event) => {
@@ -308,7 +348,7 @@ export function PromptHistory({
                   <>
                     <button
                       type="button"
-                      title="Edit prompt"
+                      title={t.editPrompt}
                       onClick={() => {
                         scripted.current = false;
                         setDraft(item.text);
@@ -357,7 +397,7 @@ export function PromptHistory({
                           item.superseded ? "text-faint" : "text-subtle",
                         )}
                       >
-                        {formatCost(item.cost)}
+                        {formatCost(item.cost, locale)}
                       </span>
                     )}
                   </>

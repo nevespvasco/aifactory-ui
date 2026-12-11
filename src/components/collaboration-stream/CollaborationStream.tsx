@@ -13,6 +13,7 @@ import { ToggleGroup } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowUp, AtSign, CodeXml, FileSpreadsheet, FileText } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 /* ------------------------------------------------------------------ types */
 
@@ -85,6 +86,18 @@ export interface StreamSystemEvent extends StreamItemBase {
 
 export type StreamItem = StreamMessage | StreamSystemEvent;
 
+/** Fixed UI texts of the stream, so they can be translated. `everyoneLabel`, `liveLabel`, `writingLabel`, `placeholder` and `audienceLabel` stay separate props. */
+export interface CollaborationStreamLabels {
+  /** Accessible name of the filter tabs. */
+  filterMessages: string;
+  /** Accessible name of the message log. */
+  agentMessages: string;
+  /** Accessible name of the stacked composer's send button. */
+  send: string;
+  /** Prefix before the addressed agent when a target has `to`. */
+  to: string;
+}
+
 export interface CollaborationStreamProps extends Omit<HTMLAttributes<HTMLDivElement>, "onChange"> {
   /** Everyone who can appear in the stream. */
   agents: StreamAgent[];
@@ -125,7 +138,16 @@ export interface CollaborationStreamProps extends Omit<HTMLAttributes<HTMLDivEle
   time?: number;
   /** Total height in px. */
   height?: number;
+  /** Override any fixed UI text. */
+  labels?: Partial<CollaborationStreamLabels>;
 }
+
+const defaultLabels: CollaborationStreamLabels = {
+  filterMessages: "Filter messages",
+  agentMessages: "Agent messages",
+  send: "Send",
+  to: "to",
+};
 
 /* ------------------------------------------------------------------ glyph */
 
@@ -273,11 +295,21 @@ function Attachments({ list }: { list: StreamAttachment[] }) {
   );
 }
 
-function TargetChip({ target, agent, onCard }: { target: StreamTarget; agent?: StreamAgent; onCard: boolean }) {
+function TargetChip({
+  target,
+  agent,
+  onCard,
+  toLabel,
+}: {
+  target: StreamTarget;
+  agent?: StreamAgent;
+  onCard: boolean;
+  toLabel: string;
+}) {
   if (!agent) return null;
   const head = (
     <span className="flex items-center text-[0.75rem] leading-[1.125rem]">
-      {target.to && <span className="mr-2 text-subtle">to</span>}
+      {target.to && <span className="mr-2 text-subtle">{toLabel}</span>}
       <CollabAgentGlyph agent={agent} size={10} className="mr-1.5" />
       <span className="font-medium text-fg-soft">{agent.name}</span>
     </span>
@@ -326,15 +358,16 @@ export function CollaborationStream({
   duration = 6000,
   time,
   height = 580,
+  labels,
   className,
   style,
   ...props
 }: CollaborationStreamProps) {
+  const text = { ...defaultLabels, ...labels };
   const reduced = useReducedMotion();
   const now = useTimeline(items, autoPlay, loop, duration, time);
   const byId = useMemo(() => new Map(agents.map((a) => [a.id, a])), [agents]);
-  const [innerFilter, setInnerFilter] = useState(defaultFilter);
-  const filter = filterProp ?? innerFilter;
+  const [filter, setFilter] = useControllableState({ value: filterProp, defaultValue: defaultFilter, onChange: onFilterChange });
   const tabs = (filters ?? agents.map((a) => a.id)).map((id) => byId.get(id)).filter(Boolean) as StreamAgent[];
 
   const visible = items.filter((it) => (it.at ?? 0) <= now);
@@ -389,10 +422,9 @@ export function CollaborationStream({
           value={filter}
           onValueChange={(v) => {
             if (!v) return;
-            setInnerFilter(v);
-            onFilterChange?.(v);
+            setFilter(v);
           }}
-          aria-label="Filter messages"
+          aria-label={text.filterMessages}
           className="flex items-center gap-1"
         >
           {[{ id: "all", name: everyoneLabel } as StreamAgent, ...tabs].map((a) => (
@@ -423,7 +455,7 @@ export function CollaborationStream({
         ref={scroller}
         role="log"
         aria-live="polite"
-        aria-label="Agent messages"
+        aria-label={text.agentMessages}
         className="min-h-0 flex-1 overflow-y-auto px-2 pt-[1.625rem] pb-[1.875rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{
           maskImage: "linear-gradient(to bottom, transparent 0, #000 30px)",
@@ -476,7 +508,7 @@ export function CollaborationStream({
                       <span className="font-medium text-fg">{author.name}</span>
                       {!writing && it.time && <time className="text-[0.8125rem] text-subtle">{it.time}</time>}
                     </header>
-                    {it.target && <TargetChip target={it.target} agent={target} onCard={!author.self} />}
+                    {it.target && <TargetChip target={it.target} agent={target} onCard={!author.self} toLabel={text.to} />}
                     {writing ? (
                       <p className="text-[0.8125rem] leading-5">
                         <Shimmer>{writingLabel}</Shimmer>
@@ -512,7 +544,7 @@ export function CollaborationStream({
             </span>
             <button
               type="submit"
-              aria-label="Send"
+              aria-label={text.send}
               disabled={!draft.trim()}
               className="grid size-7 place-items-center rounded-full bg-[#2c2c2e] text-subtle transition-colors duration-150 hover:bg-[#363639] hover:text-fg disabled:cursor-default disabled:hover:bg-[#2c2c2e] disabled:hover:text-subtle"
             >

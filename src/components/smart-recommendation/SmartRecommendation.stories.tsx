@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { SmartRecommendation } from "./SmartRecommendation";
 
@@ -44,3 +45,30 @@ export const Overview: Story = {};
 export const Collapsed: Story = { args: { defaultOpen: false } };
 export const WeakSignal: Story = { args: { signalLabel: "Weak signal", signalStrength: 1 } };
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The app owns the expanded state and the chosen alternative. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [open, setOpen] = useState(true);
+    const [selected, setSelected] = useState("full");
+    return (
+      <SmartRecommendation {...args} open={open} onOpenChange={setOpen} selectedAlternative={selected} onSelectAlternative={setSelected} />
+    );
+  },
+};
+
+/** The Alternatives button text replaced through `labels` (the shared English `alternativesLabel` arg is cleared). */
+export const Translated: Story = {
+  args: {
+    title: "Recomendação inteligente",
+    children: (
+      <>
+        Apenas 4% das linhas mudaram desde ontem – passar para a <strong>sincronização incremental</strong> poupa cerca de 40 minutos.
+      </>
+    ),
+    signalLabel: "Sinal forte",
+    acceptLabel: "Aceitar sincronização incremental",
+    alternativesLabel: undefined,
+    labels: { alternatives: "Alternativas" },
+  },
+};

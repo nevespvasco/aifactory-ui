@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { PulseGlyph } from "@/components/card";
 import { CaseModel, type CaseStage, type CaseTaskStatus } from "./CaseModel";
@@ -77,6 +78,8 @@ const meta = {
     stages,
     autoPlay: true,
     onCaseChange: fn(),
+    onPlayingChange: fn(),
+    onRestart: fn(),
     onComplete: fn(),
   },
 } satisfies Meta<typeof CaseModel>;
@@ -94,3 +97,44 @@ export const MidRun: Story = { args: { time: 3.9, autoPlay: false } };
 export const Settled: Story = { args: { time: 30, autoPlay: false } };
 
 export const Idle: Story = { args: { autoPlay: false } };
+
+/** The app owns the selected case and whether the run is playing. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [caseId, setCaseId] = useState("4822");
+    const [playing, setPlaying] = useState(false);
+    return (
+      <div className="flex flex-col gap-4">
+        <label className="flex items-center gap-2 text-[13px] text-fg">
+          <input type="checkbox" checked={playing} onChange={(e) => setPlaying(e.target.checked)} />
+          Playing
+        </label>
+        <CaseModel {...args} caseId={caseId} onCaseChange={setCaseId} playing={playing} onPlayingChange={setPlaying} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    time: 3.9,
+    autoPlay: false,
+    labels: {
+      waiting: "À espera",
+      working: "A trabalhar",
+      done: "Concluído",
+      optional: "Opcional",
+      pause: "Pausar",
+      play: "Reproduzir",
+      restart: "Reiniciar",
+      cases: "Casos",
+      caseFiles: "Ficheiros do caso",
+      pending: " (pendente)",
+      reached: " (atingido)",
+      taskStatuses: { waiting: "à espera", working: "a trabalhar", done: "concluída", skipped: "ignorada" },
+      task: (title, status) => `${title}: ${status}`,
+      seconds: (s) => `${s}s`,
+    },
+  },
+};

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 /* ------------------------------------------------------------------ types */
 
@@ -107,7 +108,47 @@ export interface LoopDestination {
   count: number;
 }
 
-export interface DecisionLoopProps {
+/** Fixed UI texts of the loop. Titles, captions and the `learnLabel` / `pauseLabel` / `playLabel` props stay separate. */
+export interface DecisionLoopLabels {
+  /** Rule keyword `IF`. */
+  if: string;
+  /** Rule keyword `AND`. */
+  and: string;
+  /** Keyword before the "act alone" copy. */
+  then: string;
+  /** Keyword before the "ask a person" copy. */
+  else: string;
+  /** Accessible name of a passed check. */
+  passed: string;
+  /** Accessible name of a failed check. */
+  failed: string;
+  /** Label before the chosen answer when the classifier has no `choiceLabel`. */
+  choice: string;
+  /** Text while the model runs when the classifier has no `pendingLabel`. */
+  deciding: string;
+  /** Accessible name of the threshold stepper's lower button. */
+  lowerThreshold: (field: string) => string;
+  /** Accessible name of the threshold stepper's raise button. */
+  raiseThreshold: (field: string) => string;
+  /** Shown instead of the graph when the classifier has no options or there are no destinations. */
+  empty: string;
+}
+
+const defaultLabels: DecisionLoopLabels = {
+  if: "IF",
+  and: "AND",
+  then: "THEN",
+  else: "ELSE",
+  passed: "passed",
+  failed: "failed",
+  choice: "Choice",
+  deciding: "Deciding...",
+  lowerThreshold: (field) => `Lower ${field} threshold`,
+  raiseThreshold: (field) => `Raise ${field} threshold`,
+  empty: "Nothing to route",
+};
+
+export interface DecisionLoopProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Where work comes in. */
   source: LoopSource;
   /** The model that picks an answer. */
@@ -134,13 +175,16 @@ export interface DecisionLoopProps {
   loop?: boolean;
   /** Called when a run lands on a destination. */
   onRoute?: (destination: LoopDestination) => void;
-  /** Called when play/pause is toggled. */
+  /** Whether the run is playing (controlled). */
+  playing?: boolean;
+  /** Called when play/pause is toggled, and when a run ends without `loop`. */
   onPlayingChange?: (playing: boolean) => void;
   /** Accessible label of the pause button (playing). */
   pauseLabel?: string;
   /** Accessible label of the play button (paused). */
   playLabel?: string;
-  className?: string;
+  /** Override any fixed UI text. */
+  labels?: Partial<DecisionLoopLabels>;
 }
 
 /* --------------------------------------------------------------- geometry */
@@ -328,35 +372,39 @@ export function DecisionLoop({
   autoPlay = true,
   loop = true,
   onRoute,
+  playing: playingProp,
   onPlayingChange,
   pauseLabel = "Pause loop",
   playLabel = "Play loop",
+  labels,
   className,
+  style,
+  ...rest
 }: DecisionLoopProps) {
+  const text = { ...defaultLabels, ...labels };
   const reduce = useReducedMotion();
   const animated = autoPlay && !reduce;
-  const [playing, setPlaying] = useState(animated);
+  const [playing, setPlaying] = useControllableState({ value: playingProp, defaultValue: animated, onChange: onPlayingChange });
   const [t, setT] = useState(animated ? 0 : SETTLED);
   const [run, setRun] = useState(0);
   const tRef = useRef(t);
   tRef.current = t;
 
-  const [thresholdState, setThresholdState] = useState(defaultThreshold);
-  const threshold = thresholdProp ?? thresholdState;
-  const setThreshold = (v: number) => {
-    const next = Math.round(Math.min(1, Math.max(0, v)) * 100) / 100;
-    if (thresholdProp === undefined) setThresholdState(next);
-    onThresholdChange?.(next);
-  };
+  const [threshold, setThresholdValue] = useControllableState({
+    value: thresholdProp,
+    defaultValue: defaultThreshold,
+    onChange: onThresholdChange,
+  });
+  const setThreshold = (v: number) => setThresholdValue(Math.round(Math.min(1, Math.max(0, v)) * 100) / 100);
 
   /* outcome of the run */
-  const choice = classifier.options.reduce((a, b) => (b.score > a.score ? b : a), classifier.options[0]);
+  const choice = classifier.options.length ? classifier.options.reduce((a, b) => (b.score > a.score ? b : a)) : undefined;
   const passes = rules.conditions.map((c) =>
-    compare(c.actual ?? choice.score, c.operator, c.threshold ? threshold : (c.value ?? 0)),
+    compare(c.actual ?? choice?.score ?? 0, c.operator, c.threshold ? threshold : (c.value ?? 0)),
   );
   const fallback = destinations.find((d) => d.id === fallbackId) ?? destinations[destinations.length - 1];
-  const target = passes.every(Boolean) ? (destinations.find((d) => d.id === choice.id) ?? fallback) : fallback;
-  const targetIndex = destinations.indexOf(target);
+  const target = passes.every(Boolean) ? (destinations.find((d) => d.id === choice?.id) ?? fallback) : fallback;
+  const targetIndex = target ? destinations.indexOf(target) : -1;
 
   /* clock: jump between event times with timeouts */
   useEffect(() => {
@@ -379,7 +427,7 @@ export function DecisionLoop({
   const onRouteRef = useRef(onRoute);
   onRouteRef.current = onRoute;
   useEffect(() => {
-    if (t >= T.route && routedRef.current !== run) {
+    if (t >= T.route && target && routedRef.current !== run) {
       routedRef.current = run;
       onRouteRef.current?.(target);
     }
@@ -392,8 +440,19 @@ export function DecisionLoop({
       setT(0);
     }
     setPlaying(next);
-    onPlayingChange?.(next);
-  }, [playing, onPlayingChange]);
+  }, [playing, setPlaying]);
+
+  if (!choice || !target) {
+    return (
+      <div
+        {...rest}
+        className={cn("relative grid shrink-0 place-items-center text-left text-[0.8125rem] text-muted", className)}
+        style={{ width: W, height: H, ...style }}
+      >
+        {text.empty}
+      </div>
+    );
+  }
 
   /* derived state */
   const decided = t >= T.decide;
@@ -430,8 +489,9 @@ export function DecisionLoop({
 
   return (
     <div
+      {...rest}
       className={cn("relative shrink-0 select-none text-left", className)}
-      style={{ width: W, height: H }}
+      style={{ width: W, height: H, ...style }}
       data-step={t}
     >
       {/* wires */}
@@ -552,7 +612,7 @@ export function DecisionLoop({
           }
         />
         <div className={cn(inner, "mt-[0.5625rem] flex h-9 items-center gap-2 px-[0.6875rem]")}>
-          <span className="text-[0.6875rem] text-muted">{classifier.choiceLabel ?? "Choice"}</span>
+          <span className="text-[0.6875rem] text-muted">{classifier.choiceLabel ?? text.choice}</span>
           <span aria-live="polite" className="min-w-0 flex-1 truncate text-[0.75rem]">
             {decided ? (
               <motion.span
@@ -565,7 +625,7 @@ export function DecisionLoop({
                 {choice.label}
               </motion.span>
             ) : (
-              <span className="animate-pulse-soft text-muted">{classifier.pendingLabel ?? "Deciding..."}</span>
+              <span className="animate-pulse-soft text-muted">{classifier.pendingLabel ?? text.deciding}</span>
             )}
           </span>
           <span
@@ -638,14 +698,14 @@ export function DecisionLoop({
               const ok = passes[i];
               return (
                 <li key={c.id} className="flex h-[2.125rem] items-center gap-[0.3125rem]">
-                  <span className={cn(chip, "font-sans text-[0.6875rem]", kwTone[c.keyword])}>{c.keyword}</span>
+                  <span className={cn(chip, "font-sans text-[0.6875rem]", kwTone[c.keyword])}>{text[c.keyword === "IF" ? "if" : "and"]}</span>
                   <span className={code}>{c.field}</span>
                   <span className="w-[0.6875rem] text-center text-[0.75rem] text-[#8fcfb0]">{c.operator}</span>
                   {c.threshold ? (
                     <span className={cn(chip, "gap-0.5 bg-[#263a4b] px-0.5 text-[#6db3f0]")}>
                       <button
                         type="button"
-                        aria-label={`Lower ${c.field} threshold`}
+                        aria-label={text.lowerThreshold(c.field)}
                         disabled={threshold <= 0}
                         onClick={() => setThreshold(threshold - thresholdStep)}
                         className="grid h-[0.9375rem] w-3 place-items-center rounded-[0.1875rem] opacity-70 hover:bg-white/10 hover:opacity-100 disabled:opacity-30 [&_svg]:size-2.5"
@@ -657,7 +717,7 @@ export function DecisionLoop({
                       </span>
                       <button
                         type="button"
-                        aria-label={`Raise ${c.field} threshold`}
+                        aria-label={text.raiseThreshold(c.field)}
                         disabled={threshold >= 1}
                         onClick={() => setThreshold(threshold + thresholdStep)}
                         className="grid h-[0.9375rem] w-3 place-items-center rounded-[0.1875rem] opacity-70 hover:bg-white/10 hover:opacity-100 disabled:opacity-30 [&_svg]:size-2.5"
@@ -677,9 +737,9 @@ export function DecisionLoop({
                         transition={{ duration: 0.3, ease: [0.34, 1.36, 0.64, 1] }}
                       >
                         {ok ? (
-                          <Check className="size-3 text-[#7fcf9b]" strokeWidth={2.25} aria-label="passed" />
+                          <Check className="size-3 text-[#7fcf9b]" strokeWidth={2.25} aria-label={text.passed} />
                         ) : (
-                          <span className="block text-[0.6875rem] leading-none text-danger" aria-label="failed">
+                          <span className="block text-[0.6875rem] leading-none text-danger" aria-label={text.failed}>
                             ✕
                           </span>
                         )}
@@ -693,9 +753,9 @@ export function DecisionLoop({
             })}
           </ul>
           <div className="flex h-[2.125rem] items-center gap-[0.375rem] whitespace-nowrap text-[0.6875rem]">
-            <span className={cn(chip, "font-sans text-[0.6875rem]", kwTone.THEN)}>THEN</span>
+            <span className={cn(chip, "font-sans text-[0.6875rem]", kwTone.THEN)}>{text.then}</span>
             <span className="mr-[0.4375rem] text-fg-soft">{rules.thenLabel}</span>
-            <span className={cn(chip, "font-sans text-[0.6875rem]", kwTone.ELSE)}>ELSE</span>
+            <span className={cn(chip, "font-sans text-[0.6875rem]", kwTone.ELSE)}>{text.else}</span>
             <span className="text-muted">{rules.elseLabel}</span>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
-import { AgentPlan, type AgentPlanStep } from "./AgentPlan";
+import { AgentPlan, type AgentPlanPhase, type AgentPlanStep } from "./AgentPlan";
 
 const steps: AgentPlanStep[] = [
   { id: "s1", title: "Pull Q3 revenue and ARR", description: "Monthly revenue, ARR and net retention", tool: "stripe.query", duration: 1.3 },
@@ -20,6 +21,7 @@ const meta = {
     steps,
     estimate: "~2 min",
     onStepsChange: fn(),
+    onPhaseChange: fn(),
     onRun: fn(),
     onCancel: fn(),
     onComplete: fn(),
@@ -48,3 +50,44 @@ export const Editing: Story = {};
 export const Running: Story = { args: { steps: reordered, defaultPhase: "running" } };
 
 export const Done: Story = { args: { steps: reordered, defaultPhase: "done" } };
+
+/** The app owns the phase: the plan only runs while `phase` is "running", and `script` stays off. */
+export const Controlled: Story = {
+  args: { script: [{ at: 0.5, type: "run" }] },
+  render: (args) => {
+    const [phase, setPhase] = useState<AgentPlanPhase>("edit");
+    return (
+      <div className="flex flex-col gap-3">
+        <button type="button" className="self-start text-[0.8125rem] text-fg-soft" onClick={() => setPhase("edit")}>
+          Back to editing
+        </button>
+        <AgentPlan {...args} phase={phase} onPhaseChange={setPhase} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    title: "Preparar a atualização do 3.º trimestre",
+    estimate: "~2 min",
+    hint: "Arraste para reordenar · duplo clique para renomear",
+    steps: steps.slice(0, 3),
+    defaultPhase: "running",
+    labels: {
+      plan: (n) => <>Plano · {n} {n === 1 ? "passo" : "passos"}</>,
+      stepsHelp: "Passos. Alt mais setas reordena, Enter renomeia.",
+      progress: "Progresso do plano",
+      running: "A executar",
+      done: "Concluído",
+      renameStep: (n) => `Renomear passo ${n}`,
+      seconds: (s) => <>{s} s</>,
+      status: (state, current, total) => <>{state} · {current} de {total}</>,
+      addStep: "Adicionar passo",
+      newStep: "Novo passo",
+      cancel: "Cancelar",
+      run: "Executar plano",
+    },
+  },
+};

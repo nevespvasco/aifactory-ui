@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { AgentWorkbench, type WorkbenchStep } from "./AgentWorkbench";
 import { CalendarIcon, DriveIcon, ExcelIcon, FolderIcon, GmailIcon, PdfIcon, WordIcon } from "../autonomy-dial/brandIcons";
@@ -73,3 +74,34 @@ export const ReadingRequest: Story = { args: { activeStep: 0 } };
 export const ReadingFile: Story = { args: { activeStep: 1 } };
 export const CallingTool: Story = { args: { activeStep: 2 } };
 export const Done: Story = {};
+
+/** The app owns the active step and moves it with a slider. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [active, setActive] = useState(1);
+    return (
+      <div className="flex flex-col gap-4">
+        <input type="range" min={0} max={steps.length} value={active} onChange={(e) => setActive(Number(e.target.value))} aria-label="Active step" />
+        <AgentWorkbench {...args} activeStep={active} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    activeStep: 2,
+    labels: {
+      workbench: (name) => `Bancada de ${name}`,
+      request: (name) => `Pedido de ${name}`,
+      done: "Concluído",
+      working: "A trabalhar",
+      activity: "Atividade",
+      fileCount: (n) => `${n} ${n === 1 ? "ficheiro" : "ficheiros"}`,
+      tools: "Ferramentas",
+      calling: "A chamar",
+      ready: "Pronta",
+    },
+  },
+};

@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
 import type { DecisionData, DecisionAnswer, DecisionChoice } from "@/components/decision-card";
 
@@ -12,9 +13,14 @@ export interface DecisionInboxItem extends Omit<DecisionData, "layout"> {
   detail?: string;
 }
 
-export interface DecisionInboxProps {
-  /** Pending decisions, top to bottom. Answered ones leave the inbox. */
+export interface DecisionInboxProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
+  /**
+   * Pending decisions, top to bottom. Answered ones leave the inbox. The inbox starts from this list and takes a new
+   * list whenever the prop changes. Pass `onDecisionsChange` to make it fully controlled: it then never edits the list itself.
+   */
   decisions: DecisionInboxItem[];
+  /** Called with the remaining decisions after one is answered (not when `persistent`). Makes `decisions` controlled. */
+  onDecisionsChange?: (decisions: DecisionInboxItem[]) => void;
   /** Header text; receives the number of pending decisions. */
   formatHeading?: (count: number) => ReactNode;
   /** Header text once every decision is answered. */
@@ -25,7 +31,6 @@ export interface DecisionInboxProps {
   persistent?: boolean;
   /** Blocks all interaction. */
   disabled?: boolean;
-  className?: string;
 }
 
 /* -------------------------------------------------------------- the icon */
@@ -53,16 +58,27 @@ export function DecisionInboxIcon({ className }: { className?: string }) {
  */
 export function DecisionInbox({
   decisions,
+  onDecisionsChange,
   formatHeading = (n) => `${n} need your input`,
   emptyLabel = "All caught up",
   onDecide,
   persistent,
   disabled,
   className,
+  ...rest
 }: DecisionInboxProps) {
   const reduce = useReducedMotion();
-  const [items, setItems] = useState(decisions);
-  useEffect(() => setItems(decisions), [decisions]);
+  // Controlled only when the app listens for changes; otherwise `decisions` seeds the inbox and re-syncs it when it changes.
+  const controlled = onDecisionsChange !== undefined;
+  const [items, setItems] = useControllableState<DecisionInboxItem[]>({
+    value: controlled ? decisions : undefined,
+    defaultValue: decisions,
+    onChange: onDecisionsChange,
+  });
+  useEffect(() => {
+    if (!controlled) setItems(decisions);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [decisions]);
 
   const answer = (d: DecisionInboxItem, option: DecisionChoice) => {
     if (disabled) return;
@@ -72,6 +88,7 @@ export function DecisionInbox({
 
   return (
     <section
+      {...rest}
       aria-label={typeof formatHeading(items.length) === "string" ? (formatHeading(items.length) as string) : undefined}
       className={cn(
         "w-full max-w-[27.5rem] overflow-hidden rounded-xl border border-white/[0.09] bg-[#1c1c1e] text-left",

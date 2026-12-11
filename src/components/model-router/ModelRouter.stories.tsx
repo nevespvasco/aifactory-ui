@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
-import { ModelRouter, type ModelRoute } from "./ModelRouter";
+import { ModelRouter, type ModelRoute, type ModelRouterFallback } from "./ModelRouter";
 
 /* Simplified stand-in glyphs for vendor marks. */
 const Burst = () => (
@@ -103,3 +104,34 @@ export const QualityFirst: Story = { args: { defaultStrategy: "quality" } };
 export const FallbackOff: Story = { args: { defaultFallback: { enabled: false, from: "opus", to: "gpt" } } };
 
 export const Still: Story = { args: { animated: false } };
+
+/** The app owns the selected strategy and the fallback rule. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [strategy, setStrategy] = useState("quality");
+    const [fallback, setFallback] = useState<ModelRouterFallback>({ enabled: true, from: "gpt", to: "gemini" });
+    return <ModelRouter {...args} strategy={strategy} onStrategyChange={setStrategy} fallback={fallback} onFallbackChange={setFallback} />;
+  },
+};
+
+/** Every UI text replaced through `labels` and the text props. */
+export const Translated: Story = {
+  args: {
+    title: "Roteador de modelos",
+    costCaption: "Custo médio · Política ativa",
+    costUnit: "/ 1K tokens",
+    deployLabel: "Publicar política",
+    status: "Política v14 · Ativa em chat-prod",
+    labels: {
+      routingStrategy: "Estratégia de encaminhamento",
+      routes: "Rotas",
+      share: "Quota",
+      p95: "p95",
+      pricePer1k: "€ / 1K",
+      fallback: "Alternativa",
+      fallBackFrom: "Se falhar:",
+      fallBackTo: "Usar:",
+      unsavedChanges: "Alterações por guardar",
+    },
+  },
+};

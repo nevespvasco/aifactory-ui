@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { ChatComposer } from "@/components/chat-composer";
 import { DecisionCard, DecisionCardView, type DecisionData } from "./DecisionCard";
@@ -88,6 +89,7 @@ const meta = {
     autoPlayDelay: 3300,
     onDecide: fn(),
     onDefer: fn(),
+    onIndexChange: fn(),
   },
   argTypes: {
     decisions: { control: false },
@@ -152,3 +154,35 @@ export const CardOnly: Story = {
 };
 
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The app owns the queue and the pager: answered decisions are removed by the app. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [queue, setQueue] = useState<DecisionData[]>([queueDecision, emptyStateDecision, retryDecision]);
+    const [index, setIndex] = useState(0);
+    return (
+      <DecisionCard
+        {...args}
+        status={`${queue.length} left`}
+        decisions={queue}
+        onDecisionsChange={setQueue}
+        index={index}
+        onIndexChange={setIndex}
+      />
+    );
+  },
+};
+
+/** Every UI text replaced. */
+export const Translated: Story = {
+  args: {
+    status: "Três tarefas aguardam por si.",
+    ackLabel: (a) => (a.kind === "option" ? `${a.option.label} – a tratar.` : "A tratar."),
+    badgeLabel: "Precisa de si",
+    recommendedLabel: "Recomendado",
+    otherLabel: "Outra coisa...",
+    laterLabel: "Mais tarde",
+    formatPosition: (p, t) => `${p} de ${t}`,
+    labels: { previousDecision: "Decisão anterior", nextDecision: "Decisão seguinte" },
+  },
+};

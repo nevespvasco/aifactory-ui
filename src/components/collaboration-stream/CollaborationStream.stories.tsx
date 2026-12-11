@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { CollaborationStream, type StreamAgent, type StreamItem } from "./CollaborationStream";
 
@@ -146,3 +147,33 @@ export const History: Story = { args: { autoPlay: false, liveLabel: null, time: 
 
 /** `composer="stacked"`: input on top, "@ to everyone" hint and round send button below. */
 export const StackedComposer: Story = { args: { autoPlay: false, time: 600, composer: "stacked" } };
+
+/** The app owns the filter and can reset it from outside. */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: (args) => {
+    const [filter, setFilter] = useState("researcher");
+    return (
+      <div className="flex flex-col items-center gap-3">
+        <button type="button" className="rounded-md bg-raised px-3 py-1 text-[0.8125rem] text-fg" onClick={() => setFilter("all")}>
+          Show everyone
+        </button>
+        <CollaborationStream {...args} filter={filter} onFilterChange={setFilter} />
+      </div>
+    );
+  },
+};
+
+/** Every UI text replaced: tab names, live badge, placeholder and the `labels` object. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    composer: "stacked",
+    everyoneLabel: "Todos",
+    liveLabel: "Ao vivo",
+    writingLabel: "A escrever...",
+    placeholder: "Escreva aos agentes",
+    audienceLabel: "para todos",
+    labels: { filterMessages: "Filtrar mensagens", agentMessages: "Mensagens dos agentes", send: "Enviar", to: "para" },
+  },
+};

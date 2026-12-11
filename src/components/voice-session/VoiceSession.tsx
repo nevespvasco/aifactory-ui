@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Clock, Gauge, MessageCircle, Mic, Pause, Play, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface VoiceSpeaker {
   /** Unique id referenced by segments. */
@@ -43,7 +44,62 @@ export interface VoiceSegment {
 
 export type VoiceSessionStatus = "listening" | "thinking" | "speaking" | "paused";
 
-export interface VoiceSessionProps {
+/** Every UI text of the session, so it can be translated. Entries with values are functions. */
+export interface VoiceSessionLabels {
+  /** Accessible name of the settings button. */
+  settings: string;
+  /** Accessible name of the waveform graphic. */
+  waveform: string;
+  /** Turn counter next to the status, e.g. "Turn 6". */
+  turn: (turn: number) => ReactNode;
+  /** Status chip text by status (shown capitalised). */
+  statuses: Record<VoiceSessionStatus, string>;
+  /** A latency in milliseconds, e.g. "220 ms" (gap marker and stage values). */
+  ms: (ms: number) => ReactNode;
+  /** Unit next to the headline latency number. */
+  msUnit: string;
+  /** Caption of the headline latency. */
+  voiceToVoice: string;
+  /** Chip while the latency is still being measured. */
+  measuring: string;
+  /** Chip with the distance to the budget, e.g. "80 ms under". */
+  budgetDelta: (ms: number, under: boolean) => string;
+  /** Accessible name of the latency bar. */
+  latencyBar: (totalMs: number, budgetMs: number) => string;
+  /** Screen-reader prefix of the elapsed time chip. */
+  elapsed: string;
+  /** Turn count chip, e.g. "6 turns". */
+  turns: (turns: number) => ReactNode;
+  /** Median latency chip, e.g. "P50 630 ms". */
+  p50: (ms: number) => ReactNode;
+  /** Pause button. */
+  pause: string;
+  /** Resume button. */
+  resume: string;
+  /** Barge-in button. */
+  bargeIn: string;
+}
+
+const defaultLabels: VoiceSessionLabels = {
+  settings: "Session settings",
+  waveform: "Audio waveform of both speakers",
+  turn: (n) => <>Turn {n}</>,
+  statuses: { listening: "listening", thinking: "thinking", speaking: "speaking", paused: "paused" },
+  ms: (v) => <>{v} ms</>,
+  msUnit: "ms",
+  voiceToVoice: "voice to voice",
+  measuring: "Measuring",
+  budgetDelta: (ms, under) => `${ms} ms ${under ? "under" : "over"}`,
+  latencyBar: (total, budget) => `Latency ${total} of ${budget} ms budget`,
+  elapsed: "Elapsed",
+  turns: (n) => <>{n} turns</>,
+  p50: (v) => <>P50 {v} ms</>,
+  pause: "Pause",
+  resume: "Resume",
+  bargeIn: "Barge in",
+};
+
+export interface VoiceSessionProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
   /** Agent name in the header. */
   name: ReactNode;
   /** Muted text after the name. */
@@ -64,19 +120,28 @@ export interface VoiceSessionProps {
   elapsedOffsetMs?: number;
   /** Controlled clock in ms; omit to let the component run its own. */
   time?: number;
+  /** Called with the clock whenever it changes (every tick while the component runs its own clock). */
+  onTimeChange?: (time: number) => void;
   /** Run the clock on mount. */
   autoPlay?: boolean;
   /** Clock value at mount, in ms. */
   startAt?: number;
+  /** Whether the clock is paused (controlled). */
+  paused?: boolean;
+  /** Initial paused state when uncontrolled; defaults to `!autoPlay`. */
+  defaultPaused?: boolean;
   /** Called when Pause / Resume is pressed. */
   onPausedChange?: (paused: boolean) => void;
+  /** Formats the elapsed-time chip. Defaults to `mm:ss`. */
+  formatClock?: (ms: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<VoiceSessionLabels>;
   /** Called when the user barges in on the agent. */
   onBargeIn?: () => void;
   /** Called when the settings button is pressed; hidden when omitted. */
   onSettings?: () => void;
   /** Disables the controls. */
   disabled?: boolean;
-  className?: string;
 }
 
 const WAVE_W = 358;
@@ -129,16 +194,23 @@ export function VoiceSession({
   previousLatencies = [],
   elapsedOffsetMs = 0,
   time,
+  onTimeChange,
   autoPlay = true,
   startAt = 0,
+  paused: pausedProp,
+  defaultPaused,
   onPausedChange,
+  formatClock = mmss,
+  labels: labelOverrides,
   onBargeIn,
   onSettings,
   disabled,
   className,
+  ...props
 }: VoiceSessionProps) {
-  const [clock, setClock] = useState(startAt);
-  const [paused, setPaused] = useState(!autoPlay);
+  const text = { ...defaultLabels, ...labelOverrides, statuses: { ...defaultLabels.statuses, ...labelOverrides?.statuses } };
+  const [clock, setClock] = useControllableState({ value: time, defaultValue: startAt, onChange: onTimeChange });
+  const [paused, setPaused] = useControllableState({ value: pausedProp, defaultValue: defaultPaused ?? !autoPlay, onChange: onPausedChange });
   const [bargedAt, setBargedAt] = useState<number | null>(null);
   const clockRef = useRef(startAt);
 
@@ -153,9 +225,9 @@ export function VoiceSession({
       setClock(clockRef.current);
     }, 33);
     return () => window.clearInterval(t);
-  }, [paused, time]);
+  }, [paused, time, setClock]);
 
-  const now = time ?? clock;
+  const now = clock;
   const agent = speakers.find((s) => s.kind === "agent");
   const kind = (id: string) => speakers.find((s) => s.id === id)?.kind;
 
@@ -207,22 +279,22 @@ export function VoiceSession({
   const chip = "flex h-[1.375rem] items-center gap-1 whitespace-nowrap rounded-sm bg-raised px-2 text-[0.78125rem] tabular-nums text-muted [&_svg]:size-3 [&_svg]:stroke-[1.75] [&_svg]:text-subtle";
 
   return (
-    <section className={cn("w-[30rem] rounded-xl border border-line bg-surface shadow-card", className)}>
+    <section {...props} className={cn("w-[30rem] rounded-xl border border-line bg-surface shadow-card", className)}>
       <div className="px-5 pb-[2.0625rem] pt-5">
         <header className="flex h-5 items-center">
           {agent && <span aria-hidden className="mr-2.5 flex size-4 items-center justify-center">{agent.avatar}</span>}
           <h3 className="text-sm font-medium text-fg">{name}</h3>
           {description != null && <span className="ml-2 text-sm text-muted">{description}</span>}
           {onSettings && (
-            <button type="button" onClick={onSettings} disabled={disabled} aria-label="Session settings" className="-mr-1.5 ml-auto flex size-7 items-center justify-center rounded-md text-fg-soft transition-colors duration-150 hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-45">
+            <button type="button" onClick={onSettings} disabled={disabled} aria-label={text.settings} className="-mr-1.5 ml-auto flex size-7 items-center justify-center rounded-md text-fg-soft transition-colors duration-150 hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-45">
               <SlidersHorizontal className="size-3.5 stroke-[1.75]" />
             </button>
           )}
         </header>
 
         <p className="mt-[1.375rem] flex h-5 items-center gap-2" role="status">
-          <span className="text-sm font-medium tabular-nums text-fg">Turn {turn}</span>
-          <span className={cn("flex h-5 items-center rounded-[0.3125rem] px-1.5 text-[0.78125rem] capitalize transition-colors duration-200", statusCls[status])}>{status}</span>
+          <span className="text-sm font-medium tabular-nums text-fg">{text.turn(turn)}</span>
+          <span className={cn("flex h-5 items-center rounded-[0.3125rem] px-1.5 text-[0.78125rem] capitalize transition-colors duration-200", statusCls[status])}>{text.statuses[status]}</span>
         </p>
 
         <ol className="mt-[0.625rem] h-12" aria-live="polite">
@@ -242,7 +314,7 @@ export function VoiceSession({
           })}
         </ol>
 
-        <div className="mt-[2.1875rem] flex flex-col gap-[1.625rem]" role="img" aria-label="Audio waveform of both speakers">
+        <div className="mt-[2.1875rem] flex flex-col gap-[1.625rem]" role="img" aria-label={text.waveform}>
           {speakers.map((sp, i) => (
             <div key={sp.id} className="relative flex h-[1.625rem] items-center">
               <span aria-hidden className="flex size-4 shrink-0 items-center justify-center overflow-hidden rounded-full">{sp.avatar}</span>
@@ -253,7 +325,7 @@ export function VoiceSession({
                   className={cn("absolute -top-[1.5625rem] -translate-x-1/2 whitespace-nowrap tabular-nums", thinking ? "text-[0.6875rem] text-[#5ab0f0]" : "text-[0.8125rem] text-fg")}
                   style={{ left: 77 + (thinking ? WAVE_W - 14 : Math.min(WAVE_W - 22, Math.max(20, gap.x))) }}
                 >
-                  {liveMs} ms
+                  {text.ms(liveMs)}
                 </span>
               )}
             </div>
@@ -265,8 +337,8 @@ export function VoiceSession({
         <div className="flex items-center justify-between">
           <p className="flex items-baseline">
             <span className="text-[1.3125rem] font-medium leading-6 tabular-nums text-fg">{liveMs}</span>
-            <span className="ml-1.5 text-[0.78125rem] text-muted">ms</span>
-            <span className="ml-2.5 text-[0.78125rem] text-subtle">voice to voice</span>
+            <span className="ml-1.5 text-[0.78125rem] text-muted">{text.msUnit}</span>
+            <span className="ml-2.5 text-[0.78125rem] text-subtle">{text.voiceToVoice}</span>
           </p>
           <span
             className={cn(
@@ -274,11 +346,11 @@ export function VoiceSession({
               thinking ? "bg-hover text-fg-soft" : delta >= 0 ? "bg-success-bg text-success" : "bg-danger-bg text-danger",
             )}
           >
-            {thinking ? "Measuring" : `${Math.abs(delta)} ms ${delta >= 0 ? "under" : "over"}`}
+            {thinking ? text.measuring : text.budgetDelta(Math.abs(delta), delta >= 0)}
           </span>
         </div>
 
-        <div className={cn("relative mt-[1.0625rem] h-[0.3125rem] rounded-full bg-raised transition-opacity duration-300", thinking && "opacity-50")} role="img" aria-label={`Latency ${totalMs} of ${budgetMs} ms budget`}>
+        <div className={cn("relative mt-[1.0625rem] h-[0.3125rem] rounded-full bg-raised transition-opacity duration-300", thinking && "opacity-50")} role="img" aria-label={text.latencyBar(totalMs, budgetMs)}>
           <div className="flex h-full gap-0.5">
             {stages.map((st) => (
               <span key={st.id} className="h-full rounded-full transition-[width] duration-500 ease-out-quint" style={{ width: `calc(${((breakdown[st.id] ?? 0) / scaleMs) * 100}% - 2px)`, background: st.color }} />
@@ -292,28 +364,25 @@ export function VoiceSession({
             <div key={st.id} className="flex h-5 items-center text-[0.8125rem]">
               <span aria-hidden className="flex size-4 items-center justify-center [&_svg]:size-3.5 [&_svg]:stroke-[1.75]" style={{ color: st.color }}>{st.icon}</span>
               <dt className="ml-2 flex-1 text-muted">{st.label}</dt>
-              <dd className="font-medium tabular-nums text-fg">{breakdown[st.id] ?? 0} ms</dd>
+              <dd className="font-medium tabular-nums text-fg">{text.ms(breakdown[st.id] ?? 0)}</dd>
             </div>
           ))}
         </dl>
       </div>
 
       <footer className="flex h-16 items-center gap-1.5 border-t border-line pl-5 pr-[0.875rem]">
-        <span className={chip}><Clock aria-hidden /><span className="sr-only">Elapsed </span>{mmss(elapsedOffsetMs + now)}</span>
-        <span className={chip}><MessageCircle aria-hidden />{turn} turns</span>
-        <span className={chip}><Gauge aria-hidden />P50 {p50} ms</span>
+        <span className={chip}><Clock aria-hidden /><span className="sr-only">{text.elapsed} </span>{formatClock(elapsedOffsetMs + now)}</span>
+        <span className={chip}><MessageCircle aria-hidden />{text.turns(turn)}</span>
+        <span className={chip}><Gauge aria-hidden />{text.p50(p50)}</span>
         <button
           type="button"
           disabled={disabled || time !== undefined}
           aria-pressed={paused}
-          onClick={() => {
-            setPaused(!paused);
-            onPausedChange?.(!paused);
-          }}
+          onClick={() => setPaused(!paused)}
           className="ml-auto inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md bg-raised pl-2 pr-2.5 text-sm font-medium text-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
         >
           {paused ? <Play aria-hidden className="size-3.5 stroke-[1.75] text-fg-soft" /> : <Pause aria-hidden className="size-3.5 stroke-[1.75] text-fg-soft" />}
-          {paused ? "Resume" : "Pause"}
+          {paused ? text.resume : text.pause}
         </button>
         <button
           type="button"
@@ -325,7 +394,7 @@ export function VoiceSession({
           className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md bg-solid pl-2.5 pr-[0.6875rem] text-sm font-medium text-solid-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
         >
           <Mic aria-hidden className="size-3.5 stroke-[1.75]" />
-          Barge in
+          {text.bargeIn}
         </button>
       </footer>
     </section>
