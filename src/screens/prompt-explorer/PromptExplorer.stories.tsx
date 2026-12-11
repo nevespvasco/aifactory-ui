@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { Globe, LayoutGrid, MessageCircle, Target, Zap } from "lucide-react";
 import { defaultFooter } from "../_shared/product-app";
 import { PromptExplorerScreen, type KeywordRow } from "./PromptExplorerScreen";
@@ -54,6 +56,11 @@ const meta = {
         up("t7", "seo", "7.1k", "42k", [1.4, 1.8, 2.4, 2.8, 3.4, 4, 4.6]),
       ],
     },
+    onPromptChange: fn(),
+    onBulkChange: fn(),
+    onViewChange: fn(),
+    onWebSearch: fn(),
+    onAttachLink: fn(),
   },
   argTypes: { nav: { control: false }, popular: { control: false }, trending: { control: false }, footer: { control: false }, onAnalyse: { action: "analyse" } },
 } satisfies Meta<typeof PromptExplorerScreen>;
@@ -62,3 +69,28 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/prompt-explorer-dark.mp4`). */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Overview: "Resumo", "Answer Engine Insights": "Análise de respostas", "My Website": "O meu site", Conversations: "Conversas", Actions: "Ações" },
+    },
+    labels: { search: "Pesquisar", attachLink: "Anexar ligação", view: "Vista", chartView: "Vista de gráfico", tableView: "Vista de tabela", up: "Subiu", down: "Desceu" },
+  },
+};
+
+/** The app owns the prompt text, the bulk switch and the trending view. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [prompt, setPrompt] = useState("best ai visibility tools");
+    const [bulk, setBulk] = useState(true);
+    const [view, setView] = useState<"chart" | "table">("table");
+    return <PromptExplorerScreen {...args} prompt={prompt} onPromptChange={setPrompt} bulk={bulk} onBulkChange={setBulk} view={view} onViewChange={setView} />;
+  },
+};

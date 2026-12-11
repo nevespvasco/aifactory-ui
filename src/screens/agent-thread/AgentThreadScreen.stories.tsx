@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { FileSpreadsheet, FileText, Search, Server } from "lucide-react";
@@ -43,6 +44,7 @@ const meta = {
     ],
     onStop: fn(),
     onOpenTask: fn(),
+    onTogglePanel: fn(),
   },
   argTypes: { nav: { control: false }, items: { control: false } },
 } satisfies Meta<typeof AgentThreadScreen>;
@@ -51,3 +53,48 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors `videos/screens/agent-thread-dark.mp4`. */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Thread: "Conversa", Inbox: "Entrada", Tasks: "Tarefas", Memory: "Memória", Settings: "Definições" },
+      sectionLabels: { g1: "Espaço de trabalho" },
+    },
+    composer: { onSubmit: fn(), onValueChange: fn() },
+  },
+};
+
+/** The app owns the composer text and appends what the user sends to the thread. */
+export const Controlled: Story = {
+  render: (a) => {
+    const [items, setItems] = useState(a.items);
+    const [value, setValue] = useState("");
+    return (
+      <AgentThreadScreen
+        {...a}
+        items={items}
+        composer={{ value, onValueChange: setValue, onSubmit: (text) => { setItems((it) => [...it, { kind: "user", id: `u-${it.length}`, text }]); setValue(""); } }}
+      />
+    );
+  },
+};
+
+/** Portuguese text. */
+export const Translated: Story = {
+  args: {
+    labels: { togglePanel: "Alternar painel" },
+    running: "9 em curso",
+    needYou: "5 precisam de si",
+    open: "Abrir",
+    stop: "Parar",
+    placeholder: "Pergunte o que quiser",
+    approvalLabel: "Pedir aprovação",
+    composer: { labels: { addAttachment: "Adicionar anexo", dictate: "Ditar", sendMessage: "Enviar mensagem" } },
+  },
+};

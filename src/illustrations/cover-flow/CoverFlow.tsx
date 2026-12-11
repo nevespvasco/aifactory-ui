@@ -1,7 +1,8 @@
-import { useState, type KeyboardEvent } from "react";
+import type { HTMLAttributes, KeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface CoverFlowItem {
   /** Name shown under the carousel. */
@@ -12,16 +13,43 @@ export interface CoverFlowItem {
   to: string;
 }
 
-export interface CoverFlowProps {
+/** Translatable text of the carousel. */
+export interface CoverFlowLabels {
+  /** Accessible name of the carousel. */
+  covers: string;
+  /** Accessible name of the previous button. */
+  previous: string;
+  /** Accessible name of the next button. */
+  next: string;
+  /** Accessible name of a cover (suffix " (selected)" on the active one). */
+  cover: (name: string, selected: boolean) => string;
+  /** Accessible name of a dot. */
+  show: (name: string) => string;
+  /** Shown instead of the caption when there are no covers. */
+  empty: string;
+}
+
+const defaultLabels: CoverFlowLabels = {
+  covers: "Covers",
+  previous: "Previous",
+  next: "Next",
+  cover: (name, selected) => `${name}${selected ? " (selected)" : ""}`,
+  show: (name) => `Show ${name}`,
+  empty: "No covers",
+};
+
+export interface CoverFlowProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "defaultValue"> {
   /** The covers, left to right. */
   items: CoverFlowItem[];
   /** Selected index (controlled). */
   activeIndex?: number;
+  // api-audit-ignore default-only `defaultIndex` pairs with the long-standing `activeIndex` (kept for compatibility).
   /** Initially selected index when uncontrolled. */
   defaultIndex?: number;
   /** Called when the selection changes. */
   onActiveChange?: (index: number) => void;
-  className?: string;
+  /** Overrides for the built-in text. */
+  labels?: Partial<CoverFlowLabels>;
 }
 
 const CARD_W = 239.5;
@@ -43,17 +71,17 @@ const face = (c: CoverFlowItem) => `linear-gradient(168deg, ${c.from}, ${c.to})`
  * A 3D cover-flow carousel of gradient swatches with floor reflections, prev/next buttons and
  * dots. Arrow keys move the selection.
  */
-export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange, className }: CoverFlowProps) {
+export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange, labels: labelOverrides, className, onKeyDown, ...rest }: CoverFlowProps) {
   const reduced = useReducedMotion();
-  const [inner, setInner] = useState(defaultIndex);
-  const active = activeIndex ?? inner;
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const [active, setActive] = useControllableState({ value: activeIndex, defaultValue: defaultIndex, onChange: onActiveChange });
   const go = (i: number) => {
-    const next = Math.min(items.length - 1, Math.max(0, i));
-    if (next === active) return;
-    setInner(next);
-    onActiveChange?.(next);
+    if (items.length === 0) return;
+    setActive(Math.min(items.length - 1, Math.max(0, i)));
   };
-  const onKey = (e: KeyboardEvent) => {
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(e);
+    if (e.defaultPrevented) return;
     if (e.key === "ArrowLeft") (e.preventDefault(), go(active - 1));
     if (e.key === "ArrowRight") (e.preventDefault(), go(active + 1));
   };
@@ -64,8 +92,9 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
     <div
       role="group"
       aria-roledescription="carousel"
-      aria-label="Covers"
+      aria-label={labels.covers}
       tabIndex={0}
+      {...rest}
       onKeyDown={onKey}
       className={cn(
         "relative h-[36.25rem] w-[55.875rem] overflow-hidden rounded-[1.125rem] border border-line bg-canvas outline-none focus-visible:ring-2 focus-visible:ring-accent/60",
@@ -83,7 +112,7 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
                 key={item.name + i}
                 type="button"
                 tabIndex={-1}
-                aria-label={`${item.name}${d === 0 ? " (selected)" : ""}`}
+                aria-label={labels.cover(item.name, d === 0)}
                 onClick={() => go(i)}
                 className="absolute top-0 cursor-pointer border-0 bg-transparent p-0"
                 style={{ left: "50%", marginLeft: -CARD_W / 2, width: CARD_W, height: CARD_H, transformStyle: "preserve-3d", zIndex: 100 - Math.abs(d) }}
@@ -122,7 +151,7 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
 
       <button
         type="button"
-        aria-label="Previous"
+        aria-label={labels.previous}
         disabled={active === 0}
         onClick={() => go(active - 1)}
         className="absolute left-[17.78125rem] top-[30.5625rem] grid size-8 place-items-center rounded-full border border-line-strong bg-canvas text-fg outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-35 disabled:hover:bg-canvas"
@@ -131,7 +160,7 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
       </button>
       <button
         type="button"
-        aria-label="Next"
+        aria-label={labels.next}
         disabled={active === items.length - 1}
         onClick={() => go(active + 1)}
         className="absolute left-[36rem] top-[30.5625rem] grid size-8 place-items-center rounded-full border border-line-strong bg-canvas text-fg outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-35 disabled:hover:bg-canvas"
@@ -149,10 +178,16 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
             exit={reduced ? { opacity: 0 } : { opacity: 0, filter: "blur(8px)", y: -6 }}
             transition={{ duration: reduced ? 0 : 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
-            <p className="text-[0.875rem] font-semibold leading-5 text-fg">{current.name}</p>
-            <p className="text-[0.75rem] leading-[1.125rem] text-muted">
-              {current.from.toUpperCase()} <span className="text-[#909096]">→</span> {current.to.toUpperCase()}
-            </p>
+            {current ? (
+              <>
+                <p className="text-[0.875rem] font-semibold leading-5 text-fg">{current.name}</p>
+                <p className="text-[0.75rem] leading-[1.125rem] text-muted">
+                  {current.from.toUpperCase()} <span className="text-[#909096]">→</span> {current.to.toUpperCase()}
+                </p>
+              </>
+            ) : (
+              <p className="text-[0.875rem] leading-5 text-muted">{labels.empty}</p>
+            )}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -162,7 +197,7 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
           <button
             key={item.name + i}
             type="button"
-            aria-label={`Show ${item.name}`}
+            aria-label={labels.show(item.name)}
             aria-current={i === active}
             onClick={() => go(i)}
             className="grid h-3 place-items-center outline-none focus-visible:ring-2 focus-visible:ring-accent/70"

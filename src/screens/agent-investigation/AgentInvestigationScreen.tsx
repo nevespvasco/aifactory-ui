@@ -8,7 +8,7 @@ import { useMemo, type ReactNode } from "react";
 import { GitBranch, Pause, Play, Share2, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/button";
-import { AgentFrame, navSection } from "../_shared/agent-frame";
+import { AgentFrame, navSection, type AgentShell } from "../_shared/agent-frame";
 import { PixelGlyph } from "../_shared/agent-bits";
 import { useSimClock } from "../_shared/use-sim-clock";
 
@@ -50,7 +50,60 @@ export interface InvGroup {
   agents: string[];
 }
 
+/** Every fixed text of the screen, so it can be translated. */
+export interface AgentInvestigationLabels {
+  /** Replay button. */
+  replay: string;
+  /** Share button. */
+  share: string;
+  /** Accessible name of the pause button. */
+  pause: string;
+  /** Play (reserved, not drawn today). */
+  play: string;
+  /** Marker on the right edge of the chart. */
+  now: string;
+  /** Context section heading. */
+  context: string;
+  /** Hint right of the context heading. */
+  contextHint: string;
+  /** Steps section heading and accessible name. */
+  steps: string;
+  /** Usage section heading and accessible name. */
+  usage: string;
+  /** Heading of the per-agent usage list. */
+  byAgent: string;
+  /** Headline while agents work: `subCount` sub-agents, or the lead's name in `names` when only the lead runs. */
+  working: (names: string[], subCount: number) => string;
+  /** Badge of a running step. */
+  running: string;
+  /** Badge of a failed step. */
+  failed: string;
+  /** Time marker on the chart grid: `s` seconds before now. Default marker is "−15s" style. */
+  secondsAgo?: (s: number) => string;
+  /** Shown when the run has no agents. */
+  noAgents: string;
+}
+
+const defaultLabels: AgentInvestigationLabels = {
+  replay: "Replay",
+  share: "Share",
+  pause: "Pause",
+  play: "Play",
+  now: "now",
+  context: "Context",
+  contextHint: "200k window each",
+  steps: "Steps",
+  usage: "Usage",
+  byAgent: "By agent",
+  working: (names, n) => (n > 0 ? `${n} sub-agent${n === 1 ? "" : "s"} at work` : `${names[0]} at work`),
+  running: "Running",
+  failed: "Failed",
+  noAgents: "No agents in this run",
+};
+
 export interface AgentInvestigationScreenProps {
+  /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
+  shell?: AgentShell;
   title: string;
   status: string;
   meta: string[];
@@ -65,21 +118,8 @@ export interface AgentInvestigationScreenProps {
   startAt?: number;
   speed?: number;
   autoPlay?: boolean;
-  labels: {
-    replay: string;
-    share: string;
-    pause: string;
-    play: string;
-    now: string;
-    context: string;
-    contextHint: string;
-    steps: string;
-    usage: string;
-    byAgent: string;
-    working: (names: string[], subCount: number) => string;
-    running: string;
-    failed: string;
-  };
+  /** Translated texts; English by default. */
+  labels?: Partial<AgentInvestigationLabels>;
   usage: {
     model: string;
     vendor: string;
@@ -91,8 +131,12 @@ export interface AgentInvestigationScreenProps {
   };
   /** Window shown in the chart, seconds. */
   windowSeconds?: number;
+  /** Called when the Replay button is pressed. */
   onReplay?: () => void;
+  /** Called when the Share button is pressed. */
   onShare?: () => void;
+  /** Called when the pause button next to the run clock is pressed (the replay itself keeps looping; the app decides, e.g. by passing `autoPlay={false}`). */
+  onPause?: () => void;
 }
 
 const PX = 50.6; // native px per second
@@ -103,7 +147,7 @@ const SLOT_Y = [175, 230, 285];
 const hex = (c: string, a: number) => `${c}${Math.round(a * 255).toString(16).padStart(2, "0")}`;
 const clock = (s: number) => `0:${String(Math.floor(Math.max(0, s))).padStart(2, "0")}`;
 const lerp = (kf: [number, number][], r: number) => {
-  if (r <= kf[0]![0]) return 0;
+  if (!kf.length || r <= kf[0]![0]) return 0;
   for (let i = 1; i < kf.length; i++) {
     const [r1, v1] = kf[i]!;
     const [r0, v0] = kf[i - 1]!;
@@ -114,34 +158,42 @@ const lerp = (kf: [number, number][], r: number) => {
 
 /** Agent investigation screen. */
 export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
+  const labels = { ...defaultLabels, ...p.labels };
   const A = useSimClock(p.autoPlay ?? true, p.startAt ?? 0, p.speed ?? 4, 1e6, 60);
   const cycle = Math.floor(A / p.period);
   const r = A - cycle * p.period;
   const byId = useMemo(() => Object.fromEntries(p.agents.map((a) => [a.id, a])), [p.agents]);
-  const lead = p.agents.find((a) => a.lead)!;
-  const x = (c: number, t: number) => NOWX - (A - (c * p.period + t)) * PX;
-
-  const status = (s: InvSpan) => (r < s.start ? "pending" : r < s.end ? "running" : s.failed ? "failed" : "done");
-  const running = p.spans.filter((s) => status(s) === "running");
-  const subCount = new Set(running.filter((s) => !byId[s.agent]!.lead).map((s) => s.agent)).size;
-  const runningLead = running.some((s) => byId[s.agent]!.lead);
-  const headline = subCount > 0 ? p.labels.working([], subCount) : runningLead ? p.labels.working([lead.name], 0) : "";
-
-  const cycles = [cycle - 1, cycle];
-
-  return (
+  const lead = p.agents.find((a) => a.lead) ?? p.agents[0];
+  const frame = (children: ReactNode) => (
     <AgentFrame
+      shell={p.shell}
       brand="Northwind"
       activeId="Runs"
       nav={[navSection("a", ["Overview", "Agents", "Runs", "Workload", "Guardrails"])]}
       contentClassName="overflow-y-auto"
     >
+      {children}
+    </AgentFrame>
+  );
+  if (!lead) return frame(<p className="px-5 pt-4 text-[0.875rem] text-muted">{labels.noAgents}</p>);
+  const x = (c: number, t: number) => NOWX - (A - (c * p.period + t)) * PX;
+
+  const spans = p.spans.filter((s) => byId[s.agent]);
+  const status = (s: InvSpan) => (r < s.start ? "pending" : r < s.end ? "running" : s.failed ? "failed" : "done");
+  const running = spans.filter((s) => status(s) === "running");
+  const subCount = new Set(running.filter((s) => !byId[s.agent]!.lead).map((s) => s.agent)).size;
+  const runningLead = running.some((s) => byId[s.agent]!.lead);
+  const headline = subCount > 0 ? labels.working([], subCount) : runningLead ? labels.working([lead.name], 0) : "";
+
+  const cycles = [cycle - 1, cycle];
+
+  return frame(
       <div className="relative">
         <header className="flex h-[2.875rem] items-center justify-between px-5">
           <span className="text-[0.875rem] font-medium text-fg">{p.title}</span>
           <div className="flex items-center gap-1.5">
-            <Button variant="secondary" size="sm" leadingIcon={<RotateCcw />} onClick={p.onReplay}>{p.labels.replay}</Button>
-            <Button variant="secondary" size="sm" leadingIcon={<Share2 />} onClick={p.onShare}>{p.labels.share}</Button>
+            <Button variant="secondary" size="sm" leadingIcon={<RotateCcw />} onClick={p.onReplay}>{labels.replay}</Button>
+            <Button variant="secondary" size="sm" leadingIcon={<Share2 />} onClick={p.onShare}>{labels.share}</Button>
           </div>
         </header>
         <div className="mx-auto w-[65.75rem]">
@@ -162,7 +214,7 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
               </div>
               <div className="flex items-center gap-2">
                 <span className="rounded-md bg-raised px-2 text-[0.8125rem] leading-6 text-fg">{clock(r)} / {clock(p.runLength)}</span>
-                <button type="button" aria-label={p.labels.pause} className="inline-flex size-6 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
+                <button type="button" aria-label={labels.pause} onClick={p.onPause} className="inline-flex size-6 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
                   <Pause className="size-3.5 fill-current" />
                 </button>
               </div>
@@ -170,10 +222,10 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
             <div className="relative overflow-hidden border-t border-line" style={{ height: 268 }} role="img" aria-label={p.runName}>
               {[15, 10, 5].map((s) => (
                 <div key={s} className="absolute inset-y-0 border-l border-white/[0.05]" style={{ left: NOWX - s * PX }}>
-                  <span className="absolute left-0 top-[0.5rem] -translate-x-1/2 text-[0.75rem] text-[#909096]">−{s}s</span>
+                  <span className="absolute left-0 top-[0.5rem] -translate-x-1/2 text-[0.75rem] text-[#909096]">{labels.secondsAgo ? labels.secondsAgo(s) : <>−{s}s</>}</span>
                 </div>
               ))}
-              <span className="absolute top-[0.5rem] -translate-x-1/2 rounded-[0.3125rem] bg-info-bg px-1.5 text-[0.6875rem] leading-[1rem] text-info" style={{ left: NOWX }}>{p.labels.now}</span>
+              <span className="absolute top-[0.5rem] -translate-x-1/2 rounded-[0.3125rem] bg-info-bg px-1.5 text-[0.6875rem] leading-[1rem] text-info" style={{ left: NOWX }}>{labels.now}</span>
               <div className="absolute inset-y-0 border-l border-info/70" style={{ left: NOWX }} />
               <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-surface to-transparent" style={{ zIndex: 3 }} />
               <svg className="absolute inset-0" width="100%" height="100%" aria-hidden>
@@ -183,8 +235,9 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
                     const fx = x(c, g.forkAt);
                     const jx = x(c, g.joinAt);
                     return g.agents.map((id, ai) => {
-                      const ag = byId[id]!;
-                      const mine = p.spans.filter((s) => s.agent === id && s.start >= g.forkAt && s.end <= g.joinAt + 0.5);
+                      const ag = byId[id];
+                      if (!ag) return null;
+                      const mine = spans.filter((s) => s.agent === id && s.start >= g.forkAt && s.end <= g.joinAt + 0.5);
                       if (!mine.length) return null;
                       const y = SLOT_Y[ag.slot ?? 0]! - 54;
                       const ly = LEAD_Y - 54;
@@ -216,7 +269,7 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
                 {lead.name}
               </span>
               {cycles.flatMap((c) =>
-                p.spans.map((s) => {
+                spans.map((s) => {
                   const ag = byId[s.agent]!;
                   const left = x(c, s.start);
                   const w = (s.end - s.start) * PX;
@@ -225,7 +278,7 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
                   const visibleNow = c < cycle || r >= s.start;
                   const clipped = Math.min(w, Math.max(0, NOWX - left));
                   const grp = p.groups.find((g) => !ag.lead && s.start >= g.forkAt && s.end <= g.joinAt + 0.5);
-                  const first = grp && p.spans.find((q) => q.agent === s.agent && q.start >= grp.forkAt)?.id === s.id;
+                  const first = grp && spans.find((q) => q.agent === s.agent && q.start >= grp.forkAt)?.id === s.id;
                   if (!visibleNow) return null;
                   return (
                     <div key={`${c}-${s.id}`}>
@@ -255,8 +308,8 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
             </div>
             <div className="border-t border-line px-4 pt-3">
               <div className="flex items-center justify-between text-[0.8125rem] text-muted">
-                <span className="text-fg">{p.labels.context}</span>
-                <span className="text-[#909096]">{p.labels.contextHint}</span>
+                <span className="text-fg">{labels.context}</span>
+                <span className="text-[#909096]">{labels.contextHint}</span>
               </div>
               <ul className="mt-2.5 grid grid-flow-col grid-cols-2 grid-rows-3 gap-x-6 gap-y-1.5">
                 {p.agents.map((a) => {
@@ -274,10 +327,10 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
             </div>
           </section>
           <div className="mt-6 grid grid-cols-2 gap-[0.8125rem] pb-8">
-            <section aria-label={p.labels.steps}>
-              <div className="flex items-center gap-2 text-[0.8125rem] text-muted">{p.labels.steps}<span className="text-[#909096]">{p.spans.length}</span></div>
+            <section aria-label={labels.steps}>
+              <div className="flex items-center gap-2 text-[0.8125rem] text-muted">{labels.steps}<span className="text-[#909096]">{spans.length}</span></div>
               <ul className="mt-2 overflow-hidden rounded-xl border border-line bg-surface">
-                {p.spans.map((s) => {
+                {spans.map((s) => {
                   const st = status(s);
                   const ag = byId[s.agent]!;
                   return (
@@ -286,8 +339,8 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
                       <span className="text-fg">{s.label}</span>
                       <span className="text-muted">{ag.name}</span>
                       <span className="ml-auto text-[0.8125rem] text-muted">
-                        {st === "running" && <span className="rounded-md bg-info-bg px-2 py-0.5 text-[0.75rem] text-info">{p.labels.running}</span>}
-                        {st === "failed" && <span className="rounded-md bg-danger-bg px-2 py-0.5 text-[0.75rem] text-danger">{p.labels.failed}</span>}
+                        {st === "running" && <span className="rounded-md bg-info-bg px-2 py-0.5 text-[0.75rem] text-info">{labels.running}</span>}
+                        {st === "failed" && <span className="rounded-md bg-danger-bg px-2 py-0.5 text-[0.75rem] text-danger">{labels.failed}</span>}
                         {(st === "done" || st === "pending") && `${(s.end - s.start).toFixed(1)}s${s.stat ? ` · ${s.stat}` : ""}`}
                       </span>
                     </li>
@@ -295,8 +348,8 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
                 })}
               </ul>
             </section>
-            <section aria-label={p.labels.usage}>
-              <div className="text-[0.8125rem] text-muted">{p.labels.usage}</div>
+            <section aria-label={labels.usage}>
+              <div className="text-[0.8125rem] text-muted">{labels.usage}</div>
               <div className="mt-2 rounded-xl border border-line bg-surface p-4">
                 <div className="flex items-center gap-2.5 text-[0.875rem] text-fg">
                   <span className="[&_svg]:size-[1.125rem]">{p.usage.icon}</span>
@@ -307,10 +360,11 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
                 <ul className="mt-2.5 flex gap-4 text-[0.8125rem] text-muted">
                   {p.usage.segments.map((sg) => <li key={sg.id} className="flex items-center gap-1.5"><span className="size-2 rounded-[0.1875rem]" style={{ background: sg.color }} />{sg.label}<span className="text-fg">{sg.value}</span></li>)}
                 </ul>
-                <div className="mt-4 text-[0.8125rem] text-muted">{p.labels.byAgent}</div>
+                <div className="mt-4 text-[0.8125rem] text-muted">{labels.byAgent}</div>
                 <ul className="mt-1.5">
                   {p.usage.byAgent.map((b) => {
-                    const ag = p.agents.find((a) => a.name === b.agent)!;
+                    const ag = p.agents.find((a) => a.name === b.agent);
+                    if (!ag) return null;
                     return (
                       <li key={b.agent} className="flex h-8 items-center gap-2.5 text-[0.875rem] text-fg">
                         <PixelGlyph pattern={ag.glyph} color={ag.color} size={13} />
@@ -325,8 +379,7 @@ export function AgentInvestigationScreen(p: AgentInvestigationScreenProps) {
             </section>
           </div>
         </div>
-      </div>
-    </AgentFrame>
+      </div>,
   );
 }
 void Play;

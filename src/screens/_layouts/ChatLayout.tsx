@@ -3,20 +3,41 @@
  * bottom) + optional right rail for a canvas / graph / board.
  * Reuses: AppShell (collapsed), @/components/chat-composer (ChatComposer), lucide-react.
  */
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { ChatComposer, type ChatComposerProps } from "@/components/chat-composer";
+import { IconButton } from "@/components/icon-button";
 import { AppShell, type AppShellProps } from "./AppShell";
+import { resolveLayoutShell, type ScreenShellExtras } from "./shell";
 
-export interface ChatLayoutProps {
-  /** Props forwarded to the AppShell rail (brand, nav, activeId, user...). `collapsed` is forced on. */
-  shell: Omit<AppShellProps, "children" | "header" | "headerActions" | "aside" | "collapsed" | "flat">;
+/** An icon button in the conversation header. */
+export interface ChatHeaderAction {
+  /** Stable id passed to `onClick`. */
+  id: string;
+  /** Accessible name (translatable). */
+  label: string;
+  /** The icon. */
+  icon: ReactNode;
+  /** Called with the action id. */
+  onClick?: (id: string) => void;
+  /** Disables the button. */
+  disabled?: boolean;
+}
+
+export interface ChatLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "children"> {
+  /**
+   * Props forwarded to the AppShell rail (brand, nav, activeId, user, onNavigate, onSearch, labels, fluid...).
+   * `collapsed` is forced on. Also accepts the `ScreenShell` extras `navLabels`, `sectionLabels`, `brandIcon`, `onBrandClick`.
+   */
+  shell: Omit<AppShellProps, "children" | "header" | "headerActions" | "aside" | "collapsed" | "flat"> & ScreenShellExtras;
   /** Conversation title in the column header. */
   title?: ReactNode;
   /** Leading mark of the title. */
   titleIcon?: ReactNode;
   /** Right side of the conversation header (icon buttons). */
   headerActions?: ReactNode;
+  /** Header icon buttons built by the layout (rendered after `headerActions`, small IconButtons, the same as the screens use). */
+  actions?: ChatHeaderAction[];
   /** Messages: render user bubbles, assistant text, tool cards... Scrolls and sticks to its own overflow. */
   children?: ReactNode;
   /** Props for the docked ChatComposer. Omit to hide the composer. */
@@ -35,14 +56,16 @@ export function ChatLayout({
   title,
   titleIcon,
   headerActions,
+  actions,
   children,
   composer,
   threadWidth = 393,
   rail,
   className,
+  ...rest
 }: ChatLayoutProps) {
   return (
-    <AppShell {...shell} collapsed className={className} contentClassName="overflow-hidden">
+    <AppShell {...resolveLayoutShell(shell)} {...rest} collapsed className={className} contentClassName="overflow-hidden">
       <div className="flex h-full overflow-hidden rounded-xl border border-line-strong bg-[#141416]">
         <section
           style={{ width: rail ? threadWidth : undefined }}
@@ -53,7 +76,14 @@ export function ChatLayout({
               {titleIcon}
               {title}
             </div>
-            <div className="flex items-center gap-1">{headerActions}</div>
+            <div className="flex items-center gap-1">
+              {headerActions}
+              {actions?.map((a) => (
+                <IconButton key={a.id} aria-label={a.label} size="sm" disabled={a.disabled} onClick={() => a.onClick?.(a.id)}>
+                  {a.icon}
+                </IconButton>
+              ))}
+            </div>
           </header>
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3" role="log" aria-live="polite">
             {children}

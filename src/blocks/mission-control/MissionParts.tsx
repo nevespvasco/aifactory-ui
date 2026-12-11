@@ -3,12 +3,16 @@
  * Reuses: SegmentedControl (filter tabs), FleetAgent / FleetStatus types from agent-fleet,
  * brand glyphs from agent-lanes/story-icons. Everything else is block-specific markup.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import { CircleCheck, TriangleAlert, User } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { SegmentedControl } from "@/components/segmented-control";
 import type { FleetAgent, FleetStatus } from "@/components/agent-fleet";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
+
+// api-audit-ignore format "en-US" is the fallback locale of the default money formatter when `locale` is not passed (keeps the original
+// "$2.15" output); apps pass `currency` / `locale` or `formatMoney`.
 
 /* ---------------------------------------------------------------- clock */
 
@@ -45,18 +49,21 @@ export function MissionHeader({
   filters,
   value,
   onValueChange,
+  filterLabel,
 }: {
   title: string;
   filters: MissionFilter[];
   value?: string;
   onValueChange?: (value: string) => void;
+  /** Accessible name of the filter tabs. Defaults to "<title> filter". */
+  filterLabel?: string;
 }) {
   return (
     <header className="flex h-6 items-center justify-between">
       <h2 className="text-[0.71875rem] font-medium leading-none text-fg">{title}</h2>
       <SegmentedControl
         variant="track"
-        aria-label={`${title} filter`}
+        aria-label={filterLabel ?? `${title} filter`}
         value={value}
         defaultValue={filters[0]?.value}
         onValueChange={onValueChange}
@@ -92,7 +99,32 @@ const H = 72;
 const SIGMA = 17.5;
 const PEAK = 60;
 
-export interface SinceYouLookedProps {
+/** UI text of the activity chart. */
+export interface SinceYouLookedLabels {
+  /** "Since 10:54 AM"; `time` is already formatted. */
+  since: (time: string) => string;
+  /** Window chip ("45m"). */
+  windowShort: (minutes: number) => string;
+  /** Word after the done count. */
+  done: string;
+  /** Words after the needs-you count. */
+  needYou: string;
+  /** Word after the failed count. */
+  failed: string;
+  /** Accessible name of the chart. */
+  chart: string;
+}
+
+const defaultSinceLabels: SinceYouLookedLabels = {
+  since: (time) => `Since ${time}`,
+  windowShort: (m) => `${m}m`,
+  done: "done",
+  needYou: "need you",
+  failed: "failed",
+  chart: "Agent activity while you were away",
+};
+
+export interface SinceYouLookedProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   title?: string;
   /** Start of the window at mount, minutes since midnight. */
   startMinutes: number;
@@ -101,11 +133,26 @@ export interface SinceYouLookedProps {
   events: PulseEvent[];
   /** Simulated seconds per real second (the window slides along). 0 freezes it. */
   speed?: number;
-  className?: string;
+  /** Formats a clock time given in minutes since midnight. Defaults to "10:54 AM". */
+  formatTime?: (minutesOfDay: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<SinceYouLookedLabels>;
 }
 
 /** Activity chart for the time the user was away, with per-outcome counts. */
-export function SinceYouLooked({ title = "Since you looked", startMinutes, windowMinutes, events, speed = 0, className }: SinceYouLookedProps) {
+export function SinceYouLooked({
+  title = "Since you looked",
+  startMinutes,
+  windowMinutes,
+  events,
+  speed = 0,
+  formatTime = formatClock,
+  labels,
+  className,
+  ...rest
+}: SinceYouLookedProps) {
+  const l = { ...defaultSinceLabels, ...labels };
+  const gradientId = useId();
   const t = useSimClock(speed, speed > 0);
   const shift = t / 60; // minutes
   const px = W / windowMinutes;
@@ -121,33 +168,33 @@ export function SinceYouLooked({ title = "Since you looked", startMinutes, windo
   const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
   const counts = (k: PulseKind) => events.filter((e) => e.kind === k).length;
   return (
-    <section aria-label={title} className={cn("rounded-[0.875rem] border border-line bg-[#1c1c1e] px-3 pb-[0.4375rem] pt-3", className)}>
+    <section {...rest} aria-label={title} className={cn("rounded-[0.875rem] border border-line bg-[#1c1c1e] px-3 pb-[0.4375rem] pt-3", className)}>
       <div className="flex items-start justify-between">
         <div>
           <h3 className="text-[0.625rem] font-medium leading-[0.875rem] text-fg">{title}</h3>
           <p className="mt-[0.1875rem] flex items-center gap-[0.3125rem] text-[0.60625rem] leading-[0.875rem] text-muted">
-            Since {formatClock(start)}
-            <span className="rounded-[0.25rem] bg-[#29292c] px-[0.25rem] text-[0.59375rem] leading-[0.8125rem] text-fg-soft">{windowMinutes}m</span>
+            {l.since(formatTime(start))}
+            <span className="rounded-[0.25rem] bg-[#29292c] px-[0.25rem] text-[0.59375rem] leading-[0.8125rem] text-fg-soft">{l.windowShort(windowMinutes)}</span>
           </p>
         </div>
         <ul className="mt-[0.1875rem] flex items-center gap-[0.625rem] text-[0.59375rem] text-muted" aria-live="polite">
           <li className="flex items-center gap-[0.25rem]">
             <CircleCheck className="size-[0.625rem]" strokeWidth={1.75} />
-            <span className="font-semibold text-fg-soft">{counts("done")}</span> done
+            <span className="font-semibold text-fg-soft">{counts("done")}</span> {l.done}
           </li>
           <li className="flex items-center gap-[0.25rem]">
             <User className="size-[0.625rem]" strokeWidth={1.75} />
-            <span className="font-semibold text-fg-soft">{counts("needs-you")}</span> need you
+            <span className="font-semibold text-fg-soft">{counts("needs-you")}</span> {l.needYou}
           </li>
           <li className="flex items-center gap-[0.25rem]">
             <TriangleAlert className="size-[0.625rem]" strokeWidth={1.75} />
-            <span className="font-semibold text-fg-soft">{counts("failed")}</span> failed
+            <span className="font-semibold text-fg-soft">{counts("failed")}</span> {l.failed}
           </li>
         </ul>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="mt-[0.625rem] block h-[4.5rem] w-full overflow-visible" preserveAspectRatio="none" role="img" aria-label="Agent activity while you were away">
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="mt-[0.625rem] block h-[4.5rem] w-full overflow-visible" preserveAspectRatio="none" role="img" aria-label={l.chart}>
         <defs>
-          <linearGradient id="pulse-fill" x1="0" x2="0" y1="0" y2="1">
+          <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor="#fff" stopOpacity="0.08" />
             <stop offset="1" stopColor="#fff" stopOpacity="0.01" />
           </linearGradient>
@@ -158,15 +205,15 @@ export function SinceYouLooked({ title = "Since you looked", startMinutes, windo
           ))}
         </g>
         {xs[0] > 0 && xs[0] < W && <line x1={xs[0]} x2={xs[0]} y1="0" y2={H} stroke="rgb(255 255 255 / 0.07)" />}
-        <path d={`${line}L${W} ${H}L0 ${H}Z`} fill="url(#pulse-fill)" />
+        <path d={`${line}L${W} ${H}L0 ${H}Z`} fill={`url(#${gradientId})`} />
         <path d={line} fill="none" stroke="#a9a9ae" strokeWidth="1.25" strokeLinejoin="round" />
         {events.map((e, i) =>
           xs[i] > 0 && xs[i] < W ? <circle key={e.id} cx={xs[i]} cy={H - Math.min(PEAK + 4, level(xs[i]))} r="2.1" fill={kindColor[e.kind]} stroke="#1c1c1e" strokeWidth="0.6" /> : null,
         )}
       </svg>
       <div className="mt-[0.25rem] flex justify-between text-[0.53125rem] leading-3 text-subtle">
-        <span>{formatClock(start)}</span>
-        <span>{formatClock(start + windowMinutes)}</span>
+        <span>{formatTime(start)}</span>
+        <span>{formatTime(start + windowMinutes)}</span>
       </div>
     </section>
   );
@@ -193,23 +240,43 @@ const Sparkle = ({ color }: { color: string }) => (
   </svg>
 );
 
+/** UI text of the needs-you queue (the heading is the `title` prop). */
+export interface NeedsYouLabels {
+  /** Status of a failed item without its own `statusLabel`. */
+  failed: string;
+  /** Status of a waiting item; `time` is already formatted. */
+  waiting: (time: string) => string;
+}
+
+const defaultNeedsYouLabels: NeedsYouLabels = { failed: "Failed", waiting: (time) => `Waiting for you · ${time}` };
+
+export interface NeedsYouPanelProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
+  title?: string;
+  items: NeedsYouItem[];
+  /** Called with the item that was pressed. */
+  onOpen?: (item: NeedsYouItem) => void;
+  /** Detail and status lines start at the card's left padding instead of lining up with the title. */
+  flush?: boolean;
+  /** Formats the waiting time given in seconds. Defaults to "14m 00s". */
+  formatDuration?: (seconds: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<NeedsYouLabels>;
+}
+
 export function NeedsYouPanel({
   title = "Needs you",
   items,
   onOpen,
   flush = false,
+  formatDuration = mss,
+  labels,
   className,
-}: {
-  title?: string;
-  items: NeedsYouItem[];
-  onOpen?: (item: NeedsYouItem) => void;
-  /** Detail and status lines start at the card's left padding instead of lining up with the title. */
-  flush?: boolean;
-  className?: string;
-}) {
+  ...rest
+}: NeedsYouPanelProps) {
+  const l = { ...defaultNeedsYouLabels, ...labels };
   const t = useSimClock(1);
   return (
-    <section aria-label={title} className={cn("rounded-[0.875rem] bg-[#171719] px-[0.125rem] pb-[0.625rem] pt-[0.5rem]", className)}>
+    <section {...rest} aria-label={title} className={cn("rounded-[0.875rem] bg-[#171719] px-[0.125rem] pb-[0.625rem] pt-[0.5rem]", className)}>
       <h3 className="flex h-[0.875rem] items-center gap-[0.25rem] pl-[0.6875rem] text-[0.53125rem] font-medium uppercase leading-none tracking-[0.1em] text-subtle">
         <svg aria-hidden viewBox="0 0 12 12" className="size-[0.6875rem] text-[#3f93e0]" fill="currentColor">
           <path d="M5 .8c.3 2.6 1.4 3.7 4 4-2.6.3-3.7 1.4-4 4-.3-2.6-1.4-3.7-4-4 2.6-.3 3.7-1.4 4-4Z" />
@@ -245,7 +312,7 @@ export function NeedsYouPanel({
                         <path d="M5 .8 9.6 9H.4Z" fill="#e8c24e" />
                       </svg>
                     )}
-                    {failed ? (it.statusLabel ?? "Failed") : `Waiting for you · ${mss((it.waitingSeconds ?? 0) + t)}`}
+                    {failed ? (it.statusLabel ?? l.failed) : l.waiting(formatDuration((it.waitingSeconds ?? 0) + t))}
                   </span>
                 </span>
               </button>
@@ -267,7 +334,7 @@ const badgeTone: Record<FleetStatus, { label: string; cls: string }> = {
   failed: { label: "Failed", cls: "bg-danger-bg text-danger" },
 };
 
-export function MissionBadge({ status, className }: { status: FleetStatus; className?: string }) {
+export function MissionBadge({ status, label, className }: { status: FleetStatus; /** Text of the badge. Defaults to the English status word. */ label?: string; className?: string }) {
   const b = badgeTone[status];
   return (
     <span className={cn("inline-flex h-[0.875rem] shrink-0 items-center gap-[0.1875rem] rounded-[0.25rem] px-[0.3125rem] text-[0.53125rem] font-medium leading-none", b.cls, className)}>
@@ -290,7 +357,7 @@ export function MissionBadge({ status, className }: { status: FleetStatus; class
           <path d="M5 2.8V5l1.4.9" />
         </svg>
       )}
-      {badgeTone[status].label}
+      {label ?? badgeTone[status].label}
     </span>
   );
 }
@@ -332,14 +399,13 @@ function Pie() {
   );
 }
 
-const money = (n: number) => `$${n.toFixed(2)}`;
 const ticks = (s: FleetStatus) => s === "running" || s === "needs-you";
 
-function Spend({ agent, t }: { agent: FleetAgent; t: number }) {
+function Spend({ agent, t, money, formatDuration }: { agent: FleetAgent; t: number; money: (n: number) => string; formatDuration: (seconds: number) => string }) {
   return (
     <span className="shrink-0 whitespace-nowrap text-[0.58125rem] leading-3 text-[#85858a]">
       <span className="font-medium text-fg">{money(agent.cost)}</span>
-      {agent.elapsedSeconds != null && <> · {mss(agent.elapsedSeconds + (ticks(agent.status) ? t : 0))}</>}
+      {agent.elapsedSeconds != null && <> · {formatDuration(agent.elapsedSeconds + (ticks(agent.status) ? t : 0))}</>}
     </span>
   );
 }
@@ -348,27 +414,84 @@ function flat(a: FleetAgent): FleetAgent[] {
   return (a.subAgents ?? []).flatMap((s) => [s, ...flat(s)]);
 }
 
-function summarize(a: FleetAgent) {
-  const subs = flat(a);
-  if (!subs.length) return "No sub-agents";
-  const c = (s: FleetStatus) => subs.filter((x) => x.status === s).length;
-  if (c("needs-you")) return `${c("needs-you")} ${c("needs-you") === 1 ? "needs" : "need"} you`;
-  if (c("failed")) return `${c("failed")} failed`;
-  if (c("done") === subs.length) return `All ${subs.length} done`;
-  return `${c("running")}/${subs.length} running`;
+/** UI text of the agents card (the heading is the `title` prop). */
+export interface MissionAgentsLabels {
+  /** Accessible name of the lead agents list. */
+  leadAgents: string;
+  /** Accessible name of the sub-agents list of a lead. */
+  subAgentsOf: (leadName: string) => string;
+  /** Status badge text. */
+  status: Record<FleetStatus, string>;
+  /** Lead summary when it has no sub-agents. */
+  noSubAgents: string;
+  /** Lead summary when sub-agents wait on you ("2 need you" / "1 needs you"). */
+  needYou: (count: number) => string;
+  /** Lead summary when sub-agents failed. */
+  failed: (count: number) => string;
+  /** Lead summary when every sub-agent is done. */
+  allDone: (count: number) => string;
+  /** Lead summary while sub-agents run ("2/4 running"). */
+  runningOf: (running: number, total: number) => string;
+  /** Header count of agents and sub-agents. */
+  fleetSize: (agents: number, subAgents: number) => string;
+  /** Header count of running agents. */
+  running: (count: number) => string;
+  /** Header count of agents waiting on you. */
+  needYouCount: (count: number) => string;
+  /** Default label of the answer button (when `answerLabel` is not set). */
+  answer: string;
 }
 
-export interface MissionAgentsProps {
+const defaultAgentsLabels: MissionAgentsLabels = {
+  leadAgents: "Lead agents",
+  subAgentsOf: (name) => `${name} sub-agents`,
+  status: Object.fromEntries(Object.entries(badgeTone).map(([k, v]) => [k, v.label])) as Record<FleetStatus, string>,
+  noSubAgents: "No sub-agents",
+  needYou: (n) => `${n} ${n === 1 ? "needs" : "need"} you`,
+  failed: (n) => `${n} failed`,
+  allDone: (n) => `All ${n} done`,
+  runningOf: (running, total) => `${running}/${total} running`,
+  fleetSize: (agents, subAgents) => `${agents} agents / ${subAgents} sub-agents`,
+  running: (n) => `${n} running`,
+  needYouCount: (n) => `${n} need you`,
+  answer: "Answer",
+};
+
+function summarize(a: FleetAgent, l: MissionAgentsLabels) {
+  const subs = flat(a);
+  if (!subs.length) return l.noSubAgents;
+  const c = (s: FleetStatus) => subs.filter((x) => x.status === s).length;
+  if (c("needs-you")) return l.needYou(c("needs-you"));
+  if (c("failed")) return l.failed(c("failed"));
+  if (c("done") === subs.length) return l.allDone(subs.length);
+  return l.runningOf(c("running"), subs.length);
+}
+
+export interface MissionAgentsProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   title?: string;
   agents: FleetAgent[];
   /** Simulated seconds per real second for clocks. */
   speed?: number;
+  /** Selected lead id (controlled). */
   selectedId?: string;
+  /** Initially selected lead id; defaults to the first agent. */
   defaultSelectedId?: string;
+  /** Called with the id of the lead that was selected. */
   onSelectedChange?: (id: string) => void;
+  /** Label of the answer button. Defaults to `labels.answer`. */
   answerLabel?: string;
+  /** Called with the sub-agent whose answer button was pressed. */
   onAnswer?: (agent: FleetAgent) => void;
-  className?: string;
+  /** ISO 4217 currency code of every cost. */
+  currency?: string;
+  /** BCP 47 locale for money. Without it money uses `en-US` (the original look). */
+  locale?: string;
+  /** Formats every amount of money. Defaults to `Intl.NumberFormat` with `currency` and `locale`. */
+  formatMoney?: (amount: number) => string;
+  /** Formats every elapsed time given in seconds. Defaults to "3m 05s". */
+  formatDuration?: (seconds: number) => string;
+  /** Override any UI text. */
+  labels?: Partial<MissionAgentsLabels>;
 }
 
 const LEAD_W = 241;
@@ -380,7 +503,7 @@ const SUB_GAP = 6.75;
 const GUT = 35.5;
 const BLUE = "#5baef2";
 
-function CardBody({ agent, footerLeft, footerRight }: { agent: FleetAgent; footerLeft?: ReactNode; footerRight: ReactNode }) {
+function CardBody({ agent, statusLabel, footerLeft, footerRight }: { agent: FleetAgent; statusLabel: string; footerLeft?: ReactNode; footerRight: ReactNode }) {
   return (
     <>
       <span className="flex h-6 items-start gap-[0.375rem]">
@@ -391,7 +514,7 @@ function CardBody({ agent, footerLeft, footerRight }: { agent: FleetAgent; foote
           <span className="block truncate text-[0.63125rem] font-medium leading-[0.8125rem] text-fg">{agent.name}</span>
           <span className="block truncate text-[0.525rem] leading-[0.6875rem] text-[#8a8a8f]">{agent.model}</span>
         </span>
-        <MissionBadge status={agent.status} className="-mt-[1px]" />
+        <MissionBadge status={agent.status} label={statusLabel} className="-mt-[1px]" />
       </span>
       <span className="mt-[0.21875rem] flex h-[0.875rem] items-center">
         <ToolStack agent={agent} />
@@ -413,13 +536,36 @@ export function MissionAgents({
   selectedId,
   defaultSelectedId,
   onSelectedChange,
-  answerLabel = "Answer",
+  answerLabel: answerLabelProp,
   onAnswer,
+  currency = "USD",
+  locale,
+  formatMoney,
+  formatDuration = mss,
+  labels,
   className,
+  ...rest
 }: MissionAgentsProps) {
+  const l: MissionAgentsLabels = { ...defaultAgentsLabels, ...labels, status: { ...defaultAgentsLabels.status, ...labels?.status } };
+  const answerLabel = answerLabelProp ?? l.answer;
+  // "en-US" is the fallback locale when `locale` is not passed (keeps the original output); grouping stays off in that case
+  // because the original `toFixed(2)` never grouped.
+  const money =
+    formatMoney ??
+    ((n: number) =>
+      new Intl.NumberFormat(locale ?? "en-US", {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        useGrouping: locale !== undefined,
+      }).format(n));
   const reduced = useReducedMotion();
-  const [inner, setInner] = useState(defaultSelectedId ?? agents[0]?.id);
-  const selected = selectedId ?? inner;
+  const [selected, setSelected] = useControllableState<string | undefined>({
+    value: selectedId,
+    defaultValue: defaultSelectedId ?? agents[0]?.id,
+    onChange: onSelectedChange ? (id) => id !== undefined && onSelectedChange(id) : undefined,
+  });
   const t = useSimClock(speed, speed > 0);
   const idx = Math.max(0, agents.findIndex((a) => a.id === selected));
   const lead = agents[idx];
@@ -429,13 +575,13 @@ export function MissionAgents({
   const running = all.filter((a) => a.status === "running").length;
   const needs = all.filter((a) => a.status === "needs-you").length;
   const total = agents.reduce((s, a) => s + a.cost, 0);
-  const bodyH = Math.max(agents.length * LEAD_H + (agents.length - 1) * LEAD_GAP, subs.length * SUB_H + (subs.length - 1) * SUB_GAP - 3);
+  const bodyH = Math.max(0, agents.length * LEAD_H + (agents.length - 1) * LEAD_GAP, subs.length * SUB_H + (subs.length - 1) * SUB_GAP - 3);
   const ys = idx * (LEAD_H + LEAD_GAP) + LEAD_H / 2;
   const trunk = LEAD_W + GUT / 2;
   const subX = LEAD_W + GUT;
 
   return (
-    <section aria-label={title} className={cn("rounded-[0.875rem] border border-line bg-[#1a1a1c]", className)}>
+    <section {...rest} aria-label={title} className={cn("rounded-[0.875rem] border border-line bg-[#1a1a1c]", className)}>
       <header className="flex h-[2.3125rem] items-center border-b border-line px-[0.75rem] text-[0.58125rem] text-[#85858a]">
         <svg aria-hidden viewBox="0 0 12 12" className="size-[0.5625rem] text-[#4aaaf6]" fill="currentColor">
           <path d="M5 .8c.3 2.6 1.4 3.7 4 4-2.6.3-3.7 1.4-4 4-.3-2.6-1.4-3.7-4-4 2.6-.3 3.7-1.4 4-4Z" />
@@ -443,16 +589,14 @@ export function MissionAgents({
         </svg>
         <h3 className="ml-[0.5rem] text-[0.65625rem] font-medium text-fg">{title}</h3>
         <p className="ml-auto flex items-center gap-[0.5rem] whitespace-nowrap" role="status">
-          <span>
-            {agents.length} agents / {subCount} sub-agents
-          </span>
-          <span>{running} running</span>
-          <span>{needs} need you</span>
+          <span>{l.fleetSize(agents.length, subCount)}</span>
+          <span>{l.running(running)}</span>
+          <span>{l.needYouCount(needs)}</span>
           <span className="ml-[0.3125rem] text-[0.625rem] font-medium text-fg">{money(total)}</span>
         </p>
       </header>
       <div className="relative mx-[0.78125rem] mb-[0.8125rem] mt-[0.75rem]" style={{ height: bodyH }}>
-        <ul aria-label="Lead agents" className="absolute left-0 top-0 flex flex-col" style={{ width: LEAD_W, gap: LEAD_GAP }}>
+        <ul aria-label={l.leadAgents} className="absolute left-0 top-0 flex flex-col" style={{ width: LEAD_W, gap: LEAD_GAP }}>
           {agents.map((a) => {
             const on = a.id === selected;
             return (
@@ -460,17 +604,14 @@ export function MissionAgents({
                 <button
                   type="button"
                   aria-pressed={on}
-                  onClick={() => {
-                    setInner(a.id);
-                    onSelectedChange?.(a.id);
-                  }}
+                  onClick={() => setSelected(a.id)}
                   className={cn(
                     "block w-full rounded-[0.625rem] border border-line bg-[#1c1c1e] px-2 pb-2 pt-[0.4375rem] text-left transition-[opacity] duration-300 ease-out-quint",
                     on ? "opacity-100 shadow-card" : "opacity-[0.4] hover:opacity-80 focus-visible:opacity-80",
                   )}
                   style={{ height: LEAD_H }}
                 >
-                  <CardBody agent={a} footerLeft={<><Pie />{summarize(a)}</>} footerRight={<Spend agent={a} t={t} />} />
+                  <CardBody agent={a} statusLabel={l.status[a.status]} footerLeft={<><Pie />{summarize(a, l)}</>} footerRight={<Spend agent={a} t={t} money={money} formatDuration={formatDuration} />} />
                 </button>
               </li>
             );
@@ -511,7 +652,7 @@ export function MissionAgents({
             />
           )}
         </svg>
-        <ul aria-label={lead ? `${lead.name} sub-agents` : undefined} className="absolute top-0" style={{ left: subX }}>
+        <ul aria-label={lead ? l.subAgentsOf(lead.name) : undefined} className="absolute top-0" style={{ left: subX }}>
           {subs.map((s, i) => (
             <motion.li
               key={`${lead.id}-${s.id}`}
@@ -523,6 +664,7 @@ export function MissionAgents({
             >
               <CardBody
                 agent={s}
+                statusLabel={l.status[s.status]}
                 footerRight={
                   s.status === "needs-you" ? (
                     <button
@@ -534,7 +676,7 @@ export function MissionAgents({
                     </button>
                   ) : null
                 }
-                footerLeft={<Spend agent={s} t={t} />}
+                footerLeft={<Spend agent={s} t={t} money={money} formatDuration={formatDuration} />}
               />
             </motion.li>
           ))}

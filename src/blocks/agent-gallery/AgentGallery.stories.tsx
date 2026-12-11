@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { AgentGallery, AgentWorkspaceMock, type AgentWorkspaceMockProps, type GalleryAgent } from "./AgentGallery";
 
@@ -67,3 +68,54 @@ export const Overview: Story = {};
 
 /** Only tiles are readable for the other agents; selecting one expands an empty card. */
 export const FirstSelected: Story = { args: { defaultIndex: 0 } };
+
+/** The app owns the active card; the workspace mock is driven from outside too (tab, search and its buttons). */
+export const Controlled: Story = {
+  render: (args) => {
+    const [index, setIndex] = useState(2);
+    const [tab, setTab] = useState("runs");
+    const [search, setSearch] = useState("");
+    const driven = agents.map((a) =>
+      a.id === "churn"
+        ? { ...a, view: <AgentWorkspaceMock {...churn} tab={tab} onTabChange={setTab} search={search} onSearchChange={setSearch} onNew={fn()} onFilter={fn()} onAddContext={fn()} /> }
+        : a,
+    );
+    return <AgentGallery {...args} agents={driven} index={index} onIndexChange={setIndex} />;
+  },
+};
+
+/** Portuguese text. */
+export const Translated: Story = {
+  args: {
+    title: "Agentes que seguem o teu guião",
+    description: "Dá a cada agente os seus passos, ferramentas e limites – e deixa-o trabalhar nas ferramentas que a tua equipa já usa.",
+    labels: { previous: "Agente anterior", next: "Agente seguinte", show: (label) => `Mostrar ${label}` },
+    agents: agents.map((a) =>
+      a.id === "churn"
+        ? {
+            ...a,
+            view: (
+              <AgentWorkspaceMock
+                {...churn}
+                tabs={[
+                  { value: "runs", label: "Execuções" },
+                  { value: "tools", label: "Ferramentas" },
+                  { value: "context", label: "Contexto" },
+                  { value: "settings", label: "Definições" },
+                ]}
+                labels={{ sections: "Secções do agente" }}
+                sectionTitle="Contexto do agente"
+                sectionDescription="Objetivos, ficheiros e regras que o agente usa em cada execução."
+                searchPlaceholder="Pesquisar contexto..."
+                filterLabel="Todos"
+                composerPlaceholder="Adiciona contexto, ex.: “Não podemos oferecer descontos”"
+                submitLabel="Adicionar contexto"
+                newLabel="Novo agente"
+                updated="há 3 min"
+              />
+            ),
+          }
+        : a,
+    ),
+  },
+};

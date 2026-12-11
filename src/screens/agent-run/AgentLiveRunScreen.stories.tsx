@@ -76,3 +76,27 @@ export const Overview: Story = {};
 export const Starting: Story = { args: { autoPlay: false, time: 0 } };
 /** Frozen once every step has finished. */
 export const Finished: Story = { args: { autoPlay: false, time: 12 } };
+
+/** The sidebar and the panel wired to the app: navigation, search, user, translated labels, breadcrumb and panel buttons. */
+export const WiredShell: Story = {
+  args: {
+    autoPlay: false,
+    time: 12,
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Home: "Início", Chat: "Conversa", Runs: "Execuções", Analytics: "Análises", Deliverables: "Entregas" },
+      sectionLabels: { g1: "Agentes" },
+    },
+    calls: 11,
+    onCrumbSelect: fn(),
+    onMore: fn(),
+    onNewTab: fn(),
+    onTogglePanel: fn(),
+    onCloseTab: fn(),
+    labels: { done: "Concluída", of: "de", seconds: " s", more: "Mais", newTab: "Novo separador", togglePanel: "Mostrar ou ocultar painel", closeTab: "Fechar separador" },
+  },
+};

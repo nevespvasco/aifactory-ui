@@ -2,11 +2,13 @@
  * Screen: scheduled agent runs: activity strip, schedule list with toggles, selected schedule panel.
  * Reuses: _shared/agent-app (AgentApp, AsideBar, StatusTag, SectionLabel, ColorDot), @/components/{switch,button}, lucide-react.
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { RefreshCw, Pause, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
 import { Switch } from "@/components/switch";
+import type { ScreenShell } from "../_layouts";
 import { AgentApp, AsideBar, ColorDot, SectionLabel, StatusTag, type AgentNavGroup, type TagTone } from "../_shared/agent-app";
 
 export interface ScheduleRow {
@@ -24,6 +26,8 @@ export interface ScheduleRow {
   on: boolean;
 }
 export interface ScheduleRunRow {
+  /** Stable id passed to `onSkipRun`; the title when omitted. */
+  id?: string;
   title: string;
   meta: string;
   status?: string;
@@ -40,7 +44,22 @@ export interface ScheduleActivity {
   nextLabel: string;
   nextValue: string;
 }
+/** Fixed words of the screen (accessible names); English by default. */
+export interface AgentSchedulesLabels {
+  /** Accessible name of a schedule's switch, from the schedule name. */
+  enabled: (name: string) => string;
+  /** Accessible name of the detail tab's "x". */
+  closeTab: string;
+  /** Accessible name of the panel toggle. */
+  togglePanel: string;
+}
+const defaultLabels: AgentSchedulesLabels = { enabled: (name) => `${name} enabled`, closeTab: "Close tab", togglePanel: "Toggle panel" };
+
 export interface AgentSchedulesScreenProps {
+  /** App wiring of the sidebar: navigation (ids are the English nav labels), search, user, translated labels, `fluid`. */
+  shell?: ScreenShell;
+  /** Extra classes on the root. */
+  className?: string;
   workspace: string;
   nav: AgentNavGroup[];
   activeNav?: string;
@@ -50,7 +69,36 @@ export interface AgentSchedulesScreenProps {
   activity: ScheduleActivity;
   listTitle: string;
   rows: ScheduleRow[];
+  /** Schedule selected at first (it stays an initial value; use `selectedScheduleId` to control it). */
   selectedId?: string;
+  /** Selected schedule id (controlled). */
+  selectedScheduleId?: string;
+  /** Initially selected schedule; `selectedId`, else the first row. */
+  defaultSelectedScheduleId?: string;
+  /** Called with the schedule id when another schedule is selected. */
+  onSelectedScheduleIdChange?: (id: string) => void;
+  /** Called with the schedule id and the row whenever a row is pressed. */
+  onSelectSchedule?: (id: string, row: ScheduleRow) => void;
+  /** Schedule switches by schedule id (controlled). */
+  enabled?: Record<string, boolean>;
+  /** Initial switches; each row's `on` by default. */
+  defaultEnabled?: Record<string, boolean>;
+  /** Called with the next switches after one is toggled. */
+  onEnabledChange?: (enabled: Record<string, boolean>) => void;
+  /** Called with the schedule id, the new state and the row when its switch is toggled. */
+  onToggleSchedule?: (id: string, on: boolean, row: ScheduleRow) => void;
+  /** Called with the selected schedule's id and the `detail` shown when "Run now" is pressed. */
+  onRunNow?: (id: string, detail: AgentSchedulesScreenProps["detail"]) => void;
+  /** Called with the selected schedule's id and the `detail` shown when "Pause" is pressed. */
+  onPause?: (id: string, detail: AgentSchedulesScreenProps["detail"]) => void;
+  /** Called with the run id (its `id`, else its title) and the run when a "Skip" button of the next runs is pressed. */
+  onSkipRun?: (id: string, run: ScheduleRunRow) => void;
+  /** Called when the detail tab's "x" is pressed; without it the "x" stays a plain glyph. */
+  onCloseTab?: () => void;
+  /** Called by the panel toggle (top right of the panel). */
+  onTogglePanel?: () => void;
+  /** Translated fixed words. */
+  labels?: Partial<AgentSchedulesLabels>;
   detail: {
     name: string;
     cadence: string;
@@ -84,7 +132,7 @@ function Activity({ a }: { a: ScheduleActivity }) {
           </g>
         ))}
         <polyline points={pts} fill="none" stroke="#4c9eeb" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
-        <circle cx={a.runs[3]! * 3.4} cy="55" r="2.4" fill="#4c9eeb" />
+        {a.runs[3] !== undefined && <circle cx={a.runs[3] * 3.4} cy="55" r="2.4" fill="#4c9eeb" />}
       </svg>
       <div className="mt-1 flex justify-between text-[0.71875rem] text-[#909096]">{a.hours.map((h) => <span key={h}>{h}</span>)}</div>
       <div className="mt-3 text-[0.84375rem]"><b className="font-medium text-fg">{a.nextLabel}</b> <span className="text-fg">{a.nextValue.split(" · ")[0]}</span> <span className="text-muted">· {a.nextValue.split(" · ")[1]}</span></div>
@@ -94,11 +142,22 @@ function Activity({ a }: { a: ScheduleActivity }) {
 
 /** Schedules overview. */
 export function AgentSchedulesScreen(p: AgentSchedulesScreenProps) {
-  const [on, setOn] = useState<Record<string, boolean>>(Object.fromEntries(p.rows.map((r) => [r.id, r.on])));
-  const [sel, setSel] = useState(p.selectedId ?? p.rows[0]!.id);
+  const l = { ...defaultLabels, ...p.labels };
+  const [on, setOn] = useControllableState<Record<string, boolean>>({
+    value: p.enabled,
+    defaultValue: p.defaultEnabled ?? Object.fromEntries(p.rows.map((r) => [r.id, r.on])),
+    onChange: p.onEnabledChange,
+  });
+  const [sel, setSel] = useControllableState<string | undefined>({
+    value: p.selectedScheduleId,
+    defaultValue: p.defaultSelectedScheduleId ?? p.selectedId ?? p.rows[0]?.id,
+    onChange: (id) => id !== undefined && p.onSelectedScheduleIdChange?.(id),
+  });
   const d = p.detail;
   return (
     <AgentApp
+      shell={p.shell}
+      className={p.className}
       workspace={p.workspace}
       nav={p.nav}
       activeId={p.activeNav}
@@ -107,7 +166,7 @@ export function AgentSchedulesScreen(p: AgentSchedulesScreenProps) {
       contentClassName="px-[2.25rem] pb-4 pt-3"
       aside={
         <div className="flex h-full flex-col">
-          <AsideBar title={d.name} icon={d.icon} />
+          <AsideBar title={d.name} icon={d.icon} onClose={p.onCloseTab} onTogglePanel={p.onTogglePanel} labels={{ closeTab: l.closeTab, togglePanel: l.togglePanel }} />
           <div className="min-h-0 flex-1 overflow-y-auto px-[1.1875rem] pb-4 pt-[1.8125rem]">
             <div className="flex items-start gap-1">
               <div className="min-w-0">
@@ -117,8 +176,8 @@ export function AgentSchedulesScreen(p: AgentSchedulesScreenProps) {
               </div>
             </div>
             <div className="mt-[1.125rem] flex items-center gap-2">
-              <Button size="sm" variant="primary" leadingIcon={<Play />}>{d.runNow}</Button>
-              <Button size="sm" variant="secondary" leadingIcon={<Pause />}>{d.pause}</Button>
+              <Button size="sm" variant="primary" leadingIcon={<Play />} onClick={() => sel !== undefined && p.onRunNow?.(sel, d)}>{d.runNow}</Button>
+              <Button size="sm" variant="secondary" leadingIcon={<Pause />} onClick={() => sel !== undefined && p.onPause?.(sel, d)}>{d.pause}</Button>
               <span className="ml-auto text-[0.78125rem] text-[#909096]">{d.perRun}</span>
             </div>
             <SectionLabel className="mt-5">{d.whatTitle}</SectionLabel>
@@ -128,7 +187,7 @@ export function AgentSchedulesScreen(p: AgentSchedulesScreenProps) {
               {d.next.map((r) => (
                 <li key={r.title} className="flex h-[2.625rem] items-center justify-between border-b border-line text-[0.875rem] last:border-0">
                   <span className="text-fg">{r.title} <span className="ml-1 text-[0.8125rem] text-muted">{r.meta}</span></span>
-                  <button type="button" className="rounded px-1 text-[0.78125rem] text-muted hover:text-fg">{d.skip}</button>
+                  <button type="button" onClick={() => p.onSkipRun?.(r.id ?? r.title, r)} className="rounded px-1 text-[0.78125rem] text-muted hover:text-fg">{d.skip}</button>
                 </li>
               ))}
             </ul>
@@ -153,7 +212,7 @@ export function AgentSchedulesScreen(p: AgentSchedulesScreenProps) {
           <li
             key={r.id}
             data-selected={sel === r.id}
-            onClick={() => setSel(r.id)}
+            onClick={() => { setSel(r.id); p.onSelectSchedule?.(r.id, r); }}
             className={cn("flex h-[2.875rem] cursor-pointer items-center gap-2 rounded-lg px-3 text-[0.875rem] hover:bg-white/[0.03]", sel === r.id && "bg-surface")}
           >
             <ColorDot color={r.color} />
@@ -163,7 +222,7 @@ export function AgentSchedulesScreen(p: AgentSchedulesScreenProps) {
             <span className="w-[5.25rem] whitespace-nowrap text-[0.8125rem] text-muted">{r.nextRel}</span>
             <span className="flex w-[5.25rem] justify-end"><StatusTag tone={r.statusTone} className="whitespace-nowrap">{r.status}</StatusTag></span>
             <span className="w-[2.75rem] text-right text-[0.8125rem] text-muted">{r.cost}</span>
-            <Switch size="sm" className="data-[state=checked]:bg-[#2b7de0]" checked={on[r.id]} onCheckedChange={(v) => setOn((o) => ({ ...o, [r.id]: v }))} aria-label={`${r.name} enabled`} onClick={(e) => e.stopPropagation()} />
+            <Switch size="sm" className="data-[state=checked]:bg-[#2b7de0]" checked={on[r.id] ?? r.on} onCheckedChange={(v) => { setOn((o) => ({ ...o, [r.id]: v })); p.onToggleSchedule?.(r.id, v, r); }} aria-label={l.enabled(r.name)} onClick={(e) => e.stopPropagation()} />
           </li>
         ))}
       </ul>

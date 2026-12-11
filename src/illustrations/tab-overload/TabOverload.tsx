@@ -1,7 +1,8 @@
+import type { HTMLAttributes } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 
-export interface TabOverloadProps {
+export interface TabOverloadProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Number of browser windows in the pile. */
   count?: number;
   /** Colours of the three title-bar dots on the front window. */
@@ -12,7 +13,8 @@ export interface TabOverloadProps {
   stepX?: number;
   /** Vertical step between windows in px (each window sits this much higher than the one behind). */
   stepY?: number;
-  className?: string;
+  /** Accessible name of the pile. Omit to keep it decorative (`aria-hidden`); set it to expose it as `role="img"`. */
+  label?: string;
 }
 
 const WIN_W = 340;
@@ -46,13 +48,16 @@ export function TabOverload({
   glow = ["rgba(232,132,92,0.5)", "rgba(168,140,226,0.32)"],
   stepX = 148,
   stepY = 18.5,
+  label,
   className,
+  style,
+  ...rest
 }: TabOverloadProps) {
   const reduced = useReducedMotion();
   const total = stepX * (count - 1) + WIN_W;
   const height = WIN_H + stepY * (count - 1);
   return (
-    <div role="img" aria-label="A pile of browser windows" className={cn("relative", className)} style={{ width: total, height }}>
+    <div {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} {...rest} className={cn("relative", className)} style={{ width: total, height, ...style }}>
       {Array.from({ length: count }, (_, k) => {
         const depth = count - 1 - k; // 0 = front
         const front = depth === 0;

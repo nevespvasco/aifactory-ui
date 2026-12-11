@@ -3,7 +3,7 @@
  * Reuses: SegmentedControl (period), Button (export), ToggleGroup (chart type), Switch (compare). The chart,
  * tiles and bar lists are block-specific markup.
  */
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState, type HTMLAttributes } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ChartColumn, Download, TrendingUp } from "lucide-react";
 import { Button } from "@/components/button";
@@ -11,6 +11,7 @@ import { SegmentedControl } from "@/components/segmented-control";
 import { Switch } from "@/components/switch";
 import { ToggleGroup } from "@/components/toggle-group";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface MetricTile {
   id: string;
@@ -43,18 +44,69 @@ export interface RankedList {
   format: (n: number) => string;
 }
 
-export interface MetricsDashboardProps {
+/** Chart type of the revenue plot. */
+export type MetricsChartType = "line" | "bar";
+
+/** UI text of the block that has no dedicated prop. */
+export interface MetricsDashboardLabels {
+  /** Accessible name of the plot. */
+  chart: string;
+  /** Accessible name of the period switch. */
+  period: string;
+  /** Accessible name of the line / bar switch. */
+  chartType: string;
+  /** Accessible name of the line option. */
+  lineChart: string;
+  /** Accessible name of the bar option. */
+  barChart: string;
+  /** Accessible name of the chart section; `label` is the selected tile's label. */
+  overTime: (label: string) => string;
+}
+
+const defaultLabels: MetricsDashboardLabels = {
+  chart: "Chart",
+  period: "Period",
+  chartType: "Chart type",
+  lineChart: "Line chart",
+  barChart: "Bar chart",
+  overTime: (label) => `${label} over time`,
+};
+
+export interface MetricsDashboardProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   title?: string;
   subtitle?: string;
   /** Period options for the segmented control. */
   periods: { value: string; label: string }[];
+  /** Selected period (controlled). */
   period?: string;
+  /** Initially selected period when uncontrolled; defaults to the second option. */
+  defaultPeriod?: string;
+  /** Called when a period is picked. */
   onPeriodChange?: (value: string) => void;
   exportLabel?: string;
+  /** Called by the export button. */
   onExport?: () => void;
   tiles: MetricTile[];
+  /** Selected tile id (controlled). */
+  tile?: string;
   /** Initially selected tile id. */
   defaultTile?: string;
+  /** Called when another tile is selected. */
+  onTileChange?: (id: string) => void;
+  /** Chart type (controlled). */
+  chartType?: MetricsChartType;
+  /** Initial chart type when uncontrolled. */
+  defaultChartType?: MetricsChartType;
+  /** Called when the chart type changes. */
+  onChartTypeChange?: (type: MetricsChartType) => void;
+  /** Whether the previous period is drawn (controlled). */
+  compare?: boolean;
+  /** Initial compare state when uncontrolled. */
+  defaultCompare?: boolean;
+  /** Called when the compare switch is toggled. */
+  onCompareChange?: (compare: boolean) => void;
+  /** Override any UI text that has no dedicated prop. */
+  labels?: Partial<MetricsDashboardLabels>;
   /** Y-axis top value (in series units). */
   yMax: number;
   /** Format for y-axis ticks. */
@@ -63,7 +115,6 @@ export interface MetricsDashboardProps {
   xLabels: [string, string, string];
   compareLabel?: string;
   lists: [RankedList, RankedList];
-  className?: string;
 }
 
 const BLUE = "#4aa8f5";
@@ -121,7 +172,7 @@ function Tile({ tile, selected, onSelect }: { tile: MetricTile; selected: boolea
   );
 }
 
-function Plot({ values, previous, type, yMax }: { values: number[]; previous?: number[]; type: "line" | "bar"; yMax: number }) {
+function Plot({ values, previous, type, yMax, label }: { values: number[]; previous?: number[]; type: MetricsChartType; yMax: number; label: string }) {
   const id = useId();
   const reduced = useReducedMotion();
   const x = (i: number, n = values.length) => (i / (n - 1)) * PW;
@@ -129,7 +180,7 @@ function Plot({ values, previous, type, yMax }: { values: number[]; previous?: n
   const line = (v: number[]) => v.map((p, i) => `${i ? "L" : "M"}${x(i, v.length).toFixed(1)} ${y(p).toFixed(1)}`).join("");
   const bw = (PW / values.length) * 0.62;
   return (
-    <svg viewBox={`0 0 ${PW} ${PH}`} width={PW} height={PH} className="absolute left-[2.84375rem] top-[3.28125rem] overflow-visible" role="img" aria-label="Chart">
+    <svg viewBox={`0 0 ${PW} ${PH}`} width={PW} height={PH} className="absolute left-[2.84375rem] top-[3.28125rem] overflow-visible" role="img" aria-label={label}>
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor={BLUE} stopOpacity="0.24" />
@@ -191,26 +242,47 @@ export function MetricsDashboard({
   title = "Sales",
   subtitle,
   periods,
-  period,
+  period: periodProp,
+  defaultPeriod,
   onPeriodChange,
   exportLabel = "Export",
   onExport,
   tiles,
+  tile: tileProp,
   defaultTile,
+  onTileChange,
+  chartType,
+  defaultChartType = "line",
+  onChartTypeChange,
+  compare: compareProp,
+  defaultCompare = false,
+  onCompareChange,
+  labels,
   yMax,
   formatTick,
   xLabels,
   compareLabel = "Compare to previous period",
   lists,
   className,
+  ...rest
 }: MetricsDashboardProps) {
-  const [selected, setSelected] = useState(defaultTile ?? tiles.find((t) => t.series)?.id ?? tiles[0]?.id);
-  const [type, setType] = useState<"line" | "bar">("line");
-  const [compare, setCompare] = useState(false);
+  const text = { ...defaultLabels, ...labels };
+  const [selected, setSelected] = useControllableState<string | undefined>({
+    value: tileProp,
+    defaultValue: defaultTile ?? tiles.find((t) => t.series)?.id ?? tiles[0]?.id,
+    onChange: onTileChange ? (id) => id !== undefined && onTileChange(id) : undefined,
+  });
+  const [type, setType] = useControllableState<MetricsChartType>({ value: chartType, defaultValue: defaultChartType, onChange: onChartTypeChange });
+  const [compare, setCompare] = useControllableState<boolean>({ value: compareProp, defaultValue: defaultCompare, onChange: onCompareChange });
+  const [periodValue, setPeriod] = useControllableState<string | undefined>({
+    value: periodProp,
+    defaultValue: defaultPeriod ?? periods[1]?.value ?? periods[0]?.value,
+    onChange: onPeriodChange ? (v) => v !== undefined && onPeriodChange(v) : undefined,
+  });
   const tile = tiles.find((t) => t.id === selected) ?? tiles[0];
   const values = useMemo(() => tile?.series ?? [], [tile]);
   return (
-    <div className={cn("w-full max-w-[45.125rem]", className)}>
+    <div {...rest} className={cn("w-full max-w-[45.125rem]", className)}>
       <header className="flex items-center justify-between">
         <div>
           <h2 className="text-[0.759375rem] font-medium leading-4 text-fg">{title}</h2>
@@ -219,11 +291,10 @@ export function MetricsDashboard({
         <div className="flex items-center gap-[0.34375rem]">
           <SegmentedControl
             variant="track"
-            aria-label="Period"
+            aria-label={text.period}
             options={periods}
-            value={period}
-            defaultValue={periods[1]?.value ?? periods[0]?.value}
-            onValueChange={onPeriodChange}
+            value={periodValue}
+            onValueChange={setPeriod}
             className="[&>button]:h-[1.1875rem] [&>button]:px-[0.625rem] [&>button]:text-[0.65625rem] !rounded-[0.5rem] !p-[0.125rem]"
           />
           <Button variant="secondary" size="sm" className="h-[1.4375rem] gap-[0.5rem] rounded-[0.4375rem] px-[0.5625rem] text-[0.675rem] [&_svg]:size-[0.75rem]" leadingIcon={<Download />} onClick={onExport}>
@@ -238,7 +309,7 @@ export function MetricsDashboard({
         ))}
       </div>
 
-      <section aria-label={`${tile?.label} over time`} className="relative mt-[0.59375rem] h-[15.625rem] rounded-[0.6875rem] border border-line bg-[#1c1c1e]">
+      <section aria-label={text.overTime(tile?.label ?? "")} className="relative mt-[0.59375rem] h-[15.625rem] rounded-[0.6875rem] border border-line bg-[#1c1c1e]">
         <div className="absolute inset-x-[0.8125rem] top-[0.8125rem] flex h-[1.4375rem] items-center justify-between">
           <p className="flex items-center gap-[0.4375rem] text-[0.68125rem] font-medium text-fg">
             <span aria-hidden className="size-[0.375rem] rounded-full border-[1.5px] border-[#4aa8f5]" />
@@ -248,13 +319,13 @@ export function MetricsDashboard({
             <ToggleGroup
               type="single"
               variant="toolbar"
-              aria-label="Chart type"
+              aria-label={text.chartType}
               value={type}
-              onValueChange={(v) => v && setType(v as "line" | "bar")}
+              onValueChange={(v) => v && setType(v as MetricsChartType)}
               className="h-[1.4375rem] rounded-[0.4375rem] bg-[#252527] p-[0.125rem]"
               items={[
-                { value: "line", icon: <TrendingUp />, ariaLabel: "Line chart" },
-                { value: "bar", icon: <ChartColumn />, ariaLabel: "Bar chart" },
+                { value: "line", icon: <TrendingUp />, ariaLabel: text.lineChart },
+                { value: "bar", icon: <ChartColumn />, ariaLabel: text.barChart },
               ]}
             />
             <label className="flex cursor-pointer items-center gap-[0.4375rem] text-[0.66875rem] text-fg-soft">
@@ -268,7 +339,7 @@ export function MetricsDashboard({
             {formatTick(yMax * f)}
           </span>
         ))}
-        <Plot values={values} previous={compare ? tile?.previous : undefined} type={type} yMax={yMax} />
+        <Plot values={values} previous={compare ? tile?.previous : undefined} type={type} yMax={yMax} label={text.chart} />
         <div className="absolute left-[2.84375rem] top-[13.875rem] flex w-[41.4375rem] justify-between text-[0.65625rem] leading-[0.875rem] text-[#909096]">
           <span>{xLabels[0]}</span>
           <span className="absolute left-[21.375rem]">{xLabels[1]}</span>

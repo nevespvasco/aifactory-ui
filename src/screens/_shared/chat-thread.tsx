@@ -74,25 +74,67 @@ export function Hint({ children }: { children: ReactNode }) {
 
 const act =
   "flex size-7 items-center justify-center rounded-md text-[#909096] transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:bg-white/[0.06] [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.6]";
-export function SourcesBar({ from, sources }: { from: string; sources: string[] }) {
+/** Accessible names of the message actions of `SourcesBar`. */
+export interface SourcesBarLabels {
+  copy: string;
+  download: string;
+  goodAnswer: string;
+  regenerate: string;
+}
+const defaultSourcesLabels: SourcesBarLabels = { copy: "Copy", download: "Download", goodAnswer: "Good answer", regenerate: "Regenerate" };
+
+export function SourcesBar({
+  from,
+  sources,
+  onSourceSelect,
+  onCopy,
+  onDownload,
+  onGoodAnswer,
+  onRegenerate,
+  labels,
+}: {
+  from: string;
+  sources: string[];
+  /** Makes each source chip a button; called with the source text. */
+  onSourceSelect?: (source: string) => void;
+  /** Called by the copy action. */
+  onCopy?: () => void;
+  /** Called by the download action. */
+  onDownload?: () => void;
+  /** Called by the "good answer" (thumbs up) action. */
+  onGoodAnswer?: () => void;
+  /** Called by the regenerate action. */
+  onRegenerate?: () => void;
+  /** Accessible names of the four actions. */
+  labels?: Partial<SourcesBarLabels>;
+}) {
+  const t = { ...defaultSourcesLabels, ...labels };
+  const actions = [
+    [t.copy, <Copy key="c" />, onCopy],
+    [t.download, <Download key="d" />, onDownload],
+    [t.goodAnswer, <ThumbsUp key="t" />, onGoodAnswer],
+    [t.regenerate, <RotateCw key="r" />, onRegenerate],
+  ] as const;
   return (
     <div className="mt-4 flex items-center gap-2 text-[0.8125rem] text-muted">
       {from}
-      {sources.map((s) => (
-        <Badge key={s} variant="neutral" size="md" className="h-6 rounded-md px-2 text-[0.8125rem] font-normal">
-          {s}
-        </Badge>
-      ))}
+      {sources.map((s) => {
+        const chip = (
+          <Badge key={s} variant="neutral" size="md" className="h-6 rounded-md px-2 text-[0.8125rem] font-normal">
+            {s}
+          </Badge>
+        );
+        return onSourceSelect ? (
+          <button key={s} type="button" onClick={() => onSourceSelect(s)} className="rounded-md">
+            {chip}
+          </button>
+        ) : (
+          chip
+        );
+      })}
       <div className="ml-auto flex gap-2.5">
-        {(
-          [
-            ["Copy", <Copy key="c" />],
-            ["Download", <Download key="d" />],
-            ["Good answer", <ThumbsUp key="t" />],
-            ["Regenerate", <RotateCw key="r" />],
-          ] as const
-        ).map(([l, i]) => (
-          <button key={l} type="button" aria-label={l} className={act}>
+        {actions.map(([l, i, onClick]) => (
+          <button key={l} type="button" aria-label={l} onClick={onClick} className={act}>
             {i}
           </button>
         ))}

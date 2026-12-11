@@ -1,9 +1,11 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import {
   AlertTriangle, BadgeCheck, Bell, BookOpen, BrainCircuit, Calculator, CalendarClock, CircleDot, CloudUpload, Database, FileText, GitBranch, GitMerge,
   Globe, Hourglass, LayoutTemplate, Mail, PlayCircle, Plug, Repeat, Settings, Sparkles, Table2, UserPlus, Webhook, Workflow, Braces,
 } from "lucide-react";
-import { WorkflowBuilderScreen } from "./WorkflowBuilderScreen";
+import { WorkflowBuilderScreen, type FlowTool } from "./WorkflowBuilderScreen";
 
 const lib = (id: string, label: string, icon: React.ReactNode) => ({ id, label, icon });
 
@@ -47,6 +49,12 @@ const meta = {
       { from: "branch", to: "record", fromDx: 56, label: "NO" },
     ],
     zoom: 94,
+    onZoomChange: fn(),
+    onToolChange: fn(),
+    onAddAfter: fn(),
+    onCloseLibrary: fn(),
+    onFit: fn(),
+    onRun: fn(),
   },
   argTypes: { nav: { control: false }, library: { control: false }, nodes: { control: false }, edges: { control: false }, onAddNode: { action: "add node" }, onPublish: { action: "publish" } },
 } satisfies Meta<typeof WorkflowBuilderScreen>;
@@ -55,3 +63,32 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/workflow-builder-dark.mp4`). */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    onSelectNode: fn(),
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Workflows: "Fluxos", Runs: "Execuções", Templates: "Modelos", Integrations: "Integrações", Variables: "Variáveis", "Data tables": "Tabelas de dados", Knowledge: "Conhecimento", Settings: "Definições" },
+      sectionLabels: { g1: "Espaço de trabalho" },
+    },
+    labels: {
+      closePanel: "Fechar painel", canvas: "Tela", addNode: "Adicionar nó", pointer: "Ponteiro", comment: "Comentar", fitToScreen: "Ajustar ao ecrã",
+      zoomOut: "Reduzir", zoomIn: "Ampliar", run: "Executar", addStepAfter: (title) => `Adicionar passo após ${title}`,
+    },
+  },
+};
+
+/** The app owns the zoom and the canvas tool. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [zoom, setZoom] = useState(120);
+    const [tool, setTool] = useState<FlowTool>("comment");
+    return <WorkflowBuilderScreen {...args} zoomLevel={zoom} onZoomChange={setZoom} tool={tool} onToolChange={setTool} />;
+  },
+};

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { BarChart3, Home, Receipt, Users, Wallet, Store, ShoppingBag, Boxes, Repeat } from "lucide-react";
 import { defaultFooter } from "../_shared/product-app";
 import { AnalyticsScreen } from "./AnalyticsScreen";
@@ -97,3 +98,22 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/analytics-dark.mp4`). */
 export const Overview: Story = {};
+
+/** The sidebar and header wired to the app: navigation, search, user, crumbs, header buttons and Portuguese text. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Home: "Início", Revenue: "Receita", Invoices: "Faturas", Payouts: "Pagamentos", Customers: "Clientes", "Online store": "Loja online", Marketplace: "Mercado", Wholesale: "Grossista", Subscriptions: "Subscrições" },
+      sectionLabels: { g1: "Canais" },
+    },
+    crumbs: [{ id: "analytics", label: "Análise" }, { id: "revenue", label: "Receita" }],
+    onCrumbSelect: fn(),
+    labels: { range: "Últimos 7 dias", export: "Exportar", save: "Guardar como relatório", breadcrumb: "Caminho" },
+    actions: { range: { onClick: fn() }, export: { onClick: fn() }, save: { onClick: fn(), disabled: true } },
+  },
+};

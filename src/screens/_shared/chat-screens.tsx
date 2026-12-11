@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { FolderClosed, FolderOpen, LayoutGrid, PanelRight, SquarePen } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ChatComposer, type ChatComposerProps } from "@/components/chat-composer";
-import { AppShell, type AppNavSection, type AppShellProps } from "../_layouts";
+import { AppShell, resolveLayoutShell, shellProps, translateNav, type AppNavSection, type AppShellProps, type ScreenShell, type ScreenShellExtras } from "../_layouts";
 import { ShellProgressCard, ShellPromoCard, type ShellProgress, type ShellPromo } from "../app-shell/AppShellScreen";
 
 const ic = "size-[1.125rem] stroke-[1.5]";
@@ -58,22 +58,30 @@ export interface SidebarChat {
   /** Show the unread dot. */
   unread?: boolean;
 }
+/** A sidebar row: a plain string is both its id and its label; `{ id, label }` keeps the id stable when translated. */
+export type SidebarRow = string | SidebarChat;
 export interface AssistantSidebar {
   /** Section labels and rows. */
   pinnedLabel: string;
-  pinned: string[];
+  pinned: SidebarRow[];
   projectsLabel: string;
   /** First project is expanded and shows `projectChats`. */
-  projects: string[];
+  projects: SidebarRow[];
   projectChats: SidebarChat[];
   chatsLabel: string;
-  chats: string[];
+  chats: SidebarRow[];
   newChat: string;
   folders: string;
   integrations: string;
 }
 
-/** Builds the sidebar navigation of the assistant app from data. */
+const asRow = (r: SidebarRow): SidebarChat => (typeof r === "string" ? { id: r, label: r } : r);
+const unreadDot = (r: SidebarChat) => (r.unread ? <span className="size-1.5 rounded-full bg-info" /> : undefined);
+
+/**
+ * Builds the sidebar navigation of the assistant app from data. Item ids: "new" / "folders" / "integrations" for the
+ * top rows, the row id for pinned / projects / chats (the label itself for plain strings), `SidebarChat.id` for project chats.
+ */
 export function buildAssistantNav(s: AssistantSidebar): AppNavSection[] {
   const spacer = <span className="size-[1.125rem]" />;
   return [
@@ -85,28 +93,31 @@ export function buildAssistantNav(s: AssistantSidebar): AppNavSection[] {
         { id: "integrations", label: s.integrations, icon: <LayoutGrid className={ic} /> },
       ],
     },
-    { id: "pinned", label: s.pinnedLabel, items: s.pinned.map((l) => ({ id: l, label: l })) },
+    { id: "pinned", label: s.pinnedLabel, items: s.pinned.map(asRow).map((r) => ({ id: r.id, label: r.label, trailing: unreadDot(r) })) },
     {
       id: "projects",
       label: s.projectsLabel,
-      items: s.projects.flatMap((l, i) => [
-        { id: l, label: l, icon: <FolderOpen className={ic} /> },
+      items: s.projects.map(asRow).flatMap((l, i) => [
+        { id: l.id, label: l.label, icon: <FolderOpen className={ic} />, trailing: unreadDot(l) },
         ...(i === 0
           ? s.projectChats.map((c) => ({
               id: c.id,
               label: c.label,
               icon: spacer,
-              trailing: c.unread ? <span className="size-1.5 rounded-full bg-info" /> : undefined,
+              trailing: unreadDot(c),
             }))
           : []),
       ]),
     },
-    { id: "chats", label: s.chatsLabel, items: s.chats.map((l) => ({ id: l, label: l })) },
+    { id: "chats", label: s.chatsLabel, items: s.chats.map(asRow).map((r) => ({ id: r.id, label: r.label, trailing: unreadDot(r) })) },
   ];
 }
 
 export interface AssistantShellProps {
+  /** App wiring of the sidebar (navigation, search, user, translations, `fluid`); see `buildAssistantNav` for the nav ids. */
+  shell?: ScreenShell;
   workspace: string;
+  /** Signed-in user's name (overridden by `shell.user`). */
   userName: string;
   sidebar: AssistantSidebar;
   promo: ShellPromo;
@@ -119,34 +130,33 @@ export interface AssistantShellProps {
   asideWidth?: number;
   children?: ReactNode;
   contentClassName?: string;
+  /** Extra classes on the root. */
+  className?: string;
 }
 
 /** Full sidebar (search, new chat, pinned, projects, chats, promo, progress, profile) + content card (+ aside). */
-export function AssistantShell({ workspace, userName, sidebar, promo, progress, activeId = "new", ...rest }: AssistantShellProps) {
+export function AssistantShell({ shell, workspace, userName, sidebar, promo, progress, activeId = "new", className, ...rest }: AssistantShellProps) {
   return (
     <AppShell
-      brand={{ name: workspace }}
-      nav={buildAssistantNav(sidebar)}
+      {...shellProps(shell, { name: workspace }, { user: { name: userName, initials: "AM" } })}
+      nav={translateNav(buildAssistantNav(sidebar), shell)}
       activeId={activeId}
-      searchPlaceholder="Search..."
-      searchShortcut="⌘K"
-      user={{ name: userName, initials: "AM" }}
       sidebarFooter={
         <>
           <ShellPromoCard promo={promo} />
           <ShellProgressCard p={progress} />
         </>
       }
-      className="[&_nav]:gap-3 [&_nav>div]:gap-0"
+      className={cn("[&_nav]:gap-3 [&_nav>div]:gap-0", className)}
       {...rest}
     />
   );
 }
 
 /** Top-right "toggle panel" icon shown in headers. */
-export function PanelToggle({ label = "Toggle panel" }: { label?: string }) {
+export function PanelToggle({ label = "Toggle panel", onClick }: { label?: string; onClick?: () => void }) {
   return (
-    <button type="button" aria-label={label} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
+    <button type="button" aria-label={label} onClick={onClick} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
       <PanelRight className="size-[1.125rem] stroke-[1.5]" />
     </button>
   );
@@ -158,41 +168,65 @@ export interface HomeComposerText {
   approvalLabel: string;
   workspaceLabel: string;
   connectLabel: string;
+  /** Mode menu entries; "Auto" / "Fast" by default. */
+  modeAuto?: string;
+  modeFast?: string;
+  /** Names of the connected-app marks; "Mail" / "Chat" / "Tasks" by default. */
+  appMail?: string;
+  appChat?: string;
+  appTasks?: string;
 }
-export function homeComposer(t: HomeComposerText, className?: string): ChatComposerProps {
+/**
+ * Props of the assistant home composer. `extra` is merged last, so an app can drive the composer (`onSubmit`,
+ * `value` / `onValueChange`, `placeholder`, `onModeChange`, `onWorkspace`, `onConnect`, `labels`...) or replace
+ * the default no-op `onAttach` / `onVoice`.
+ */
+export function homeComposer(t: HomeComposerText, className?: string, extra?: ChatComposerProps): ChatComposerProps {
   return {
     placeholder: t.placeholder,
     approvalLabel: t.approvalLabel,
     modes: [
-      { value: "auto", label: "Auto" },
-      { value: "fast", label: "Fast" },
+      { value: "auto", label: t.modeAuto ?? "Auto" },
+      { value: "fast", label: t.modeFast ?? "Fast" },
     ],
     defaultMode: "auto",
     workspaceLabel: t.workspaceLabel,
     workspaceIcon: <FolderGlyph />,
     connectLabel: t.connectLabel,
     apps: [
-      { id: "mail", label: "Mail", icon: <MailGlyph /> },
-      { id: "chat", label: "Chat", icon: <ChatGlyph /> },
-      { id: "tasks", label: "Tasks", icon: <TasksGlyph /> },
+      { id: "mail", label: t.appMail ?? "Mail", icon: <MailGlyph /> },
+      { id: "chat", label: t.appChat ?? "Chat", icon: <ChatGlyph /> },
+      { id: "tasks", label: t.appTasks ?? "Tasks", icon: <TasksGlyph /> },
     ],
     onAttach: () => {},
     onVoice: () => {},
     size: "compact",
     minHeight: 56,
-    className,
+    ...extra,
+    className: cn(className, extra?.className),
   };
 }
 
 /** Collapsed-rail data used by the chat screens with a centred conversation (rail icons + user). */
-export function railShell(brand: string, nav: AppNavSection[]): Omit<AppShellProps, "children"> {
+export function railShell(brand: string, nav: AppNavSection[], shell: ScreenShell = {}): Omit<AppShellProps, "children"> {
   return {
-    brand: { name: brand, icon: <span className="inline-flex size-5 items-center justify-center rounded-md bg-surface text-[0.6875rem] font-medium text-fg">{brand}</span> },
-    searchPlaceholder: "Search",
-    user: { name: "Alex Morgan", initials: "AM" },
-    nav,
+    brand: {
+      name: brand,
+      icon: shell.brandIcon ?? <span className="inline-flex size-5 items-center justify-center rounded-md bg-surface text-[0.6875rem] font-medium text-fg">{brand}</span>,
+      onClick: shell.onBrandClick,
+    },
+    searchPlaceholder: shell.searchPlaceholder ?? "Search",
+    searchShortcut: shell.searchShortcut || undefined,
+    user: shell.user ?? { name: "Alex Morgan", initials: "AM" },
+    nav: translateNav(nav, shell),
+    onNavigate: shell.onNavigate,
+    onSearch: shell.onSearch,
+    onToggleSidebar: shell.onToggleSidebar,
+    labels: shell.labels,
+    fluid: shell.fluid,
   };
 }
+/** Rail items: ids "new" / "folders" / "apps", then each project (id = its label). */
 export function railNav(labels: { newChat: string; folders: string; integrations: string; projects: string[] }): AppNavSection[] {
   return [
     {
@@ -212,16 +246,20 @@ export function CenterChat({
   shell,
   composer,
   width = 732,
+  className,
   children,
 }: {
-  shell: Omit<AppShellProps, "children">;
+  /** AppShell rail props (see `railShell`); also accepts `navLabels`, `sectionLabels`, `brandIcon`, `onBrandClick`. */
+  shell: Omit<AppShellProps, "children"> & ScreenShellExtras;
   composer: ChatComposerProps;
   /** Column width in native px. */
   width?: number;
+  /** Extra classes on the root. */
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <AppShell {...(shell as AppShellProps)} collapsed contentClassName="overflow-hidden">
+    <AppShell {...resolveLayoutShell(shell)} collapsed className={className ?? shell.className} contentClassName="overflow-hidden">
       <div className="flex h-full flex-col overflow-hidden rounded-xl border border-line-strong bg-[#141416]">
         <div className="mx-auto flex min-h-0 w-full flex-1 flex-col" style={{ maxWidth: width }}>
           {children}

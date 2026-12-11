@@ -21,3 +21,17 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {};
 
 export const Paused: Story = { args: { autoPlay: false, seconds: 9 } };
+
+/** With `label` the bar is exposed as one image; without it it stays decorative. */
+export const Labelled: Story = { args: { label: "Dictation capture, recording" } };
+
+export const Translated: Story = {
+  args: {
+    label: "Captura de ditado, a gravar",
+    labels: { audioLevel: "Nível de áudio", elapsedTime: "Tempo decorrido" },
+    actions: [
+      { label: "Concluir", keys: ["⌥", "Espaço"] },
+      { label: "Cancelar", keys: ["Esc"] },
+    ],
+  },
+};

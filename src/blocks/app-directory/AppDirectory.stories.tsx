@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import {
   ChartColumn, CircleDollarSign, Code, Database, FileText, LayoutGrid, MessageSquare, Pencil, Star, SquareKanban,
@@ -54,6 +55,11 @@ const meta = {
     apps,
     discover: { title: "Discover more", caption: "+14 apps", icons: [<DiscordIcon key="d" />, <SlackIcon key="s" />, <NotionIcon key="n" />], action: "View all" },
     onConnectedChange: fn(),
+    onCategoryChange: fn(),
+    onQueryChange: fn(),
+    onConnectedIdsChange: fn(),
+    onFilter: fn(),
+    onDiscover: fn(),
   },
   argTypes: { categories: { control: false }, apps: { control: false }, discover: { control: false } },
 } satisfies Meta<typeof AppDirectory>;
@@ -66,3 +72,39 @@ export const Overview: Story = {};
 
 /** All apps category selected. */
 export const AllApps: Story = { args: { defaultCategory: "all" } };
+
+/** The app owns the category, the search text and the list of connected apps. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [category, setCategory] = useState("communication");
+    const [query, setQuery] = useState("");
+    const [connectedIds, setConnectedIds] = useState(["slack", "github"]);
+    return (
+      <AppDirectory
+        {...args}
+        category={category}
+        onCategoryChange={setCategory}
+        query={query}
+        onQueryChange={setQuery}
+        connectedIds={connectedIds}
+        onConnectedIdsChange={setConnectedIds}
+        status={`${connectedIds.length} connected`}
+      />
+    );
+  },
+};
+
+/** Portuguese text; searching for something that does not exist shows the translated empty state. */
+export const Translated: Story = {
+  args: {
+    title: "Integrações",
+    description: "Liga as ferramentas em que a tua equipa já trabalha.",
+    learnMore: { label: "Saber mais", href: "#" },
+    status: "1 ligada",
+    searchPlaceholder: "Pesquisar apps",
+    connectLabels: { connect: "Ligar", connected: "Ligada" },
+    discover: { title: "Descobre mais", caption: "+14 apps", icons: [<DiscordIcon key="d" />, <SlackIcon key="s" />, <NotionIcon key="n" />], action: "Ver todas" },
+    defaultQuery: "xyz",
+    labels: { categories: "Categorias", verified: "Verificada", filter: "Filtrar", noResults: (query) => `Nenhuma app corresponde a “${query}”.` },
+  },
+};

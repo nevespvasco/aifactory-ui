@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { FolderClosed, FolderOpen, LayoutGrid, SquarePen } from "lucide-react";
 import { DriveIcon, FigmaIcon, GitHubIcon, HubSpotIcon, LinearIcon, NotionIcon, SlackIcon, StripeIcon, CalendarIcon } from "@/components/autonomy-dial/brandIcons";
 import { DiscordIcon, DropboxIcon, IntercomIcon, ZapierIcon } from "@/illustrations/_parts";
@@ -70,6 +72,11 @@ const meta = {
         ],
       },
     ],
+    onFilterChange: fn(),
+    onConnectedChange: fn(),
+    onSearchChange: fn(),
+    onRequest: fn(),
+    onShowMore: fn(),
   },
   argTypes: { nav: { control: false }, groups: { control: false }, footer: { control: false }, onToggle: { action: "toggle" } },
 } satisfies Meta<typeof IntegrationsScreen>;
@@ -78,3 +85,39 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/integrations-dark.mp4`). Typeform / Dropbox descriptions are cut off in the recording and left empty. */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { "New chat": "Nova conversa", Folders: "Pastas", Integrations: "Integrações" },
+      sectionLabels: { g1: "Projetos" },
+    },
+    labels: { verified: "Verificada", filter: "Filtro", connect: (name) => `Ligar ${name}`, disconnect: (name) => `Desligar ${name}` },
+  },
+};
+
+/** The app owns the filter, the search text and which integrations are connected. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [filter, setFilter] = useState("Connected");
+    const [search, setSearch] = useState("");
+    const [connected, setConnected] = useState<Record<string, boolean>>(() => Object.fromEntries(args.groups.flatMap((g) => g.items.map((i) => [i.id, !!i.connected]))));
+    return (
+      <IntegrationsScreen
+        {...args}
+        filter={filter}
+        onFilterChange={setFilter}
+        search={search}
+        onSearchChange={setSearch}
+        connected={connected}
+        onConnectedChange={setConnected}
+      />
+    );
+  },
+};

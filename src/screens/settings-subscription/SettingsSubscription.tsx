@@ -2,9 +2,10 @@
  * Screen: settings / Billing (subscription). Composition of screens/_layouts SettingsLayout + _shared/settings-bits.
  * Reuses: @/components/{button,badge,segmented-control}, lucide-react.
  */
-import { useState } from "react";
+import type { ComponentProps } from "react";
 import { ArrowUpRight, Check, ChevronDown, Info, Minus, Plus, Zap } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
 import { SettingsPage } from "../_shared/settings-bits";
@@ -41,7 +42,26 @@ export interface BillingPlan {
   highlight?: boolean;
 }
 
-export interface SettingsSubscriptionProps {
+/** Fixed UI text of the page that is not data. */
+export interface SettingsSubscriptionLabels {
+  /** Accessible name of the monthly / yearly switch. */
+  billingCycle: string;
+}
+
+const defaultLabels: SettingsSubscriptionLabels = { billingCycle: "Billing cycle" };
+
+/** Billing cycle shown in the plan comparison. */
+export type SubscriptionCycle = "monthly" | "yearly";
+
+type PageFrame = Omit<
+  ComponentProps<typeof SettingsPage>,
+  "activeKey" | "userName" | "title" | "description" | "children" | "contentWidth" | "searchPlaceholder" | "searchShortcut" | "user"
+>;
+
+export interface SettingsSubscriptionProps extends PageFrame {
+  /** Override the page's fixed UI text. */
+  labels?: Partial<SettingsSubscriptionLabels>;
+  /** Signed-in user's name in the sidebar footer (overridden by `shell.user`). */
   userName: string;
   title: string;
   description: string;
@@ -57,24 +77,64 @@ export interface SettingsSubscriptionProps {
   members: { count: string; action: string };
   current: { name: string; badge: string; price: string; unit: string };
   plans: BillingPlan[];
+  /** Billing cycle (controlled). */
+  cycle?: SubscriptionCycle;
+  /** Initial billing cycle when uncontrolled. Default "monthly". */
+  defaultCycle?: SubscriptionCycle;
+  /** Called with the cycle when the monthly / yearly switch changes. */
+  onCycleChange?: (cycle: SubscriptionCycle) => void;
+  /** Called when the docs link is pressed (the link still follows its `href`). */
+  onDocs?: () => void;
+  /** Called when the bill details button is pressed. */
+  onBillDetails?: () => void;
+  /** Called when the Explore plans button is pressed. */
   onExplore?: () => void;
+  /** Called when the Manage members button is pressed. */
   onManageMembers?: () => void;
 }
 
 /** Billing page: current plan, usage and plan comparison. */
-export function SettingsSubscription(p: SettingsSubscriptionProps) {
-  const [yearly, setYearly] = useState(false);
+export function SettingsSubscription({
+  labels,
+  userName,
+  title,
+  description,
+  docs,
+  plan,
+  bill,
+  quotas,
+  plansTitle,
+  plansDescription,
+  cycles,
+  planLabel,
+  planName,
+  members,
+  current,
+  plans,
+  cycle,
+  defaultCycle,
+  onCycleChange,
+  onDocs,
+  onBillDetails,
+  onExplore,
+  onManageMembers,
+  ...frame
+}: SettingsSubscriptionProps) {
+  const t = { ...defaultLabels, ...labels };
+  const [cur, setCur] = useControllableState<SubscriptionCycle>({ value: cycle, defaultValue: defaultCycle ?? "monthly", onChange: onCycleChange });
+  const yearly = cur === "yearly";
   return (
     <SettingsPage
+      {...frame}
       activeKey="billing"
-      userName={p.userName}
+      userName={userName}
       title={
         <span className="flex items-center justify-between">
-          {p.title}
-          <a href="#docs" className="inline-flex items-center gap-1 text-[0.875rem] font-normal text-fg-soft hover:text-fg">{p.docs}<ArrowUpRight className="size-3.5" /></a>
+          {title}
+          <a href="#docs" onClick={onDocs} className="inline-flex items-center gap-1 text-[0.875rem] font-normal text-fg-soft hover:text-fg">{docs}<ArrowUpRight className="size-3.5" /></a>
         </span>
       }
-      description={p.description}
+      description={description}
       contentWidth={863}
     >
       <div className="-mt-2 overflow-hidden rounded-xl border border-line bg-surface">
@@ -83,23 +143,23 @@ export function SettingsSubscription(p: SettingsSubscriptionProps) {
             <div className="flex items-center gap-3">
               <span className="inline-flex size-10 items-center justify-center rounded-xl bg-info-bg text-info"><Zap className="size-5" /></span>
               <div>
-                <div className="text-[0.9375rem] font-medium text-fg">{p.plan.name}</div>
-                <div className="text-[0.8125rem] text-muted">{p.plan.detail}</div>
+                <div className="text-[0.9375rem] font-medium text-fg">{plan.name}</div>
+                <div className="text-[0.8125rem] text-muted">{plan.detail}</div>
               </div>
             </div>
-            <Button size="sm" className="self-start" onClick={p.onExplore}>{p.plan.action}</Button>
+            <Button size="sm" className="self-start" onClick={onExplore}>{plan.action}</Button>
           </div>
           <div className="p-6">
-            <div className="flex items-center gap-1.5 text-[0.9375rem] font-medium text-fg">{p.bill.label}<Info className="size-3.5 text-muted" /></div>
-            <div className="mt-0.5 text-[0.8125rem] text-muted">{p.bill.renews}</div>
+            <div className="flex items-center gap-1.5 text-[0.9375rem] font-medium text-fg">{bill.label}<Info className="size-3.5 text-muted" /></div>
+            <div className="mt-0.5 text-[0.8125rem] text-muted">{bill.renews}</div>
             <div className="mt-3 flex items-center justify-between">
-              <button type="button" className="inline-flex items-center gap-1 text-[0.8125rem] text-fg-soft hover:text-fg">{p.bill.details}<ChevronDown className="size-3.5" /></button>
-              <span className="text-[1.375rem] font-semibold text-fg">{p.bill.amount}</span>
+              <button type="button" onClick={onBillDetails} className="inline-flex items-center gap-1 text-[0.8125rem] text-fg-soft hover:text-fg">{bill.details}<ChevronDown className="size-3.5" /></button>
+              <span className="text-[1.375rem] font-semibold text-fg">{bill.amount}</span>
             </div>
           </div>
         </div>
         <div className="grid grid-cols-4 gap-6 px-6 pb-6 pt-5">
-          {p.quotas.map((q) => (
+          {quotas.map((q) => (
             <div key={q.id}>
               <div className="flex items-center justify-between text-[0.875rem] font-medium text-fg">
                 <span className="flex items-center gap-1.5">{q.label}{q.info && <Info className="size-3.5 text-muted" />}</span>
@@ -114,35 +174,35 @@ export function SettingsSubscription(p: SettingsSubscriptionProps) {
       <section className="mt-5 flex flex-col gap-3">
         <div className="flex items-end justify-between">
           <div>
-            <h2 className="text-[0.9375rem] font-medium leading-6 text-fg">{p.plansTitle}</h2>
-            <p className="text-[0.875rem] text-muted">{p.plansDescription}</p>
+            <h2 className="text-[0.9375rem] font-medium leading-6 text-fg">{plansTitle}</h2>
+            <p className="text-[0.875rem] text-muted">{plansDescription}</p>
           </div>
-          <div role="group" aria-label="Billing cycle" className="flex h-8 items-center gap-0.5 rounded-lg bg-raised p-0.5 text-[0.8125rem]">
-            <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)} className={cn("h-7 rounded-md px-2.5", !yearly ? "bg-solid text-solid-fg" : "text-muted hover:text-fg")}>{p.cycles.monthly}</button>
-            <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)} className={cn("flex h-7 items-center gap-1.5 rounded-md px-2.5", yearly ? "bg-solid text-solid-fg" : "text-muted hover:text-fg")}>
-              {p.cycles.yearly}
-              <Badge size="sm" variant="info">{p.cycles.yearlyBadge}</Badge>
+          <div role="group" aria-label={t.billingCycle} className="flex h-8 items-center gap-0.5 rounded-lg bg-raised p-0.5 text-[0.8125rem]">
+            <button type="button" aria-pressed={!yearly} onClick={() => setCur("monthly")} className={cn("h-7 rounded-md px-2.5", !yearly ? "bg-solid text-solid-fg" : "text-muted hover:text-fg")}>{cycles.monthly}</button>
+            <button type="button" aria-pressed={yearly} onClick={() => setCur("yearly")} className={cn("flex h-7 items-center gap-1.5 rounded-md px-2.5", yearly ? "bg-solid text-solid-fg" : "text-muted hover:text-fg")}>
+              {cycles.yearly}
+              <Badge size="sm" variant="info">{cycles.yearlyBadge}</Badge>
             </button>
           </div>
         </div>
         <div className="rounded-xl border border-line bg-surface">
           <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
             <div>
-              <div className="text-[0.8125rem] text-muted">{p.planLabel}</div>
-              <div className="text-[0.9375rem] font-medium text-fg">{p.planName}</div>
+              <div className="text-[0.8125rem] text-muted">{planLabel}</div>
+              <div className="text-[0.9375rem] font-medium text-fg">{planName}</div>
             </div>
             <div className="flex items-center gap-4 text-[0.8125rem] text-muted">
-              {p.members.count}
-              <Button size="sm" onClick={p.onManageMembers}>{p.members.action}</Button>
+              {members.count}
+              <Button size="sm" onClick={onManageMembers}>{members.action}</Button>
             </div>
           </div>
           <div className="flex items-center gap-2 px-5 py-3.5">
-            <span className="text-[0.9375rem] font-medium text-fg">{p.current.name}</span>
-            <Badge size="sm">{p.current.badge}</Badge>
-            <span className="ml-auto text-[0.9375rem] text-fg"><b className="font-semibold">{p.current.price}</b> <span className="text-muted">{p.current.unit}</span></span>
+            <span className="text-[0.9375rem] font-medium text-fg">{current.name}</span>
+            <Badge size="sm">{current.badge}</Badge>
+            <span className="ml-auto text-[0.9375rem] text-fg"><b className="font-semibold">{current.price}</b> <span className="text-muted">{current.unit}</span></span>
           </div>
           <div className="grid grid-cols-2 gap-5 px-3 pb-5">
-            {p.plans.map((pl) => (
+            {plans.map((pl) => (
               <PlanPanel key={pl.id} plan={pl} />
             ))}
           </div>

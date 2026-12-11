@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Eye, FolderClosed, Users } from "lucide-react";
 import {
   CalendarIcon, GmailIcon, HubSpotIcon, NotionIcon, SlackIcon, StripeIcon,
 } from "@/components/autonomy-dial/brandIcons";
-import { PricingPlans, type PricingPlan } from "./PricingPlans";
+import { PricingPlans, type BillingPeriod, type PricingPlan } from "./PricingPlans";
 
 const Bars = () => (
   <svg viewBox="0 0 16 16" width="1em" height="1em" aria-hidden>
@@ -63,6 +64,8 @@ const meta = {
     plans,
     yearlyBadge: "−20%",
     onSelect: fn(),
+    onPeriodChange: fn(),
+    onDetailsOpenChange: fn(),
   },
   argTypes: { plans: { control: false }, defaultPeriod: { control: "inline-radio", options: ["monthly", "yearly"] } },
 } satisfies Meta<typeof PricingPlans>;
@@ -78,3 +81,35 @@ export const Monthly: Story = { args: { defaultPeriod: "monthly" } };
 
 /** Natural size, no zoom. */
 export const FullScale: Story = { args: { scale: 1 }, parameters: { layout: "fullscreen" } };
+
+/** Billing period and details are owned by the app. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [period, setPeriod] = useState<BillingPeriod>("monthly");
+    const [open, setOpen] = useState(false);
+    return (
+      <PricingPlans
+        {...args}
+        period={period}
+        onPeriodChange={(p) => { setPeriod(p); args.onPeriodChange?.(p); }}
+        detailsOpen={open}
+        onDetailsOpenChange={(o) => { setOpen(o); args.onDetailsOpenChange?.(o); }}
+      />
+    );
+  },
+};
+
+/** Portuguese texts and euro prices. */
+export const Translated: Story = {
+  args: {
+    title: "Escolhe o teu plano",
+    description: "Encontra o plano certo para a tua equipa.",
+    locale: "pt-PT",
+    currency: "EUR",
+    periodLabels: { monthly: "Mensal", yearly: "Anual" },
+    billedLabels: { monthly: "Faturado mensalmente", yearly: "Faturado anualmente" },
+    priceSuffix: "por mês",
+    detailsLabels: { hide: "Ocultar detalhes", show: "Mostrar detalhes" },
+    labels: { billingPeriod: "Período de faturação", included: "Incluído:", notIncluded: "Não incluído:" },
+  },
+};

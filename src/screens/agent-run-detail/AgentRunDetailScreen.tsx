@@ -3,10 +3,12 @@
  * Reuses: _shared/agent-app (AgentApp, AsideBar, StatusTag, SectionLabel), @/components/{button,badge}, lucide-react.
  * The waterfall is drawn here (the trace-waterfall component bundles its own header/counters, which this screen does not show).
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Copy, Square } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
+import type { ScreenShell } from "../_layouts";
 import { AgentApp, AsideBar, SectionLabel, StatusTag, type AgentNavGroup } from "../_shared/agent-app";
 
 export type RunStepKind = "thinking" | "tool" | "agent";
@@ -35,7 +37,22 @@ export interface RunDetailPanel {
   output: string;
   copy: string;
 }
+/** Fixed words of the screen (units, accessible names); English by default. */
+export interface AgentRunDetailLabels {
+  /** Unit after a step's duration when it has no `label` ("3.2s"). */
+  seconds: string;
+  /** Accessible name of the panel tab's "x". */
+  closeTab: string;
+  /** Accessible name of the panel toggle. */
+  togglePanel: string;
+}
+const defaultLabels: AgentRunDetailLabels = { seconds: "s", closeTab: "Close tab", togglePanel: "Toggle panel" };
+
 export interface AgentRunDetailScreenProps {
+  /** App wiring of the sidebar: navigation (ids are the English nav labels), search, user, translated labels, `fluid`. */
+  shell?: ScreenShell;
+  /** Extra classes on the root. */
+  className?: string;
   workspace: string;
   nav: AgentNavGroup[];
   activeNav?: string;
@@ -50,9 +67,26 @@ export interface AgentRunDetailScreenProps {
   /** Playhead in seconds. */
   now: number;
   steps: RunDetailStep[];
+  /** Step selected at first (it stays an initial value; use `activeStepId` to control it). */
   selectedId?: string;
+  /** Step selected (controlled). */
+  activeStepId?: string;
+  /** Initially selected step; `selectedId`, else the first step. */
+  defaultActiveStepId?: string;
+  /** Called with the step id when another step is selected. */
+  onActiveStepIdChange?: (id: string) => void;
+  /** Called with the step id and the step whenever a waterfall row is pressed. */
+  onStepSelect?: (id: string, step: RunDetailStep) => void;
   panel: RunDetailPanel;
   onStop?: () => void;
+  /** Called with which block ("input" or "output") and its text when a Copy button is pressed. */
+  onCopyText?: (block: "input" | "output", text: string) => void;
+  /** Called when the panel tab's "x" is pressed; without it the "x" stays a plain glyph. */
+  onCloseTab?: () => void;
+  /** Called by the panel toggle (top right of the panel). */
+  onTogglePanel?: () => void;
+  /** Translated fixed words. */
+  labels?: Partial<AgentRunDetailLabels>;
 }
 
 const barStyle: Record<RunStepKind, string> = {
@@ -64,19 +98,26 @@ const dotStyle: Record<RunStepKind, string> = { thinking: "bg-[#8a6ad6]", tool: 
 
 /** Run detail with step waterfall. */
 export function AgentRunDetailScreen(p: AgentRunDetailScreenProps) {
-  const [sel, setSel] = useState(p.selectedId ?? p.steps[0]!.id);
+  const l = { ...defaultLabels, ...p.labels };
+  const [sel, setSel] = useControllableState<string | undefined>({
+    value: p.activeStepId,
+    defaultValue: p.defaultActiveStepId ?? p.selectedId ?? p.steps[0]?.id,
+    onChange: (id) => id !== undefined && p.onActiveStepIdChange?.(id),
+  });
   const span = p.axis.total;
   const pct = (s: number) => `${(s / span) * 100}%`;
   const d = p.panel;
   return (
     <AgentApp
+      shell={p.shell}
+      className={p.className}
       workspace={p.workspace}
       nav={p.nav}
       activeId={p.activeNav}
       asideWidth={369}
       aside={
         <div className="flex h-full flex-col">
-          <AsideBar title={d.tab} icon={<span className="size-2 rounded-full bg-[#8a6ad6]" />} />
+          <AsideBar title={d.tab} icon={<span className="size-2 rounded-full bg-[#8a6ad6]" />} onClose={p.onCloseTab} onTogglePanel={p.onTogglePanel} labels={{ closeTab: l.closeTab, togglePanel: l.togglePanel }} />
           <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 pt-[2.3125rem]">
             <div className="flex items-start gap-2.5">
               <span className="mt-1 size-3.5 rounded-full bg-[#8a6ad6]/70" />
@@ -86,9 +127,9 @@ export function AgentRunDetailScreen(p: AgentRunDetailScreenProps) {
             <dl className="mt-[1.9375rem] flex flex-col gap-[0.5625rem] text-[0.875rem]">
               {d.fields.map((f) => <div key={f.label} className="flex"><dt className="w-[5.0625rem] text-muted">{f.label}</dt><dd className="text-fg">{f.value}</dd></div>)}
             </dl>
-            {[{ t: d.inputTitle, v: d.input }, { t: d.outputTitle, v: d.output }].map((b) => (
+            {[{ k: "input" as const, t: d.inputTitle, v: d.input }, { k: "output" as const, t: d.outputTitle, v: d.output }].map((b) => (
               <div key={b.t} className="mt-[1.8125rem]">
-                <SectionLabel action={<button type="button" className="inline-flex items-center gap-1 rounded px-1 text-[0.78125rem] text-muted hover:text-fg"><Copy className="size-3" />{d.copy}</button>}>{b.t}</SectionLabel>
+                <SectionLabel action={<button type="button" onClick={() => p.onCopyText?.(b.k, b.v)} className="inline-flex items-center gap-1 rounded px-1 text-[0.78125rem] text-muted hover:text-fg"><Copy className="size-3" />{d.copy}</button>}>{b.t}</SectionLabel>
                 <pre className="mt-2 whitespace-pre-wrap rounded-lg border border-line bg-[#161618] px-[0.9375rem] py-2.5 font-mono text-[0.78125rem] leading-[1.1875rem] text-fg">{b.v}</pre>
               </div>
             ))}
@@ -119,7 +160,7 @@ export function AgentRunDetailScreen(p: AgentRunDetailScreenProps) {
         <div className="ml-[18.625rem] mr-[0.5rem] flex justify-between text-[0.75rem] text-[#909096]">{p.axis.labels.map((l) => <span key={l}>{l}</span>)}</div>
         <div className="relative">
           {p.steps.map((s) => (
-            <button key={s.id} type="button" onClick={() => setSel(s.id)} aria-pressed={sel === s.id}
+            <button key={s.id} type="button" onClick={() => { setSel(s.id); p.onStepSelect?.(s.id, s); }} aria-pressed={sel === s.id}
               className={cn("flex h-9 w-full items-center rounded-md text-left text-[0.875rem] hover:bg-white/[0.03]", sel === s.id && "bg-surface")}>
               <span className="flex w-[18.625rem] shrink-0 items-center gap-3 text-fg" style={{ paddingLeft: 11 + (s.depth ?? 0) * 19 }}>
                 <span className={cn("size-3.5 shrink-0 rounded-full", dotStyle[s.kind], s.kind === "agent" && "rounded-[0.1875rem]")} />
@@ -127,7 +168,7 @@ export function AgentRunDetailScreen(p: AgentRunDetailScreenProps) {
               </span>
               <span className="relative mr-[0.5625rem] h-full flex-1">
                 <span className={cn("absolute top-1/2 h-3 -translate-y-1/2 rounded-[0.25rem] border", s.failed ? "border-danger bg-danger-bg" : barStyle[s.kind])} style={{ left: pct(s.start), width: pct(s.duration) }} />
-                <span className={cn("absolute top-1/2 -translate-y-1/2 pl-1.5 text-[0.78125rem] tabular-nums", s.failed ? "text-danger" : "text-muted")} style={{ left: pct(s.start + s.duration) }}>{s.label ?? `${s.duration}s`}</span>
+                <span className={cn("absolute top-1/2 -translate-y-1/2 pl-1.5 text-[0.78125rem] tabular-nums", s.failed ? "text-danger" : "text-muted")} style={{ left: pct(s.start + s.duration) }}>{s.label ?? `${s.duration}${l.seconds}`}</span>
               </span>
             </button>
           ))}

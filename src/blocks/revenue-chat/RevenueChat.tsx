@@ -4,7 +4,7 @@
  * thread, the weekly line chart and the stacked bar chart are written here; a `MessageActions` variant with a
  * download action would help.
  */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { ArrowUpRight, Copy, Download, RotateCw, ThumbsUp } from "lucide-react";
 import { Badge } from "@/components/badge";
 import { cn } from "@/lib/cn";
@@ -75,7 +75,37 @@ export type ChatItem =
       followUps: string[];
     };
 
-export interface RevenueChatProps {
+/** The assistant message variant of {@link ChatItem}. */
+export type AssistantChatItem = Extract<ChatItem, { kind: "assistant" }>;
+
+/** Buttons under an assistant message. */
+export type MessageAction = "copy" | "download" | "like" | "regenerate";
+
+/** Fixed UI texts of the chat. `fromLabel` stays a separate prop. */
+export interface RevenueChatLabels {
+  /** Accessible name of the copy button. */
+  copy: string;
+  /** Accessible name of the download button. */
+  download: string;
+  /** Accessible name of the thumbs-up button. */
+  goodAnswer: string;
+  /** Accessible name of the regenerate button. */
+  regenerate: string;
+  /** Accessible name of the weekly chart (the caption is passed in). */
+  lineChart: (title: string) => string;
+}
+
+const defaultLabels: RevenueChatLabels = {
+  copy: "Copy",
+  download: "Download",
+  goodAnswer: "Good answer",
+  regenerate: "Regenerate",
+  lineChart: (title) => `${title}. Use the arrow keys to move between weeks.`,
+};
+
+type ValueFormat = (thousands: number, kind: "line" | "bar") => string;
+
+export interface RevenueChatProps extends HTMLAttributes<HTMLDivElement> {
   /** Thread. Items with `at` (ms) appear after that delay when `autoPlay` is on. */
   items: ChatItem[];
   /** Reveal timed items and scroll to follow them. */
@@ -88,7 +118,19 @@ export interface RevenueChatProps {
   onChartAsk?: (label: string) => void;
   /** Label before the source chips. */
   fromLabel?: string;
-  className?: string;
+  /**
+   * Called when a button under an assistant message is pressed (copy, download, thumbs-up, regenerate).
+   * The block does not copy or download anything itself.
+   */
+  onMessageAction?: (id: string, action: MessageAction, item: AssistantChatItem) => void;
+  /** Override any fixed UI text. */
+  labels?: Partial<RevenueChatLabels>;
+  /** ISO 4217 currency code of the chart values. */
+  currency?: string;
+  /** Locale of the currency symbol. */
+  locale?: string;
+  /** Formats a chart value given in thousands, for charts without their own `format`. Defaults to `$150K` (lines) and `$400k` (bars). */
+  formatValue?: ValueFormat;
 }
 
 const COL = 732;
@@ -118,8 +160,9 @@ function Stats({ tiles }: { tiles: StatTile[] }) {
   );
 }
 
-function LineCard({ c, onAsk }: { c: WeeklyLineChart; onAsk?: (label: string) => void }) {
-  const fmt = c.format ?? ((v: number) => `$${v}K`);
+function LineCard({ c, onAsk, fmtValue, ariaLabel }: { c: WeeklyLineChart; onAsk?: (label: string) => void; fmtValue: ValueFormat; ariaLabel: string }) {
+  const fmt = c.format ?? ((v: number) => fmtValue(v, "line"));
+  const area = useId();
   const [active, setActive] = useState(c.activeIndex ?? c.labels.length - 1);
   const L = 57.5, R = COL - 15, n = c.labels.length;
   const hi = c.yTicks[0]!, lo = c.yTicks[c.yTicks.length - 1]!;
@@ -156,13 +199,13 @@ function LineCard({ c, onAsk }: { c: WeeklyLineChart; onAsk?: (label: string) =>
         className="absolute inset-0 size-full outline-none"
         tabIndex={0}
         role="img"
-        aria-label={`${c.title}. Use the arrow keys to move between weeks.`}
+        aria-label={ariaLabel}
         onPointerMove={move}
         onClick={() => onAsk?.(c.labels[active]!)}
         onKeyDown={key}
       >
         <defs>
-          <linearGradient id="rc-area" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={area} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#4aa3ff" stopOpacity="0.2" />
             <stop offset="1" stopColor="#4aa3ff" stopOpacity="0" />
           </linearGradient>
@@ -173,7 +216,7 @@ function LineCard({ c, onAsk }: { c: WeeklyLineChart; onAsk?: (label: string) =>
             <text x="14" y={y(v) + 4} fontSize="12" fill="#6f6f75">{fmt(v)}</text>
           </g>
         ))}
-        <path d={`${path(c.current)} L${R} ${bottom} L${L} ${bottom} Z`} fill="url(#rc-area)" />
+        <path d={`${path(c.current)} L${R} ${bottom} L${L} ${bottom} Z`} fill={`url(#${area})`} />
         <path d={path(c.previous)} fill="none" stroke="#6f6f75" strokeWidth="1.3" strokeDasharray="4 3" />
         <path d={path(c.current)} fill="none" stroke="#4aa3ff" strokeWidth="1.8" strokeLinejoin="round" />
         {c.xTicks.map((i) => (
@@ -207,8 +250,8 @@ function LineCard({ c, onAsk }: { c: WeeklyLineChart; onAsk?: (label: string) =>
   );
 }
 
-function BarCard({ c, onAsk }: { c: StackedBarChart; onAsk?: (label: string) => void }) {
-  const fmt = c.format ?? ((v: number) => (v === 0 ? "$0" : `$${v}k`));
+function BarCard({ c, onAsk, fmtValue }: { c: StackedBarChart; onAsk?: (label: string) => void; fmtValue: ValueFormat }) {
+  const fmt = c.format ?? ((v: number) => fmtValue(v, "bar"));
   const [hover, setHover] = useState<number | null>(null);
   const hi = c.yTicks[0]!, lo = c.yTicks[c.yTicks.length - 1]!;
   const top = 65, bottom = 257.7, L = 61, R = COL - 15;
@@ -268,17 +311,18 @@ function BarCard({ c, onAsk }: { c: StackedBarChart; onAsk?: (label: string) => 
   );
 }
 
-function Actions() {
+function Actions({ text, onAction }: { text: RevenueChatLabels; onAction: (action: MessageAction) => void }) {
   const b = "flex size-7 items-center justify-center rounded-md text-subtle transition-colors hover:bg-white/[0.06] hover:text-fg [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.6]";
+  const actions: [MessageAction, string, ReactNode][] = [
+    ["copy", text.copy, <Copy key="c" />],
+    ["download", text.download, <Download key="d" />],
+    ["like", text.goodAnswer, <ThumbsUp key="t" />],
+    ["regenerate", text.regenerate, <RotateCw key="r" />],
+  ];
   return (
     <div className="ml-auto flex gap-2.5">
-      {[
-        ["Copy", <Copy key="c" />],
-        ["Download", <Download key="d" />],
-        ["Good answer", <ThumbsUp key="t" />],
-        ["Regenerate", <RotateCw key="r" />],
-      ].map(([l, i]) => (
-        <button key={l as string} type="button" aria-label={l as string} className={b}>
+      {actions.map(([action, l, i]) => (
+        <button key={action} type="button" aria-label={l} onClick={() => onAction(action)} className={b}>
           {i}
         </button>
       ))}
@@ -287,7 +331,29 @@ function Actions() {
 }
 
 /** Analytics chat: user questions, answers with stat tiles and interactive charts, sources and follow-up suggestions. */
-export function RevenueChat({ items, autoPlay = false, height = 643, onAsk, onChartAsk, fromLabel = "From", className }: RevenueChatProps) {
+export function RevenueChat({
+  items,
+  autoPlay = false,
+  height = 643,
+  onAsk,
+  onChartAsk,
+  fromLabel = "From",
+  onMessageAction,
+  labels,
+  currency = "USD",
+  locale,
+  formatValue,
+  className,
+  style,
+  ...rest
+}: RevenueChatProps) {
+  const text = { ...defaultLabels, ...labels };
+  // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original "$150K" output).
+  const symbol = useMemo(
+    () => new Intl.NumberFormat(locale ?? "en-US", { style: "currency", currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? currency,
+    [locale, currency],
+  );
+  const fmtValue: ValueFormat = formatValue ?? ((v, kind) => (kind === "bar" ? (v === 0 ? `${symbol}0` : `${symbol}${v}k`) : `${symbol}${v}K`));
   const [now, setNow] = useState(0);
   const viewport = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -319,9 +385,10 @@ export function RevenueChat({ items, autoPlay = false, height = 643, onAsk, onCh
   }, [count, shownKey, autoPlay]);
   return (
     <div
+      {...rest}
       ref={viewport}
       className={cn("w-[55.875rem] overflow-y-auto rounded-2xl border border-line bg-canvas [scrollbar-width:none]", className)}
-      style={{ height }}
+      style={{ ...style, height }}
     >
       <div className="mx-auto flex flex-col pb-14 pt-14" style={{ width: COL }}>
         {shown.map((it) =>
@@ -345,8 +412,8 @@ export function RevenueChat({ items, autoPlay = false, height = 643, onAsk, onCh
                 <p className="text-[0.84375rem] leading-[1.3125rem] text-fg">{it.text}</p>
               </div>
               {it.stats && <Stats tiles={it.stats} />}
-              {it.line && <LineCard c={it.line} onAsk={onChartAsk} />}
-              {it.bars && <BarCard c={it.bars} onAsk={onChartAsk} />}
+              {it.line && <LineCard c={it.line} onAsk={onChartAsk} fmtValue={fmtValue} ariaLabel={text.lineChart(it.line.title)} />}
+              {it.bars && <BarCard c={it.bars} onAsk={onChartAsk} fmtValue={fmtValue} />}
               <div className="mt-[0.9375rem] flex items-center gap-1.5 text-[0.75rem] text-muted">
                 {fromLabel}
                 {it.sources.map((s) => (
@@ -354,7 +421,7 @@ export function RevenueChat({ items, autoPlay = false, height = 643, onAsk, onCh
                     {s}
                   </Badge>
                 ))}
-                <Actions />
+                <Actions text={text} onAction={(action) => onMessageAction?.(it.id, action, it)} />
               </div>
               <ul className="mt-3.5 flex flex-wrap gap-2">
                 {it.followUps.map((q) => (

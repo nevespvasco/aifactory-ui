@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { ChartColumn, FileText, Folder, MessageSquareText } from "lucide-react";
 import { ExcelIcon, PdfIcon, StripeIcon } from "@/components/autonomy-dial/brandIcons";
@@ -71,6 +72,11 @@ const meta = {
     entries,
     onAdd: fn(),
     onSwitchClient: fn(),
+    onTabChange: fn(),
+    onSearchChange: fn(),
+    onDraftChange: fn(),
+    onFilter: fn(),
+    onAttach: fn(),
   },
   argTypes: { metrics: { control: false }, entries: { control: false }, tabs: { control: false } },
 } satisfies Meta<typeof ClientContext>;
@@ -83,3 +89,47 @@ export const Overview: Story = {};
 
 /** Only the stripe-connected system entry remains. */
 export const Quiet: Story = { args: { entries: entries.slice(-1) } };
+
+/** The app owns the tab, the search text and the composer text. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [tab, setTab] = useState("reports");
+    const [search, setSearch] = useState("");
+    const [draft, setDraft] = useState("Keep the Cash runway current");
+    return (
+      <ClientContext
+        {...args}
+        tab={tab}
+        onTabChange={setTab}
+        search={search}
+        onSearchChange={setSearch}
+        draft={draft}
+        onDraftChange={setDraft}
+        onAdd={(text) => {
+          args.onAdd?.(text);
+          setDraft("");
+        }}
+      />
+    );
+  },
+};
+
+/** Portuguese text. */
+export const Translated: Story = {
+  args: {
+    details: "Northwind Logistics GmbH · EUR · Ano fiscal termina a 31 dez",
+    syncLabel: "Sincronizado há 3 min",
+    switchLabel: "Trocar de cliente",
+    tabs: [
+      { value: "context", label: "Contexto" },
+      { value: "reports", label: "Relatórios" },
+      { value: "financials", label: "Finanças" },
+      { value: "settings", label: "Definições" },
+    ],
+    placeholder: "Adiciona um objetivo, pedido ou decisão – escreve @ para mencionar um relatório",
+    submitLabel: "Adicionar contexto",
+    searchPlaceholder: "Pesquisar",
+    filterLabel: "Todos",
+    labels: { sections: "Secções do cliente", attach: "Anexar um ficheiro", enter: "Intro" },
+  },
+};

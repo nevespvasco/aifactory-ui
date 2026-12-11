@@ -4,7 +4,7 @@
  * Reuses: screens/_layouts AppShell, screens/app-shell (ShellPromoCard, ShellProgressCard), lucide-react.
  */
 import type { ComponentType, ReactNode } from "react";
-import { AppShell, type AppNavSection, type AppShellProps } from "../_layouts";
+import { AppShell, shellProgressProps, shellPromoProps, shellProps, translateNav, type AppNavSection, type AppShellProps, type ScreenShell } from "../_layouts";
 import { ShellProgressCard, ShellPromoCard, type ShellProgress, type ShellPromo } from "../app-shell/AppShellScreen";
 
 export interface ProductNavItem {
@@ -41,6 +41,8 @@ export interface ProductFooter {
 }
 
 export interface ProductAppProps extends Omit<AppShellProps, "brand" | "nav" | "user" | "activeId" | "sidebarFooter"> {
+  /** App wiring of the sidebar: navigation (ids are the English labels), search, user, translations, `fluid`. */
+  shell?: ScreenShell;
   /** Workspace name. */
   workspace: string;
   /** Sidebar groups. */
@@ -49,33 +51,34 @@ export interface ProductAppProps extends Omit<AppShellProps, "brand" | "nav" | "
   active: string;
   /** Promo + progress cards above the profile; omit to hide. */
   footer?: ProductFooter;
-  /** Signed-in user. */
+  /** Signed-in user's name (overridden by `shell.user`). */
   userName?: string;
   children?: ReactNode;
 }
 
 /** AppShell preconfigured for the product screens. */
-export function ProductApp({ workspace, nav, active, footer, userName = "Alex Morgan", children, ...rest }: ProductAppProps) {
+export function ProductApp({ shell, workspace, nav, active, footer, userName = "Alex Morgan", children, ...rest }: ProductAppProps) {
   return (
     <AppShell
-      brand={{
-        name: workspace,
-        icon: (
-          <span className="inline-flex size-5 items-center justify-center rounded-[0.3125rem] bg-raised text-[0.6875rem] font-medium text-fg">
-            {workspace[0]}
-          </span>
-        ),
-      }}
-      nav={productNav(nav)}
+      {...shellProps(
+        shell,
+        {
+          name: workspace,
+          icon: (
+            <span className="inline-flex size-5 items-center justify-center rounded-[0.3125rem] bg-raised text-[0.6875rem] font-medium text-fg">
+              {workspace[0]}
+            </span>
+          ),
+        },
+        { user: { name: userName, initials: "AM" } },
+      )}
+      nav={translateNav(productNav(nav), shell)}
       activeId={active}
-      searchPlaceholder="Search..."
-      searchShortcut="⌘K"
-      user={{ name: userName, initials: "AM" }}
       sidebarFooter={
         footer && (
           <>
-            <ShellPromoCard promo={footer.promo} />
-            <ShellProgressCard p={footer.progress} />
+            <ShellPromoCard promo={footer.promo} {...shellPromoProps(shell)} />
+            <ShellProgressCard p={footer.progress} {...shellProgressProps(shell)} />
           </>
         )
       }

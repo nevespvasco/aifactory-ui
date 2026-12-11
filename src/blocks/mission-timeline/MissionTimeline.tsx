@@ -2,9 +2,10 @@
  * Mission timeline: filter header, "since you looked" chart, AgentLanes (agent-lanes, drawn at 72.5% of its
  * native size to fit the block) and the "needs you" queue. Chart, queue and header come from ../mission-control.
  */
-import { useState, type ReactNode } from "react";
-import { AgentLanes, type AgentLane, type AgentLaneTask } from "@/components/agent-lanes";
+import { type HTMLAttributes, type ReactNode } from "react";
+import { AgentLanes, type AgentLane, type AgentLaneTask, type AgentLanesLabels } from "@/components/agent-lanes";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import {
   MissionHeader,
   NeedsYouPanel,
@@ -19,12 +20,38 @@ export type { AgentLane, AgentLaneTask, MissionFilter, NeedsYouItem, PulseEvent 
 /** Scale applied to the lanes card (native design is 760px wide). */
 const SCALE = 0.725;
 
-export interface MissionTimelineProps {
+/** Fixed UI texts of the block (the heading stays the `title` prop). */
+export interface MissionTimelineLabels {
+  /** Title of the activity chart. */
+  sinceYouLooked: string;
+  /** Title of the queue panel. */
+  needsYou: string;
+  /** Text after the count in the lanes header chip ("1 need you"). */
+  lanesNeedYou: string;
+}
+
+const defaultLabels: MissionTimelineLabels = {
+  sinceYouLooked: "Since you looked",
+  needsYou: "Needs you",
+  lanesNeedYou: "need you",
+};
+
+export interface MissionTimelineProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   /** Block heading. */
   title?: string;
   filters: MissionFilter[];
+  /** Active filter value (controlled). */
   filter?: string;
+  /** Initial filter value when uncontrolled. Defaults to the first filter. */
+  defaultFilter?: string;
+  /** Called when a filter is picked. */
   onFilterChange?: (value: string) => void;
+  /** Override any UI text of the block. */
+  labels?: Partial<MissionTimelineLabels>;
+  /** Override the lanes card texts (status words, range, ticks). */
+  lanesLabels?: Partial<AgentLanesLabels>;
+  /** Zoom of the lanes card relative to its native size. Defaults to 0.725. */
+  lanesScale?: number;
   /** Start of the activity window at mount, in minutes since midnight. */
   windowStart: number;
   windowMinutes: number;
@@ -42,7 +69,8 @@ export interface MissionTimelineProps {
   minutesPerSecond?: number;
   onTaskSelect?: (task: AgentLaneTask, lane: AgentLane) => void;
   onOpenItem?: (item: NeedsYouItem) => void;
-  className?: string;
+  /** Called when the lanes range chip is pressed. */
+  onRangeClick?: () => void;
 }
 
 /** Operations overview with a per-agent timeline instead of a fleet tree. */
@@ -50,7 +78,11 @@ export function MissionTimeline({
   title = "Mission timeline",
   filters,
   filter,
+  defaultFilter,
   onFilterChange,
+  labels,
+  lanesLabels,
+  lanesScale = SCALE,
   windowStart,
   windowMinutes,
   events,
@@ -62,24 +94,27 @@ export function MissionTimeline({
   minutesPerSecond = 0.16,
   onTaskSelect,
   onOpenItem,
+  onRangeClick,
   className,
+  ...rest
 }: MissionTimelineProps) {
-  const [inner, setInner] = useState(filters[0]?.value);
-  const active = filter ?? inner;
+  const text = { ...defaultLabels, ...labels };
+  const [active, setActive] = useControllableState<string | undefined>({
+    value: filter,
+    defaultValue: defaultFilter ?? filters[0]?.value,
+    onChange: onFilterChange ? (v) => v !== undefined && onFilterChange(v) : undefined,
+  });
   return (
-    <div className={cn("flex w-full max-w-[52.875rem] flex-col gap-3", className)}>
+    <div {...rest} className={cn("flex w-full max-w-[52.875rem] flex-col gap-3", className)}>
       <MissionHeader
         title={title}
         filters={filters}
         value={active}
-        onValueChange={(v) => {
-          setInner(v);
-          onFilterChange?.(v);
-        }}
+        onValueChange={setActive}
       />
-      <SinceYouLooked startMinutes={windowStart} windowMinutes={windowMinutes} events={events} speed={speed} />
+      <SinceYouLooked title={text.sinceYouLooked} startMinutes={windowStart} windowMinutes={windowMinutes} events={events} speed={speed} />
       <div className="flex items-stretch gap-3">
-        <div className="shrink-0" style={{ zoom: SCALE, width: 572 / SCALE }}>
+        <div className="shrink-0" style={{ zoom: lanesScale, width: 572 / lanesScale }}>
           <AgentLanes
             lanes={lanes}
             icon={lanesIcon}
@@ -87,12 +122,14 @@ export function MissionTimeline({
             autoPlay={minutesPerSecond > 0}
             minutesPerSecond={minutesPerSecond}
             onTaskSelect={onTaskSelect}
-            needsLabel="need you"
+            onRangeClick={onRangeClick}
+            labels={lanesLabels}
+            needsLabel={text.lanesNeedYou}
             labelWidth={194}
             className="w-full"
           />
         </div>
-        <NeedsYouPanel flush items={needsYou} onOpen={onOpenItem} className="min-w-0 flex-1" />
+        <NeedsYouPanel flush title={text.needsYou} items={needsYou} onOpen={onOpenItem} className="min-w-0 flex-1" />
       </div>
     </div>
   );

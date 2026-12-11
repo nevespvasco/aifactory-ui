@@ -30,6 +30,8 @@ export interface GradientFloorProps extends HTMLAttributes<HTMLDivElement> {
   duration?: number;
   /** Background behind the glow. */
   background?: string;
+  /** Freeze every layer on the loop's first frame (what `prefers-reduced-motion` already does). */
+  paused?: boolean;
   /** Content layered above the glow. */
   children?: ReactNode;
 }
@@ -38,8 +40,8 @@ export interface GradientFloorProps extends HTMLAttributes<HTMLDivElement> {
  * A dark panel lit from below: a bright floor with a warm blob that rises in the middle and cool blobs that drift
  * across it on a loop. Fills its parent, so give it a size and a radius.
  */
-export function GradientFloor({ colors, duration = 3, background = "#111113", className, style, children, ...props }: GradientFloorProps) {
-  const reduced = useReducedMotion();
+export function GradientFloor({ colors, duration = 3, background = "#111113", paused = false, className, style, children, ...props }: GradientFloorProps) {
+  const reduced = useReducedMotion() || paused;
   const c = { ...defaultFloorColors, ...colors };
   // One shared loop; each layer animates opacity/scale on its own keyframe times (0..1 of the loop).
   const loop = (times: number[]) =>

@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { Brain, CheckCircle2, FileCode, FileSpreadsheet, FileText, Folder, GitFork, HelpCircle, Inbox, LayoutGrid, ListChecks, MessageSquare, Settings, Table2, CircleHelp } from "lucide-react";
 import { InboxScreen } from "./InboxScreen";
 
@@ -70,6 +72,20 @@ const meta = {
         { id: "d", label: "staging", icon: <Folder className="text-warning" /> },
       ],
     },
+    onSelectItem: fn(),
+    onSelectedChange: fn(),
+    onFilterChange: fn(),
+    onSelectOption: fn(),
+    onOptionChange: fn(),
+    onAnswerChange: fn(),
+    onLater: fn(),
+    onSend: fn(),
+    onSelectTab: fn(),
+    onTabChange: fn(),
+    onCloseTab: fn(),
+    onNewTab: fn(),
+    onTogglePanel: fn(),
+    onOpenArtifact: fn(),
   },
   argTypes: { nav: { control: false }, list: { control: false }, detail: { control: false }, panel: { control: false } },
 } satisfies Meta<typeof InboxScreen>;
@@ -78,3 +94,45 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/inbox-dark.mp4`). */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Thread: "Conversa", Inbox: "Entrada", Tasks: "Tarefas", Memory: "Memória", Settings: "Definições" },
+      sectionLabels: { g1: "Espaço de trabalho" },
+    },
+    labels: { closeTab: "Fechar separador", newTab: "Novo separador", togglePanel: "Alternar painel", inboxFilter: "Filtro da entrada", unread: "Por ler" },
+  },
+};
+
+/** The app owns the selected row, the filter, the chosen option, the answer text and the panel tab. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [selected, setSelected] = useState("e");
+    const [filter, setFilter] = useState("Open");
+    const [option, setOption] = useState<string | undefined>("sqs");
+    const [answer, setAnswer] = useState("Prefer something we already run");
+    const [tab, setTab] = useState("design");
+    return (
+      <InboxScreen
+        {...args}
+        selected={selected}
+        onSelectedChange={setSelected}
+        filter={filter}
+        onFilterChange={setFilter}
+        option={option}
+        onOptionChange={setOption}
+        answer={answer}
+        onAnswerChange={setAnswer}
+        tab={tab}
+        onTabChange={setTab}
+      />
+    );
+  },
+};

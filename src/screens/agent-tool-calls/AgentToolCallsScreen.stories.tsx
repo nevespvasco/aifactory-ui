@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { Check, Clock, Files, Globe, Percent, Workflow, Sparkles } from "lucide-react";
 import { ClaudeIcon, GmailIcon, LinearIcon, NotionIcon, SlackIcon, StripeIcon } from "@/components/autonomy-dial/brandIcons";
 import { AgentToolCallsScreen, type ToolCallRow } from "./AgentToolCallsScreen";
@@ -52,6 +54,9 @@ const meta = {
       row("6", "09:38:55", "Stripe", <StripeIcon />, 'payment_id="pi_3QK8xL2eZvKYl"', "failed", "Failed", "380ms", "60"),
       row("7", "09:38:20", "Notion", <NotionIcon />, 'query="card declined do_not_honor" top_k=3', "done", "Done", "920ms", "1.2K"),
     ],
+    onTabChange: fn(),
+    onConnectTool: fn(),
+    onPauseAgent: fn(),
   },
   argTypes: { nav: { control: false }, toolsTop: { control: false }, toolsBottom: { control: false }, calls: { control: false } },
 } satisfies Meta<typeof AgentToolCallsScreen>;
@@ -63,4 +68,38 @@ export const Overview: Story = {};
 /** Only failed calls. */
 export const FailedOnly: Story = {
   render: (a) => <AgentToolCallsScreen {...a} tabs={[{ id: "failed", label: "Failed", count: 2 }, { id: "all", label: "Tool calls" }]} />,
+};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Orchestrations: "Orquestrações", Runs: "Execuções", Agents: "Agentes", Traces: "Rastreios", Tools: "Ferramentas", Knowledge: "Conhecimento", Settings: "Definições" },
+      sectionLabels: { g1: "Espaço de trabalho" },
+    },
+  },
+};
+
+/** The tab is owned by the app. */
+export const Controlled: Story = {
+  render: (a) => {
+    const [tab, setTab] = useState("failed");
+    return <AgentToolCallsScreen {...a} tab={tab} onTabChange={setTab} />;
+  },
+};
+
+/** Portuguese text. */
+export const Translated: Story = {
+  args: {
+    labels: { toolCalls: "Chamadas de ferramentas", noCalls: "Sem chamadas" },
+    connectTool: "Ligar ferramenta",
+    pauseAgent: "Pausar agente",
+    range: "Hoje",
+    tabs: [{ id: "all", label: "Chamadas" }, { id: "failed", label: "Falhadas", count: 2 }],
+  },
 };

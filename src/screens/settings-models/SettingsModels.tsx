@@ -2,8 +2,9 @@
  * Screen: settings / Models. Composition of screens/_layouts SettingsLayout + _shared/settings-bits.
  * Reuses: @/components/{segmented-control,text-field-like search,button,badge,switch}, radix Select (PickSelect), lucide-react.
  */
-import { useState, type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Check, ChevronUp, Plus, Search } from "lucide-react";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
 import { Switch } from "@/components/switch";
 import { SegmentedControl, type SegmentedControlOption } from "@/components/segmented-control";
@@ -37,7 +38,23 @@ export interface AutoCarouselItem {
   icon: ReactNode;
 }
 
-export interface SettingsModelsProps {
+/** Fixed UI text of the page that is not data. */
+export interface SettingsModelsLabels {
+  /** Accessible name of the model type filter. */
+  modelType: string;
+}
+
+const defaultLabels: SettingsModelsLabels = { modelType: "Model type" };
+
+type PageFrame = Omit<
+  ComponentProps<typeof SettingsPage>,
+  "activeKey" | "userName" | "title" | "description" | "children" | "contentWidth" | "searchPlaceholder" | "searchShortcut" | "user"
+>;
+
+export interface SettingsModelsProps extends PageFrame {
+  /** Override the page's fixed UI text. */
+  labels?: Partial<SettingsModelsLabels>;
+  /** Signed-in user's name in the sidebar footer (overridden by `shell.user`). */
   userName: string;
   title: string;
   description: string;
@@ -51,20 +68,83 @@ export interface SettingsModelsProps {
   accessOptions: PickOption[];
   onLabel: string;
   regions: ModelRegion[];
+  /** Selected chat model (controlled). `chatModel.value` is the initial value. */
+  chatModelValue?: string;
+  /** Called with the option value when the chat model changes. */
+  onChatModelChange?: (value: string) => void;
+  /** Selected image model (controlled). `imageModel.value` is the initial value. */
+  imageModelValue?: string;
+  /** Called with the option value when the image model changes. */
+  onImageModelChange?: (value: string) => void;
+  /** Selected model type filter (controlled); the first of `filters` by default. */
+  filter?: string;
+  /** Initial filter when uncontrolled. */
+  defaultFilter?: string;
+  /** Called with the filter value when it changes. */
+  onFilterChange?: (filter: string) => void;
+  /** Text in the search field (controlled). */
+  query?: string;
+  /** Initial search text when uncontrolled. */
+  defaultQuery?: string;
+  /** Called with the text on every edit of the search field. */
+  onQueryChange?: (query: string) => void;
+  /** Whether each model is on, by model id (controlled); missing ids use the row's `on`. */
+  enabled?: Record<string, boolean>;
+  /** Initial `enabled` when uncontrolled. */
+  defaultEnabled?: Record<string, boolean>;
+  /** Called with the complete map (every model id) when a model is switched. */
+  onEnabledChange?: (enabled: Record<string, boolean>) => void;
+  /** Who may use each model, by model id (controlled); missing ids use the row's `access`. */
+  access?: Record<string, string>;
+  /** Initial `access` when uncontrolled. */
+  defaultAccess?: Record<string, string>;
+  /** Called with the complete map (every model id) when an access select changes. */
+  onAccessChange?: (access: Record<string, string>) => void;
+  /** Whether each provider card is expanded, by provider id (controlled); missing ids are expanded. */
+  openProviders?: Record<string, boolean>;
+  /** Initial `openProviders` when uncontrolled. */
+  defaultOpenProviders?: Record<string, boolean>;
+  /** Called with the complete map (every provider id) when a card is expanded or collapsed. */
+  onOpenProvidersChange?: (open: Record<string, boolean>) => void;
+  /** Called with the model id, the new state and the row when a model switch is pressed. */
+  onModelToggle?: (id: string, on: boolean, row: ModelRow) => void;
+  /** Called with the model id, the new access value and the row when an access select changes. */
+  onModelAccessChange?: (id: string, access: string, row: ModelRow) => void;
+  /** Called with the provider id, whether it is now open and the provider when its chevron is pressed. */
+  onProviderToggle?: (id: string, open: boolean, provider: ModelProvider) => void;
+  /** Called when the custom model button is pressed. */
   onCustomModel?: () => void;
 }
 
-function ProviderCard({ p, accessOptions, onLabel }: { p: ModelProvider; accessOptions: PickOption[]; onLabel: string }) {
-  const [state, setState] = useState<Record<string, boolean>>(() => Object.fromEntries(p.rows.map((r) => [r.id, r.on])));
-  const [open, setOpen] = useState(true);
-  const count = Object.values(state).filter(Boolean).length;
+function ProviderCard({
+  p,
+  accessOptions,
+  onLabel,
+  enabled,
+  access,
+  open,
+  onEnabled,
+  onAccess,
+  onOpen,
+}: {
+  p: ModelProvider;
+  accessOptions: PickOption[];
+  onLabel: string;
+  enabled: Record<string, boolean>;
+  access: Record<string, string>;
+  open: boolean;
+  onEnabled: (row: ModelRow, on: boolean) => void;
+  onAccess: (row: ModelRow, access: string) => void;
+  onOpen: (open: boolean) => void;
+}) {
+  const count = p.rows.filter((r) => enabled[r.id]).length;
   return (
     <SettingsCard>
       <div className="flex items-center gap-3 px-4 py-3.5">
         <span className="inline-flex size-[2.25rem] items-center justify-center rounded-lg border border-line bg-raised text-[1.125rem]">{p.icon}</span>
         <span className="text-[0.9375rem] font-medium text-fg">{p.name}</span>
         <span className="ml-auto rounded-full bg-raised px-2.5 py-0.5 text-[0.8125rem] text-muted">{count}/{p.rows.length} {onLabel}</span>
-        <button type="button" aria-expanded={open} aria-label={p.name} onClick={() => setOpen((o) => !o)} className="rounded-md p-1 text-muted hover:bg-raised hover:text-fg">
+        <button type="button" aria-expanded={open} aria-label={p.name} onClick={() => onOpen(!open)} className="rounded-md p-1 text-muted hover:bg-raised hover:text-fg">
           <ChevronUp className={"size-4 transition-transform " + (open ? "" : "rotate-180")} />
         </button>
       </div>
@@ -72,8 +152,8 @@ function ProviderCard({ p, accessOptions, onLabel }: { p: ModelProvider; accessO
         p.rows.map((r) => (
           <SettingsRow key={r.id} label={r.name} hint={r.hint}>
             <div className="flex items-center gap-3">
-              <PickSelect label={r.name} options={accessOptions} defaultValue={r.access} className="w-[8.5rem]" />
-              <Switch aria-label={r.name} checked={state[r.id]} onCheckedChange={(v) => setState((s) => ({ ...s, [r.id]: v }))} />
+              <PickSelect label={r.name} options={accessOptions} value={access[r.id]} onValueChange={(v) => onAccess(r, v)} className="w-[8.5rem]" />
+              <Switch aria-label={r.name} checked={enabled[r.id]} onCheckedChange={(v) => onEnabled(r, v)} />
             </div>
           </SettingsRow>
         ))}
@@ -82,14 +162,64 @@ function ProviderCard({ p, accessOptions, onLabel }: { p: ModelProvider; accessO
 }
 
 /** Workspace model management page. */
-export function SettingsModels(p: SettingsModelsProps) {
+export function SettingsModels({
+  labels,
+  userName,
+  title,
+  description,
+  defaultsTitle,
+  chatModel,
+  auto,
+  imageModel,
+  filters,
+  searchPlaceholder,
+  customModel,
+  accessOptions,
+  onLabel,
+  regions,
+  chatModelValue,
+  onChatModelChange,
+  imageModelValue,
+  onImageModelChange,
+  filter,
+  defaultFilter,
+  onFilterChange,
+  query,
+  defaultQuery,
+  onQueryChange,
+  enabled,
+  defaultEnabled,
+  onEnabledChange,
+  access,
+  defaultAccess,
+  onAccessChange,
+  openProviders,
+  defaultOpenProviders,
+  onOpenProvidersChange,
+  onModelToggle,
+  onModelAccessChange,
+  onProviderToggle,
+  onCustomModel,
+  ...frame
+}: SettingsModelsProps) {
+  const t = { ...defaultLabels, ...labels };
+  const p = { userName, title, description, defaultsTitle, chatModel, auto, imageModel, filters, searchPlaceholder, customModel, accessOptions, onLabel, regions, onCustomModel };
+  const [on, setOn] = useControllableState<Record<string, boolean>>({ value: enabled, defaultValue: defaultEnabled ?? {}, onChange: onEnabledChange });
+  const [acc, setAcc] = useControllableState<Record<string, string>>({ value: access, defaultValue: defaultAccess ?? {}, onChange: onAccessChange });
+  const [open, setOpen] = useControllableState<Record<string, boolean>>({ value: openProviders, defaultValue: defaultOpenProviders ?? {}, onChange: onOpenProvidersChange });
+  const [flt, setFlt] = useControllableState<string | undefined>({ value: filter, defaultValue: defaultFilter ?? p.filters[0]?.value, onChange: (v) => v !== undefined && onFilterChange?.(v) });
+  const [q, setQ] = useControllableState({ value: query, defaultValue: defaultQuery ?? "", onChange: onQueryChange });
+  const rows = p.regions.flatMap((r) => r.providers.flatMap((pr) => pr.rows));
+  const allOn = Object.fromEntries(rows.map((r) => [r.id, on[r.id] ?? r.on]));
+  const allAccess = Object.fromEntries(rows.map((r) => [r.id, acc[r.id] ?? r.access]));
+  const allOpen = Object.fromEntries(p.regions.flatMap((r) => r.providers.map((pr) => [pr.id, open[pr.id] ?? true])));
   const activeIdx = p.auto.carousel.findIndex((c) => c.id === p.auto.activeId);
   return (
-    <SettingsPage activeKey="models" userName={p.userName} title={p.title} description={p.description}>
+    <SettingsPage {...frame} activeKey="models" userName={p.userName} title={p.title} description={p.description}>
       <SettingsSection title={p.defaultsTitle}>
         <SettingsCard>
           <SettingsRow label={p.chatModel.label} hint={p.chatModel.hint}>
-            <PickSelect label={p.chatModel.label} options={p.chatModel.options} defaultValue={p.chatModel.value} className="w-[13.125rem]" />
+            <PickSelect label={p.chatModel.label} options={p.chatModel.options} value={chatModelValue} defaultValue={p.chatModel.value} onValueChange={onChatModelChange} className="w-[13.125rem]" />
           </SettingsRow>
           <div className="p-3">
             <div className="flex items-center justify-between rounded-xl bg-raised/50 py-5 pl-6 pr-5">
@@ -120,16 +250,16 @@ export function SettingsModels(p: SettingsModelsProps) {
             </div>
           </div>
           <SettingsRow label={p.imageModel.label} hint={p.imageModel.hint}>
-            <PickSelect label={p.imageModel.label} options={p.imageModel.options} defaultValue={p.imageModel.value} className="w-[13.125rem]" />
+            <PickSelect label={p.imageModel.label} options={p.imageModel.options} value={imageModelValue} defaultValue={p.imageModel.value} onValueChange={onImageModelChange} className="w-[13.125rem]" />
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>
       <div className="-mt-1 flex items-center justify-between">
-        <SegmentedControl aria-label="Model type" variant="track" options={p.filters} defaultValue={p.filters[0]?.value} />
+        <SegmentedControl aria-label={t.modelType} variant="track" options={p.filters} value={flt} onValueChange={setFlt} />
         <div className="flex items-center gap-2">
           <label className="flex h-9 w-[16.375rem] items-center gap-2 rounded-lg border border-line bg-surface px-3 text-muted focus-within:border-accent">
             <Search className="size-4" />
-            <input placeholder={p.searchPlaceholder} aria-label={p.searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={p.searchPlaceholder} aria-label={p.searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
           </label>
           <Button size="md" leadingIcon={<Plus />} onClick={p.onCustomModel}>{p.customModel}</Button>
         </div>
@@ -142,7 +272,27 @@ export function SettingsModels(p: SettingsModelsProps) {
             <span className="text-muted">{r.note}</span>
           </div>
           {r.providers.map((pr) => (
-            <ProviderCard key={pr.id} p={pr} accessOptions={p.accessOptions} onLabel={p.onLabel} />
+            <ProviderCard
+              key={pr.id}
+              p={pr}
+              accessOptions={p.accessOptions}
+              onLabel={p.onLabel}
+              enabled={allOn}
+              access={allAccess}
+              open={allOpen[pr.id] ?? true}
+              onEnabled={(row, v) => {
+                setOn({ ...allOn, [row.id]: v });
+                onModelToggle?.(row.id, v, row);
+              }}
+              onAccess={(row, v) => {
+                setAcc({ ...allAccess, [row.id]: v });
+                onModelAccessChange?.(row.id, v, row);
+              }}
+              onOpen={(v) => {
+                setOpen({ ...allOpen, [pr.id]: v });
+                onProviderToggle?.(pr.id, v, pr);
+              }}
+            />
           ))}
         </section>
       ))}

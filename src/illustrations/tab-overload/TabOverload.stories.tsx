@@ -21,3 +21,8 @@ export const Overview: Story = {};
 export const Pair: Story = { args: { count: 2 } };
 
 export const Dense: Story = { args: { count: 5, stepX: 90 } };
+
+/** With `label` the pile is exposed as one image; without it it stays decorative. */
+export const Labelled: Story = { args: { label: "A pile of browser windows" } };
+
+export const Translated: Story = { args: { label: "Uma pilha de janelas do navegador" } };

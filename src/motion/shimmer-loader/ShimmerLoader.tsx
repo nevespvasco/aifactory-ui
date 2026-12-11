@@ -13,6 +13,8 @@ export interface ShimmerLoaderProps extends Omit<HTMLAttributes<HTMLSpanElement>
   highlightColor?: string;
   /** Seconds per sweep. */
   duration?: number;
+  /** Freeze the sweep where it is. */
+  paused?: boolean;
 }
 
 /** Text with a light band sweeping across it, for "working on it" labels. */
@@ -22,6 +24,7 @@ export function ShimmerLoader({
   baseColor = "var(--color-subtle)",
   highlightColor = "var(--color-fg)",
   duration = 2,
+  paused = false,
   className,
   style,
   ...props
@@ -39,6 +42,7 @@ export function ShimmerLoader({
           WebkitBackgroundClip: "text",
           backgroundClip: "text",
           animation: `shimmer-text ${duration}s cubic-bezier(0.4,0,0.6,1) infinite`,
+          animationPlayState: paused ? "paused" : undefined,
         }),
     ...style,
   };
@@ -55,10 +59,12 @@ export function ShimmerLoader({
 export interface ShimmerBlockProps extends HTMLAttributes<HTMLDivElement> {
   /** Seconds per sweep. */
   duration?: number;
+  /** Freeze the sweep where it is. */
+  paused?: boolean;
 }
 
 /** Placeholder shape (bar, circle, tile) with a soft highlight sweeping across. Size it with classes. */
-export function ShimmerBlock({ duration = 1.6, className, style, ...props }: ShimmerBlockProps) {
+export function ShimmerBlock({ duration = 1.6, paused = false, className, style, ...props }: ShimmerBlockProps) {
   const reduced = useReducedMotion();
   return (
     <div
@@ -72,6 +78,7 @@ export function ShimmerBlock({ duration = 1.6, className, style, ...props }: Shi
               backgroundSize: "300% 100%",
               backgroundRepeat: "no-repeat",
               animation: `shimmer-text ${duration}s linear infinite`,
+              animationPlayState: paused ? "paused" : undefined,
             }),
         ...style,
       }}

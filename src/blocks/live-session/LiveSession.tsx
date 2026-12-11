@@ -3,13 +3,14 @@
  * Reuses: CollaborationStream (agent chat) and ContextWindow (shared context). The team plan card is
  * block-specific. Drawn at 83.3% of the native component size to fit the stage (see SCALE).
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type HTMLAttributes } from "react";
 import { useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import { CollaborationStream, type CollaborationStreamProps } from "@/components/collaboration-stream";
 import { ContextWindow, type ContextWindowCategory, type ContextWindowProps } from "@/components/context-window";
 import { cn } from "@/lib/cn";
 
+/** Default zoom of the two columns relative to their native size. */
 const SCALE = 0.833;
 
 export interface LiveSessionPlanStep {
@@ -20,6 +21,19 @@ export interface LiveSessionPlanStep {
   /** Seconds the step has run for when it becomes active; ticks from there. */
   startSeconds?: number;
 }
+
+/** Fixed UI texts of the plan card. */
+export interface TeamPlanLabels {
+  /** "Step 2 of 5" under the title. */
+  step: (current: number, total: number) => string;
+  /** Status line with the elapsed time, e.g. "Running · 9m 05s". */
+  running: (elapsed: string) => string;
+}
+
+const defaultPlanLabels: TeamPlanLabels = {
+  step: (n, total) => `Step ${n} of ${total}`,
+  running: (elapsed) => `Running · ${elapsed}`,
+};
 
 export interface TeamPlanProps {
   title: string;
@@ -32,6 +46,10 @@ export interface TeamPlanProps {
   elapsedSeconds: number;
   /** Seconds the active step has run. */
   stepSeconds?: number;
+  /** Formats a number of seconds (elapsed time and running step). Defaults to `9m 05s`. */
+  formatDuration?: (seconds: number) => string;
+  /** Override any fixed UI text. */
+  labels?: Partial<TeamPlanLabels>;
   className?: string;
 }
 
@@ -59,7 +77,8 @@ function StepIcon({ state }: { state: "done" | "running" | "pending" }) {
 }
 
 /** Plan card: the team's steps with one running. */
-export function TeamPlan({ title, agentsLabel, steps, done, elapsedSeconds, stepSeconds, className }: TeamPlanProps) {
+export function TeamPlan({ title, agentsLabel, steps, done, elapsedSeconds, stepSeconds, formatDuration = mss, labels, className }: TeamPlanProps) {
+  const text = { ...defaultPlanLabels, ...labels };
   return (
     <section aria-label={title} className={cn("w-[22.625rem] rounded-xl border border-line bg-[#1c1c1e]", className)}>
       <header className="relative h-[5rem] border-b border-line px-4 pt-[0.75rem]">
@@ -71,13 +90,13 @@ export function TeamPlan({ title, agentsLabel, steps, done, elapsedSeconds, step
         <p className="ml-[1.4375rem] text-[0.75rem] leading-[1.125rem] text-muted">
           {agentsLabel}
           <span aria-hidden className="mx-[0.4375rem]">·</span>
-          Step {Math.min(done + 1, steps.length)} of {steps.length}
+          {text.step(Math.min(done + 1, steps.length), steps.length)}
         </p>
         <p className="mt-[0.3125rem] flex items-center gap-[0.375rem] text-[0.8125rem] leading-5 text-fg-soft">
           <span aria-hidden className="grid size-[1.125rem] place-items-center rounded-full bg-[#1d3552]">
             <span className="size-[0.375rem] rounded-full bg-[#4aa8f5]" />
           </span>
-          Running · {mss(elapsedSeconds)}
+          {text.running(formatDuration(elapsedSeconds))}
         </p>
       </header>
       <ol className="relative px-4 pb-[0.375rem] pt-[0.4375rem]">
@@ -89,7 +108,7 @@ export function TeamPlan({ title, agentsLabel, steps, done, elapsedSeconds, step
               <StepIcon state={state} />
               <span className={cn("min-w-0 flex-1 truncate", state === "pending" ? "text-subtle" : state === "running" ? "font-medium text-fg" : "text-[#c4c4c8]")}>{s.title}</span>
               {state !== "pending" && (
-                <span className="text-[0.75rem] tabular-nums text-subtle">{state === "done" ? s.duration : mss(stepSeconds ?? s.startSeconds ?? 0)}</span>
+                <span className="text-[0.75rem] tabular-nums text-subtle">{state === "done" ? s.duration : formatDuration(stepSeconds ?? s.startSeconds ?? 0)}</span>
               )}
             </li>
           );
@@ -106,8 +125,13 @@ export interface ContextStage {
   tokens: Record<string, number>;
 }
 
-export interface LiveSessionProps {
-  stream: Pick<CollaborationStreamProps, "agents" | "items" | "filters" | "placeholder">;
+export interface LiveSessionProps extends HTMLAttributes<HTMLDivElement> {
+  /**
+   * Props of the collaboration stream: agents and items, plus its controlled filter, `onSend`, labels and text overrides.
+   * The timeline (`autoPlay`, `time`, `loop`, `duration`), `composer`, `height` and `className` are owned by the block.
+   */
+  stream: Omit<CollaborationStreamProps, "autoPlay" | "time" | "loop" | "duration" | "composer" | "height" | "className">;
+  /** The team plan card. Its `labels` and `formatDuration` go to the card. */
   plan: Omit<TeamPlanProps, "done" | "elapsedSeconds" | "stepSeconds" | "className"> & {
     /** Seconds the plan has already run when the block mounts. */
     elapsedSeconds: number;
@@ -116,7 +140,11 @@ export interface LiveSessionProps {
     /** Finished steps at time 0. */
     initialDone: number;
   };
-  context: Pick<ContextWindowProps, "title" | "model" | "limit" | "unit"> & {
+  /**
+   * Props of the context window: title, model, limit, unit and all of its callbacks, controlled `expanded` and labels.
+   * Defaults kept by the block: `freeLabel` "free", `showAction` false, `columns` 30, `rows` 4.
+   */
+  context: Omit<ContextWindowProps, "categories"> & {
     categories: ContextWindowCategory[];
     /** Usage over the looping timeline; the last stage whose `at` has passed applies. */
     stages: ContextStage[];
@@ -127,7 +155,8 @@ export interface LiveSessionProps {
   autoPlay?: boolean;
   /** Fixed time in ms; overrides `autoPlay`. */
   time?: number;
-  className?: string;
+  /** Zoom of the two columns relative to their native size. Defaults to 0.833. */
+  scale?: number;
 }
 
 function useLoop(duration: number, play: boolean, fixed?: number) {
@@ -143,22 +172,24 @@ function useLoop(duration: number, play: boolean, fixed?: number) {
 }
 
 /** Session overview for a team of agents working on one goal. */
-export function LiveSession({ stream, plan, context, duration = 6000, autoPlay = true, time, className }: LiveSessionProps) {
+export function LiveSession({ stream, plan, context, duration = 6000, autoPlay = true, time, scale = SCALE, className, ...rest }: LiveSessionProps) {
   const reduced = useReducedMotion();
   // Reduced motion: no looping timeline, show the settled final state.
   const fixed = time ?? (reduced && autoPlay ? duration : undefined);
   const t = useLoop(duration, autoPlay, fixed);
-  const done = plan.initialDone + plan.completeAt.filter((c) => c <= t).length;
-  const last = [...plan.completeAt].filter((c) => c <= t).pop() ?? 0;
-  const stage = [...context.stages].filter((s) => s.at <= t).pop() ?? context.stages[0];
+  const { completeAt, initialDone, elapsedSeconds, steps, ...planProps } = plan;
+  const { categories: baseCategories, stages, ...contextProps } = context;
+  const done = initialDone + completeAt.filter((c) => c <= t).length;
+  const last = [...completeAt].filter((c) => c <= t).pop() ?? 0;
+  const stage = [...stages].filter((s) => s.at <= t).pop() ?? stages[0];
   const categories = useMemo(
-    () => context.categories.map((c) => ({ ...c, tokens: stage?.tokens[c.id] ?? c.tokens })),
-    [context.categories, stage],
+    () => baseCategories.map((c) => ({ ...c, tokens: stage?.tokens[c.id] ?? c.tokens })),
+    [baseCategories, stage],
   );
-  const active = plan.steps[done];
+  const active = steps[done];
   return (
-    <div className={cn("w-full max-w-[53.4375rem]", className)}>
-      <div className="flex items-start gap-[0.9rem]" style={{ zoom: SCALE, width: 855 / SCALE }}>
+    <div {...rest} className={cn("w-full max-w-[53.4375rem]", className)}>
+      <div className="flex items-start gap-[0.9rem]" style={{ zoom: scale, width: 855 / scale }}>
         <CollaborationStream
           {...stream}
           autoPlay={autoPlay && fixed === undefined}
@@ -171,17 +202,15 @@ export function LiveSession({ stream, plan, context, duration = 6000, autoPlay =
         />
         <div className="flex w-[22.625rem] shrink-0 flex-col gap-[0.975rem]">
           <TeamPlan
-            title={plan.title}
-            agentsLabel={plan.agentsLabel}
-            steps={plan.steps}
+            {...planProps}
+            steps={steps}
             done={done}
-            elapsedSeconds={plan.elapsedSeconds + t / 1000}
+            elapsedSeconds={elapsedSeconds + t / 1000}
             stepSeconds={(active?.startSeconds ?? 0) + (t - last) / 1000}
           />
-          <ContextWindow title={context.title} model={context.model} categories={categories} limit={context.limit} unit={context.unit} freeLabel="free" showAction={false} columns={30} rows={4} />
+          <ContextWindow freeLabel="free" showAction={false} columns={30} rows={4} {...contextProps} categories={categories} />
         </div>
       </div>
     </div>
   );
 }
-

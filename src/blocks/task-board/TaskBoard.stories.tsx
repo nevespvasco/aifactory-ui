@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { TaskBoard, type TaskCardData, type TaskLabel } from "./TaskBoard";
 
@@ -43,6 +44,9 @@ const meta = {
     countLabel: "11 tasks",
     onFilter: fn(),
     onTaskOpen: fn(),
+    onQueryChange: fn(),
+    onCompactChange: fn(),
+    onStarredChange: fn(),
   },
   argTypes: { tasks: { control: "object" } },
 } satisfies Meta<typeof TaskBoard>;
@@ -55,3 +59,52 @@ export const Overview: Story = {};
 
 /** Counter follows the search. */
 export const Filtered: Story = { args: { countLabel: undefined } };
+
+/** Search, compact mode and star are owned by the app. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [query, setQuery] = useState("checkout");
+    const [compact, setCompact] = useState(true);
+    const [starred, setStarred] = useState(true);
+    return (
+      <TaskBoard
+        {...args}
+        countLabel={undefined}
+        query={query}
+        onQueryChange={(q) => { setQuery(q); args.onQueryChange?.(q); }}
+        compact={compact}
+        onCompactChange={(c) => { setCompact(c); args.onCompactChange?.(c); }}
+        starred={starred}
+        onStarredChange={(s) => { setStarred(s); args.onStarredChange?.(s); }}
+      />
+    );
+  },
+};
+
+/** Portuguese texts. */
+export const Translated: Story = {
+  args: {
+    countLabel: undefined,
+    breadcrumb: [{ id: "nw", label: "Northwind" }, { id: "launch", label: "Lançamento" }, { id: "s12", label: "Sprint 12" }],
+    columns: [
+      { status: "todo", title: "Por fazer" },
+      { status: "in-review", title: "Em revisão" },
+      { status: "in-progress", title: "Em curso" },
+      { status: "done", title: "Feito" },
+    ],
+    searchPlaceholder: "Pesquisar",
+    filterLabel: "Filtrar",
+    compactLabel: "Compacto",
+    labels: {
+      taskBoard: "Quadro de tarefas",
+      breadcrumb: "Caminho",
+      star: "Favorito",
+      tasks: (n) => `${n} tarefas`,
+      noLabels: "Sem etiquetas",
+      estimate: (e) => `Estimativa ${e}`,
+      created: (d) => `Criada ${d}`,
+      priority: (l) => `prioridade ${l}`,
+      status: { todo: "Por fazer", "in-review": "Em revisão", "in-progress": "Em curso", done: "Feito" },
+    },
+  },
+};

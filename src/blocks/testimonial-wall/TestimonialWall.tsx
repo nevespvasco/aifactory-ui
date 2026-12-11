@@ -2,7 +2,7 @@
  * Reuses: Avatar (initials placeholders; the recording shows photos, which we do not have), lucide icons.
  * New marketing piece, data-driven: columns of testimonials drift vertically in alternating directions (CSS, reduced-motion aware).
  */
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { BadgeCheck, Star } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { Avatar, type AvatarTone } from "@/components/avatar";
@@ -40,7 +40,20 @@ export interface TestimonialColumn {
   initialY?: number;
 }
 
-export interface TestimonialWallProps {
+/** Fixed UI texts of the wall. */
+export interface TestimonialWallLabels {
+  /** Accessible name of the verified tick. */
+  verified: string;
+  /** Accessible name of the star row, e.g. "5 out of 5". */
+  rating: (rating: number) => string;
+}
+
+const defaultLabels: TestimonialWallLabels = {
+  verified: "Verified",
+  rating: (n) => `${n} out of 5`,
+};
+
+export interface TestimonialWallProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Small uppercase line above the title. */
   eyebrow?: ReactNode;
   /** Title. */
@@ -51,13 +64,14 @@ export interface TestimonialWallProps {
   height?: number;
   /** Pause the drift on hover. */
   pauseOnHover?: boolean;
-  className?: string;
+  /** Override any fixed UI text. */
+  labels?: Partial<TestimonialWallLabels>;
 }
 
 const KEYFRAMES =
   "@keyframes ui-wall-up{from{transform:translateY(0)}to{transform:translateY(-50%)}}@keyframes ui-wall-down{from{transform:translateY(-50%)}to{transform:translateY(0)}}";
 
-function Column({ c, reduced }: { c: TestimonialColumn; reduced: boolean | null }) {
+function Column({ c, reduced, text }: { c: TestimonialColumn; reduced: boolean | null; text: TestimonialWallLabels }) {
   const copy = useRef<HTMLDivElement>(null);
   const [loop, setLoop] = useState(0);
   useLayoutEffect(() => {
@@ -87,7 +101,7 @@ function Column({ c, reduced }: { c: TestimonialColumn; reduced: boolean | null 
         {[0, 1].map((rep) => (
           <div key={rep} ref={rep === 0 ? copy : undefined} aria-hidden={rep === 1 || undefined} className="flex flex-col gap-4 pb-4">
             {c.items.map((t) => (
-              <Card key={t.id} t={t} />
+              <Card key={t.id} t={t} text={text} />
             ))}
           </div>
         ))}
@@ -96,11 +110,11 @@ function Column({ c, reduced }: { c: TestimonialColumn; reduced: boolean | null 
   );
 }
 
-function Card({ t }: { t: Testimonial }) {
+function Card({ t, text }: { t: Testimonial; text: TestimonialWallLabels }) {
   return (
     <figure className="rounded-xl border border-line bg-[#1b1b1d] p-5">
       {!!t.rating && (
-        <div role="img" aria-label={`${t.rating} out of 5`} className="mb-3 flex gap-1 text-subtle">
+        <div role="img" aria-label={text.rating(t.rating)} className="mb-3 flex gap-1 text-subtle">
           {Array.from({ length: 5 }, (_, i) => (
             <Star key={i} className={cn("size-3", i < t.rating! ? "fill-current" : "opacity-30")} strokeWidth={1.5} />
           ))}
@@ -112,7 +126,7 @@ function Card({ t }: { t: Testimonial }) {
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-[0.875rem] font-medium leading-5 text-fg">
             {t.name}
-            {t.verified && <BadgeCheck aria-label="Verified" className="size-3.5 text-subtle" />}
+            {t.verified && <BadgeCheck aria-label={text.verified} className="size-3.5 text-subtle" />}
           </p>
           <p className="text-[0.8125rem] leading-[1.125rem] text-muted">{t.role}</p>
         </div>
@@ -122,10 +136,11 @@ function Card({ t }: { t: Testimonial }) {
 }
 
 /** Wall of customer quotes in slowly drifting columns with faded top and bottom edges. */
-export function TestimonialWall({ eyebrow, title, columns, height = 497, pauseOnHover = true, className }: TestimonialWallProps) {
+export function TestimonialWall({ eyebrow, title, columns, height = 497, pauseOnHover = true, labels, className, ...rest }: TestimonialWallProps) {
   const reduced = useReducedMotion();
+  const text = { ...defaultLabels, ...labels };
   return (
-    <section className={cn("flex w-[50.375rem] flex-col items-center", className)}>
+    <section {...rest} className={cn("flex w-[50.375rem] flex-col items-center", className)}>
       <style>{KEYFRAMES}</style>
       {eyebrow && <p className="text-[0.75rem] font-medium uppercase leading-4 tracking-[0.08em] text-subtle">{eyebrow}</p>}
       <h2 className="mt-3 text-[1.5rem] font-medium leading-8 text-fg">{title}</h2>
@@ -138,7 +153,7 @@ export function TestimonialWall({ eyebrow, title, columns, height = 497, pauseOn
         }}
       >
         {columns.map((c) => (
-          <Column key={c.id} c={c} reduced={reduced} />
+          <Column key={c.id} c={c} reduced={reduced} text={text} />
         ))}
       </div>
     </section>

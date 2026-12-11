@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { CalendarClock, LayoutDashboard } from "lucide-react";
@@ -53,6 +54,16 @@ const meta = {
     autoPlay: true,
     onForget: fn(),
     onRemember: fn(),
+    onSelectMemory: fn(),
+    onSelectedChange: fn(),
+    onTabChange: fn(),
+    onQueryChange: fn(),
+    onToggleGroup: fn(),
+    onOpenGroupsChange: fn(),
+    onForgottenChange: fn(),
+    onOpenSource: fn(),
+    onCloseDetail: fn(),
+    onToggleDetail: fn(),
   },
   argTypes: { groups: { control: false }, detail: { control: false }, tabs: { control: false }, labels: { control: false } },
 } satisfies Meta<typeof AgentMemoryScreen>;
@@ -63,3 +74,48 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {};
 /** Frozen. */
 export const Static: Story = { args: { autoPlay: false } };
+
+/** The sidebar wired to the app, with translated sidebar and screen text (partial `labels` merge over English). */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Thread: "Conversa", Inbox: "Entrada", Tasks: "Tarefas", Memory: "Memória", Settings: "Definições" },
+      sectionLabels: { w: "Espaço de trabalho" },
+      labels: { sidebar: "Barra lateral", toggleSidebar: "Mostrar ou ocultar a barra lateral" },
+    },
+    labels: { search: "Pesquisar memória", remember: "Lembrar", appliesTo: "Aplica-se a", learned: "Aprendido", used: "Usado", cameFrom: "De onde veio", usedWhere: "Onde foi usado", forget: "Esquecer", memory: "Memória", closeTab: "Fechar separador", togglePanel: "Mostrar ou ocultar o painel" },
+    autoPlay: false,
+  },
+};
+
+/** Selection, tab, search text, open groups and forgotten memories owned by the app. */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: (args) => {
+    const [selected, setSelected] = useState("vienna");
+    const [tab, setTab] = useState("memory");
+    const [query, setQuery] = useState("");
+    const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ northwind: false });
+    const [forgotten, setForgotten] = useState<string[]>([]);
+    return (
+      <AgentMemoryScreen
+        {...args}
+        selected={selected}
+        onSelectedChange={setSelected}
+        tab={tab}
+        onTabChange={setTab}
+        query={query}
+        onQueryChange={setQuery}
+        openGroups={openGroups}
+        onOpenGroupsChange={setOpenGroups}
+        forgotten={forgotten}
+        onForgottenChange={setForgotten}
+      />
+    );
+  },
+};

@@ -8,7 +8,7 @@ import { Check, ChevronDown, ChevronRight, CircleDot, MoreHorizontal } from "luc
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/button";
 import { IconButton } from "@/components/icon-button";
-import { AgentFrame, navSection } from "../_shared/agent-frame";
+import { AgentFrame, navSection, type AgentShell } from "../_shared/agent-frame";
 import { PixelGlyph } from "../_shared/agent-bits";
 import { useSimClock } from "../_shared/use-sim-clock";
 import type { ShellProgress, ShellPromo } from "../app-shell/AppShellScreen";
@@ -55,19 +55,35 @@ export interface HandoffRow {
   appearAt: number;
 }
 
+/** Every fixed text of the screen, so it can be translated. */
+export interface AgentHandoffsLabels {
+  /** Stop-run button. */
+  stop: string;
+  /** Accessible name of the "more" icon button. */
+  more: string;
+}
+
+const defaultLabels: AgentHandoffsLabels = { stop: "Stop run", more: "More" };
+
 export interface AgentHandoffsScreenProps {
+  /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
+  shell?: AgentShell;
   title: string;
   lanes: HandoffLane[];
   steps: HandoffStep[];
   edges: HandoffEdge[];
   rows: HandoffRow[];
   columns: { from: string; to: string; what: string; state: string; at: string };
-  labels: { stop: string; more: string };
+  /** Translated texts; English by default. */
+  labels?: Partial<AgentHandoffsLabels>;
   footer: { promo: ShellPromo; progress: ShellProgress };
   autoPlay?: boolean;
   /** Clock seconds at load. */
   time?: number;
+  /** Called when the "Stop run" button is pressed. */
   onStop?: () => void;
+  /** Called when the "more" icon button is pressed. */
+  onMore?: () => void;
 }
 
 const LANE_H = 50.3;
@@ -85,7 +101,8 @@ function path(x1: number, y1: number, bx: number, x2: number, y2: number) {
 }
 
 /** Agent handoffs screen. */
-export function AgentHandoffsScreen({ title, lanes, steps, edges, rows, columns, labels, footer, autoPlay = true, time = 0, onStop }: AgentHandoffsScreenProps) {
+export function AgentHandoffsScreen({ shell, title, lanes, steps, edges, rows, columns, labels: labelsProp, footer, autoPlay = true, time = 0, onStop, onMore }: AgentHandoffsScreenProps) {
+  const labels = { ...defaultLabels, ...labelsProp };
   const t = useSimClock(autoPlay, time, 1, 99);
   const laneIdx = useMemo(() => Object.fromEntries(lanes.map((l, i) => [l.id, i])), [lanes]);
   const laneById = useMemo(() => Object.fromEntries(lanes.map((l) => [l.id, l])), [lanes]);
@@ -96,13 +113,13 @@ export function AgentHandoffsScreen({ title, lanes, steps, edges, rows, columns,
   const runningLanes = new Set(steps.filter((s) => status(s) === "running").map((s) => s.lane));
 
   return (
-    <AgentFrame brand="Northwind" activeId="Runs" nav={[navSection("a", ["Overview", "Agents", "Runs", "Workflows", "Tools"])]} footer={footer} contentClassName="overflow-y-auto">
+    <AgentFrame shell={shell} brand="Northwind" activeId="Runs" nav={[navSection("a", ["Overview", "Agents", "Runs", "Workflows", "Tools"])]} footer={footer} contentClassName="overflow-y-auto">
       <div className="relative">
         <header className="flex h-[4.5rem] items-start justify-between px-5 pt-4">
           <span className="text-[1rem] font-medium text-fg">{title}</span>
           <div className="flex items-center gap-1.5">
             <Button variant="secondary" size="sm" leadingIcon={<CircleDot />} onClick={onStop}>{labels.stop}</Button>
-            <IconButton aria-label={labels.more} variant="secondary" size="lg"><MoreHorizontal /></IconButton>
+            <IconButton aria-label={labels.more} variant="secondary" size="lg" onClick={onMore}><MoreHorizontal /></IconButton>
           </div>
         </header>
         <div className="relative" style={{ height: lanes.length * LANE_H + 6 }}>
@@ -119,12 +136,14 @@ export function AgentHandoffsScreen({ title, lanes, steps, edges, rows, columns,
           ))}
           <svg className="absolute left-0 top-[-4.5rem] overflow-visible" width="1000" height="600" aria-hidden>
             {edges.map((e) => {
-              const a = stepById[e.from]!;
-              const b = stepById[e.to]!;
+              const a = stepById[e.from];
+              const b = stepById[e.to];
+              const laneA = a && laneById[a.lane];
+              if (!a || !b || !laneA || laneIdx[a.lane] === undefined || laneIdx[b.lane] === undefined) return null;
               const ya = cy(laneIdx[a.lane]!);
               const yb = cy(laneIdx[b.lane]!);
               const done = status(b) !== "pending";
-              const col = laneById[a.lane]!.color;
+              const col = laneA.color;
               return (
                 <path
                   key={`${e.from}-${e.to}`}
@@ -141,7 +160,8 @@ export function AgentHandoffsScreen({ title, lanes, steps, edges, rows, columns,
           </svg>
           {steps.map((s, i) => {
             const st = status(s);
-            const lane = laneById[s.lane]!;
+            const lane = laneById[s.lane];
+            if (!lane) return null;
             const y = cy(laneIdx[s.lane]!) - TOP;
             const visible = appear(i);
             const common = { left: s.x, top: y, opacity: visible ? 1 : 0, transition: "opacity 250ms" } as const;

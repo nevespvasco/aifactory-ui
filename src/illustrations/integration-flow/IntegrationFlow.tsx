@@ -1,8 +1,9 @@
 // Reuses: @/motion/animated-gradient (backdrop), _parts (K). An integration wheel feeding a data source pill.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { AnimatedGradient } from "@/motion/animated-gradient";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { K } from "../_parts";
 
 export interface IntegrationFlowItem {
@@ -12,7 +13,7 @@ export interface IntegrationFlowItem {
   icon: ReactNode;
 }
 
-export interface IntegrationFlowProps {
+export interface IntegrationFlowProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Integrations in wheel order, top to bottom. The wheel loops and advances downwards. */
   items: IntegrationFlowItem[];
   /** Title of every integration pill. */
@@ -26,14 +27,19 @@ export interface IntegrationFlowProps {
   /** Index of the highlighted integration (controlled). */
   active?: number;
   /** Start index when uncontrolled. */
+  defaultActive?: number;
+  /** @deprecated Use `defaultActive`. */
   initialIndex?: number;
+  /** Called when the highlighted integration changes (also when `autoPlay` advances it). */
+  onActiveChange?: (index: number) => void;
   /** Advance on its own. */
   autoPlay?: boolean;
   /** Milliseconds between steps. */
   interval?: number;
   /** Gradient colours of the backdrop, darkest first. */
   colors?: string[];
-  className?: string;
+  /** Accessible name. Without it the illustration is decorative (`aria-hidden`); with it the root is `role="img"`. */
+  label?: string;
 }
 
 /** Slot layout of the wheel, relative to the highlighted pill (still px). */
@@ -66,25 +72,27 @@ function Circle({ children, className }: { children: ReactNode; className?: stri
 
 /** A looping wheel of API integrations that hand data to a source pill on the left. */
 export function IntegrationFlow({
-  items, itemTitle = "API Integration", sourceTitle, sourceSubtitle, sourceIcon, active, initialIndex = 2, autoPlay = true,
-  interval = 4000, colors = ["#6f3d3e", "#b4564a", "#c9603f"], className,
+  items, itemTitle = "API Integration", sourceTitle, sourceSubtitle, sourceIcon, active, defaultActive, initialIndex, onActiveChange, autoPlay = true,
+  interval = 4000, colors = ["#6f3d3e", "#b4564a", "#c9603f"], label, className, style, ...rest
 }: IntegrationFlowProps) {
   const reduce = useReducedMotion();
-  const [own, setOwn] = useState(initialIndex);
+  const [idx, setIdx] = useControllableState({ value: active, defaultValue: defaultActive ?? initialIndex ?? 2, onChange: onActiveChange });
   const n = items.length;
-  const idx = active ?? own;
+  const a11y = label !== undefined ? { role: "img", "aria-label": label } : { "aria-hidden": true as const };
   const prev = useRef<Record<number, number>>({});
 
   useEffect(() => {
     if (!autoPlay || reduce || active !== undefined || n < 2) return;
-    const t = window.setInterval(() => setOwn((i) => (((i - 1) % n) + n) % n), interval);
+    const t = window.setInterval(() => setIdx((i) => (((i - 1) % n) + n) % n), interval);
     return () => window.clearInterval(t);
-  }, [autoPlay, reduce, active, n, interval]);
+  }, [autoPlay, reduce, active, n, interval, setIdx]);
 
   return (
     <div
+      {...a11y}
+      {...rest}
       className={cn("relative -my-12 shrink-0 overflow-hidden rounded-[1.125rem] bg-[#1f1f21]", className)}
-      style={{ width: 894, height: 520 }}
+      style={{ ...style, width: 894, height: 520 }}
     >
       <AnimatedGradient colors={colors} speed={0.5} scale={0.9} warp={0.5} topFade={0} reveal={0} className="absolute inset-0" />
       <div

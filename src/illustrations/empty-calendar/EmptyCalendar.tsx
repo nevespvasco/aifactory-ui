@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Ban } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-export interface EmptyCalendarProps {
+export interface EmptyCalendarProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "title"> {
   /** Card title. */
   title: string;
   /** Text of the status badge in the corner. */
@@ -14,15 +14,28 @@ export interface EmptyCalendarProps {
   actionIcon?: ReactNode;
   /** Warm and cool colours of the glow under the stack. */
   glow?: [string, string];
-  className?: string;
+  /** Called when the action button is clicked. Without it the button stays disabled and purely visual (not focusable, hidden from assistive tech); with it the button is enabled. */
+  onAction?: () => void;
+  /** Accessible name. Without it the illustration is decorative (`aria-hidden`); with it the root is `role="img"` (`role="group"` when `onAction` is set). */
+  label?: string;
 }
 
 const CARD_W = 303.5;
 const CARD_H = 177.5;
 
-function Card({ title, badge, action, actionIcon, dim, rotate, className }: Pick<EmptyCalendarProps, "title" | "badge" | "action" | "actionIcon"> & { dim?: boolean; rotate?: number; className?: string }) {
+function Card({
+  title,
+  badge,
+  action,
+  actionIcon,
+  dim,
+  rotate,
+  onAction,
+  className,
+}: Pick<EmptyCalendarProps, "title" | "badge" | "action" | "actionIcon"> & { dim?: boolean; rotate?: number; onAction?: () => void; className?: string }) {
   return (
     <div
+      aria-hidden={dim || undefined}
       className={cn("absolute overflow-hidden rounded-[0.875rem] border border-white/[0.1] bg-[#202022] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)]", className)}
       style={{ width: CARD_W, height: CARD_H, opacity: dim ? 0.92 : 1, transform: rotate ? `rotate(${rotate}deg)` : undefined }}
     >
@@ -37,9 +50,14 @@ function Card({ title, badge, action, actionIcon, dim, rotate, className }: Pick
       </div>
       <button
         type="button"
-        disabled
-        tabIndex={dim ? -1 : undefined}
-        className="absolute inset-x-5 top-[6.625rem] flex h-[3.1875rem] cursor-not-allowed items-center justify-center gap-2 rounded-[0.625rem] border border-white/[0.06] bg-[#28282b] text-[0.875rem] text-[#707075]"
+        disabled={!onAction}
+        onClick={onAction}
+        tabIndex={dim || !onAction ? -1 : undefined}
+        aria-hidden={onAction ? undefined : true}
+        className={cn(
+          "absolute inset-x-5 top-[6.625rem] flex h-[3.1875rem] items-center justify-center gap-2 rounded-[0.625rem] border border-white/[0.06] bg-[#28282b] text-[0.875rem] text-[#707075]",
+          onAction ? "cursor-pointer" : "cursor-not-allowed",
+        )}
       >
         {actionIcon ?? <Ban className="size-[0.9375rem]" aria-hidden />}
         {action}
@@ -52,10 +70,23 @@ function Card({ title, badge, action, actionIcon, dim, rotate, className }: Pick
  * A calendar card with nothing in it: dimmed copy, a disabled action, and two more cards fanned out behind it,
  * lit from below by a warm and a cool glow.
  */
-export function EmptyCalendar({ title, badge, action, actionIcon, glow = ["rgba(176,128,104,0.5)", "rgba(124,108,176,0.45)"], className }: EmptyCalendarProps) {
+export function EmptyCalendar({
+  title,
+  badge,
+  action,
+  actionIcon,
+  glow = ["rgba(176,128,104,0.5)", "rgba(124,108,176,0.45)"],
+  onAction,
+  label,
+  className,
+  style,
+  ...rest
+}: EmptyCalendarProps) {
   const reduced = useReducedMotion();
+  const interactive = onAction !== undefined;
+  const a11y = label !== undefined ? { role: interactive ? "group" : "img", "aria-label": label } : interactive ? {} : { "aria-hidden": true as const };
   return (
-    <div className={cn("relative", className)} style={{ width: CARD_W + 64, height: CARD_H + 14 }}>
+    <div {...a11y} {...rest} className={cn("relative", className)} style={{ ...style, width: CARD_W + 64, height: CARD_H + 14 }}>
       <motion.div
         aria-hidden
         className="absolute left-1/2 top-[9.3125rem] h-[5.75rem] w-[25.25rem] blur-[0.9375rem]"
@@ -75,7 +106,7 @@ export function EmptyCalendar({ title, badge, action, actionIcon, glow = ["rgba(
       <Card title={title} badge={badge} action={action} actionIcon={actionIcon} dim rotate={-2.4} className="left-0 top-[0.5625rem]" />
       <Card title={title} badge={badge} action={action} actionIcon={actionIcon} dim rotate={2.4} className="left-16 top-[0.5625rem]" />
       <div className="absolute left-8 top-[0.4375rem]" style={{ width: CARD_W, height: CARD_H }}>
-        <Card title={title} badge={badge} action={action} actionIcon={actionIcon} className="left-0 top-0 !bg-[#1f1f21] shadow-[0_10px_30px_-8px_rgba(0,0,0,0.7)]" />
+        <Card title={title} badge={badge} action={action} actionIcon={actionIcon} onAction={onAction} className="left-0 top-0 !bg-[#1f1f21] shadow-[0_10px_30px_-8px_rgba(0,0,0,0.7)]" />
         <div aria-hidden className="pointer-events-none absolute inset-x-6 bottom-0 h-px bg-gradient-to-r from-[#d98a62] via-[#b9a2f0] to-[#8d8cf0] opacity-70" />
       </div>
     </div>

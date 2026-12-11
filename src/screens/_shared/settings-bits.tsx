@@ -2,26 +2,37 @@
  * Shared pieces for the settings-* screens (batch scr4).
  * Reuses: screens/_layouts SettingsLayout, screens/settings-general (nav data), @/components/switch, radix-ui Select.
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Select as SelectPrimitive } from "radix-ui";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Switch } from "@/components/switch";
-import { SettingsLayout, SettingsRow, type SettingsLayoutProps } from "../_layouts";
+import { SettingsLayout, SettingsRow, type AppNavSection, type SettingsLayoutProps } from "../_layouts";
 import { settingsGroups } from "../settings-general";
 
 export { settingsGroups };
 
-/** Settings page frame with the standard navigation, search and signed-in user pre-wired. */
+/**
+ * Settings page frame with the standard navigation, search and signed-in user pre-wired. Nav item ids are the page
+ * keys ("profile", "general", ...), separate from the labels; `shell` (see SettingsLayout) wires navigation and search.
+ */
 export function SettingsPage({
   activeKey,
   userName,
   title,
+  groups = settingsGroups,
   ...rest
-}: Omit<SettingsLayoutProps, "groups" | "activeKey"> & { activeKey: string; userName: string }) {
+}: Omit<SettingsLayoutProps, "groups" | "activeKey"> & {
+  activeKey: string;
+  /** Signed-in user's name (overridden by `shell.user`). */
+  userName: string;
+  /** Navigation groups; defaults to the standard Personal / Workspace groups (`settingsGroups`). */
+  groups?: AppNavSection[];
+}) {
   return (
     <SettingsLayout
-      groups={settingsGroups}
+      groups={groups}
       activeKey={activeKey}
       searchPlaceholder="Search..."
       searchShortcut="⌘K"
@@ -50,8 +61,11 @@ export function PickSelect({
   className,
 }: {
   options: PickOption[];
+  /** Selected value (controlled). */
   value?: string;
+  /** Initial value when uncontrolled; defaults to the first option. */
   defaultValue?: string;
+  /** Called with the new value when the selection changes. */
   onValueChange?: (v: string) => void;
   /** Accessible name. */
   label: string;
@@ -59,17 +73,14 @@ export function PickSelect({
   icon?: ReactNode;
   className?: string;
 }) {
-  const [inner, setInner] = useState(defaultValue ?? options[0]?.value);
-  const cur = value ?? inner;
+  const [cur, setCur] = useControllableState<string | undefined>({
+    value,
+    defaultValue: defaultValue ?? options[0]?.value,
+    onChange: (v) => v !== undefined && onValueChange?.(v),
+  });
   const sel = options.find((o) => o.value === cur);
   return (
-    <SelectPrimitive.Root
-      value={cur}
-      onValueChange={(v) => {
-        setInner(v);
-        onValueChange?.(v);
-      }}
-    >
+    <SelectPrimitive.Root value={cur} onValueChange={setCur}>
       <SelectPrimitive.Trigger
         aria-label={label}
         className={cn(

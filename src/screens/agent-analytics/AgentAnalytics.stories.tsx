@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { CheckCircle2, Coins, Repeat2 } from "lucide-react";
 import { ClaudeIcon, OpenAIIcon, GeminiIcon } from "@/components/autonomy-dial/brandIcons";
@@ -58,6 +59,12 @@ const meta = {
       progress: { title: "Getting started", percent: 13, status: "13% done", cta: "Great start!" },
     },
     onRangeChange: fn(),
+    onTabChange: fn(),
+    onAgentClick: fn(),
+    onSettings: fn(),
+    onExport: fn(),
+    onOpenRuns: fn(),
+    onViewAll: fn(),
   },
   argTypes: { kpis: { control: false }, chart: { control: false }, table: { control: false }, footer: { control: false } },
 } satisfies Meta<typeof AgentAnalyticsScreen>;
@@ -66,3 +73,40 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/agent-analytics-dark.mp4`): the Models tab, static. */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Overview: "Visão geral", Agents: "Agentes", "Model usage": "Uso de modelos", Runs: "Execuções", Tools: "Ferramentas" },
+    },
+  },
+};
+
+/** The app owns the active range and tab. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [range, setRange] = useState("Last 30d");
+    const [tab, setTab] = useState("Models");
+    return (
+      <AgentAnalyticsScreen
+        {...args}
+        activeRange={range}
+        onRangeChange={(r) => {
+          setRange(r);
+          args.onRangeChange?.(r);
+        }}
+        tab={tab}
+        onTabChange={setTab}
+      />
+    );
+  },
+};
+
+/** Every fixed text replaced through `labels`. */
+export const Translated: Story = { args: { labels: { export: "Exportar", runs: "Execuções", settings: "Definições", range: "Intervalo" } } };

@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { fn } from "storybook/test";
 import type { StreamAgent, StreamItem } from "@/components/collaboration-stream";
 import type { ContextWindowCategory } from "@/components/context-window";
 import { LiveSession } from "./LiveSession";
@@ -71,7 +73,7 @@ const meta = {
   component: LiveSession,
   tags: ["autodocs"],
   args: {
-    stream: { agents, items, filters: ["you", "researcher", "writer"], placeholder: "Message the agents – @ to name one" },
+    stream: { agents, items, filters: ["you", "researcher", "writer"], placeholder: "Message the agents – @ to name one", onSend: fn(), onFilterChange: fn() },
     plan: {
       title: "Team plan",
       agentsLabel: "4 agents",
@@ -91,6 +93,8 @@ const meta = {
       model: { name: "Opus 5.5", icon: <Burst /> },
       limit: 200_000,
       unit: "tokens",
+      onExpandedChange: fn(),
+      onRemoveItem: fn(),
       categories,
       stages: [stage(0, 12800, 18000), stage(2250, 12800, 21600), stage(3600, 19200, 25200), stage(5250, 19200, 28800)],
     },
@@ -108,3 +112,46 @@ export const Overview: Story = {};
 
 /** End of the loop: step 3 running, 68.9K tokens used. */
 export const Finished: Story = { args: { autoPlay: false, time: 5800 } };
+
+/** The stream filter and the expanded context rows are owned by the app. */
+export const Controlled: Story = {
+  args: { autoPlay: false, time: 5800 },
+  render: (args) => {
+    const [filter, setFilter] = useState("researcher");
+    const [expanded, setExpanded] = useState<string[]>(["files"]);
+    return (
+      <LiveSession
+        {...args}
+        stream={{ ...args.stream, filter, onFilterChange: (f) => { setFilter(f); args.stream.onFilterChange?.(f); } }}
+        context={{ ...args.context, expanded, onExpandedChange: (e) => { setExpanded(e); args.context.onExpandedChange?.(e); } }}
+      />
+    );
+  },
+};
+
+/** Portuguese texts. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    time: 5800,
+    stream: {
+      ...meta.args.stream,
+      everyoneLabel: "Todos",
+      liveLabel: "Em direto",
+      writingLabel: "A escrever...",
+      placeholder: "Escreve aos agentes – @ para nomear um",
+      audienceLabel: "para todos",
+      labels: { filterMessages: "Filtrar mensagens", agentMessages: "Mensagens dos agentes", send: "Enviar", to: "para" },
+    },
+    plan: {
+      ...meta.args.plan,
+      title: "Plano da equipa",
+      agentsLabel: "4 agentes",
+      labels: { step: (n, total) => `Passo ${n} de ${total}`, running: (e) => `A correr · ${e}` },
+    },
+    context: { ...meta.args.context, title: "Contexto partilhado", freeLabel: "livres", labels: { of: "de", remove: (l) => `Remover ${l}` } },
+  },
+};
+
+/** Opt-in zoom: the two columns drawn at their native size. */
+export const FullScale: Story = { args: { autoPlay: false, time: 5800, scale: 1 }, parameters: { layout: "fullscreen" } };

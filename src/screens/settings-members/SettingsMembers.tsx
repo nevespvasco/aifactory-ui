@@ -3,9 +3,10 @@
  * Reuses: @/components/{avatar,badge,button,segmented-control}, radix Select (PickSelect), lucide-react.
  * The member table is a semantic <table> (DataTable's toolbar/footer chrome does not match the recording).
  */
-import { useState, type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Download, Eye, Info, Mail, MoreHorizontal, Search, Shield, User, UserPlus } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Avatar } from "@/components/avatar";
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
@@ -36,7 +37,27 @@ export interface MemberStat {
   progress?: number;
 }
 
-export interface SettingsMembersProps {
+/** Fixed UI text of the page that is not data. */
+export interface SettingsMembersLabels {
+  /** Accessible name of the Members / Teams switch. */
+  membersView: string;
+  /** Screen-reader name of the select column header. */
+  select: string;
+  /** Screen-reader name of the row actions column header. */
+  actions: string;
+}
+
+const defaultLabels: SettingsMembersLabels = { membersView: "Members view", select: "Select", actions: "Actions" };
+
+type PageFrame = Omit<
+  ComponentProps<typeof SettingsPage>,
+  "activeKey" | "userName" | "title" | "description" | "children" | "contentWidth" | "searchPlaceholder" | "searchShortcut" | "user"
+>;
+
+export interface SettingsMembersProps extends PageFrame {
+  /** Override the page's fixed UI text. */
+  labels?: Partial<SettingsMembersLabels>;
+  /** Signed-in user's name in the sidebar footer (overridden by `shell.user`). */
   userName: string;
   title: string;
   description: ReactNode;
@@ -51,20 +72,86 @@ export interface SettingsMembersProps {
   planOptions: PickOption[];
   members: MemberRow[];
   rowActionsLabel: string;
+  /** Active tab value (controlled); the first of `tabs` by default. */
+  tab?: string;
+  /** Initial tab value when uncontrolled. */
+  defaultTab?: string;
+  /** Called with the tab value when the Members / Teams switch changes. */
+  onTabChange?: (tab: string) => void;
+  /** Text in the search field (controlled). The list is filtered by it. */
+  query?: string;
+  /** Initial search text when uncontrolled. */
+  defaultQuery?: string;
+  /** Called with the text on every edit of the search field. */
+  onQueryChange?: (query: string) => void;
+  /** Selected role filter value (controlled); the first option by default. */
+  roleValue?: string;
+  /** Initial role filter value when uncontrolled. */
+  defaultRoleValue?: string;
+  /** Called with the role filter value when it changes. */
+  onRoleChange?: (role: string) => void;
+  /** Chosen plan per member id (controlled); members missing from the map use their `plan`. */
+  plans?: Record<string, string>;
+  /** Initial plans when uncontrolled. */
+  defaultPlans?: Record<string, string>;
+  /** Called with the whole map when a member's plan changes. */
+  onPlansChange?: (plans: Record<string, string>) => void;
+  /** Called with the member id, the new plan and the member when a plan select changes. */
+  onPlanChange?: (id: string, plan: string, member: MemberRow) => void;
+  /** Called with the member id and the member when its row actions button is pressed. */
+  onMemberAction?: (id: string, member: MemberRow) => void;
+  /** Called when the Invite button is pressed. */
   onInvite?: () => void;
+  /** Called when the Export button is pressed. */
   onExport?: () => void;
 }
 
 const roleIcon = { admin: Shield, member: User, viewer: Eye } as const;
 
 /** Members and teams settings page. */
-export function SettingsMembers(p: SettingsMembersProps) {
-  const [q, setQ] = useState("");
-  const rows = p.members.filter((m) => (m.name + m.email).toLowerCase().includes(q.toLowerCase()));
+export function SettingsMembers({
+  labels,
+  userName,
+  title,
+  description,
+  tabs,
+  stats,
+  notice,
+  searchPlaceholder,
+  roleFilter,
+  exportLabel,
+  inviteLabel,
+  columns,
+  planOptions,
+  members,
+  rowActionsLabel,
+  tab,
+  defaultTab,
+  onTabChange,
+  query,
+  defaultQuery,
+  onQueryChange,
+  roleValue,
+  defaultRoleValue,
+  onRoleChange,
+  plans,
+  defaultPlans,
+  onPlansChange,
+  onPlanChange,
+  onMemberAction,
+  onInvite,
+  onExport,
+  ...frame
+}: SettingsMembersProps) {
+  const t = { ...defaultLabels, ...labels };
+  const p = { columns, roleFilter, exportLabel, inviteLabel, planOptions, rowActionsLabel, searchPlaceholder, stats, notice, tabs, onInvite, onExport };
+  const [q, setQ] = useControllableState({ value: query, defaultValue: defaultQuery ?? "", onChange: onQueryChange });
+  const [chosen, setChosen] = useControllableState<Record<string, string>>({ value: plans, defaultValue: defaultPlans ?? {}, onChange: onPlansChange });
+  const rows = members.filter((m) => (m.name + m.email).toLowerCase().includes(q.toLowerCase()));
   return (
-    <SettingsPage activeKey="members" userName={p.userName} title={p.title} description={p.description} contentWidth={863}>
+    <SettingsPage {...frame} activeKey="members" userName={userName} title={title} description={description} contentWidth={863}>
       <div className="-mt-3 flex flex-col gap-4">
-        <SegmentedControl aria-label="Members view" variant="track" options={p.tabs} defaultValue={p.tabs[0]?.value} className="self-start" />
+        <SegmentedControl aria-label={t.membersView} variant="track" options={p.tabs} value={tab} defaultValue={defaultTab ?? p.tabs[0]?.value} onValueChange={onTabChange} className="self-start" />
         <div className="grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-surface">
           {p.stats.map((s) => (
             <div key={s.label} className="px-4 py-3.5">
@@ -91,7 +178,7 @@ export function SettingsMembers(p: SettingsMembersProps) {
             <Search className="size-4" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={p.searchPlaceholder} aria-label={p.searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
           </label>
-          <PickSelect label={p.roleFilter.label} options={p.roleFilter.options} className="w-[6.25rem]" />
+          <PickSelect label={p.roleFilter.label} options={p.roleFilter.options} value={roleValue} defaultValue={defaultRoleValue} onValueChange={onRoleChange} className="w-[6.25rem]" />
           <Button size="sm" variant="ghost" leadingIcon={<Download />} className="ml-auto" onClick={p.onExport}>{p.exportLabel}</Button>
           <Button size="sm" leadingIcon={<UserPlus />} onClick={p.onInvite}>{p.inviteLabel}</Button>
         </div>
@@ -99,12 +186,12 @@ export function SettingsMembers(p: SettingsMembersProps) {
           <table className="w-full table-fixed text-left text-[0.875rem]">
             <thead>
               <tr className="h-[2.5625rem] border-b border-line text-[0.8125rem] font-normal text-muted">
-                <th className="w-[3rem] pl-4"><span aria-hidden className="block size-4 rounded-[0.25rem] border border-line-strong" /><span className="sr-only">Select</span></th>
+                <th className="w-[3rem] pl-4"><span aria-hidden className="block size-4 rounded-[0.25rem] border border-line-strong" /><span className="sr-only">{t.select}</span></th>
                 <th className="font-normal">{p.columns.name}</th>
                 <th className="w-[8.375rem] font-normal">{p.columns.role}</th>
                 <th className="w-[6.25rem] font-normal">{p.columns.plan}</th>
                 <th className="w-[9.875rem] font-normal">{p.columns.usage}</th>
-                <th className="w-[3.5rem]"><span className="sr-only">Actions</span></th>
+                <th className="w-[3.5rem]"><span className="sr-only">{t.actions}</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -136,7 +223,11 @@ export function SettingsMembers(p: SettingsMembersProps) {
                       <PickSelect
                         label={m.name}
                         options={p.planOptions}
-                        defaultValue={m.plan}
+                        value={chosen[m.id] ?? m.plan}
+                        onValueChange={(v) => {
+                          setChosen({ ...chosen, [m.id]: v });
+                          onPlanChange?.(m.id, v, m);
+                        }}
                         className={cn("h-7 w-fit gap-1 px-2 text-[0.8125rem]", m.plan === "business" && "border-transparent bg-info-bg text-info")}
                       />
                     </td>
@@ -151,7 +242,7 @@ export function SettingsMembers(p: SettingsMembersProps) {
                       )}
                     </td>
                     <td>
-                      <button type="button" aria-label={p.rowActionsLabel} className="rounded-md p-1 text-muted hover:bg-raised hover:text-fg"><MoreHorizontal className="size-4" /></button>
+                      <button type="button" aria-label={p.rowActionsLabel} onClick={() => onMemberAction?.(m.id, m)} className="rounded-md p-1 text-muted hover:bg-raised hover:text-fg"><MoreHorizontal className="size-4" /></button>
                     </td>
                   </tr>
                 );

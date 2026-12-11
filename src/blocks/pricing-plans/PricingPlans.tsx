@@ -3,12 +3,13 @@
  * New marketing piece, data-driven: plans (price, metrics, integrations, features) come in as props.
  * The recording shows the block scaled down; it is laid out at natural size and shrunk with CSS `zoom` (prop `scale`).
  */
-import { useState, type ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { Check, ChevronUp, Minus } from "lucide-react";
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
 import { SegmentedControl } from "@/components/segmented-control";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type BillingPeriod = "monthly" | "yearly";
 
@@ -62,15 +63,49 @@ export interface PricingPlan {
   features: PlanFeature[];
 }
 
-export interface PricingPlansProps {
+/** Fixed UI texts of the block (the toggle, price and details texts keep their own props). */
+export interface PricingPlansLabels {
+  /** Accessible name of the billing toggle. */
+  billingPeriod: string;
+  /** Screen-reader prefix of an included feature. */
+  included: string;
+  /** Screen-reader prefix of a feature that is not included. */
+  notIncluded: string;
+}
+
+const defaultLabels: PricingPlansLabels = {
+  billingPeriod: "Billing period",
+  included: "Included:",
+  notIncluded: "Not included:",
+};
+
+export interface PricingPlansProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "onSelect"> {
   /** Heading. */
   title: ReactNode;
   /** Sub-heading. */
   description?: ReactNode;
   /** Plans, left to right. */
   plans: PricingPlan[];
-  /** Initial billing period. */
+  /** Billing period (controlled). */
+  period?: BillingPeriod;
+  /** Initial billing period when uncontrolled. Defaults to "yearly". */
   defaultPeriod?: BillingPeriod;
+  /** Called when the billing toggle changes. */
+  onPeriodChange?: (period: BillingPeriod) => void;
+  /** Whether the plan details are expanded (controlled). */
+  detailsOpen?: boolean;
+  /** Initial state of the details when uncontrolled. Defaults to open. */
+  defaultDetailsOpen?: boolean;
+  /** Called when the details toggle is pressed. */
+  onDetailsOpenChange?: (open: boolean) => void;
+  /** Override any fixed UI text. */
+  labels?: Partial<PricingPlansLabels>;
+  /** ISO 4217 currency code of the prices. */
+  currency?: string;
+  /** Locale of the prices. */
+  locale?: string;
+  /** Formats a price. Defaults to `Intl.NumberFormat` with `currency` and `locale`. */
+  formatPrice?: (price: number) => string;
   /** Labels of the billing toggle. */
   periodLabels?: Record<BillingPeriod, string>;
   /** Chip on the yearly option, e.g. "−20%". */
@@ -85,7 +120,6 @@ export interface PricingPlansProps {
   onSelect?: (plan: PricingPlan, period: BillingPeriod) => void;
   /** Zoom applied to the whole block (the recording shows it at about 0.6). */
   scale?: number;
-  className?: string;
 }
 
 /** Three-tier pricing grid with a monthly/yearly toggle and collapsible plan details. */
@@ -93,7 +127,16 @@ export function PricingPlans({
   title,
   description,
   plans,
+  period: periodProp,
   defaultPeriod = "yearly",
+  onPeriodChange,
+  detailsOpen,
+  defaultDetailsOpen = true,
+  onDetailsOpenChange,
+  labels,
+  currency = "USD",
+  locale,
+  formatPrice,
   periodLabels = { monthly: "Monthly", yearly: "Yearly" },
   yearlyBadge,
   billedLabels = { monthly: "Billed monthly", yearly: "Billed yearly" },
@@ -102,17 +145,32 @@ export function PricingPlans({
   onSelect,
   scale = 0.6,
   className,
+  style,
+  ...rest
 }: PricingPlansProps) {
-  const [period, setPeriod] = useState<BillingPeriod>(defaultPeriod);
-  const [open, setOpen] = useState(true);
+  const text = { ...defaultLabels, ...labels };
+  // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original "$24" output);
+  // grouping stays off in that case because the original never grouped.
+  const fmtPrice =
+    formatPrice ??
+    ((n: number) =>
+      new Intl.NumberFormat(locale ?? "en-US", {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+        useGrouping: locale !== undefined,
+      }).format(n));
+  const [period, setPeriod] = useControllableState<BillingPeriod>({ value: periodProp, defaultValue: defaultPeriod, onChange: onPeriodChange });
+  const [open, setOpen] = useControllableState<boolean>({ value: detailsOpen, defaultValue: defaultDetailsOpen, onChange: onDetailsOpenChange });
   return (
-    <section className={cn("flex w-[73.75rem] flex-col items-center", className)} style={{ zoom: scale }}>
+    <section {...rest} className={cn("flex w-[73.75rem] flex-col items-center", className)} style={{ ...style, zoom: scale }}>
       <h2 className="text-[1.875rem] font-medium leading-9 text-fg">{title}</h2>
       {description && <p className="mt-2 text-[0.875rem] leading-5 text-muted">{description}</p>}
       <div className="mt-6" style={{ zoom: 1.3 }}>
         <SegmentedControl
           variant="track"
-          aria-label="Billing period"
+          aria-label={text.billingPeriod}
           value={period}
           onValueChange={(v) => setPeriod(v as BillingPeriod)}
           options={[
@@ -140,7 +198,7 @@ export function PricingPlans({
               )}
             </header>
             <p className="mt-4 flex items-baseline gap-1.5 leading-9">
-              <span className="text-[2rem] font-medium tracking-tight text-fg">${p.price[period]}</span>
+              <span className="text-[2rem] font-medium tracking-tight text-fg">{fmtPrice(p.price[period])}</span>
               <span className="text-[0.875rem] text-muted">{priceSuffix}</span>
             </p>
             <p className="text-[0.8125rem] leading-5 text-[#909096]">{billedLabels[period]}</p>
@@ -200,7 +258,7 @@ export function PricingPlans({
                       className={cn("flex h-[2.0625rem] items-center gap-3 text-[0.9375rem]", f.included ? "text-fg" : "text-[#909096]")}
                     >
                       {f.included ? <Check className="size-4 stroke-[1.5]" /> : <Minus className="size-4 stroke-[1.5]" />}
-                      <span className="sr-only">{f.included ? "Included:" : "Not included:"}</span>
+                      <span className="sr-only">{f.included ? text.included : text.notIncluded}</span>
                       {f.label}
                     </li>
                   ))}

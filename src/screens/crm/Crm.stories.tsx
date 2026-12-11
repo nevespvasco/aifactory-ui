@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { Briefcase, Building2, CalendarDays, CircleDollarSign, Contact, Home, Link2, Hash, LayoutDashboard, Handshake, Repeat, Rocket, Tag, User } from "lucide-react";
 import { HubSpotIcon, NotionIcon, FigmaIcon, LinearIcon, StripeIcon, VercelIcon } from "@/components/autonomy-dial/brandIcons";
 import { AirtableIcon, ClickUpIcon, ShopifyIcon, WebflowIcon } from "@/illustrations/_parts";
@@ -64,3 +66,46 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/crm-dark.mp4`). */
 export const Overview: Story = {};
+
+/** The sidebar and every button wired to the app, with Portuguese text. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Home: "Início", Companies: "Empresas", Contacts: "Contactos", Deals: "Negócios", Reports: "Relatórios", "New business": "Novos negócios", Renewals: "Renovações", Partnerships: "Parcerias" },
+      sectionLabels: { g1: "Pipelines" },
+    },
+    labels: {
+      addRow: "Adicionar linha",
+      hint: "Duplo clique numa célula para editar",
+      favourite: "Favorito",
+      refresh: "Atualizar",
+      layout: "Disposição",
+      views: "Vistas",
+      table: "Empresas",
+      selectAll: "Selecionar tudo",
+      selectRow: (company) => `Selecionar ${company}`,
+    },
+    onViewChange: fn(),
+    onSelectedIdsChange: fn(),
+    onTitleClick: fn(),
+    onFavourite: fn(),
+    onRefresh: fn(),
+    onLayout: fn(),
+    onDomainClick: fn(),
+    addRowAction: { onClick: fn() },
+  },
+};
+
+/** Selection and saved view owned by the app. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [ids, setIds] = useState<string[]>(["notion", "figma"]);
+    const [view, setView] = useState("deals");
+    return <CrmScreen {...args} selectedIds={ids} onSelectedIdsChange={setIds} selectedView={view} onViewChange={(id) => setView(id)} />;
+  },
+};

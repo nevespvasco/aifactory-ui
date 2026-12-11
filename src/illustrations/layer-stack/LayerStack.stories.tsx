@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { Activity, Cpu, Database, Plug, Zap } from "lucide-react";
@@ -35,3 +36,23 @@ export const Overview: Story = {};
 export const Manual: Story = { args: { autoPlay: false, defaultIndex: 3 } };
 
 export const Violet: Story = { args: { autoPlay: false, defaultIndex: 1, accent: "#b196ff" } };
+
+/** State owned by the app: `activeIndex` + `onActiveChange` (autoPlay is ignored while controlled). */
+export const Controlled: Story = {
+  render: (args) => {
+    const [index, setIndex] = useState(2);
+    return <LayerStack {...args} activeIndex={index} onActiveChange={setIndex} />;
+  },
+};
+
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    labels: { layers: "Camadas" },
+    items: [
+      { title: "Acionado por eventos", tag: "Webhooks", icon: Zap },
+      { title: "Baseado nos teus dados", tag: "Contexto", icon: Database },
+      { title: "Ligado às tuas apps", tag: "APIs", icon: Plug },
+    ],
+  },
+};

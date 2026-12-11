@@ -35,3 +35,30 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {};
 
 export const Finished: Story = { args: { animated: false } };
+
+/** With `label` the graph is exposed as one image; without it it stays decorative. */
+export const Labelled: Story = { args: { label: "Project breakdown graph", animated: false } };
+
+/** Translated graph content and accessible name. */
+export const Translated: Story = {
+  args: {
+    animated: false,
+    label: "Gráfico da decomposição do projeto",
+    data: {
+      client: { label: "Cliente:", name: "Unify", meta: "Integração: 25 jun" },
+      task: { title: "Tarefa: Web Design", assignedLabel: "Atribuída a", assignees: ["gold", "indigo"], badge: "Tecnologias", stack: ["slack", "gmail", "figma", "framer", "clickup"] },
+      notes: { title: "Notas do cliente", meta: "Atualizado" },
+      rolesLabel: "Funções atribuídas",
+      people: [
+        { name: "Gestor de projeto", role: "Acompanha o progresso", tone: "gold", badge: "Tecnologias", stack: ["slack", "gmail", "clickup"] },
+        { name: "Designer de UX", role: "Desenha elementos de UX", tone: "indigo", badge: "Tecnologias", stack: ["slack", "gmail", "clickup"], faded: true },
+      ],
+      subtasks: {
+        title: "Subtarefas: lista abaixo",
+        assignedLabel: "Atribuída a",
+        assignees: ["gold", "indigo", "plum"],
+        child: { title: "Subtarefa 1: criar wireframe", assignees: ["indigo"], badge: "Tecnologias", stack: ["slack", "gmail", "figma", "framer"] },
+      },
+    },
+  },
+};

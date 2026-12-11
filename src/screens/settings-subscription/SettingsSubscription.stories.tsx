@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
-import { SettingsSubscription } from "./SettingsSubscription";
+import { SettingsSubscription, type SubscriptionCycle } from "./SettingsSubscription";
 
 const meta = {
   title: "Screens/Settings Subscription",
@@ -61,6 +62,9 @@ const meta = {
     ],
     onExplore: fn(),
     onManageMembers: fn(),
+    onCycleChange: fn(),
+    onDocs: fn(),
+    onBillDetails: fn(),
   },
   argTypes: { quotas: { control: false }, plans: { control: false } },
 } satisfies Meta<typeof SettingsSubscription>;
@@ -69,3 +73,32 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/settings-subscription-dark.mp4`). */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { profile: "Perfil", preferences: "Preferências", notifications: "Notificações", privacy: "Privacidade", general: "Geral", members: "Membros", models: "Modelos", security: "Segurança", billing: "Faturação" },
+      sectionLabels: { personal: "Pessoal", workspace: "Espaço de trabalho" },
+    },
+    onBack: fn(),
+  },
+};
+
+/** Portuguese label for the fixed text of the page. */
+export const Translated: Story = {
+  args: { labels: { billingCycle: "Ciclo de faturação" } },
+};
+
+/** The app owns the billing cycle. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [cycle, setCycle] = useState<SubscriptionCycle>("yearly");
+    return <SettingsSubscription {...args} cycle={cycle} onCycleChange={setCycle} />;
+  },
+};

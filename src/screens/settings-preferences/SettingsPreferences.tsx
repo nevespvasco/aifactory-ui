@@ -2,8 +2,9 @@
  * Screen: settings / Preferences. Composition of screens/_layouts SettingsLayout + _shared/settings-bits.
  * Reuses: @/components/{button,segmented-control,checkbox,text-area,badge}, radix Select (PickSelect), lucide-react.
  */
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Wand2 } from "lucide-react";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
 import { Badge } from "@/components/badge";
 import { Checkbox as CheckboxPrimitive } from "radix-ui";
@@ -20,7 +21,14 @@ export interface PreferencesTool {
   checked?: boolean;
 }
 
-export interface SettingsPreferencesProps {
+type PageFrame = Omit<
+  ComponentProps<typeof SettingsPage>,
+  "activeKey" | "userName" | "title" | "description" | "children" | "contentWidth" | "searchPlaceholder" | "searchShortcut" | "user"
+>;
+
+// api-audit-ignore default-only `defaultModel` is the data object of the "Default model" row, not the initial value of a `model` prop; its selection is `modelValue`
+export interface SettingsPreferencesProps extends PageFrame {
+  /** Signed-in user's name in the sidebar footer (overridden by `shell.user`). */
   userName: string;
   title: string;
   description: string;
@@ -36,62 +44,121 @@ export interface SettingsPreferencesProps {
   tools: PreferencesTool[];
   instructionsTitle: string;
   instructionsDescription: string;
+  /** Selected default model (controlled). `defaultModel.value` is the initial value. */
+  modelValue?: string;
+  /** Called with the option value when the default model changes. */
+  onModelChange?: (value: string) => void;
+  /** Selected image model (controlled). `imageModel.value` is the initial value. */
+  imageModelValue?: string;
+  /** Called with the option value when the image model changes. */
+  onImageModelChange?: (value: string) => void;
+  /** Selected language (controlled). `language.value` is the initial value. */
+  languageValue?: string;
+  /** Called with the option value when the language changes. */
+  onLanguageChange?: (value: string) => void;
+  /** Selected appearance (controlled). `appearance.value` is the initial value. */
+  appearanceValue?: string;
+  /** Called with the option value when the appearance changes. */
+  onAppearanceChange?: (value: string) => void;
+  /** Whether app actions are on (controlled). `appActions.checked` is the initial value. */
+  appActionsChecked?: boolean;
+  /** Called with the new state when the app actions switch changes. */
+  onAppActionsChange?: (checked: boolean) => void;
+  /** Ids of the ticked tool cards (controlled). */
+  checkedTools?: string[];
+  /** Initial ticked tool ids when uncontrolled; defaults to the tools with `checked`. */
+  defaultCheckedTools?: string[];
+  /** Called with the ticked tool ids when a tool card is toggled. */
+  onCheckedToolsChange?: (ids: string[]) => void;
+  /** Called with the tool id, its new state and the tool when a tool card is toggled. */
+  onToolToggle?: (id: string, checked: boolean, tool: PreferencesTool) => void;
+  /** Called when the Auto button is pressed. */
   onAutoClick?: () => void;
 }
 
 /** Personal preferences page. */
-export function SettingsPreferences(p: SettingsPreferencesProps) {
+export function SettingsPreferences({
+  userName, title, description, modelsTitle, defaultModel, auto, imageModel, language, appearance, appActions, toolsTitle, toolsDescription, tools, instructionsTitle, instructionsDescription,
+  modelValue,
+  onModelChange,
+  imageModelValue,
+  onImageModelChange,
+  languageValue,
+  onLanguageChange,
+  appearanceValue,
+  onAppearanceChange,
+  appActionsChecked,
+  onAppActionsChange,
+  checkedTools,
+  defaultCheckedTools,
+  onCheckedToolsChange,
+  onToolToggle,
+  onAutoClick,
+  ...frame
+}: SettingsPreferencesProps) {
+  const [ticked, setTicked] = useControllableState<string[]>({
+    value: checkedTools,
+    defaultValue: defaultCheckedTools ?? tools.filter((t) => t.checked).map((t) => t.id),
+    onChange: onCheckedToolsChange,
+  });
   return (
-    <SettingsPage activeKey="preferences" userName={p.userName} title={p.title} description={p.description}>
-      <SettingsSection title={p.modelsTitle}>
+    <SettingsPage {...frame} activeKey="preferences" userName={userName} title={title} description={description}>
+      <SettingsSection title={modelsTitle}>
         <div className="flex flex-col gap-3">
           <SettingsCard>
-            <SettingsRow label={p.defaultModel.label} hint={p.defaultModel.hint}>
-              <PickSelect label={p.defaultModel.label} options={p.defaultModel.options} defaultValue={p.defaultModel.value} className="w-[13.125rem]" />
+            <SettingsRow label={defaultModel.label} hint={defaultModel.hint}>
+              <PickSelect label={defaultModel.label} options={defaultModel.options} value={modelValue} defaultValue={defaultModel.value} onValueChange={onModelChange} className="w-[13.125rem]" />
             </SettingsRow>
             <div className="p-3">
               <div className="flex items-center gap-4 rounded-lg bg-raised/60 px-4 py-3">
-                <span className="inline-flex size-6 items-center justify-center text-muted [&_svg]:size-4">{p.auto.icon ?? <Wand2 />}</span>
+                <span className="inline-flex size-6 items-center justify-center text-muted [&_svg]:size-4">{auto.icon ?? <Wand2 />}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[0.875rem] font-medium text-fg">{p.auto.title}</div>
-                  <div className="text-[0.8125rem] text-muted">{p.auto.description}</div>
+                  <div className="text-[0.875rem] font-medium text-fg">{auto.title}</div>
+                  <div className="text-[0.8125rem] text-muted">{auto.description}</div>
                 </div>
-                <Button size="sm" onClick={p.onAutoClick}>{p.auto.action}</Button>
+                <Button size="sm" onClick={onAutoClick}>{auto.action}</Button>
               </div>
             </div>
-            <SettingsRow label={p.imageModel.label} hint={p.imageModel.hint}>
-              <PickSelect label={p.imageModel.label} options={p.imageModel.options} defaultValue={p.imageModel.value} className="w-[13.125rem]" />
+            <SettingsRow label={imageModel.label} hint={imageModel.hint}>
+              <PickSelect label={imageModel.label} options={imageModel.options} value={imageModelValue} defaultValue={imageModel.value} onValueChange={onImageModelChange} className="w-[13.125rem]" />
             </SettingsRow>
           </SettingsCard>
           <SettingsCard>
-            <SettingsRow label={p.language.label} hint={p.language.hint}>
-              <PickSelect label={p.language.label} options={p.language.options} defaultValue={p.language.value} className="w-[10rem]" />
+            <SettingsRow label={language.label} hint={language.hint}>
+              <PickSelect label={language.label} options={language.options} value={languageValue} defaultValue={language.value} onValueChange={onLanguageChange} className="w-[10rem]" />
             </SettingsRow>
-            <SettingsRow label={p.appearance.label} hint={p.appearance.hint}>
-              <SegmentedControl aria-label={p.appearance.label} variant="track" options={p.appearance.options} defaultValue={p.appearance.value} />
+            <SettingsRow label={appearance.label} hint={appearance.hint}>
+              <SegmentedControl aria-label={appearance.label} variant="track" options={appearance.options} value={appearanceValue} defaultValue={appearance.value} onValueChange={onAppearanceChange} />
             </SettingsRow>
           </SettingsCard>
           <SettingsCard>
             <ToggleRow
-              ariaLabel={String(p.appActions.label)}
+              ariaLabel={String(appActions.label)}
               label={
                 <span className="flex items-center gap-2">
-                  {p.appActions.label}
-                  <Badge size="sm">{p.appActions.badge}</Badge>
+                  {appActions.label}
+                  <Badge size="sm">{appActions.badge}</Badge>
                 </span>
               }
-              hint={p.appActions.hint}
-              defaultChecked={p.appActions.checked}
+              hint={appActions.hint}
+              checked={appActionsChecked}
+              defaultChecked={appActions.checked}
+              onCheckedChange={onAppActionsChange}
             />
           </SettingsCard>
         </div>
       </SettingsSection>
-      <SettingsSection title={p.toolsTitle} description={p.toolsDescription}>
+      <SettingsSection title={toolsTitle} description={toolsDescription}>
         <div className="grid grid-cols-3 gap-3">
-          {p.tools.map((t) => (
+          {tools.map((t) => (
             <CheckboxPrimitive.Root
               key={t.id}
-              defaultChecked={t.checked}
+              checked={ticked.includes(t.id)}
+              onCheckedChange={(v) => {
+                const on = v === true;
+                setTicked(on ? [...ticked, t.id] : ticked.filter((x) => x !== t.id));
+                onToolToggle?.(t.id, on, t);
+              }}
               aria-label={t.title}
               className="group flex h-[7.125rem] flex-col items-start gap-0 rounded-xl border border-line bg-surface p-4 text-left outline-none transition-colors hover:bg-raised/60 data-[state=checked]:border-line-strong"
             >
@@ -107,7 +174,7 @@ export function SettingsPreferences(p: SettingsPreferencesProps) {
           ))}
         </div>
       </SettingsSection>
-      <SettingsSection title={p.instructionsTitle} description={p.instructionsDescription} />
+      <SettingsSection title={instructionsTitle} description={instructionsDescription} />
     </SettingsPage>
   );
 }

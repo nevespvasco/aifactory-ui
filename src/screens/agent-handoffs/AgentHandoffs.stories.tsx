@@ -65,6 +65,7 @@ const meta = {
     },
     autoPlay: true,
     onStop: fn(),
+    onMore: fn(),
   },
   argTypes: { lanes: { control: false }, steps: { control: false }, edges: { control: false }, rows: { control: false }, footer: { control: false } },
 } satisfies Meta<typeof AgentHandoffsScreen>;
@@ -75,3 +76,30 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {};
 /** Frozen once the first hand-offs are done. */
 export const Running: Story = { args: { autoPlay: false, time: 4 } };
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    autoPlay: false,
+    time: 4,
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Overview: "Visão geral", Agents: "Agentes", Runs: "Execuções", Workflows: "Fluxos", Tools: "Ferramentas" },
+    },
+  },
+};
+
+/** Every fixed text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    time: 4,
+    title: "Publicar a correção de faturação",
+    columns: { from: "De", to: "Para", what: "O que mudou de mãos", state: "Estado", at: "Às" },
+    labels: { stop: "Parar execução", more: "Mais" },
+  },
+};

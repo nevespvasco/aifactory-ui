@@ -36,7 +36,7 @@ import {
   Layers,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { AppShell, type AppNavSection, type AppShellBrand, type AppShellLabels, type AppShellUser } from "../_layouts";
+import { AppShell, shellProgressProps, shellPromoProps, shellProps, translateNav, type AppNavSection, type ScreenShell } from "../_layouts";
 import { ShellProgressCard, ShellPromoCard, type ShellProgress, type ShellPromo } from "../app-shell/AppShellScreen";
 
 const ic = "size-[1.125rem] stroke-[1.5]";
@@ -83,32 +83,8 @@ export function navSection(id: string, labels: string[], badges: Record<string, 
   };
 }
 
-/** What the app plugs into the frame: navigation, search, the signed-in user and translated sidebar text. */
-export interface AgentShell {
-  /** Called with the nav item id (the English label, e.g. "Inbox") when a sidebar item is pressed. */
-  onNavigate?: (id: string) => void;
-  /** Called when the search field is pressed. */
-  onSearch?: () => void;
-  /** Called when the sidebar toggle is pressed. */
-  onToggleSidebar?: () => void;
-  /** Signed-in user shown in the sidebar footer. Defaults to the demo user. */
-  user?: AppShellUser;
-  /** Workspace chip (icon and click handler); its name comes from `brand`. */
-  brandIcon?: AppShellBrand["icon"];
-  onBrandClick?: () => void;
-  /** Search field text; "Search..." by default. */
-  searchPlaceholder?: string;
-  /** Keyboard hint inside the search field; "⌘K" by default, empty string hides it. */
-  searchShortcut?: string;
-  /** Translated sidebar item text by nav item id. */
-  navLabels?: Record<string, string>;
-  /** Translated sidebar section titles by section id. */
-  sectionLabels?: Record<string, string>;
-  /** Accessible names of the frame (sidebar, toggle, navigation, details). */
-  labels?: Partial<AppShellLabels>;
-  /** Render at real size filling the parent, without the fixed stage and CSS zoom. */
-  fluid?: boolean;
-}
+/** What the app plugs into the frame (see `ScreenShell`). Nav item ids are the English labels, e.g. "Inbox". */
+export type AgentShell = ScreenShell;
 
 export interface AgentFrameProps {
   /** App wiring (navigation, search, user, translations). */
@@ -132,34 +108,17 @@ export interface AgentFrameProps {
 }
 
 /** Sidebar + main card (+ detail panel) used by every agent screen. */
-export function AgentFrame({ shell = {}, brand, nav, activeId, footer, aside, asideWidth = 410, children, contentClassName }: AgentFrameProps) {
-  const { navLabels, sectionLabels } = shell;
-  const sections =
-    navLabels || sectionLabels
-      ? nav.map((sec) => ({
-          ...sec,
-          label: sectionLabels?.[sec.id] ?? sec.label,
-          items: sec.items.map((it) => ({ ...it, label: navLabels?.[it.id] ?? it.label })),
-        }))
-      : nav;
+export function AgentFrame({ shell, brand, nav, activeId, footer, aside, asideWidth = 410, children, contentClassName }: AgentFrameProps) {
   return (
     <AppShell
-      brand={{ name: brand, icon: shell.brandIcon, onClick: shell.onBrandClick }}
-      nav={sections}
+      {...shellProps(shell, { name: brand })}
+      nav={translateNav(nav, shell)}
       activeId={activeId}
-      onNavigate={shell.onNavigate}
-      onSearch={shell.onSearch}
-      onToggleSidebar={shell.onToggleSidebar}
-      labels={shell.labels}
-      fluid={shell.fluid}
-      searchPlaceholder={shell.searchPlaceholder ?? "Search..."}
-      searchShortcut={shell.searchShortcut === "" ? undefined : (shell.searchShortcut ?? "⌘K")}
-      user={shell.user ?? { name: "Alex Morgan", initials: "AM" }}
       sidebarFooter={
         footer && (
           <>
-            <ShellPromoCard promo={footer.promo} />
-            <ShellProgressCard p={footer.progress} />
+            <ShellPromoCard promo={footer.promo} {...shellPromoProps(shell)} />
+            <ShellProgressCard p={footer.progress} {...shellProgressProps(shell)} />
           </>
         )
       }

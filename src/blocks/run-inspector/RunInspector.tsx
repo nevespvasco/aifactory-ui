@@ -3,7 +3,7 @@
  * Reuses: TraceSpan (data shape of trace-waterfall) and MissionBadge (status chip of the mission blocks).
  * The agent tree, mini timelines and connectors are block-specific markup.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ChevronDown } from "lucide-react";
 import type { TraceSpan } from "@/components/trace-waterfall";
@@ -18,7 +18,23 @@ export interface InspectorSpan extends Omit<TraceSpan, "children"> {
   children?: InspectorSpan[];
 }
 
-export interface RunInspectorProps {
+/** Fixed UI texts of the inspector. `statLabels` stays a separate prop. */
+export interface RunInspectorLabels {
+  /** Accessible name of the section. */
+  runInspector: string;
+  /** Agent counter in the header. */
+  agents: (count: number) => string;
+  /** Running counter in the header. */
+  running: (count: number) => string;
+}
+
+const defaultLabels: RunInspectorLabels = {
+  runInspector: "Run inspector",
+  agents: (n) => `${n} agents`,
+  running: (n) => `${n} running`,
+};
+
+export interface RunInspectorProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Run title with its sparkle. */
   title: ReactNode;
   /** Root agent; its agent children form the second row. */
@@ -33,7 +49,14 @@ export interface RunInspectorProps {
   time?: number;
   /** Labels of the six counters: duration, cost, tokens, model calls, tool calls, errors. */
   statLabels?: [string, string, string, string, string, string];
-  className?: string;
+  /** Override any fixed UI text. */
+  labels?: Partial<RunInspectorLabels>;
+  /** ISO 4217 currency code of the costs. */
+  currency?: string;
+  /** Locale of the costs. */
+  locale?: string;
+  /** Formats a cost. Defaults to `Intl.NumberFormat` with `currency` and `locale` (`$0` for zero, two decimals otherwise). */
+  formatCost?: (cost: number) => string;
 }
 
 const CARD_W = 224.5;
@@ -47,7 +70,6 @@ const BLOCK_W = 524;
 
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n));
 const secs = (n: number) => (n < 10 ? `${n.toFixed(1)}s` : `${Math.round(n)}s`);
-const cost = (n: number) => (n === 0 ? "$0" : `$${n.toFixed(2)}`);
 const kilo = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(Math.round(n)));
 
 const end = (s: InspectorSpan) => s.start + (s.duration ?? 0);
@@ -96,7 +118,7 @@ function Row({ span, owner, t }: { span: InspectorSpan; owner: InspectorSpan; t:
   );
 }
 
-function AgentCard({ agent, t, subCount, rowsShown }: { agent: InspectorSpan; t: number; subCount: number; rowsShown?: number }) {
+function AgentCard({ agent, t, subCount, rowsShown, cost }: { agent: InspectorSpan; t: number; subCount: number; rowsShown?: number; cost: (n: number) => string }) {
   const own = (agent.children ?? []).filter((c) => !isAgent(c) && c.start <= t);
   const rows = rowsShown !== undefined ? own.slice(0, rowsShown) : own;
   const all = leaves(agent).filter((c) => c.start <= t);
@@ -142,8 +164,22 @@ export function RunInspector({
   speed = 5.7,
   time,
   statLabels = ["Duration", "Cost", "Tokens", "Model calls", "Tool calls", "Errors"],
+  labels,
+  currency = "USD",
+  locale,
+  formatCost,
   className,
+  ...rest
 }: RunInspectorProps) {
+  const text = { ...defaultLabels, ...labels };
+  // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original "$1.25" output);
+  // grouping stays off in that case because the original `toFixed(2)` never grouped.
+  const money = useMemo(() => {
+    const nf = new Intl.NumberFormat(locale ?? "en-US", { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: locale !== undefined });
+    const zero = new Intl.NumberFormat(locale ?? "en-US", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    return (n: number) => (n === 0 ? zero.format(0) : nf.format(n));
+  }, [locale, currency]);
+  const cost = formatCost ?? money;
   const t = useRunClock(initialTime, speed, autoPlay, time);
   const reduced = useReducedMotion();
   const children = (root.children ?? []).filter(isAgent);
@@ -172,7 +208,7 @@ export function RunInspector({
   const rootH = HEAD_H + Math.min(1, rootRows) * ROW_H + FOOT_H;
 
   return (
-    <section aria-label="Run inspector" className={cn("w-full max-w-[32.75rem]", className)}>
+    <section aria-label={text.runInspector} {...rest} className={cn("w-full max-w-[32.75rem]", className)}>
       <header className="flex h-5 items-center justify-between">
         <h2 className="flex items-center gap-[0.4375rem] text-[0.625rem] font-medium text-fg">
           <svg aria-hidden viewBox="0 0 12 12" className="size-[0.5rem] text-[#4aaaf6]" fill="currentColor">
@@ -182,8 +218,8 @@ export function RunInspector({
           {title}
         </h2>
         <p className="flex items-center gap-[0.5rem] text-[0.56875rem] text-[#909096]" role="status">
-          <span>{agentsShown} agents</span>
-          <span className="text-[#5baef2]">{agentsShown} running</span>
+          <span>{text.agents(agentsShown)}</span>
+          <span className="text-[#5baef2]">{text.running(agentsShown)}</span>
           <span className="ml-[0.1875rem] font-medium text-fg">{cost(totalCost)}</span>
         </p>
       </header>
@@ -232,11 +268,11 @@ export function RunInspector({
 
         <motion.div className="absolute left-0 top-0 w-full" layout={false}>
           <div className="absolute" style={{ left: rootX, top: 18.5 }}>
-            <AgentCard agent={root} t={t} subCount={shownSubs.length} rowsShown={1} />
+            <AgentCard agent={root} t={t} subCount={shownSubs.length} rowsShown={1} cost={cost} />
           </div>
           {showObs && observer && (
             <motion.div initial={reduced ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="absolute" style={{ left: rootX + CARD_W + OBSERVER_GAP, top: 18.5 }}>
-              <AgentCard agent={observer} t={t} subCount={0} />
+              <AgentCard agent={observer} t={t} subCount={0} cost={cost} />
             </motion.div>
           )}
           {shownSubs.map((c, i) => (
@@ -248,7 +284,7 @@ export function RunInspector({
               className="absolute"
               style={{ left: rowX(i, shownSubs.length), top: rowTop }}
             >
-              <AgentCard agent={c} t={t} subCount={0} />
+              <AgentCard agent={c} t={t} subCount={0} cost={cost} />
             </motion.div>
           ))}
         </motion.div>

@@ -3,11 +3,12 @@
  * (v14 vs v15 with change chips and gates), the release history, and a detail panel (rollout steps, what changed, prompt diff).
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/button, lucide-react.
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { FileText, GitBranch, Plus, Rocket, Settings2, Undo2, Wrench } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
-import { AgentFrame, DetailPanel, navSection } from "../_shared/agent-frame";
+import { AgentFrame, DetailPanel, navSection, type AgentShell } from "../_shared/agent-frame";
 import { Caption } from "../_shared/agent-bits";
 import { useSimClock } from "../_shared/use-sim-clock";
 
@@ -45,13 +46,60 @@ export interface PromptLine {
   text: string;
 }
 
+/** Every fixed text of the screen, so it can be translated. */
+export interface AgentReleasesLabels {
+  /** New-release button. */
+  newRelease: string;
+  /** Pause button. */
+  pause: string;
+  /** Roll-back button. */
+  rollBack: string;
+  /** Promote button for the next stage. */
+  promote: (stage: string) => string;
+  /** Accessible name of the rollout progress bar. */
+  rolloutProgress: string;
+  /** Marker next to the current rollout step in its first seconds. */
+  now: string;
+  /** Marker next to the next rollout step. */
+  next: string;
+  /** Age of the current rollout step, in seconds. */
+  secondsAgo: (s: number) => string;
+  /** Shown when the release list is empty. */
+  noReleases: string;
+  /** Accessible name of the detail tab's close button. */
+  closeTab: string;
+  /** Accessible name of the detail panel toggle. */
+  togglePanel: string;
+}
+
+const defaultLabels: AgentReleasesLabels = {
+  newRelease: "New release",
+  pause: "Pause",
+  rollBack: "Roll back",
+  promote: (stage) => `Promote to ${stage}`,
+  rolloutProgress: "Rollout progress",
+  now: "now",
+  next: "Next",
+  secondsAgo: (s) => `${s}s ago`,
+  noReleases: "No releases yet",
+  closeTab: "Close tab",
+  togglePanel: "Toggle panel",
+};
+
 export interface AgentReleasesScreenProps {
+  /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
+  shell?: AgentShell;
   title: string;
   release: { name: string; agent: string; stages: string[]; /** Position of each stage on the track, 0-100. */ stagePercents: number[]; stageIndex: number; nextText: (stage: string, s: number) => string; nextInSeconds: number };
   metrics: { headers: { metric: string; v14: string; v15: string; change: string; gate: string }; rows: MetricRow[] };
   releases: ReleaseRow[];
   allTitle: string;
+  /** Release shown at load (use `selected` to control it). */
   selectedId: string;
+  /** Controlled selected release id; `onSelectedChange` reports every change. */
+  selected?: string;
+  /** Called with the release id when the selected release changes. */
+  onSelectedChange?: (id: string) => void;
   detail: {
     tab: string;
     summary: string;
@@ -67,12 +115,23 @@ export interface AgentReleasesScreenProps {
     removed: number;
     prompt: PromptLine[];
   };
-  labels: { newRelease: string; pause: string; rollBack: string; promote: (stage: string) => string };
+  /** Translated texts; English by default. */
+  labels?: Partial<AgentReleasesLabels>;
   autoPlay?: boolean;
-  onPromote?: () => void;
+  /** Called with the stage being promoted to (the next stage) when Promote is pressed. */
+  onPromote?: (stage: string) => void;
+  /** Called when Roll back is pressed. */
   onRollBack?: () => void;
+  /** Called when Pause is pressed. */
   onPause?: () => void;
+  /** Called when the New release button is pressed. */
   onNewRelease?: () => void;
+  /** Called with the release id and the release each time a release row is pressed. */
+  onSelectRelease?: (id: string, release: ReleaseRow) => void;
+  /** Called with the release id and the release when the detail tab's close button is pressed. */
+  onCloseDetail?: (id: string, release: ReleaseRow) => void;
+  /** Called when the detail panel toggle is pressed. */
+  onToggleDetail?: () => void;
 }
 
 const statusStyle: Record<ReleaseStatus, string> = {
@@ -86,8 +145,9 @@ const toneStyle: Record<ChangeTone, string> = { good: "bg-success-bg text-succes
 /** Agent releases screen. */
 export function AgentReleasesScreen(p: AgentReleasesScreenProps) {
   const t = useSimClock(p.autoPlay ?? true, 0, 1, 99, 200);
-  const [sel, setSel] = useState(p.selectedId);
-  const rel = p.releases.find((r) => r.id === sel) ?? p.releases[0]!;
+  const labels = { ...defaultLabels, ...p.labels };
+  const [sel, setSel] = useControllableState<string>({ value: p.selected, defaultValue: p.selectedId, onChange: p.onSelectedChange });
+  const rel = p.releases.find((r) => r.id === sel) ?? p.releases[0];
   const nextIn = Math.max(0, Math.ceil(p.release.nextInSeconds - t));
   const nextStage = p.release.stages[p.release.stageIndex + 1] ?? "";
   const COLS = "grid-cols-[300px_152px_104px_121px_93px]";
@@ -96,12 +156,13 @@ export function AgentReleasesScreen(p: AgentReleasesScreenProps) {
 
   return (
     <AgentFrame
+      shell={p.shell}
       brand="Northwind"
       activeId="Releases"
       nav={[navSection("a", ["Overview", "Agents", "Executions", "Guardrails", "Releases"])]}
       asideWidth={389}
       aside={
-        <DetailPanel tab={d.tab} tabIcon={<GitBranch />}>
+        <DetailPanel tab={d.tab} tabIcon={<GitBranch />} labels={labels} onClose={() => rel && p.onCloseDetail?.(rel.id, rel)} onTogglePanel={p.onToggleDetail}>
           <h2 className="pt-4 text-[0.9375rem] font-medium leading-[1.375rem] text-fg">{d.summary}</h2>
           <div className="mt-2 flex items-center gap-2 text-[0.8125rem] text-muted">
             <span className="rounded-md bg-info-bg px-2 py-0.5 text-[0.75rem] text-info">{d.status}</span>
@@ -114,7 +175,7 @@ export function AgentReleasesScreen(p: AgentReleasesScreenProps) {
               <li key={s.id} className="relative flex h-8 items-center gap-3 text-[0.875rem]">
                 <span className={cn("relative z-10 size-2 rounded-full border", i === p.release.stageIndex ? "border-info bg-info" : "border-line-strong bg-sunken")} />
                 <span className={i === p.release.stageIndex ? "text-fg" : "text-muted"}>{s.label}</span>
-                <span className="ml-auto text-[0.8125rem] text-[#909096]">{i === p.release.stageIndex ? (t < 2 ? p.releases[0] && "now" : `${Math.floor(t)}s ago`) : i === p.release.stageIndex + 1 ? "Next" : ""}</span>
+                <span className="ml-auto text-[0.8125rem] text-[#909096]">{i === p.release.stageIndex ? (t < 2 ? p.releases[0] && labels.now : labels.secondsAgo(Math.floor(t))) : i === p.release.stageIndex + 1 ? labels.next : ""}</span>
               </li>
             ))}
           </ol>
@@ -145,7 +206,7 @@ export function AgentReleasesScreen(p: AgentReleasesScreenProps) {
       <div className="flex h-full flex-col overflow-y-auto">
         <header className="flex h-[3.8125rem] shrink-0 items-start justify-between px-4 pt-[0.6875rem]">
           <span className="mt-1 text-[0.875rem] font-medium text-fg">{p.title}</span>
-          <Button variant="secondary" size="sm" leadingIcon={<Plus />} onClick={p.onNewRelease}>{p.labels.newRelease}</Button>
+          <Button variant="secondary" size="sm" leadingIcon={<Plus />} onClick={p.onNewRelease}>{labels.newRelease}</Button>
         </header>
         <div className="pb-6 pl-5 pr-4">
           <section className="rounded-xl border border-line bg-surface px-5 pb-[0.9375rem] pt-3.5">
@@ -153,12 +214,12 @@ export function AgentReleasesScreen(p: AgentReleasesScreenProps) {
               <span className="inline-flex size-[1.875rem] items-center justify-center rounded-lg bg-raised"><span className="grid grid-cols-3 gap-[0.125rem]">{Array.from({ length: 9 }).map((_, i) => <span key={i} className="size-[0.1875rem] rounded-[1px] bg-info" />)}</span></span>
               <div className="leading-5"><div className="text-[0.875rem] text-fg">{p.release.name}</div><div className="text-[0.8125rem] text-muted">{p.release.agent}</div></div>
               <div className="ml-auto flex items-center gap-2">
-                <Button variant="ghost" size="sm" leadingIcon={<Settings2 className="rotate-90" />} onClick={p.onPause}>{p.labels.pause}</Button>
-                <Button variant="secondary" size="sm" leadingIcon={<Undo2 />} onClick={p.onRollBack}>{p.labels.rollBack}</Button>
-                <Button variant="primary" size="sm" leadingIcon={<Rocket />} onClick={p.onPromote}>{p.labels.promote(nextStage)}</Button>
+                <Button variant="ghost" size="sm" leadingIcon={<Settings2 className="rotate-90" />} onClick={p.onPause}>{labels.pause}</Button>
+                <Button variant="secondary" size="sm" leadingIcon={<Undo2 />} onClick={p.onRollBack}>{labels.rollBack}</Button>
+                <Button variant="primary" size="sm" leadingIcon={<Rocket />} onClick={() => p.onPromote?.(nextStage)}>{labels.promote(nextStage)}</Button>
               </div>
             </div>
-            <div className="relative mt-4 h-2 rounded-full bg-raised" role="progressbar" aria-label="Rollout progress" aria-valuenow={pcts[p.release.stageIndex]} aria-valuemin={0} aria-valuemax={100}>
+            <div className="relative mt-4 h-2 rounded-full bg-raised" role="progressbar" aria-label={labels.rolloutProgress} aria-valuenow={pcts[p.release.stageIndex]} aria-valuemin={0} aria-valuemax={100}>
               <span className="absolute inset-y-0 left-0 rounded-full border border-info bg-info/30" style={{ width: `${pcts[p.release.stageIndex]}%` }} />
               {pcts.slice(0, -1).map((x, i) => <span key={i} className="absolute -bottom-1 h-1.5 w-px bg-line-strong" style={{ left: `${x}%` }} />)}
             </div>
@@ -178,7 +239,7 @@ export function AgentReleasesScreen(p: AgentReleasesScreenProps) {
               <span role="columnheader" className="text-right">{p.metrics.headers.gate}</span>
             </div>
             {p.metrics.rows.map((m, i) => {
-              const v = [...m.series].reverse().find((x) => x.at <= t) ?? m.series[0]!;
+              const v = [...m.series].reverse().find((x) => x.at <= t) ?? m.series[0] ?? { at: 0, v14: "", v15: "" };
               return (
                 <div key={m.id} role="row" className={cn("grid h-[2.625rem] items-center rounded-lg pl-[0.5625rem] pr-[0.6875rem] text-[0.875rem]", COLS, i % 2 === 1 && "bg-white/[0.03]")}>
                   <span role="cell" className="text-fg">{m.label}</span>
@@ -192,12 +253,13 @@ export function AgentReleasesScreen(p: AgentReleasesScreenProps) {
           </div>
           <Caption className="mt-[1.8125rem] px-[0.5625rem]">{p.allTitle}</Caption>
           <ul className="mt-1">
+            {p.releases.length === 0 && <li className="px-3 py-3 text-[0.875rem] text-muted">{labels.noReleases}</li>}
             {p.releases.map((r) => (
               <li key={r.id}>
                 <button
                   type="button"
                   aria-pressed={r.id === sel}
-                  onClick={() => setSel(r.id)}
+                  onClick={() => { setSel(r.id); p.onSelectRelease?.(r.id, r); }}
                   className={cn("flex h-[3.1875rem] w-full items-center gap-3 rounded-lg px-3 text-left text-[0.875rem] transition-colors hover:bg-white/[0.03]", r.id === sel && "bg-[#202022]")}
                 >
                   <span className="rounded-md border border-line-strong px-1.5 text-[0.75rem] leading-5 text-muted">{r.version}</span>

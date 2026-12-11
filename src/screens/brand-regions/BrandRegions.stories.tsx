@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { Globe, LayoutGrid, MessageCircle, Target, Zap } from "lucide-react";
 import { defaultFooter } from "../_shared/product-app";
 import { BrandRegionsScreen } from "./BrandRegionsScreen";
@@ -70,3 +72,36 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/brand-regions-dark.mp4`); map regions are approximated polygons. */
 export const Overview: Story = {};
+
+/** The sidebar and every button wired to the app, with Portuguese text. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Overview: "Visão geral", "Answer Engine Insights": "Análises de motores de resposta", "My Website": "O meu site", Conversations: "Conversas", Actions: "Ações" },
+    },
+    labels: { more: "Mais", range: "Período", metric: "Métrica", map: "Mapa-múndi colorido por visibilidade" },
+    answers: "5,6 mil respostas",
+    onAnswers: fn(),
+    onMore: fn(),
+    onTabChange: fn(),
+    onRangeChange: fn(),
+    onMetricChange: fn(),
+    onFilterClick: fn(),
+    onChartConfig: fn(),
+  },
+};
+
+/** Tab, range and metric owned by the app. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [tab, setTab] = useState("Regions");
+    const [range, setRange] = useState("30d");
+    const [metric, setMetric] = useState("visibility");
+    return <BrandRegionsScreen {...args} selectedTab={tab} onTabChange={setTab} selectedRange={range} onRangeChange={setRange} selectedMetric={metric} onMetricChange={setMetric} />;
+  },
+};

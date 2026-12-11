@@ -83,3 +83,19 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/agent-chat-progress-dark.mp4`). Static in the recording. */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated labels; the close button is translated too. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      sectionLabels: { pinned: "Fixadas", projects: "Projetos", chats: "Conversas" },
+      navLabels: { new: "Nova conversa", folders: "Pastas", integrations: "Integrações" },
+    },
+    labels: { closePanel: "Fechar painel" },
+  },
+};

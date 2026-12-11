@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { Feather, BarChart3, BookOpen, Code2, FileText, Languages, Layers, ListChecks, Mic, PenLine, Presentation, Receipt, Search, Sheet, Sparkles, Wand2, Users } from "lucide-react";
 import { AgentSkillsScreen } from "./AgentSkillsScreen";
 
@@ -67,6 +69,15 @@ const meta = {
       ranTitle: "Ran lately",
       ran: [{ label: "Weekly update", when: "40 minutes ago" }, { label: "Onboarding emails", when: "3 hours ago" }],
     },
+    onCategoryChange: fn(),
+    onSearchChange: fn(),
+    onEnabledChange: fn(),
+    onToggleSkill: fn(),
+    onAddSkill: fn(),
+    onNewSkill: fn(),
+    onTurnOff: fn(),
+    onRemove: fn(),
+    onTogglePanel: fn(),
   },
   argTypes: { nav: { control: false }, installed: { control: false }, discover: { control: false }, detail: { control: false } },
 } satisfies Meta<typeof AgentSkillsScreen>;
@@ -76,3 +87,40 @@ void [BookOpen, Sparkles, Wand2];
 
 /** Mirrors `videos/screens/agent-skills-dark.mp4`. */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    onCloseDetail: fn(),
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Thread: "Conversa", Inbox: "Entrada", Tasks: "Tarefas", Memory: "Memória", Skills: "Competências", Schedules: "Agendas", Activity: "Atividade", Usage: "Utilização", Permissions: "Permissões", Settings: "Definições" },
+      sectionLabels: { g1: "Espaço de trabalho" },
+    },
+  },
+};
+
+/** Category, search text and the switches owned by the app. */
+export const Controlled: Story = {
+  render: (a) => {
+    const [category, setCategory] = useState("Writing");
+    const [search, setSearch] = useState("");
+    const [enabled, setEnabled] = useState<Record<string, boolean>>({ brand: true, weekly: false });
+    return (
+      <AgentSkillsScreen {...a} category={category} onCategoryChange={setCategory} search={search} onSearchChange={setSearch} enabled={enabled} onEnabledChange={setEnabled} />
+    );
+  },
+};
+
+/** Portuguese text. */
+export const Translated: Story = {
+  args: {
+    labels: { addSkill: (n) => `Adicionar ${n}`, skillEnabled: (n) => `${n} ativa`, closeTab: "Fechar separador", togglePanel: "Alternar painel" },
+    searchPlaceholder: "Pesquisar competências",
+    newSkill: "Nova competência",
+  },
+};

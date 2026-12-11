@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { OnboardingTone } from "./OnboardingTone";
 
@@ -33,6 +34,12 @@ const meta = {
     onContinue: fn(),
     onBack: fn(),
     onLogOut: fn(),
+    onFooterLink: fn(),
+    onNameChange: fn(),
+    onToneChange: fn(),
+    onLengthChange: fn(),
+    onHandoverCheckedChange: fn(),
+    onHandoverEmailChange: fn(),
   },
   argTypes: { tone: { control: false }, length: { control: false }, preview: { control: false } },
 } satisfies Meta<typeof OnboardingTone>;
@@ -41,3 +48,48 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/onboarding-tone-dark.mp4`). */
 export const Overview: Story = {};
+
+/** Every text of the frame and the step in Portuguese. */
+export const Translated: Story = {
+  args: {
+    backLabel: "Voltar",
+    loggedInAs: "Sessão iniciada como",
+    logOutLabel: "Terminar sessão",
+    copyright: "© 2026 Lumen",
+    footerLinks: [{ id: "terms", label: "Termos", href: "#termos" }, { id: "privacy", label: "Privacidade", href: "#privacidade" }],
+    labels: { setupProgress: "Progresso da configuração" },
+    title: "Como deve soar o seu assistente?",
+    subtitle: "Dê-lhe um nome, uma voz e alguém a quem recorrer.",
+    name: { label: "Nome", value: "Assistente Northwind" },
+    tone: { label: "Tom", value: "neutral", options: [{ value: "friendly", label: "Amigável" }, { value: "neutral", label: "Neutro" }, { value: "formal", label: "Formal" }] },
+    length: { label: "Tamanho das respostas", value: "balanced", options: [{ value: "short", label: "Curtas" }, { value: "balanced", label: "Equilibradas" }, { value: "detailed", label: "Detalhadas" }] },
+    handover: { label: "Passar a uma pessoa", hint: "Quando não consegue responder com certeza", checked: true, email: "apoio@northwind.com" },
+    continueLabel: "Continuar",
+  },
+};
+
+/** The app owns the name, tone, reply length and hand-over settings. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [name, setName] = useState("Northwind Assistant");
+    const [tone, setTone] = useState("formal");
+    const [length, setLength] = useState("short");
+    const [on, setOn] = useState(false);
+    const [mail, setMail] = useState("support@northwind.com");
+    return (
+      <OnboardingTone
+        {...args}
+        nameValue={name}
+        onNameChange={setName}
+        toneValue={tone}
+        onToneChange={setTone}
+        lengthValue={length}
+        onLengthChange={setLength}
+        handoverChecked={on}
+        onHandoverCheckedChange={setOn}
+        handoverEmail={mail}
+        onHandoverEmailChange={setMail}
+      />
+    );
+  },
+};

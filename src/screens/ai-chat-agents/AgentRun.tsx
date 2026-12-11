@@ -2,14 +2,16 @@
  * Screen: AI chat with an agent run. Composition of screens/_layouts ChatLayout: conversation on the left,
  * an orchestrator + worker-agent board on the right that plays a short timeline (autoPlay) and ends with a
  * run that needs the user. Reuses: ChatLayout (+ ChatComposer), @/components/{button,badge,spinner,icon-button}.
+ * Wiring: `shell` (rail), `composer` (send a message: onSubmit, value / onValueChange...), board and header callbacks, `labels`.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { AlertTriangle, Check, History, Link2, Maximize, Minus, Plus, RotateCcw, SquarePen, Workflow } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/button";
 import { Spinner } from "@/components/spinner";
 import { IconButton } from "@/components/icon-button";
+import type { ChatComposerProps } from "@/components/chat-composer";
 import { ChatLayout, type ChatLayoutProps } from "../_layouts";
 
 export interface RunAgent {
@@ -25,9 +27,42 @@ export interface RunAgent {
   steps?: string[];
 }
 
-export interface AgentRunScreenProps {
-  /** Props for the collapsed rail (nav icons, user...). */
+/** UI text of the agent run screen that is not data. */
+export interface AgentRunLabels {
+  zoomOut: string;
+  zoomIn: string;
+  fitView: string;
+  resetView: string;
+  history: string;
+  newChat: string;
+  /** Label of the composer's approval toggle (icon only; accessible name). */
+  approval: string;
+  /** Composer mode menu entries. */
+  modeAuto: string;
+  modeFast: string;
+}
+const defaultLabels: AgentRunLabels = {
+  zoomOut: "Zoom out",
+  zoomIn: "Zoom in",
+  fitView: "Fit to view",
+  resetView: "Reset view",
+  history: "History",
+  newChat: "New chat",
+  approval: "Approval",
+  modeAuto: "Auto",
+  modeFast: "Fast",
+};
+
+export interface AgentRunScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "children" | "placeholder"> {
+  /**
+   * Props for the collapsed rail (nav icons, user...). Nav item ids come from `nav`; `navLabels` / `sectionLabels` /
+   * `brandIcon` / `onBrandClick` translate and decorate it (see `ScreenShell`).
+   */
   shell: ChatLayoutProps["shell"];
+  /** Props merged over the docked composer's defaults: `onSubmit`, `value` / `onValueChange`, `placeholder`, `onModeChange`, `labels`... */
+  composer?: Partial<ChatComposerProps>;
+  /** Override the screen's fixed text (aria-labels, composer mode names). */
+  labels?: Partial<AgentRunLabels>;
   /** Conversation header title. */
   title: string;
   /** Composer placeholder. */
@@ -58,6 +93,18 @@ export interface AgentRunScreenProps {
   time?: number;
   onConnect?: () => void;
   onSkip?: () => void;
+  /** Called by the board's "zoom out" button. */
+  onZoomOut?: () => void;
+  /** Called by the board's "zoom in" button. */
+  onZoomIn?: () => void;
+  /** Called by the board's "fit to view" button. */
+  onFitView?: () => void;
+  /** Called by the board's "reset view" button. */
+  onResetView?: () => void;
+  /** Called by the conversation header's history button. */
+  onHistory?: () => void;
+  /** Called by the conversation header's new chat button. */
+  onNewChat?: () => void;
 }
 
 /** Timeline thresholds in seconds. */
@@ -104,14 +151,21 @@ function StepRow({ state, children }: { state: "done" | "active" | "warn"; child
 }
 
 /** Chat + live agent board. */
-export function AgentRunScreen(p: AgentRunScreenProps) {
+export function AgentRunScreen({
+  shell, composer, labels, onZoomOut, onZoomIn, onFitView, onResetView, onHistory, onNewChat, ...p
+}: AgentRunScreenProps) {
+  const {
+    title, placeholder, userMessage, reply, stuckReply, question, task, doneLabel, needsYouLabel, workingLabel, queuedLabel, idleLabel,
+    nothingYet, waitsLabel, orchestrator, agents, blocker, autoPlay, time, onConnect, onSkip, ...rest
+  } = p;
+  const L = { ...defaultLabels, ...labels };
   const reduced = useReducedMotion();
   const t = useClock((p.autoPlay ?? true) && !reduced, p.time ?? 0);
   const stuck = t >= T.stuck;
   const chars = Math.round(Math.max(0, Math.min(1, (t - T.replyStart) / (T.replyEnd - T.replyStart))) * p.reply.length);
   const orchDone = t >= T.watching ? 2 : t >= T.planning ? 1 : 0;
   const orchVisible = t >= T.watching ? 3 : t >= T.planning ? 2 : t >= T.reading ? 1 : 0;
-  const research = p.agents[0]!;
+  const research = p.agents[0];
   const working = t >= T.working;
   const rState: "idle" | "work" | "stuck" = stuck ? "stuck" : working ? "work" : "idle";
   const X = [162, 407, 654, 901];
@@ -127,7 +181,7 @@ export function AgentRunScreen(p: AgentRunScreenProps) {
         {p.task}
       </div>
       <div className="absolute right-3 top-3 flex items-center gap-2">
-        <span className="inline-flex h-8 items-center rounded-lg bg-surface px-3 text-[0.875rem] text-muted">0/{p.agents.length} done</span>
+        <span className="inline-flex h-8 items-center rounded-lg bg-surface px-3 text-[0.875rem] text-muted">0/{p.agents.length} {p.doneLabel}</span>
         {stuck && (
           <span className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-warning-bg px-3 text-[0.875rem] text-warning">
             <AlertTriangle className="size-3.5" />
@@ -239,37 +293,39 @@ export function AgentRunScreen(p: AgentRunScreenProps) {
       )}
 
       <div className="absolute bottom-3 left-3 flex items-center gap-0.5 rounded-lg border border-line bg-surface p-1">
-        <IconButton aria-label="Zoom out" size="sm"><Minus /></IconButton>
-        <IconButton aria-label="Zoom in" size="sm"><Plus /></IconButton>
-        <IconButton aria-label="Fit to view" size="sm"><Maximize /></IconButton>
-        <IconButton aria-label="Reset view" size="sm"><RotateCcw /></IconButton>
+        <IconButton aria-label={L.zoomOut} size="sm" onClick={onZoomOut}><Minus /></IconButton>
+        <IconButton aria-label={L.zoomIn} size="sm" onClick={onZoomIn}><Plus /></IconButton>
+        <IconButton aria-label={L.fitView} size="sm" onClick={onFitView}><Maximize /></IconButton>
+        <IconButton aria-label={L.resetView} size="sm" onClick={onResetView}><RotateCcw /></IconButton>
       </div>
     </div>
   );
 
   return (
     <ChatLayout
-      shell={p.shell}
+      {...rest}
+      shell={shell}
       title={p.title}
       titleIcon={<span className="inline-flex size-6 items-center justify-center rounded-md bg-info-bg text-info"><Workflow className="!size-4" /></span>}
       headerActions={
         <>
-          <IconButton aria-label="History" size="sm"><History /></IconButton>
-          <IconButton aria-label="New chat" size="sm"><SquarePen /></IconButton>
+          <IconButton aria-label={L.history} size="sm" onClick={onHistory}><History /></IconButton>
+          <IconButton aria-label={L.newChat} size="sm" onClick={onNewChat}><SquarePen /></IconButton>
         </>
       }
       composer={{
         placeholder: p.placeholder,
-        approvalLabel: "Approval",
+        approvalLabel: L.approval,
         modes: [
-          { value: "auto", label: "Auto" },
-          { value: "fast", label: "Fast" },
+          { value: "auto", label: L.modeAuto },
+          { value: "fast", label: L.modeFast },
         ],
         defaultMode: "auto",
         onAttach: () => {},
         onVoice: () => {},
         approvalIconOnly: true,
         minHeight: 64,
+        ...composer,
       }}
       rail={board}
     >
@@ -285,7 +341,7 @@ export function AgentRunScreen(p: AgentRunScreenProps) {
           <p className="text-[0.875rem] leading-5 text-fg">{p.stuckReply}</p>
           <div className="rounded-xl bg-surface p-3">
             <div className="flex items-center gap-1.5 text-[0.8125rem] text-muted">
-              {research.icon}
+              {research?.icon}
               {p.question.agent}
             </div>
             <div className="mt-2 text-[0.875rem] font-medium text-fg">{p.question.title}</div>

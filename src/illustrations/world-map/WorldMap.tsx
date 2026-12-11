@@ -1,10 +1,19 @@
 // Reuses: _parts/map (TracedOutline, RegionSelect). World map with silhouettes simplified from the recording (geometry.ts).
-import { useId, useState } from "react";
+import { useId, type HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { RegionSelect, TracedOutline, type RegionOption } from "../_parts";
 import { EUROPE_LIFTED_PATH, LAND_PATH } from "./geometry";
 
-export interface WorldMapProps {
+/** Translatable text of the illustration. */
+export interface WorldMapLabels {
+  /** Accessible name of the region dropdown. */
+  region: string;
+}
+
+export const defaultWorldMapLabels: WorldMapLabels = { region: "Region" };
+
+export interface WorldMapProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "defaultValue"> {
   /** Entries of the region dropdown. */
   regions: RegionOption[];
   /** Selected region (controlled). */
@@ -17,21 +26,24 @@ export interface WorldMapProps {
   highlights?: Record<string, string>;
   /** Seconds the light takes to travel round the outline. */
   period?: number;
-  className?: string;
+  /** Accessible name of the map. Omit to keep the map decorative (`aria-hidden`); set it to expose it as `role="img"`. */
+  label?: string;
+  /** Translatable text (the dropdown's accessible name). */
+  labels?: Partial<WorldMapLabels>;
 }
 
 const OX = 179;
 const OY = 139;
 
 /** World map with a dropdown; the chosen region is lifted and its outline is traced by a travelling light. */
-export function WorldMap({ regions, value, defaultValue, onValueChange, highlights = { europe: EUROPE_LIFTED_PATH }, period = 5, className }: WorldMapProps) {
-  const [own, setOwn] = useState(defaultValue ?? regions[0]?.value ?? "");
-  const cur = value ?? own;
+export function WorldMap({ regions, value, defaultValue, onValueChange, highlights = { europe: EUROPE_LIFTED_PATH }, period = 5, label, labels, className, style, ...rest }: WorldMapProps) {
+  const t = { ...defaultWorldMapLabels, ...labels };
+  const [cur, setCur] = useControllableState<string>({ value, defaultValue: defaultValue ?? regions[0]?.value ?? "", onChange: onValueChange });
   const id = useId();
   const hl = highlights[cur];
   return (
-    <div className={cn("relative shrink-0", className)} style={{ width: 545, height: 244 }}>
-      <svg viewBox={`${OX} ${OY} 545 244`} className="absolute inset-0 size-full overflow-visible" role="img" aria-label={`World map, ${regions.find((r) => r.value === cur)?.label ?? ""} highlighted`}>
+    <div {...rest} className={cn("relative shrink-0", className)} style={{ width: 545, height: 244, ...style }}>
+      <svg viewBox={`${OX} ${OY} 545 244`} className="absolute inset-0 size-full overflow-visible" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
         <defs>
           <linearGradient id={`${id}-fade`} x1="0" x2="1">
             <stop offset="0" stopColor="#fff" stopOpacity="0" />
@@ -57,14 +69,11 @@ export function WorldMap({ regions, value, defaultValue, onValueChange, highligh
         )}
       </svg>
       <RegionSelect
-        aria-label="Region"
+        aria-label={t.region}
         className="absolute left-[0.1875rem] top-[0.5rem] origin-top-left scale-[0.86]"
         options={regions}
         value={cur}
-        onValueChange={(v) => {
-          setOwn(v);
-          onValueChange?.(v);
-        }}
+        onValueChange={setCur}
       />
     </div>
   );

@@ -3,11 +3,12 @@
  * tokens-by-model area chart (hand-written SVG) and a per-model table with delta + share bars.
  * Reuses: screens/_shared/{agent-frame,agent-bits}, @/components/button, lucide-react.
  */
-import { useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, Download, Settings } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
-import { AgentFrame, navSection } from "../_shared/agent-frame";
+import { AgentFrame, navSection, type AgentShell } from "../_shared/agent-frame";
 import { PillTabs } from "../_shared/agent-bits";
 import type { ShellProgress, ShellPromo } from "../app-shell/AppShellScreen";
 
@@ -49,12 +50,36 @@ export interface AnalyticsModelRow {
   lastUsed: string;
 }
 
+/** Every fixed text of the screen, so it can be translated. */
+export interface AgentAnalyticsLabels {
+  /** Export button. */
+  export: string;
+  /** "Runs" button. */
+  runs: string;
+  /** Settings button. */
+  settings: string;
+  /** Accessible name of the range group. */
+  range: string;
+}
+
+const defaultLabels: AgentAnalyticsLabels = { export: "Export", runs: "Runs", settings: "Settings", range: "Range" };
+
 export interface AgentAnalyticsScreenProps {
+  /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
+  shell?: AgentShell;
   agentName: string;
   tabs: string[];
+  /** Tab shown at load (use `tab` to control it). */
   activeTab: string;
+  /** Controlled active tab; `onTabChange` reports every change. */
+  tab?: string;
+  /** Called with the tab when the tab strip changes. */
+  onTabChange?: (tab: string) => void;
   ranges: string[];
+  /** Range shown at load (use `activeRange` to control it). */
   range: string;
+  /** Controlled range; `onRangeChange` reports every change. */
+  activeRange?: string;
   kpis: AnalyticsKpi[];
   chart: {
     title: string;
@@ -67,18 +92,30 @@ export interface AgentAnalyticsScreenProps {
     xLabels: string[];
   };
   table: { headers: { model: string; runs: string; tokens: string; cost: string; success: string; lastUsed: string }; rows: AnalyticsModelRow[] };
-  labels: { export: string; runs: string; settings: string };
+  /** Translated texts; English by default. */
+  labels?: Partial<AgentAnalyticsLabels>;
   footer: { promo: ShellPromo; progress: ShellProgress };
   onRangeChange?: (r: string) => void;
+  /** Called with the agent name when the agent switcher (top left) is pressed. */
+  onAgentClick?: (agentName: string) => void;
+  /** Called when the Settings button is pressed. */
+  onSettings?: () => void;
+  /** Called when the Export button is pressed. */
+  onExport?: () => void;
+  /** Called when the Runs button is pressed. */
+  onOpenRuns?: () => void;
+  /** Called when the chart's "view all" button is pressed. */
+  onViewAll?: () => void;
 }
 
 const COLS = "grid-cols-[326px_240px_255px_65px_101px_1fr]";
 
 function Chart({ c }: { c: AgentAnalyticsScreenProps["chart"] }) {
+  const uid = useId();
   const W = 1000;
   const H = 296;
   const n = c.series[0]?.values.length ?? 0;
-  const x = (i: number) => (i / (n - 1)) * W;
+  const x = (i: number) => (n > 1 ? (i / (n - 1)) * W : 0);
   const y = (v: number) => H - (v / c.yMax) * H;
   return (
     <div className="relative mt-3 flex">
@@ -93,7 +130,7 @@ function Chart({ c }: { c: AgentAnalyticsScreenProps["chart"] }) {
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full overflow-visible" style={{ height: H }} role="img" aria-label={c.title}>
           <defs>
             {c.series.map((s) => (
-              <linearGradient key={s.id} id={`an-${s.id}`} x1="0" x2="0" y1="0" y2="1">
+              <linearGradient key={s.id} id={`${uid}-${s.id}`} x1="0" x2="0" y1="0" y2="1">
                 <stop offset="0" stopColor={s.color} stopOpacity="0.16" />
                 <stop offset="1" stopColor={s.color} stopOpacity="0.02" />
               </linearGradient>
@@ -106,7 +143,7 @@ function Chart({ c }: { c: AgentAnalyticsScreenProps["chart"] }) {
             const pts = s.values.map((v, i) => `${x(i)},${y(v)}`);
             return (
               <g key={s.id}>
-                {s.area && <path d={`M0,${H} L${pts.join(" L")} L${W},${H} Z`} fill={`url(#an-${s.id})`} />}
+                {s.area && <path d={`M0,${H} L${pts.join(" L")} L${W},${H} Z`} fill={`url(#${uid}-${s.id})`} />}
                 <polyline points={pts.join(" ")} fill="none" stroke={s.color} strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
               </g>
             );
@@ -124,9 +161,11 @@ function Chart({ c }: { c: AgentAnalyticsScreenProps["chart"] }) {
 
 /** Agent analytics, Models tab. */
 export function AgentAnalyticsScreen(p: AgentAnalyticsScreenProps) {
-  const [range, setRange] = useState(p.range);
+  const labels = { ...defaultLabels, ...p.labels };
+  const [range, setRange] = useControllableState<string>({ value: p.activeRange, defaultValue: p.range });
   return (
     <AgentFrame
+      shell={p.shell}
       brand="Northwind"
       activeId="Model usage"
       nav={[navSection("a", ["Overview", "Agents", "Model usage", "Runs", "Tools"])]}
@@ -134,19 +173,19 @@ export function AgentAnalyticsScreen(p: AgentAnalyticsScreenProps) {
       contentClassName="overflow-y-auto"
     >
       <div className="px-[1.875rem] pb-6 pt-6">
-        <button type="button" className="inline-flex items-center gap-1.5 text-[1rem] font-medium text-fg hover:text-muted">
+        <button type="button" onClick={() => p.onAgentClick?.(p.agentName)} className="inline-flex items-center gap-1.5 text-[1rem] font-medium text-fg hover:text-muted">
           {p.agentName}
           <ChevronDown className="size-4 text-muted" />
         </button>
         <div className="mt-4 flex items-end justify-between border-b border-line">
-          <PillTabs variant="underline" tabs={p.tabs.map((t) => ({ id: t, label: t }))} defaultValue={p.activeTab} aria-label={p.agentName} />
-          <button type="button" className="mb-1.5 inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem] text-muted hover:bg-white/[0.04] hover:text-fg">
+          <PillTabs variant="underline" tabs={p.tabs.map((t) => ({ id: t, label: t }))} value={p.tab} defaultValue={p.activeTab} onValueChange={p.onTabChange} aria-label={p.agentName} />
+          <button type="button" onClick={p.onSettings} className="mb-1.5 inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem] text-muted hover:bg-white/[0.04] hover:text-fg">
             <Settings className="size-4 stroke-[1.5]" />
-            {p.labels.settings}
+            {labels.settings}
           </button>
         </div>
         <div className="mt-4 flex items-center justify-between">
-          <div role="group" aria-label="Range" className="flex gap-1">
+          <div role="group" aria-label={labels.range} className="flex gap-1">
             {p.ranges.map((r) => (
               <button
                 key={r}
@@ -163,11 +202,11 @@ export function AgentAnalyticsScreen(p: AgentAnalyticsScreenProps) {
             ))}
           </div>
           <div className="flex gap-2">
-            <Button variant="secondary" size="sm" leadingIcon={<Download />}>
-              {p.labels.export}
+            <Button variant="secondary" size="sm" leadingIcon={<Download />} onClick={p.onExport}>
+              {labels.export}
             </Button>
-            <Button variant="secondary" size="sm" trailingIcon={<ArrowUpRight />}>
-              {p.labels.runs}
+            <Button variant="secondary" size="sm" trailingIcon={<ArrowUpRight />} onClick={p.onOpenRuns}>
+              {labels.runs}
             </Button>
           </div>
         </div>
@@ -194,7 +233,7 @@ export function AgentAnalyticsScreen(p: AgentAnalyticsScreenProps) {
                 <span className="text-[0.8125rem] font-normal text-success">{p.chart.delta}</span>
               </div>
             </div>
-            <button type="button" className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[0.875rem] text-fg hover:bg-white/[0.05]">
+            <button type="button" onClick={p.onViewAll} className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[0.875rem] text-fg hover:bg-white/[0.05]">
               {p.chart.viewAll}
               <ArrowUpRight className="size-3.5 text-muted" />
             </button>

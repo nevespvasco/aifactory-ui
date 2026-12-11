@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { GmailIcon, StripeIcon, SlackIcon, GitHubIcon, CalendarIcon, DriveIcon } from "@/components/autonomy-dial/brandIcons";
 import { AgentActivityScreen, type ActivityRow } from "./AgentActivityScreen";
@@ -65,6 +66,11 @@ const meta = {
     },
     onUndo: fn(),
     onSelect: fn(),
+    onOpenPermissions: fn(),
+    onCloseDetail: fn(),
+    onTogglePanel: fn(),
+    onFilterChange: fn(),
+    onSearchChange: fn(),
   },
   argTypes: { rows: { control: false }, detail: { control: false }, tabs: { control: false }, groups: { control: false } },
 } satisfies Meta<typeof AgentActivityScreen>;
@@ -73,3 +79,66 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/agent-activity-dark.mp4`): static log with the first action open. */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Thread: "Conversa", Inbox: "Entrada", Tasks: "Tarefas", Memory: "Memória", Activity: "Atividade", Permissions: "Permissões" },
+      sectionLabels: { w: "Espaço de trabalho" },
+    },
+  },
+};
+
+/** The app owns the selected row, the filter and the search text. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [selected, setSelected] = useState("refund");
+    const [filter, setFilter] = useState("own");
+    const [search, setSearch] = useState("");
+    return (
+      <AgentActivityScreen
+        {...args}
+        selected={selected}
+        onSelect={(id, row) => {
+          setSelected(id);
+          args.onSelect?.(id, row);
+        }}
+        filter={filter}
+        onFilterChange={setFilter}
+        search={search}
+        onSearchChange={setSearch}
+      />
+    );
+  },
+};
+
+/** Every fixed text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    labels: {
+      title: "Atividade",
+      search: "Pesquisar atividade",
+      approved: "Aprovou",
+      own: "Por conta própria",
+      undo: "Anular",
+      final: "Definitivo",
+      undone: "Anulado",
+      whatHappened: "O que aconteceu",
+      whyCould: "Porque pôde",
+      takingBack: "Reverter",
+      inboxBadge: "5",
+      when: "Quando",
+      task: "Tarefa",
+      cost: "Custo",
+      empty: "Sem atividade",
+      closeTab: "Fechar separador",
+      togglePanel: "Alternar painel",
+    },
+  },
+};

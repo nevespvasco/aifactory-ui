@@ -1,5 +1,5 @@
 // Reuses: _parts/portrait-avatar (PortraitAvatar), _parts/soft-glow (SoftGlow). The send button mirrors @/components/icon-button styling.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -15,7 +15,15 @@ export interface AgentTeamMember {
   apps: ReactNode[];
 }
 
-export interface AgentTeamProps {
+/** Translatable text of the illustration. */
+export interface AgentTeamLabels {
+  /** Accessible name of the send button. */
+  send: string;
+}
+
+const defaultLabels: AgentTeamLabels = { send: "Send" };
+
+export interface AgentTeamProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Text typed into the prompt. */
   prompt: string;
   /** The team that gets built, left to right. */
@@ -26,14 +34,22 @@ export interface AgentTeamProps {
   hold?: number;
   /** Milliseconds per typed character. */
   typeMs?: number;
-  className?: string;
+  /** Called with the prompt when the send button is clicked. Without it the button is purely visual (not focusable, hidden from assistive tech). Never called by `autoPlay`. */
+  onSend?: (prompt: string) => void;
+  /** Accessible name. Without it the illustration is decorative (`aria-hidden`); with it the root is `role="img"` (`role="group"` when `onSend` is set). */
+  label?: string;
+  /** Overrides for the built-in text. */
+  labels?: Partial<AgentTeamLabels>;
 }
 
 const X = [95, 280, 464];
 
 /** A prompt that is typed out and fans into a team of agents, each with a role and the tools it uses. */
-export function AgentTeam({ prompt, members, autoPlay = true, hold = 4.5, typeMs = 36, className }: AgentTeamProps) {
+export function AgentTeam({ prompt, members, autoPlay = true, hold = 4.5, typeMs = 36, onSend, label, labels: labelOverrides, className, ...rest }: AgentTeamProps) {
   const reduced = useReducedMotion();
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const interactive = onSend !== undefined;
+  const a11y = label !== undefined ? { role: interactive ? "group" : "img", "aria-label": label } : interactive ? {} : { "aria-hidden": true as const };
   const play = autoPlay && !reduced;
   const [n, setN] = useState(play ? 0 : prompt.length);
   const [shown, setShown] = useState(!play);
@@ -67,7 +83,7 @@ export function AgentTeam({ prompt, members, autoPlay = true, hold = 4.5, typeMs
 
   const typing = n < prompt.length;
   return (
-    <div className={cn("relative h-[20rem] w-[35rem]", className)}>
+    <div {...a11y} {...rest} className={cn("relative h-[20rem] w-[35rem]", className)}>
       <SoftGlow
         className="top-[1.5rem] left-[6rem] h-[3.625rem] w-[22.875rem] transition-opacity duration-700"
         colors={["#8a3a5e", "#4a3fa8"]}
@@ -81,7 +97,10 @@ export function AgentTeam({ prompt, members, autoPlay = true, hold = 4.5, typeMs
         </span>
         <button
           type="button"
-          aria-label="Send"
+          aria-label={labels.send}
+          onClick={onSend ? () => onSend(prompt) : undefined}
+          tabIndex={interactive ? undefined : -1}
+          aria-hidden={interactive ? undefined : true}
           className="ml-auto grid size-[2.125rem] place-items-center rounded-full bg-[#2f66f3] text-white transition-colors hover:bg-[#3d74ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f66f3]"
         >
           <ArrowUp className="size-4" aria-hidden />

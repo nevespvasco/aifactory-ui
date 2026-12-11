@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { EmptyCalendar } from "./EmptyCalendar";
 
 const meta = {
@@ -16,3 +17,8 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {};
 
 export const Cool: Story = { args: { glow: ["rgba(60,130,200,0.5)", "rgba(110,90,200,0.5)"] } };
+
+/** With `onAction` the front card's button is enabled. */
+export const Interactive: Story = { args: { onAction: fn(), label: "Empty calendar" } };
+
+export const Translated: Story = { args: { title: "Calendário", badge: "Vazio", action: "Entrar na reunião", label: "Calendário vazio" } };

@@ -15,6 +15,8 @@ export interface GridBackgroundProps extends HTMLAttributes<HTMLDivElement> {
   speed?: number;
   /** Drift direction in degrees (0 = right, 90 = down). */
   angle?: number;
+  /** Freeze the drift where it is. */
+  paused?: boolean;
   /** Content layered above the grid. */
   children?: ReactNode;
 }
@@ -27,6 +29,7 @@ export function GridBackground({
   fade = 70,
   speed = 12,
   angle = 45,
+  paused = false,
   className,
   style,
   children,
@@ -45,6 +48,7 @@ export function GridBackground({
     ["--gb-dx" as string]: `${dx}px`,
     ["--gb-dy" as string]: `${dy}px`,
     animation: still ? undefined : `gb-drift ${(cellSize / Math.max(speed, 0.01)).toFixed(2)}s linear infinite`,
+    animationPlayState: paused ? "paused" : undefined,
   };
   return (
     <div className={cn("relative isolate overflow-hidden", className)} style={style} {...props}>

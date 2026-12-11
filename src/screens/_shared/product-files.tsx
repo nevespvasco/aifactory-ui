@@ -59,12 +59,14 @@ export interface FileCardProps {
   /** Muted second line. */
   meta: ReactNode;
   onOpen?: () => void;
+  /** Extra classes on the root button. */
+  className?: string;
 }
 
 /** File tile: 252x160 preview card + name + meta. */
-export function FileCard({ name, kind, meta, onOpen }: FileCardProps) {
+export function FileCard({ name, kind, meta, onOpen, className }: FileCardProps) {
   return (
-    <button type="button" onClick={onOpen} className="group/file w-[15.75rem] text-left">
+    <button type="button" onClick={onOpen} className={cn("group/file w-[15.75rem] text-left", className)}>
       <span className="flex h-[10rem] items-center justify-center rounded-xl border border-line bg-surface transition-colors group-hover/file:border-line-strong group-hover/file:bg-[#1f1f21]">
         <DocGlyph kind={kind} />
       </span>

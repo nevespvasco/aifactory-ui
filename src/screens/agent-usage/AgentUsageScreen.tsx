@@ -2,11 +2,13 @@
  * Screen: monthly spend (chart, breakdown by project/model, things worth a look) with a project panel.
  * Reuses: _shared/agent-app (AgentApp, AsideBar, SectionLabel, ColorDot), @/components/{segmented-control,button}, lucide-react.
  */
-import { useState, type ReactNode } from "react";
+import { useId, type HTMLAttributes, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { SegmentedControl } from "@/components/segmented-control";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { AgentApp, AsideBar, ColorDot, SectionLabel, type AgentNavGroup } from "../_shared/agent-app";
+import type { ScreenShell } from "../_layouts";
 
 export interface UsageBreakdownRow {
   id: string;
@@ -28,7 +30,22 @@ export interface UsageNote {
   badge: string;
   open: string;
 }
-export interface AgentUsageScreenProps {
+/** Fixed text of the screen (accessible names); English by default. */
+export interface AgentUsageLabels {
+  /** Accessible name of the spend chart. */
+  spendChart: string;
+  /** Accessible name of the detail tab's close "x". */
+  closeTab: string;
+  /** Accessible name of the panel toggle. */
+  togglePanel: string;
+}
+const defaultLabels: AgentUsageLabels = { spendChart: "Spend over the month", closeTab: "Close tab", togglePanel: "Toggle panel" };
+
+export interface AgentUsageScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "children"> {
+  /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. Nav item ids are the English labels. */
+  shell?: ScreenShell;
+  /** Translated fixed text. */
+  labels?: Partial<AgentUsageLabels>;
   workspace: string;
   nav: AgentNavGroup[];
   activeNav?: string;
@@ -63,21 +80,36 @@ export interface AgentUsageScreenProps {
     costTitle: string;
     costs: { name: string; runs: string; cost: string }[];
   };
+  /** Selected breakdown view (controlled), a `views[].value`. */
+  view?: string;
+  /** Initial view when uncontrolled; the first view by default. */
+  defaultView?: string;
+  /** Called with the view value when it changes. */
+  onViewChange?: (view: string) => void;
+  /** Called with the row id when a breakdown row is pressed. */
+  onSelectRow?: (id: string, row: UsageBreakdownRow) => void;
+  /** Called with the note id when a "things worth a look" note's open button is pressed. */
+  onOpenNote?: (id: string, note: UsageNote) => void;
+  /** Called when the detail tab's close "x" is pressed; without it the "x" stays a plain glyph. */
+  onCloseDetail?: () => void;
+  /** Called when the panel toggle is pressed. */
+  onTogglePanel?: () => void;
 }
 
-function SpendChart(p: Pick<AgentUsageScreenProps, "spendLine" | "projection" | "xLabels" | "budgetLabel">) {
+function SpendChart(p: Pick<AgentUsageScreenProps, "spendLine" | "projection" | "xLabels" | "budgetLabel"> & { label: string }) {
+  const fillId = `fill-${useId().replace(/:/g, "")}`;
   const X = (x: number) => 8 + x * 6.4;
   const Y = (y: number) => 10 + (100 - y) * 1.1;
   const pts = p.spendLine.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ");
-  const last = p.spendLine[p.spendLine.length - 1]!;
+  const last = p.spendLine[p.spendLine.length - 1] ?? ([0, 0] as [number, number]);
   const proj = [last, ...p.projection].map(([x, y]) => `${X(x)},${Y(y)}`).join(" ");
   return (
     <div className="relative">
-      <svg viewBox="0 0 660 130" className="h-[11.875rem] w-full" role="img" aria-label="Spend over the month">
+      <svg viewBox="0 0 660 130" className="h-[11.875rem] w-full" role="img" aria-label={p.label}>
         <defs>
-          <linearGradient id="us-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#4c9eeb" stopOpacity=".22" /><stop offset="1" stopColor="#4c9eeb" stopOpacity="0" /></linearGradient>
+          <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#4c9eeb" stopOpacity=".22" /><stop offset="1" stopColor="#4c9eeb" stopOpacity="0" /></linearGradient>
         </defs>
-        <polygon points={`${X(0)},120 ${pts} ${X(last[0])},120`} fill="url(#us-fill)" />
+        <polygon points={`${X(0)},120 ${pts} ${X(last[0])},120`} fill={`url(#${fillId})`} />
         <line x1="8" x2="652" y1="22" y2="22" stroke="rgb(255 255 255 / .14)" strokeDasharray="2 4" />
         <polyline points={pts} fill="none" stroke="#4c9eeb" strokeWidth="1.5" />
         <polyline points={proj} fill="none" stroke="#4c9eeb" strokeWidth="1.2" strokeDasharray="3 3" opacity=".7" />
@@ -91,21 +123,27 @@ function SpendChart(p: Pick<AgentUsageScreenProps, "spendLine" | "projection" | 
 }
 
 /** Usage screen. */
-export function AgentUsageScreen(p: AgentUsageScreenProps) {
-  const [view, setView] = useState(p.views[0]!.value);
-  const d = p.detail;
-  const max = Math.max(...d.days);
+export function AgentUsageScreen({
+  shell, labels, workspace, nav, activeNav, title, period, spentTitle, spent, budgetText, budgetPct, delta, onTrack, budgetLabel, spendLine, projection, xLabels,
+  stats, whereTitle, views, rows, lookTitle, notes, detail, view: viewProp, defaultView, onViewChange, onSelectRow, onOpenNote, onCloseDetail, onTogglePanel, ...rest
+}: AgentUsageScreenProps) {
+  const t = { ...defaultLabels, ...labels };
+  const [view, setView] = useControllableState({ value: viewProp, defaultValue: defaultView ?? views[0]?.value ?? "", onChange: onViewChange });
+  const d = detail;
+  const max = (d.days.length ? Math.max(...d.days) : 0) || 1;
   return (
     <AgentApp
-      workspace={p.workspace}
-      nav={p.nav}
-      activeId={p.activeNav}
+      {...rest}
+      shell={shell}
+      workspace={workspace}
+      nav={nav}
+      activeId={activeNav}
       asideWidth={389}
-      header={<span className="px-1 text-[0.875rem] font-medium text-fg">{p.title} <span className="ml-1.5 font-normal text-muted">{p.period}</span></span>}
+      header={<span className="px-1 text-[0.875rem] font-medium text-fg">{title} <span className="ml-1.5 font-normal text-muted">{period}</span></span>}
       contentClassName="px-[3.75rem] pb-6 pt-4"
       aside={
         <div className="flex h-full flex-col">
-          <AsideBar title={d.tab} icon={<ColorDot color={d.color} />} />
+          <AsideBar title={d.tab} icon={<ColorDot color={d.color} />} onClose={onCloseDetail} onTogglePanel={onTogglePanel} labels={{ closeTab: t.closeTab, togglePanel: t.togglePanel }} />
           <div className="min-h-0 flex-1 overflow-y-auto px-[1.1875rem] pb-4 pt-3">
             <div className="flex items-center gap-2 text-[1.0625rem] font-medium text-fg"><ColorDot color={d.color} />{d.tab}</div>
             <div className="mt-1 flex items-baseline gap-2"><span className="text-[1.625rem] font-medium leading-8 text-fg">{d.spent}</span><span className="text-[0.875rem] text-muted">{d.of}</span></div>
@@ -131,29 +169,29 @@ export function AgentUsageScreen(p: AgentUsageScreenProps) {
     >
       <div className="rounded-xl border border-line bg-surface">
         <div className="px-4 pt-3.5">
-          <div className="text-[0.8125rem] text-muted">{p.spentTitle}</div>
+          <div className="text-[0.8125rem] text-muted">{spentTitle}</div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-[1.75rem] font-medium leading-9 text-fg">{p.spent}</span>
-            <span className="text-[0.8125rem] text-muted">{p.budgetText} · {p.budgetPct}</span>
-            <span className="ml-1 inline-flex h-5 items-center rounded-[0.3125rem] bg-info-bg px-1.5 text-[0.75rem] text-info">{p.delta}</span>
+            <span className="text-[1.75rem] font-medium leading-9 text-fg">{spent}</span>
+            <span className="text-[0.8125rem] text-muted">{budgetText} · {budgetPct}</span>
+            <span className="ml-1 inline-flex h-5 items-center rounded-[0.3125rem] bg-info-bg px-1.5 text-[0.75rem] text-info">{delta}</span>
           </div>
-          <div className="text-[0.8125rem] text-muted">{p.onTrack}</div>
-          <div className="mt-2"><SpendChart spendLine={p.spendLine} projection={p.projection} xLabels={p.xLabels} budgetLabel={p.budgetLabel} /></div>
+          <div className="text-[0.8125rem] text-muted">{onTrack}</div>
+          <div className="mt-2"><SpendChart spendLine={spendLine} projection={projection} xLabels={xLabels} budgetLabel={budgetLabel} label={t.spendChart} /></div>
         </div>
         <div className="grid grid-cols-4 border-t border-line">
-          {p.stats.map((s) => (
+          {stats.map((s) => (
             <div key={s.label} className="border-l border-line px-4 py-3 first:border-l-0"><div className="text-[0.78125rem] text-muted">{s.label}</div><div className="text-[0.9375rem] font-medium text-fg">{s.value}</div></div>
           ))}
         </div>
       </div>
 
       <div className="mb-2 mt-8 flex items-center justify-between px-1">
-        <span className="text-[0.875rem] text-muted">{p.whereTitle}</span>
-        <SegmentedControl variant="track" options={p.views} value={view} onValueChange={setView} />
+        <span className="text-[0.875rem] text-muted">{whereTitle}</span>
+        <SegmentedControl variant="track" options={views} value={view} onValueChange={setView} />
       </div>
       <div className="rounded-xl bg-surface p-1">
-        {p.rows.map((r, i) => (
-          <button key={r.id} type="button" className={cn("flex h-[2.875rem] w-full items-center gap-3 px-3.5 text-left text-[0.875rem] text-fg hover:bg-white/[0.03] rounded-lg")}>
+        {rows.map((r) => (
+          <button key={r.id} type="button" onClick={() => onSelectRow?.(r.id, r)} className={cn("flex h-[2.875rem] w-full items-center gap-3 px-3.5 text-left text-[0.875rem] text-fg hover:bg-white/[0.03] rounded-lg")}>
             <ColorDot color={r.color} />
             <span className="w-[10rem]">{r.name}</span>
             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised"><span className="block h-full rounded-full" style={{ width: `${r.bar * 100}%`, background: r.color }} /></span>
@@ -165,14 +203,14 @@ export function AgentUsageScreen(p: AgentUsageScreenProps) {
         ))}
       </div>
 
-      <div className="mb-2 mt-7 px-1 text-[0.875rem] text-muted">{p.lookTitle}</div>
+      <div className="mb-2 mt-7 px-1 text-[0.875rem] text-muted">{lookTitle}</div>
       <div>
-        {p.notes.map((n, i) => (
+        {notes.map((n, i) => (
           <div key={n.id} className={cn("flex items-center gap-3 px-3 py-2.5", i > 0 && "mt-0.5")}>
             <span className="inline-flex size-7 items-center justify-center rounded-md bg-raised text-muted [&_svg]:size-4">{n.icon}</span>
             <div className="min-w-0 flex-1"><div className="text-[0.875rem] leading-5 text-fg">{n.title}</div><div className="truncate text-[0.8125rem] leading-5 text-muted">{n.text}</div></div>
             <span className="inline-flex h-5 items-center rounded-[0.3125rem] bg-warning-bg px-1.5 text-[0.75rem] text-warning">{n.badge}</span>
-            <button type="button" className="h-7 rounded-md border border-line px-2.5 text-[0.8125rem] text-fg hover:bg-raised">{n.open}</button>
+            <button type="button" onClick={() => onOpenNote?.(n.id, n)} className="h-7 rounded-md border border-line px-2.5 text-[0.8125rem] text-fg hover:bg-raised">{n.open}</button>
           </div>
         ))}
       </div>

@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { fn } from "storybook/test";
 import { Globe, ImageIcon, Brain, Monitor, Sun, Moon } from "lucide-react";
 import { ClaudeIcon, GeminiIcon, OpenAIIcon } from "@/components/autonomy-dial/brandIcons";
 import { SettingsPreferences } from "./SettingsPreferences";
@@ -50,6 +52,14 @@ const meta = {
     ],
     instructionsTitle: "Custom instructions",
     instructionsDescription: "Added to every message you send, so you don't have to repeat yourself.",
+    onAutoClick: fn(),
+    onModelChange: fn(),
+    onImageModelChange: fn(),
+    onLanguageChange: fn(),
+    onAppearanceChange: fn(),
+    onAppActionsChange: fn(),
+    onCheckedToolsChange: fn(),
+    onToolToggle: fn(),
   },
   argTypes: { defaultModel: { control: false }, imageModel: { control: false }, language: { control: false }, appearance: { control: false }, tools: { control: false } },
 } satisfies Meta<typeof SettingsPreferences>;
@@ -58,3 +68,48 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/settings-preferences-dark.mp4`). */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { profile: "Perfil", preferences: "Preferências", notifications: "Notificações", privacy: "Privacidade", general: "Geral", members: "Membros", models: "Modelos", security: "Segurança", billing: "Faturação" },
+      sectionLabels: { personal: "Pessoal", workspace: "Espaço de trabalho" },
+    },
+    onBack: fn(),
+  },
+};
+
+/** The app owns every selection, the app actions switch and the ticked tools. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [model, setModel] = useState("opus");
+    const [image, setImage] = useState("gpt-image");
+    const [lang, setLang] = useState("en");
+    const [look, setLook] = useState("dark");
+    const [actions, setActions] = useState(true);
+    const [tools, setTools] = useState(["memory"]);
+    return (
+      <SettingsPreferences
+        {...args}
+        modelValue={model}
+        onModelChange={setModel}
+        imageModelValue={image}
+        onImageModelChange={setImage}
+        languageValue={lang}
+        onLanguageChange={setLang}
+        appearanceValue={look}
+        onAppearanceChange={setLook}
+        appActionsChecked={actions}
+        onAppActionsChange={setActions}
+        checkedTools={tools}
+        onCheckedToolsChange={setTools}
+      />
+    );
+  },
+};

@@ -15,9 +15,13 @@
  * - ChatLayout      collapsed rail + conversation (messages as children, ChatComposer docked) + right rail slot.
  *                   Used by: ai-chat-agents
  *
+ * - shell.tsx      `ScreenShell` (the `shell` prop every screen frame accepts), `shellProps`, `translateNav`, `resolveLayoutShell`,
+ *                   `ScreenBreadcrumb` / `ScreenCrumb` ({ id, label } crumbs).
+ *
  * Later screens (settings-*, onboarding-*, ai-chat-*, agent-*): append your screen name to the lines above.
  */
 export * from "./AppShell";
 export * from "./SettingsLayout";
 export * from "./OnboardingLayout";
 export * from "./ChatLayout";
+export * from "./shell";

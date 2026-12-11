@@ -4,10 +4,12 @@
  * labels and "+" add handles) and a bottom toolbar (add, pointer, comment, fit, zoom, run).
  * Reuses: screens/_shared/product-app (AppShell), @/components/button, lucide-react.
  */
-import { useState, type ReactNode } from "react";
+import type { HTMLAttributes, KeyboardEvent, ReactNode } from "react";
 import { MessageSquare, Minus, MousePointer2, Plus, Rocket, ChevronDown, Maximize2, X, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
+import type { ScreenShell } from "../_layouts";
 import { ProductApp, type ProductNavGroup } from "../_shared/product-app";
 
 export type NodeKind = "trigger" | "agent" | "tool" | "logic" | "action";
@@ -58,7 +60,49 @@ export interface LibrarySection {
   label: string;
   items: LibraryItem[];
 }
-export interface WorkflowBuilderScreenProps {
+export type FlowTool = "add" | "pointer" | "comment";
+
+/** Fixed words of the workflow builder (aria-labels); English by default. */
+export interface WorkflowBuilderLabels {
+  /** Accessible name of the library panel's close button. */
+  closePanel: string;
+  /** Accessible name of the canvas toolbar. */
+  canvas: string;
+  /** Accessible name of the add-node tool. */
+  addNode: string;
+  /** Accessible name of the pointer tool. */
+  pointer: string;
+  /** Accessible name of the comment tool. */
+  comment: string;
+  /** Accessible name of the fit-to-screen button. */
+  fitToScreen: string;
+  /** Accessible name of the zoom-out button. */
+  zoomOut: string;
+  /** Accessible name of the zoom-in button. */
+  zoomIn: string;
+  /** Accessible name of the run button. */
+  run: string;
+  /** Accessible name of the "+" handle below a node. */
+  addStepAfter: (title: string) => string;
+}
+export const defaultWorkflowBuilderLabels: WorkflowBuilderLabels = {
+  closePanel: "Close panel",
+  canvas: "Canvas",
+  addNode: "Add node",
+  pointer: "Pointer",
+  comment: "Comment",
+  fitToScreen: "Fit to screen",
+  zoomOut: "Zoom out",
+  zoomIn: "Zoom in",
+  run: "Run",
+  addStepAfter: (title) => `Add a step after ${title}`,
+};
+
+export interface WorkflowBuilderScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "title" | "placeholder"> {
+  /** App wiring of the sidebar: navigation (ids are the English labels), search, user, translations, `fluid`. */
+  shell?: ScreenShell;
+  /** Translated fixed words (aria-labels). */
+  labels?: Partial<WorkflowBuilderLabels>;
   workspace: string;
   nav: ProductNavGroup[];
   active: string;
@@ -69,8 +113,30 @@ export interface WorkflowBuilderScreenProps {
   edges: WorkflowEdge[];
   /** Initial zoom in percent. */
   zoom?: number;
-  onAddNode?: (itemId: string) => void;
+  /** Controlled zoom in percent (`zoom` stays the initial value). */
+  zoomLevel?: number;
+  /** Called when the zoom changes. */
+  onZoomChange?: (zoom: number) => void;
+  /** Controlled canvas tool. */
+  tool?: FlowTool;
+  /** Initial canvas tool when uncontrolled; "pointer" by default. */
+  defaultTool?: FlowTool;
+  /** Called when the canvas tool changes. */
+  onToolChange?: (tool: FlowTool) => void;
+  /** Called with the library item id and item when a library entry is pressed. */
+  onAddNode?: (itemId: string, item: LibraryItem) => void;
+  /** Called when Publish is pressed. */
   onPublish?: () => void;
+  /** Called with the node id and node when the "+" handle below a node is pressed. */
+  onAddAfter?: (nodeId: string, node: FlowNodeData) => void;
+  /** Called with the node id and node when a node is pressed (nodes are inert without it). */
+  onSelectNode?: (nodeId: string, node: FlowNodeData) => void;
+  /** Called when the library panel's close button is pressed. */
+  onCloseLibrary?: () => void;
+  /** Called when the fit-to-screen button is pressed. */
+  onFit?: () => void;
+  /** Called when the run button is pressed. */
+  onRun?: () => void;
 }
 
 export const NODE_W = 270;
@@ -88,13 +154,26 @@ function Port({ x, y }: { x: number; y: number }) {
   return <circle cx={x} cy={y} r="4.5" fill="#141416" stroke="#5a5a5f" strokeWidth="1.25" />;
 }
 
-function Node({ n }: { n: FlowNodeData }) {
+function Node({ n, onSelect }: { n: FlowNodeData; onSelect?: (id: string, node: FlowNodeData) => void }) {
   return (
     <div className="absolute" style={{ left: n.x, top: n.y, width: NODE_W }}>
       <span className={cn("absolute -top-[1rem] left-0 z-10 inline-flex h-[1.125rem] items-center rounded-[0.3125rem] border px-[0.4375rem] text-[0.65625rem] font-medium uppercase leading-none tracking-[0.06em]", tagTone[n.kind])}>
         {n.kindLabel}
       </span>
-      <article className="rounded-xl border border-line bg-surface px-3 pb-[0.625rem] pt-3" style={{ height: NODE_H }}>
+      <article
+        {...(onSelect && {
+          tabIndex: 0,
+          onClick: () => onSelect(n.id, n),
+          onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+            if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              onSelect(n.id, n);
+            }
+          },
+        })}
+        className={cn("rounded-xl border border-line bg-surface px-3 pb-[0.625rem] pt-3", onSelect && "cursor-pointer")}
+        style={{ height: NODE_H }}
+      >
         <div className="flex items-center gap-3">
           <span className={cn("inline-flex size-[1.125rem] shrink-0 items-center justify-center [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]", n.badge?.tone === "danger" ? "text-danger" : "text-fg-soft")}>{n.icon}</span>
           <h3 className="min-w-0 flex-1 truncate text-[0.875rem] font-medium leading-5 text-fg">{n.title}</h3>
@@ -120,13 +199,18 @@ function Node({ n }: { n: FlowNodeData }) {
 }
 
 /** Workflow builder screen. */
-export function WorkflowBuilderScreen(p: WorkflowBuilderScreenProps) {
-  const [zoom, setZoom] = useState(p.zoom ?? 94);
-  const [tool, setTool] = useState<"add" | "pointer" | "comment">("pointer");
+export function WorkflowBuilderScreen({
+  shell, labels, workspace, nav, active, crumbs, publish, library, nodes, edges, zoom: initialZoom, zoomLevel, onZoomChange,
+  tool: toolProp, defaultTool = "pointer", onToolChange, onAddNode, onPublish, onAddAfter, onSelectNode, onCloseLibrary, onFit, onRun, ...rest
+}: WorkflowBuilderScreenProps) {
+  const p = { crumbs, publish, library, nodes, edges };
+  const t = { ...defaultWorkflowBuilderLabels, ...labels };
+  const [zoom, setZoom] = useControllableState({ value: zoomLevel, defaultValue: initialZoom ?? 94, onChange: onZoomChange });
+  const [tool, setTool] = useControllableState<FlowTool>({ value: toolProp, defaultValue: defaultTool, onChange: onToolChange });
   const byId = Object.fromEntries(p.nodes.map((n) => [n.id, n]));
   const toolBtn = "inline-flex size-[1.8125rem] items-center justify-center rounded-lg text-fg-soft transition-colors hover:bg-white/[0.06] hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5]";
   return (
-    <ProductApp workspace={p.workspace} nav={p.nav} active={p.active} contentClassName="overflow-hidden">
+    <ProductApp {...rest} shell={shell} workspace={workspace} nav={nav} active={active} contentClassName="overflow-hidden">
       <div className="relative h-full overflow-hidden bg-[radial-gradient(#2c2c2f_1px,transparent_1px)] [background-position:10px_10px] [background-size:20px_20px]">
         <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
           {p.edges.map((e) => {
@@ -164,13 +248,14 @@ export function WorkflowBuilderScreen(p: WorkflowBuilderScreenProps) {
         </svg>
         <div className="absolute inset-0 origin-center" style={{ transform: `scale(${zoom / 94})` }}>
           {p.nodes.map((n) => (
-            <Node key={n.id} n={n} />
+            <Node key={n.id} n={n} onSelect={onSelectNode} />
           ))}
           {p.nodes.filter((n) => n.addAfter).map((n) => (
             <button
               key={`btn-${n.id}`}
               type="button"
-              aria-label={`Add a step after ${n.title}`}
+              aria-label={t.addStepAfter(n.title)}
+              onClick={() => onAddAfter?.(n.id, n)}
               className="absolute inline-flex size-4 items-center justify-center rounded-full bg-accent text-[#0d1624] transition-transform hover:scale-110"
               style={{ left: n.x + NODE_W / 2 - 8, top: n.y + NODE_H + 14 }}
             >
@@ -193,7 +278,7 @@ export function WorkflowBuilderScreen(p: WorkflowBuilderScreenProps) {
             <span className="rounded-[0.3125rem] bg-raised px-1.5 py-[0.125rem] text-[0.65625rem] font-medium uppercase tracking-[0.04em] text-muted">{p.crumbs.env}</span>
             <ChevronDown className="size-3.5 text-muted" />
           </div>
-          <Button variant="primary" size="sm" className="h-[1.8125rem]" leadingIcon={<Rocket className="!size-4" />} onClick={p.onPublish}>
+          <Button variant="primary" size="sm" className="h-[1.8125rem]" leadingIcon={<Rocket className="!size-4" />} onClick={onPublish}>
             {p.publish}
           </Button>
         </div>
@@ -201,7 +286,7 @@ export function WorkflowBuilderScreen(p: WorkflowBuilderScreenProps) {
         <aside aria-label={p.library.title} className="absolute left-[0.875rem] top-[3.8125rem] bottom-[1rem] w-[14.375rem] overflow-hidden rounded-xl border border-line bg-[#1c1c1e] px-[0.875rem] pt-[0.5rem]">
           <div className="flex h-7 items-center justify-between text-[0.875rem] font-medium text-fg">
             {p.library.title}
-            <button type="button" aria-label="Close panel" className="inline-flex size-6 items-center justify-center rounded-md text-muted hover:bg-white/[0.06] hover:text-fg">
+            <button type="button" aria-label={t.closePanel} onClick={onCloseLibrary} className="inline-flex size-6 items-center justify-center rounded-md text-muted hover:bg-white/[0.06] hover:text-fg">
               <X className="size-4" />
             </button>
           </div>
@@ -216,7 +301,7 @@ export function WorkflowBuilderScreen(p: WorkflowBuilderScreenProps) {
                   <li key={it.id}>
                     <button
                       type="button"
-                      onClick={() => p.onAddNode?.(it.id)}
+                      onClick={() => onAddNode?.(it.id, it)}
                       className="flex h-[1.975rem] w-full items-center gap-3 rounded-md px-1 text-left text-[0.875rem] text-fg-soft transition-colors hover:bg-white/[0.05] hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5] [&_svg]:text-muted"
                     >
                       {it.icon}
@@ -229,28 +314,28 @@ export function WorkflowBuilderScreen(p: WorkflowBuilderScreenProps) {
           ))}
         </aside>
 
-        <div role="toolbar" aria-label="Canvas" className="absolute bottom-[0.875rem] left-1/2 flex h-[2.125rem] -translate-x-[8%] items-center gap-[0.375rem] px-[0.3125rem] rounded-xl border border-line bg-surface py-[0.125rem] shadow-card">
-          <button type="button" aria-label="Add node" aria-pressed={tool === "add"} onClick={() => setTool("add")} className={cn(toolBtn, tool === "add" && "bg-accent text-[#0d1624] [&_svg]:!stroke-2")}>
+        <div role="toolbar" aria-label={t.canvas} className="absolute bottom-[0.875rem] left-1/2 flex h-[2.125rem] -translate-x-[8%] items-center gap-[0.375rem] px-[0.3125rem] rounded-xl border border-line bg-surface py-[0.125rem] shadow-card">
+          <button type="button" aria-label={t.addNode} aria-pressed={tool === "add"} onClick={() => setTool("add")} className={cn(toolBtn, tool === "add" && "bg-accent text-[#0d1624] [&_svg]:!stroke-2")}>
             <Plus />
           </button>
-          <button type="button" aria-label="Pointer" aria-pressed={tool === "pointer"} onClick={() => setTool("pointer")} className={cn(toolBtn, tool === "pointer" && "bg-raised text-fg")}>
+          <button type="button" aria-label={t.pointer} aria-pressed={tool === "pointer"} onClick={() => setTool("pointer")} className={cn(toolBtn, tool === "pointer" && "bg-raised text-fg")}>
             <MousePointer2 />
           </button>
-          <button type="button" aria-label="Comment" aria-pressed={tool === "comment"} onClick={() => setTool("comment")} className={cn(toolBtn, tool === "comment" && "bg-raised text-fg")}>
+          <button type="button" aria-label={t.comment} aria-pressed={tool === "comment"} onClick={() => setTool("comment")} className={cn(toolBtn, tool === "comment" && "bg-raised text-fg")}>
             <MessageSquare />
           </button>
           <span className="mx-0.5 h-4 w-px bg-line-strong" />
-          <button type="button" aria-label="Fit to screen" className={toolBtn}>
+          <button type="button" aria-label={t.fitToScreen} onClick={onFit} className={toolBtn}>
             <Maximize2 />
           </button>
-          <button type="button" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(40, z - 10))} className={toolBtn}>
+          <button type="button" aria-label={t.zoomOut} onClick={() => setZoom((z) => Math.max(40, z - 10))} className={toolBtn}>
             <Minus />
           </button>
           <span className="w-9 text-center text-[0.8125rem] tabular-nums text-muted">{zoom}%</span>
-          <button type="button" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(200, z + 10))} className={toolBtn}>
+          <button type="button" aria-label={t.zoomIn} onClick={() => setZoom((z) => Math.min(200, z + 10))} className={toolBtn}>
             <Plus />
           </button>
-          <button type="button" aria-label="Run" className="ml-1 inline-flex size-[1.8125rem] items-center justify-center rounded-lg bg-accent text-[#0d1624] transition-colors hover:brightness-110">
+          <button type="button" aria-label={t.run} onClick={onRun} className="ml-1 inline-flex size-[1.8125rem] items-center justify-center rounded-lg bg-accent text-[#0d1624] transition-colors hover:brightness-110">
             <Play className="size-4 fill-current" />
           </button>
         </div>

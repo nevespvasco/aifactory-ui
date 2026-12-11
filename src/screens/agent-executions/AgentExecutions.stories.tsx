@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { AgentExecutionsScreen, type ExecJob } from "./AgentExecutionsScreen";
 
@@ -44,6 +45,11 @@ const meta = {
     },
     onApprove: fn(),
     onReject: fn(),
+    onRunNow: fn(),
+    onSelectJob: fn(),
+    onSelectedIdChange: fn(),
+    onCloseDetail: fn(),
+    onTogglePanel: fn(),
   },
   argTypes: { jobs: { control: false }, labels: { control: false } },
 } satisfies Meta<typeof AgentExecutionsScreen>;
@@ -56,3 +62,55 @@ export const Overview: Story = {};
 export const Running: Story = { args: { autoPlay: false, startTime: 24.9 } };
 /** Frozen once the refund needs you. */
 export const NeedsYou: Story = { args: { autoPlay: false, startTime: 31.6 } };
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Overview: "Visão geral", Agents: "Agentes", Executions: "Execuções", Workflows: "Fluxos", Tools: "Ferramentas" },
+    },
+  },
+};
+
+/** The app owns which job the detail panel shows. */
+export const Controlled: Story = {
+  args: { autoPlay: false, startTime: 31.6 },
+  render: (args) => {
+    const [selectedId, setSelectedId] = useState<string | null>("lookup");
+    return <AgentExecutionsScreen {...args} selectedId={selectedId} onSelectedIdChange={setSelectedId} />;
+  },
+};
+
+/** Every fixed text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    startTime: 31.6,
+    title: "Operações de suporte",
+    labels: {
+      live: "Em direto",
+      runNow: "Executar agora",
+      now: "agora",
+      inSeconds: (n: number) => `em ${n}s`,
+      needsYou: "Precisa de si",
+      running: "A executar",
+      started: "Início",
+      took: "Duração",
+      soFar: (s: number) => `${s}s até agora`,
+      trigger: "Gatilho",
+      cost: "Custo",
+      steps: "Passos",
+      handoffs: "Passagens",
+      ago: (s: number) => `há ${s}s`,
+      reject: "Rejeitar",
+      approve: "Aprovar",
+      closeTab: "Fechar separador",
+      togglePanel: "Alternar painel",
+    },
+  },
+};

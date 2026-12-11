@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { fn } from "storybook/test";
 import { RefreshCw } from "lucide-react";
 import { AgentSchedulesScreen } from "./AgentSchedulesScreen";
 
@@ -64,3 +66,44 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors `videos/screens/agent-schedules-dark.mp4`. */
 export const Overview: Story = {};
+
+/** The sidebar and the detail panel wired to the app: navigation, search, user, translated labels, row, switch and button callbacks. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Thread: "Conversa", Inbox: "Entrada", Tasks: "Tarefas", Memory: "Memória", Schedules: "Agendamentos", Activity: "Atividade", Usage: "Utilização", Permissions: "Permissões", Settings: "Definições" },
+      sectionLabels: { g1: "Espaço de trabalho" },
+    },
+    onSelectSchedule: fn(),
+    onSelectedScheduleIdChange: fn(),
+    onToggleSchedule: fn(),
+    onRunNow: fn(),
+    onPause: fn(),
+    onSkipRun: fn(),
+    onCloseTab: fn(),
+    onTogglePanel: fn(),
+    labels: { enabled: (name) => `${name} ativo`, closeTab: "Fechar separador", togglePanel: "Mostrar ou ocultar painel" },
+  },
+};
+
+/** The selected schedule and the switches owned by the app. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [selected, setSelected] = useState("triage");
+    const [enabled, setEnabled] = useState<Record<string, boolean>>({ scan: true, triage: false, standup: true, numbers: true, weekly: true, invoice: false, nightly: false });
+    return (
+      <AgentSchedulesScreen
+        {...args}
+        selectedScheduleId={selected}
+        onSelectedScheduleIdChange={setSelected}
+        enabled={enabled}
+        onEnabledChange={setEnabled}
+      />
+    );
+  },
+};

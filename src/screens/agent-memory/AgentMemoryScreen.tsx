@@ -3,11 +3,12 @@
  * that tick live, and a detail panel for the selected memory (where it came from, where it was used, forget).
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/button, lucide-react.
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Brain, ChevronDown, ChevronRight, FileText, FolderOpen, Globe, Inbox, MessageCircle, Plus, Search, Trash2, User } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
-import { AgentFrame, DetailPanel, navSection } from "../_shared/agent-frame";
+import { AgentFrame, DetailPanel, navSection, type AgentShell } from "../_shared/agent-frame";
 import { Caption, KeyValue, PillTabs } from "../_shared/agent-bits";
 import { useSimClock } from "../_shared/use-sim-clock";
 
@@ -37,45 +38,137 @@ export interface MemoryDetail {
   usedIn: { id: string; icon: ReactNode; title: string; note: string }[];
 }
 
+/** Every fixed text of the screen, so it can be translated. */
+export interface AgentMemoryLabels {
+  /** Placeholder and accessible name of the search field. */
+  search: string;
+  /** "Remember" button. */
+  remember: string;
+  /** Detail key: where the memory applies. */
+  appliesTo: string;
+  /** Detail key: when it was learned. */
+  learned: string;
+  /** Detail key: how often it was used. */
+  used: string;
+  /** Caption of the "where it came from" block. */
+  cameFrom: string;
+  /** Caption of the "where it was used" list. */
+  usedWhere: string;
+  /** Forget button. */
+  forget: string;
+  /** Badge on the Inbox sidebar item. */
+  inboxBadge: string;
+  /** Accessible name of the tab strip. */
+  memory: string;
+  /** Accessible name of the detail tab's close button. */
+  closeTab: string;
+  /** Accessible name of the detail panel toggle. */
+  togglePanel: string;
+  /** Detail tab title when there is no memory to show. */
+  noMemory: string;
+  /** Detail body when there is no memory to show. */
+  noMemoryHint: string;
+}
+
+const defaultLabels: AgentMemoryLabels = {
+  search: "Search memory",
+  remember: "Remember",
+  appliesTo: "Applies to",
+  learned: "Learned",
+  used: "Used",
+  cameFrom: "Where it came from",
+  usedWhere: "Where it was used",
+  forget: "Forget",
+  inboxBadge: "5",
+  memory: "Memory",
+  closeTab: "Close tab",
+  togglePanel: "Toggle panel",
+  noMemory: "No memory",
+  noMemoryHint: "Nothing remembered yet",
+};
+
 export interface AgentMemoryScreenProps {
+  /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
+  shell?: AgentShell;
   groups: MemoryGroup[];
   tabs: { id: string; label: string; count?: number; hot?: boolean }[];
+  /** Memory shown in the detail panel at load (use `selected` to control it). */
   selectedId: string;
+  /** Controlled selected memory id; `onSelectedChange` reports every change. */
+  selected?: string;
+  /** Called with the memory id when the selected memory changes. */
+  onSelectedChange?: (id: string) => void;
+  /** Controlled tab id. */
+  tab?: string;
+  /** Tab id at load when uncontrolled. Default "saved". */
+  defaultTab?: string;
+  /** Called with the tab id when the tab changes. */
+  onTabChange?: (id: string) => void;
+  /** Controlled search text. */
+  query?: string;
+  /** Search text at load when uncontrolled. */
+  defaultQuery?: string;
+  /** Called with the text when the search field changes. */
+  onQueryChange?: (query: string) => void;
+  /** Controlled open state of the groups by group id (missing ids are open). */
+  openGroups?: Record<string, boolean>;
+  /** Open state of the groups at load when uncontrolled. */
+  defaultOpenGroups?: Record<string, boolean>;
+  /** Called with the whole map when a group is opened or closed. */
+  onOpenGroupsChange?: (open: Record<string, boolean>) => void;
+  /** Controlled ids of the memories that were forgotten (hidden from the list). */
+  forgotten?: string[];
+  /** Forgotten ids at load when uncontrolled. */
+  defaultForgotten?: string[];
+  /** Called with the ids when a memory is forgotten. */
+  onForgottenChange?: (ids: string[]) => void;
   detail: MemoryDetail;
-  labels: {
-    search: string;
-    remember: string;
-    appliesTo: string;
-    learned: string;
-    used: string;
-    cameFrom: string;
-    usedWhere: string;
-    forget: string;
-    inboxBadge: string;
-  };
+  /** Translated texts; English by default. */
+  labels?: Partial<AgentMemoryLabels>;
   autoPlay?: boolean;
-  onForget?: (id: string) => void;
+  /** Called with the memory id and the memory when Forget is pressed (the row is also hidden). */
+  onForget?: (id: string, row: MemoryRow) => void;
+  /** Called when the Remember button is pressed. */
   onRemember?: () => void;
+  /** Called with the memory id and the memory each time a row is pressed. */
+  onSelectMemory?: (id: string, row: MemoryRow) => void;
+  /** Called with the group id, the group and the new open state when a group heading is pressed. */
+  onToggleGroup?: (id: string, group: MemoryGroup, open: boolean) => void;
+  /** Called with the memory id and the memory when the "Open" link of "where it came from" is pressed. */
+  onOpenSource?: (id: string, row: MemoryRow) => void;
+  /** Called with the memory id and the memory when the detail tab's close button is pressed. */
+  onCloseDetail?: (id: string, row: MemoryRow) => void;
+  /** Called when the detail panel toggle is pressed. */
+  onToggleDetail?: () => void;
 }
 
 /** Agent memory screen. */
-export function AgentMemoryScreen({ groups, tabs, selectedId, detail, labels, autoPlay = true, onForget, onRemember }: AgentMemoryScreenProps) {
+export function AgentMemoryScreen(p: AgentMemoryScreenProps) {
+  const { groups, tabs, detail, autoPlay = true } = p;
+  const labels = { ...defaultLabels, ...p.labels };
   const t = useSimClock(autoPlay, 0, 1, 99, 200);
-  const [sel, setSel] = useState(selectedId);
-  const [open, setOpen] = useState<Record<string, boolean>>({});
-  const [gone, setGone] = useState<string[]>([]);
-  const [filter, setFilter] = useState("saved");
+  const [sel, setSel] = useControllableState<string>({ value: p.selected, defaultValue: p.selectedId, onChange: p.onSelectedChange });
+  const [open, setOpen] = useControllableState<Record<string, boolean>>({ value: p.openGroups, defaultValue: p.defaultOpenGroups ?? {}, onChange: p.onOpenGroupsChange });
+  const [gone, setGone] = useControllableState<string[]>({ value: p.forgotten, defaultValue: p.defaultForgotten ?? [], onChange: p.onForgottenChange });
+  const [filter, setFilter] = useControllableState<string>({ value: p.tab, defaultValue: p.defaultTab ?? "saved", onChange: p.onTabChange });
+  const [query, setQuery] = useControllableState<string>({ value: p.query, defaultValue: p.defaultQuery ?? "", onChange: p.onQueryChange });
   const all = groups.flatMap((g) => g.rows);
-  const cur = all.find((r) => r.id === sel) ?? all[0]!;
+  const cur = all.find((r) => r.id === sel) ?? all[0];
 
   return (
     <AgentFrame
       brand="Fieldwork"
       activeId="Memory"
+      shell={p.shell}
       nav={[navSection("a", ["Thread", "Inbox", "Tasks", "Memory"], { Inbox: labels.inboxBadge }), navSection("w", ["Settings"], {}, "Workspace")]}
       asideWidth={389}
       aside={
-        <DetailPanel tab={cur.text} tabIcon={<Brain />}>
+        !cur ? (
+          <DetailPanel tab={labels.noMemory} tabIcon={<Brain />} labels={labels} onTogglePanel={p.onToggleDetail}>
+            <p className="text-[0.875rem] text-muted">{labels.noMemoryHint}</p>
+          </DetailPanel>
+        ) : (
+        <DetailPanel tab={cur.text} tabIcon={<Brain />} labels={labels} onClose={() => p.onCloseDetail?.(cur.id, cur)} onTogglePanel={p.onToggleDetail}>
           <h2 className="text-[1.0625rem] font-medium leading-6 text-fg">{cur.text}</h2>
           <div className="mt-3">
             <KeyValue label={labels.appliesTo} labelWidth={78}>
@@ -90,7 +183,7 @@ export function AgentMemoryScreen({ groups, tabs, selectedId, detail, labels, au
             <p className="mt-1.5 border-l-2 border-line-strong pl-2.5 text-[0.875rem] leading-5 text-fg">{detail.cameFrom.answer}</p>
             <div className="mt-2 flex items-center justify-between text-[0.8125rem] text-[#909096]">
               {detail.cameFrom.meta}
-              <button type="button" className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-muted hover:bg-white/[0.04] hover:text-fg">{detail.cameFrom.open}<ChevronRight className="size-3.5" /></button>
+              <button type="button" onClick={() => p.onOpenSource?.(cur.id, cur)} className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-muted hover:bg-white/[0.04] hover:text-fg">{detail.cameFrom.open}<ChevronRight className="size-3.5" /></button>
             </div>
           </div>
           <Caption className="mt-4" count={detail.usedIn.length}>{labels.usedWhere}</Caption>
@@ -105,20 +198,21 @@ export function AgentMemoryScreen({ groups, tabs, selectedId, detail, labels, au
               </li>
             ))}
           </ul>
-          <button type="button" onClick={() => { setGone((g) => [...g, cur.id]); onForget?.(cur.id); }} className="mt-3 inline-flex h-8 items-center gap-2 rounded-md px-1 text-[0.875rem] text-muted hover:bg-white/[0.04] hover:text-danger">
+          <button type="button" onClick={() => { setGone((g) => [...g, cur.id]); p.onForget?.(cur.id, cur); }} className="mt-3 inline-flex h-8 items-center gap-2 rounded-md px-1 text-[0.875rem] text-muted hover:bg-white/[0.04] hover:text-danger">
             <Trash2 className="size-4 stroke-[1.5]" />{labels.forget}
           </button>
         </DetailPanel>
+        )
       }
     >
       <div className="flex h-full flex-col">
         <header className="flex h-[2.875rem] shrink-0 items-center gap-3 px-3">
-          <PillTabs tabs={tabs} value={filter} onValueChange={setFilter} aria-label="Memory" />
+          <PillTabs tabs={tabs} value={filter} onValueChange={setFilter} aria-label={labels.memory} />
           <label className="ml-auto flex h-8 w-[14.5rem] items-center gap-2 rounded-lg bg-surface px-2.5 text-[#909096] focus-within:ring-1 focus-within:ring-line-strong">
             <Search className="size-4 stroke-[1.5]" />
-            <input placeholder={labels.search} aria-label={labels.search} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={labels.search} aria-label={labels.search} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
           </label>
-          <Button variant="secondary" size="sm" leadingIcon={<Plus />} onClick={onRemember}>{labels.remember}</Button>
+          <Button variant="secondary" size="sm" leadingIcon={<Plus />} onClick={p.onRemember}>{labels.remember}</Button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-[0.625rem] pb-3 pt-3">
           {groups.map((g) => {
@@ -129,7 +223,7 @@ export function AgentMemoryScreen({ groups, tabs, selectedId, detail, labels, au
                 <button
                   type="button"
                   aria-expanded={isOpen}
-                  onClick={() => setOpen((o) => ({ ...o, [g.id]: !isOpen }))}
+                  onClick={() => { setOpen((o) => ({ ...o, [g.id]: !isOpen })); p.onToggleGroup?.(g.id, g, !isOpen); }}
                   className="flex h-9 w-full items-center gap-2 rounded-lg bg-[#1e1e1e] px-3 text-[0.875rem] font-medium text-fg hover:bg-[#222]"
                 >
                   <FolderOpen className="size-4 stroke-[1.5] text-muted" />
@@ -146,7 +240,7 @@ export function AgentMemoryScreen({ groups, tabs, selectedId, detail, labels, au
                           <button
                             type="button"
                             aria-pressed={r.id === sel}
-                            onClick={() => setSel(r.id)}
+                            onClick={() => { setSel(r.id); p.onSelectMemory?.(r.id, r); }}
                             className={cn("flex h-[2.875rem] w-full items-center gap-3 rounded-lg px-3 text-left text-[0.875rem] transition-colors hover:bg-white/[0.03]", r.id === sel && "bg-[#202022]")}
                           >
                             <SourceIcon source={r.source} />

@@ -1,7 +1,9 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { BarChart3, Database, FlaskConical, Home, Mail, MessageCircle, ScanLine, Ticket, UserPlus } from "lucide-react";
 import { defaultFooter } from "../_shared/product-app";
-import { EvalsScreen, type PromptDiffSegment } from "./EvalsScreen";
+import { EvalsScreen, type CaseStatus, type PromptDiffSegment } from "./EvalsScreen";
 
 const k = (text: string): PromptDiffSegment => ({ kind: "keep", text });
 const a = (text: string): PromptDiffSegment => ({ kind: "add", text });
@@ -68,3 +70,44 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/evals-dark.mp4`). Test-case text is the truncated text visible in the recording. */
 export const Overview: Story = {};
+
+/** The sidebar and every button wired to the app, with Portuguese text. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Home: "Início", Chat: "Conversa", Evals: "Avaliações", Datasets: "Conjuntos de dados", Analytics: "Análises", "Support reply": "Resposta de apoio", "Ticket triage": "Triagem de pedidos", "Refund check": "Verificação de reembolso", Onboarding: "Integração" },
+      sectionLabels: { g1: "Prompts" },
+    },
+    crumbs: [{ id: "evals", label: "Avaliações" }, { id: "support-reply", label: "Prompt de resposta de apoio" }],
+    onCrumbSelect: fn(),
+    version: { name: "v12", tag: "atual" },
+    onVersionClick: fn(),
+    lastRun: "Última execução há 2 horas",
+    runLabel: "Executar avaliação",
+    actions: { run: { onClick: fn() }, reject: { onClick: fn(), label: "Rejeitar tudo" }, accept: { onClick: fn(), label: "Aceitar tudo" } },
+    onDiffNavigate: fn(),
+    onFilterChange: fn(),
+    labels: {
+      breadcrumb: "Caminho",
+      previousChange: "Alteração anterior",
+      nextChange: "Alteração seguinte",
+      filter: "Filtro",
+      cases: "Casos",
+      status: { pass: "Passou", partial: "Parcial", fail: "Falhou" },
+      noCases: "Sem casos de teste",
+    },
+  },
+};
+
+/** Case filter owned by the app. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [filter, setFilter] = useState<"all" | CaseStatus>("partial");
+    return <EvalsScreen {...args} filter={filter} onFilterChange={setFilter} />;
+  },
+};

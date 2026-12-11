@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
-import { AgentInboxBoardScreen, type BoardTask } from "./AgentInboxBoardScreen";
+import { AgentInboxBoardScreen, type BoardTask, type InboxBoardView } from "./AgentInboxBoardScreen";
 
 const tasks: BoardTask[] = [
   {
@@ -50,6 +51,12 @@ const meta = {
     onApprove: fn(),
     onReject: fn(),
     onNewTask: fn(),
+    onSelectTask: fn(),
+    onAgentsFilter: fn(),
+    onCloseDetail: fn(),
+    onTogglePanel: fn(),
+    onViewChange: fn(),
+    onFilterChange: fn(),
   },
   argTypes: { tasks: { control: false }, columns: { control: false }, tabs: { control: false }, labels: { control: false } },
 } satisfies Meta<typeof AgentInboxBoardScreen>;
@@ -60,3 +67,72 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {};
 /** Timers frozen. */
 export const Static: Story = { args: { live: false } };
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    live: false,
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Thread: "Conversa", Inbox: "Entrada", Tasks: "Tarefas", Memory: "Memória", Skills: "Competências" },
+      sectionLabels: { w: "Espaço de trabalho" },
+    },
+  },
+};
+
+/** The app owns the selected task, the filter and the board / list layout. */
+export const Controlled: Story = {
+  args: { live: false },
+  render: (args) => {
+    const [selected, setSelected] = useState("review");
+    const [filter, setFilter] = useState("running");
+    const [view, setView] = useState<InboxBoardView>("list");
+    return (
+      <AgentInboxBoardScreen
+        {...args}
+        selected={selected}
+        onSelectTask={(id, task) => {
+          setSelected(id);
+          args.onSelectTask?.(id, task);
+        }}
+        filter={filter}
+        onFilterChange={setFilter}
+        view={view}
+        onViewChange={setView}
+      />
+    );
+  },
+};
+
+/** Every fixed text replaced through `labels`. */
+export const Translated: Story = {
+  args: {
+    live: false,
+    labels: {
+      agents: "Agentes",
+      newTask: "Nova tarefa",
+      board: "Quadro",
+      list: "Lista",
+      approve: "Aprovar",
+      reject: "Rejeitar",
+      status: "Estado",
+      agent: "Agente",
+      sources: "Fontes",
+      tools: "Ferramentas",
+      whatItDid: "O que fez",
+      read: (n: number) => `${n} lidas`,
+      calls: (n: number) => `${n} chamadas`,
+      failed: "Falhou",
+      inboxBadge: "2",
+      tasks: "Tarefas",
+      view: "Vista",
+      empty: "Sem tarefas",
+      closeTab: "Fechar separador",
+      togglePanel: "Alternar painel",
+    },
+  },
+};

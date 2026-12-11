@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { Brain, Calendar, Code2, FileSpreadsheet, FileText, Globe, Layers, Pencil, Sheet } from "lucide-react";
@@ -54,6 +55,14 @@ const meta = {
     askPlaceholder: "Ask the agent about row 4...",
     autoPlay: true,
     onRerunStep: fn(),
+    onTabChange: fn(),
+    onSelectedChange: fn(),
+    onSelectItem: fn(),
+    onCompare: fn(),
+    onAskWhy: fn(),
+    onRerun: fn(),
+    onValueChange: fn(),
+    onSubmit: fn(),
   },
   argTypes: { nav: { control: false }, tabs: { control: false }, items: { control: false }, actions: { control: false }, output: { control: false } },
 } satisfies Meta<typeof AgentStepInspectorScreen>;
@@ -62,3 +71,40 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors `videos/screens/agent-step-inspector-dark.mp4`: the last row's bar keeps growing. */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar",
+      navLabels: { Overview: "Resumo", Agents: "Agentes", Executions: "Execuções", Traces: "Rastreios", Tools: "Ferramentas" },
+    },
+  },
+};
+
+/** Tab, selected row and the question field owned by the app. */
+export const Controlled: Story = {
+  render: (a) => {
+    const [tab, setTab] = useState("check");
+    const [selected, setSelected] = useState("3");
+    const [value, setValue] = useState("");
+    return (
+      <AgentStepInspectorScreen {...a} tab={tab} onTabChange={setTab} selected={selected} onSelectedChange={setSelected} value={value} onValueChange={setValue} />
+    );
+  },
+};
+
+/** Portuguese text. */
+export const Translated: Story = {
+  args: {
+    labels: { send: "Enviar", noItems: "Sem itens" },
+    rerunStep: "Repetir passo",
+    askWhy: "Perguntar porquê",
+    rerun: "Repetir",
+    askPlaceholder: "Pergunta ao agente sobre a linha 4...",
+  },
+};

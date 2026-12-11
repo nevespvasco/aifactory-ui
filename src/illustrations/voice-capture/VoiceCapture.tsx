@@ -1,5 +1,5 @@
 // Reuses: @/components/kbd (Kbd), _parts/soft-glow (SoftGlow).
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type HTMLAttributes } from "react";
 import { useReducedMotion } from "motion/react";
 import { Kbd } from "@/components/kbd";
 import { cn } from "@/lib/cn";
@@ -12,7 +12,17 @@ export interface VoiceCaptureShortcut {
   keys: string[];
 }
 
-export interface VoiceCaptureProps {
+/** Translatable text of the capture bar. */
+export interface VoiceCaptureLabels {
+  /** Accessible name of the waveform (read when the illustration is exposed). */
+  audioLevel: string;
+  /** Accessible name of the timer (read when the illustration is exposed). */
+  elapsedTime: string;
+}
+
+export const defaultVoiceCaptureLabels: VoiceCaptureLabels = { audioLevel: "Audio level", elapsedTime: "Elapsed time" };
+
+export interface VoiceCaptureProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Footer actions, left to right. The first is emphasised. */
   actions: VoiceCaptureShortcut[];
   /** Elapsed seconds at mount (and the fixed value when `autoPlay` is off). */
@@ -23,7 +33,10 @@ export interface VoiceCaptureProps {
   bars?: number;
   /** Milliseconds between waveform steps. */
   stepMs?: number;
-  className?: string;
+  /** Accessible name of the whole bar. Omit to keep it decorative (`aria-hidden`); set it to expose it as `role="img"`. */
+  label?: string;
+  /** Translatable text. Applies to the inner parts, which are only exposed when the root is (`aria-hidden={false}` without `label`). */
+  labels?: Partial<VoiceCaptureLabels>;
 }
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -42,7 +55,8 @@ function makeAmps(n: number, seed: number) {
 }
 
 /** Dictation capture bar: a scrolling level meter, a recording timer and the Done / Cancel shortcuts. */
-export function VoiceCapture({ actions, seconds = 0, autoPlay = true, bars = 85, stepMs = 120, className }: VoiceCaptureProps) {
+export function VoiceCapture({ actions, seconds = 0, autoPlay = true, bars = 85, stepMs = 120, label, labels, className, style, ...rest }: VoiceCaptureProps) {
+  const text = { ...defaultVoiceCaptureLabels, ...labels };
   const reduced = useReducedMotion();
   const live = autoPlay && !reduced;
   const stream = useMemo(() => makeAmps(bars + 4000, 7), [bars]);
@@ -56,10 +70,10 @@ export function VoiceCapture({ actions, seconds = 0, autoPlay = true, bars = 85,
   const offset = live ? tick % 4000 : 0;
   const visible = stream.slice(offset, offset + bars);
   return (
-    <div className={cn("relative w-[28.125rem]", className)} style={{ maskImage: "linear-gradient(90deg,#000 80%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 80%,transparent)" }}>
+    <div {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} {...rest} className={cn("relative w-[28.125rem]", className)} style={{ maskImage: "linear-gradient(90deg,#000 80%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 80%,transparent)", ...style }}>
       <SoftGlow className="top-[78%] left-[8%] h-12 w-[70%]" colors={["#2a5fa8", "#6a3a98"]} opacity={0.3} />
       <div className="relative rounded-[1.125rem] bg-[#161618] p-1 shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_20px_40px_-12px_rgb(0_0_0/0.6)]">
-        <div role="img" aria-label="Audio level" className="flex h-[6rem] items-center gap-[0.1875rem] rounded-[0.875rem] bg-[#1d1d20] px-[1.375rem]">
+        <div role="img" aria-label={text.audioLevel} className="flex h-[6rem] items-center gap-[0.1875rem] rounded-[0.875rem] bg-[#1d1d20] px-[1.375rem]">
           {visible.map((a, i) => {
             const h = 2 + a * 36;
             const fade = i > bars * 0.72 ? Math.max(0.15, 1 - (i - bars * 0.72) / (bars * 0.3)) : 1;
@@ -69,7 +83,7 @@ export function VoiceCapture({ actions, seconds = 0, autoPlay = true, bars = 85,
         <div className="flex h-[2.75rem] items-center px-3 text-[0.9375rem]">
           <span className="flex items-center gap-2 text-fg">
             <span className="size-[0.4375rem] rounded-full bg-[#e5484d] motion-safe:animate-pulse" aria-hidden />
-            <span className="tabular-nums" aria-label="Elapsed time">{fmt(t)}</span>
+            <span className="tabular-nums" aria-label={text.elapsedTime}>{fmt(t)}</span>
           </span>
           <span className="mx-4 h-4 w-px bg-line" aria-hidden />
           {actions.map((a, i) => (

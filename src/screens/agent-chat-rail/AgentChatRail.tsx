@@ -3,12 +3,12 @@
  * spreadsheet viewer panel. Reuses: _layouts (AppNav, screenRootClass/Style), _shared/chat-aside (ThreadColumn, AsideFrame),
  * @/components/avatar, lucide-react. The rail + project list is a variant the AppShell cannot express (two sidebars).
  */
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { Bell, Bold, Check, ChevronDown, FileSpreadsheet, Redo2, Search, Settings, Trash2, Type, Undo2, WrapText, ArrowDownAZ, Sheet } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/avatar";
 import type { ChatComposerProps } from "@/components/chat-composer";
-import { AppNav, screenRootClass, screenRootStyle, type AppNavSection } from "../_layouts";
+import { AppNav, screenRootClass, screenRootStyle, translateNav, type AppNavSection, type ScreenShell } from "../_layouts";
 import { AssistantMark } from "../_shared/chat-screens";
 import { AsideFrame, ThreadColumn, UserMessage, type AsideTab } from "../_shared/chat-aside";
 
@@ -16,7 +16,24 @@ export interface RailIcon { id: string; label: string; icon: ReactNode; active?:
 export type RailMessage =
   | { id: string; kind: "user"; text: string }
   | { id: string; kind: "assistant"; name: string; time: string; tools: string; paragraphs: string[]; files?: { id: string; name: string; icon: ReactNode }[] };
-export interface AgentChatRailProps {
+/** Fixed words of the screen (accessible names); English by default. */
+export interface AgentChatRailLabels {
+  /** Accessible name of the notifications button at the bottom of the rail. */
+  notifications: string;
+  /** Accessible name of the settings button at the bottom of the rail. */
+  settings: string;
+  /** Accessible name of the search button of the project list header. */
+  search: string;
+}
+const defaultLabels: AgentChatRailLabels = { notifications: "Notifications", settings: "Settings", search: "Search" };
+
+export interface AgentChatRailProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "title"> {
+  /**
+   * App wiring: `onNavigate` (project list item id), `onSearch` (search button of the project list), `user` (avatar, pressable with
+   * `onClick`), `onBrandClick` / `brandIcon` (the brand mark), `navLabels` / `sectionLabels` (project list text by id), `fluid`.
+   * The rail has no sidebar toggle or search field.
+   */
+  shell?: ScreenShell;
   brand: string;
   railIcons: RailIcon[];
   userName: string;
@@ -24,6 +41,7 @@ export interface AgentChatRailProps {
   panel: AppNavSection[];
   activeId: string;
   messages: RailMessage[];
+  /** The docked composer: pass `onSubmit`, `value` / `onValueChange`, `onModeChange`... to let the app send a message. */
   composer: ChatComposerProps;
   tabs: AsideTab[];
   activeTab: string;
@@ -33,43 +51,82 @@ export interface AgentChatRailProps {
   rows: string[][];
   /** Row count shown in the grid (empty rows are padded). */
   rowCount: number;
+  /** Called with the rail icon id and the icon when one is pressed. */
+  onRailSelect?: (id: string, icon: RailIcon) => void;
+  /** Called by the notifications button of the rail. */
+  onNotifications?: () => void;
+  /** Called by the settings button of the rail. */
+  onSettings?: () => void;
+  /** Called by the project list title ("All projects") button. */
+  onPanelTitleClick?: () => void;
+  /** Called with the tab id and the tab when a spreadsheet tab is pressed. */
+  onTabSelect?: (id: string, tab: AsideTab) => void;
+  /** Called with the tab id and the tab when its "x" is pressed; without it the "x" stays a plain glyph. */
+  onTabClose?: (id: string, tab: AsideTab) => void;
+  /** Called by the "+" button of the tab strip. */
+  onAddTab?: () => void;
+  /** Called by the panel toggle (top right). */
+  onTogglePanel?: () => void;
+  /** Translated fixed words (accessible names). */
+  labels?: Partial<AgentChatRailLabels>;
 }
 
 const railBtn = "relative flex size-[2.125rem] items-center justify-center rounded-lg text-muted transition-colors hover:text-fg [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]";
 
 /** Rail + project list + chat + spreadsheet. */
-export function AgentChatRail(p: AgentChatRailProps) {
+export function AgentChatRail(props: AgentChatRailProps) {
+  const {
+    shell, labels, className, style, brand, railIcons, userName, panelTitle, panel, activeId, messages, composer, tabs, activeTab, file, cell, columns, rows, rowCount,
+    onRailSelect, onNotifications, onSettings, onPanelTitleClick, onTabSelect, onTabClose, onAddTab, onTogglePanel, ...rest
+  } = props;
+  const p = { brand, railIcons, userName, panelTitle, panel, activeId, messages, composer, tabs, activeTab, file, cell, columns, rows, rowCount };
+  const t = { ...defaultLabels, ...labels };
   const widths = [135, 100, 81, 90];
+  const user = shell?.user ?? { name: p.userName, initials: "AM" };
+  const avatar = <Avatar name={user.name} initials={user.initials} size="sm" />;
+  const brandClass = "mb-4 mt-0.5 flex size-[1.875rem] items-center justify-center rounded-lg border border-line bg-surface text-[0.8125rem] font-medium text-fg";
   return (
-    <div className={cn(screenRootClass, "flex py-2 pr-2.5")} style={screenRootStyle}>
+    <div
+      {...rest}
+      className={cn(screenRootClass, "flex py-2 pr-2.5", shell?.fluid && "h-full w-full", className)}
+      style={shell?.fluid ? style : { ...screenRootStyle, ...style }}
+    >
       <aside className="flex w-[3.1875rem] shrink-0 flex-col items-center py-1">
-        <span className="mb-4 mt-0.5 flex size-[1.875rem] items-center justify-center rounded-lg border border-line bg-surface text-[0.8125rem] font-medium text-fg">{p.brand}</span>
+        {shell?.onBrandClick ? (
+          <button type="button" aria-label={p.brand} onClick={shell.onBrandClick} className={brandClass}>{shell.brandIcon ?? p.brand}</button>
+        ) : (
+          <span className={brandClass}>{shell?.brandIcon ?? p.brand}</span>
+        )}
         <div className="flex flex-col gap-1">
           {p.railIcons.map((r) => (
-            <button key={r.id} type="button" aria-label={r.label} aria-current={r.active} className={cn(railBtn, r.active && "bg-surface text-fg")}>
+            <button key={r.id} type="button" aria-label={r.label} aria-current={r.active} onClick={() => onRailSelect?.(r.id, r)} className={cn(railBtn, r.active && "bg-surface text-fg")}>
               {r.icon}
             </button>
           ))}
         </div>
         <div className="mt-auto flex flex-col items-center gap-2">
-          <button type="button" aria-label="Notifications" className={railBtn}>
+          <button type="button" aria-label={t.notifications} onClick={onNotifications} className={railBtn}>
             <Bell />
             <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-info" />
           </button>
-          <button type="button" aria-label="Settings" className={railBtn}><Settings /></button>
-          <Avatar name={p.userName} initials="AM" size="sm" />
+          <button type="button" aria-label={t.settings} onClick={onSettings} className={railBtn}><Settings /></button>
+          {user.onClick ? (
+            <button type="button" aria-label={user.name} onClick={user.onClick} className="rounded-full">{avatar}</button>
+          ) : (
+            avatar
+          )}
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 overflow-hidden rounded-xl border border-line-strong bg-[#141416]">
         <section aria-label={p.panelTitle} className="flex w-[18.0625rem] shrink-0 flex-col border-r border-line pl-[0.875rem] pr-1.5 pt-2.5">
           <div className="mb-2 flex h-8 items-center justify-between px-2 text-[0.9375rem] font-medium text-fg">
-            <button type="button" className="flex items-center gap-1 rounded-md hover:text-fg-soft">
+            <button type="button" onClick={onPanelTitleClick} className="flex items-center gap-1 rounded-md hover:text-fg-soft">
               {p.panelTitle}
               <ChevronDown className="size-3.5 text-muted" />
             </button>
-            <button type="button" aria-label="Search" className="text-muted hover:text-fg"><Search className="size-[1.125rem] stroke-[1.5]" /></button>
+            <button type="button" aria-label={t.search} onClick={shell?.onSearch} className="text-muted hover:text-fg"><Search className="size-[1.125rem] stroke-[1.5]" /></button>
           </div>
-          <AppNav sections={p.panel} activeId={p.activeId} />
+          <AppNav sections={translateNav(p.panel, shell)} activeId={p.activeId} onNavigate={shell?.onNavigate} />
         </section>
         <div className="min-w-0 flex-1 border-r border-line">
           <ThreadColumn composer={p.composer} topPad={60} width={687}>
@@ -100,7 +157,7 @@ export function AgentChatRail(p: AgentChatRailProps) {
           </ThreadColumn>
         </div>
         <div className="w-[26.9375rem] shrink-0">
-          <AsideFrame tabs={p.tabs} activeId={p.activeTab} bodyClassName="flex flex-col overflow-hidden rounded-tl-xl bg-[#18181a]">
+          <AsideFrame tabs={p.tabs} activeId={p.activeTab} onTabSelect={onTabSelect} onTabClose={onTabClose} onAdd={onAddTab} onTogglePanel={onTogglePanel} bodyClassName="flex flex-col overflow-hidden rounded-tl-xl bg-[#18181a]">
             <div className="flex items-center gap-3 px-4 pt-[1.5625rem]">
               <span className="flex size-9 items-center justify-center rounded-lg bg-surface text-success"><FileSpreadsheet className="size-4" /></span>
               <div>

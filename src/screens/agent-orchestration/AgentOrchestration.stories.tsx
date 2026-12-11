@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { BookOpen, ChartColumn, Code, Database, FileText, Globe, Link2, Pencil, Search, ShieldCheck } from "lucide-react";
@@ -61,6 +62,9 @@ const meta = {
     autoPlay: true,
     onPause: fn(),
     onStop: fn(),
+    onCenter: fn(),
+    onTabChange: fn(),
+    onZoomChange: fn(),
   },
   argTypes: { nodes: { control: false }, trace: { control: false }, labels: { control: false }, statusLabels: { control: false } },
 } satisfies Meta<typeof AgentOrchestrationScreen>;
@@ -71,3 +75,32 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {};
 /** Frozen. */
 export const Static: Story = { args: { autoPlay: false } };
+
+/** The sidebar wired to the app, with translated sidebar and screen text (partial `labels` merge over English). */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Orchestrations: "Orquestrações", Runs: "Execuções", Agents: "Agentes", Traces: "Rastos", Datasets: "Conjuntos de dados", Knowledge: "Conhecimento", Settings: "Definições" },
+      sectionLabels: { w: "Espaço de trabalho" },
+      labels: { sidebar: "Barra lateral", toggleSidebar: "Mostrar ou ocultar a barra lateral" },
+    },
+    labels: { pause: "Pausar execução", stop: "Parar", zoomIn: "Aumentar", zoomOut: "Diminuir", fit: "Ajustar ao ecrã", center: "Centrar" },
+    formatCost: (n: number) => `${n.toFixed(2).replace(".", ",")} €`,
+    autoPlay: false,
+  },
+};
+
+/** Trace tab and canvas zoom owned by the app. */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: (args) => {
+    const [tab, setTab] = useState("cost");
+    const [zoom, setZoom] = useState(90);
+    return <AgentOrchestrationScreen {...args} tab={tab} onTabChange={setTab} zoom={zoom} onZoomChange={setZoom} />;
+  },
+};

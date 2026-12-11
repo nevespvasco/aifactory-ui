@@ -100,3 +100,26 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/agent-chat-rail-dark.mp4`). Static in the recording. */
 export const Overview: Story = {};
+
+/** The rail and project list wired to the app: navigation, search, user, translated labels and every button of the rail. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onBrandClick: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      navLabels: { new: "Nova conversa", summer: "Coleção de verão" },
+      sectionLabels: { pin: "Fixadas", proj: "Projetos", chats: "Conversas" },
+    },
+    onRailSelect: fn(),
+    onNotifications: fn(),
+    onSettings: fn(),
+    onPanelTitleClick: fn(),
+    onTabSelect: fn(),
+    onTabClose: fn(),
+    onAddTab: fn(),
+    onTogglePanel: fn(),
+    labels: { notifications: "Notificações", settings: "Definições", search: "Pesquisar" },
+  },
+};

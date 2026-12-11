@@ -2,11 +2,13 @@
  * Screen: an agent's tools as a graph plus a live tool-call table.
  * Reuses: _shared/agent-app (AgentApp, StatusTag), @/components/button, lucide-react.
  */
-import { useState, type ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { Check, ChevronDown, ChevronsUpDown, Clock, Hand, Plus, X, Zap, AlertTriangle, PanelRight, Gauge } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/button";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { AgentApp, type AgentNavGroup } from "../_shared/agent-app";
+import type { ScreenShell } from "../_layouts";
 
 export interface ToolNode {
   id: string;
@@ -33,7 +35,20 @@ export interface ToolCallRow {
   tokens: string;
   run: string;
 }
-export interface AgentToolCallsScreenProps {
+/** Fixed text of the screen (accessible names, empty state); English by default. */
+export interface AgentToolCallsLabels {
+  /** Accessible name of the call log section. */
+  toolCalls: string;
+  /** Shown in the table when no call matches the tab. */
+  noCalls: string;
+}
+const defaultLabels: AgentToolCallsLabels = { toolCalls: "Tool calls", noCalls: "No tool calls" };
+
+export interface AgentToolCallsScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "children"> {
+  /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. Nav item ids are the English labels. */
+  shell?: ScreenShell;
+  /** Translated fixed text. */
+  labels?: Partial<AgentToolCallsLabels>;
   workspace: string;
   nav: AgentNavGroup[];
   activeNav?: string;
@@ -48,6 +63,16 @@ export interface AgentToolCallsScreenProps {
   stats: { icon: ReactNode; value: string; suffix?: string }[];
   columns: string[];
   calls: ToolCallRow[];
+  /** Selected tab id (controlled). The "failed" tab filters the log to failed calls. */
+  tab?: string;
+  /** Initial tab when uncontrolled; the first tab by default. */
+  defaultTab?: string;
+  /** Called with the tab id when the tab changes. */
+  onTabChange?: (id: string) => void;
+  /** Called by the "Connect tool" button. */
+  onConnectTool?: () => void;
+  /** Called by the "Pause agent" button. */
+  onPauseAgent?: () => void;
 }
 
 const W = 185;
@@ -74,28 +99,34 @@ function Node({ n, left, top }: { n: ToolNode; left: number; top: number }) {
 const statusStyle = { done: "bg-success-bg text-success", needs: "bg-warning-bg text-warning", failed: "bg-danger-bg text-danger" } as const;
 
 /** Tool graph + call log. */
-export function AgentToolCallsScreen(p: AgentToolCallsScreenProps) {
-  const [tab, setTab] = useState(p.tabs[0]!.id);
-  const rows = tab === "failed" ? p.calls.filter((c) => c.status === "failed") : p.calls;
+export function AgentToolCallsScreen({
+  shell, labels, workspace, nav, activeNav, agent, range, connectTool, pauseAgent, toolsTop, toolsBottom, tabs, stats, columns, calls,
+  tab: tabProp, defaultTab, onTabChange, onConnectTool, onPauseAgent, ...rest
+}: AgentToolCallsScreenProps) {
+  const t = { ...defaultLabels, ...labels };
+  const [tab, setTab] = useControllableState({ value: tabProp, defaultValue: defaultTab ?? tabs[0]?.id ?? "", onChange: onTabChange });
+  const rows = tab === "failed" ? calls.filter((c) => c.status === "failed") : calls;
   const opsLeft = 614 - 158;
   return (
     <AgentApp
-      workspace={p.workspace}
-      nav={p.nav}
-      activeId={p.activeNav}
+      {...rest}
+      shell={shell}
+      workspace={workspace}
+      nav={nav}
+      activeId={activeNav}
       header={
         <>
           <span className="flex h-7 items-center gap-2 rounded-md px-1.5 text-[0.875rem] font-medium text-fg hover:bg-white/[0.04]">
-            {p.agent.name}<span className="rounded-[0.25rem] bg-raised px-1 text-[0.625rem] font-medium tracking-wide text-muted">{p.agent.live}</span><ChevronDown className="size-3 text-[#909096]" />
+            {agent.name}<span className="rounded-[0.25rem] bg-raised px-1 text-[0.625rem] font-medium tracking-wide text-muted">{agent.live}</span><ChevronDown className="size-3 text-[#909096]" />
           </span>
           <span className="text-muted">/</span>
-          <span className="flex h-7 items-center gap-1 rounded-md px-1.5 text-[0.875rem] text-fg">{p.range}<ChevronDown className="size-3 text-[#909096]" /></span>
+          <span className="flex h-7 items-center gap-1 rounded-md px-1.5 text-[0.875rem] text-fg">{range}<ChevronDown className="size-3 text-[#909096]" /></span>
         </>
       }
       headerActions={
         <>
-          <Button size="sm" variant="secondary" leadingIcon={<Plus />}>{p.connectTool}</Button>
-          <Button size="sm" variant="secondary" leadingIcon={<PanelRight />}>{p.pauseAgent}</Button>
+          <Button size="sm" variant="secondary" leadingIcon={<Plus />} onClick={onConnectTool}>{connectTool}</Button>
+          <Button size="sm" variant="secondary" leadingIcon={<PanelRight />} onClick={onPauseAgent}>{pauseAgent}</Button>
         </>
       }
       contentClassName="overflow-hidden"
@@ -113,26 +144,26 @@ export function AgentToolCallsScreen(p: AgentToolCallsScreenProps) {
             <circle cx="614" cy="214" r="4" fill="#161618" stroke="#3a6fb0" strokeWidth="1.5" />
           </svg>
           <div className="absolute flex h-[4.1875rem] items-center gap-3 rounded-xl border border-line-strong bg-surface px-4" style={{ left: opsLeft, top: 147, width: 316 }}>
-            <span className="text-muted [&_svg]:size-5">{p.agent.icon}</span>
-            <div className="min-w-0 flex-1"><div className="text-[0.9375rem] font-medium leading-5 text-fg">{p.agent.name}</div><div className="flex items-center gap-1.5 text-[0.8125rem] text-muted [&_svg]:size-3.5">{p.agent.modelIcon}{p.agent.model}</div></div>
-            <span className="inline-flex h-6 items-center gap-1 rounded-md bg-warning-bg px-2 text-[0.78125rem] text-warning"><AlertTriangle className="size-3" />{p.agent.status}</span>
+            <span className="text-muted [&_svg]:size-5">{agent.icon}</span>
+            <div className="min-w-0 flex-1"><div className="text-[0.9375rem] font-medium leading-5 text-fg">{agent.name}</div><div className="flex items-center gap-1.5 text-[0.8125rem] text-muted [&_svg]:size-3.5">{agent.modelIcon}{agent.model}</div></div>
+            <span className="inline-flex h-6 items-center gap-1 rounded-md bg-warning-bg px-2 text-[0.78125rem] text-warning"><AlertTriangle className="size-3" />{agent.status}</span>
           </div>
-          {p.toolsTop.map((n, i) => <Node key={n.id} n={n} left={LEFTS[i]!} top={ROW_TOP[0]!} />)}
-          {p.toolsBottom.map((n, i) => <Node key={n.id} n={n} left={LEFTS[i]!} top={ROW_TOP[1]!} />)}
+          {toolsTop.map((n, i) => <Node key={n.id} n={n} left={LEFTS[i]!} top={ROW_TOP[0]!} />)}
+          {toolsBottom.map((n, i) => <Node key={n.id} n={n} left={LEFTS[i]!} top={ROW_TOP[1]!} />)}
         </div>
 
-        <section className="h-[21.1875rem] shrink-0 overflow-hidden border-t border-line bg-[#141416]" aria-label="Tool calls">
+        <section className="h-[21.1875rem] shrink-0 overflow-hidden border-t border-line bg-[#141416]" aria-label={t.toolCalls}>
           <div className="flex h-11 items-center justify-between px-3">
             <div role="tablist" className="flex items-center gap-1">
-              {p.tabs.map((t) => (
-                <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-                  className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem]", tab === t.id ? "bg-raised text-fg" : "text-muted hover:bg-white/[0.04] hover:text-fg")}>
-                  {t.label}{t.count !== undefined && <span className="rounded-[0.25rem] bg-danger-bg px-1 text-[0.6875rem] text-danger">{t.count}</span>}
+              {tabs.map((x) => (
+                <button key={x.id} role="tab" type="button" aria-selected={tab === x.id} onClick={() => setTab(x.id)}
+                  className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem]", tab === x.id ? "bg-raised text-fg" : "text-muted hover:bg-white/[0.04] hover:text-fg")}>
+                  {x.label}{x.count !== undefined && <span className="rounded-[0.25rem] bg-danger-bg px-1 text-[0.6875rem] text-danger">{x.count}</span>}
                 </button>
               ))}
             </div>
             <div className="flex items-center gap-4 text-[0.8125rem] text-muted [&_svg]:size-3.5">
-              {p.stats.map((s, i) => <span key={i} className="flex items-center gap-1.5">{s.icon}<span className="text-fg">{s.value}</span>{s.suffix}</span>)}
+              {stats.map((s, i) => <span key={i} className="flex items-center gap-1.5">{s.icon}<span className="text-fg">{s.value}</span>{s.suffix}</span>)}
               <ChevronsUpDown className="size-3.5 text-[#909096]" />
             </div>
           </div>
@@ -140,7 +171,7 @@ export function AgentToolCallsScreen(p: AgentToolCallsScreenProps) {
             <colgroup><col style={{ width: 100 }} /><col style={{ width: 150 }} /><col /><col style={{ width: 130 }} /><col style={{ width: 90 }} /><col style={{ width: 90 }} /><col style={{ width: 110 }} /></colgroup>
             <thead>
               <tr className="h-8 border-y border-line text-[0.6875rem] uppercase tracking-wider text-[#909096]">
-                {p.columns.map((c, i) => <th key={c} className={cn("px-2 font-normal", i === 0 && "pl-4", (i === 4 || i === 5) && "text-right")}>{c}</th>)}
+                {columns.map((c, i) => <th key={c} className={cn("px-2 font-normal", i === 0 && "pl-4", (i === 4 || i === 5) && "text-right")}>{c}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -155,6 +186,11 @@ export function AgentToolCallsScreen(p: AgentToolCallsScreenProps) {
                   <td className="px-2 pl-4 font-mono text-[0.75rem] text-muted">{r.run}</td>
                 </tr>
               ))}
+              {rows.length === 0 && (
+                <tr className="h-9">
+                  <td colSpan={columns.length || 7} className="px-4 text-muted">{t.noCalls}</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </section>

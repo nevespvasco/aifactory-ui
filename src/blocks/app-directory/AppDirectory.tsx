@@ -2,10 +2,11 @@
  * Reuses: Button (Connect / Filter / View all), lucide icons. Brand marks are supplied by the caller.
  * Laid out at natural size and shrunk with CSS `zoom` (the recording shows the block at about 0.7).
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowUpRight, BadgeCheck, ChevronRight, Link2, Search, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/button";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface AppEntry {
   /** Unique id. */
@@ -50,7 +51,26 @@ export interface AppDiscover {
   action: string;
 }
 
-export interface AppDirectoryProps {
+/** UI text of the directory that has no dedicated prop. */
+export interface AppDirectoryLabels {
+  /** Accessible name of the category sidebar. */
+  categories: string;
+  /** Accessible name of the verified tick. */
+  verified: string;
+  /** Label of the filter button. */
+  filter: string;
+  /** Shown when the search matches no app; `query` is the search text. */
+  noResults: (query: string) => string;
+}
+
+const defaultLabels: AppDirectoryLabels = {
+  categories: "Categories",
+  verified: "Verified",
+  filter: "Filter",
+  noResults: (query) => `No apps match “${query}”.`,
+};
+
+export interface AppDirectoryProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Page title. */
   title: ReactNode;
   /** Sub-heading text before the link. */
@@ -61,8 +81,22 @@ export interface AppDirectoryProps {
   status?: ReactNode;
   /** Sidebar categories. */
   categories: AppCategory[];
+  /** Selected category id (controlled). */
+  category?: string;
   /** Initially selected category. */
   defaultCategory?: string;
+  /** Called with the id of the category that was picked. */
+  onCategoryChange?: (id: string) => void;
+  /** Search text (controlled). */
+  query?: string;
+  /** Initial search text when uncontrolled. */
+  defaultQuery?: string;
+  /** Called with the next search text. */
+  onQueryChange?: (query: string) => void;
+  /** Ids of the connected apps (controlled). Uncontrolled, they start from each app's `connected`. */
+  connectedIds?: string[];
+  /** Called with the next list of connected app ids. */
+  onConnectedIdsChange?: (ids: string[]) => void;
   /** Apps to list. */
   apps: AppEntry[];
   /** Closing "discover more" tile, shown on the first category. */
@@ -73,9 +107,14 @@ export interface AppDirectoryProps {
   connectLabels?: { connect: string; connected: string };
   /** Called when an app is connected or disconnected. */
   onConnectedChange?: (app: AppEntry, connected: boolean) => void;
+  /** Called by the filter button. */
+  onFilter?: () => void;
+  /** Called by the action of the closing "discover more" tile. */
+  onDiscover?: () => void;
+  /** Override any UI text that has no dedicated prop. */
+  labels?: Partial<AppDirectoryLabels>;
   /** Zoom applied to the whole block (the recording shows it at about 0.7). */
   scale?: number;
-  className?: string;
 }
 
 /** Searchable app directory: category sidebar plus a grid of connectable integration cards. */
@@ -85,20 +124,40 @@ export function AppDirectory({
   learnMore,
   status,
   categories,
+  category,
   defaultCategory,
+  onCategoryChange,
+  query: queryProp,
+  defaultQuery = "",
+  onQueryChange,
+  connectedIds,
+  onConnectedIdsChange,
   apps,
   discover,
   searchPlaceholder = "Search apps",
   connectLabels = { connect: "Connect", connected: "Connected" },
   onConnectedChange,
+  onFilter,
+  onDiscover,
+  labels,
   scale = 0.7,
   className,
+  style,
+  ...rest
 }: AppDirectoryProps) {
-  const [cat, setCat] = useState(defaultCategory ?? categories[0]?.id);
-  const [query, setQuery] = useState("");
-  const [connected, setConnected] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(apps.map((a) => [a.id, !!a.connected])),
-  );
+  const text = { ...defaultLabels, ...labels };
+  const [cat, setCat] = useControllableState<string | undefined>({
+    value: category,
+    defaultValue: defaultCategory ?? categories[0]?.id,
+    onChange: onCategoryChange ? (id) => id !== undefined && onCategoryChange(id) : undefined,
+  });
+  const [query, setQuery] = useControllableState<string>({ value: queryProp, defaultValue: defaultQuery, onChange: onQueryChange });
+  const [connectedList, setConnectedList] = useControllableState<string[]>({
+    value: connectedIds,
+    defaultValue: apps.filter((a) => a.connected).map((a) => a.id),
+    onChange: onConnectedIdsChange,
+  });
+  const connected = useMemo(() => Object.fromEntries(connectedList.map((id) => [id, true] as const)) as Record<string, boolean | undefined>, [connectedList]);
   const q = query.trim().toLowerCase();
   const list = useMemo(
     () =>
@@ -112,11 +171,11 @@ export function AppDirectory({
   const current = categories.find((c) => c.id === cat);
   const toggle = (a: AppEntry) => {
     const next = !connected[a.id];
-    setConnected((c) => ({ ...c, [a.id]: next }));
+    setConnectedList((ids) => (next ? [...ids, a.id] : ids.filter((id) => id !== a.id)));
     onConnectedChange?.(a, next);
   };
   return (
-    <section className={cn("w-[67.0625rem]", className)} style={{ zoom: scale }}>
+    <section {...rest} className={cn("w-[67.0625rem]", className)} style={{ ...style, zoom: scale }}>
       <header className="flex items-start justify-between">
         <div>
           <h2 className="text-[1.625rem] font-medium leading-8 text-fg">{title}</h2>
@@ -146,12 +205,12 @@ export function AppDirectory({
             className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-muted"
           />
         </label>
-        <Button variant="ghost" leadingIcon={<SlidersHorizontal />} className="text-[0.875rem]">
-          Filter
+        <Button variant="ghost" leadingIcon={<SlidersHorizontal />} onClick={onFilter} className="text-[0.875rem]">
+          {text.filter}
         </Button>
       </div>
       <div className="mt-6 flex gap-8">
-        <nav aria-label="Categories" className="flex w-[11.875rem] shrink-0 flex-col gap-px">
+        <nav aria-label={text.categories} className="flex w-[11.875rem] shrink-0 flex-col gap-px">
           {categories.map((c) => (
             <button
               key={c.id}
@@ -189,7 +248,7 @@ export function AppDirectory({
                   <div className="min-w-0">
                     <p className="flex items-center gap-1.5 text-[0.875rem] font-medium leading-5 text-fg">
                       {a.name}
-                      {a.verified && <BadgeCheck aria-label="Verified" className="size-4 fill-[#4aa3ff] text-[#1b1b1d]" />}
+                      {a.verified && <BadgeCheck aria-label={text.verified} className="size-4 fill-[#4aa3ff] text-[#1b1b1d]" />}
                     </p>
                     <p className="text-[0.8125rem] leading-5 text-[#909096]">{a.by}</p>
                   </div>
@@ -197,7 +256,7 @@ export function AppDirectory({
                 <p className="mt-4 line-clamp-2 text-[0.8125rem] leading-5 text-muted">{a.description}</p>
                 <Button
                   size="md"
-                  aria-pressed={connected[a.id]}
+                  aria-pressed={!!connected[a.id]}
                   onClick={() => toggle(a)}
                   leadingIcon={connected[a.id] ? <Link2 /> : undefined}
                   className={cn(
@@ -227,13 +286,13 @@ export function AppDirectory({
                     ))}
                   </span>
                 </div>
-                <Button variant="ghost" size="md" className="mt-auto h-[1.875rem] self-start text-[0.8125rem]" trailingIcon={<ChevronRight />}>
+                <Button variant="ghost" size="md" onClick={onDiscover} className="mt-auto h-[1.875rem] self-start text-[0.8125rem]" trailingIcon={<ChevronRight />}>
                   {discover.action}
                 </Button>
               </li>
             )}
           </ul>
-          {list.length === 0 && <p className="py-10 text-center text-[0.875rem] text-muted">No apps match “{query}”.</p>}
+          {list.length === 0 && <p className="py-10 text-center text-[0.875rem] text-muted">{text.noResults(query)}</p>}
         </div>
       </div>
     </section>

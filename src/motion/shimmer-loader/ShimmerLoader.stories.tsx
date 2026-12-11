@@ -97,3 +97,6 @@ export const Overview: Story = {
 };
 
 export const Fixed: Story = { args: { width: 200, className: "text-sm" } };
+
+/** The sweep stops where it is. */
+export const Paused: Story = { args: { className: "text-sm", paused: true } };

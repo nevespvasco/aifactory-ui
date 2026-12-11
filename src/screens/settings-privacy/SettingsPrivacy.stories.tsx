@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Laptop, LogOut, Monitor, Smartphone } from "lucide-react";
 import { SettingsPrivacy } from "./SettingsPrivacy";
@@ -33,6 +34,11 @@ const meta = {
     signOutLabel: "Sign out",
     onSignOut: fn(),
     onSignOutOthers: fn(),
+    onCheckedTogglesChange: fn(),
+    onToggleChange: fn(),
+    onToggleLink: fn(),
+    onCookiesAction: fn(),
+    onEmailsAction: fn(),
   },
   argTypes: { toggles: { control: false }, sessions: { control: false } },
 } satisfies Meta<typeof SettingsPrivacy>;
@@ -41,3 +47,27 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/settings-privacy-dark.mp4`). */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { profile: "Perfil", preferences: "Preferências", notifications: "Notificações", privacy: "Privacidade", general: "Geral", members: "Membros", models: "Modelos", security: "Segurança", billing: "Faturação" },
+      sectionLabels: { personal: "Pessoal", workspace: "Espaço de trabalho" },
+    },
+    onBack: fn(),
+  },
+};
+
+/** The app owns which toggles are on. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [on, setOn] = useState(["analytics", "train"]);
+    return <SettingsPrivacy {...args} checkedToggles={on} onCheckedTogglesChange={setOn} />;
+  },
+};

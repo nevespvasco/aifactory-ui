@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Sparkles } from "lucide-react";
 import type { AgentLane } from "@/components/agent-lanes";
@@ -108,3 +109,23 @@ export const Overview: Story = {};
 
 /** Everything frozen. */
 export const Paused: Story = { args: { speed: 0, minutesPerSecond: 0 } };
+
+/** The filter is owned by the app. */
+export const Controlled: Story = {
+  args: { speed: 0, minutesPerSecond: 0 },
+  render: (args) => {
+    const [filter, setFilter] = useState(filters[1]?.value ?? "all");
+    return <MissionTimeline {...args} filter={filter} onFilterChange={(v) => { setFilter(v); args.onFilterChange?.(v); }} />;
+  },
+};
+
+/** Portuguese texts. */
+export const Translated: Story = {
+  args: {
+    speed: 0,
+    minutesPerSecond: 0,
+    title: "Linha do tempo",
+    labels: { sinceYouLooked: "Desde a última vez", needsYou: "Precisam de ti", lanesNeedYou: "precisam de ti" },
+    lanesLabels: { running: (n) => `${n} a correr`, range: (m) => `Últimos ${m}m`, now: "agora" },
+  },
+};

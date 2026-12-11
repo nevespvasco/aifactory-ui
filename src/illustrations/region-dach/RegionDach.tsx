@@ -1,9 +1,18 @@
 // Reuses: _parts/map (RegionSelect, TracedOutline), _parts K. Coarse hand-drawn Germany / Austria / Switzerland.
-import { useId, useState } from "react";
+import { useId, type HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { K, RegionSelect, TracedOutline, type RegionOption } from "../_parts";
 
-export interface RegionDachProps {
+/** Translatable text of the illustration. */
+export interface RegionDachLabels {
+  /** Accessible name of the region dropdown. */
+  region: string;
+}
+
+export const defaultRegionDachLabels: RegionDachLabels = { region: "Region" };
+
+export interface RegionDachProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "defaultValue"> {
   /** Entries of the region dropdown. */
   regions: RegionOption[];
   /** Selected region (controlled). */
@@ -16,7 +25,10 @@ export interface RegionDachProps {
   period?: number;
   /** Show the travelling outline. */
   traced?: boolean;
-  className?: string;
+  /** Accessible name of the map. Omit to keep the map decorative (`aria-hidden`); set it to expose it as `role="img"`. */
+  label?: string;
+  /** Translatable text (the dropdown's accessible name). */
+  labels?: Partial<RegionDachLabels>;
 }
 
 type Pt = [number, number];
@@ -37,13 +49,13 @@ const NEIGHBOURS = [
 ];
 
 /** Germany, Austria and Switzerland as lifted shapes; a light travels round their outer border. */
-export function RegionDach({ regions, value, defaultValue, onValueChange, period = 6, traced = true, className }: RegionDachProps) {
-  const [own, setOwn] = useState(defaultValue ?? regions[0]?.value ?? "");
-  const cur = value ?? own;
+export function RegionDach({ regions, value, defaultValue, onValueChange, period = 6, traced = true, label, labels, className, style, ...rest }: RegionDachProps) {
+  const t = { ...defaultRegionDachLabels, ...labels };
+  const [cur, setCur] = useControllableState<string>({ value, defaultValue: defaultValue ?? regions[0]?.value ?? "", onChange: onValueChange });
   const id = useId();
   return (
-    <div className={cn("relative shrink-0", className)} style={{ width: 392 * K, height: 392 * K + 6 }}>
-      <svg viewBox="160 50 392 392" className="absolute inset-x-0 bottom-0 top-[0.375rem] h-[calc(100%-6px)] w-full overflow-visible" role="img" aria-label="Map of Germany, Austria and Switzerland">
+    <div {...rest} className={cn("relative shrink-0", className)} style={{ width: 392 * K, height: 392 * K + 6, ...style }}>
+      <svg viewBox="160 50 392 392" className="absolute inset-x-0 bottom-0 top-[0.375rem] h-[calc(100%-6px)] w-full overflow-visible" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
         <defs>
           <filter id={`${id}-sh`} x="-10%" y="-10%" width="120%" height="135%">
             <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#000" floodOpacity=".75" />
@@ -62,14 +74,11 @@ export function RegionDach({ regions, value, defaultValue, onValueChange, period
         {traced && <TracedOutline d={d(PERIMETER)} period={period} width={1.6} id={cur} />}
       </svg>
       <RegionSelect
-        aria-label="Region"
+        aria-label={t.region}
         className="absolute left-0 top-[0.5rem] !text-[0.875rem]"
         options={regions}
         value={cur}
-        onValueChange={(v) => {
-          setOwn(v);
-          onValueChange?.(v);
-        }}
+        onValueChange={setCur}
       />
     </div>
   );

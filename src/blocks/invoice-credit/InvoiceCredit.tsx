@@ -2,11 +2,12 @@
  * Reuses: SegmentedControl (Invoice / Credit note), Button (PDF, Credit invoice), lucide icons.
  * Laid out at natural size and shrunk with CSS `zoom` (the recording shows the block at about 0.75).
  */
-import { useState, type ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { Download, Undo2 } from "lucide-react";
 import { Button } from "@/components/button";
 import { SegmentedControl } from "@/components/segmented-control";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface InvoiceParty {
   /** Party name (first line, emphasised). */
@@ -71,7 +72,18 @@ export interface InvoiceDocument {
   totals: InvoiceTotal[];
 }
 
-export interface InvoiceCreditProps {
+/** UI text of the block that has no dedicated prop. */
+export interface InvoiceCreditLabels {
+  /** Accessible name of the invoice / credit note switch. */
+  document: string;
+}
+
+const defaultLabels: InvoiceCreditLabels = { document: "Document" };
+
+/** Which document is shown. */
+export type InvoiceCreditTab = "invoice" | "credit";
+
+export interface InvoiceCreditProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Invoice to render. */
   invoice: InvoiceDocument;
   /** Credit note to render when its tab is selected; otherwise `emptyCredit` is shown. */
@@ -86,6 +98,14 @@ export interface InvoiceCreditProps {
   creditLabel?: string;
   /** Shown on the credit tab when there is no credit note. */
   emptyCredit?: ReactNode;
+  /** Selected document (controlled). */
+  tab?: InvoiceCreditTab;
+  /** Initially selected document when uncontrolled. */
+  defaultTab?: InvoiceCreditTab;
+  /** Called when the other document is selected. */
+  onTabChange?: (tab: InvoiceCreditTab) => void;
+  /** Override any UI text that has no dedicated prop. */
+  labels?: Partial<InvoiceCreditLabels>;
   /** Called by the PDF action. */
   onDownload?: () => void;
   /** Called by the credit action. */
@@ -134,20 +154,27 @@ export function InvoiceCredit({
   emptyCredit,
   onDownload,
   onCredit,
+  tab: tabProp,
+  defaultTab = "invoice",
+  onTabChange,
+  labels,
   scale = 0.75,
   className,
+  style,
+  ...rest
 }: InvoiceCreditProps) {
-  const [tab, setTab] = useState("invoice");
+  const text = { ...defaultLabels, ...labels };
+  const [tab, setTab] = useControllableState<InvoiceCreditTab>({ value: tabProp, defaultValue: defaultTab, onChange: onTabChange });
   const doc = tab === "credit" ? creditNote : invoice;
   return (
-    <section className={cn("w-[51.0625rem]", className)} style={{ zoom: scale }}>
+    <section {...rest} className={cn("w-[51.0625rem]", className)} style={{ ...style, zoom: scale }}>
       <div className="flex items-center justify-between">
         <div style={{ zoom: 1.4 }}>
           <SegmentedControl
             variant="track"
-            aria-label="Document"
+            aria-label={text.document}
             value={tab}
-            onValueChange={setTab}
+            onValueChange={(v) => setTab(v as InvoiceCreditTab)}
             options={[
               { value: "invoice", label: tabLabels.invoice },
               { value: "credit", label: tabLabels.credit },

@@ -3,13 +3,14 @@
  * enable switch) and a rule detail panel with an approval card, a test box and the latest catches.
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/{button,switch,segmented-control}.
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Check, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
 import { Switch } from "@/components/switch";
 import { SegmentedControl } from "@/components/segmented-control";
-import { AgentFrame, DetailPanel, navSection } from "../_shared/agent-frame";
+import { AgentFrame, DetailPanel, navSection, type AgentShell } from "../_shared/agent-frame";
 import { Caption, GlyphTile, PixelGlyph } from "../_shared/agent-bits";
 import { useSimClock } from "../_shared/use-sim-clock";
 
@@ -61,7 +62,40 @@ export interface GuardCounter {
   share: number;
 }
 
+/** Every fixed text of the screen, so it can be translated. */
+export interface AgentGuardrailsLabels {
+  /** Live indicator in the header. */
+  live: string;
+  /** New-rule button. */
+  newRule: string;
+  /** Age of a catch that happens right now. */
+  now: string;
+  /** Age of a catch, in seconds. */
+  ago: (s: number) => string;
+  /** Shown instead of the table when there are no rules. */
+  empty: string;
+  /** Accessible name of the detail tab's close button. */
+  closeTab: string;
+  /** Accessible name of the detail panel toggle. */
+  togglePanel: string;
+}
+
+const defaultLabels: AgentGuardrailsLabels = {
+  live: "Live",
+  newRule: "New rule",
+  now: "now",
+  ago: (s) => `${s}s ago`,
+  empty: "No rules yet",
+  closeTab: "Close tab",
+  togglePanel: "Toggle panel",
+};
+
+/** Whether a rule blocks (enforce) or only logs (monitor). */
+export type GuardMode = "enforce" | "monitor";
+
 export interface AgentGuardrailsScreenProps {
+  /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
+  shell?: AgentShell;
   title: string;
   checks: { value: number; perSecond: number; suffix: string };
   needsYou: string;
@@ -69,7 +103,10 @@ export interface AgentGuardrailsScreenProps {
   columns: { rule: string; agents: string; last60: string; lastHour: string; action: string };
   rules: GuardRule[];
   actionLabels: Record<RuleAction, string>;
+  /** Rule selected at load (use `selected` to control it). Defaults to the first rule. */
   selectedId: string;
+  /** Controlled selected rule id; `onSelectRule` reports every choice. */
+  selected?: string;
   detail: {
     description: string;
     when: string;
@@ -90,11 +127,47 @@ export interface AgentGuardrailsScreenProps {
     latestTitle: string;
     latest: GuardCatch[];
   };
-  labels: { live: string; newRule: string; now: string };
+  /** Translated texts; English by default. */
+  labels?: Partial<AgentGuardrailsLabels>;
   autoPlay?: boolean;
-  onToggleRule?: (id: string, enabled: boolean) => void;
-  onApprove?: () => void;
-  onReject?: () => void;
+  /** BCP 47 locale used to format the counters. Default "en". */
+  locale?: string;
+  /** Formats a counter; replaces the `locale` based default. */
+  formatNumber?: (n: number) => string;
+  /** Enabled state per rule id (controlled). Rules not listed use their `enabled` field. */
+  enabledRules?: Record<string, boolean>;
+  /** Enabled state at load when uncontrolled. Defaults to each rule's `enabled` (true when omitted). */
+  defaultEnabledRules?: Record<string, boolean>;
+  /** Called with the next map when a rule is switched on or off. */
+  onEnabledRulesChange?: (enabled: Record<string, boolean>) => void;
+  /** Enforce / monitor mode of the detail panel (controlled). */
+  mode?: GuardMode;
+  /** Mode at load when uncontrolled. Default "enforce". */
+  defaultMode?: GuardMode;
+  /** Called with the mode when the segmented control changes. */
+  onModeChange?: (mode: GuardMode) => void;
+  /** Text of the test box (controlled). */
+  test?: string;
+  /** Text of the test box at load when uncontrolled. */
+  defaultTest?: string;
+  /** Called with the text when the test box changes. */
+  onTestChange?: (value: string) => void;
+  /** Called with the rule id and the rule when its switch is toggled. */
+  onToggleRule?: (id: string, enabled: boolean, rule: GuardRule) => void;
+  /** Called with the rule id and the rule when a table row is chosen. */
+  onSelectRule?: (id: string, rule: GuardRule) => void;
+  /** Called with the catch id and the catch when the pending approval is approved. */
+  onApprove?: (id: string, item: GuardCatch) => void;
+  /** Called with the catch id and the catch when the pending approval is rejected. */
+  onReject?: (id: string, item: GuardCatch) => void;
+  /** Called when the "New rule" button is pressed. */
+  onNewRule?: () => void;
+  /** Called with the selected rule id and rule when "Try an example" is pressed. */
+  onTryExample?: (id: string, rule: GuardRule) => void;
+  /** Called with the selected rule id and rule when the detail tab's close button is pressed. */
+  onCloseDetail?: (id: string, rule: GuardRule) => void;
+  /** Called when the detail panel toggle is pressed. */
+  onTogglePanel?: () => void;
 }
 
 const chip: Record<RuleAction, string> = {
@@ -105,7 +178,6 @@ const chip: Record<RuleAction, string> = {
   monitor: "bg-raised text-muted",
 };
 const dotColor: Record<RuleAction, string> = { redact: "#d8d8dc", block: "#f0506e", ask: "#f5a524", warn: "#c9c9cc", monitor: "#9a9a9e" };
-const fmt = (n: number) => n.toLocaleString("en-US");
 
 function Glyphs({ agents, more }: { agents: GuardAgent[]; more?: number }) {
   return (
@@ -132,30 +204,54 @@ function CatchLine({ c }: { c: GuardCatch }) {
 
 /** Agent guardrails screen. */
 export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
+  const labels = { ...defaultLabels, ...p.labels };
   const t = useSimClock(p.autoPlay ?? true, 0, 1.1, 7);
-  const [sel, setSel] = useState(p.selectedId);
-  const [on, setOn] = useState<Record<string, boolean>>(() => Object.fromEntries(p.rules.map((r) => [r.id, r.enabled ?? true])));
-  const [mode, setMode] = useState("enforce");
-  const rule = p.rules.find((r) => r.id === sel) ?? p.rules[0]!;
+  const [sel, setSel] = useControllableState<string>({ value: p.selected, defaultValue: p.selectedId });
+  const [on, setOn] = useControllableState<Record<string, boolean>>({
+    value: p.enabledRules,
+    defaultValue: p.defaultEnabledRules ?? Object.fromEntries(p.rules.map((r) => [r.id, r.enabled ?? true])),
+    onChange: p.onEnabledRulesChange,
+  });
+  const [mode, setMode] = useControllableState<GuardMode>({ value: p.mode, defaultValue: p.defaultMode ?? "enforce", onChange: p.onModeChange });
+  const [test, setTest] = useControllableState<string>({ value: p.test, defaultValue: p.defaultTest ?? "", onChange: p.onTestChange });
+  const rule = p.rules.find((r) => r.id === sel) ?? p.rules[0];
   const d = p.detail;
-  const age = (a: number) => (a + Math.floor(t) <= 0 ? p.labels.now : `${a + Math.floor(t)}s ago`);
+  const fmt = p.formatNumber ?? ((n: number) => n.toLocaleString(p.locale ?? "en"));
+  const age = (a: number) => (a + Math.floor(t) <= 0 ? labels.now : labels.ago(a + Math.floor(t)));
+  const isOn = (id: string, fallback?: boolean) => on[id] ?? fallback ?? true;
+  const toggle = (r: GuardRule, v: boolean) => {
+    setOn((o) => ({ ...o, [r.id]: v }));
+    p.onToggleRule?.(r.id, v, r);
+  };
+  const choose = (r: GuardRule) => {
+    setSel(r.id);
+    p.onSelectRule?.(r.id, r);
+  };
   const COLS = "grid-cols-[289px_93px_205px_60px_104px_1fr] pl-[0.6875rem] pr-[0.9375rem]";
 
   return (
     <AgentFrame
+      shell={p.shell}
       brand="Northwind"
       activeId="Guardrails"
       nav={[navSection("a", ["Overview", "Agents", "Executions", "Guardrails", "Tools"])]}
       asideWidth={366}
       aside={
-        <DetailPanel tab={rule.name} tabIcon={rule.icon}>
+        rule && (
+        <DetailPanel
+          tab={rule.name}
+          tabIcon={rule.icon}
+          onClose={p.onCloseDetail && (() => p.onCloseDetail?.(rule.id, rule))}
+          onTogglePanel={p.onTogglePanel}
+          labels={{ closeTab: labels.closeTab, togglePanel: labels.togglePanel }}
+        >
           <div className="flex items-start gap-3">
             <span className="mt-0.5 text-muted [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">{rule.icon}</span>
             <div className="min-w-0 flex-1">
               <div className="text-[0.9375rem] font-medium text-fg">{rule.name}</div>
               <div className="text-[0.8125rem] leading-[1.125rem] text-muted">{d.description}</div>
             </div>
-            <Switch size="sm" aria-label={rule.name} checked={on[rule.id]} onCheckedChange={(v) => { setOn((o) => ({ ...o, [rule.id]: v })); p.onToggleRule?.(rule.id, v); }} />
+            <Switch size="sm" aria-label={rule.name} checked={isOn(rule.id, rule.enabled)} onCheckedChange={(v) => toggle(rule, v)} />
           </div>
           <dl className="mt-3 flex flex-col text-[0.875rem]">
             <div className="flex min-h-8 items-center"><dt className="w-[4.875rem] text-muted">{d.when}</dt><dd><code className="rounded-md bg-raised px-2 py-0.5 text-[0.8125rem] text-fg">{d.whenCode}</code></dd></div>
@@ -168,7 +264,7 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
             variant="track"
             aria-label={rule.name}
             value={mode}
-            onValueChange={setMode}
+            onValueChange={(v) => setMode(v as GuardMode)}
             options={[{ value: "enforce", label: d.modes.enforce }, { value: "monitor", label: d.modes.monitor }]}
           />
           <div className="mt-3 rounded-lg border border-warning/25 bg-warning-bg px-3 pb-3 pt-2.5">
@@ -183,15 +279,15 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
               {d.approval.after}
             </p>
             <div className="mt-2.5 flex justify-end gap-2">
-              <Button variant="secondary" size="sm" onClick={p.onReject}>{d.reject}</Button>
-              <Button variant="primary" size="sm" leadingIcon={<Check />} onClick={p.onApprove}>{d.approve}</Button>
+              <Button variant="secondary" size="sm" onClick={() => p.onReject?.(d.approval.id, d.approval)}>{d.reject}</Button>
+              <Button variant="primary" size="sm" leadingIcon={<Check />} onClick={() => p.onApprove?.(d.approval.id, d.approval)}>{d.approve}</Button>
             </div>
           </div>
           <div className="mt-4 flex items-center justify-between">
             <Caption>{d.testTitle}</Caption>
-            <button type="button" className="text-[0.8125rem] text-muted hover:text-fg">{d.tryExample}</button>
+            <button type="button" onClick={() => p.onTryExample?.(rule.id, rule)} className="text-[0.8125rem] text-muted hover:text-fg">{d.tryExample}</button>
           </div>
-          <textarea aria-label={d.testTitle} placeholder={d.testPlaceholder} rows={2} className="mt-2 block w-full resize-none rounded-lg border border-line bg-sunken px-3 py-2 text-[0.875rem] leading-5 text-fg outline-none placeholder:text-[#909096] focus-visible:border-line-strong" />
+          <textarea value={test} onChange={(e) => setTest(e.target.value)} aria-label={d.testTitle} placeholder={d.testPlaceholder} rows={2} className="mt-2 block w-full resize-none rounded-lg border border-line bg-sunken px-3 py-2 text-[0.875rem] leading-5 text-fg outline-none placeholder:text-[#909096] focus-visible:border-line-strong" />
           <Caption className="mt-4">{d.latestTitle}</Caption>
           <ul className="mt-2 flex flex-col gap-3">
             {d.latest.map((c) => (
@@ -205,14 +301,15 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
             ))}
           </ul>
         </DetailPanel>
+        )
       }
     >
       <div className="flex h-full flex-col">
         <header className="flex h-[3.75rem] shrink-0 items-start justify-between pl-[1.125rem] pr-[0.6875rem] pt-[0.9375rem]">
           <span className="text-[0.875rem] font-medium text-fg">{p.title}</span>
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 text-[0.875rem] text-muted"><span className="size-1.5 rounded-full bg-success" />{p.labels.live}</span>
-            <Button variant="secondary" size="sm" leadingIcon={<Plus />}>{p.labels.newRule}</Button>
+            <span className="inline-flex items-center gap-1.5 text-[0.875rem] text-muted"><span className="size-1.5 rounded-full bg-success" />{labels.live}</span>
+            <Button variant="secondary" size="sm" leadingIcon={<Plus />} onClick={p.onNewRule}>{labels.newRule}</Button>
           </div>
         </header>
         <div className="px-[2.0625rem]">
@@ -242,14 +339,15 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
             <span role="columnheader" className="pl-5">{p.columns.action}</span>
             <span />
           </div>
+          {p.rules.length === 0 && <div className="px-3 py-6 text-center text-[0.875rem] text-muted">{labels.empty}</div>}
           {p.rules.map((r) => (
             <div
               key={r.id}
               role="row"
               tabIndex={0}
               aria-selected={r.id === sel}
-              onClick={() => setSel(r.id)}
-              onKeyDown={(e) => { if (e.key === "Enter") setSel(r.id); }}
+              onClick={() => choose(r)}
+              onKeyDown={(e) => { if (e.key === "Enter") choose(r); }}
               className={cn("grid h-[3.6875rem] cursor-pointer items-center rounded-lg border-t border-line/60 transition-colors hover:bg-white/[0.03]", COLS, r.id === sel && "bg-white/[0.04]")}
             >
               <div role="cell" className="flex min-w-0 items-center gap-3 pr-4">
@@ -268,7 +366,7 @@ export function AgentGuardrailsScreen(p: AgentGuardrailsScreenProps) {
               <div role="cell" className="text-right text-[0.875rem] text-fg">{r.count + Math.floor((r.perSecond ?? 0) * t)}</div>
               <div role="cell" className="pl-5"><span className={cn("inline-flex h-6 items-center rounded-[0.3125rem] px-2 text-[0.8125rem]", chip[r.action])}>{p.actionLabels[r.action]}</span></div>
               <div role="cell" className="flex justify-end pr-1" onClick={(e) => e.stopPropagation()}>
-                <Switch size="sm" aria-label={r.name} checked={on[r.id]} onCheckedChange={(v) => { setOn((o) => ({ ...o, [r.id]: v })); p.onToggleRule?.(r.id, v); }} />
+                <Switch size="sm" aria-label={r.name} checked={isOn(r.id, r.enabled)} onCheckedChange={(v) => toggle(r, v)} />
               </div>
             </div>
           ))}

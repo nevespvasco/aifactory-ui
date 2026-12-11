@@ -1,6 +1,6 @@
 // Reuses: brand icons from @/components/autonomy-dial/brandIcons (Slack, Gmail, Figma).
 // Framer / ClickUp marks and the avatars are small neutral stand-ins drawn here.
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Flower2 } from "lucide-react";
 import { FigmaIcon, GmailIcon, SlackIcon } from "@/components/autonomy-dial/brandIcons";
@@ -33,14 +33,15 @@ export interface ProjectFlowData {
   subtasks: { title: string; assignedLabel: string; assignees: ProjectFlowAvatarTone[]; child: FlowBadgeRow & { title: string; assignees: ProjectFlowAvatarTone[] } };
 }
 
-export interface ProjectFlowProps {
+export interface ProjectFlowProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Content of the graph. */
   data: ProjectFlowData;
   /** Builds the graph step by step. Turn off to show the finished graph. */
   animated?: boolean;
   /** Colour of the connector lines. */
   lineColor?: string;
-  className?: string;
+  /** Accessible name of the graph. Omit to keep it decorative (`aria-hidden`); set it to expose it as `role="img"`. */
+  label?: string;
 }
 
 const tones: Record<ProjectFlowAvatarTone, [string, string]> = {
@@ -141,7 +142,7 @@ function Step({ delay, children, className, style, enabled, opacity = 1 }: { del
  * A work-breakdown graph that builds itself: client, task, notes, role cards and a subtask panel joined by
  * rounded connectors. Positions follow the recording; content comes from `data`.
  */
-export function ProjectFlow({ data, animated = true, lineColor = "#98bbe8", className }: ProjectFlowProps) {
+export function ProjectFlow({ data, animated = true, lineColor = "#98bbe8", label, className, ...rest }: ProjectFlowProps) {
   const reduced = useReducedMotion();
   const on = animated && !reduced;
   const d = (s: number) => (on ? s : 0);
@@ -168,7 +169,7 @@ export function ProjectFlow({ data, animated = true, lineColor = "#98bbe8", clas
   );
 
   return (
-    <div role="img" aria-label="Project breakdown graph" className={cn("relative h-[21.25rem] w-[29.375rem]", className)}>
+    <div {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} {...rest} className={cn("relative h-[21.25rem] w-[29.375rem]", className)}>
       {/* connectors */}
       <svg className="absolute inset-0 size-full overflow-visible" fill="none" stroke={lineColor} strokeWidth={1.6} strokeLinecap="round" aria-hidden>
         <motion.path d={`M${P(271, 74)} V${90 - OY}`} {...draw(d(0.7), 0.3, 0.5)} />

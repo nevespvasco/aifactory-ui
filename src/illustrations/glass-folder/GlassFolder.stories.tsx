@@ -19,3 +19,6 @@ export const Static: Story = { args: { animated: false } };
 export const Violet: Story = {
   args: { body: ["#9a7cf0", "#7c5fd8"], rim: "#8466e0", core: "#5d5290" },
 };
+
+/** Opt-in accessible name: the root becomes `role="img"`. */
+export const Labelled: Story = { args: { animated: false, label: "Folder" } };

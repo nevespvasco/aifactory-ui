@@ -24,3 +24,6 @@ export const Mint: Story = {
 };
 
 export const Slow: Story = { args: { duration: 8 } };
+
+/** Frozen on the loop's first frame. */
+export const Paused: Story = { args: { paused: true } };

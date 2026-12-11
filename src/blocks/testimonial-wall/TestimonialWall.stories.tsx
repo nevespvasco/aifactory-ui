@@ -47,3 +47,12 @@ export const Overview: Story = {};
 
 /** Taller wall. */
 export const Tall: Story = { args: { height: 640 } };
+
+/** Portuguese texts. */
+export const Translated: Story = {
+  args: {
+    eyebrow: "Testemunhos",
+    title: "Adorado por equipas de produto",
+    labels: { verified: "Verificado", rating: (n) => `${n} em 5` },
+  },
+};

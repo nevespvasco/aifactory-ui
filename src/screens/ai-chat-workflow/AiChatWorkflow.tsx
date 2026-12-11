@@ -2,12 +2,15 @@
  * Screen: AI chat that builds a workflow. Conversation on the left, a workflow canvas on the right (nodes, labelled
  * edges, controls) with a Logs / Output panel under it. Reuses: _layouts ChatLayout (+ ChatComposer), @/components/{button,icon-button},
  * lucide-react. Nodes and edges are data; positions are native px inside the canvas.
+ * Wiring: `shell` (rail), `composer` (send a message), canvas / header callbacks, output tab (`x` / `defaultX` / `onXChange`), `labels`.
  */
-import { useState, type ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { ChevronDown, Maximize2, Minus, Play, Plus, Navigation, History, SquarePen } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/button";
 import { IconButton } from "@/components/icon-button";
+import type { ChatComposerProps } from "@/components/chat-composer";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { useSimClock } from "../_shared/use-sim-clock";
 import { ChatLayout, type ChatLayoutProps } from "../_layouts";
 
@@ -40,8 +43,49 @@ export interface FlowEdge {
   from: [number, number];
   to: [number, number];
 }
-export interface AiChatWorkflowProps {
+/** UI text of the workflow chat screen that is not data. */
+export interface AiChatWorkflowLabels {
+  zoomOut: string;
+  zoomIn: string;
+  fitView: string;
+  /** The canvas "select" tool button. */
+  select: string;
+  history: string;
+  newChat: string;
+  /** Label of the composer's approval toggle (icon only; accessible name). */
+  approval: string;
+  /** Composer mode menu entries. */
+  modeAuto: string;
+  modeFast: string;
+}
+const defaultLabels: AiChatWorkflowLabels = {
+  zoomOut: "Zoom out",
+  zoomIn: "Zoom in",
+  fitView: "Fit to view",
+  select: "Select",
+  history: "History",
+  newChat: "New chat",
+  approval: "Approval",
+  modeAuto: "Auto",
+  modeFast: "Fast",
+};
+
+export interface AiChatWorkflowProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "children" | "placeholder"> {
+  /**
+   * Props for the collapsed rail (nav icons, user...). Nav item ids come from `nav`; `navLabels` / `sectionLabels` /
+   * `brandIcon` / `onBrandClick` translate and decorate it (see `ScreenShell`).
+   */
   shell: ChatLayoutProps["shell"];
+  /** Props merged over the docked composer's defaults: `onSubmit`, `value` / `onValueChange`, `placeholder`, `onModeChange`, `labels`... */
+  composer?: Partial<ChatComposerProps>;
+  /** Override the screen's fixed text (aria-labels, composer mode names). */
+  labels?: Partial<AiChatWorkflowLabels>;
+  /** Active tab of the output panel, one of `output.tabs` (controlled). */
+  outputTab?: string;
+  /** Initial tab of the output panel; the second tab by default. */
+  defaultOutputTab?: string;
+  /** Called with the tab when the Input / Output switch is used. */
+  onOutputTabChange?: (tab: string) => void;
   title: string;
   placeholder: string;
   /** Conversation: user message, then the answer as rich nodes. */
@@ -65,6 +109,18 @@ export interface AiChatWorkflowProps {
   output: { title: string; empty: string; tabs: [string, string] };
   onPublish?: () => void;
   onTest?: () => void;
+  /** Called by the canvas "zoom out" button. */
+  onZoomOut?: () => void;
+  /** Called by the canvas "zoom in" button. */
+  onZoomIn?: () => void;
+  /** Called by the canvas "fit to view" button. */
+  onFitView?: () => void;
+  /** Called by the canvas "select" tool button. */
+  onSelectTool?: () => void;
+  /** Called by the conversation header's history button. */
+  onHistory?: () => void;
+  /** Called by the conversation header's new chat button. */
+  onNewChat?: () => void;
 }
 
 const tones = {
@@ -83,11 +139,18 @@ const pan = (t: number) => {
   return k(4.1, 5.5, -268, 0);
 };
 
-export function AiChatWorkflow(p: AiChatWorkflowProps) {
+export function AiChatWorkflow({
+  shell, composer, labels, outputTab, defaultOutputTab, onOutputTabChange, onZoomOut, onZoomIn, onFitView, onSelectTool, onHistory, onNewChat, ...p
+}: AiChatWorkflowProps) {
+  const {
+    title, placeholder, userMessage, answer, closing, draftName, autoPlay, time, workspace, workflowName, publishLabel, testLabel,
+    nodes, edges, logs, output, onPublish, onTest, ...rest
+  } = p;
+  const L = { ...defaultLabels, ...labels };
   const t = useSimClock(p.autoPlay ?? true, p.time ?? 8, 1, 8);
   const drafting = t < 1.3;
   const vis = (at = 0) => ({ opacity: t >= at ? 1 : 0, transition: "opacity 400ms" });
-  const [tab, setTab] = useState(p.output.tabs[1]);
+  const [tab, setTab] = useControllableState<string | undefined>({ value: outputTab, defaultValue: defaultOutputTab ?? p.output.tabs[1], onChange: (v) => v !== undefined && onOutputTabChange?.(v) });
   const canvas = (
     <div className="flex h-full flex-col">
       <div className="relative min-h-0 flex-1" style={{ backgroundImage: "radial-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px)", backgroundSize: "24px 24px" }}>
@@ -136,10 +199,10 @@ export function AiChatWorkflow(p: AiChatWorkflowProps) {
         ))}
         </div>
         <div className="absolute bottom-3 left-3 flex items-center gap-0.5 rounded-lg border border-line bg-[#18181a] p-1">
-          <IconButton aria-label="Zoom out" size="sm"><Minus /></IconButton>
-          <IconButton aria-label="Zoom in" size="sm"><Plus /></IconButton>
-          <IconButton aria-label="Fit to view" size="sm"><Maximize2 /></IconButton>
-          <IconButton aria-label="Select" size="sm" pressed className="!bg-[#1d3b66] !text-info"><Navigation /></IconButton>
+          <IconButton aria-label={L.zoomOut} size="sm" onClick={onZoomOut}><Minus /></IconButton>
+          <IconButton aria-label={L.zoomIn} size="sm" onClick={onZoomIn}><Plus /></IconButton>
+          <IconButton aria-label={L.fitView} size="sm" onClick={onFitView}><Maximize2 /></IconButton>
+          <IconButton aria-label={L.select} size="sm" pressed onClick={onSelectTool} className="!bg-[#1d3b66] !text-info"><Navigation /></IconButton>
         </div>
         <button type="button" onClick={p.onTest} className="absolute bottom-3 left-1/2 flex h-8 -translate-x-1/2 items-center gap-2 rounded-lg border border-line bg-[#18181a] px-3 text-[0.875rem] text-fg hover:bg-raised">
           <Play className="size-3.5" />
@@ -167,19 +230,21 @@ export function AiChatWorkflow(p: AiChatWorkflowProps) {
   );
   return (
     <ChatLayout
-      shell={p.shell}
+      {...rest}
+      shell={shell}
       title={p.title}
       titleIcon={<span className="inline-flex size-6 items-center justify-center rounded-md bg-info-bg text-info"><Navigation className="!size-3.5" /></span>}
-      headerActions={<><IconButton aria-label="History" size="sm"><History /></IconButton><IconButton aria-label="New chat" size="sm"><SquarePen /></IconButton></>}
+      headerActions={<><IconButton aria-label={L.history} size="sm" onClick={onHistory}><History /></IconButton><IconButton aria-label={L.newChat} size="sm" onClick={onNewChat}><SquarePen /></IconButton></>}
       composer={{
         placeholder: p.placeholder,
-        approvalLabel: "Approval",
-        modes: [{ value: "auto", label: "Auto" }, { value: "fast", label: "Fast" }],
+        approvalLabel: L.approval,
+        modes: [{ value: "auto", label: L.modeAuto }, { value: "fast", label: L.modeFast }],
         defaultMode: "auto",
         onAttach: () => {},
         onVoice: () => {},
         approvalIconOnly: true,
         minHeight: 64,
+        ...composer,
       }}
       rail={canvas}
     >

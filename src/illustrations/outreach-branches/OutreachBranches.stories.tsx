@@ -42,3 +42,17 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/illustrations/outreach-branches-dark.mp4`). */
 export const Overview: Story = {};
 export const Still: Story = { args: { autoPlay: false } };
+
+/** With `label` the illustration is exposed as one image; without it it stays decorative. */
+export const Labelled: Story = { args: { label: "Outreach channels: email, Slack and Notion" } };
+/** Translated accessible name and channel names. */
+export const Translated: Story = {
+  args: {
+    label: "Canais de contacto: email, Slack e Notion",
+    branches: [
+      { label: "Correio eletrónico", icon: <GmailIcon /> },
+      { label: "Slack", icon: <Slack /> },
+      { label: "Notion", icon: <Notion /> },
+    ],
+  },
+};

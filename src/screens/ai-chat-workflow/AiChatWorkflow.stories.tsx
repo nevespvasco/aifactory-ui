@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { Clock3, Code2, Grid3x3, Hash, Mail, Sheet } from "lucide-react";
@@ -51,6 +52,13 @@ const meta = {
     output: { title: "Output", empty: "Run the workflow to see what each step gets and gives.", tabs: ["Input", "Output"] },
     onPublish: fn(),
     onTest: fn(),
+    onZoomOut: fn(),
+    onZoomIn: fn(),
+    onFitView: fn(),
+    onSelectTool: fn(),
+    onHistory: fn(),
+    onNewChat: fn(),
+    onOutputTabChange: fn(),
   },
   argTypes: { shell: { control: false }, nodes: { control: false }, edges: { control: false }, answer: { control: false } },
 } satisfies Meta<typeof AiChatWorkflow>;
@@ -61,3 +69,31 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {};
 /** Final state, no timeline. */
 export const Built: Story = { args: { autoPlay: false, time: 8 } };
+
+/** The rail wired to the app, the composer sending a message, and Portuguese text. */
+export const WiredShell: Story = {
+  args: {
+    autoPlay: false,
+    time: 8,
+    shell: {
+      ...meta.args.shell,
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar",
+      navLabels: { new: "Nova conversa", folders: "Pastas", apps: "Integrações" },
+    },
+    composer: { onSubmit: fn(), onValueChange: fn(), onModeChange: fn(), placeholder: "Pergunte qualquer coisa ou use / para comandos...", labels: { sendMessage: "Enviar mensagem" } },
+    labels: { zoomOut: "Reduzir", zoomIn: "Ampliar", fitView: "Ajustar à vista", select: "Selecionar", history: "Histórico", newChat: "Nova conversa", approval: "Aprovação", modeAuto: "Automático", modeFast: "Rápido" },
+    output: { title: "Resultado", empty: "Execute o fluxo para ver o que cada passo recebe e devolve.", tabs: ["Entrada", "Saída"] },
+  },
+};
+/** The Input / Output tab owned by the app. */
+export const Controlled: Story = {
+  args: { autoPlay: false, time: 8 },
+  render: function ControlledRender(args) {
+    const [tab, setTab] = useState("Input");
+    return <AiChatWorkflow {...args} outputTab={tab} onOutputTabChange={setTab} />;
+  },
+};

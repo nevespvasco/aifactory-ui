@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { CoverFlow, type CoverFlowItem } from "./CoverFlow";
 
@@ -36,3 +37,17 @@ export const Overview: Story = {};
 export const FirstCover: Story = { args: { defaultIndex: 0 } };
 
 export const LastCover: Story = { args: { defaultIndex: 9 } };
+
+/** State owned by the app: `activeIndex` + `onActiveChange`. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [index, setIndex] = useState(2);
+    return <CoverFlow {...args} activeIndex={index} onActiveChange={setIndex} />;
+  },
+};
+
+export const Translated: Story = {
+  args: { labels: { covers: "Capas", previous: "Anterior", next: "Seguinte", cover: (n, s) => `${n}${s ? " (selecionada)" : ""}`, show: (n) => `Mostrar ${n}`, empty: "Sem capas" } },
+};
+
+export const Empty: Story = { args: { items: [], defaultIndex: 0 } };

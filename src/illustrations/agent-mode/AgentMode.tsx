@@ -1,11 +1,11 @@
 // Reuses: @/motion/animated-gradient (AnimatedGradient), _parts/pointer-cursor (ArrowCursor).
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { Mic, Paperclip, Plus } from "lucide-react";
 import { AnimatedGradient } from "@/motion/animated-gradient";
 import { cn } from "@/lib/cn";
 import { ArrowCursor } from "../_parts/pointer-cursor";
 
-export interface AgentModeProps {
+export interface AgentModeProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Placeholder of the composer. */
   placeholder: string;
   /** Label of the mode pill. */
@@ -18,7 +18,10 @@ export interface AgentModeProps {
   cursor?: boolean;
   /** Animate the gradient and blink the caret. Off under `prefers-reduced-motion`. */
   autoPlay?: boolean;
-  className?: string;
+  /** Called when the mode pill is clicked. Without it the pill is purely visual (not focusable, hidden from assistive tech). */
+  onModeClick?: () => void;
+  /** Accessible name. Without it the illustration is decorative (`aria-hidden`); with it the root is `role="img"` (`role="group"` when `onModeClick` is set). */
+  label?: string;
 }
 
 const dots = (
@@ -31,9 +34,22 @@ const dots = (
 );
 
 /** A large "Ask anything" composer floating on a blue gradient, with a mode pill and a pointer. */
-export function AgentMode({ placeholder, mode, modeIcon = dots, colors = ["#1a1b3a", "#23407f", "#3a4a9e", "#47409a"], cursor = true, autoPlay = true, className }: AgentModeProps) {
+export function AgentMode({
+  placeholder,
+  mode,
+  modeIcon = dots,
+  colors = ["#1a1b3a", "#23407f", "#3a4a9e", "#47409a"],
+  cursor = true,
+  autoPlay = true,
+  onModeClick,
+  label,
+  className,
+  ...rest
+}: AgentModeProps) {
+  const interactive = onModeClick !== undefined;
+  const a11y = label !== undefined ? { role: interactive ? "group" : "img", "aria-label": label } : interactive ? {} : { "aria-hidden": true as const };
   return (
-    <div className={cn("relative h-[32.5rem] w-[55.875rem] overflow-hidden rounded-[1rem] bg-[#1a1b3a]", className)}>
+    <div {...a11y} {...rest} className={cn("relative h-[32.5rem] w-[55.875rem] overflow-hidden rounded-[1rem] bg-[#1a1b3a]", className)}>
       <AnimatedGradient colors={colors} paused={!autoPlay} topFade={0.1} className="absolute inset-0" />
       <div className="absolute top-[9.8125rem] left-[16.0625rem] h-[12.8125rem] w-[47.5rem] rounded-[2.125rem] bg-[#1f202c] shadow-[0_24px_40px_-10px_rgb(0_0_0/0.45)]">
         <div className="absolute top-[2.125rem] left-[2.4375rem] flex items-center text-[1.625rem] leading-[2.125rem] text-[#85868f]">
@@ -43,7 +59,7 @@ export function AgentMode({ placeholder, mode, modeIcon = dots, colors = ["#1a1b
         <div className="absolute top-[7.5625rem] left-[1.75rem] flex items-center gap-[0.625rem] text-[#8c8d96]">
           <Plus className="size-6" strokeWidth={1.5} aria-hidden />
           <Paperclip className="mx-[0.875rem] size-5" strokeWidth={1.5} aria-hidden />
-          <button type="button" className="flex h-[3.25rem] items-center gap-3 rounded-full border border-[#3d3e4a] px-[1.125rem] text-[1.125rem] font-semibold text-[#b4b5bd] transition-colors hover:bg-white/5">
+          <button type="button" onClick={onModeClick} tabIndex={interactive ? undefined : -1} aria-hidden={interactive ? undefined : true} className="flex h-[3.25rem] items-center gap-3 rounded-full border border-[#3d3e4a] px-[1.125rem] text-[1.125rem] font-semibold text-[#b4b5bd] transition-colors hover:bg-white/5">
             <span className="text-[#9a9ba5]">{modeIcon}</span>
             {mode}
           </button>

@@ -1,9 +1,10 @@
 // Reuses: @/motion/number-ticker (NumberTicker), @/motion/shimmer-loader (ShimmerLoader), _parts/soft-glow (SoftGlow).
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { NumberTicker } from "@/motion/number-ticker";
 import { ShimmerLoader } from "@/motion/shimmer-loader";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { SoftGlow } from "../_parts/soft-glow";
 
 export interface ProgressPillStage {
@@ -13,7 +14,7 @@ export interface ProgressPillStage {
   label: string;
 }
 
-export interface ProgressPillProps {
+export interface ProgressPillProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "title"> {
   /** Job title. */
   title: string;
   /** Agent role shown before the step. */
@@ -22,6 +23,10 @@ export interface ProgressPillProps {
   stages: ProgressPillStage[];
   /** Controlled progress (0-100). Omit to let `autoPlay` drive it. */
   progress?: number;
+  /** Initial progress (0-100) when uncontrolled. Defaults to the first keyframe. */
+  defaultProgress?: number;
+  /** Called when the progress changes by a whole percent while `autoPlay` drives it. */
+  onProgressChange?: (progress: number) => void;
   /** Time / percentage pairs the self-playing demo follows (seconds, percent). */
   keyframes?: [number, number][];
   /** Seconds the finished job rests before the demo restarts. */
@@ -30,7 +35,6 @@ export interface ProgressPillProps {
   autoPlay?: boolean;
   /** Glyph in the round badge; defaults to a 3x3 dot grid. */
   icon?: ReactNode;
-  className?: string;
 }
 
 const defaultKeys: [number, number][] = [
@@ -71,10 +75,21 @@ const Grid = () => (
 );
 
 /** Floating status pill for a long-running agent job: title, current step, percentage and a progress bar. */
-export function ProgressPill({ title, agent, stages, progress, keyframes = defaultKeys, hold = 1.2, autoPlay = true, icon, className }: ProgressPillProps) {
+export function ProgressPill({ title, agent, stages, progress, defaultProgress, onProgressChange, keyframes = defaultKeys, hold = 1.2, autoPlay = true, icon, className, style, ...rest }: ProgressPillProps) {
   const reduced = useReducedMotion();
-  const [pct, setPct] = useState(progress ?? keyframes[0][1]);
-  const play = progress === undefined && autoPlay && !reduced;
+  const reported = useRef<number | null>(null);
+  const [value, setPct] = useControllableState<number>({
+    value: progress,
+    defaultValue: defaultProgress ?? keyframes[0]?.[1] ?? 0,
+    onChange: (v) => {
+      // The demo ticks every frame; report only when the whole percent moves.
+      const whole = Math.round(v);
+      if (reported.current === whole) return;
+      reported.current = whole;
+      onProgressChange?.(v);
+    },
+  });
+  const play = progress === undefined && autoPlay && !reduced && keyframes.length > 1;
   useEffect(() => {
     if (!play) return;
     const end = keyframes[keyframes.length - 1][0];
@@ -87,12 +102,11 @@ export function ProgressPill({ title, agent, stages, progress, keyframes = defau
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [play, keyframes, hold]);
+  }, [play, keyframes, hold, setPct]);
 
-  const value = progress ?? pct;
   const stage = [...stages].reverse().find((s) => value >= s.from) ?? stages[0];
   return (
-    <div className={cn("relative w-[29.375rem] pb-[4rem]", className)} style={{ maskImage: "linear-gradient(90deg,#000 78%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 78%,transparent)" }}>
+    <div {...rest} className={cn("relative w-[29.375rem] pb-[4rem]", className)} style={{ maskImage: "linear-gradient(90deg,#000 78%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 78%,transparent)", ...style }}>
       <SoftGlow className="top-[4.75rem] left-[2.5rem] h-[2.5rem] w-[24.375rem]" colors={["#2f6aa8", "#5a3a86"]} blur={26} opacity={0.18} />
       <div className="relative flex h-[5.125rem] items-center rounded-full bg-[#141416] pl-3 shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_16px_30px_-10px_rgb(0_0_0/0.6)]">
         <span className="grid size-[3.5rem] shrink-0 place-items-center rounded-full bg-[#1c1c1f] shadow-[inset_0_-6px_10px_-4px_rgb(160_40_60/0.12),0_0_0_1px_rgb(255_255_255/0.04)]">{icon ?? <Grid />}</span>
@@ -103,7 +117,7 @@ export function ProgressPill({ title, agent, stages, progress, keyframes = defau
           </div>
           <p className="mt-0.5 flex items-center gap-1 text-[0.875rem] leading-5 text-subtle">
             <span>{agent} ·</span>
-            <ShimmerLoader key={stage.label} text={stage.label} baseColor="#8a8a8f" highlightColor="#e4e4e6" duration={2.4} />
+            {stage && <ShimmerLoader key={stage.label} text={stage.label} baseColor="#8a8a8f" highlightColor="#e4e4e6" duration={2.4} />}
           </p>
           <div className="mt-[0.5rem] h-1 overflow-hidden rounded-full bg-[#323235]">
             <div className="h-full rounded-full bg-gradient-to-r from-[#f1f1f3] to-[#b9b9bd]" style={{ width: `${value}%` }} />

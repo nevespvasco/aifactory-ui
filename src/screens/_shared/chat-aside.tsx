@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { ChatComposer, type ChatComposerProps } from "@/components/chat-composer";
 import { PanelToggle } from "./chat-screens";
 
@@ -15,6 +16,7 @@ export function ThreadColumn({
   composerHeader,
   topPad = 56,
   width = 717,
+  className,
 }: {
   children: ReactNode;
   composer: ChatComposerProps;
@@ -22,9 +24,11 @@ export function ThreadColumn({
   composerHeader?: ReactNode;
   topPad?: number;
   width?: number;
+  /** Extra classes on the root. */
+  className?: string;
 }) {
   return (
-    <div className="flex h-full flex-col">
+    <div className={cn("flex h-full flex-col", className)}>
       <div className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
         <div className="mx-auto flex flex-col text-[0.9375rem] leading-[1.4375rem] text-fg" style={{ width, paddingTop: topPad }}>
           {children}
@@ -38,8 +42,8 @@ export function ThreadColumn({
   );
 }
 
-export function UserMessage({ children }: { children: ReactNode }) {
-  return <div className="ml-auto max-w-[37.5rem] rounded-2xl bg-surface px-4 py-2 text-[0.9375rem] leading-6 text-fg">{children}</div>;
+export function UserMessage({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("ml-auto max-w-[37.5rem] rounded-2xl bg-surface px-4 py-2 text-[0.9375rem] leading-6 text-fg", className)}>{children}</div>;
 }
 
 export interface AsideTab {
@@ -48,34 +52,105 @@ export interface AsideTab {
   icon?: ReactNode;
   closable?: boolean;
 }
+/** Accessible names of the buttons of `AsideFrame`. */
+export interface AsideFrameLabels {
+  newTab: string;
+  closeTab: string;
+  togglePanel: string;
+}
+const defaultAsideFrameLabels: AsideFrameLabels = { newTab: "New tab", closeTab: "Close tab", togglePanel: "Toggle panel" };
+
 /** Side panel: tab strip (tabs, add button, panel toggle) above a scrolling body. */
-export function AsideFrame({ tabs, activeId, children, bodyClassName, hideAdd }: { tabs?: AsideTab[]; activeId?: string; children: ReactNode; bodyClassName?: string; hideAdd?: boolean }) {
+export function AsideFrame({
+  tabs,
+  activeId,
+  defaultActiveId,
+  onActiveIdChange,
+  onTabSelect,
+  onTabClose,
+  onAdd,
+  onTogglePanel,
+  labels,
+  children,
+  bodyClassName,
+  hideAdd,
+}: {
+  tabs?: AsideTab[];
+  /** Id of the active tab (controlled). */
+  activeId?: string;
+  /** Initial active tab id when uncontrolled. */
+  defaultActiveId?: string;
+  /** Called with the tab id when another tab becomes active. */
+  onActiveIdChange?: (id: string) => void;
+  /** Called with the tab id and the tab whenever a tab is pressed. */
+  onTabSelect?: (id: string, tab: AsideTab) => void;
+  /** Called with the tab id and the tab when its "x" is pressed; without it the "x" stays a plain glyph. */
+  onTabClose?: (id: string, tab: AsideTab) => void;
+  /** Called by the "+" button. */
+  onAdd?: () => void;
+  /** Called by the panel toggle (top right). */
+  onTogglePanel?: () => void;
+  /** Accessible names of the add, close and toggle buttons. */
+  labels?: Partial<AsideFrameLabels>;
+  children: ReactNode;
+  bodyClassName?: string;
+  hideAdd?: boolean;
+}) {
+  const t = { ...defaultAsideFrameLabels, ...labels };
+  const [active, setActive] = useControllableState<string | undefined>({ value: activeId, defaultValue: defaultActiveId, onChange: (id) => id !== undefined && onActiveIdChange?.(id) });
   return (
     <div className="flex h-full flex-col">
       {tabs && (
         <div className="flex h-[2.875rem] shrink-0 items-center gap-1 px-2">
-          {tabs.map((t) => (
+          {tabs.map((tab) => (
             <button
-              key={t.id}
+              key={tab.id}
               type="button"
-              aria-current={t.id === activeId}
+              aria-current={tab.id === active}
+              onClick={() => {
+                setActive(tab.id);
+                onTabSelect?.(tab.id, tab);
+              }}
               className={cn(
                 "flex h-8 max-w-[10.625rem] items-center gap-2 rounded-lg px-2.5 text-[0.875rem] [&_svg]:size-4 [&_svg]:stroke-[1.5]",
-                t.id === activeId ? "bg-surface text-fg" : "text-muted hover:text-fg",
+                tab.id === active ? "bg-surface text-fg" : "text-muted hover:text-fg",
               )}
             >
-              {t.icon}
-              <span className="truncate">{t.label}</span>
-              {t.closable && <X className="!size-3.5 text-muted" />}
+              {tab.icon}
+              <span className="truncate">{tab.label}</span>
+              {tab.closable &&
+                (onTabClose ? (
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    aria-label={t.closeTab}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTabClose(tab.id, tab);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onTabClose(tab.id, tab);
+                      }
+                    }}
+                    className="inline-flex"
+                  >
+                    <X className="!size-3.5 text-muted" />
+                  </span>
+                ) : (
+                  <X className="!size-3.5 text-muted" />
+                ))}
             </button>
           ))}
           {!hideAdd && (
-            <button type="button" aria-label="New tab" className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
+            <button type="button" aria-label={t.newTab} onClick={onAdd} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
               <Plus className="size-4" />
             </button>
           )}
           <span className="flex-1" />
-          <PanelToggle />
+          <PanelToggle label={t.togglePanel} onClick={onTogglePanel} />
         </div>
       )}
       <div className={cn("min-h-0 flex-1 overflow-y-auto", bodyClassName)}>{children}</div>

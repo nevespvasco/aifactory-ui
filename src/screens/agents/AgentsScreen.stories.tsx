@@ -1,8 +1,9 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { Bug, FileText, Layers, Package, Search, Sparkles, Circle } from "lucide-react";
 import { ClaudeIcon, GeminiIcon, GitHubIcon, GmailIcon, LinearIcon, NotionIcon, SlackIcon, StripeIcon, DriveIcon, OpenAIIcon } from "@/components/autonomy-dial/brandIcons";
-import { AgentsScreen } from "./AgentsScreen";
+import { AgentsScreen, type AgentsView } from "./AgentsScreen";
 
 const mark = (c: string, k: "a" | "b" | "c" | "d" | "e" | "f") => (
   <svg viewBox="0 0 20 20" className="size-5" fill={c} aria-hidden>
@@ -81,6 +82,15 @@ const meta = {
       ],
     },
     onSelect: fn(),
+    onFilterChange: fn(),
+    onViewChange: fn(),
+    onNewAgent: fn(),
+    onMessage: fn(),
+    onOpenPanel: fn(),
+    onShowAllInstructions: fn(),
+    onOpenSkills: fn(),
+    onOpenPermissions: fn(),
+    onTogglePanel: fn(),
   },
   argTypes: { nav: { control: false }, agents: { control: false }, detail: { control: false } },
 } satisfies Meta<typeof AgentsScreen>;
@@ -90,3 +100,40 @@ void [Bug, FileText, Layers, Package, sq];
 
 /** Mirrors `videos/screens/agents-dark.mp4`: card grid with the Builder panel open. */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app, the detail panel's close button, and Portuguese screen text. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Thread: "Conversa", Inbox: "Entrada", Tasks: "Tarefas", Memory: "Memória", Agents: "Agentes", Skills: "Competências", Schedules: "Agendamentos", Activity: "Atividade", Usage: "Utilização", Permissions: "Permissões", Settings: "Definições" },
+      sectionLabels: { g1: "Espaço de trabalho" },
+    },
+    onClosePanel: fn(),
+    labels: { gridView: "Vista em grelha", listView: "Vista em lista", openPanel: "Abrir painel", closeTab: "Fechar separador", togglePanel: "Mostrar ou ocultar painel", noAgents: "Sem agentes" },
+  },
+};
+
+/** Filter tab, grid / list view and selected card owned by the app. */
+export const Controlled: Story = {
+  render: function ControlledRender(args) {
+    const [filter, setFilter] = useState("working");
+    const [view, setView] = useState<AgentsView>("list");
+    const [selectedId, setSelectedId] = useState("reviewer");
+    return (
+      <AgentsScreen
+        {...args}
+        filter={filter}
+        onFilterChange={setFilter}
+        view={view}
+        onViewChange={setView}
+        selectedId={selectedId}
+        onSelectedIdChange={setSelectedId}
+      />
+    );
+  },
+};

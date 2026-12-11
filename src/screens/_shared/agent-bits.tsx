@@ -2,8 +2,9 @@
  * Small pieces shared by the agent-management screens: pill tabs with counts, detail key/value rows,
  * section captions, status dots. Reuses: radix-ui Tabs, @/components/button.
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Select } from "radix-ui";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tabs";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -19,9 +20,11 @@ export interface PillTab {
 
 export interface PillTabsProps {
   tabs: PillTab[];
-  /** Controlled value. */
+  /** Selected tab id (controlled). */
   value?: string;
+  /** Initial tab id when uncontrolled; defaults to the first tab. */
   defaultValue?: string;
+  /** Called with the tab id when the selection changes. */
   onValueChange?: (id: string) => void;
   /** `pill` = filled active pill (activity, inbox); `underline` = underlined active tab (analytics). */
   variant?: "pill" | "underline";
@@ -31,17 +34,9 @@ export interface PillTabsProps {
 
 /** Tab strip with optional counts (thin wrapper over `@/components/tabs`). */
 export function PillTabs({ tabs, value, defaultValue, onValueChange, variant = "pill", className, ...aria }: PillTabsProps) {
-  const [inner, setInner] = useState(defaultValue ?? tabs[0]?.id ?? "");
-  const cur = value ?? inner;
+  const [cur, setCur] = useControllableState<string>({ value, defaultValue: defaultValue ?? tabs[0]?.id ?? "", onChange: onValueChange });
   return (
-    <Tabs
-      variant={variant}
-      value={cur}
-      onValueChange={(v) => {
-        setInner(v);
-        onValueChange?.(v);
-      }}
-    >
+    <Tabs variant={variant} value={cur} onValueChange={setCur}>
       <TabsList aria-label={aria["aria-label"]} className={className}>
         {tabs.map((t) => (
           <TabsTrigger key={t.id} value={t.id} count={t.count} hot={t.hot} aria-controls={undefined}>
@@ -83,7 +78,7 @@ export function Dot({ className }: { className?: string }) {
 /** 3x3 pixel-dot agent mark. `pattern` rows of 1/0, e.g. ["111","101","010"]. */
 export function PixelGlyph({ pattern, color, size = 14, className }: { pattern: string[]; color: string; size?: number; className?: string }) {
   const rows = pattern.length;
-  const cols = Math.max(...pattern.map((r) => r.length));
+  const cols = Math.max(1, ...pattern.map((r) => r.length));
   const cell = size / (cols * 1.6);
   const gap = cell * 0.6;
   return (
@@ -123,15 +118,15 @@ export function InlineSelect({
   "aria-label": string;
   className?: string;
 }) {
-  const cur = options.find((o) => o.value === value) ?? options[0]!;
+  const cur = options.find((o) => o.value === value) ?? options[0];
   return (
     <Select.Root value={value} onValueChange={onValueChange}>
       <Select.Trigger
         aria-label={ariaLabel}
         className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 text-[0.875rem] text-fg transition-colors hover:bg-white/[0.05] data-[placeholder]:text-muted", className)}
       >
-        {cur.dot && <span className="size-1.5 rounded-full" style={{ background: cur.dot }} />}
-        <Select.Value>{cur.label}</Select.Value>
+        {cur?.dot && <span className="size-1.5 rounded-full" style={{ background: cur.dot }} />}
+        <Select.Value>{cur?.label}</Select.Value>
         <Select.Icon>
           <ChevronDown className="size-3.5 text-[#909096]" />
         </Select.Icon>

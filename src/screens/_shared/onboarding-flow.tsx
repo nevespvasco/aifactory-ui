@@ -4,14 +4,35 @@
  * dimmed skeleton dashboard preview bleeding off the right edge, footer links.
  * Reuses: @/components/{button,badge}, screens/_layouts (screenRootClass/Style), lucide-react.
  */
-import { useState, type ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { ArrowLeft, ArrowRight, LogOut, Sparkles, LayoutGrid, Plus, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
 import { Badge } from "@/components/badge";
 import { screenRootClass, screenRootStyle } from "../_layouts";
 
-export interface OnboardingFlowProps {
+/** A footer link. Plain strings use the string as id and label and link to `#<label lower-cased>`. */
+export interface FlowLink {
+  /** Stable id passed to `onFooterLink`. */
+  id: string;
+  /** Visible text. */
+  label: string;
+  /** Link target; defaults to `#<label lower-cased>`. */
+  href?: string;
+}
+
+/** UI text of the wizard frame that is not a prop of its own. */
+export interface OnboardingFlowLabels {
+  /** Accessible name of the progress bar. */
+  setupProgress: string;
+}
+
+export interface OnboardingFlowProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+  /** Override the frame's UI text. */
+  labels?: Partial<OnboardingFlowLabels>;
+  /** Called with the link id and the link when a footer link is pressed (the link still navigates to its `href`). */
+  onFooterLink?: (id: string, link: FlowLink) => void;
   /** "Back" label. */
   backLabel: string;
   /** "Logged in as" prefix. */
@@ -21,7 +42,7 @@ export interface OnboardingFlowProps {
   logOutLabel: string;
   /** Footer copy ("© 2026 Lumen") and links. */
   copyright: string;
-  footerLinks: string[];
+  footerLinks: (string | FlowLink)[];
   /** Number of progress dashes and how many are lit. */
   steps: number;
   stepIndex: number;
@@ -39,9 +60,13 @@ export interface OnboardingFlowProps {
 }
 
 /** Wizard frame used by the onboarding-* screens. */
-export function OnboardingFlow(p: OnboardingFlowProps) {
+export function OnboardingFlow({
+  labels, onFooterLink, backLabel, loggedInAs, email, logOutLabel, copyright, footerLinks, steps, stepIndex, title, subtitle, children, preview, glow, onBack, onLogOut,
+  className, style, ...rest
+}: OnboardingFlowProps) {
+  const p = { backLabel, loggedInAs, email, logOutLabel, copyright, footerLinks, steps, stepIndex, title, subtitle, children, preview, glow, onBack, onLogOut };
   return (
-    <div className={screenRootClass} style={screenRootStyle}>
+    <div {...rest} className={cn(screenRootClass, className)} style={{ ...screenRootStyle, ...style }}>
       <header className="absolute inset-x-0 top-0 z-20 flex h-[4.25rem] items-center justify-between px-6">
         <div className="flex items-center gap-4">
           <span aria-hidden className="grid size-[1.375rem] grid-cols-2 grid-rows-2 gap-px">
@@ -59,7 +84,7 @@ export function OnboardingFlow(p: OnboardingFlowProps) {
       </header>
 
       <main className="absolute left-[9.25rem] top-0 flex h-full w-[29.125rem] flex-col items-center justify-center pb-[2.5rem]">
-        <div role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={p.steps} aria-valuenow={p.stepIndex + 1} className="mb-5 flex gap-1">
+        <div role="progressbar" aria-label={labels?.setupProgress ?? "Setup progress"} aria-valuemin={0} aria-valuemax={p.steps} aria-valuenow={p.stepIndex + 1} className="mb-5 flex gap-1">
           {Array.from({ length: p.steps }, (_, i) => (
             <span key={i} className={cn("h-[0.1875rem] w-[1.375rem] rounded-full", i <= p.stepIndex ? "bg-fg" : "bg-raised")} />
           ))}
@@ -82,9 +107,12 @@ export function OnboardingFlow(p: OnboardingFlowProps) {
 
       <footer className="absolute inset-x-0 bottom-0 flex h-[3.125rem] items-center gap-4 px-6 text-[0.875rem] text-muted">
         <span>{p.copyright}</span>
-        {p.footerLinks.map((l) => (
-          <a key={l} href={`#${l.toLowerCase()}`} className="hover:text-fg">{l}</a>
-        ))}
+        {p.footerLinks.map((l) => {
+          const link = typeof l === "string" ? { id: l, label: l } : l;
+          return (
+            <a key={link.id} href={link.href ?? `#${link.label.toLowerCase()}`} onClick={() => onFooterLink?.(link.id, link)} className="hover:text-fg">{link.label}</a>
+          );
+        })}
       </footer>
     </div>
   );
@@ -300,29 +328,49 @@ export type FlowChrome = Pick<OnboardingFlowProps, "backLabel" | "loggedInAs" | 
 export function FlowChipInput({
   placeholder,
   chips,
+  value,
   hint,
   addLabel,
   onChange,
+  onAdd,
+  onRemove,
+  inputValue,
+  defaultInputValue = "",
+  onInputValueChange,
+  labels,
   renderChipIcon,
 }: {
   placeholder: string;
+  /** Initial chips (uncontrolled). */
   chips: string[];
+  /** Chips (controlled); wins over `chips` and is updated through `onChange`. */
+  value?: string[];
   hint?: string;
   /** Accessible name of the submit arrow. */
   addLabel: string;
+  /** Called with the whole list whenever a chip is added or removed. */
   onChange?: (chips: string[]) => void;
+  /** Called with the new chip after it is added. */
+  onAdd?: (chip: string) => void;
+  /** Called with the chip after it is removed. */
+  onRemove?: (chip: string) => void;
+  /** Text in the field (controlled). */
+  inputValue?: string;
+  /** Initial text in the field when uncontrolled. */
+  defaultInputValue?: string;
+  /** Called with the text on every edit. */
+  onInputValueChange?: (text: string) => void;
+  /** Accessible name of each chip's remove button; "Remove <chip>" by default. */
+  labels?: { remove?: (chip: string) => string };
   renderChipIcon?: (chip: string) => ReactNode;
 }) {
-  const [list, setList] = useState(chips);
-  const [text, setText] = useState("");
-  const commit = (next: string[]) => {
-    setList(next);
-    onChange?.(next);
-  };
+  const [list, setList] = useControllableState<string[]>({ value, defaultValue: chips, onChange });
+  const [text, setText] = useControllableState<string>({ value: inputValue, defaultValue: defaultInputValue, onChange: onInputValueChange });
   const add = () => {
     const v = text.trim();
     if (!v || list.includes(v)) return;
-    commit([...list, v]);
+    setList([...list, v]);
+    onAdd?.(v);
     setText("");
   };
   return (
@@ -346,7 +394,15 @@ export function FlowChipInput({
           <li key={c} className="flex h-8 items-center gap-2 rounded-lg bg-raised/70 pl-3 pr-2 text-[0.875rem] text-fg">
             {renderChipIcon?.(c)}
             {c}
-            <button type="button" aria-label={`Remove ${c}`} onClick={() => commit(list.filter((x) => x !== c))} className="text-muted hover:text-fg">
+            <button
+              type="button"
+              aria-label={labels?.remove?.(c) ?? `Remove ${c}`}
+              onClick={() => {
+                setList(list.filter((x) => x !== c));
+                onRemove?.(c);
+              }}
+              className="text-muted hover:text-fg"
+            >
               <X className="size-3.5" />
             </button>
           </li>

@@ -19,19 +19,31 @@ export type AgentChatProgressThreadItem =
 
 export interface OutputFile { id: string; name: string; meta: string; icon: ReactNode; /** meta under the name instead of right. */ stacked?: boolean }
 export interface UsedRow { id: string; label: string; icon: ReactNode; value?: string; icons?: ReactNode[] }
+/** Fixed words of the screen (accessible names); English by default. */
+export interface AgentChatProgressLabels {
+  /** Accessible name of the progress panel's close button. */
+  closePanel: string;
+}
+const defaultLabels: AgentChatProgressLabels = { closePanel: "Close panel" };
+
 export interface AgentChatProgressProps extends Omit<AssistantShellProps, "children" | "header" | "headerActions" | "aside" | "asideWidth"> {
   thread: AgentChatProgressThreadItem[];
+  /** The docked composer: pass `onSubmit`, `value` / `onValueChange`, `onModeChange`... to let the app send a message. */
   composer: ChatComposerProps;
   stepsPanel: { title: string; earlier: string; steps: { id: string; label: string; done?: boolean }[] };
   outputs: { title: string; preview: { title: string; body: string }; files: OutputFile[] };
   used: { title: string; rows: UsedRow[] };
+  /** Called by the close button of the progress panel. */
   onClose?: () => void;
+  /** Translated fixed words (accessible names). */
+  labels?: Partial<AgentChatProgressLabels>;
 }
 
 const head = "flex items-center gap-1.5 text-[0.9375rem] font-medium text-fg [&_svg]:size-3.5 [&_svg]:text-muted";
 
 /** Agent chat + progress panel screen. */
-export function AgentChatProgress({ thread, composer, stepsPanel, outputs, used, onClose, ...shell }: AgentChatProgressProps) {
+export function AgentChatProgress({ thread, composer, stepsPanel, outputs, used, onClose, labels, ...shell }: AgentChatProgressProps) {
+  const t = { ...defaultLabels, ...labels };
   return (
     <BareAssistantShell
       {...shell}
@@ -43,7 +55,7 @@ export function AgentChatProgress({ thread, composer, stepsPanel, outputs, used,
               {stepsPanel.title}
               <ChevronDown />
             </h2>
-            <button type="button" aria-label="Close panel" onClick={onClose} className="inline-flex size-6 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
+            <button type="button" aria-label={t.closePanel} onClick={onClose} className="inline-flex size-6 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
               <X className="size-4" />
             </button>
           </div>

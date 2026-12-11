@@ -57,7 +57,7 @@ const meta = {
   title: "Blocks/Revenue Chat",
   component: RevenueChat,
   tags: ["autodocs"],
-  args: { items, autoPlay: true, height: 643, onAsk: fn(), onChartAsk: fn() },
+  args: { items, autoPlay: true, height: 643, onAsk: fn(), onChartAsk: fn(), onMessageAction: fn() },
   argTypes: { items: { control: false } },
 } satisfies Meta<typeof RevenueChat>;
 
@@ -69,3 +69,16 @@ export const Overview: Story = {};
 
 /** Whole thread at once, no timeline. */
 export const Static: Story = { args: { autoPlay: false, items: items.filter((i) => i.kind !== "status") } };
+
+/** Message buttons report to the app; the chart values use another currency. */
+export const Actions: Story = { args: { autoPlay: false, items: items.filter((i) => i.kind !== "status"), currency: "EUR", locale: "pt-PT" } };
+
+/** Portuguese texts. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    items: items.filter((i) => i.kind !== "status"),
+    fromLabel: "De",
+    labels: { copy: "Copiar", download: "Transferir", goodAnswer: "Boa resposta", regenerate: "Gerar de novo", lineChart: (t) => `${t}. Usa as setas para mudar de semana.` },
+  },
+};

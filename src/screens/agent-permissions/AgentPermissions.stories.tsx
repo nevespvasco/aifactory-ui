@@ -1,8 +1,9 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { Eye, Globe, Hand, Scale } from "lucide-react";
 import { CalendarIcon, DriveIcon, GitHubIcon, GmailIcon, SlackIcon, StripeIcon } from "@/components/autonomy-dial/brandIcons";
-import { AgentPermissionsScreen } from "./AgentPermissionsScreen";
+import { AgentPermissionsScreen, type AppAction } from "./AgentPermissionsScreen";
 
 const meta = {
   title: "Screens/Agent Permissions",
@@ -68,6 +69,13 @@ const meta = {
     inboxBadge: "5",
     onLevelChange: fn(),
     onSelectApp: fn(),
+    onSelectedAppChange: fn(),
+    onActionLevelChange: fn(),
+    onActionLevelsChange: fn(),
+    onLimitChange: fn(),
+    onLimitsChange: fn(),
+    onCloseDetail: fn(),
+    onToggleDetail: fn(),
   },
   argTypes: { levels: { control: false }, apps: { control: false }, detail: { control: false }, summary: { control: false }, redLines: { control: false } },
 } satisfies Meta<typeof AgentPermissionsScreen>;
@@ -89,5 +97,40 @@ export const WiredShell: Story = {
       navLabels: { Thread: "Conversa", Inbox: "Entrada", Tasks: "Tarefas", Memory: "Memória", Permissions: "Permissões" },
       sectionLabels: { w: "Espaço de trabalho" },
     },
+  },
+};
+
+/** Portuguese screen and frame text (partial `labels` merge over English) plus every new callback. */
+export const Translated: Story = {
+  args: {
+    shell: {
+      labels: { sidebar: "Barra lateral", toggleSidebar: "Mostrar ou ocultar a barra lateral" },
+      navLabels: { Thread: "Conversa", Inbox: "Entrada", Tasks: "Tarefas", Memory: "Memória", Permissions: "Permissões" },
+      sectionLabels: { w: "Espaço de trabalho" },
+    },
+    labels: { closeTab: "Fechar separador", togglePanel: "Mostrar ou ocultar o painel", noApp: "Sem aplicação", noAppHint: "Nenhuma aplicação selecionada" },
+  },
+};
+
+/** The level, the selected app, the per-action levels and the limits owned by the app. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [level, setLevel] = useState("careful");
+    const [app, setApp] = useState("gmail");
+    const [actionLevels, setActionLevels] = useState<Record<string, AppAction["level"]>>({ read: "own", refund: "ask", prices: "never" });
+    const [limits, setLimits] = useState<Record<string, string>>({ refund: "80" });
+    return (
+      <AgentPermissionsScreen
+        {...args}
+        level={level}
+        onLevelChange={setLevel}
+        selectedApp={app}
+        onSelectedAppChange={setApp}
+        actionLevels={actionLevels}
+        onActionLevelsChange={setActionLevels}
+        limits={limits}
+        onLimitsChange={setLimits}
+      />
+    );
   },
 };

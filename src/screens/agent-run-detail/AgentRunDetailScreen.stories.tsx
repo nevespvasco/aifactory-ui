@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { AgentRunDetailScreen, type RunDetailStep } from "./AgentRunDetailScreen";
 
@@ -76,3 +77,32 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors `videos/screens/agent-run-detail-dark.mp4`. */
 export const Overview: Story = {};
+
+/** The sidebar and the step panel wired to the app: navigation, search, user, translated labels, step selection and panel buttons. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Thread: "Conversa", Inbox: "Entrada", Tasks: "Tarefas", Agents: "Agentes", Memory: "Memória", Skills: "Competências" },
+      sectionLabels: { g1: "Espaço de trabalho" },
+    },
+    onStepSelect: fn(),
+    onActiveStepIdChange: fn(),
+    onCopyText: fn(),
+    onCloseTab: fn(),
+    onTogglePanel: fn(),
+    labels: { seconds: " s", closeTab: "Fechar separador", togglePanel: "Mostrar ou ocultar painel" },
+  },
+};
+
+/** The selected step owned by the app. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [step, setStep] = useState("4");
+    return <AgentRunDetailScreen {...args} activeStepId={step} onActiveStepIdChange={setStep} />;
+  },
+};

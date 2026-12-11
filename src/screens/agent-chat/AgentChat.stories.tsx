@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Brain, Camera, Globe, Megaphone, Music2, Palette, Search, Shirt, Users, Workflow } from "lucide-react";
 import { ListChecks } from "lucide-react";
@@ -85,3 +86,49 @@ void Brain;
 
 /** Mirrors the reference recording (`videos/screens/agent-chat-dark.mp4`). Static in the recording. */
 export const Overview: Story = {};
+
+/** The sidebar and the panel wired to the app: navigation, search, user, translated labels, breadcrumbs and panel tab callbacks. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      sectionLabels: { pinned: "Fixadas", projects: "Projetos", chats: "Conversas" },
+      navLabels: { new: "Nova conversa", folders: "Pastas", integrations: "Integrações" },
+    },
+    breadcrumb: [{ id: "home", label: "Início" }, { id: "creative", label: "Gerar criativos de marca" }],
+    onBreadcrumbSelect: fn(),
+    onAngleChange: fn(),
+    onAngleSelect: fn(),
+    onViewChange: fn(),
+    onChannelToggle: fn(),
+    onTabSelect: fn(),
+    onTabClose: fn(),
+    onAddTab: fn(),
+    onTogglePanel: fn(),
+    labels: { breadcrumb: "Caminho", newTab: "Novo separador", closeTab: "Fechar separador", togglePanel: "Mostrar ou ocultar painel" },
+  },
+};
+
+/** The selected angle, the shown view and the channel switches owned by the app. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [angle, setAngle] = useState("problem");
+    const [view, setView] = useState("Assets");
+    const [channelsOn, setChannelsOn] = useState<Record<string, boolean>>({ ig: false, tt: true, fb: true });
+    return (
+      <AgentChat
+        {...args}
+        angle={angle}
+        onAngleChange={setAngle}
+        view={view}
+        onViewChange={setView}
+        channelsOn={channelsOn}
+        onChannelsOnChange={setChannelsOn}
+      />
+    );
+  },
+};

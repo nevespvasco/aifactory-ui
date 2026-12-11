@@ -69,6 +69,7 @@ const meta = {
     },
     onReplay: fn(),
     onShare: fn(),
+    onPause: fn(),
   },
   argTypes: { agents: { control: false }, spans: { control: false }, groups: { control: false }, usage: { control: false }, labels: { control: false } },
 } satisfies Meta<typeof AgentInvestigationScreen>;
@@ -79,3 +80,19 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {};
 /** Frozen mid-run, three sub-agents at work. */
 export const Fanned: Story = { args: { autoPlay: false, startAt: 9.1 } };
+
+/** The sidebar wired to the app, with translated sidebar and screen text (partial `labels` merge over English). */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Overview: "Visão geral", Agents: "Agentes", Runs: "Execuções", Workload: "Carga", Guardrails: "Salvaguardas" },
+      labels: { sidebar: "Barra lateral", toggleSidebar: "Mostrar ou ocultar a barra lateral" },
+    },
+    labels: { replay: "Repetir", share: "Partilhar", pause: "Pausar", now: "agora", context: "Contexto", steps: "Passos", usage: "Utilização", byAgent: "Por agente", running: "A correr", failed: "Falhou", secondsAgo: (s: number) => `−${s} s` },
+  },
+};

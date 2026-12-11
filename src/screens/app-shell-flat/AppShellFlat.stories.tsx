@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { AppShellScreen, shellNav, shellTools } from "../app-shell";
 
 const meta = {
@@ -35,3 +36,31 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/app-shell-flat-dark.mp4`). */
 export const Overview: Story = {};
+
+/** Every control wired and translated: shell callbacks, promo/progress cards, panel buttons and rows. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      onPromoClick: fn(),
+      onPromoDismiss: fn(),
+      onProgressClick: fn(),
+      promoLabels: { dismiss: "Fechar" },
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { chat: "Nova conversa", folders: "Pastas", integrations: "Integrações" },
+      sectionLabels: { projects: "Projetos" },
+    },
+    labels: { newTab: "Novo separador", closeTab: "Fechar separador", togglePanel: "Alternar painel", share: "Partilhar", more: "Mais" },
+    onNewTab: fn(),
+    onCloseTab: fn(),
+    onTogglePanel: fn(),
+    onToolSelect: fn(),
+    onSuggestionSelect: fn(),
+    onHeaderClick: fn(),
+    onShare: fn(),
+    onMore: fn(),
+  },
+};

@@ -37,7 +37,7 @@ export function LineChart({ series, yMax, yMin = 0, yTicks, xLabels, height, gut
   const W = 1000;
   const n = series[0]?.values.length ?? 0;
   const x = (i: number) => (n > 1 ? (i / (n - 1)) * W : 0);
-  const y = (v: number) => height - ((v - yMin) / (yMax - yMin)) * height;
+  const y = (v: number) => height - ((v - yMin) / (yMax - yMin || 1)) * height;
   return (
     <div className={cn("flex", className)}>
       <div className="relative shrink-0 text-[0.75rem] text-[#909096]" style={{ width: gutter, height }}>
@@ -90,7 +90,7 @@ export function Sparkbars({ values, color = "#8d8d92", className }: { values: nu
 export function Sparkline({ values, color, width = 56, height = 18, className }: { values: number[]; color: string; width?: number; height?: number; className?: string }) {
   const lo = Math.min(...values);
   const hi = Math.max(...values);
-  const pts = values.map((v, i) => `${(i / (values.length - 1)) * width},${height - 1.5 - ((v - lo) / (hi - lo || 1)) * (height - 3)}`).join(" ");
+  const pts = values.map((v, i) => `${(i / Math.max(1, values.length - 1)) * width},${height - 1.5 - ((v - lo) / (hi - lo || 1)) * (height - 3)}`).join(" ");
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className={className} aria-hidden>
       <polyline points={pts} fill="none" stroke={color} strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round" />

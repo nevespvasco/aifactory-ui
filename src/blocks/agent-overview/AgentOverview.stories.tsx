@@ -119,3 +119,6 @@ export const Static: Story = {
     runWindow: { ...meta.args.runWindow, autoPlay: false, now: "08:54" },
   },
 };
+
+/** Opt-in zoom: cards at 60% of their native width. */
+export const Compact: Story = { args: { ...Static.args, scale: 0.6 } };

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { SettingsGeneral, settingsGroups } from "./SettingsGeneral";
 
@@ -26,6 +27,9 @@ const meta = {
     danger: { title: "Danger zone", label: "Delete workspace", hint: "All chats, files and agents of Acme go for good, for every member.", action: "Delete workspace" },
     onUpload: fn(),
     onDelete: fn(),
+    onWorkspaceNameChange: fn(),
+    onSlugChange: fn(),
+    onContextChange: fn(),
   },
   argTypes: { groups: { control: false } },
 } satisfies Meta<typeof SettingsGeneral>;
@@ -34,3 +38,39 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/settings-general-dark.mp4`). */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { profile: "Perfil", preferences: "Preferências", notifications: "Notificações", privacy: "Privacidade", general: "Geral", members: "Membros", models: "Modelos", security: "Segurança", billing: "Faturação" },
+      sectionLabels: { personal: "Pessoal", workspace: "Espaço de trabalho" },
+    },
+    onBack: fn(),
+  },
+};
+
+/** The app owns the name, the URL and the company context. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [name, setName] = useState("Acme");
+    const [slug, setSlug] = useState("acme");
+    const [text, setText] = useState("");
+    return (
+      <SettingsGeneral
+        {...args}
+        workspaceName={name}
+        onWorkspaceNameChange={setName}
+        slug={slug}
+        onSlugChange={setSlug}
+        contextValue={text}
+        onContextChange={setText}
+      />
+    );
+  },
+};

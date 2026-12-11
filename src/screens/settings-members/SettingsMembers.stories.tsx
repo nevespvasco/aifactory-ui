@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { SettingsMembers } from "./SettingsMembers";
 
@@ -43,6 +44,12 @@ const meta = {
     ],
     onInvite: fn(),
     onExport: fn(),
+    onTabChange: fn(),
+    onQueryChange: fn(),
+    onRoleChange: fn(),
+    onPlansChange: fn(),
+    onPlanChange: fn(),
+    onMemberAction: fn(),
   },
   argTypes: { tabs: { control: false }, stats: { control: false }, members: { control: false }, roleFilter: { control: false }, planOptions: { control: false } },
 } satisfies Meta<typeof SettingsMembers>;
@@ -51,3 +58,37 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/settings-members-dark.mp4`). */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { profile: "Perfil", preferences: "Preferências", notifications: "Notificações", privacy: "Privacidade", general: "Geral", members: "Membros", models: "Modelos", security: "Segurança", billing: "Faturação" },
+      sectionLabels: { personal: "Pessoal", workspace: "Espaço de trabalho" },
+    },
+    onBack: fn(),
+  },
+};
+
+/** Portuguese labels for the fixed text of the page. */
+export const Translated: Story = {
+  args: { labels: { membersView: "Vista de membros", select: "Selecionar", actions: "Ações" } },
+};
+
+/** The app owns the tab, the search text, the role filter and each member's plan. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [tab, setTab] = useState("teams");
+    const [query, setQuery] = useState("");
+    const [role, setRole] = useState("admin");
+    const [plans, setPlans] = useState<Record<string, string>>({ "5": "pro" });
+    return (
+      <SettingsMembers {...args} tab={tab} onTabChange={setTab} query={query} onQueryChange={setQuery} roleValue={role} onRoleChange={setRole} plans={plans} onPlansChange={setPlans} />
+    );
+  },
+};

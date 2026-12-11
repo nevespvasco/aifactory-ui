@@ -1,6 +1,7 @@
-import { useEffect, useId, useState, type ComponentType, type SVGProps } from "react";
+import { useEffect, useId, useState, type ComponentType, type HTMLAttributes, type SVGProps } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface LayerStackItem {
   /** Row title. */
@@ -11,11 +12,20 @@ export interface LayerStackItem {
   icon: ComponentType<SVGProps<SVGSVGElement> & { size?: number | string }>;
 }
 
-export interface LayerStackProps {
+/** Translatable text of the stack. */
+export interface LayerStackLabels {
+  /** Accessible name of the row list. */
+  layers: string;
+}
+
+const defaultLabels: LayerStackLabels = { layers: "Layers" };
+
+export interface LayerStackProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "defaultValue"> {
   /** One layer and one row per item, top to bottom. */
   items: LayerStackItem[];
   /** Selected index (controlled). */
   activeIndex?: number;
+  // api-audit-ignore default-only `defaultIndex` pairs with the long-standing `activeIndex` (kept for compatibility).
   /** Initially selected index when uncontrolled. */
   defaultIndex?: number;
   /** Called when a row is chosen or the autoplay advances. */
@@ -26,7 +36,8 @@ export interface LayerStackProps {
   interval?: number;
   /** Accent colour of the selected layer and row. */
   accent?: string;
-  className?: string;
+  /** Overrides for the built-in text. */
+  labels?: Partial<LayerStackLabels>;
 }
 
 const W = 185;
@@ -63,31 +74,27 @@ export function LayerStack({
   autoPlay = true,
   interval = 2500,
   accent = "#6f8fff",
+  labels: labelOverrides,
   className,
+  ...rest
 }: LayerStackProps) {
   const reduced = useReducedMotion();
-  const [inner, setInner] = useState(defaultIndex);
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const [active, select] = useControllableState({ value: activeIndex, defaultValue: defaultIndex, onChange: onActiveChange });
   const [paused, setPaused] = useState(false);
-  const active = activeIndex ?? inner;
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-
-  const select = (i: number) => {
-    setInner(i);
-    onActiveChange?.(i);
-  };
 
   useEffect(() => {
     if (!autoPlay || paused || activeIndex !== undefined || items.length < 2) return;
     const t = setTimeout(() => select((active + 1) % items.length), interval);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoPlay, paused, active, interval, activeIndex, items.length]);
+  }, [autoPlay, paused, active, interval, activeIndex, items.length, select]);
 
   const tops = layerTops(items.length, active);
   const ease = reduced ? { duration: 0 } : { duration: 0.65, ease: [0.22, 1, 0.36, 1] as const };
 
   return (
-    <div className={cn("flex items-center gap-[3.4375rem]", className)}>
+    <div {...rest} className={cn("flex items-center gap-[3.4375rem]", className)}>
       <svg viewBox={`0 0 ${W} 262`} width={W} height={262} className="shrink-0 overflow-visible" aria-hidden>
         <defs>
           <radialGradient id={`${uid}-glow`}>
@@ -136,7 +143,7 @@ export function LayerStack({
       </svg>
       <div
         role="group"
-        aria-label="Layers"
+        aria-label={labels.layers}
         className="relative w-[14.4375rem] shrink-0 rounded-2xl bg-[#181819] p-[0.4375rem]"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}

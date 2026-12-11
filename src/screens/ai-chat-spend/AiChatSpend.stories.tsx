@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { ClaudeIcon, GeminiIcon, OpenAIIcon } from "@/components/autonomy-dial/brandIcons";
@@ -79,6 +80,8 @@ const meta = {
     autoPlay: true,
     onAsk: fn(),
     onTurnIntoRules: fn(),
+    onLeverChange: fn(),
+    onMessageAction: fn(),
   },
   argTypes: { shell: { control: false }, chart: { control: false }, levers: { control: false }, forecast: { control: false } },
 } satisfies Meta<typeof AiChatSpend>;
@@ -91,3 +94,41 @@ export const Overview: Story = {};
 export const SavingsPlan: Story = { args: { autoPlay: false, time: 8 } };
 /** First answer only. */
 export const FirstAnswer: Story = { args: { autoPlay: false, time: 1 } };
+
+/** The rail wired to the app, the composer sending a message, message actions, and Portuguese text with euro amounts. */
+export const WiredShell: Story = {
+  args: {
+    autoPlay: false,
+    time: 8,
+    shell: railShell("A", railNav({ newChat: "Nova conversa", folders: "Pastas", integrations: "Integrações", projects: ["Q3 Campaign", "Brand assets", "Hiring", "Research"] }), {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar",
+    }),
+    composer: { ...chatComposer("Pergunte sobre gastos, modelos ou equipas..."), onSubmit: fn(), onValueChange: fn(), onModeChange: fn(), labels: { sendMessage: "Enviar mensagem" } },
+    locale: "pt-PT",
+    currency: "EUR",
+    planAmounts: { now: 48.2, save: 13.1 },
+    onSourceSelect: fn(),
+    labels: { sourcesBar: { copy: "Copiar", download: "Transferir", goodAnswer: "Boa resposta", regenerate: "Gerar de novo" } },
+  },
+};
+/** Lever sliders and the switch owned by the app. */
+export const Controlled: Story = {
+  args: { autoPlay: false, time: 8 },
+  render: function ControlledRender(args) {
+    const [leverValues, setLeverValues] = useState<Record<string, number>>({ haiku: 70, cache: 30 });
+    const [leverToggles, setLeverToggles] = useState<Record<string, boolean>>({ batch: false });
+    return (
+      <AiChatSpend
+        {...args}
+        leverValues={leverValues}
+        onLeverValuesChange={setLeverValues}
+        leverToggles={leverToggles}
+        onLeverTogglesChange={setLeverToggles}
+      />
+    );
+  },
+};

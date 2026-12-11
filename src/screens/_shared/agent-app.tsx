@@ -11,7 +11,7 @@ import {
   Search, Layers, Zap, ListTree,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { AppShell, type AppNavSection, type AppShellProps } from "../_layouts";
+import { AppShell, shellProps, translateNav, type AppNavSection, type AppShellProps, type ScreenShell } from "../_layouts";
 
 const ic = "size-[1.125rem] stroke-[1.5]";
 const ICONS: Record<string, ReactNode> = {
@@ -58,37 +58,41 @@ export function buildAgentNav(groups: AgentNavGroup[]): AppNavSection[] {
 }
 
 export interface AgentAppProps extends Omit<AppShellProps, "brand" | "nav" | "user"> {
+  /** App wiring of the sidebar (navigation, search, user, translations, `fluid`). Nav item ids are the English labels. */
+  shell?: ScreenShell;
   /** Workspace name ("Fieldwork"). */
   workspace: string;
   /** Sidebar groups. */
   nav: AgentNavGroup[];
-  /** Signed-in user's name. */
+  /** Signed-in user's name (overridden by `shell.user`). */
   userName?: string;
   /** Mark letter in the workspace switcher; defaults to the first letter. */
   mark?: string;
-  /** Search placeholder. */
+  /** Search placeholder (overridden by `shell.searchPlaceholder`). */
   search?: string;
 }
 
 /** AppShell with the agent app's sidebar chrome and a 56px page header drawn inside the content card. */
 export function AgentApp({
-  workspace, nav, userName = "Alex Morgan", mark, search = "Search...", header, headerActions, contentClassName, children, ...rest
+  shell, workspace, nav, userName = "Alex Morgan", mark, search = "Search...", header, headerActions, contentClassName, children, ...rest
 }: AgentAppProps) {
   const bar = header || headerActions;
   return (
     <AppShell
-      brand={{
-        name: workspace,
-        icon: (
-          <span className="inline-flex size-5 items-center justify-center rounded-[0.3125rem] bg-raised text-[0.6875rem] font-medium text-fg">
-            {mark ?? workspace[0]}
-          </span>
-        ),
-      }}
-      nav={buildAgentNav(nav)}
-      searchPlaceholder={search}
-      searchShortcut="⌘K"
-      user={{ name: userName, initials: "AM" }}
+      {...shellProps(
+        shell,
+        {
+          name: workspace,
+          icon: (
+            <span className="inline-flex size-5 items-center justify-center rounded-[0.3125rem] bg-raised text-[0.6875rem] font-medium text-fg">
+              {mark ?? workspace[0]}
+            </span>
+          ),
+        },
+        { user: { name: userName, initials: "AM" } },
+      )}
+      nav={translateNav(buildAgentNav(nav), shell)}
+      searchPlaceholder={shell?.searchPlaceholder ?? search}
       contentClassName="overflow-hidden"
       {...rest}
     >
@@ -105,19 +109,50 @@ export function AgentApp({
   );
 }
 
+/** Accessible names of the two buttons of `AsideBar`. */
+export interface AsideBarLabels {
+  closeTab: string;
+  togglePanel: string;
+}
+const defaultAsideLabels: AsideBarLabels = { closeTab: "Close tab", togglePanel: "Toggle panel" };
+
 /** Tab bar at the top of the right-hand panel: one closable tab + panel toggle. */
-export function AsideBar({ title, icon, extra }: { title: string; icon?: ReactNode; extra?: ReactNode }) {
+export function AsideBar({
+  title,
+  icon,
+  extra,
+  onClose,
+  onTogglePanel,
+  labels,
+}: {
+  title: string;
+  icon?: ReactNode;
+  extra?: ReactNode;
+  /** Called when the tab's close "x" is pressed; without it the "x" stays a plain glyph. */
+  onClose?: () => void;
+  /** Called when the panel toggle (top right) is pressed. */
+  onTogglePanel?: () => void;
+  /** Accessible names of the close and toggle buttons. */
+  labels?: Partial<AsideBarLabels>;
+}) {
+  const t = { ...defaultAsideLabels, ...labels };
   return (
     <div className="flex h-10 shrink-0 items-center justify-between px-3">
       <div className="flex min-w-0 items-center gap-1.5">
         <span className="inline-flex h-[1.625rem] max-w-[11.875rem] items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2 text-[0.875rem] text-fg [&_svg]:size-3.5 [&_svg]:text-muted">
           {icon}
           <span className="truncate">{title}</span>
-          <X className="ml-1 size-3 shrink-0 text-subtle" aria-label="Close tab" />
+          {onClose ? (
+            <button type="button" aria-label={t.closeTab} onClick={onClose} className="ml-1 inline-flex shrink-0 text-subtle">
+              <X className="size-3 shrink-0 text-subtle" />
+            </button>
+          ) : (
+            <X className="ml-1 size-3 shrink-0 text-subtle" aria-label={t.closeTab} />
+          )}
         </span>
         {extra}
       </div>
-      <button type="button" aria-label="Toggle panel" className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
+      <button type="button" aria-label={t.togglePanel} onClick={onTogglePanel} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
         <PanelRight className="size-[1.125rem] stroke-[1.5]" />
       </button>
     </div>

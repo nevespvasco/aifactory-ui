@@ -100,3 +100,18 @@ export const Overview: Story = {};
 
 /** The finished picture, frozen at 36 s. */
 export const Frozen: Story = { args: { autoPlay: false, time: 36 } };
+
+/** Portuguese texts and euro costs. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    time: 36,
+    locale: "pt-PT",
+    currency: "EUR",
+    statLabels: ["Duração", "Custo", "Tokens", "Chamadas ao modelo", "Chamadas a ferramentas", "Erros"],
+    labels: { runInspector: "Inspetor de execução", agents: (n) => `${n} agentes`, running: (n) => `${n} a correr` },
+  },
+};
+
+/** Custom cost format. */
+export const CustomCost: Story = { args: { autoPlay: false, time: 36, formatCost: (n) => `${(n * 100).toFixed(0)} credits` } };

@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { Ban, Clock3, CreditCard, Eye, Eye as Binoc, Lock, Syringe, Truck, Wallet, Undo2 } from "lucide-react";
-import { AgentGuardrailsScreen, type GuardAgent, type GuardRule } from "./AgentGuardrailsScreen";
+import { AgentGuardrailsScreen, type GuardAgent, type GuardMode, type GuardRule } from "./AgentGuardrailsScreen";
 
 const ic = "size-[18px]";
 const A = {
@@ -70,6 +71,14 @@ const meta = {
     onToggleRule: fn(),
     onApprove: fn(),
     onReject: fn(),
+    onSelectRule: fn(),
+    onNewRule: fn(),
+    onTryExample: fn(),
+    onCloseDetail: fn(),
+    onTogglePanel: fn(),
+    onModeChange: fn(),
+    onTestChange: fn(),
+    onEnabledRulesChange: fn(),
   },
   argTypes: { rules: { control: false }, counters: { control: false }, detail: { control: false } },
 } satisfies Meta<typeof AgentGuardrailsScreen>;
@@ -80,3 +89,54 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {};
 /** Frozen. */
 export const Static: Story = { args: { autoPlay: false } };
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    autoPlay: false,
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Overview: "Visão geral", Agents: "Agentes", Executions: "Execuções", Guardrails: "Limites", Tools: "Ferramentas" },
+    },
+  },
+};
+
+/** The app owns the selected rule, which rules are on, the mode and the test text. */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: (args) => {
+    const [selected, setSelected] = useState("refund");
+    const [enabledRules, setEnabledRules] = useState<Record<string, boolean>>(() => Object.fromEntries(args.rules.map((r) => [r.id, r.enabled ?? true])));
+    const [mode, setMode] = useState<GuardMode>("monitor");
+    const [test, setTest] = useState("Refund $500 for order #1099");
+    return (
+      <AgentGuardrailsScreen
+        {...args}
+        selected={selected}
+        onSelectRule={(id, rule) => {
+          setSelected(id);
+          args.onSelectRule?.(id, rule);
+        }}
+        enabledRules={enabledRules}
+        onEnabledRulesChange={setEnabledRules}
+        mode={mode}
+        onModeChange={setMode}
+        test={test}
+        onTestChange={setTest}
+      />
+    );
+  },
+};
+
+/** Every fixed text replaced through `labels`, with Portuguese number formatting. */
+export const Translated: Story = {
+  args: {
+    autoPlay: false,
+    locale: "pt-PT",
+    labels: { live: "Em direto", newRule: "Nova regra", now: "agora", ago: (s: number) => `há ${s}s`, empty: "Sem regras", closeTab: "Fechar separador", togglePanel: "Alternar painel" },
+  },
+};

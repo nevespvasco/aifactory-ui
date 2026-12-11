@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { FileText, Settings, Wrench } from "lucide-react";
@@ -71,6 +72,10 @@ const meta = {
     onRollBack: fn(),
     onPause: fn(),
     onNewRelease: fn(),
+    onSelectRelease: fn(),
+    onSelectedChange: fn(),
+    onCloseDetail: fn(),
+    onToggleDetail: fn(),
   },
   argTypes: { metrics: { control: false }, releases: { control: false }, detail: { control: false }, release: { control: false }, labels: { control: false } },
 } satisfies Meta<typeof AgentReleasesScreen>;
@@ -81,3 +86,29 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {};
 /** Frozen. */
 export const Static: Story = { args: { autoPlay: false } };
+
+/** The sidebar wired to the app, with translated sidebar and screen text (partial `labels` merge over English). */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Overview: "Visão geral", Agents: "Agentes", Executions: "Execuções", Guardrails: "Salvaguardas", Releases: "Versões" },
+      labels: { sidebar: "Barra lateral", toggleSidebar: "Mostrar ou ocultar a barra lateral" },
+    },
+    labels: { newRelease: "Nova versão", pause: "Pausar", rollBack: "Reverter", promote: (stage: string) => `Promover para ${stage}`, rolloutProgress: "Progresso da implementação", now: "agora", next: "A seguir", secondsAgo: (s: number) => `há ${s} s`, closeTab: "Fechar separador", togglePanel: "Mostrar ou ocultar o painel" },
+    autoPlay: false,
+  },
+};
+
+/** The selected release owned by the app. */
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: (args) => {
+    const [selected, setSelected] = useState("v14");
+    return <AgentReleasesScreen {...args} selected={selected} onSelectedChange={setSelected} />;
+  },
+};

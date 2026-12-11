@@ -19,3 +19,8 @@ export const Static: Story = { args: { animated: false } };
 export const Mint: Story = {
   args: { body: ["#6fe0c0", "#4cc7a6"], rim: "#58d4b4", core: "#c6f3e6", glow: "rgba(90,230,190,0.4)" },
 };
+
+/** With `label` the folder is exposed as one image; without it it stays decorative. */
+export const Labelled: Story = { args: { label: "Folder" } };
+
+export const Translated: Story = { args: { label: "Pasta" } };

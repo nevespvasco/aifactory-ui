@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
-import { InvoiceCredit, type InvoiceDocument } from "./InvoiceCredit";
+import { InvoiceCredit, type InvoiceCreditTab, type InvoiceDocument } from "./InvoiceCredit";
 
 const Mark = () => (
   <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>
@@ -40,7 +41,7 @@ const meta = {
   title: "Blocks/Invoice Credit",
   component: InvoiceCredit,
   tags: ["autodocs"],
-  args: { invoice, emptyCredit: "Credit note placeholder" /* placeholder: unreadable in recording (credit-note tab never shown) */, onDownload: fn(), onCredit: fn() },
+  args: { invoice, emptyCredit: "Credit note placeholder" /* placeholder: unreadable in recording (credit-note tab never shown) */, onDownload: fn(), onCredit: fn(), onTabChange: fn() },
   argTypes: { invoice: { control: false }, creditNote: { control: false } },
 } satisfies Meta<typeof InvoiceCredit>;
 
@@ -63,5 +64,25 @@ export const WithCreditNote: Story = {
       rows: [{ kind: "item", id: "item", name: "Line item", qty: "1", rate: "Rate", tax: "Tax", price: "Price" }],
       totals: [{ label: "Total", value: "Total", strong: true }],
     },
+  },
+};
+
+/** The app owns the selected document. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [tab, setTab] = useState<InvoiceCreditTab>("credit");
+    return <InvoiceCredit {...args} tab={tab} onTabChange={setTab} creditNote={{ ...invoice, amount: "-$1,250.00", dueLabel: "Issued 3 Nov 2026", payLink: undefined }} />;
+  },
+};
+
+/** Portuguese text. */
+export const Translated: Story = {
+  args: {
+    tabLabels: { invoice: "Fatura", credit: "Nota de crédito" },
+    captions: { from: "De", to: "Para", terms: "Condições", columns: ["Nome", "Qtd.", "Preço", "IVA", "Total"] },
+    pdfLabel: "PDF",
+    creditLabel: "Creditar fatura",
+    emptyCredit: "Sem nota de crédito",
+    labels: { document: "Documento" },
   },
 };

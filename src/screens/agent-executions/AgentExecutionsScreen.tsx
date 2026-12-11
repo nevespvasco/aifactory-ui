@@ -6,9 +6,10 @@
 import { useState } from "react";
 import { Check, ChevronLeft, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
 import { Badge } from "@/components/badge";
-import { AgentFrame, DetailPanel, navSection } from "../_shared/agent-frame";
+import { AgentFrame, DetailPanel, navSection, type AgentShell } from "../_shared/agent-frame";
 import { Caption, GlyphTile, KeyValue, PixelGlyph } from "../_shared/agent-bits";
 import { useSimClock } from "../_shared/use-sim-clock";
 
@@ -36,7 +37,70 @@ export interface ExecJob {
   };
 }
 
+/** Every fixed text of the screen, so it can be translated. */
+export interface AgentExecutionsLabels {
+  /** Live indicator in the header. */
+  live: string;
+  /** Run-now button. */
+  runNow: string;
+  /** Bar caption of a job that starts right now. */
+  now: string;
+  /** Bar caption of a job that starts in `n` seconds. */
+  inSeconds: (n: number) => string;
+  /** Badge and caption of a job that waits for the user. */
+  needsYou: string;
+  /** Badge and caption of a running job. */
+  running: string;
+  /** Detail key: start time. */
+  started: string;
+  /** Detail key: duration. */
+  took: string;
+  /** Duration so far, in seconds. */
+  soFar: (s: number) => string;
+  /** Detail key: trigger. */
+  trigger: string;
+  /** Detail key: cost. */
+  cost: string;
+  /** Steps heading. */
+  steps: string;
+  /** Handoffs heading. */
+  handoffs: string;
+  /** Age of the start time, in seconds. */
+  ago: (s: number) => string;
+  /** Reject button. */
+  reject: string;
+  /** Approve button. */
+  approve: string;
+  /** Accessible name of the detail tab's close button. */
+  closeTab: string;
+  /** Accessible name of the detail panel toggle. */
+  togglePanel: string;
+}
+
+const defaultLabels: AgentExecutionsLabels = {
+  live: "Live",
+  runNow: "Run now",
+  now: "now",
+  inSeconds: (n) => `in ${n}s`,
+  needsYou: "Needs you",
+  running: "Running",
+  started: "Started",
+  took: "Took",
+  soFar: (s) => `${s}s so far`,
+  trigger: "Trigger",
+  cost: "Cost",
+  steps: "Steps",
+  handoffs: "Handoffs",
+  ago: (s) => `${s}s ago`,
+  reject: "Reject",
+  approve: "Approve",
+  closeTab: "Close tab",
+  togglePanel: "Toggle panel",
+};
+
 export interface AgentExecutionsScreenProps {
+  /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
+  shell?: AgentShell;
   title: string;
   jobs: ExecJob[];
   /** Clock value (seconds) at load. 0 = 11:47:00. */
@@ -46,26 +110,26 @@ export interface AgentExecutionsScreenProps {
   /** Simulated seconds per real second. */
   speed?: number;
   autoPlay?: boolean;
-  labels: {
-    live: string;
-    runNow: string;
-    now: string;
-    inSeconds: (n: number) => string;
-    needsYou: string;
-    running: string;
-    started: string;
-    took: string;
-    soFar: (s: number) => string;
-    trigger: string;
-    cost: string;
-    steps: string;
-    handoffs: string;
-    ago: (s: number) => string;
-    reject: string;
-    approve: string;
-  };
-  onApprove?: (id: string) => void;
-  onReject?: (id: string) => void;
+  /** Translated texts; English by default. */
+  labels?: Partial<AgentExecutionsLabels>;
+  /** Job shown in the detail panel (controlled). `null` follows the newest job. */
+  selectedId?: string | null;
+  /** Job shown at load when uncontrolled. Default: the newest job. */
+  defaultSelectedId?: string | null;
+  /** Called with the job id when the selection changes. */
+  onSelectedIdChange?: (id: string | null) => void;
+  /** Called with the job id and the job when a job row is chosen. */
+  onSelectJob?: (id: string, job: ExecJob) => void;
+  /** Called with the job id and the job when its approval is approved. */
+  onApprove?: (id: string, job: ExecJob) => void;
+  /** Called with the job id and the job when its approval is rejected. */
+  onReject?: (id: string, job: ExecJob) => void;
+  /** Called when the "Run now" button is pressed. */
+  onRunNow?: () => void;
+  /** Called with the job id and the job when the detail tab's close button is pressed. */
+  onCloseDetail?: (id: string, job: ExecJob) => void;
+  /** Called when the detail panel toggle is pressed. */
+  onTogglePanel?: () => void;
 }
 
 const PX = 8.53; // native px per second
@@ -77,9 +141,32 @@ const hms = (s: number) => {
 const hex = (c: string, a: number) => `${c}${Math.round(a * 255).toString(16).padStart(2, "0")}`;
 
 /** Agent executions screen. */
-export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed = 1.43, autoPlay = true, labels, onApprove, onReject }: AgentExecutionsScreenProps) {
+export function AgentExecutionsScreen({
+  shell,
+  title,
+  jobs,
+  startTime,
+  endTime,
+  speed = 1.43,
+  autoPlay = true,
+  labels: labelsProp,
+  selectedId,
+  defaultSelectedId = null,
+  onSelectedIdChange,
+  onSelectJob,
+  onApprove,
+  onReject,
+  onRunNow,
+  onCloseDetail,
+  onTogglePanel,
+}: AgentExecutionsScreenProps) {
+  const labels = { ...defaultLabels, ...labelsProp };
   const now = useSimClock(autoPlay, startTime, speed, endTime);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useControllableState<string | null>({ value: selectedId, defaultValue: defaultSelectedId, onChange: onSelectedIdChange });
+  const pick = (j: ExecJob) => {
+    setPicked(j.id);
+    onSelectJob?.(j.id, j);
+  };
   const [decided, setDecided] = useState<Record<string, "approved" | "rejected">>({});
   const visible = jobs.filter((j) => j.start - 1 <= now);
   const blocked = visible.find((j) => j.needsYou && j.start <= now && !decided[j.id]);
@@ -100,13 +187,20 @@ export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed =
 
   return (
     <AgentFrame
+      shell={shell}
       brand="Northwind"
       activeId="Executions"
       nav={[navSection("a", ["Overview", "Agents", "Executions", "Workflows", "Tools"])]}
       asideWidth={366}
       aside={
         sel && (
-          <DetailPanel tab={sel.name} tabIcon={<PixelGlyph pattern={sel.glyph} color={sel.color} />}>
+          <DetailPanel
+            tab={sel.name}
+            tabIcon={<PixelGlyph pattern={sel.glyph} color={sel.color} />}
+            onClose={onCloseDetail && (() => onCloseDetail(sel.id, sel))}
+            onTogglePanel={onTogglePanel}
+            labels={{ closeTab: labels.closeTab, togglePanel: labels.togglePanel }}
+          >
             <div className="flex items-center gap-3">
               <GlyphTile className="size-7"><PixelGlyph pattern={sel.glyph} color={sel.color} /></GlyphTile>
               <div className="min-w-0 flex-1">
@@ -131,8 +225,8 @@ export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed =
                   <div className="mt-3 rounded-lg border border-warning/30 bg-warning-bg p-3 text-[0.875rem] leading-5 text-warning">
                     {d.approval}
                     <div className="mt-2 flex justify-end gap-2">
-                      <Button variant="secondary" size="sm" onClick={() => { setDecided((p) => ({ ...p, [sel.id]: "rejected" })); onReject?.(sel.id); }}>{labels.reject}</Button>
-                      <Button variant="primary" size="sm" leadingIcon={<Check />} onClick={() => { setDecided((p) => ({ ...p, [sel.id]: "approved" })); onApprove?.(sel.id); }}>{labels.approve}</Button>
+                      <Button variant="secondary" size="sm" onClick={() => { setDecided((p) => ({ ...p, [sel.id]: "rejected" })); onReject?.(sel.id, sel); }}>{labels.reject}</Button>
+                      <Button variant="primary" size="sm" leadingIcon={<Check />} onClick={() => { setDecided((p) => ({ ...p, [sel.id]: "approved" })); onApprove?.(sel.id, sel); }}>{labels.approve}</Button>
                     </div>
                   </div>
                 )}
@@ -182,7 +276,7 @@ export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed =
               <span className="size-1.5 rounded-full bg-success" />
               {labels.live}
             </span>
-            <Button variant="secondary" size="sm" leadingIcon={<Play />}>{labels.runNow}</Button>
+            <Button variant="secondary" size="sm" leadingIcon={<Play />} onClick={onRunNow}>{labels.runNow}</Button>
           </div>
         </header>
         <div className="relative min-h-0 flex-1 overflow-hidden">
@@ -205,9 +299,9 @@ export function AgentExecutionsScreen({ title, jobs, startTime, endTime, speed =
                   key={j.id}
                   role="listitem"
                   className={cn("relative flex h-[2.125rem] cursor-pointer items-center hover:bg-white/[0.03]", sel?.id === j.id && "bg-white/[0.035]")}
-                  onClick={() => setPicked(j.id)}
+                  onClick={() => pick(j)}
                 >
-                  <button type="button" onClick={() => setPicked(j.id)} className="flex items-center gap-2.5 px-3 text-[0.875rem] text-fg" style={{ width: 280 }}>
+                  <button type="button" onClick={(e) => { e.stopPropagation(); pick(j); }} className="flex items-center gap-2.5 px-3 text-[0.875rem] text-fg" style={{ width: 280 }}>
                     <GlyphTile className="size-6"><PixelGlyph pattern={j.glyph} color={j.color} /></GlyphTile>
                     <span className="truncate">{j.name}</span>
                   </button>

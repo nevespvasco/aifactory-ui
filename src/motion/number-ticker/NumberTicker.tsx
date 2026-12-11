@@ -1,4 +1,5 @@
-import { useMemo, type HTMLAttributes } from "react";
+// api-audit-ignore format the default `locale` is the original "en-US" so the look does not change; apps pass `locale` or a `format` function.
+import { useEffect, useMemo, useRef, type HTMLAttributes } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 
@@ -15,6 +16,12 @@ export interface NumberTickerProps extends Omit<HTMLAttributes<HTMLSpanElement>,
   stagger?: number;
   /** Roll from 0 on first render instead of showing `value` immediately. */
   animateOnMount?: boolean;
+  /** Playback speed multiplier: `2` rolls twice as fast (duration and stagger are divided by it). */
+  speed?: number;
+  /** Skip the roll: the digits jump straight to `value` (like `prefers-reduced-motion`). */
+  paused?: boolean;
+  /** Called with the value once its roll has finished (immediately when paused or under reduced motion). */
+  onComplete?: (value: number) => void;
 }
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -46,6 +53,9 @@ export function NumberTicker({
   duration = 0.9,
   stagger = 0.04,
   animateOnMount = true,
+  speed = 1,
+  paused = false,
+  onComplete,
   className,
   ...props
 }: NumberTickerProps) {
@@ -56,6 +66,26 @@ export function NumberTicker({
   );
   const chars = [...text];
   const lastDigitIdx = chars.map((c, i) => (/\d/.test(c) ? i : -1)).filter((i) => i >= 0);
+  const still = reduced || paused;
+  const k = speed > 0 ? speed : 1;
+  const totalSeconds = still ? 0 : (duration + Math.max(0, lastDigitIdx.length - 1) * stagger) / k;
+
+  // The leftmost digit starts last, so the roll is over `totalSeconds` after the text changed.
+  const completeRef = useRef(onComplete);
+  completeRef.current = onComplete;
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const secondsRef = useRef(totalSeconds);
+  secondsRef.current = totalSeconds;
+  const skipMount = useRef(!animateOnMount);
+  useEffect(() => {
+    if (skipMount.current) {
+      skipMount.current = false;
+      return;
+    }
+    const id = window.setTimeout(() => completeRef.current?.(valueRef.current), secondsRef.current * 1000);
+    return () => window.clearTimeout(id);
+  }, [text]);
   return (
     <span
       role="text"
@@ -77,8 +107,8 @@ export function NumberTicker({
             key={`${chars.length - i}-d`}
             digit={Number(ch)}
             from={animateOnMount ? 0 : Number(ch)}
-            duration={reduced ? 0 : duration}
-            delay={reduced ? 0 : rank * stagger}
+            duration={still ? 0 : duration / k}
+            delay={still ? 0 : (rank * stagger) / k}
           />
         );
       })}

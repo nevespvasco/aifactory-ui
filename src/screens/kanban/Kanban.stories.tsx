@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { Activity, Bell, Bug, CreditCard, Inbox, Layers, Mail, User, Settings2 } from "lucide-react";
 import { defaultFooter } from "../_shared/product-app";
 import { KanbanScreen, type KanbanTask } from "./KanbanScreen";
@@ -54,6 +56,13 @@ const meta = {
         ],
       },
     ],
+    onSelectTab: fn(),
+    onTabChange: fn(),
+    onViewChange: fn(),
+    onFavourite: fn(),
+    onFilter: fn(),
+    onSort: fn(),
+    onNewTask: fn(),
   },
   argTypes: { nav: { control: false }, columns: { control: false }, tabs: { control: false }, footer: { control: false } },
 } satisfies Meta<typeof KanbanScreen>;
@@ -62,3 +71,34 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/screens/kanban-dark.mp4`). */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    onCrumbSelect: fn(),
+    onSelectTask: fn(),
+    crumbs: [{ id: "inbox", label: "Entrada" }, { id: "overview", label: "Resumo" }],
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Inbox: "Entrada", Activity: "Atividade", "My issues": "As minhas tarefas", Board: "Quadro", Projects: "Projetos" },
+      sectionLabels: { g1: "Problemas" },
+    },
+    labels: {
+      filter: "Filtrar", sort: "Ordenar por", board: "Quadro", list: "Lista", newTask: "Nova tarefa", favourite: "Favorito", view: "Vista", tasks: "Tarefas",
+      completed: "Concluída", priority: (p) => ({ low: "prioridade baixa", medium: "prioridade média", high: "prioridade alta" })[p],
+    },
+  },
+};
+
+/** The app owns the active tab and the board / list view. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [tab, setTab] = useState("open");
+    const [view, setView] = useState<"board" | "list">("list");
+    return <KanbanScreen {...args} tab={tab} onTabChange={setTab} view={view} onViewChange={setView} />;
+  },
+};

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { Circle, FileText, Folder, Sheet } from "lucide-react";
@@ -71,6 +72,15 @@ const meta = {
       showAgents: "Show agents",
     },
     onDecide: fn(),
+    onTabChange: fn(),
+    onSelectedChange: fn(),
+    onSelectTask: fn(),
+    onCollapsedChange: fn(),
+    onToggleGroup: fn(),
+    onNewTask: fn(),
+    onNewTab: fn(),
+    onShowAgents: fn(),
+    onTogglePanel: fn(),
   },
   argTypes: { nav: { control: false }, groups: { control: false }, detail: { control: false } },
 } satisfies Meta<typeof AgentTasksScreen>;
@@ -79,3 +89,42 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors `videos/screens/agent-tasks-dark.mp4`. */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    onCloseDetail: fn(),
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Thread: "Conversa", Inbox: "Entrada", Tasks: "Tarefas", Memory: "Memória", Settings: "Definições" },
+      sectionLabels: { g1: "Espaço de trabalho" },
+    },
+  },
+};
+
+/** Tab, selected task and collapsed groups owned by the app. */
+export const Controlled: Story = {
+  render: (a) => {
+    const [tab, setTab] = useState("Done");
+    const [selected, setSelected] = useState(a.groups[0]?.tasks[1]?.id);
+    const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+    return (
+      <AgentTasksScreen {...a} tab={tab} onTabChange={setTab} selected={selected} onSelectedChange={setSelected} collapsed={collapsed} onCollapsedChange={setCollapsed} />
+    );
+  },
+};
+
+/** Portuguese text. */
+export const Translated: Story = {
+  args: {
+    labels: { newTab: "Novo separador", closeTab: "Fechar separador", togglePanel: "Alternar painel", noTasks: "Sem tarefas" },
+    title: "Tarefas",
+    tabs: ["Ativas", "Concluídas"],
+    newTask: "Nova tarefa",
+    needsYou: "Precisa de si",
+  },
+};

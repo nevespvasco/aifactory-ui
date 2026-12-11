@@ -50,6 +50,12 @@ const meta = {
     autoPlay: true,
     onConnect: fn(),
     onSkip: fn(),
+    onZoomOut: fn(),
+    onZoomIn: fn(),
+    onFitView: fn(),
+    onResetView: fn(),
+    onHistory: fn(),
+    onNewChat: fn(),
   },
   argTypes: { shell: { control: false }, agents: { control: false }, orchestrator: { control: false } },
 } satisfies Meta<typeof AgentRunScreen>;
@@ -63,3 +69,22 @@ export const Overview: Story = {};
 export const Working: Story = { args: { autoPlay: false, time: 3 } };
 /** Frozen once Research is stuck. */
 export const NeedsYou: Story = { args: { autoPlay: false, time: 6 } };
+
+/** The rail wired to the app, the composer sending a message, and Portuguese text. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      ...meta.args.shell,
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar",
+      navLabels: { new: "Nova conversa", folders: "Pastas", apps: "Integrações" },
+    },
+    composer: { onSubmit: fn(), onValueChange: fn(), onModeChange: fn(), placeholder: "Pergunte qualquer coisa ou use / para comandos...", labels: { sendMessage: "Enviar mensagem" } },
+    labels: { zoomOut: "Reduzir", zoomIn: "Ampliar", fitView: "Ajustar à vista", resetView: "Repor vista", history: "Histórico", newChat: "Nova conversa", approval: "Aprovação", modeAuto: "Automático", modeFast: "Rápido" },
+    autoPlay: false,
+    time: 6,
+  },
+};

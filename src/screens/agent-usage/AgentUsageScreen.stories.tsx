@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { AlertTriangle, Gauge, TrendingUp } from "lucide-react";
 import { AgentUsageScreen } from "./AgentUsageScreen";
 
@@ -58,6 +60,10 @@ const meta = {
         { name: "Weekly update", runs: "3 runs", cost: "€4.10" },
       ],
     },
+    onViewChange: fn(),
+    onSelectRow: fn(),
+    onOpenNote: fn(),
+    onTogglePanel: fn(),
   },
   argTypes: { nav: { control: false }, rows: { control: false }, notes: { control: false }, detail: { control: false } },
 } satisfies Meta<typeof AgentUsageScreen>;
@@ -66,3 +72,37 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors `videos/screens/agent-usage-dark.mp4`. */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app: navigation, search, user and translated item labels. */
+export const WiredShell: Story = {
+  args: {
+    onCloseDetail: fn(),
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Thread: "Conversa", Inbox: "Entrada", Tasks: "Tarefas", Memory: "Memória", Schedules: "Agendas", Activity: "Atividade", Usage: "Utilização", Permissions: "Permissões", Settings: "Definições" },
+      sectionLabels: { g1: "Espaço de trabalho" },
+    },
+  },
+};
+
+/** The breakdown view is owned by the app. */
+export const Controlled: Story = {
+  render: (a) => {
+    const [view, setView] = useState(a.views[1]?.value ?? a.views[0]?.value);
+    return <AgentUsageScreen {...a} view={view} onViewChange={setView} />;
+  },
+};
+
+/** Portuguese text. */
+export const Translated: Story = {
+  args: {
+    labels: { spendChart: "Gasto ao longo do mês", closeTab: "Fechar separador", togglePanel: "Alternar painel" },
+    title: "Utilização",
+    period: "Novembro",
+    spentTitle: "Gasto em novembro",
+  },
+};

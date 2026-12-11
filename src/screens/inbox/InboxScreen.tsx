@@ -3,10 +3,12 @@
  * free-text answer, Later / Send; right panel: tabs (task + artifacts) with status, steps and artifact chips.
  * Reuses: screens/_shared/product-app (AppShell), @/components/button, lucide-react.
  */
-import { useState, type ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { Check, Plus, PanelRight, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
+import type { ScreenShell } from "../_layouts";
 import { ProductApp, type ProductNavGroup } from "../_shared/product-app";
 
 export interface InboxItem {
@@ -41,12 +43,96 @@ export interface InboxTab {
   icon: ReactNode;
   closable?: boolean;
 }
-export interface InboxScreenProps {
+/** Fixed words of the inbox screen (aria-labels); English by default. */
+export interface InboxLabels {
+  /** Accessible name of the close icon on a closable panel tab. */
+  closeTab: string;
+  /** Accessible name of the "+" button above the panel. */
+  newTab: string;
+  /** Accessible name of the panel toggle button. */
+  togglePanel: string;
+  /** Accessible name of the Open / Done tab list. */
+  inboxFilter: string;
+  /** Accessible name of the unread dot. */
+  unread: string;
+}
+export const defaultInboxLabels: InboxLabels = {
+  closeTab: "Close tab",
+  newTab: "New tab",
+  togglePanel: "Toggle panel",
+  inboxFilter: "Inbox filter",
+  unread: "Unread",
+};
+
+/** What the Send button hands to `onSend`. */
+export interface InboxAnswer {
+  /** Chosen option id (undefined when the question has no options). */
+  optionId?: string;
+  /** The chosen option. */
+  option?: InboxOption;
+  /** Free-text answer typed in the field. */
+  text: string;
+}
+
+export interface InboxScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "title" | "placeholder"> {
+  /** App wiring of the sidebar: navigation (ids are the English labels), search, user, translations, `fluid`. */
+  shell?: ScreenShell;
+  /** Translated fixed words (aria-labels). */
+  labels?: Partial<InboxLabels>;
   workspace: string;
   nav: ProductNavGroup[];
   active: string;
   list: { title: string; count: number; tabs: [string, string]; items: InboxItem[] };
+  /** Initially selected inbox item. */
   selectedId: string;
+  /** Controlled selected inbox item id (`selectedId` stays the initial value). */
+  selected?: string;
+  /** Initial selected inbox item id when uncontrolled; defaults to `selectedId`. */
+  defaultSelected?: string;
+  /** Called when the selected inbox item changes. */
+  onSelectedChange?: (id: string) => void;
+  /** Called with the item id and item when an inbox row is pressed. */
+  onSelectItem?: (id: string, item: InboxItem) => void;
+  /** Controlled Open / Done filter (one of `list.tabs`). */
+  filter?: string;
+  /** Initial filter when uncontrolled; defaults to the first of `list.tabs`. */
+  defaultFilter?: string;
+  /** Called when the Open / Done filter changes. */
+  onFilterChange?: (filter: string) => void;
+  /** Controlled chosen option id. */
+  option?: string;
+  /** Initial chosen option id when uncontrolled; defaults to the first option. */
+  defaultOption?: string;
+  /** Called when the chosen option changes. */
+  onOptionChange?: (id: string | undefined) => void;
+  /** Called with the option id and option when an option is pressed. */
+  onSelectOption?: (id: string, option: InboxOption) => void;
+  /** Controlled free-text answer. */
+  answer?: string;
+  /** Initial free-text answer when uncontrolled. */
+  defaultAnswer?: string;
+  /** Called when the free-text answer changes. */
+  onAnswerChange?: (text: string) => void;
+  /** Called with the selected item id and item when Later is pressed. */
+  onLater?: (id: string, item: InboxItem | undefined) => void;
+  /** Called with the selected item id and the answer when Send is pressed. */
+  onSend?: (id: string, answer: InboxAnswer) => void;
+  /** Controlled active panel tab id (`panel.activeTab` stays the initial value). */
+  tab?: string;
+  /** Initial active panel tab id when uncontrolled; defaults to `panel.activeTab`. */
+  defaultTab?: string;
+  /** Called when the active panel tab changes. */
+  onTabChange?: (id: string) => void;
+  /** Called with the tab id and tab when a panel tab is pressed. */
+  onSelectTab?: (id: string, tab: InboxTab) => void;
+  /** Called with the tab id and tab when a closable tab's close icon is pressed (the icon is inert without it). */
+  onCloseTab?: (id: string, tab: InboxTab) => void;
+  /** Called when the "+" button above the panel is pressed. */
+  onNewTab?: () => void;
+  /** Called when the panel toggle button is pressed. */
+  onTogglePanel?: () => void;
+  /** Called with the artifact id and artifact when an artifact chip is pressed. */
+  onOpenArtifact?: (id: string, artifact: InboxArtifact) => void;
   detail: {
     eyebrowIcon: ReactNode;
     eyebrow: string;
@@ -80,43 +166,81 @@ function StepDot({ s }: { s: InboxStep["state"] }) {
 }
 
 /** Inbox screen with a task panel. */
-export function InboxScreen(p: InboxScreenProps) {
-  const [sel, setSel] = useState(p.selectedId);
-  const [open, setOpen] = useState(p.detail.options[0]?.id);
-  const [tab, setTab] = useState(p.list.tabs[0]);
+export function InboxScreen({
+  shell, labels, workspace, nav, active, list, selectedId, selected, defaultSelected, onSelectedChange, onSelectItem,
+  filter: filterProp, defaultFilter, onFilterChange, option, defaultOption, onOptionChange, onSelectOption,
+  answer, defaultAnswer = "", onAnswerChange, onLater, onSend, tab: tabProp, defaultTab, onTabChange, onSelectTab, onCloseTab,
+  onNewTab, onTogglePanel, onOpenArtifact, detail, panel, ...rest
+}: InboxScreenProps) {
+  const p = { list, detail, panel };
+  const t = { ...defaultInboxLabels, ...labels };
+  const [sel, setSel] = useControllableState({ value: selected, defaultValue: defaultSelected ?? selectedId, onChange: onSelectedChange });
+  const [open, setOpen] = useControllableState<string | undefined>({ value: option, defaultValue: defaultOption ?? p.detail.options[0]?.id, onChange: onOptionChange });
+  const [filter, setFilter] = useControllableState({ value: filterProp, defaultValue: defaultFilter ?? p.list.tabs[0], onChange: onFilterChange });
+  const [text, setText] = useControllableState({ value: answer, defaultValue: defaultAnswer, onChange: onAnswerChange });
+  const [activeTab, setActiveTab] = useControllableState({ value: tabProp, defaultValue: defaultTab ?? p.panel.activeTab, onChange: onTabChange });
   return (
     <ProductApp
-      workspace={p.workspace}
-      nav={p.nav}
-      active={p.active}
+      {...rest}
+      shell={shell}
+      workspace={workspace}
+      nav={nav}
+      active={active}
       asideWidth={389}
       contentClassName="overflow-hidden"
       aside={
         <div className="flex h-full flex-col bg-surface">
           <div className="flex h-[2.5625rem] shrink-0 items-center justify-between pl-1.5 pr-2.5 pt-1">
             <div role="tablist" className="flex min-w-0 items-center gap-1">
-              {p.panel.tabs.map((t) => (
+              {p.panel.tabs.map((pt) => (
                 <button
-                  key={t.id}
+                  key={pt.id}
                   type="button"
                   role="tab"
-                  aria-selected={t.id === p.panel.activeTab}
+                  aria-selected={pt.id === activeTab}
+                  onClick={() => {
+                    setActiveTab(pt.id);
+                    onSelectTab?.(pt.id, pt);
+                  }}
+                  onKeyDown={
+                    pt.closable && onCloseTab
+                      ? (e) => {
+                          if (e.key === "Delete" || e.key === "Backspace") {
+                            e.preventDefault();
+                            onCloseTab(pt.id, pt);
+                          }
+                        }
+                      : undefined
+                  }
                   className={cn(
                     "inline-flex h-7 items-center gap-2 rounded-md px-2.5 text-[0.875rem] transition-colors [&_svg]:size-3.5",
-                    t.id === p.panel.activeTab ? "w-[7rem] bg-raised text-fg" : "w-[5.75rem] text-muted hover:text-fg",
+                    pt.id === activeTab ? "w-[7rem] bg-raised text-fg" : "w-[5.75rem] text-muted hover:text-fg",
                   )}
                 >
-                  <span className="shrink-0 text-muted">{t.icon}</span>
-                  <span className="min-w-0 flex-1 truncate text-left">{t.label}</span>
-                  {t.closable && <X className="size-3 shrink-0 text-muted" aria-label="Close tab" />}
+                  <span className="shrink-0 text-muted">{pt.icon}</span>
+                  <span className="min-w-0 flex-1 truncate text-left">{pt.label}</span>
+                  {pt.closable && (
+                    <X
+                      className="size-3 shrink-0 text-muted"
+                      aria-label={t.closeTab}
+                      onClick={
+                        onCloseTab
+                          ? (e) => {
+                              e.stopPropagation();
+                              onCloseTab(pt.id, pt);
+                            }
+                          : undefined
+                      }
+                    />
+                  )}
                 </button>
               ))}
             </div>
             <div className="flex items-center gap-1 text-muted">
-              <button type="button" aria-label="New tab" className="inline-flex size-7 items-center justify-center rounded-md hover:bg-white/[0.05] hover:text-fg">
+              <button type="button" aria-label={t.newTab} onClick={onNewTab} className="inline-flex size-7 items-center justify-center rounded-md hover:bg-white/[0.05] hover:text-fg">
                 <Plus className="size-4" />
               </button>
-              <button type="button" aria-label="Toggle panel" className="inline-flex size-7 items-center justify-center rounded-md hover:bg-white/[0.05] hover:text-fg">
+              <button type="button" aria-label={t.togglePanel} onClick={onTogglePanel} className="inline-flex size-7 items-center justify-center rounded-md hover:bg-white/[0.05] hover:text-fg">
                 <PanelRight className="size-[1.125rem] stroke-[1.5]" />
               </button>
             </div>
@@ -148,7 +272,7 @@ export function InboxScreen(p: InboxScreenProps) {
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {p.panel.artifacts.map((a) => (
-                <button key={a.id} type="button" className="inline-flex h-8 items-center gap-2 rounded-lg bg-raised px-2.5 text-[0.875rem] text-fg hover:bg-[#2e2e30] [&_svg]:size-3.5">
+                <button key={a.id} type="button" onClick={() => onOpenArtifact?.(a.id, a)} className="inline-flex h-8 items-center gap-2 rounded-lg bg-raised px-2.5 text-[0.875rem] text-fg hover:bg-[#2e2e30] [&_svg]:size-3.5">
                   {a.icon}
                   {a.label}
                 </button>
@@ -165,17 +289,17 @@ export function InboxScreen(p: InboxScreenProps) {
               {p.list.title}
               <span className="text-[#909096]">{p.list.count}</span>
             </div>
-            <div role="tablist" aria-label="Inbox filter" className="flex items-center rounded-lg bg-surface p-0.5">
-              {p.list.tabs.map((t) => (
+            <div role="tablist" aria-label={t.inboxFilter} className="flex items-center rounded-lg bg-surface p-0.5">
+              {p.list.tabs.map((ft) => (
                 <button
-                  key={t}
+                  key={ft}
                   type="button"
                   role="tab"
-                  aria-selected={t === tab}
-                  onClick={() => setTab(t)}
-                  className={cn("h-7 rounded-md px-2.5 text-[0.875rem] transition-colors", t === tab ? "bg-raised text-fg" : "text-muted hover:text-fg")}
+                  aria-selected={ft === filter}
+                  onClick={() => setFilter(ft)}
+                  className={cn("h-7 rounded-md px-2.5 text-[0.875rem] transition-colors", ft === filter ? "bg-raised text-fg" : "text-muted hover:text-fg")}
                 >
-                  {t}
+                  {ft}
                 </button>
               ))}
             </div>
@@ -185,7 +309,10 @@ export function InboxScreen(p: InboxScreenProps) {
               <li key={it.id}>
                 <button
                   type="button"
-                  onClick={() => setSel(it.id)}
+                  onClick={() => {
+                    setSel(it.id);
+                    onSelectItem?.(it.id, it);
+                  }}
                   className={cn("flex h-[3.75rem] w-full items-start gap-3 rounded-lg px-[0.8125rem] pt-[0.5625rem] text-left transition-colors", it.id === sel ? "bg-[#222025]" : "hover:bg-white/[0.03]")}
                 >
                   <span className="mt-0.5 inline-flex size-[1.125rem] shrink-0 items-center justify-center [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">{it.icon}</span>
@@ -193,7 +320,7 @@ export function InboxScreen(p: InboxScreenProps) {
                     <span className="block truncate text-[0.875rem] leading-5 text-fg">{it.title}</span>
                     <span className="block text-[0.8125rem] leading-5 text-[#909096]">{it.sub}</span>
                   </span>
-                  {it.unread && <span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" aria-label="Unread" />}
+                  {it.unread && <span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" aria-label={t.unread} />}
                 </button>
               </li>
             ))}
@@ -216,7 +343,10 @@ export function InboxScreen(p: InboxScreenProps) {
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    onClick={() => setOpen(o.id)}
+                    onClick={() => {
+                      setOpen(o.id);
+                      onSelectOption?.(o.id, o);
+                    }}
                     className={cn("flex w-full items-start gap-3 rounded-lg px-[0.8125rem] py-[0.6875rem] text-left transition-colors", on ? "bg-[#282829]" : "hover:bg-white/[0.03]")}
                   >
                     <span className={cn("mt-0.5 inline-flex size-[1.3125rem] shrink-0 items-center justify-center rounded-md border text-[0.75rem]", on ? "border-transparent bg-fg text-[#1b1b1d]" : "border-line-strong text-muted")}>{i + 1}</span>
@@ -242,9 +372,16 @@ export function InboxScreen(p: InboxScreenProps) {
               })}
             </div>
             <div className="mt-[1.0625rem] flex items-center gap-3">
-              <input aria-label={p.detail.placeholder} placeholder={p.detail.placeholder} className="h-[2.125rem] min-w-0 flex-1 rounded-lg bg-[#181819] px-3.5 text-[0.90625rem] text-fg outline-none placeholder:text-[#909096] focus-visible:ring-1 focus-visible:ring-line-strong" />
-              <Button variant="ghost" size="sm" className="h-8 text-fg">{p.detail.later}</Button>
-              <Button variant="primary" size="sm" className="h-8">{p.detail.send}</Button>
+              <input value={text} onChange={(e) => setText(e.target.value)} aria-label={p.detail.placeholder} placeholder={p.detail.placeholder} className="h-[2.125rem] min-w-0 flex-1 rounded-lg bg-[#181819] px-3.5 text-[0.90625rem] text-fg outline-none placeholder:text-[#909096] focus-visible:ring-1 focus-visible:ring-line-strong" />
+              <Button variant="ghost" size="sm" className="h-8 text-fg" onClick={() => onLater?.(sel, p.list.items.find((i) => i.id === sel))}>{p.detail.later}</Button>
+              <Button
+                variant="primary"
+                size="sm"
+                className="h-8"
+                onClick={() => onSend?.(sel, { optionId: open, option: p.detail.options.find((o) => o.id === open), text })}
+              >
+                {p.detail.send}
+              </Button>
             </div>
           </div>
         </section>

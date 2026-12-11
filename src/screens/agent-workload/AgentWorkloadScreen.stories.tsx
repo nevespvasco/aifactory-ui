@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { CircleDot, Clock, Hourglass, LayoutGrid } from "lucide-react";
 import { AgentWorkloadScreen, type WorkloadAgent } from "./AgentWorkloadScreen";
 
@@ -48,6 +49,7 @@ const meta = {
     agentsTitle: "Agents",
     columns: { now: "Now", peak: "Peak", runs: "Runs" },
     agents,
+    onTogglePanel: fn(),
   },
   argTypes: { nav: { control: false }, agents: { control: false }, today: { control: false } },
 } satisfies Meta<typeof AgentWorkloadScreen>;
@@ -57,3 +59,18 @@ void LayoutGrid;
 
 /** Mirrors `videos/screens/agent-workload-dark.mp4`. */
 export const Overview: Story = {};
+
+/** The sidebar wired to the app (navigation, search, user, translated labels) and Portuguese screen text. */
+export const WiredShell: Story = {
+  args: {
+    shell: {
+      onNavigate: fn(),
+      onSearch: fn(),
+      onToggleSidebar: fn(),
+      user: { name: "Ana Costa", initials: "AC", onClick: fn() },
+      searchPlaceholder: "Pesquisar...",
+      navLabels: { Overview: "Visão geral", Agents: "Agentes", Executions: "Execuções", Workload: "Carga", Guardrails: "Limites" },
+    },
+    labels: { togglePanel: "Mostrar ou ocultar painel", agentLoad: (name: string) => `Carga de ${name}`, noAgents: "Sem agentes" },
+  },
+};

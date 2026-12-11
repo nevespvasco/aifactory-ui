@@ -3,11 +3,12 @@
  * helpers, with connectors) above a trace panel (waterfall of calls, live counters) that ticks while the run is live.
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/button, lucide-react.
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AlertTriangle, Check, ChevronDown, ChevronRight, Clock3, Crosshair, Hash, Maximize2, Minus, Pause, Plus, Square } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
-import { AgentFrame, navSection } from "../_shared/agent-frame";
+import { AgentFrame, navSection, type AgentShell } from "../_shared/agent-frame";
 import { useSimClock } from "../_shared/use-sim-clock";
 
 export type OrchStatus = "done" | "running" | "failed" | "needs" | "queued";
@@ -47,7 +48,37 @@ export interface TraceRow {
   expanded?: boolean;
 }
 
+/** Every fixed text of the screen, so it can be translated. */
+export interface AgentOrchestrationLabels {
+  /** Pause button. */
+  pause: string;
+  /** Stop button. */
+  stop: string;
+  /** Zoom-in button. */
+  zoomIn: string;
+  /** Zoom-out button. */
+  zoomOut: string;
+  /** Fit-to-screen button. */
+  fit: string;
+  /** Center button. */
+  center: string;
+  /** Shown when there are no agents to draw. */
+  noAgents: string;
+}
+
+const defaultLabels: AgentOrchestrationLabels = {
+  pause: "Pause run",
+  stop: "Stop",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  fit: "Fit to screen",
+  center: "Center",
+  noAgents: "No agents in this run",
+};
+
 export interface AgentOrchestrationScreenProps {
+  /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
+  shell?: AgentShell;
   workflow: string;
   runId: string;
   liveLabel: string;
@@ -64,11 +95,34 @@ export interface AgentOrchestrationScreenProps {
     /** Run time in seconds at load. */
     runSeconds: number;
   };
-  labels: { pause: string; stop: string; zoomIn: string; zoomOut: string; fit: string; center: string };
+  /** Translated texts; English by default. */
+  labels?: Partial<AgentOrchestrationLabels>;
   autoPlay?: boolean;
+  /** Controlled trace tab id. */
+  tab?: string;
+  /** Trace tab id at load when uncontrolled. Default: the first tab. */
+  defaultTab?: string;
+  /** Called with the tab id when the trace tab changes. */
+  onTabChange?: (id: string) => void;
+  /** Controlled canvas zoom in percent (40 to 120). */
+  zoom?: number;
+  /** Canvas zoom at load when uncontrolled. Default 70. */
+  defaultZoom?: number;
+  /** Called with the zoom in percent when it changes. */
+  onZoomChange?: (zoom: number) => void;
+  /** Formats the running cost in the trace header; without it the cost renders as `$` and two decimals. */
+  formatCost?: (cost: number) => string;
+  /** Formats the running token count in the trace header; without it tokens render in thousands with one decimal and a `K`. */
+  formatTokens?: (tokens: number) => string;
+  /** Called when the Pause button is pressed. */
   onPause?: () => void;
+  /** Called when the Stop button is pressed. */
   onStop?: () => void;
+  /** Called when the canvas center button is pressed. */
+  onCenter?: () => void;
 }
+
+const orchNav = [navSection("a", ["Orchestrations", "Runs", "Agents", "Traces", "Datasets"], { Runs: "3" }), navSection("w", ["Knowledge", "Settings"], {}, "Workspace")];
 
 const CARD_W = 178;
 const CARD_H = 81;
@@ -96,12 +150,20 @@ function StatusPill({ s, label }: { s: OrchStatus; label: string }) {
 }
 
 /** Agent orchestration screen. */
-export function AgentOrchestrationScreen({ workflow, runId, liveLabel, nodes, rootId, statusLabels, trace, labels, autoPlay = true, onPause, onStop }: AgentOrchestrationScreenProps) {
+export function AgentOrchestrationScreen(p: AgentOrchestrationScreenProps) {
+  const { workflow, runId, liveLabel, nodes, rootId, statusLabels, trace, autoPlay = true, onPause, onStop, onCenter, formatCost, formatTokens } = p;
+  const labels = { ...defaultLabels, ...p.labels };
   const t = useSimClock(autoPlay, 0, 1, 1e6, 250);
-  const [zoom, setZoom] = useState(70);
-  const [tab, setTab] = useState(trace.tabs[0]!.id);
+  const [zoom, setZoom] = useControllableState<number>({ value: p.zoom, defaultValue: p.defaultZoom ?? 70, onChange: p.onZoomChange });
+  const [tab, setTab] = useControllableState<string>({ value: p.tab, defaultValue: p.defaultTab ?? trace.tabs[0]?.id ?? "", onChange: p.onTabChange });
   const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
-  const root = byId[rootId]!;
+  const root = byId[rootId] ?? nodes[0];
+  if (!root)
+    return (
+      <AgentFrame shell={p.shell} brand="Northwind" activeId="Orchestrations" nav={orchNav} contentClassName="overflow-hidden">
+        <p className="px-5 pt-4 text-[0.875rem] text-muted">{labels.noAgents}</p>
+      </AgentFrame>
+    );
   const tops = nodes.filter((n) => n.parent === rootId);
   const busY = root.y + CARD_H + 20;
   const run = trace.runSeconds + t;
@@ -121,9 +183,10 @@ export function AgentOrchestrationScreen({ workflow, runId, liveLabel, nodes, ro
       const d = dir === 0 ? `M${rx},${busY} V${n.y}` : `M${rx},${busY} H${cx - dir * 10} Q${cx},${busY} ${cx},${busY + 10} V${n.y}`;
       return [<path key={n.id} d={d} fill="none" stroke={col} strokeWidth="1.4" />];
     }
-    const p = byId[n.parent]!;
-    const px = p.x + 16;
-    const py = p.y + CARD_H;
+    const par = byId[n.parent];
+    if (!par) return [];
+    const px = par.x + 16;
+    const py = par.y + CARD_H;
     const cy = n.y + CARD_H / 2;
     return [
       <path key={n.id} d={`M${px},${py} V${cy - 10} Q${px},${cy} ${px + 10},${cy} H${n.x}`} fill="none" stroke={col} strokeWidth="1.4" />,
@@ -132,12 +195,7 @@ export function AgentOrchestrationScreen({ workflow, runId, liveLabel, nodes, ro
   });
 
   return (
-    <AgentFrame
-      brand="Northwind"
-      activeId="Orchestrations"
-      nav={[navSection("a", ["Orchestrations", "Runs", "Agents", "Traces", "Datasets"], { Runs: "3" }), navSection("w", ["Knowledge", "Settings"], {}, "Workspace")]}
-      contentClassName="overflow-hidden"
-    >
+    <AgentFrame shell={p.shell} brand="Northwind" activeId="Orchestrations" nav={orchNav} contentClassName="overflow-hidden">
       <div className="flex h-full flex-col">
         <div className="relative h-[41.875rem] shrink-0 overflow-hidden bg-[radial-gradient(circle,rgba(255,255,255,0.07)_1px,transparent_1.2px)] [background-size:24px_24px]">
           <div className="absolute left-2.5 top-2.5 z-10 flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[0.875rem] text-fg">
@@ -177,7 +235,7 @@ export function AgentOrchestrationScreen({ workflow, runId, liveLabel, nodes, ro
             })}
           </div>
           <div className="absolute bottom-[1.375rem] left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-line-strong bg-surface px-2 py-1">
-            <button type="button" aria-label={labels.center} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><Crosshair className="size-4" /></button>
+            <button type="button" aria-label={labels.center} onClick={onCenter} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><Crosshair className="size-4" /></button>
             <button type="button" aria-label={labels.fit} onClick={() => setZoom(70)} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><Maximize2 className="size-4" /></button>
             <button type="button" aria-label={labels.zoomOut} onClick={() => setZoom((z) => Math.max(40, z - 10))} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><Minus className="size-4" /></button>
             <span className="w-10 text-center text-[0.8125rem] text-fg">{zoom}%</span>
@@ -197,8 +255,8 @@ export function AgentOrchestrationScreen({ workflow, runId, liveLabel, nodes, ro
             <div className="flex h-[1.625rem] items-center gap-5 text-[0.8125rem] text-muted">
               <span className="inline-flex items-center gap-1.5"><Clock3 className="size-3.5" />{trace.stats.progress}</span>
               <span className="inline-flex items-center gap-1.5"><Clock3 className="size-3.5" />{mmss(run)}</span>
-              <span className="inline-flex items-center gap-1.5"><Hash className="size-3.5" />{(tokens / 1000).toFixed(1)}K</span>
-              <span className="text-fg">${cost.toFixed(2)}</span>
+              <span className="inline-flex items-center gap-1.5"><Hash className="size-3.5" />{formatTokens ? formatTokens(tokens) : <>{(tokens / 1000).toFixed(1)}K</>}</span>
+              <span className="text-fg">{formatCost ? formatCost(cost) : <>${cost.toFixed(2)}</>}</span>
               <ChevronDown className="-ml-2 size-4" />
             </div>
           </div>

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { GmailIcon, HubSpotIcon, SalesforceIcon, SlackIcon } from "../_parts/logos";
 import { LinkedInMark } from "../_parts/extra-brand-marks";
 import { AgentTeam } from "./AgentTeam";
@@ -25,4 +26,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/illustrations/agent-team-dark.mp4`). Portraits are neutral placeholders. */
 export const Overview: Story = {};
+/** With `onSend` the send button becomes a real button. */
+export const Interactive: Story = { args: { autoPlay: false, onSend: fn(), label: "Agent team builder" } };
+export const Translated: Story = { args: { autoPlay: false, prompt: "Cria uma equipa para o meu pipeline", onSend: fn(), labels: { send: "Enviar" } } };
 export const Static: Story = { args: { autoPlay: false } };

@@ -2,18 +2,21 @@
  * Screen: settings / General. Composition of screens/_layouts SettingsLayout + SettingsCard rows.
  * Reuses: @/components/{button,form-field (FieldInput),text-area}, lucide-react.
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Bell, CreditCard, Cpu, Lock, Palette, Shield, Trash2, Upload, User, Users, Building2 } from "lucide-react";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
 import { FieldInput } from "@/components/form-field";
 import { TextArea } from "@/components/text-area";
-import { SettingsCard, SettingsLayout, SettingsRow, SettingsSection, type AppNavSection } from "../_layouts";
+import { SettingsCard, SettingsLayout, SettingsRow, SettingsSection, type AppNavSection, type SettingsLayoutProps } from "../_layouts";
 
-export interface SettingsGeneralProps {
+export interface SettingsGeneralProps
+  extends Omit<SettingsLayoutProps, "groups" | "activeKey" | "title" | "description" | "children" | "contentWidth" | "user" | "searchPlaceholder" | "searchShortcut"> {
   /** Settings navigation groups. */
   groups: AppNavSection[];
   /** Active page id. */
   activeKey?: string;
+  /** Signed-in user's name in the sidebar footer (overridden by `shell.user`). */
   userName: string;
   title: string;
   description: string;
@@ -22,7 +25,23 @@ export interface SettingsGeneralProps {
   url: { label: string; hint: string; prefix: string; value: string };
   context: { title: string; description: string; placeholder: string; hint: string; maxLength: number };
   danger: { title: string; label: string; hint: string; action: string };
+  /** Workspace name in the field (controlled). `name.value` is the initial value. */
+  workspaceName?: string;
+  /** Called with the text on every edit of the name field. */
+  onWorkspaceNameChange?: (name: string) => void;
+  /** Workspace URL slug in the field (controlled). `url.value` is the initial value. */
+  slug?: string;
+  /** Called with the slug on every edit of the URL field. */
+  onSlugChange?: (slug: string) => void;
+  /** Company context text (controlled). */
+  contextValue?: string;
+  /** Initial company context text when uncontrolled. */
+  defaultContextValue?: string;
+  /** Called with the text on every edit of the company context. */
+  onContextChange?: (text: string) => void;
+  /** Called when the icon upload button is pressed. */
   onUpload?: () => void;
+  /** Called when the delete workspace button is pressed. */
   onDelete?: () => void;
 }
 
@@ -55,11 +74,33 @@ export const settingsGroups: AppNavSection[] = [
 ];
 
 /** Workspace general settings page. */
-export function SettingsGeneral({ groups, activeKey = "general", userName, title, description, icon, name, url, context, danger, onUpload, onDelete }: SettingsGeneralProps) {
-  const [wsName, setWsName] = useState(name.value);
-  const [slug, setSlug] = useState(url.value);
+export function SettingsGeneral({
+  groups,
+  activeKey = "general",
+  userName,
+  title,
+  description,
+  icon,
+  name,
+  url,
+  context,
+  danger,
+  workspaceName,
+  onWorkspaceNameChange,
+  slug: slugProp,
+  onSlugChange,
+  contextValue,
+  defaultContextValue,
+  onContextChange,
+  onUpload,
+  onDelete,
+  ...frame
+}: SettingsGeneralProps) {
+  const [wsName, setWsName] = useControllableState({ value: workspaceName, defaultValue: name.value, onChange: onWorkspaceNameChange });
+  const [slug, setSlug] = useControllableState({ value: slugProp, defaultValue: url.value, onChange: onSlugChange });
   return (
     <SettingsLayout
+      {...frame}
       groups={groups}
       activeKey={activeKey}
       searchPlaceholder="Search..."
@@ -92,6 +133,9 @@ export function SettingsGeneral({ groups, activeKey = "general", userName, title
           label={<span className="sr-only">{context.title}</span>}
           placeholder={context.placeholder}
           hint={context.hint}
+          value={contextValue}
+          defaultValue={defaultContextValue}
+          onValueChange={onContextChange}
           maxLength={context.maxLength}
           showCount
           expandable

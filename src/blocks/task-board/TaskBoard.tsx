@@ -3,11 +3,12 @@
  * Reuses: Avatar (assignees, photos replaced by tone-only placeholders) and Button (filter / compact).
  * Columns, cards and the search field are block-specific markup.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type HTMLAttributes, type ReactNode } from "react";
 import { CheckSquare2, Clock, Eye, GitPullRequest, LayoutPanelTop, ListFilter, Search, Square, Star } from "lucide-react";
 import { Avatar, type AvatarTone } from "@/components/avatar";
 import { Button } from "@/components/button";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type TaskStatus = "todo" | "in-review" | "in-progress" | "done";
 export type TaskPriority = "low" | "medium" | "high";
@@ -47,9 +48,50 @@ export interface TaskColumnData {
   title: string;
 }
 
-export interface TaskBoardProps {
-  /** Breadcrumb trail; the last item is emphasised. */
-  breadcrumb: string[];
+/** One step of the breadcrumb trail. */
+export interface TaskBreadcrumbItem {
+  /** Stable id (the React key). */
+  id: string;
+  label: string;
+}
+
+/** Fixed UI texts of the board. The toolbar texts keep their own props. */
+export interface TaskBoardLabels {
+  /** Accessible name of the board. */
+  taskBoard: string;
+  /** Accessible name of the breadcrumb. */
+  breadcrumb: string;
+  /** Accessible name of the star button. */
+  star: string;
+  /** Task counter when `countLabel` is not passed. */
+  tasks: (count: number) => string;
+  /** Label row of a card without labels (a card's own `noLabelsText` wins). */
+  noLabels: string;
+  /** "Estimate M" in the meta line. */
+  estimate: (estimate: string) => string;
+  /** "Created Mar 4" in the meta line. */
+  created: (date: string) => string;
+  /** Accessible name of the priority bars. */
+  priority: (level: TaskPriority) => string;
+  /** Status word at the bottom of a card. */
+  status: Record<TaskStatus, string>;
+}
+
+const defaultLabels: TaskBoardLabels = {
+  taskBoard: "Task board",
+  breadcrumb: "Breadcrumb",
+  star: "Star",
+  tasks: (n) => `${n} tasks`,
+  noLabels: "No labels",
+  estimate: (e) => `Estimate ${e}`,
+  created: (d) => `Created ${d}`,
+  priority: (level) => `${level} priority`,
+  status: { todo: "Todo", "in-review": "In review", "in-progress": "In progress", done: "Done" },
+};
+
+export interface TaskBoardProps extends HTMLAttributes<HTMLElement> {
+  /** Breadcrumb trail; the last item is emphasised. Plain strings use themselves as id. */
+  breadcrumb: Array<string | TaskBreadcrumbItem>;
   columns: TaskColumnData[];
   tasks: TaskCardData[];
   /** Text of the task counter, e.g. `11 tasks`. Defaults to the number of matching tasks. */
@@ -58,11 +100,30 @@ export interface TaskBoardProps {
   filterLabel?: string;
   compactLabel?: string;
   onFilter?: () => void;
+  /** Called with the card's task (its `id` is on the object) when a card is pressed. */
   onTaskOpen?: (task: TaskCardData) => void;
-  className?: string;
+  /** Search text (controlled). */
+  query?: string;
+  /** Initial search text when uncontrolled. */
+  defaultQuery?: string;
+  /** Called when the search text changes. */
+  onQueryChange?: (query: string) => void;
+  /** Compact cards (controlled). */
+  compact?: boolean;
+  /** Initial compact state when uncontrolled. */
+  defaultCompact?: boolean;
+  /** Called when the compact toggle is pressed. */
+  onCompactChange?: (compact: boolean) => void;
+  /** Whether the board is starred (controlled). */
+  starred?: boolean;
+  /** Initial starred state when uncontrolled. */
+  defaultStarred?: boolean;
+  /** Called when the star button is pressed. */
+  onStarredChange?: (starred: boolean) => void;
+  /** Override any fixed UI text. */
+  labels?: Partial<TaskBoardLabels>;
 }
 
-const statusLabel: Record<TaskStatus, string> = { todo: "Todo", "in-review": "In review", "in-progress": "In progress", done: "Done" };
 const statusIcon: Record<TaskStatus, ReactNode> = {
   todo: <Square />,
   "in-review": <Eye />,
@@ -76,10 +137,10 @@ const prio: Record<TaskPriority, { on: number; color: string }> = {
   high: { on: 3, color: "#ef5a4c" },
 };
 
-function Priority({ level }: { level: TaskPriority }) {
+function Priority({ level, label }: { level: TaskPriority; label: string }) {
   const { on, color } = prio[level];
   return (
-    <svg role="img" aria-label={`${level} priority`} viewBox="0 0 7 6" className="h-[0.375rem] w-[0.4375rem]">
+    <svg role="img" aria-label={label} viewBox="0 0 7 6" className="h-[0.375rem] w-[0.4375rem]">
       {[0, 1, 2].map((i) => (
         <rect key={i} x={i * 2.5} y={4 - i * 2} width="1.6" height={2 + i * 2} rx=".4" fill={i < on ? color : "#44444a"} />
       ))}
@@ -87,8 +148,8 @@ function Priority({ level }: { level: TaskPriority }) {
   );
 }
 
-function Card({ task, compact, onOpen }: { task: TaskCardData; compact: boolean; onOpen?: (t: TaskCardData) => void }) {
-  const meta = [task.key, task.estimate && `Estimate ${task.estimate}`, `Created ${task.created}`].filter(Boolean).join(" · ");
+function Card({ task, compact, onOpen, text }: { task: TaskCardData; compact: boolean; onOpen?: (t: TaskCardData) => void; text: TaskBoardLabels }) {
+  const meta = [task.key, task.estimate && text.estimate(task.estimate), text.created(task.created)].filter(Boolean).join(" · ");
   return (
     <li>
       <button
@@ -100,7 +161,7 @@ function Card({ task, compact, onOpen }: { task: TaskCardData; compact: boolean;
         )}
       >
         <span className="absolute left-[0.59375rem] top-[0.6875rem]">
-          <Priority level={task.priority} />
+          <Priority level={task.priority} label={text.priority(task.priority)} />
         </span>
         <span className="absolute left-[1.4375rem] right-[0.5rem] top-[0.46875rem] line-clamp-2 text-[0.5125rem] font-medium leading-[0.78125rem] text-fg">{task.title}</span>
         {!compact && (
@@ -115,7 +176,7 @@ function Card({ task, compact, onOpen }: { task: TaskCardData; compact: boolean;
                   </span>
                 ))
               ) : (
-                <span className="text-[#909096]">{task.noLabelsText ?? "No labels"}</span>
+                <span className="text-[#909096]">{task.noLabelsText ?? text.noLabels}</span>
               )}
             </span>
           </>
@@ -123,7 +184,7 @@ function Card({ task, compact, onOpen }: { task: TaskCardData; compact: boolean;
         <span className={cn("absolute inset-x-[0.53125rem] flex items-center justify-between", compact ? "bottom-[0.375rem]" : "bottom-[0.375rem]")}>
           <span className="flex items-center gap-[0.28125rem] pl-[0.9375rem] text-[0.4875rem] leading-[0.75rem] text-[#9b9ba0] [&_svg]:size-[0.40625rem] [&_svg]:stroke-[1.75]">
             {statusIcon[task.status]}
-            {statusLabel[task.status]}
+            {text.status[task.status]}
           </span>
           <span className="flex items-center gap-[0.3125rem] text-[0.4875rem] text-[#909096] [&_svg]:size-[0.40625rem]">
             {task.pullRequest && (
@@ -166,30 +227,43 @@ export function TaskBoard({
   compactLabel = "Compact",
   onFilter,
   onTaskOpen,
+  query: queryProp,
+  defaultQuery = "",
+  onQueryChange,
+  compact: compactProp,
+  defaultCompact = false,
+  onCompactChange,
+  starred: starredProp,
+  defaultStarred = false,
+  onStarredChange,
+  labels,
   className,
+  ...rest
 }: TaskBoardProps) {
-  const [query, setQuery] = useState("");
-  const [compact, setCompact] = useState(false);
-  const [starred, setStarred] = useState(false);
+  const text: TaskBoardLabels = { ...defaultLabels, ...labels, status: { ...defaultLabels.status, ...labels?.status } };
+  const [query, setQuery] = useControllableState<string>({ value: queryProp, defaultValue: defaultQuery, onChange: onQueryChange });
+  const [compact, setCompact] = useControllableState<boolean>({ value: compactProp, defaultValue: defaultCompact, onChange: onCompactChange });
+  const [starred, setStarred] = useControllableState<boolean>({ value: starredProp, defaultValue: defaultStarred, onChange: onStarredChange });
+  const crumbs = breadcrumb.map((b) => (typeof b === "string" ? { id: b, label: b } : b));
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? tasks.filter((t) => `${t.key} ${t.title}`.toLowerCase().includes(q)) : tasks;
   }, [tasks, query]);
   const ghost = "h-[1.15625rem] gap-[0.25rem] rounded-[0.3125rem] px-[0.25rem] text-[0.5rem] [&_svg]:size-[0.5rem]";
   return (
-    <section aria-label="Task board" className={cn("h-[22.25rem] w-full max-w-[48.375rem] rounded-[0.625rem] border border-line bg-[#19191b] px-2", className)}>
+    <section aria-label={text.taskBoard} {...rest} className={cn("h-[22.25rem] w-full max-w-[48.375rem] rounded-[0.625rem] border border-line bg-[#19191b] px-2", className)}>
       <header className="flex h-[2.0625rem] items-center justify-between pl-[0.28125rem] pr-0">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-[0.375rem] text-[0.50625rem] text-[#909096]">
-          {breadcrumb.map((b, i) => (
-            <span key={b} className="flex items-center gap-[0.375rem]">
+        <nav aria-label={text.breadcrumb} className="flex items-center gap-[0.375rem] text-[0.50625rem] text-[#909096]">
+          {crumbs.map((b, i) => (
+            <span key={b.id} className="flex items-center gap-[0.375rem]">
               {i > 0 && <span aria-hidden>/</span>}
-              <span className={cn(i === breadcrumb.length - 1 && "font-medium text-fg")}>{b}</span>
+              <span className={cn(i === crumbs.length - 1 && "font-medium text-fg")}>{b.label}</span>
             </span>
           ))}
           <button
             type="button"
             aria-pressed={starred}
-            aria-label="Star"
+            aria-label={text.star}
             onClick={() => setStarred((s) => !s)}
             className="ml-[0.125rem] grid size-[0.625rem] place-items-center text-muted transition-colors hover:text-fg"
           >
@@ -197,7 +271,7 @@ export function TaskBoard({
           </button>
         </nav>
         <div className="flex items-center gap-[0.4375rem]">
-          <span className="text-[0.53125rem] text-[#909096]">{countLabel ?? `${shown.length} tasks`}</span>
+          <span className="text-[0.53125rem] text-[#909096]">{countLabel ?? text.tasks(shown.length)}</span>
           <label className="flex h-[1.15625rem] w-[7.75rem] items-center gap-[0.3125rem] rounded-[0.3125rem] border border-line bg-[#1c1c1e] px-[0.375rem] text-muted focus-within:border-line-strong">
             <Search className="size-[0.5rem]" strokeWidth={1.5} />
             <input
@@ -230,7 +304,7 @@ export function TaskBoard({
               </h3>
               <ul className="flex flex-col gap-[0.15625rem]">
                 {items.map((t) => (
-                  <Card key={t.id} task={t} compact={compact} onOpen={onTaskOpen} />
+                  <Card key={t.id} task={t} compact={compact} onOpen={onTaskOpen} text={text} />
                 ))}
               </ul>
             </section>

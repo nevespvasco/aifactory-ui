@@ -1,7 +1,8 @@
 // Reuses: _parts model marks (in the story). Vertical picker wheel that auto-advances.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type HTMLAttributes, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { K } from "../_parts";
 
 export interface ModelWheelItem {
@@ -11,20 +12,23 @@ export interface ModelWheelItem {
   icon: ReactNode;
 }
 
-export interface ModelWheelProps {
+export interface ModelWheelProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Rows of the wheel, in list order; the wheel loops. */
   items: ModelWheelItem[];
   /** Index of the highlighted row (controlled). Omit to let the wheel run on its own. */
   active?: number;
   /** Start the wheel on this row when uncontrolled. */
+  defaultActive?: number;
+  /** @deprecated Use `defaultActive`. */
   initialIndex?: number;
   /** Advance on its own. */
   autoPlay?: boolean;
   /** Milliseconds each row stays highlighted. */
   interval?: number;
-  /** Called when the highlighted row changes. */
+  /** Called when the highlighted row changes (also when `autoPlay` advances it). Not called on mount. */
   onActiveChange?: (index: number) => void;
-  className?: string;
+  /** Accessible name. Without it the illustration is decorative (`aria-hidden`); with it the root is `role="img"`. */
+  label?: string;
 }
 
 /** Offsets (still px) of rows from the centre row, and their look. */
@@ -36,33 +40,29 @@ const ALPHA = [1, 0.58, 0.5, 0.22];
 const ICON_ALPHA = [1, 0.9, 0.42, 0.14];
 
 /** A vertical wheel: the highlighted row sits in a pill, neighbours shrink and fade away. */
-export function ModelWheel({ items, active, initialIndex = 0, autoPlay = true, interval = 2000, onActiveChange, className }: ModelWheelProps) {
+export function ModelWheel({ items, active, defaultActive, initialIndex, autoPlay = true, interval = 2000, onActiveChange, label, className, style, ...rest }: ModelWheelProps) {
   const reduce = useReducedMotion();
-  const [own, setOwn] = useState(initialIndex);
-  const idx = active ?? own;
+  const [idx, setIdx] = useControllableState({ value: active, defaultValue: defaultActive ?? initialIndex ?? 0, onChange: onActiveChange });
   const n = items.length;
+  const a11y = label !== undefined ? { role: "img", "aria-label": label } : { "aria-hidden": true as const };
 
   useEffect(() => {
     if (!autoPlay || reduce || active !== undefined || n < 2) return;
     const t = window.setInterval(() => {
-      setOwn((i) => (i + 1) % n);
+      setIdx((i) => (i + 1) % n);
     }, interval);
     return () => window.clearInterval(t);
-  }, [autoPlay, reduce, active, n, interval]);
-
-  useEffect(() => {
-    onActiveChange?.(idx);
-  }, [idx, onActiveChange]);
+  }, [autoPlay, reduce, active, n, interval, setIdx]);
 
   const rows = [] as { i: number; d: number }[];
-  for (let d = -3; d <= 3; d++) rows.push({ i: (((idx + d) % n) + n) % n, d });
+  if (n > 0) for (let d = -3; d <= 3; d++) rows.push({ i: (((idx + d) % n) + n) % n, d });
 
   return (
     <div
-      role="listbox"
-      aria-label="Models"
+      {...a11y}
+      {...rest}
       className={cn("relative shrink-0", className)}
-      style={{ width: 120 * K, height: 190 * K }}
+      style={{ ...style, width: 120 * K, height: 190 * K }}
     >
       {rows.map(({ i, d }) => {
         const a = Math.abs(d);
@@ -71,8 +71,6 @@ export function ModelWheel({ items, active, initialIndex = 0, autoPlay = true, i
         return (
           <motion.div
             key={i}
-            role="option"
-            aria-selected={d === 0}
             className={cn(
               "absolute left-1/2 top-1/2 flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-[1rem] font-medium",
               d === 0 ? "bg-[#2c2c2f] text-fg" : "text-muted",

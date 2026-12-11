@@ -34,3 +34,6 @@ export const Overview: Story = { render: (args) => <GridBackground {...args}><He
 export const Dense: Story = { args: { cellSize: 24, fade: 60 }, render: Overview.render };
 
 export const Still: Story = { args: { speed: 0 }, render: Overview.render };
+
+/** The drift stops where it is. */
+export const Paused: Story = { args: { paused: true } };

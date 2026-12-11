@@ -4,12 +4,14 @@
  * (sparkline + delta + volume) with a chart/table toggle.
  * Reuses: screens/_shared/{product-app,product-charts}, @/components/switch, @/components/button, lucide-react.
  */
-import { useState } from "react";
+import type { HTMLAttributes } from "react";
 import { ArrowDown, ArrowUp, ChartLine, ChartNoAxesCombined, Link2, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
 import { Switch } from "@/components/switch";
 import { Sparkline } from "../_shared/product-charts";
+import type { ScreenShell } from "../_layouts";
 import { ProductApp, type ProductFooter, type ProductNavGroup } from "../_shared/product-app";
 
 export interface KeywordRow {
@@ -23,7 +25,40 @@ export interface KeywordRow {
   /** Sparkline values (trending list only). */
   trend?: number[];
 }
-export interface PromptExplorerScreenProps {
+export type PromptExplorerView = "chart" | "table";
+
+/** Fixed words of the prompt explorer screen (aria-labels); English by default. */
+export interface PromptExplorerLabels {
+  /** Accessible name of the search button in the composer. */
+  search: string;
+  /** Accessible name of the attach-link button in the composer. */
+  attachLink: string;
+  /** Accessible name of the chart / table toggle group. */
+  view: string;
+  /** Accessible name of the chart view button. */
+  chartView: string;
+  /** Accessible name of the table view button. */
+  tableView: string;
+  /** Accessible name of the upward change arrow. */
+  up: string;
+  /** Accessible name of the downward change arrow. */
+  down: string;
+}
+export const defaultPromptExplorerLabels: PromptExplorerLabels = {
+  search: "Search",
+  attachLink: "Attach link",
+  view: "View",
+  chartView: "Chart view",
+  tableView: "Table view",
+  up: "Up",
+  down: "Down",
+};
+
+export interface PromptExplorerScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "title" | "placeholder"> {
+  /** App wiring of the sidebar: navigation (ids are the English labels), search, user, translations, `fluid`. */
+  shell?: ScreenShell;
+  /** Translated fixed words (aria-labels). */
+  labels?: Partial<PromptExplorerLabels>;
   workspace: string;
   nav: ProductNavGroup[];
   active: string;
@@ -34,26 +69,55 @@ export interface PromptExplorerScreenProps {
   analyse: string;
   popular: { title: string; rows: KeywordRow[] };
   trending: { title: string; rows: KeywordRow[] };
+  /** Called with the prompt text and the bulk-analysis switch when Analyse is pressed. */
   onAnalyse?: (prompt: string, bulk: boolean) => void;
+  /** Controlled prompt text. */
+  prompt?: string;
+  /** Initial prompt text when uncontrolled. */
+  defaultPrompt?: string;
+  /** Called when the prompt text changes. */
+  onPromptChange?: (prompt: string) => void;
+  /** Controlled bulk-analysis switch. */
+  bulk?: boolean;
+  /** Initial bulk-analysis switch when uncontrolled. */
+  defaultBulk?: boolean;
+  /** Called when the bulk-analysis switch changes. */
+  onBulkChange?: (bulk: boolean) => void;
+  /** Controlled chart / table view of the trending list. */
+  view?: PromptExplorerView;
+  /** Initial view when uncontrolled; "chart" by default. */
+  defaultView?: PromptExplorerView;
+  /** Called when the view changes. */
+  onViewChange?: (view: PromptExplorerView) => void;
+  /** Called with the prompt text when the composer's search button is pressed. */
+  onWebSearch?: (prompt: string) => void;
+  /** Called with the prompt text when the composer's attach-link button is pressed. */
+  onAttachLink?: (prompt: string) => void;
 }
 
-function Change({ r }: { r: KeywordRow }) {
+function Change({ r, labels }: { r: KeywordRow; labels: PromptExplorerLabels }) {
   const Arrow = r.direction === "up" ? ArrowUp : ArrowDown;
   return (
     <span className={cn("inline-flex w-[3.625rem] items-center gap-1 tabular-nums", r.direction === "up" ? "text-success" : "text-danger")}>
-      <Arrow className="size-3.5 stroke-[1.75]" aria-label={r.direction === "up" ? "Up" : "Down"} />
+      <Arrow className="size-3.5 stroke-[1.75]" aria-label={r.direction === "up" ? labels.up : labels.down} />
       {r.change}
     </span>
   );
 }
 
 /** Prompt explorer screen. */
-export function PromptExplorerScreen(p: PromptExplorerScreenProps) {
-  const [text, setText] = useState("");
-  const [bulk, setBulk] = useState(false);
-  const [view, setView] = useState<"chart" | "table">("chart");
+export function PromptExplorerScreen({
+  shell, labels, workspace, nav, active, footer, title, placeholder, bulkLabel, analyse, popular, trending, onAnalyse,
+  prompt, defaultPrompt = "", onPromptChange, bulk: bulkProp, defaultBulk = false, onBulkChange, view: viewProp, defaultView = "chart", onViewChange,
+  onWebSearch, onAttachLink, ...rest
+}: PromptExplorerScreenProps) {
+  const p = { title, placeholder, bulkLabel, analyse, popular, trending, onAnalyse };
+  const t = { ...defaultPromptExplorerLabels, ...labels };
+  const [text, setText] = useControllableState({ value: prompt, defaultValue: defaultPrompt, onChange: onPromptChange });
+  const [bulk, setBulk] = useControllableState({ value: bulkProp, defaultValue: defaultBulk, onChange: onBulkChange });
+  const [view, setView] = useControllableState<PromptExplorerView>({ value: viewProp, defaultValue: defaultView, onChange: onViewChange });
   return (
-    <ProductApp workspace={p.workspace} nav={p.nav} active={p.active} footer={p.footer} contentClassName="overflow-hidden">
+    <ProductApp {...rest} shell={shell} workspace={workspace} nav={nav} active={active} footer={footer} contentClassName="overflow-hidden">
       <div className="h-full px-[0.875rem] pt-[0.875rem]">
         <section
           className="relative flex h-[23.0625rem] flex-col items-center overflow-hidden rounded-t-xl pt-[4.6875rem]"
@@ -74,10 +138,10 @@ export function PromptExplorerScreen(p: PromptExplorerScreenProps) {
             />
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <button type="button" aria-label="Search" className="inline-flex size-[1.8125rem] items-center justify-center rounded-lg bg-raised text-fg-soft hover:text-fg">
+                <button type="button" aria-label={t.search} onClick={() => onWebSearch?.(text)} className="inline-flex size-[1.8125rem] items-center justify-center rounded-lg bg-raised text-fg-soft hover:text-fg">
                   <Search className="size-4 stroke-[1.5]" />
                 </button>
-                <button type="button" aria-label="Attach link" className="inline-flex size-[1.8125rem] items-center justify-center rounded-lg text-[#909096] hover:text-fg">
+                <button type="button" aria-label={t.attachLink} onClick={() => onAttachLink?.(text)} className="inline-flex size-[1.8125rem] items-center justify-center rounded-lg text-[#909096] hover:text-fg">
                   <Link2 className="size-4 stroke-[1.5]" />
                 </button>
               </div>
@@ -100,7 +164,7 @@ export function PromptExplorerScreen(p: PromptExplorerScreenProps) {
               {p.popular.rows.map((r) => (
                 <li key={r.id} className="flex h-[2.9375rem] items-center border-b border-line px-[0.75rem] text-[0.875rem] last:border-0">
                   <span className="flex-1 text-fg">{r.keyword}</span>
-                  <Change r={r} />
+                  <Change r={r} labels={t} />
                   <span className="ml-5 w-[3.25rem] text-right tabular-nums text-fg-soft">{r.volume}</span>
                 </li>
               ))}
@@ -109,13 +173,13 @@ export function PromptExplorerScreen(p: PromptExplorerScreenProps) {
           <section>
             <div className="flex items-start justify-between px-[1.3125rem] pt-[1.125rem]">
               <h2 className="pt-1 text-[1rem] font-medium leading-6 text-fg">{p.trending.title}</h2>
-              <div role="group" aria-label="View" className="flex gap-1.5">
+              <div role="group" aria-label={t.view} className="flex gap-1.5">
                 {(["chart", "table"] as const).map((v) => (
                   <button
                     key={v}
                     type="button"
                     aria-pressed={view === v}
-                    aria-label={v === "chart" ? "Chart view" : "Table view"}
+                    aria-label={v === "chart" ? t.chartView : t.tableView}
                     onClick={() => setView(v)}
                     className={cn("inline-flex size-[2.125rem] items-center justify-center rounded-lg transition-colors", view === v ? "bg-[#262826] text-success" : "text-[#909096] hover:text-fg")}
                   >
@@ -129,7 +193,7 @@ export function PromptExplorerScreen(p: PromptExplorerScreenProps) {
                 <li key={r.id} className="flex h-[2.9375rem] items-center border-b border-line px-[0.75rem] text-[0.875rem] last:border-0">
                   <span className="flex-1 text-fg">{r.keyword}</span>
                   {r.trend && <Sparkline values={r.trend} color="#7d7d82" width={52} height={22} className="mr-[2.4375rem]" />}
-                  <Change r={r} />
+                  <Change r={r} labels={t} />
                   <span className="ml-5 w-[3.25rem] text-right tabular-nums text-fg-soft">{r.volume}</span>
                 </li>
               ))}
