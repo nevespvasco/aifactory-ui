@@ -54,7 +54,7 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
       aria-invalid={bad || undefined}
       aria-describedby={describedBy}
       className={cn(
-        "peer group relative mt-0.5 grid size-4 shrink-0 place-items-center rounded-[0.28125rem] border bg-[#1f1f21] text-solid-fg outline-offset-2",
+        "peer group relative mt-0.5 grid size-4 shrink-0 place-items-center rounded-[0.28125rem] border bg-overlay text-solid-fg outline-offset-2",
         "transition-[background-color,border-color,transform] duration-150 ease-out-quint active:scale-90",
         "border-white/20 hover:border-white/35",
         "data-[state=checked]:border-solid data-[state=checked]:bg-solid data-[state=indeterminate]:border-solid data-[state=indeterminate]:bg-solid",
@@ -115,8 +115,8 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
     return (
       <div
         className={cn(
-          "relative flex gap-2.5 rounded-lg border border-line bg-[#1f1f21] pl-3 pr-1.5 py-2.5 transition-[background-color,border-color] duration-150",
-          !disabled && "hover:border-line-strong hover:bg-[#232325]",
+          "relative flex gap-2.5 rounded-lg border border-line bg-overlay pl-3 pr-1.5 py-2.5 transition-[background-color,border-color] duration-150",
+          !disabled && "hover:border-line-strong hover:bg-raised",
           bad && "border-danger-line",
           className,
         )}
