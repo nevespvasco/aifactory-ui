@@ -166,6 +166,7 @@ export * from "./components/spinner";
 export * from "./components/stage-strip";
 export * from "./components/stat-card";
 export * from "./components/stepper-form";
+export * from "./components/suggest-input";
 export * from "./components/switch";
 export * from "./components/tabs";
 export * from "./components/tag-input";
