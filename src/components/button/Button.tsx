@@ -16,7 +16,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   trailingIcon?: ReactNode;
   /** Square button for a lone icon. Requires `aria-label`. */
   iconOnly?: boolean;
-  /** Shows a spinner and blocks interaction. */
+  /** Shows a spinner and ignores clicks. The button stays focusable (`aria-disabled`, not `disabled`), so keyboard focus survives the wait. */
   loading?: boolean;
   /** Render as the child element (e.g. a link) instead of a `<button>`. */
   asChild?: boolean;
@@ -33,7 +33,7 @@ const variants: Record<ButtonVariant, string> = {
   secondary:
     "bg-surface text-fg shadow-button hover:bg-raised [&_svg]:text-fg-soft",
   ghost: "text-muted hover:bg-raised hover:text-fg",
-  danger: "bg-danger-bg text-danger hover:bg-[#4a302b]",
+  danger: "bg-danger-bg text-danger hover:bg-danger-bg-hover",
 };
 
 const sizes: Record<ButtonSize, string> = {
@@ -57,6 +57,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     children,
     disabled,
     type,
+    onClick,
     ...props
   },
   ref,
@@ -66,10 +67,18 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <Comp
       ref={ref}
       type={asChild ? undefined : (type ?? "button")}
-      disabled={disabled || loading}
+      disabled={disabled}
       aria-busy={loading || undefined}
+      aria-disabled={loading || undefined}
       data-variant={variant}
-      className={cn(base, variants[variant], sizes[size], iconOnly && iconSizes[size], className)}
+      className={cn(base, variants[variant], sizes[size], iconOnly && iconSizes[size], loading && "cursor-progress", className)}
+      onClick={
+        loading
+          ? (event) => {
+              event.preventDefault();
+            }
+          : onClick
+      }
       {...props}
     >
       {asChild ? (
