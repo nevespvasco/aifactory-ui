@@ -120,6 +120,7 @@ function Hero({ active }: { active: boolean }) {
   );
 }
 
+/** File drop area with a browse link, drag-over state and a list of files showing upload progress, with remove and retry. Upload progress is owned by the consumer. */
 export function Dropzone({
   files,
   onFilesAdded,

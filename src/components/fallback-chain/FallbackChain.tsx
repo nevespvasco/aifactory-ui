@@ -192,6 +192,7 @@ const tone = {
 
 /* ---------------------------------------------------------------- component */
 
+/** Model fallback chain: a request tries each target in priority order, failing over on errors and timeouts until one answers; plays on its own clock or from a controlled time. */
 export function FallbackChain({
   title,
   targets,

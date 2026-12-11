@@ -141,6 +141,7 @@ function ribbon(x0: number, y0: number, x1: number, y1: number) {
 
 const Sep = () => <span aria-hidden className="mx-[0.3125rem] inline-block h-2.5 w-px bg-white/15 align-[-1px]" />;
 
+/** Sankey-style run diagram: tokens flow from sources through models to outcomes, switchable between token counts and cost, with a chip for the previous run. */
 export function TokenFlow({
   title,
   icon,

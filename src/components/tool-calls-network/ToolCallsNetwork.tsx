@@ -221,6 +221,7 @@ const COL = { dot: 36, tile: 18, name: 180, agent: 119, size: 70, time: 61, gap:
 const WF_W = 230;
 const OV_PAD = 12;
 
+/** Session timeline of tool calls across agents: an overview strip with a brush, a waterfall of calls with filter tabs, search and sort, and a session clock that can play live. */
 export function ToolCallsNetwork({
   calls,
   agents,

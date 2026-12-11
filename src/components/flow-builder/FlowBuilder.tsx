@@ -358,6 +358,7 @@ function StepCard({
 
 /* ---------- component ---------- */
 
+/** Workflow builder canvas: a top-to-bottom list of step cards with branches and add-step controls, plus a test run that walks the steps and marks each as it completes. */
 export function FlowBuilder({
   title,
   steps,

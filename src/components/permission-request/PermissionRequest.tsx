@@ -76,6 +76,7 @@ const Kbd = ({ children, dark }: { children: ReactNode; dark?: boolean }) => (
   </kbd>
 );
 
+/** Permission prompt for an agent action: who wants to do what to which resource, a risk badge, the agent's reason, the details it would touch, a grant-duration choice, and Allow / Deny. */
 export function PermissionRequest({
   agent,
   action,
@@ -253,6 +254,7 @@ export interface PermissionGrantProps {
   className?: string;
 }
 
+/** Row showing an active permission grant: title, subject and time left, a progress bar for the remaining time, and a revoke action. */
 export function PermissionGrant({
   title,
   subject,

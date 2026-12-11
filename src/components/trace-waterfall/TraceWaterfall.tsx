@@ -211,6 +211,7 @@ function useAnimatedRange(target: number, animate: boolean) {
 
 /* -------------------------------------------------------------- component */
 
+/** Trace viewer: a collapsible tree of spans against a time axis that rescales as a playhead advances, with live counters for duration, cost, tokens, LLM calls, tool calls and errors. */
 export function TraceWaterfall({
   title = "Trace",
   subtitle,

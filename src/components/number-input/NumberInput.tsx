@@ -65,6 +65,7 @@ function parse(text: string, locale?: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Numeric field with stepper buttons, arrow and Page Up/Down keys, min/max clamping and locale-aware formatting; optional label, hint, prefix and suffix. */
 export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(function NumberInput(
   {
     value: valueProp,

@@ -112,6 +112,7 @@ function ExtractorMark({ done, reduced }: { done: boolean; reduced: boolean }) {
 
 const headerIcon = "flex size-[1.8125rem] shrink-0 items-center justify-center rounded-lg border border-line bg-[#1c1c1e]";
 
+/** Extraction map: an input document whose passages are linked to the typed output fields an extractor fills one by one, so each value shows where it was read from. */
 export function SourceMap({
   source,
   document: doc,

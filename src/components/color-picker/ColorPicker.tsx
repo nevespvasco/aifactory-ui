@@ -107,6 +107,7 @@ function useDrag(onMove: (x: number, y: number) => void) {
   };
 }
 
+/** Colour field: a swatch-and-hex trigger that opens a popover with a saturation/brightness area, a hue slider, a hex input and preset swatches. */
 export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(function ColorPicker(
   {
     value,

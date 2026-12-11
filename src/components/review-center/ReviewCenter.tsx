@@ -406,6 +406,7 @@ const actionBtn =
   "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 text-[0.8125rem] font-medium transition-colors duration-150 " +
   "disabled:pointer-events-none [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.75]";
 
+/** Review queue for agent output: a list of pending items with the selected one open (code or quoted text with the agent's notes), Approve / Edit / Reject / Skip with reject reasons, undo and keyboard shortcuts. */
 export function ReviewCenter({
   items: itemsProp,
   reviewed: reviewedProp,

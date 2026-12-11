@@ -157,6 +157,7 @@ function ChartIcon({ variants, values, reduced }: { variants: ExperimentVariant[
   );
 }
 
+/** A/B experiment card: status pill and progress in the header, then variants compared per metric (metric tabs, bars against the baseline), and a footer action to pick the winner. */
 export function ExperimentCard({
   title,
   status = "running",

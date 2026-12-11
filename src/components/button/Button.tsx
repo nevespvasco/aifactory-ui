@@ -44,6 +44,7 @@ const sizes: Record<ButtonSize, string> = {
 
 const iconSizes: Record<ButtonSize, string> = { sm: "size-7 px-0", md: "size-8 px-0", lg: "size-9 px-0" };
 
+/** Button with variants and sizes, optional leading and trailing icons, an icon-only form and a loading state; renders as its child (e.g. a link) with `asChild`. */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
     variant = "secondary",

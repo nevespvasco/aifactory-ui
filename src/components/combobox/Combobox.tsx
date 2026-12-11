@@ -83,6 +83,7 @@ const Kbd = ({ children }: { children: ReactNode }) => (
   </kbd>
 );
 
+/** Searchable select with single or multiple choice: a text input that filters a listbox of options (with descriptions), keyboard navigation and a selected-count footer. */
 export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Combobox(
   {
     options,

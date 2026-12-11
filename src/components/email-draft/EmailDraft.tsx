@@ -111,6 +111,7 @@ function Badge({ badge, className }: { badge: EmailDraftBadge; className?: strin
 
 const rise = { initial: { opacity: 0 }, animate: { opacity: 1 } };
 
+/** Email draft written by an agent: record header, recipient chip, optional attachment and body, a tone picker, and Discard / Send actions. */
 export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function EmailDraft(
   {
     title,

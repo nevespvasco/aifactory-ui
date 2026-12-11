@@ -14,6 +14,7 @@ export interface EmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, "t
   variant?: "card" | "bare";
 }
 
+/** Empty state with an icon tile, title, supporting copy and a call to action; as a bordered card or bare inside a panel. */
 export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function EmptyState(
   { icon, title, description, action, variant = "card", className, ...props },
   ref,

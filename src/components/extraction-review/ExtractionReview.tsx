@@ -224,6 +224,7 @@ function Curve({ link, stroke, on, reduced, delay = 0 }: { link: Link; stroke: s
   );
 }
 
+/** Typed extraction flow: an input document, an extractor that fills the output schema field by field, a detail card showing where each value came from, and the failure cases it learned from. */
 export function ExtractionReview({
   examples = [],
   activeExample,
