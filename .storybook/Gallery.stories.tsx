@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 /*
@@ -71,22 +71,103 @@ const css = `
 const SIZES = { S: 0.26, M: 0.36, L: 0.5 } as const;
 type Size = keyof typeof SIZES;
 
+/*
+ * Load queue. In dev, Vite serves every module separately, so each tile's iframe makes hundreds of requests;
+ * letting the browser start dozens at once fails with ERR_INSUFFICIENT_RESOURCES. Tiles near the viewport ask
+ * for a slot, at most MAX_LOADING iframes load at a time, and a tile that scrolls away before its turn leaves
+ * the queue.
+ */
+const MAX_LOADING = 3;
+const SLOT_TIMEOUT_MS = 20_000;
+const slots = { active: 0, waiting: [] as Array<() => void> };
+
+/** Calls `grant` when a slot is free; returns a function that leaves the queue if still waiting. */
+function requestSlot(grant: () => void): () => void {
+  if (slots.active < MAX_LOADING) {
+    slots.active++;
+    grant();
+    return () => {};
+  }
+  slots.waiting.push(grant);
+  return () => {
+    const i = slots.waiting.indexOf(grant);
+    if (i !== -1) slots.waiting.splice(i, 1);
+  };
+}
+
+function releaseSlot() {
+  const next = slots.waiting.shift();
+  if (next) next();
+  else slots.active = Math.max(0, slots.active - 1);
+}
+
 function Tile({ item, scale }: { item: Item; scale: number }) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [src, setSrc] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const holding = useRef(false);
   const w = Math.round(STAGE_W * scale);
   const h = Math.round(item.height * scale);
+
+  const release = () => {
+    if (!holding.current) return;
+    holding.current = false;
+    releaseSlot();
+  };
+
+  // Ask for a slot while near the viewport; give up the place in line when scrolled away.
+  useEffect(() => {
+    const el = frameRef.current;
+    if (src || !el) return;
+    let leave: (() => void) | null = null;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting && !leave) {
+          leave = requestSlot(() => {
+            leave = () => {};
+            holding.current = true;
+            setSrc(`iframe.html?id=${item.id}&viewMode=story`);
+          });
+        } else if (!entry?.isIntersecting && leave) {
+          leave();
+          leave = null;
+        }
+      },
+      { rootMargin: "300px 0px" },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      leave?.();
+    };
+  }, [src, item.id]);
+
+  // A slot is held until the iframe loads (or a timeout, so one stuck story cannot stall the queue).
+  useEffect(() => {
+    if (!src) return;
+    const t = setTimeout(release, SLOT_TIMEOUT_MS);
+    return () => {
+      clearTimeout(t);
+      release();
+    };
+  }, [src]);
+
   return (
     <a className="gal-tile" href={`./?path=/story/${item.id}`} target="_top" title={item.title}>
-      <div className="gal-frame" style={{ width: w, height: h }}>
-        <iframe
-          src={`iframe.html?id=${item.id}&viewMode=story`}
-          title={item.title}
-          loading="lazy"
-          tabIndex={-1}
-          scrolling="no"
-          onLoad={() => setLoaded(true)}
-          style={{ width: STAGE_W, height: item.height, transform: `scale(${scale})`, opacity: loaded ? 1 : 0 }}
-        />
+      <div ref={frameRef} className="gal-frame" style={{ width: w, height: h }}>
+        {src && (
+          <iframe
+            src={src}
+            title={item.title}
+            tabIndex={-1}
+            scrolling="no"
+            onLoad={() => {
+              setLoaded(true);
+              release();
+            }}
+            style={{ width: STAGE_W, height: item.height, transform: `scale(${scale})`, opacity: loaded ? 1 : 0 }}
+          />
+        )}
       </div>
       <span className="gal-name" style={{ width: w }}>{item.name}</span>
     </a>
