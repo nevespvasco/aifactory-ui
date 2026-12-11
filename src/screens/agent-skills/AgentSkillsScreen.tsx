@@ -165,14 +165,14 @@ export function AgentSkillsScreen({
       header={<span className="px-1 text-[0.875rem] font-medium text-fg">{title}</span>}
       headerActions={
         <>
-          <label className="flex h-7 w-[15.3125rem] items-center gap-2 rounded-md border border-line bg-surface px-2 text-[0.875rem] text-subtle focus-within:border-line-strong">
+          <label className="flex h-7 w-[15.3125rem] items-center @max-[48rem]:w-[5rem] gap-2 rounded-md border border-line bg-surface px-2 text-[0.875rem] text-subtle focus-within:border-line-strong">
             <Search className="size-3.5" />
             <input value={text} onChange={(e) => setText(e.target.value)} placeholder={searchPlaceholder} aria-label={searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-subtle" />
           </label>
           <Button size="sm" variant="secondary" leadingIcon={<Plus />} onClick={onNewSkill}>{newSkill}</Button>
         </>
       }
-      contentClassName="px-9 pb-4 pt-[1.15625rem]"
+      contentClassName="px-9 pb-4 pt-[1.15625rem] @max-[48rem]:px-4"
       aside={
         <div className="flex h-full flex-col">
           <AsideBar title={d.name} icon={d.icon} onClose={onCloseDetail} onTogglePanel={onTogglePanel} labels={{ closeTab: t.closeTab, togglePanel: t.togglePanel }} />
@@ -214,14 +214,14 @@ export function AgentSkillsScreen({
         </div>
       }
     >
-      <div role="tablist" className="mb-[1.3125rem] flex items-center gap-1">
+      <div role="tablist" className="mb-[1.3125rem] flex items-center gap-1 @max-[40rem]/main:flex-wrap">
         {categories.map((c) => (
           <button key={c} role="tab" type="button" aria-selected={cat === c} onClick={() => setCat(c)}
             className={cn("h-[1.625rem] rounded-md px-2 text-[0.875rem]", cat === c ? "bg-raised text-fg" : "text-muted hover:bg-white/[0.04] hover:text-fg")}>{c}</button>
         ))}
       </div>
       <SectionLabel className="mb-[0.59375rem] px-1"><span className="text-fg">{installedTitle}</span> <span className="ml-1 text-subtle">{installed.length}</span></SectionLabel>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-3 @max-[44rem]/main:grid-cols-2 @max-[30rem]/main:grid-cols-1">
         {installed.map((s) => (
           <Card
             key={s.id}
@@ -235,7 +235,7 @@ export function AgentSkillsScreen({
         ))}
       </div>
       <div className="mb-2 mt-8 px-1"><div className="text-[0.875rem] text-fg">{discoverTitle} <span className="ml-1 text-[0.8125rem] text-subtle">{discover.length}</span></div><div className="text-[0.8125rem] text-muted">{discoverHint}</div></div>
-      <div className="grid grid-cols-3 gap-3">{discover.map((s) => <Card key={s.id} c={s} labels={t} onAdd={() => onAddSkill?.(s.id, s)} />)}</div>
+      <div className="grid grid-cols-3 gap-3 @max-[44rem]/main:grid-cols-2 @max-[30rem]/main:grid-cols-1">{discover.map((s) => <Card key={s.id} c={s} labels={t} onAdd={() => onAddSkill?.(s.id, s)} />)}</div>
     </AgentApp>
   );
 }

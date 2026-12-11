@@ -188,8 +188,8 @@ export function LiveSession({ stream, plan, context, duration = 6000, autoPlay =
   );
   const active = steps[done];
   return (
-    <div {...rest} className={cn("w-full max-w-[53.4375rem]", className)}>
-      <div className="flex items-start gap-[0.9rem]" style={{ zoom: scale, width: 855 / scale }}>
+    <div {...rest} className={cn("@container w-full max-w-[53.4375rem]", className)}>
+      <div className="flex items-start gap-[0.9rem] @max-[50rem]:w-full! @max-[50rem]:flex-col @max-[50rem]:items-stretch" style={{ zoom: scale, width: 855 / scale }}>
         <CollaborationStream
           {...stream}
           autoPlay={autoPlay && fixed === undefined}
@@ -198,17 +198,18 @@ export function LiveSession({ stream, plan, context, duration = 6000, autoPlay =
           duration={duration}
           composer="stacked"
           height={624}
-          className="w-[40.6875rem]"
+          className="w-[40.6875rem] @max-[50rem]:w-full"
         />
-        <div className="flex w-[22.625rem] shrink-0 flex-col gap-[0.975rem]">
+        <div className="flex w-[22.625rem] shrink-0 flex-col gap-[0.975rem] @max-[50rem]:w-full">
           <TeamPlan
             {...planProps}
+            className="@max-[50rem]:w-full"
             steps={steps}
             done={done}
             elapsedSeconds={elapsedSeconds + t / 1000}
             stepSeconds={(active?.startSeconds ?? 0) + (t - last) / 1000}
           />
-          <ContextWindow freeLabel="free" showAction={false} columns={30} rows={4} {...contextProps} categories={categories} />
+          <ContextWindow freeLabel="free" showAction={false} columns={30} rows={4} {...contextProps} categories={categories} className={cn("@max-[50rem]:w-full", contextProps.className)} />
         </div>
       </div>
     </div>

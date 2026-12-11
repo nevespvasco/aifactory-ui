@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type HTMLAttributes } from "react";
 import { useReducedMotion } from "motion/react";
 import { Kbd } from "@/components/kbd";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { SoftGlow } from "../_parts/soft-glow";
 
 export interface VoiceCaptureShortcut {
@@ -58,6 +59,7 @@ function makeAmps(n: number, seed: number) {
 export function VoiceCapture({ actions, seconds = 0, autoPlay = true, bars = 85, stepMs = 120, label, labels, className, style, ...rest }: VoiceCaptureProps) {
   const text = { ...defaultVoiceCaptureLabels, ...labels };
   const reduced = useReducedMotion();
+  const fit = useFitScale<HTMLDivElement>(450);
   const live = autoPlay && !reduced;
   const stream = useMemo(() => makeAmps(bars + 4000, 7), [bars]);
   const [tick, setTick] = useState(0);
@@ -70,7 +72,7 @@ export function VoiceCapture({ actions, seconds = 0, autoPlay = true, bars = 85,
   const offset = live ? tick % 4000 : 0;
   const visible = stream.slice(offset, offset + bars);
   return (
-    <div {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} {...rest} className={cn("relative w-[28.125rem]", className)} style={{ maskImage: "linear-gradient(90deg,#000 80%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 80%,transparent)", ...style }}>
+    <div {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} {...rest} ref={fit.ref} className={cn("relative w-[28.125rem]", className)} style={{ maskImage: "linear-gradient(90deg,#000 80%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 80%,transparent)", ...style, ...fit.style }}>
       <SoftGlow className="top-[78%] left-[8%] h-12 w-[70%]" colors={["#2a5fa8", "#6a3a98"]} opacity={0.3} />
       <div className="relative rounded-[1.125rem] bg-[#161618] p-1 shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_20px_40px_-12px_rgb(0_0_0/0.6)]">
         <div role="img" aria-label={text.audioLevel} className="flex h-[6rem] items-center gap-[0.1875rem] rounded-[0.875rem] bg-[#1d1d20] px-[1.375rem]">

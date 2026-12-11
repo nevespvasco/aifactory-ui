@@ -7,6 +7,7 @@ import { Check, ChevronDown, ChevronsUpDown, Clock, Hand, Plus, X, Zap, AlertTri
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/button";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { AgentApp, type AgentNavGroup } from "../_shared/agent-app";
 import type { ScreenShell } from "../_layouts";
 
@@ -76,6 +77,8 @@ export interface AgentToolCallsScreenProps extends Omit<HTMLAttributes<HTMLDivEl
 }
 
 const W = 185;
+/** Width the tool graph is designed for; narrower parents shrink it with `useFitScale`. */
+const GRAPH_W = 1200;
 const ROW_TOP = [256, 341];
 const LEFTS = [223, 421, 618, 816];
 
@@ -106,6 +109,7 @@ export function AgentToolCallsScreen({
   const t = { ...defaultLabels, ...labels };
   const [tab, setTab] = useControllableState({ value: tabProp, defaultValue: defaultTab ?? tabs[0]?.id ?? "", onChange: onTabChange });
   const rows = tab === "failed" ? calls.filter((c) => c.status === "failed") : calls;
+  const fit = useFitScale<HTMLDivElement>(GRAPH_W);
   const opsLeft = 614 - 158;
   return (
     <AgentApp
@@ -116,23 +120,23 @@ export function AgentToolCallsScreen({
       activeId={activeNav}
       header={
         <>
-          <span className="flex h-7 items-center gap-2 rounded-md px-1.5 text-[0.875rem] font-medium text-fg hover:bg-white/[0.04]">
+          <span className="flex h-7 items-center gap-2 rounded-md px-1.5 text-[0.875rem] font-medium text-fg hover:bg-white/[0.04] @max-[32rem]/main:gap-1 @max-[32rem]/main:whitespace-nowrap @max-[32rem]/main:px-1">
             {agent.name}<span className="rounded-[0.25rem] bg-raised px-1 text-[0.625rem] font-medium tracking-wide text-muted">{agent.live}</span><ChevronDown className="size-3 text-[#909096]" />
           </span>
-          <span className="text-muted">/</span>
-          <span className="flex h-7 items-center gap-1 rounded-md px-1.5 text-[0.875rem] text-fg">{range}<ChevronDown className="size-3 text-[#909096]" /></span>
+          <span className="text-muted @max-[24rem]/main:hidden">/</span>
+          <span className="flex h-7 items-center gap-1 rounded-md px-1.5 text-[0.875rem] text-fg @max-[32rem]/main:whitespace-nowrap @max-[32rem]/main:px-1 @max-[24rem]/main:hidden">{range}<ChevronDown className="size-3 text-[#909096]" /></span>
         </>
       }
       headerActions={
         <>
-          <Button size="sm" variant="secondary" leadingIcon={<Plus />} onClick={onConnectTool}>{connectTool}</Button>
-          <Button size="sm" variant="secondary" leadingIcon={<PanelRight />} onClick={onPauseAgent}>{pauseAgent}</Button>
+          <Button size="sm" variant="secondary" className="@max-[32rem]/main:text-[0px]" leadingIcon={<Plus />} onClick={onConnectTool}>{connectTool}</Button>
+          <Button size="sm" variant="secondary" className="@max-[32rem]/main:text-[0px]" leadingIcon={<PanelRight />} onClick={onPauseAgent}>{pauseAgent}</Button>
         </>
       }
       contentClassName="overflow-hidden"
     >
-      <div className="flex h-full flex-col">
-        <div className="relative -mt-4 min-h-0 flex-1">
+      <div className="flex h-full flex-col @max-[48rem]/main:overflow-y-auto">
+        <div ref={fit.ref} className="relative -mt-4 min-h-0 flex-1 @max-[48rem]/main:h-[26rem] @max-[48rem]/main:flex-none" style={fit.style}>
           <svg className="pointer-events-none absolute inset-0 size-full" fill="none" aria-hidden>
             <g stroke="#3a6fb0" strokeWidth="1.5">
               <path d="M614 214 V 340" />
@@ -152,8 +156,8 @@ export function AgentToolCallsScreen({
           {toolsBottom.map((n, i) => <Node key={n.id} n={n} left={LEFTS[i]!} top={ROW_TOP[1]!} />)}
         </div>
 
-        <section className="h-[21.1875rem] shrink-0 overflow-hidden border-t border-line bg-[#141416]" aria-label={t.toolCalls}>
-          <div className="flex h-11 items-center justify-between px-3">
+        <section className="h-[21.1875rem] shrink-0 overflow-hidden border-t border-line bg-[#141416] @max-[48rem]/main:h-auto" aria-label={t.toolCalls}>
+          <div className="flex h-11 items-center justify-between px-3 @max-[48rem]/main:h-auto @max-[48rem]/main:flex-wrap @max-[48rem]/main:gap-x-4 @max-[48rem]/main:py-1">
             <div role="tablist" className="flex items-center gap-1">
               {tabs.map((x) => (
                 <button key={x.id} role="tab" type="button" aria-selected={tab === x.id} onClick={() => setTab(x.id)}
@@ -162,32 +166,32 @@ export function AgentToolCallsScreen({
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-4 text-[0.8125rem] text-muted [&_svg]:size-3.5">
+            <div className="flex items-center gap-4 text-[0.8125rem] text-muted [&_svg]:size-3.5 @max-[48rem]/main:flex-wrap @max-[48rem]/main:gap-x-3">
               {stats.map((s, i) => <span key={i} className="flex items-center gap-1.5">{s.icon}<span className="text-fg">{s.value}</span>{s.suffix}</span>)}
               <ChevronsUpDown className="size-3.5 text-[#909096]" />
             </div>
           </div>
-          <table className="w-full table-fixed border-collapse text-left text-[0.8125rem]">
+          <table className="w-full table-fixed border-collapse text-left text-[0.8125rem] @max-[48rem]/main:block">
             <colgroup><col style={{ width: 100 }} /><col style={{ width: 150 }} /><col /><col style={{ width: 130 }} /><col style={{ width: 90 }} /><col style={{ width: 90 }} /><col style={{ width: 110 }} /></colgroup>
-            <thead>
+            <thead className="@max-[48rem]/main:hidden">
               <tr className="h-8 border-y border-line text-[0.6875rem] uppercase tracking-wider text-[#909096]">
                 {columns.map((c, i) => <th key={c} className={cn("px-2 font-normal", i === 0 && "pl-4", (i === 4 || i === 5) && "text-right")}>{c}</th>)}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="@max-[48rem]/main:block">
               {rows.map((r) => (
-                <tr key={r.id} className="h-9 text-fg hover:bg-white/[0.03]">
-                  <td className="pl-4 pr-2 tabular-nums text-muted">{r.time}</td>
-                  <td className="px-2"><span className="flex items-center gap-2 [&_svg]:size-4">{r.icon}{r.tool}</span></td>
-                  <td className="truncate px-2 font-mono text-[0.75rem] text-muted">{r.input}</td>
-                  <td className="px-2"><span className={cn("inline-flex h-5 items-center gap-1 rounded-md px-1.5 text-[0.75rem]", statusStyle[r.status])}>{r.status === "done" && <Check className="size-3" />}{r.status === "needs" && <Hand className="size-3" />}{r.status === "failed" && <X className="size-3" />}{r.statusLabel}</span></td>
-                  <td className="px-2 text-right tabular-nums">{r.duration}</td>
-                  <td className="px-2 text-right tabular-nums">{r.tokens}</td>
-                  <td className="px-2 pl-4 font-mono text-[0.75rem] text-muted">{r.run}</td>
+                <tr key={r.id} className="h-9 text-fg hover:bg-white/[0.03] @max-[48rem]/main:flex @max-[48rem]/main:h-auto @max-[48rem]/main:flex-wrap @max-[48rem]/main:items-center @max-[48rem]/main:gap-x-4 @max-[48rem]/main:gap-y-1 @max-[48rem]/main:border-t @max-[48rem]/main:border-line/60 @max-[48rem]/main:px-4 @max-[48rem]/main:py-2">
+                  <td className="pl-4 pr-2 tabular-nums text-muted @max-[48rem]/main:p-0">{r.time}</td>
+                  <td className="px-2 @max-[48rem]/main:p-0"><span className="flex items-center gap-2 [&_svg]:size-4">{r.icon}{r.tool}</span></td>
+                  <td className="truncate px-2 font-mono text-[0.75rem] text-muted @max-[48rem]/main:order-last @max-[48rem]/main:basis-full @max-[48rem]/main:p-0">{r.input}</td>
+                  <td className="px-2 @max-[48rem]/main:p-0"><span className={cn("inline-flex h-5 items-center gap-1 rounded-md px-1.5 text-[0.75rem]", statusStyle[r.status])}>{r.status === "done" && <Check className="size-3" />}{r.status === "needs" && <Hand className="size-3" />}{r.status === "failed" && <X className="size-3" />}{r.statusLabel}</span></td>
+                  <td data-label={columns[4]} className="px-2 text-right tabular-nums @max-[48rem]/main:p-0 @max-[48rem]/main:before:mr-1.5 @max-[48rem]/main:before:text-[0.6875rem] @max-[48rem]/main:before:uppercase @max-[48rem]/main:before:tracking-wider @max-[48rem]/main:before:text-[#909096] @max-[48rem]/main:before:content-[attr(data-label)]">{r.duration}</td>
+                  <td data-label={columns[5]} className="px-2 text-right tabular-nums @max-[48rem]/main:p-0 @max-[48rem]/main:before:mr-1.5 @max-[48rem]/main:before:text-[0.6875rem] @max-[48rem]/main:before:uppercase @max-[48rem]/main:before:tracking-wider @max-[48rem]/main:before:text-[#909096] @max-[48rem]/main:before:content-[attr(data-label)]">{r.tokens}</td>
+                  <td data-label={columns[6]} className="px-2 pl-4 font-mono text-[0.75rem] text-muted @max-[48rem]/main:p-0 @max-[48rem]/main:before:mr-1.5 @max-[48rem]/main:before:text-[0.6875rem] @max-[48rem]/main:before:uppercase @max-[48rem]/main:before:tracking-wider @max-[48rem]/main:before:text-[#909096] @max-[48rem]/main:before:content-[attr(data-label)]">{r.run}</td>
                 </tr>
               ))}
               {rows.length === 0 && (
-                <tr className="h-9">
+                <tr className="h-9 @max-[48rem]/main:flex @max-[48rem]/main:items-center">
                   <td colSpan={columns.length || 7} className="px-4 text-muted">{t.noCalls}</td>
                 </tr>
               )}

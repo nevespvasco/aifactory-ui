@@ -582,7 +582,7 @@ export function MissionAgents({
 
   return (
     <section {...rest} aria-label={title} className={cn("rounded-[0.875rem] border border-line bg-[#1a1a1c]", className)}>
-      <header className="flex h-[2.3125rem] items-center border-b border-line px-[0.75rem] text-[0.58125rem] text-[#85858a]">
+      <header className="flex h-[2.3125rem] items-center border-b border-line px-[0.75rem] text-[0.58125rem] text-[#85858a] @max-[44rem]:min-w-[31.875rem]">
         <svg aria-hidden viewBox="0 0 12 12" className="size-[0.5625rem] text-[#4aaaf6]" fill="currentColor">
           <path d="M5 .8c.3 2.6 1.4 3.7 4 4-2.6.3-3.7 1.4-4 4-.3-2.6-1.4-3.7-4-4 2.6-.3 3.7-1.4 4-4Z" />
           <circle cx="9.6" cy="9.6" r="1" />

@@ -12,6 +12,7 @@ import { Button } from "@/components/button";
 import { Spinner } from "@/components/spinner";
 import { IconButton } from "@/components/icon-button";
 import type { ChatComposerProps } from "@/components/chat-composer";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { ChatLayout, type ChatLayoutProps } from "../_layouts";
 
 export interface RunAgent {
@@ -122,6 +123,17 @@ function useClock(autoPlay: boolean, start: number) {
   return t;
 }
 
+/** Width the board is designed for (about the board column at the reference size); narrower columns shrink it with `useFitScale`. */
+const BOARD_W = 1062;
+/**
+ * Below 56rem of content width the conversation column (fixed 393 px by ChatLayout) and the board stack: the layout's inner
+ * row becomes a scrolling column, the conversation is full width and the board keeps its aspect ratio underneath.
+ */
+const STACK =
+  "@max-[56rem]/main:[&_main>div]:flex-col @max-[56rem]/main:[&_main>div]:overflow-y-auto! @max-[56rem]/main:[&_main>div>section]:w-full! " +
+  "@max-[56rem]/main:[&_main>div>section]:border-r-0! @max-[56rem]/main:[&_main>div>section]:border-b @max-[56rem]/main:[&_main>div>div:last-child]:flex-none! " +
+  "@max-[56rem]/main:[&_main>div>div:last-child]:aspect-[1062/720]";
+
 const card = "absolute rounded-xl border bg-[#18181a] px-3 pt-2.5";
 
 function Tag({ tone, children }: { tone: "info" | "warn" | "mute"; children: ReactNode }) {
@@ -165,6 +177,7 @@ export function AgentRunScreen({
   const chars = Math.round(Math.max(0, Math.min(1, (t - T.replyStart) / (T.replyEnd - T.replyStart))) * p.reply.length);
   const orchDone = t >= T.watching ? 2 : t >= T.planning ? 1 : 0;
   const orchVisible = t >= T.watching ? 3 : t >= T.planning ? 2 : t >= T.reading ? 1 : 0;
+  const fit = useFitScale<HTMLDivElement>(BOARD_W);
   const research = p.agents[0];
   const working = t >= T.working;
   const rState: "idle" | "work" | "stuck" = stuck ? "stuck" : working ? "work" : "idle";
@@ -173,8 +186,9 @@ export function AgentRunScreen({
 
   const board = (
     <div
+      ref={fit.ref}
       className="relative h-full w-full"
-      style={{ backgroundImage: "radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px)", backgroundSize: "24px 24px" }}
+      style={{ ...fit.style, backgroundImage: "radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px)", backgroundSize: "24px 24px" }}
     >
       <div className="absolute left-3 top-3 flex h-8 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[0.875rem] text-fg [&_svg]:size-4 [&_svg]:text-muted">
         <Workflow />
@@ -304,6 +318,7 @@ export function AgentRunScreen({
   return (
     <ChatLayout
       {...rest}
+      className={cn(STACK, rest.className)}
       shell={shell}
       title={p.title}
       titleIcon={<span className="inline-flex size-6 items-center justify-center rounded-md bg-info-bg text-info"><Workflow className="!size-4" /></span>}
@@ -329,7 +344,7 @@ export function AgentRunScreen({
       }}
       rail={board}
     >
-      <div className="ml-auto max-w-[18.75rem] rounded-xl bg-surface px-3 py-2 text-[0.875rem] leading-5 text-fg">{p.userMessage}</div>
+      <div className="ml-auto max-w-[18.75rem] rounded-xl bg-surface px-3 py-2 @max-[30rem]/main:max-w-full text-[0.875rem] leading-5 text-fg">{p.userMessage}</div>
       {chars > 0 && (
         <p className="text-[0.875rem] leading-5 text-fg">
           {p.reply.slice(0, chars)}

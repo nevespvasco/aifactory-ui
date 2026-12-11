@@ -208,9 +208,9 @@ export function AgentMemoryScreen({
       }
     >
       <div className="flex h-full flex-col">
-        <header className="flex h-[2.875rem] shrink-0 items-center gap-3 px-3">
+        <header className="flex h-[2.875rem] shrink-0 items-center gap-3 px-3 @max-[45rem]/main:h-auto @max-[45rem]/main:flex-wrap @max-[45rem]/main:py-1.5">
           <PillTabs tabs={tabs} value={filter} onValueChange={setFilter} aria-label={labels.memory} />
-          <label className="ml-auto flex h-8 w-[14.5rem] items-center gap-2 rounded-lg bg-surface px-2.5 text-[#909096] focus-within:ring-1 focus-within:ring-line-strong">
+          <label className="ml-auto flex h-8 w-[14.5rem] items-center gap-2 rounded-lg bg-surface px-2.5 text-[#909096] focus-within:ring-1 focus-within:ring-line-strong @max-[45rem]/main:w-auto @max-[45rem]/main:min-w-[8rem] @max-[45rem]/main:flex-1">
             <Search className="size-4 stroke-[1.5]" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={labels.search} aria-label={labels.search} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
           </label>
@@ -243,13 +243,13 @@ export function AgentMemoryScreen({
                             type="button"
                             aria-pressed={r.id === sel}
                             onClick={() => { setSel(r.id); onSelectMemory?.(r.id, r); }}
-                            className={cn("flex h-[2.875rem] w-full items-center gap-3 rounded-lg px-3 text-left text-[0.875rem] transition-colors hover:bg-white/[0.03]", r.id === sel && "bg-[#202022]")}
+                            className={cn("flex h-[2.875rem] w-full items-center gap-3 rounded-lg px-3 text-left text-[0.875rem] transition-colors hover:bg-white/[0.03] @max-[40rem]/main:gap-2", r.id === sel && "bg-[#202022]")}
                           >
                             <SourceIcon source={r.source} />
                             <span className="min-w-0 flex-1 truncate text-fg">{r.text}</span>
-                            <span className="w-[6.875rem] truncate text-right text-[0.8125rem] text-[#909096]">{r.source}</span>
-                            <span className="w-[2.75rem] text-right text-[0.8125rem] text-muted">{b ? b.uses : r.uses}×</span>
-                            <span className="w-[2.75rem] text-right text-[0.8125rem] text-muted">{b ? b.last : r.last}</span>
+                            <span className="w-[6.875rem] truncate text-right @max-[40rem]/main:w-[4.5rem] text-[0.8125rem] text-[#909096]">{r.source}</span>
+                            <span className="w-[2.75rem] text-right text-[0.8125rem] text-muted @max-[40rem]/main:w-8">{b ? b.uses : r.uses}×</span>
+                            <span className="w-[2.75rem] text-right text-[0.8125rem] text-muted @max-[40rem]/main:w-8">{b ? b.last : r.last}</span>
                           </button>
                         </li>
                       );

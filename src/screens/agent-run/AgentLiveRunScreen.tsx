@@ -192,7 +192,7 @@ export function AgentLiveRunScreen({
         </div>
       }
     >
-      <div className="mx-auto w-[47.75rem] pt-5">
+      <div className="mx-auto w-full max-w-[47.75rem] pt-5">
         <div className="flex items-center gap-2 text-[0.84375rem] text-muted"><span className="inline-flex items-center gap-1.5 text-fg"><span className="size-3 rounded-full border border-line-strong" />{source.agent}</span>· {source.startedBy}</div>
         <h1 className="mt-4 text-[1.625rem] font-medium leading-8 text-fg">{title}</h1>
         <div className="mt-3 h-[0.125rem] w-full bg-line"><div className="h-full bg-info transition-[width] duration-500" style={{ width: `${(finished ? 1 : (done + 0.5) / steps.length) * 100}%`, minWidth: 148 }} /></div>

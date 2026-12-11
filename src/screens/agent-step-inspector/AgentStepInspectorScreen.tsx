@@ -146,11 +146,11 @@ export function AgentStepInspectorScreen({
   return (
     <AgentApp {...rest} shell={shell} workspace="N" mark="N" nav={nav} activeId={activeNav} collapsed search="Search" contentClassName="overflow-hidden">
       <div className="flex h-full flex-col">
-        <div className="flex h-[3.5rem] shrink-0 items-center justify-between px-4">
+        <div className="flex h-[3.5rem] shrink-0 items-center justify-between px-4 @max-[40rem]/main:h-auto @max-[40rem]/main:flex-wrap @max-[40rem]/main:gap-2 @max-[40rem]/main:py-2">
           <div className="text-[0.9375rem] font-medium text-fg">{title} <span className="ml-1 text-[0.8125rem] font-normal text-muted">{runMeta}</span></div>
           <Button size="sm" variant="secondary" leadingIcon={<Check className="!size-3.5" />} onClick={onRerunStep}>{rerunStep}</Button>
         </div>
-        <div role="tablist" className="flex h-[2.25rem] shrink-0 items-center gap-2 px-4">
+        <div role="tablist" className="flex h-[2.25rem] shrink-0 items-center gap-2 px-4 @max-[40rem]/main:h-auto @max-[40rem]/main:flex-wrap @max-[40rem]/main:py-1">
           {tabs.map((x) => (
             <button key={x.id} role="tab" type="button" aria-selected={tab === x.id} onClick={() => setTab(x.id)}
               className={cn("inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[0.875rem] [&_svg]:size-3.5", tab === x.id ? "border-line-strong bg-raised text-fg" : "border-transparent text-muted hover:bg-white/[0.04] hover:text-fg")}>
@@ -158,8 +158,8 @@ export function AgentStepInspectorScreen({
             </button>
           ))}
         </div>
-        <div className="flex min-h-0 flex-1 border-t border-line">
-          <aside className="w-[18.4375rem] shrink-0 border-r border-line pt-4">
+        <div className="flex min-h-0 flex-1 border-t border-line @max-[50rem]/main:flex-col @max-[50rem]/main:overflow-y-auto">
+          <aside className="w-[18.4375rem] shrink-0 border-r border-line pt-4 @max-[50rem]/main:w-full @max-[50rem]/main:border-b @max-[50rem]/main:border-r-0 @max-[50rem]/main:pb-2">
             <div className="flex items-center justify-between px-4 text-[0.8125rem] text-muted"><span>{listTitle}</span><span>{items.length}</span></div>
             <ul className="mt-3 flex flex-col">
               {items.map((it) => (
@@ -181,8 +181,8 @@ export function AgentStepInspectorScreen({
               {items.length === 0 && <li className="px-4 text-[0.8125rem] text-muted">{text.noItems}</li>}
             </ul>
           </aside>
-          <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <div className="mx-auto min-h-0 w-[41.25rem] flex-1 overflow-hidden pt-5">
+          <section className="flex min-w-0 flex-1 flex-col overflow-hidden @max-[50rem]/main:flex-none @max-[50rem]/main:overflow-visible">
+            <div className="mx-auto min-h-0 w-full max-w-[41.25rem] flex-1 overflow-hidden pt-5 @max-[50rem]/main:flex-none @max-[50rem]/main:overflow-visible @max-[50rem]/main:px-4">
               <div className="flex items-center gap-3"><span className="text-[0.75rem] text-muted">{detailN}</span><h2 className="text-[1rem] font-medium text-fg">{detailTitle}</h2></div>
               <div className="mt-6 text-[0.8125rem] text-muted">{inputTitle}</div>
               <div className="mt-2 flex gap-5 rounded-lg border border-line px-3.5 py-4 text-[0.875rem]"><span className="w-[2.5rem] text-muted">{input.key}</span><span className="text-fg">{input.value}</span></div>
@@ -191,13 +191,13 @@ export function AgentStepInspectorScreen({
                 {actions.map((a) => {
                   const span = a.live ? a.span * grow : a.span;
                   return (
-                    <li key={a.id} className="flex items-start gap-3 pl-1.5">
+                    <li key={a.id} className="flex items-start gap-3 pl-1.5 @max-[40rem]/main:flex-wrap @max-[40rem]/main:gap-y-1">
                       <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center text-muted [&_svg]:size-3.5">{a.icon}</span>
-                      <div className="w-[25rem] shrink-0 text-[0.875rem] leading-5">
+                      <div className="w-[25rem] shrink-0 text-[0.875rem] leading-5 @max-[40rem]/main:w-[calc(100%-1.75rem)] @max-[40rem]/main:shrink">
                         <div className={cn("flex items-center gap-2", a.live ? "text-warning" : "text-fg")}>{a.title}{a.link && <span className="text-[0.8125rem] text-muted">{a.link}</span>}</div>
                         {a.detail && <div className="truncate text-[0.8125rem] leading-[1.1875rem] text-muted">{a.detail}</div>}
                       </div>
-                      <div className="relative mt-2 h-2 flex-1"><span className={cn("absolute top-0 h-[0.4375rem] rounded-[0.125rem]", barColor[a.kind], a.live && "opacity-80")} style={{ left: `${a.at * 100}%`, width: `${Math.max(span, 0.02) * 100}%` }} /></div>
+                      <div className="relative mt-2 h-2 flex-1 @max-[40rem]/main:ml-7 @max-[40rem]/main:min-w-[6rem]"><span className={cn("absolute top-0 h-[0.4375rem] rounded-[0.125rem]", barColor[a.kind], a.live && "opacity-80")} style={{ left: `${a.at * 100}%`, width: `${Math.max(span, 0.02) * 100}%` }} /></div>
                       <span className="mt-0.5 w-[3.25rem] text-right text-[0.8125rem] tabular-nums text-muted">{a.time}</span>
                     </li>
                   );
@@ -207,12 +207,12 @@ export function AgentStepInspectorScreen({
               <div className="mt-2 flex flex-col gap-2 rounded-lg border border-line px-3.5 py-2.5 text-[0.875rem] leading-5">
                 {output.map((o) => <div key={o.key} className="flex gap-5"><span className="w-[2.5rem] shrink-0 text-muted">{o.key}</span><span className="text-fg">{o.value}</span></div>)}
               </div>
-              <div className="mt-4 flex h-12 items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 text-[0.84375rem] text-fg">
+              <div className="mt-4 flex h-12 items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 text-[0.84375rem] text-fg @max-[40rem]/main:h-auto @max-[40rem]/main:flex-wrap @max-[40rem]/main:py-2">
                 <AlertTriangle className="size-3.5 text-warning" /><span className="flex-1">{warning}</span>
                 <Button size="sm" variant="ghost" onClick={onAskWhy}>{askWhy}</Button><Button size="sm" variant="secondary" onClick={onRerun}>{rerun}</Button>
               </div>
             </div>
-            <div className="mx-auto mb-3 flex h-10 w-[41.25rem] shrink-0 items-center rounded-lg px-3.5 text-[0.875rem] text-muted">
+            <div className="mx-auto mb-3 flex h-10 w-full max-w-[41.25rem] shrink-0 items-center rounded-lg px-3.5 text-[0.875rem] text-muted @max-[50rem]/main:mt-3">
               <input value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={onAskKey} aria-label={askPlaceholder} placeholder={askPlaceholder} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted" />
               <button type="button" aria-label={text.send} onClick={send} className="inline-flex size-6 items-center justify-center rounded-full bg-raised text-fg hover:bg-hover"><ArrowUp className="size-3.5" /></button>
             </div>

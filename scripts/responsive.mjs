@@ -22,7 +22,7 @@ const conc = Number(opt("conc", 4));
 const outFile = opt("out", ".refs/responsive.csv");
 const filter = args.find((a) => !a.startsWith("--"));
 // scripts/responsive-allow.json: { "<story id>": ["clipped" | "cut" | "off" | "crushed" | "errors" | "doc", ...] } = intentional, ignored kinds.
-const allow = existsSync(new URL("./responsive-allow.json", import.meta.url)) ? JSON.parse(readFileSync(new URL("./responsive-allow.json", import.meta.url), "utf8")) : {};
+const allow = process.env.RESP_NO_ALLOW ? {} : existsSync(new URL("./responsive-allow.json", import.meta.url)) ? JSON.parse(readFileSync(new URL("./responsive-allow.json", import.meta.url), "utf8")) : {};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function report() {
@@ -82,7 +82,7 @@ const MEASURE = `(() => {
   const doc = Math.max(0, document.documentElement.scrollWidth - W);
   const off = [], clipped = [], crushed = [], cut = [];
   const cutSet = new Set();
-  const hiddenAnc = (e) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { if (/(hidden|clip)/.test(getComputedStyle(a).overflowX)) return a; } return null; };
+  const hiddenAnc = (e) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const ox = getComputedStyle(a).overflowX; if (/(auto|scroll)/.test(ox)) return null; if (/(hidden|clip)/.test(ox)) return a; } return null; };
   const offSet = new Set();
   for (const e of root.querySelectorAll('*')) {
     if (e.closest('svg') && e.tagName.toLowerCase() !== 'svg') continue;

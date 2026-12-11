@@ -3,6 +3,7 @@ import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react"
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { PortraitAvatar, type PortraitTone } from "../_parts/portrait-avatar";
 import { SoftGlow } from "../_parts/soft-glow";
 
@@ -45,7 +46,8 @@ export interface AgentTeamProps extends Omit<HTMLAttributes<HTMLDivElement>, "ch
 const X = [95, 280, 464];
 
 /** A prompt that is typed out and fans into a team of agents, each with a role and the tools it uses. */
-export function AgentTeam({ prompt, members, autoPlay = true, hold = 4.5, typeMs = 36, onSend, label, labels: labelOverrides, className, ...rest }: AgentTeamProps) {
+export function AgentTeam({ prompt, members, autoPlay = true, hold = 4.5, typeMs = 36, onSend, label, labels: labelOverrides, className, style, ...rest }: AgentTeamProps) {
+  const fit = useFitScale<HTMLDivElement>(560);
   const reduced = useReducedMotion();
   const labels = { ...defaultLabels, ...labelOverrides };
   const interactive = onSend !== undefined;
@@ -83,7 +85,7 @@ export function AgentTeam({ prompt, members, autoPlay = true, hold = 4.5, typeMs
 
   const typing = n < prompt.length;
   return (
-    <div {...a11y} {...rest} className={cn("relative h-[20rem] w-[35rem]", className)}>
+    <div {...a11y} {...rest} ref={fit.ref} className={cn("relative h-[20rem] w-[35rem]", className)} style={{ ...style, ...fit.style }}>
       <SoftGlow
         className="top-[1.5rem] left-[6rem] h-[3.625rem] w-[22.875rem] transition-opacity duration-700"
         colors={["#8a3a5e", "#4a3fa8"]}

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { SoftGlow } from "../_parts/soft-glow";
 
 export interface GhostedChatMessage {
@@ -34,6 +35,7 @@ export interface GhostedChatProps {
 /** A one-sided conversation that never gets an answer: bubbles blur in one by one, then a "Read" receipt. */
 export function GhostedChat({ heading, messages, receipt, receiptAt = 3500, autoPlay = true, hold = 4, className }: GhostedChatProps) {
   const reduced = useReducedMotion();
+  const fit = useFitScale<HTMLDivElement>(384);
   const play = autoPlay && !reduced;
   const [t, setT] = useState(play ? 0 : Infinity);
   const [run, setRun] = useState(0);
@@ -54,7 +56,7 @@ export function GhostedChat({ heading, messages, receipt, receiptAt = 3500, auto
 
   const last = messages.length - 1;
   return (
-    <div className={cn("flex w-[24rem] flex-col items-end", className)}>
+    <div ref={fit.ref} className={cn("flex w-[24rem] flex-col items-end", className)} style={fit.style}>
       <p className="mb-[0.75rem] w-full text-center text-[0.8125rem] text-subtle">{heading}</p>
       <AnimatePresence initial={false}>
         {messages.map((m, i) =>

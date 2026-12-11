@@ -155,7 +155,7 @@ export function AgentsScreen({
       activeId={activeNav}
       asideWidth={369}
       header={
-        <div role="tablist" className="flex items-center gap-1.5">
+        <div role="tablist" className="flex items-center gap-1.5 @max-[40rem]/main:flex-wrap @max-[40rem]/main:gap-x-1 @max-[40rem]/main:gap-y-0.5">
           {filters.map((f) => (
             <button
               key={f.id}
@@ -164,7 +164,7 @@ export function AgentsScreen({
               aria-selected={filter === f.id}
               onClick={() => setFilter(f.id)}
               className={cn(
-                "inline-flex h-[1.625rem] items-center gap-1.5 rounded-md border px-2 text-[0.875rem]",
+                "inline-flex h-[1.625rem] items-center gap-1.5 rounded-md border px-2 text-[0.875rem] @max-[40rem]/main:px-1.5 @max-[32rem]/main:gap-1 @max-[32rem]/main:px-1 @max-[32rem]/main:text-[0.8125rem]",
                 filter === f.id ? "border-line-strong bg-raised text-fg" : "border-transparent text-muted hover:bg-white/[0.04] hover:text-fg",
               )}
             >
@@ -190,12 +190,12 @@ export function AgentsScreen({
               </button>
             ))}
           </div>
-          <Button size="sm" variant="secondary" leadingIcon={<Plus />} onClick={onNewAgent}>
+          <Button size="sm" variant="secondary" className="@max-[32rem]/main:w-7 @max-[32rem]/main:gap-0 @max-[32rem]/main:px-0 @max-[32rem]/main:text-[0px]" leadingIcon={<Plus />} onClick={onNewAgent}>
             {newAgent}
           </Button>
         </>
       }
-      contentClassName="px-[2.875rem] pb-4 pt-1"
+      contentClassName="px-[2.875rem] pb-4 pt-1 @max-[48rem]/main:px-4"
       aside={
         <div className="flex h-full flex-col">
           <AsideBar title={d.name} icon={d.icon} onClose={onClosePanel} onTogglePanel={onTogglePanel} labels={{ closeTab: L.closeTab, togglePanel: L.togglePanel }} />
@@ -256,7 +256,7 @@ export function AgentsScreen({
         </div>
       }
     >
-      <div className={cn("grid gap-3", grid ? "grid-cols-2" : "grid-cols-1")}>
+      <div className={cn("grid gap-3", grid ? "grid-cols-2 @max-[44rem]/main:grid-cols-1" : "grid-cols-1")}>
         {agents.length === 0 && <p className="text-[0.875rem] text-muted">{L.noAgents}</p>}
         {agents.map((a) => (
           <button

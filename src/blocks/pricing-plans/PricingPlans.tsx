@@ -164,7 +164,7 @@ export function PricingPlans({
   const [period, setPeriod] = useControllableState<BillingPeriod>({ value: periodProp, defaultValue: defaultPeriod, onChange: onPeriodChange });
   const [open, setOpen] = useControllableState<boolean>({ value: detailsOpen, defaultValue: defaultDetailsOpen, onChange: onDetailsOpenChange });
   return (
-    <section {...rest} className={cn("flex w-[73.75rem] flex-col items-center", className)} style={{ ...style, zoom: scale }}>
+    <section {...rest} className={cn("@container flex w-[73.75rem] max-w-full flex-col items-center", className)} style={{ ...style, zoom: scale }}>
       <h2 className="text-[1.875rem] font-medium leading-9 text-fg">{title}</h2>
       {description && <p className="mt-2 text-[0.875rem] leading-5 text-muted">{description}</p>}
       <div className="mt-6" style={{ zoom: 1.3 }}>
@@ -179,7 +179,7 @@ export function PricingPlans({
           ]}
         />
       </div>
-      <div className="mt-7 grid w-full grid-cols-3 items-start gap-3">
+      <div className="mt-7 grid w-full grid-cols-3 items-start gap-3 @max-[50rem]:grid-cols-1">
         {plans.map((p) => (
           <article
             key={p.id}

@@ -140,7 +140,7 @@ export function TestimonialWall({ eyebrow, title, columns, height = 497, pauseOn
   const reduced = useReducedMotion();
   const text = { ...defaultLabels, ...labels };
   return (
-    <section {...rest} className={cn("flex w-[50.375rem] flex-col items-center", className)}>
+    <section {...rest} className={cn("flex w-[50.375rem] max-w-full flex-col items-center", className)}>
       <style>{KEYFRAMES}</style>
       {eyebrow && <p className="text-[0.75rem] font-medium uppercase leading-4 tracking-[0.08em] text-subtle">{eyebrow}</p>}
       <h2 className="mt-3 text-[1.5rem] font-medium leading-8 text-fg">{title}</h2>

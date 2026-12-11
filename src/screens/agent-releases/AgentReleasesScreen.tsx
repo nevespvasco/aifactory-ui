@@ -152,7 +152,7 @@ export function AgentReleasesScreen({
   const rel = releases.find((r) => r.id === sel) ?? releases[0];
   const nextIn = Math.max(0, Math.ceil(release.nextInSeconds - t));
   const nextStage = release.stages[release.stageIndex + 1] ?? "";
-  const COLS = "grid-cols-[300px_152px_104px_121px_93px]";
+  const COLS = "grid-cols-[300px_152px_104px_121px_93px] @max-[51.5rem]/main:min-w-[49.5rem]";
   const d = detail;
   const pcts = release.stagePercents;
 
@@ -213,10 +213,10 @@ export function AgentReleasesScreen({
         </header>
         <div className="pb-6 pl-5 pr-4">
           <section className="rounded-xl border border-line bg-surface px-5 pb-[0.9375rem] pt-3.5">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 @max-[40rem]/main:flex-wrap">
               <span className="inline-flex size-[1.875rem] items-center justify-center rounded-lg bg-raised"><span className="grid grid-cols-3 gap-[0.125rem]">{Array.from({ length: 9 }).map((_, i) => <span key={i} className="size-[0.1875rem] rounded-[1px] bg-info" />)}</span></span>
               <div className="leading-5"><div className="text-[0.875rem] text-fg">{release.name}</div><div className="text-[0.8125rem] text-muted">{release.agent}</div></div>
-              <div className="ml-auto flex items-center gap-2">
+              <div className="ml-auto flex items-center gap-2 @max-[40rem]/main:flex-wrap">
                 <Button variant="ghost" size="sm" leadingIcon={<Settings2 className="rotate-90" />} onClick={onPause}>{labels.pause}</Button>
                 <Button variant="secondary" size="sm" leadingIcon={<Undo2 />} onClick={onRollBack}>{labels.rollBack}</Button>
                 <Button variant="primary" size="sm" leadingIcon={<Rocket />} onClick={() => onPromote?.(nextStage)}>{labels.promote(nextStage)}</Button>
@@ -233,7 +233,7 @@ export function AgentReleasesScreen({
             </div>
             <div className="mt-4 text-[0.8125rem] text-muted">{release.nextText(nextStage, nextIn)}</div>
           </section>
-          <div role="table" className="mt-6">
+          <div role="table" className="mt-6 @max-[51.5rem]/main:overflow-x-auto">
             <div role="row" className={cn("grid h-9 items-center pl-[0.5625rem] pr-[0.6875rem] text-[0.8125rem] text-[#909096]", COLS)}>
               <span role="columnheader">{metrics.headers.metric}</span>
               <span role="columnheader" className="text-right">{metrics.headers.v14}</span>
@@ -263,13 +263,13 @@ export function AgentReleasesScreen({
                   type="button"
                   aria-pressed={r.id === sel}
                   onClick={() => { setSel(r.id); onSelectRelease?.(r.id, r); }}
-                  className={cn("flex h-[3.1875rem] w-full items-center gap-3 rounded-lg px-3 text-left text-[0.875rem] transition-colors hover:bg-white/[0.03]", r.id === sel && "bg-[#202022]")}
+                  className={cn("flex h-[3.1875rem] w-full items-center gap-3 rounded-lg px-3 text-left text-[0.875rem] transition-colors hover:bg-white/[0.03] @max-[40rem]/main:h-auto @max-[40rem]/main:flex-wrap @max-[40rem]/main:gap-y-1 @max-[40rem]/main:py-2", r.id === sel && "bg-[#202022]")}
                 >
                   <span className="rounded-md border border-line-strong px-1.5 text-[0.75rem] leading-5 text-muted">{r.version}</span>
-                  <span className="min-w-0 flex-1 truncate text-fg">{r.title}</span>
-                  <span className="w-[6.875rem] shrink-0 text-muted">{r.owner}</span>
-                  <span className="w-[9.375rem] shrink-0"><span className={cn("inline-flex h-5 items-center rounded-md px-2 text-[0.75rem]", statusStyle[r.status])}>{r.statusLabel}</span></span>
-                  <span className="w-[3.5rem] shrink-0 text-right text-[0.8125rem] text-muted">{r.age}</span>
+                  <span className="min-w-0 flex-1 truncate text-fg @max-[40rem]/main:basis-[calc(100%-3.5rem)]">{r.title}</span>
+                  <span className="w-[6.875rem] shrink-0 text-muted @max-[40rem]/main:w-auto">{r.owner}</span>
+                  <span className="w-[9.375rem] shrink-0 @max-[40rem]/main:w-auto"><span className={cn("inline-flex h-5 items-center rounded-md px-2 text-[0.75rem]", statusStyle[r.status])}>{r.statusLabel}</span></span>
+                  <span className="w-[3.5rem] shrink-0 text-right text-[0.8125rem] text-muted @max-[40rem]/main:w-auto">{r.age}</span>
                 </button>
               </li>
             ))}

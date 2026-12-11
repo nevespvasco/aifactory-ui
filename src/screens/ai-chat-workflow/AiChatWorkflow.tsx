@@ -11,6 +11,7 @@ import { Button } from "@/components/button";
 import { IconButton } from "@/components/icon-button";
 import type { ChatComposerProps } from "@/components/chat-composer";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useSimClock } from "../_shared/use-sim-clock";
 import { ChatLayout, type ChatLayoutProps } from "../_layouts";
 
@@ -123,6 +124,17 @@ export interface AiChatWorkflowProps extends Omit<HTMLAttributes<HTMLDivElement>
   onNewChat?: () => void;
 }
 
+/** Width the canvas is designed for (about the canvas column at the reference size); narrower columns shrink it with `useFitScale`. */
+const CANVAS_W = 1060;
+/**
+ * Below 56rem of content width the conversation column (fixed 393 px by ChatLayout) and the canvas stack: the layout's inner
+ * row becomes a scrolling column, the conversation is full width and the canvas panel gets a fixed height underneath.
+ */
+const STACK =
+  "@max-[56rem]/main:[&_main>div]:flex-col @max-[56rem]/main:[&_main>div]:overflow-y-auto! @max-[56rem]/main:[&_main>div>section]:w-full! " +
+  "@max-[56rem]/main:[&_main>div>section]:border-r-0! @max-[56rem]/main:[&_main>div>section]:border-b @max-[56rem]/main:[&_main>div>div:last-child]:flex-none! " +
+  "@max-[56rem]/main:[&_main>div>div:last-child]:h-[44rem]!";
+
 const tones = {
   purple: "bg-[#2a2145] text-[#b9a2ff]",
   green: "bg-[#12301f] text-[#5fd08a]",
@@ -148,16 +160,17 @@ export function AiChatWorkflow({
   } = p;
   const L = { ...defaultLabels, ...labels };
   const t = useSimClock(p.autoPlay ?? true, p.time ?? 8, 1, 8);
+  const fit = useFitScale<HTMLDivElement>(CANVAS_W);
   const drafting = t < 1.3;
   const vis = (at = 0) => ({ opacity: t >= at ? 1 : 0, transition: "opacity 400ms" });
   const [tab, setTab] = useControllableState<string | undefined>({ value: outputTab, defaultValue: defaultOutputTab ?? p.output.tabs[1], onChange: (v) => v !== undefined && onOutputTabChange?.(v) });
   const canvas = (
     <div className="flex h-full flex-col">
       <div className="relative min-h-0 flex-1" style={{ backgroundImage: "radial-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px)", backgroundSize: "24px 24px" }}>
-        <div className="absolute left-3 top-3 flex h-8 items-center gap-2 rounded-lg border border-line bg-[#18181a] px-3 text-[0.875rem]">
-          <span className="text-muted">{p.workspace}</span>
+        <div className="absolute left-3 top-3 flex h-8 items-center gap-2 rounded-lg border border-line bg-[#18181a] px-3 text-[0.875rem] @max-[26rem]/main:max-w-[calc(100%-6.5rem)]">
+          <span className="text-muted @max-[26rem]/main:truncate">{p.workspace}</span>
           <span className="text-[#909096]">/</span>
-          <span className="font-medium text-fg">{drafting ? p.draftName : p.workflowName}</span>
+          <span className="font-medium text-fg @max-[26rem]/main:truncate">{drafting ? p.draftName : p.workflowName}</span>
         </div>
         <Button size="sm" variant="secondary" className="absolute right-3 top-3 !bg-fg !text-canvas hover:!bg-fg-soft" disabled={drafting} onClick={p.onPublish}>{p.publishLabel}</Button>
         {drafting && (
@@ -171,7 +184,7 @@ export function AiChatWorkflow({
             ))}
           </div>
         )}
-        <div className="absolute inset-0 transition-transform duration-500 ease-out-quint" style={{ transform: `translateX(${pan(t)}px)` }}>
+        <div ref={fit.ref} className="absolute inset-0 transition-transform duration-500 ease-out-quint" style={{ ...fit.style, transform: `translateX(${pan(t)}px)` }}>
         <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" aria-hidden>
           {p.edges.map((e) => (
             <g key={e.id} style={vis(e.at)} stroke="rgb(255 255 255 / 0.22)" strokeWidth="1.2">
@@ -204,17 +217,17 @@ export function AiChatWorkflow({
           <IconButton aria-label={L.fitView} size="sm" onClick={onFitView}><Maximize2 /></IconButton>
           <IconButton aria-label={L.select} size="sm" pressed onClick={onSelectTool} className="!bg-[#1d3b66] !text-info"><Navigation /></IconButton>
         </div>
-        <button type="button" onClick={p.onTest} className="absolute bottom-3 left-1/2 flex h-8 -translate-x-1/2 items-center gap-2 rounded-lg border border-line bg-[#18181a] px-3 text-[0.875rem] text-fg hover:bg-raised">
+        <button type="button" onClick={p.onTest} className="absolute bottom-3 left-1/2 flex h-8 -translate-x-1/2 items-center gap-2 @max-[26rem]/main:left-auto @max-[26rem]/main:right-3 @max-[26rem]/main:translate-x-0 rounded-lg border border-line bg-[#18181a] px-3 text-[0.875rem] text-fg hover:bg-raised">
           <Play className="size-3.5" />
           {p.testLabel}
         </button>
       </div>
-      <div className="flex h-[16.875rem] shrink-0 border-t border-line">
-        <section aria-label={p.logs.title} className="w-[15.5rem] shrink-0 border-r border-line px-4 pt-3">
+      <div className="flex h-[16.875rem] shrink-0 border-t border-line @max-[40rem]/main:h-auto @max-[40rem]/main:flex-col">
+        <section aria-label={p.logs.title} className="w-[15.5rem] shrink-0 border-r border-line px-4 pt-3 @max-[40rem]/main:w-auto @max-[40rem]/main:border-b @max-[40rem]/main:border-r-0 @max-[40rem]/main:pb-3">
           <h3 className="flex items-center gap-2 text-[0.875rem] font-medium text-fg"><ChevronDown className="size-3.5 text-muted" />{p.logs.title}</h3>
           <p className="mt-3 text-[0.8125rem] leading-5 text-muted">{p.logs.empty}</p>
         </section>
-        <section aria-label={p.output.title} className="min-w-0 flex-1 px-4 pt-3">
+        <section aria-label={p.output.title} className="min-w-0 flex-1 px-4 pt-3 @max-[40rem]/main:pb-3">
           <div className="flex items-center justify-between">
             <h3 className="text-[0.875rem] font-medium text-fg">{p.output.title}</h3>
             <div role="tablist" className="flex rounded-lg bg-[#1d1d1f] p-0.5 text-[0.8125rem]">
@@ -231,6 +244,7 @@ export function AiChatWorkflow({
   return (
     <ChatLayout
       {...rest}
+      className={cn(STACK, rest.className)}
       shell={shell}
       title={p.title}
       titleIcon={<span className="inline-flex size-6 items-center justify-center rounded-md bg-info-bg text-info"><Navigation className="!size-3.5" /></span>}
@@ -248,7 +262,7 @@ export function AiChatWorkflow({
       }}
       rail={canvas}
     >
-      <div className="ml-auto max-w-[21.25rem] rounded-xl bg-surface px-3 py-2 text-[0.875rem] leading-5 text-fg">{p.userMessage}</div>
+      <div className="ml-auto max-w-[21.25rem] rounded-xl bg-surface px-3 py-2 @max-[30rem]/main:max-w-full text-[0.875rem] leading-5 text-fg">{p.userMessage}</div>
       <p className="mt-1 text-[0.875rem] leading-5 text-fg" style={vis(1.0)}>{p.answer}</p>
       <p className="mt-2 text-[0.875rem] leading-5 text-fg" style={vis(3.6)}>{p.closing}</p>
     </ChatLayout>

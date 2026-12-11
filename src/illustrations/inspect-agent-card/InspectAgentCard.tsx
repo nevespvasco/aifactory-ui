@@ -1,9 +1,10 @@
 // Reuses: @/components/badge (Badge), @/components/spinner (Spinner), _parts/tilted-fade, _parts/inspect-overlay.
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { Badge } from "@/components/badge";
 import { Spinner } from "@/components/spinner";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { InspectBox, InspectCursor, InspectGuide } from "../_parts/inspect-overlay";
 import { TiltedFade } from "../_parts/tilted-fade";
 
@@ -52,7 +53,9 @@ function TaskText({ t, dim }: { t: InspectAgentTask; dim?: boolean }) {
   return (
     <div className={cn("text-[1.0625rem] leading-[1.21875rem]", dim ? "text-subtle" : "text-muted")}>
       <p className="max-w-[18.75rem]">
-        <span className="mr-1.5 inline-flex translate-y-[0.125rem] gap-0.5 align-baseline">{t.apps}</span>
+        <span className="mr-1.5 inline-flex translate-y-[0.125rem] gap-0.5 align-baseline">{t.apps.map((a, k) => (
+            <Fragment key={k}>{a}</Fragment>
+          ))}</span>
         {t.text}
       </p>
       <p className={cn("text-[1rem] font-medium text-muted", dim ? "mt-2" : "mt-[1.3125rem]")}>
@@ -66,6 +69,7 @@ function TaskText({ t, dim }: { t: InspectAgentTask; dim?: boolean }) {
 /** An agent card seen through a design inspector: spacing badges, size tag and a hand cursor pick out the header and the task. */
 export function InspectAgentCard({ name, model, icon, status, task, previous, highlight, autoPlay = true, className }: InspectAgentCardProps) {
   const reduced = useReducedMotion();
+  const fit = useFitScale<HTMLDivElement>(470);
   const [i, setI] = useState(0);
   const auto = highlight === undefined && autoPlay && !reduced;
   useEffect(() => {
@@ -76,7 +80,7 @@ export function InspectAgentCard({ name, model, icon, status, task, previous, hi
   const step = highlight !== undefined ? { h: highlight, label: true } : auto ? steps[i] : { h: null, label: false };
   const h = step.h;
   return (
-    <TiltedFade width={470} height={320} rotateY={0} rotateX={0} className={className}>
+    <TiltedFade ref={fit.ref} width={470} height={320} rotateY={0} rotateX={0} className={className} style={fit.style}>
       <div className="absolute" style={{ left: 18, top: 4, transform: "skewX(-8deg)", transformOrigin: "0 160px" }}>
         <div className="absolute left-0 w-[26.25rem]" style={{ top: 11 }}>
           <TaskText t={previous} dim />

@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { Flower2 } from "lucide-react";
 import { FigmaIcon, GmailIcon, SlackIcon } from "@/components/autonomy-dial/brandIcons";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export type StackIcon = "slack" | "gmail" | "figma" | "framer" | "clickup";
 export type ProjectFlowAvatarTone = "gold" | "indigo" | "plum" | "slate";
@@ -144,6 +145,7 @@ function Step({ delay, children, className, style, enabled, opacity = 1 }: { del
  */
 export function ProjectFlow({ data, animated = true, lineColor = "#98bbe8", label, className, ...rest }: ProjectFlowProps) {
   const reduced = useReducedMotion();
+  const fit = useFitScale<HTMLDivElement>(470);
   const on = animated && !reduced;
   const d = (s: number) => (on ? s : 0);
   const [pm, ux] = data.people;
@@ -169,7 +171,7 @@ export function ProjectFlow({ data, animated = true, lineColor = "#98bbe8", labe
   );
 
   return (
-    <div {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} {...rest} className={cn("relative h-[21.25rem] w-[29.375rem]", className)}>
+    <div {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} {...rest} ref={fit.ref} style={{ ...rest.style, ...fit.style }} className={cn("relative h-[21.25rem] w-[29.375rem]", className)}>
       {/* connectors */}
       <svg className="absolute inset-0 size-full overflow-visible" fill="none" stroke={lineColor} strokeWidth={1.6} strokeLinecap="round" aria-hidden>
         <motion.path d={`M${P(271, 74)} V${90 - OY}`} {...draw(d(0.7), 0.3, 0.5)} />

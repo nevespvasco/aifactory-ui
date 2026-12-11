@@ -3,6 +3,7 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { Mic, Paperclip, Plus } from "lucide-react";
 import { AnimatedGradient } from "@/motion/animated-gradient";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { ArrowCursor } from "../_parts/pointer-cursor";
 
 export interface AgentModeProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
@@ -44,12 +45,15 @@ export function AgentMode({
   onModeClick,
   label,
   className,
+  style,
   ...rest
 }: AgentModeProps) {
+  // Design width = the width of the stage the story draws it in (844 px at the 894 px reference).
+  const fit = useFitScale<HTMLDivElement>(844);
   const interactive = onModeClick !== undefined;
   const a11y = label !== undefined ? { role: interactive ? "group" : "img", "aria-label": label } : interactive ? {} : { "aria-hidden": true as const };
   return (
-    <div {...a11y} {...rest} className={cn("relative h-[32.5rem] w-[55.875rem] overflow-hidden rounded-[1rem] bg-[#1a1b3a]", className)}>
+    <div {...a11y} {...rest} ref={fit.ref} className={cn("relative h-[32.5rem] w-[55.875rem] overflow-hidden rounded-[1rem] bg-[#1a1b3a]", className)} style={{ ...style, ...fit.style }}>
       <AnimatedGradient colors={colors} paused={!autoPlay} topFade={0.1} className="absolute inset-0" />
       <div className="absolute top-[9.8125rem] left-[16.0625rem] h-[12.8125rem] w-[47.5rem] rounded-[2.125rem] bg-[#1f202c] shadow-[0_24px_40px_-10px_rgb(0_0_0/0.45)]">
         <div className="absolute top-[2.125rem] left-[2.4375rem] flex items-center text-[1.625rem] leading-[2.125rem] text-[#85868f]">

@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { GradientFloor, type GradientFloorColors } from "@/motion/gradient-floor";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface GlowKeyboardProps {
   /** Text typed into the prompt bar, one character per key press. */
@@ -94,6 +95,7 @@ export function GlowKeyboard({
   className,
 }: GlowKeyboardProps) {
   const reduced = useReducedMotion();
+  const fit = useFitScale<HTMLDivElement>(894);
   const [count, setCount] = useState(reduced ? text.length : 0);
   const [pressed, setPressed] = useState<string | null>(null);
   const started = count > 0;
@@ -120,6 +122,8 @@ export function GlowKeyboard({
 
   return (
     <GradientFloor
+      {...{ ref: fit.ref }}
+      style={fit.style}
       className={cn("h-[32.5rem] w-[55.875rem] rounded-[1.125rem]", className)}
       background="#111113"
       colors={{ floor: "#8a92ff", haze: "#6a74f0", cool: "#6a56e0", warm: "#ff7436", band: "#b4405c", ...colors }}

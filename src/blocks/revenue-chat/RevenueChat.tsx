@@ -8,6 +8,7 @@ import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type 
 import { ArrowUpRight, Copy, Download, RotateCw, ThumbsUp } from "lucide-react";
 import { Badge } from "@/components/badge";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface StatTile {
   /** Metric name. */
@@ -348,6 +349,7 @@ export function RevenueChat({
   ...rest
 }: RevenueChatProps) {
   const text = { ...defaultLabels, ...labels };
+  const fit = useFitScale<HTMLDivElement>(COL);
   // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original "$150K" output).
   const symbol = useMemo(
     () => new Intl.NumberFormat(locale ?? "en-US", { style: "currency", currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? currency,
@@ -387,10 +389,10 @@ export function RevenueChat({
     <div
       {...rest}
       ref={viewport}
-      className={cn("w-[55.875rem] overflow-y-auto rounded-2xl border border-line bg-canvas [scrollbar-width:none]", className)}
+      className={cn("w-[55.875rem] max-[54rem]:max-w-full overflow-y-auto rounded-2xl border border-line bg-canvas [scrollbar-width:none]", className)}
       style={{ ...style, height }}
     >
-      <div className="mx-auto flex flex-col pb-14 pt-14" style={{ width: COL }}>
+      <div ref={fit.ref} className="mx-auto flex flex-col pb-14 pt-14" style={{ width: COL, ...fit.style }}>
         {shown.map((it) =>
           it.kind === "user" ? (
             <div key={it.id} className="mt-8 flex justify-end first:mt-0">

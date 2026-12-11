@@ -9,6 +9,7 @@ import { ChevronDown } from "lucide-react";
 import type { TraceSpan } from "@/components/trace-waterfall";
 import { MissionBadge } from "../mission-control/MissionParts";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface InspectorSpan extends Omit<TraceSpan, "children"> {
   /** One-line goal shown under the agent name (agents only). */
@@ -67,6 +68,8 @@ const HEAD_H = 53.5;
 const FOOT_H = 31.5;
 const BLUE = "#5baef2";
 const BLOCK_W = 524;
+/** Design width incl. the observer card, which hangs out of the 524px block on the right. */
+const FIT_W = 660;
 
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n));
 const secs = (n: number) => (n < 10 ? `${n.toFixed(1)}s` : `${Math.round(n)}s`);
@@ -169,8 +172,10 @@ export function RunInspector({
   locale,
   formatCost,
   className,
+  style,
   ...rest
 }: RunInspectorProps) {
+  const fit = useFitScale<HTMLElement>(FIT_W);
   const text = { ...defaultLabels, ...labels };
   // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original "$1.25" output);
   // grouping stays off in that case because the original `toFixed(2)` never grouped.
@@ -208,7 +213,7 @@ export function RunInspector({
   const rootH = HEAD_H + Math.min(1, rootRows) * ROW_H + FOOT_H;
 
   return (
-    <section aria-label={text.runInspector} {...rest} className={cn("w-full max-w-[32.75rem]", className)}>
+    <section aria-label={text.runInspector} {...rest} ref={fit.ref} style={{ ...style, ...(fit.style && { ...fit.style, width: BLOCK_W }) }} className={cn("w-full max-w-[32.75rem]", className)}>
       <header className="flex h-5 items-center justify-between">
         <h2 className="flex items-center gap-[0.4375rem] text-[0.625rem] font-medium text-fg">
           <svg aria-hidden viewBox="0 0 12 12" className="size-[0.5rem] text-[#4aaaf6]" fill="currentColor">

@@ -212,10 +212,10 @@ export function AgentTasksScreen({
           </button>
           {!closed[g.id] && g.tasks.map((k) => (
             <div key={k.id} role="button" tabIndex={0} onClick={() => select(k)} onKeyDown={(e) => e.key === "Enter" && select(k)}
-              className={cn("flex h-[2.625rem] cursor-pointer items-center gap-3 rounded-lg px-3 text-[0.875rem] hover:bg-white/[0.03]", sel === k.id && "bg-surface")}>
+              className={cn("flex h-[2.625rem] cursor-pointer items-center gap-3 rounded-lg px-3 text-[0.875rem] hover:bg-white/[0.03] @max-[38rem]/main:h-auto @max-[38rem]/main:flex-wrap @max-[38rem]/main:gap-y-1 @max-[38rem]/main:py-2", sel === k.id && "bg-surface")}>
               <StateIcon s={k.state} />
               <span className="font-medium text-fg">{k.title}</span>
-              <span className="min-w-0 flex-1 truncate text-muted">{k.activity}</span>
+              <span className="min-w-0 flex-1 truncate text-muted @max-[38rem]/main:basis-full">{k.activity}</span>
               {k.needsYou && <StatusTag tone="warning">{needsYou}</StatusTag>}
               <span className="w-8 text-[0.78125rem] tabular-nums text-muted">{k.progress}</span>
               <span className="flex w-8 items-center gap-1 text-[0.78125rem] text-muted"><FileText className="size-3" />{k.agents}</span>

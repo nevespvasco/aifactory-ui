@@ -1,6 +1,7 @@
 import type { HTMLAttributes } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface TabOverloadProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Number of browser windows in the pile. */
@@ -56,8 +57,9 @@ export function TabOverload({
   const reduced = useReducedMotion();
   const total = stepX * (count - 1) + WIN_W;
   const height = WIN_H + stepY * (count - 1);
+  const fit = useFitScale<HTMLDivElement>(total);
   return (
-    <div {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} {...rest} className={cn("relative", className)} style={{ width: total, height, ...style }}>
+    <div {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} {...rest} ref={fit.ref} className={cn("relative", className)} style={{ width: total, height, ...style, ...fit.style }}>
       {Array.from({ length: count }, (_, k) => {
         const depth = count - 1 - k; // 0 = front
         const front = depth === 0;

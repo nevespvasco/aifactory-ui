@@ -121,17 +121,17 @@ export function MissionControl({
     onChange: onFilterChange ? (v) => v !== undefined && onFilterChange(v) : undefined,
   });
   return (
-    <div {...rest} className={cn("flex w-full max-w-[52.875rem] flex-col gap-3", className)}>
+    <div {...rest} className={cn("@container flex w-full max-w-[52.875rem] flex-col gap-3", className)}>
       <MissionHeader title={title} filterLabel={text.filter(title)} filters={filters} value={active} onValueChange={setActive} />
       <SinceYouLooked title={text.sinceYouLooked} {...sinceProps} startMinutes={windowStart} windowMinutes={windowMinutes} events={events} speed={speed} />
-      <div className="flex items-stretch gap-3">
+      <div className="flex items-stretch gap-3 @max-[44rem]:flex-col">
         <MissionAgents
           title={text.agents}
           {...agentsProps}
           agents={agents}
           speed={speed}
           onAnswer={onAnswer}
-          className={cn("w-[31.875rem] shrink-0", agentsProps?.className)}
+          className={cn("w-[31.875rem] shrink-0 @max-[44rem]:w-full @max-[44rem]:overflow-x-auto", agentsProps?.className)}
         />
         <NeedsYouPanel title={text.needsYou} {...needsYouProps} items={needsYou} onOpen={onOpenItem} className={cn("min-w-0 flex-1", needsYouProps?.className)} />
       </div>

@@ -166,7 +166,7 @@ export function AgentSchedulesScreen({
       activeId={activeNav}
       asideWidth={389}
       header={<span className="px-1 text-[0.875rem] font-medium text-fg">{title} <span className="ml-1 text-[0.78125rem] font-normal text-[#909096]">{count}</span></span>}
-      contentClassName="px-[2.25rem] pb-4 pt-3"
+      contentClassName="px-[2.25rem] pb-4 pt-3 @max-[48rem]:px-4"
       aside={
         <div className="flex h-full flex-col">
           <AsideBar title={d.name} icon={d.icon} onClose={onCloseTab} onTogglePanel={onTogglePanel} labels={{ closeTab: l.closeTab, togglePanel: l.togglePanel }} />
@@ -216,15 +216,15 @@ export function AgentSchedulesScreen({
             key={r.id}
             data-selected={sel === r.id}
             onClick={() => { setSel(r.id); onSelectSchedule?.(r.id, r); }}
-            className={cn("flex h-[2.875rem] cursor-pointer items-center gap-2 rounded-lg px-3 text-[0.875rem] hover:bg-white/[0.03]", sel === r.id && "bg-surface")}
+            className={cn("flex h-[2.875rem] cursor-pointer items-center gap-2 rounded-lg px-3 text-[0.875rem] hover:bg-white/[0.03] @max-[38rem]/main:h-auto @max-[38rem]/main:flex-wrap @max-[38rem]/main:gap-y-1 @max-[38rem]/main:py-2", sel === r.id && "bg-surface")}
           >
             <ColorDot color={r.color} />
             <span className="text-fg">{r.name}</span>
-            <span className="min-w-0 flex-1 truncate text-muted">{r.cadence}</span>
+            <span className="min-w-0 flex-1 truncate text-muted @max-[38rem]/main:basis-full">{r.cadence}</span>
             <span className="text-fg">{r.next}</span>
-            <span className="w-[5.25rem] whitespace-nowrap text-[0.8125rem] text-muted">{r.nextRel}</span>
-            <span className="flex w-[5.25rem] justify-end"><StatusTag tone={r.statusTone} className="whitespace-nowrap">{r.status}</StatusTag></span>
-            <span className="w-[2.75rem] text-right text-[0.8125rem] text-muted">{r.cost}</span>
+            <span className="w-[5.25rem] whitespace-nowrap text-[0.8125rem] text-muted @max-[38rem]/main:w-auto">{r.nextRel}</span>
+            <span className="flex w-[5.25rem] justify-end @max-[38rem]/main:w-auto"><StatusTag tone={r.statusTone} className="whitespace-nowrap">{r.status}</StatusTag></span>
+            <span className="w-[2.75rem] text-right text-[0.8125rem] text-muted @max-[38rem]/main:w-auto">{r.cost}</span>
             <Switch size="sm" className="data-[state=checked]:bg-[#2b7de0]" checked={on[r.id] ?? r.on} onCheckedChange={(v) => { setOn((o) => ({ ...o, [r.id]: v })); onToggleSchedule?.(r.id, v, r); }} aria-label={l.enabled(r.name)} onClick={(e) => e.stopPropagation()} />
           </li>
         ))}

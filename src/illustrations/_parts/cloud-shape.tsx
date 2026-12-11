@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { RimGlowShape } from "./rim-glow";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 /** Outline of the cloud mascot, centred on (0,0), traced from the recordings (about 255 x 222 px). */
 export const cloudPath =
@@ -111,8 +112,9 @@ export interface CloudSceneProps extends CloudMascotProps {
 
 /** Full-bleed scene (894 x 520 by default) with a centred {@link CloudMascot}. */
 export function CloudScene({ background, spot, className, ...mascot }: CloudSceneProps) {
+  const fit = useFitScale<HTMLDivElement>(894);
   return (
-    <div className={cn("relative h-[32.5rem] w-[55.875rem] overflow-hidden rounded-[1.125rem]", className)} style={{ background }}>
+    <div ref={fit.ref} className={cn("relative h-[32.5rem] w-[55.875rem] overflow-hidden rounded-[1.125rem]", className)} style={{ background, ...fit.style }}>
       {spot && <div aria-hidden className="absolute inset-0" style={{ background: spot }} />}
       <CloudMascot className="absolute left-1/2 top-[10.3125rem] -ml-[9.375rem]" {...mascot} />
     </div>

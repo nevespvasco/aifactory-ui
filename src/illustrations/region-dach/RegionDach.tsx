@@ -1,6 +1,7 @@
 // Reuses: _parts/map (RegionSelect, TracedOutline), _parts K. Coarse hand-drawn Germany / Austria / Switzerland.
 import { useId, type HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 import { K, RegionSelect, TracedOutline, type RegionOption } from "../_parts";
 
@@ -53,8 +54,9 @@ export function RegionDach({ regions, value, defaultValue, onValueChange, period
   const t = { ...defaultRegionDachLabels, ...labels };
   const [cur, setCur] = useControllableState<string>({ value, defaultValue: defaultValue ?? regions[0]?.value ?? "", onChange: onValueChange });
   const id = useId();
+  const fit = useFitScale<HTMLDivElement>(392 * K);
   return (
-    <div {...rest} className={cn("relative shrink-0", className)} style={{ width: 392 * K, height: 392 * K + 6, ...style }}>
+    <div {...rest} ref={fit.ref} className={cn("relative shrink-0", className)} style={{ width: 392 * K, height: 392 * K + 6, ...style, ...fit.style }}>
       <svg viewBox="160 50 392 392" className="absolute inset-x-0 bottom-0 top-[0.375rem] h-[calc(100%-6px)] w-full overflow-visible" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
         <defs>
           <filter id={`${id}-sh`} x="-10%" y="-10%" width="120%" height="135%">

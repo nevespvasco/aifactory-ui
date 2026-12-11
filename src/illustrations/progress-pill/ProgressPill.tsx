@@ -4,6 +4,7 @@ import { useReducedMotion } from "motion/react";
 import { NumberTicker } from "@/motion/number-ticker";
 import { ShimmerLoader } from "@/motion/shimmer-loader";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 import { SoftGlow } from "../_parts/soft-glow";
 
@@ -77,6 +78,7 @@ const Grid = () => (
 /** Floating status pill for a long-running agent job: title, current step, percentage and a progress bar. */
 export function ProgressPill({ title, agent, stages, progress, defaultProgress, onProgressChange, keyframes = defaultKeys, hold = 1.2, autoPlay = true, icon, className, style, ...rest }: ProgressPillProps) {
   const reduced = useReducedMotion();
+  const fit = useFitScale<HTMLDivElement>(470);
   const reported = useRef<number | null>(null);
   const [value, setPct] = useControllableState<number>({
     value: progress,
@@ -106,7 +108,7 @@ export function ProgressPill({ title, agent, stages, progress, defaultProgress, 
 
   const stage = [...stages].reverse().find((s) => value >= s.from) ?? stages[0];
   return (
-    <div {...rest} className={cn("relative w-[29.375rem] pb-[4rem]", className)} style={{ maskImage: "linear-gradient(90deg,#000 78%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 78%,transparent)", ...style }}>
+    <div {...rest} ref={fit.ref} className={cn("relative w-[29.375rem] pb-[4rem]", className)} style={{ maskImage: "linear-gradient(90deg,#000 78%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 78%,transparent)", ...style, ...fit.style }}>
       <SoftGlow className="top-[4.75rem] left-[2.5rem] h-[2.5rem] w-[24.375rem]" colors={["#2f6aa8", "#5a3a86"]} blur={26} opacity={0.18} />
       <div className="relative flex h-[5.125rem] items-center rounded-full bg-[#141416] pl-3 shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_16px_30px_-10px_rgb(0_0_0/0.6)]">
         <span className="grid size-[3.5rem] shrink-0 place-items-center rounded-full bg-[#1c1c1f] shadow-[inset_0_-6px_10px_-4px_rgb(160_40_60/0.12),0_0_0_1px_rgb(255_255_255/0.04)]">{icon ?? <Grid />}</span>

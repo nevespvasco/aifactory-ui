@@ -105,7 +105,7 @@ function SpendChart(p: Pick<AgentUsageScreenProps, "spendLine" | "projection" | 
   const proj = [last, ...p.projection].map(([x, y]) => `${X(x)},${Y(y)}`).join(" ");
   return (
     <div className="relative">
-      <svg viewBox="0 0 660 130" className="h-[11.875rem] w-full" role="img" aria-label={p.label}>
+      <svg viewBox="0 0 660 130" className="h-[11.875rem] w-full @max-[40rem]/main:h-auto" role="img" aria-label={p.label}>
         <defs>
           <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#4c9eeb" stopOpacity=".22" /><stop offset="1" stopColor="#4c9eeb" stopOpacity="0" /></linearGradient>
         </defs>
@@ -140,7 +140,7 @@ export function AgentUsageScreen({
       activeId={activeNav}
       asideWidth={389}
       header={<span className="px-1 text-[0.875rem] font-medium text-fg">{title} <span className="ml-1.5 font-normal text-muted">{period}</span></span>}
-      contentClassName="px-[3.75rem] pb-6 pt-4"
+      contentClassName="px-[3.75rem] pb-6 pt-4 @max-[48rem]/main:px-4"
       aside={
         <div className="flex h-full flex-col">
           <AsideBar title={d.tab} icon={<ColorDot color={d.color} />} onClose={onCloseDetail} onTogglePanel={onTogglePanel} labels={{ closeTab: t.closeTab, togglePanel: t.togglePanel }} />
@@ -170,7 +170,7 @@ export function AgentUsageScreen({
       <div className="rounded-xl border border-line bg-surface">
         <div className="px-4 pt-3.5">
           <div className="text-[0.8125rem] text-muted">{spentTitle}</div>
-          <div className="mt-1 flex items-baseline gap-2">
+          <div className="mt-1 flex items-baseline gap-2 @max-[40rem]/main:flex-wrap">
             <span className="text-[1.75rem] font-medium leading-9 text-fg">{spent}</span>
             <span className="text-[0.8125rem] text-muted">{budgetText} · {budgetPct}</span>
             <span className="ml-1 inline-flex h-5 items-center rounded-[0.3125rem] bg-info-bg px-1.5 text-[0.75rem] text-info">{delta}</span>
@@ -178,26 +178,26 @@ export function AgentUsageScreen({
           <div className="text-[0.8125rem] text-muted">{onTrack}</div>
           <div className="mt-2"><SpendChart spendLine={spendLine} projection={projection} xLabels={xLabels} budgetLabel={budgetLabel} label={t.spendChart} /></div>
         </div>
-        <div className="grid grid-cols-4 border-t border-line">
+        <div className="grid grid-cols-4 border-t border-line @max-[40rem]/main:grid-cols-2">
           {stats.map((s) => (
-            <div key={s.label} className="border-l border-line px-4 py-3 first:border-l-0"><div className="text-[0.78125rem] text-muted">{s.label}</div><div className="text-[0.9375rem] font-medium text-fg">{s.value}</div></div>
+            <div key={s.label} className="border-l border-line px-4 py-3 first:border-l-0 @max-[40rem]/main:odd:border-l-0 @max-[40rem]/main:nth-[n+3]:border-t"><div className="text-[0.78125rem] text-muted">{s.label}</div><div className="text-[0.9375rem] font-medium text-fg">{s.value}</div></div>
           ))}
         </div>
       </div>
 
-      <div className="mb-2 mt-8 flex items-center justify-between px-1">
+      <div className="mb-2 mt-8 flex items-center justify-between px-1 @max-[40rem]/main:flex-wrap @max-[40rem]/main:gap-2">
         <span className="text-[0.875rem] text-muted">{whereTitle}</span>
         <SegmentedControl variant="track" options={views} value={view} onValueChange={setView} />
       </div>
       <div className="rounded-xl bg-surface p-1">
         {rows.map((r) => (
-          <button key={r.id} type="button" onClick={() => onSelectRow?.(r.id, r)} className={cn("flex h-[2.875rem] w-full items-center gap-3 px-3.5 text-left text-[0.875rem] text-fg hover:bg-white/[0.03] rounded-lg")}>
+          <button key={r.id} type="button" onClick={() => onSelectRow?.(r.id, r)} className={cn("flex h-[2.875rem] w-full items-center gap-3 px-3.5 text-left text-[0.875rem] text-fg hover:bg-white/[0.03] rounded-lg @max-[40rem]/main:h-auto @max-[40rem]/main:flex-wrap @max-[40rem]/main:gap-x-2 @max-[40rem]/main:gap-y-1.5 @max-[40rem]/main:py-2")}>
             <ColorDot color={r.color} />
-            <span className="w-[10rem]">{r.name}</span>
-            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised"><span className="block h-full rounded-full" style={{ width: `${r.bar * 100}%`, background: r.color }} /></span>
-            <span className="w-[4rem] text-right">{r.cost}</span>
-            <span className="w-9 text-right text-[0.78125rem] text-muted">{r.share}</span>
-            <span className={cn("w-12 text-right text-[0.78125rem]", r.up ? "text-warning" : "text-muted")}>{r.change}</span>
+            <span className="w-[10rem] @max-[40rem]/main:w-auto @max-[40rem]/main:min-w-0 @max-[40rem]/main:flex-1">{r.name}</span>
+            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised @max-[40rem]/main:order-last @max-[40rem]/main:basis-full @max-[40rem]/main:flex-none"><span className="block h-full rounded-full" style={{ width: `${r.bar * 100}%`, background: r.color }} /></span>
+            <span className="w-[4rem] text-right @max-[40rem]/main:w-auto">{r.cost}</span>
+            <span className="w-9 text-right text-[0.78125rem] text-muted @max-[40rem]/main:w-auto">{r.share}</span>
+            <span className={cn("w-12 text-right text-[0.78125rem]", r.up ? "text-warning" : "text-muted", "@max-[40rem]/main:w-auto")}>{r.change}</span>
             <ChevronRight className="size-3.5 text-[#909096]" />
           </button>
         ))}

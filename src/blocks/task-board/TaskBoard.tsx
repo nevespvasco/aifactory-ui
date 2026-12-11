@@ -251,8 +251,8 @@ export function TaskBoard({
   }, [tasks, query]);
   const ghost = "h-[1.15625rem] gap-[0.25rem] rounded-[0.3125rem] px-[0.25rem] text-[0.5rem] [&_svg]:size-[0.5rem]";
   return (
-    <section aria-label={text.taskBoard} {...rest} className={cn("h-[22.25rem] w-full max-w-[48.375rem] rounded-[0.625rem] border border-line bg-[#19191b] px-2", className)}>
-      <header className="flex h-[2.0625rem] items-center justify-between pl-[0.28125rem] pr-0">
+    <section aria-label={text.taskBoard} {...rest} className={cn("h-[22.25rem] w-full max-w-[48.375rem] rounded-[0.625rem] border border-line bg-[#19191b] px-2 max-[40rem]:overflow-x-auto", className)}>
+      <header className="flex h-[2.0625rem] items-center justify-between pl-[0.28125rem] pr-0 max-[40rem]:min-w-[44rem]">
         <nav aria-label={text.breadcrumb} className="flex items-center gap-[0.375rem] text-[0.50625rem] text-[#909096]">
           {crumbs.map((b, i) => (
             <span key={b.id} className="flex items-center gap-[0.375rem]">
@@ -292,7 +292,7 @@ export function TaskBoard({
         </div>
       </header>
 
-      <div className="grid h-[19.75rem] grid-cols-4 gap-2">
+      <div className="grid h-[19.75rem] grid-cols-4 gap-2 max-[40rem]:min-w-[44rem]">
         {columns.map((col) => {
           const items = shown.filter((t) => t.status === col.status);
           return (

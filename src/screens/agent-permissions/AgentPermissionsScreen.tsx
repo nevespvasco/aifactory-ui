@@ -236,11 +236,11 @@ export function AgentPermissionsScreen({
           <span className="text-[0.875rem] font-medium text-fg">{title}</span>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-[41.875rem] pb-8 pt-7">
+          <div className="mx-auto w-full max-w-[41.875rem] pb-8 pt-7 @max-[46rem]/main:px-4">
             <p className="text-[0.875rem] leading-5 text-muted">{intro}</p>
             <Caption className="mt-5">{levelsTitle}</Caption>
             <div className="mt-2 rounded-xl border border-line bg-surface p-2">
-              <div role="radiogroup" aria-label={levelsTitle} className="grid grid-cols-3 gap-1.5">
+              <div role="radiogroup" aria-label={levelsTitle} className="grid grid-cols-3 gap-1.5 @max-[48rem]/main:grid-cols-1">
                 {levelsProp.map((l) => (
                   <button
                     key={l.id}
@@ -248,7 +248,7 @@ export function AgentPermissionsScreen({
                     role="radio"
                     aria-checked={l.id === level}
                     onClick={() => setLevel(l.id)}
-                    className={cn("h-[6.1875rem] rounded-lg border px-3 py-2.5 text-left transition-colors", l.id === level ? "border-line-strong bg-raised" : "border-transparent hover:bg-white/[0.03]")}
+                    className={cn("h-[6.1875rem] rounded-lg border px-3 py-2.5 text-left transition-colors @max-[48rem]/main:h-auto", l.id === level ? "border-line-strong bg-raised" : "border-transparent hover:bg-white/[0.03]")}
                   >
                     <span className={cn("flex items-center gap-2 text-[0.875rem]", l.id === level ? "text-fg" : "text-muted")}><span className="[&_svg]:size-4 [&_svg]:stroke-[1.5]">{l.icon}</span>{l.label}</span>
                     <span className="mt-1.5 block text-[0.8125rem] leading-[1.125rem] text-muted">{l.hint}</span>

@@ -2,7 +2,7 @@
  * Mission timeline: filter header, "since you looked" chart, AgentLanes (agent-lanes, drawn at 72.5% of its
  * native size to fit the block) and the "needs you" queue. Chart, queue and header come from ../mission-control.
  */
-import { type HTMLAttributes, type ReactNode } from "react";
+import { type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { AgentLanes, type AgentLane, type AgentLaneTask, type AgentLanesLabels } from "@/components/agent-lanes";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -105,7 +105,7 @@ export function MissionTimeline({
     onChange: onFilterChange ? (v) => v !== undefined && onFilterChange(v) : undefined,
   });
   return (
-    <div {...rest} className={cn("flex w-full max-w-[52.875rem] flex-col gap-3", className)}>
+    <div {...rest} className={cn("@container flex w-full max-w-[52.875rem] flex-col gap-3", className)}>
       <MissionHeader
         title={title}
         filters={filters}
@@ -113,8 +113,11 @@ export function MissionTimeline({
         onValueChange={setActive}
       />
       <SinceYouLooked title={text.sinceYouLooked} startMinutes={windowStart} windowMinutes={windowMinutes} events={events} speed={speed} />
-      <div className="flex items-stretch gap-3">
-        <div className="shrink-0" style={{ zoom: lanesScale, width: 572 / lanesScale }}>
+      <div className="flex items-stretch gap-3 @max-[44rem]:flex-col">
+        <div
+          className="shrink-0 @max-[44rem]:w-full! @max-[44rem]:overflow-x-auto"
+          style={{ zoom: lanesScale, width: 572 / lanesScale, "--lanes-w": `${572 / lanesScale}px` } as CSSProperties}
+        >
           <AgentLanes
             lanes={lanes}
             icon={lanesIcon}
@@ -126,7 +129,7 @@ export function MissionTimeline({
             labels={lanesLabels}
             needsLabel={text.lanesNeedYou}
             labelWidth={194}
-            className="w-full"
+            className="w-full @max-[44rem]:min-w-(--lanes-w)"
           />
         </div>
         <NeedsYouPanel flush title={text.needsYou} items={needsYou} onOpen={onOpenItem} className="min-w-0 flex-1" />

@@ -1,6 +1,7 @@
 // Reuses: _parts (BeamPath, brand/model marks, K). Hand-written SVG.
-import { cloneElement, useId, type ReactElement, type ReactNode } from "react";
+import { cloneElement, useId, type ReactElement, type ReactNode, type RefObject } from "react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { BeamPath, K } from "../_parts";
 
 export interface ModelOrbitItem {
@@ -60,8 +61,12 @@ export function ModelOrbit({
   className,
 }: ModelOrbitProps) {
   const id = useId();
+  // The hook only constrains its element type for the parent lookup; the ref is attached to the root <svg>.
+  const fit = useFitScale<HTMLElement>(690 * K);
   return (
     <svg
+      ref={fit.ref as unknown as RefObject<SVGSVGElement>}
+      style={fit.style}
       role="img"
       aria-label={`Models: ${models.map((m) => m.label).join(", ")}`}
       viewBox="60 40 690 350"

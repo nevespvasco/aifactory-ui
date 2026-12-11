@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ComponentType, type HTMLAttributes, type SVGProps } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface LayerStackItem {
@@ -76,9 +77,11 @@ export function LayerStack({
   accent = "#6f8fff",
   labels: labelOverrides,
   className,
+  style,
   ...rest
 }: LayerStackProps) {
   const reduced = useReducedMotion();
+  const fit = useFitScale<HTMLDivElement>(W + 55 + 231);
   const labels = { ...defaultLabels, ...labelOverrides };
   const [active, select] = useControllableState({ value: activeIndex, defaultValue: defaultIndex, onChange: onActiveChange });
   const [paused, setPaused] = useState(false);
@@ -94,7 +97,7 @@ export function LayerStack({
   const ease = reduced ? { duration: 0 } : { duration: 0.65, ease: [0.22, 1, 0.36, 1] as const };
 
   return (
-    <div {...rest} className={cn("flex items-center gap-[3.4375rem]", className)}>
+    <div {...rest} ref={fit.ref} className={cn("flex items-center gap-[3.4375rem]", className)} style={{ ...style, ...fit.style }}>
       <svg viewBox={`0 0 ${W} 262`} width={W} height={262} className="shrink-0 overflow-visible" aria-hidden>
         <defs>
           <radialGradient id={`${uid}-glow`}>

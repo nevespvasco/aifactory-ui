@@ -1,4 +1,7 @@
 {
+  "screens-ai-chat-workflow--overview": [
+    "cut"
+  ],
   "ai-extraction-review--overview": [
     "cut"
   ],
@@ -18,13 +21,40 @@
     "clipped",
     "cut"
   ],
-  "primitives-scroll-area--overview": [
-    "cut"
-  ],
   "agents-review-center--overview": [
     "cut"
   ],
-  "agents-tool-calls-network--overview": [
+  "blocks-logo-marquee--overview": [
+    "cut"
+  ],
+  "blocks-mission-timeline--overview": [
+    "clipped"
+  ],
+  "illustrations-cover-flow--overview": [
+    "cut"
+  ],
+  "blocks-logo-marquee--single-row": [
+    "cut"
+  ],
+  "blocks-mission-timeline--controlled": [
+    "clipped"
+  ],
+  "blocks-mission-timeline--paused": [
+    "clipped"
+  ],
+  "blocks-mission-timeline--translated": [
+    "clipped"
+  ],
+  "illustrations-cover-flow--controlled": [
+    "cut"
+  ],
+  "illustrations-cover-flow--first-cover": [
+    "cut"
+  ],
+  "illustrations-cover-flow--last-cover": [
+    "cut"
+  ],
+  "illustrations-cover-flow--translated": [
     "cut"
   ]
 }

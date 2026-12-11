@@ -8,7 +8,6 @@ const meta = {
   tags: ["autodocs"],
   args: { placeholder: "Ask anything", mode: "Agent", cursor: true, autoPlay: true },
   argTypes: { colors: { control: "object" } },
-  parameters: { layout: "centered" },
 } satisfies Meta<typeof AgentMode>;
 
 export default meta;

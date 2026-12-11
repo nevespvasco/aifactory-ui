@@ -3,6 +3,7 @@ import { useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { AnimatedGradient } from "@/motion/animated-gradient";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 import { K } from "../_parts";
 
@@ -76,6 +77,8 @@ export function IntegrationFlow({
   interval = 4000, colors = ["#6f3d3e", "#b4564a", "#c9603f"], label, className, style, ...rest
 }: IntegrationFlowProps) {
   const reduce = useReducedMotion();
+  // Design width = content width of the stage it is drawn in (844 px at the 894 px reference).
+  const fit = useFitScale<HTMLDivElement>(844);
   const [idx, setIdx] = useControllableState({ value: active, defaultValue: defaultActive ?? initialIndex ?? 2, onChange: onActiveChange });
   const n = items.length;
   const a11y = label !== undefined ? { role: "img", "aria-label": label } : { "aria-hidden": true as const };
@@ -91,8 +94,9 @@ export function IntegrationFlow({
     <div
       {...a11y}
       {...rest}
+      ref={fit.ref}
       className={cn("relative -my-12 shrink-0 overflow-hidden rounded-[1.125rem] bg-[#1f1f21]", className)}
-      style={{ ...style, width: 894, height: 520 }}
+      style={{ ...style, width: 894, height: 520, ...fit.style }}
     >
       <AnimatedGradient colors={colors} speed={0.5} scale={0.9} warp={0.5} topFade={0} reveal={0} className="absolute inset-0" />
       <div

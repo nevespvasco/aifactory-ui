@@ -140,7 +140,7 @@ export function AgentRunDetailScreen({
         </div>
       }
     >
-      <div className="flex items-start justify-between px-[1.3125rem] pt-[1.3125rem]">
+      <div className="flex items-start justify-between px-[1.3125rem] pt-[1.3125rem] @max-[40rem]/main:flex-wrap @max-[40rem]/main:gap-3">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 size-4 rounded-[0.25rem] bg-[#8a6ad6]/70" />
           <div><div className="text-[0.9375rem] font-medium leading-5 text-fg">{title}</div><div className="text-[0.8125rem] leading-5 text-muted">{subtitle}</div></div>
@@ -150,22 +150,22 @@ export function AgentRunDetailScreen({
           <Button size="sm" variant="secondary" leadingIcon={<Square className="!size-3 fill-current" />} onClick={onStop}>{stop}</Button>
         </div>
       </div>
-      <div className="mt-[1.3125rem] grid grid-cols-4 gap-3 px-[1.3125rem]">
+      <div className="mt-[1.3125rem] grid grid-cols-4 gap-3 px-[1.3125rem] @max-[40rem]/main:grid-cols-2">
         {stats.map((s) => (
           <div key={s.label} className="h-[4.1875rem] rounded-xl border border-line bg-surface px-3.5 pt-3"><div className="text-[0.8125rem] text-muted">{s.label}</div><div className="text-[0.9375rem] font-medium leading-[1.375rem] text-fg">{s.value}</div></div>
         ))}
       </div>
-      <div className="mt-[1.5625rem] flex items-center justify-end gap-4 px-[1.3125rem] text-[0.78125rem] text-muted">
+      <div className="mt-[1.5625rem] flex items-center justify-end gap-4 px-[1.3125rem] text-[0.78125rem] text-muted @max-[40rem]/main:flex-wrap @max-[40rem]/main:justify-start @max-[40rem]/main:gap-y-1">
         {([["thinking", legend.thinking], ["tool", legend.tool], ["agent", legend.agent]] as const).map(([k, l]) => <span key={k} className="flex items-center gap-1.5"><span className={cn("size-2.5 rounded-[0.1875rem]", dotStyle[k])} />{l}</span>)}
         <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[0.1875rem] bg-danger" />{legend.failed}</span>
       </div>
-      <div className="relative mt-[0.875rem] px-[1.3125rem]">
-        <div className="ml-[18.625rem] mr-[0.5rem] flex justify-between text-[0.75rem] text-[#909096]">{axis.labels.map((l) => <span key={l}>{l}</span>)}</div>
-        <div className="relative">
+      <div className="relative mt-[0.875rem] px-[1.3125rem] @max-[48rem]/main:overflow-x-auto @max-[48rem]/main:[--wn:9rem]">
+        <div className="ml-[18.625rem] mr-[0.5rem] flex justify-between @max-[48rem]/main:ml-[var(--wn)] @max-[48rem]/main:min-w-[25rem] text-[0.75rem] text-[#909096]">{axis.labels.map((l) => <span key={l}>{l}</span>)}</div>
+        <div className="relative @max-[48rem]/main:min-w-[34rem]">
           {steps.map((s) => (
             <button key={s.id} type="button" onClick={() => { setSel(s.id); onStepSelect?.(s.id, s); }} aria-pressed={sel === s.id}
               className={cn("flex h-9 w-full items-center rounded-md text-left text-[0.875rem] hover:bg-white/[0.03]", sel === s.id && "bg-surface")}>
-              <span className="flex w-[18.625rem] shrink-0 items-center gap-3 text-fg" style={{ paddingLeft: 11 + (s.depth ?? 0) * 19 }}>
+              <span className="flex w-[18.625rem] shrink-0 @max-[48rem]/main:w-[var(--wn)] items-center gap-3 text-fg" style={{ paddingLeft: 11 + (s.depth ?? 0) * 19 }}>
                 <span className={cn("size-3.5 shrink-0 rounded-full", dotStyle[s.kind], s.kind === "agent" && "rounded-[0.1875rem]")} />
                 <span className="truncate">{s.name}</span>
               </span>
@@ -175,7 +175,7 @@ export function AgentRunDetailScreen({
               </span>
             </button>
           ))}
-          <span aria-hidden className="pointer-events-none absolute -top-1 bottom-0 w-px bg-info" style={{ left: `calc(298px + (100% - 307px) * ${now / span})` }}>
+          <span aria-hidden className="pointer-events-none absolute -top-1 bottom-0 w-px bg-info" style={{ left: `calc(var(--wn, 298px) + (100% - var(--wn, 298px) - 9px) * ${now / span})` }}>
             <span className="absolute -left-[0.1875rem] -top-0.5 size-[0.4375rem] rounded-full bg-info" />
           </span>
         </div>

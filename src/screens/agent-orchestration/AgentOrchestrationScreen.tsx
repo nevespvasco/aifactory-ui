@@ -7,6 +7,7 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { AlertTriangle, Check, ChevronDown, ChevronRight, Clock3, Crosshair, Hash, Maximize2, Minus, Pause, Plus, Square } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { Button } from "@/components/button";
 import { AgentFrame, navSection, type AgentShell } from "../_shared/agent-frame";
 import { useSimClock } from "../_shared/use-sim-clock";
@@ -149,6 +150,12 @@ function StatusPill({ s, label }: { s: OrchStatus; label: string }) {
   );
 }
 
+/** Canvas layer drawn at `designWidth`; shrinks (CSS zoom) when the canvas is narrower. Adds no DOM. */
+function FitLayer({ designWidth, style, ...rest }: HTMLAttributes<HTMLDivElement> & { designWidth: number }) {
+  const fit = useFitScale<HTMLDivElement>(designWidth);
+  return <div ref={fit.ref} {...rest} style={{ ...style, ...fit.style }} />;
+}
+
 /** Agent orchestration screen. */
 export function AgentOrchestrationScreen({
   shell, workflow, runId, liveLabel, nodes, rootId, statusLabels, trace, labels: labelsProp, autoPlay = true, tab: tabProp, defaultTab, onTabChange, zoom: zoomProp, defaultZoom, onZoomChange, formatCost, formatTokens, onPause, onStop, onCenter, ...rest
@@ -198,19 +205,19 @@ export function AgentOrchestrationScreen({
   return (
     <AgentFrame {...rest} shell={shell} brand="Northwind" activeId="Orchestrations" nav={orchNav} contentClassName="overflow-hidden">
       <div className="flex h-full flex-col">
-        <div className="relative h-[41.875rem] shrink-0 overflow-hidden bg-[radial-gradient(circle,rgba(255,255,255,0.07)_1px,transparent_1.2px)] [background-size:24px_24px]">
-          <div className="absolute left-2.5 top-2.5 z-10 flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[0.875rem] text-fg">
+        <div className="relative h-[41.875rem] shrink-0 overflow-hidden @max-[33rem]/main:h-[27rem] bg-[radial-gradient(circle,rgba(255,255,255,0.07)_1px,transparent_1.2px)] [background-size:24px_24px]">
+          <div className="absolute left-2.5 top-2.5 z-10 flex h-8 max-w-[calc(100%-1.25rem)] items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[0.875rem] text-fg">
             {workflow}
             <ChevronDown className="size-3.5 text-muted" />
             <span className="ml-1.5 text-[#909096]">/</span>
             <span className="rounded-md border border-line bg-sunken px-2 text-[0.8125rem] leading-[1.375rem]">{runId}</span>
             <span className="rounded-[0.25rem] bg-raised px-1.5 text-[0.625rem] leading-4 tracking-wide text-muted">{liveLabel}</span>
           </div>
-          <div className="absolute right-2.5 top-2.5 z-10 flex gap-2">
+          <div className="absolute right-2.5 top-2.5 z-10 flex gap-2 @max-[33rem]/main:left-2.5 @max-[33rem]/main:right-auto @max-[33rem]/main:top-[3.25rem]">
             <Button variant="secondary" size="sm" leadingIcon={<Pause />} onClick={onPause}>{labels.pause}</Button>
             <Button variant="secondary" size="sm" leadingIcon={<Square />} onClick={onStop}>{labels.stop}</Button>
           </div>
-          <div className="absolute inset-0 origin-top" style={{ transform: `translateX(10px) scale(${zoom / 70})`, transformOrigin: "50% 0" }}>
+          <FitLayer designWidth={1160} className="absolute inset-0 origin-top @max-[33rem]/main:top-[5.5rem]" style={{ transform: `translateX(10px) scale(${zoom / 70})`, transformOrigin: "50% 0" }}>
             <svg className="absolute inset-0 overflow-visible" width="100%" height="100%" aria-hidden>{edges}</svg>
             {nodes.map((n) => {
               const live = n.status === "running" && n.liveSeconds !== undefined;
@@ -234,7 +241,7 @@ export function AgentOrchestrationScreen({
                 </div>
               );
             })}
-          </div>
+          </FitLayer>
           <div className="absolute bottom-[1.375rem] left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-line-strong bg-surface px-2 py-1">
             <button type="button" aria-label={labels.center} onClick={onCenter} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><Crosshair className="size-4" /></button>
             <button type="button" aria-label={labels.fit} onClick={() => setZoom(70)} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><Maximize2 className="size-4" /></button>
@@ -243,8 +250,8 @@ export function AgentOrchestrationScreen({
             <button type="button" aria-label={labels.zoomIn} onClick={() => setZoom((z) => Math.min(120, z + 10))} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><Plus className="size-4" /></button>
           </div>
         </div>
-        <div className="relative min-h-0 flex-1 overflow-hidden border-t border-line-strong">
-          <div className="flex h-9 items-start justify-between px-3 pt-[0.1875rem]">
+        <div className="relative min-h-0 flex-1 overflow-hidden border-t border-line-strong @max-[72rem]/main:overflow-x-auto">
+          <div className="flex h-9 items-start justify-between px-3 pt-[0.1875rem] @max-[40rem]/main:h-auto @max-[40rem]/main:flex-wrap @max-[40rem]/main:gap-y-1 @max-[40rem]/main:pb-1">
             <div role="tablist" className="flex gap-1">
               {trace.tabs.map((x) => (
                 <button key={x.id} role="tab" aria-selected={x.id === tab} type="button" onClick={() => setTab(x.id)} className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem] hover:text-fg", x.id === tab ? "bg-raised text-fg" : "text-muted")}>
@@ -261,7 +268,7 @@ export function AgentOrchestrationScreen({
               <ChevronDown className="-ml-2 size-4" />
             </div>
           </div>
-          <div className="relative px-3">
+          <div className="relative px-3 @max-[72rem]/main:min-w-[72rem]">
             <div className="relative h-[2.1875rem] text-[0.6875rem] uppercase tracking-wide text-[#909096]">
               <span className="absolute left-1 top-[0.625rem]">{trace.header}</span>
               {trace.axis.map((a) => (

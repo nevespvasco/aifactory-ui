@@ -12,6 +12,7 @@ import { Slider } from "radix-ui";
 import { Badge } from "@/components/badge";
 import { Switch } from "@/components/switch";
 import type { ChatComposerProps } from "@/components/chat-composer";
+import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 import type { AppShellProps, ScreenShellExtras } from "../_layouts";
 import { CenterChat } from "../_shared/chat-screens";
@@ -154,6 +155,10 @@ function makeFormat(locale?: string, currency?: string, custom?: AmountFormat): 
 
 const T = { q2: 3.0, reading: 3.3, typing: 4.0, typed: 4.7, plan: 4.9 };
 const COL = 732;
+/** Narrow content: the composer's approval toggle keeps only its icon so the row fits. */
+const COMPOSER_NARROW = "@max-[26rem]/main:[&_button[aria-pressed]]:gap-0 @max-[26rem]/main:[&_button[aria-pressed]]:text-[0px]";
+/** Below 50rem of content width the 732px thread column follows its parent; message action rows wrap. */
+const THREAD_NARROW = cn("@max-[50rem]/main:[&>div]:max-w-full", "@max-[34rem]/main:[&_div.mt-4.flex.items-center.gap-2]:flex-wrap");
 
 function BarCard({ c, fmt }: { c: AiChatSpendProps["chart"]; fmt: AmountFormat }) {
   const hi = c.yTicks[0] ?? 1, lo = c.yTicks[c.yTicks.length - 1] ?? 0;
@@ -163,7 +168,7 @@ function BarCard({ c, fmt }: { c: AiChatSpendProps["chart"]; fmt: AmountFormat }
   return (
     <>
       <figure className="relative mt-[0.9375rem] h-[18.625rem] rounded-xl border border-line bg-[#1b1b1d]">
-        <figcaption className="absolute left-[0.875rem] top-[0.875rem] flex h-6 items-center gap-2 text-[0.875rem] text-muted">
+        <figcaption className="absolute left-[0.875rem] top-[0.875rem] flex h-6 items-center gap-2 text-[0.875rem] text-muted @max-[34rem]/main:right-3.5 @max-[34rem]/main:h-auto @max-[34rem]/main:flex-wrap @max-[34rem]/main:gap-y-1">
           {c.period}
           <span className="font-medium text-fg">{c.total}</span>
           <Badge variant="success" size="md">{c.growth}</Badge>
@@ -261,6 +266,7 @@ function Planner(p: PlannerProps) {
   return (
     <>
       <StatTiles
+        className="@max-[34rem]/main:grid-cols-1"
         tiles={[
           { ...p.planTiles.now, tone: "muted" },
           { ...p.planTiles.plan, value: planShown, tone: "muted" },
@@ -288,7 +294,7 @@ function Planner(p: PlannerProps) {
       </ul>
       <figure className="relative mt-[0.625rem] h-[13.375rem] rounded-xl border border-line bg-[#1b1b1d]">
         <figcaption className="absolute left-3.5 top-3 text-[0.8125rem] leading-5 text-muted">{f.title}</figcaption>
-        <div className="absolute right-[0.9375rem] top-3 flex items-center gap-4 text-[0.8125rem] leading-5 text-muted">
+        <div className="absolute right-[0.9375rem] top-3 flex items-center gap-4 text-[0.8125rem] leading-5 text-muted @max-[34rem]/main:left-3.5 @max-[34rem]/main:right-auto @max-[34rem]/main:top-9 @max-[34rem]/main:flex-wrap @max-[34rem]/main:gap-x-3">
           <span className="flex items-center gap-1.5"><span className="w-3 border-t border-dashed border-subtle" />{f.series[0]}</span>
           <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 rounded-full bg-[#2a7de1]" />{f.series[1]}</span>
         </div>
@@ -313,7 +319,7 @@ function Planner(p: PlannerProps) {
           ))}
         </svg>
       </figure>
-      <div className="mt-[0.625rem] flex h-8 items-center justify-between text-[0.8125rem] text-muted">
+      <div className="mt-[0.625rem] flex h-8 items-center justify-between text-[0.8125rem] text-muted @max-[34rem]/main:h-auto @max-[34rem]/main:flex-wrap @max-[34rem]/main:gap-2">
         <span>{f.summary}</span>
         <button type="button" onClick={() => p.onTurnIntoRules?.({ values: vals, toggles, saving: total })} className="h-8 rounded-lg bg-solid px-3 text-[0.875rem] font-medium text-solid-fg transition-colors hover:bg-solid-hover">
           {f.cta}
@@ -352,11 +358,11 @@ export function AiChatSpend(p: AiChatSpendProps) {
   const showPlan = t >= T.plan;
   const stage = [showQ2, showReading, showTyping, showPlan].filter(Boolean).length;
   return (
-    <CenterChat shell={p.shell} composer={p.composer} width={805} className={p.className}>
-      <ThreadScroll watch={stage}>
+    <CenterChat shell={p.shell} composer={{ ...p.composer, className: cn(p.composer.className, COMPOSER_NARROW) }} width={805} className={p.className}>
+      <ThreadScroll watch={stage} className={THREAD_NARROW}>
         <UserBubble>{p.userQuestion}</UserBubble>
         <AnswerRow>{p.answer}</AnswerRow>
-        <StatTiles tiles={p.tiles} />
+        <StatTiles tiles={p.tiles} className="@max-[34rem]/main:grid-cols-1" />
         <BarCard c={p.chart} fmt={fmt} />
         <SourcesBar from={p.from} sources={p.sources} {...sourceActions("spend")} />
         <FollowUps items={p.followUps} onAsk={p.onAsk} />

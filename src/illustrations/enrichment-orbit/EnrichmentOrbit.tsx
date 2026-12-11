@@ -2,6 +2,7 @@
 import { useId, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { LogoTile, SlashMark, K } from "../_parts";
 
 export interface EnrichmentOrbitProps {
@@ -47,6 +48,8 @@ export function EnrichmentOrbit({
   className,
 }: EnrichmentOrbitProps) {
   const reduce = useReducedMotion();
+  // Spinning arms sweep a square of the diagonal, so that is the width the artwork needs.
+  const fit = useFitScale<HTMLDivElement>(Math.ceil(BOX * Math.SQRT2));
   const id = useId();
   const spin = period > 0 && !reduce;
   const c = BOX / 2;
@@ -56,7 +59,7 @@ export function EnrichmentOrbit({
     transition: { duration: period || 1, ease: "linear" as const, repeat: Infinity },
   });
   return (
-    <div className={cn("relative shrink-0", className)} style={{ width: BOX, height: BOX }}>
+    <div ref={fit.ref} className={cn("relative shrink-0", className)} style={{ width: BOX, height: BOX, ...fit.style }}>
       <svg width={BOX} height={BOX} viewBox={`0 0 ${BOX} ${BOX}`} className="absolute inset-0" aria-hidden>
         <defs>
           <linearGradient id={`${id}-g`} x1="0" y1="0" x2="1" y2="0">

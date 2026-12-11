@@ -2,6 +2,7 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Ban } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 
 export interface EmptyCalendarProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "title"> {
   /** Card title. */
@@ -83,13 +84,14 @@ export function EmptyCalendar({
   ...rest
 }: EmptyCalendarProps) {
   const reduced = useReducedMotion();
+  const fit = useFitScale<HTMLDivElement>(CARD_W + 64);
   const interactive = onAction !== undefined;
   const a11y = label !== undefined ? { role: interactive ? "group" : "img", "aria-label": label } : interactive ? {} : { "aria-hidden": true as const };
   return (
-    <div {...a11y} {...rest} className={cn("relative", className)} style={{ ...style, width: CARD_W + 64, height: CARD_H + 14 }}>
+    <div {...a11y} {...rest} ref={fit.ref} className={cn("relative", className)} style={{ ...style, width: CARD_W + 64, height: CARD_H + 14, ...fit.style }}>
       <motion.div
         aria-hidden
-        className="absolute left-1/2 top-[9.3125rem] h-[5.75rem] w-[25.25rem] blur-[0.9375rem]"
+        className="absolute left-1/2 top-[9.3125rem] h-[5.75rem] w-[25.25rem] blur-[0.9375rem] max-[893px]:[transform:translateX(-50%)]"
         style={{
           background: `linear-gradient(90deg, ${glow[0]}, ${glow[1]})`,
           maskImage: "radial-gradient(ellipse 50% 50% at 50% 38%, #000 55%, transparent 100%)",

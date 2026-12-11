@@ -2,6 +2,7 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { BeamPath, K, LogoTile } from "../_parts";
 
 export interface IntegrationBeamApp {
@@ -48,6 +49,7 @@ export function IntegrationBeam({
   left, right, hub, syncingLabel = "Syncing...", connectedLabel = "6 connected", status, autoPlay = true, accent = "#5b7cff", className,
 }: IntegrationBeamProps) {
   const reduce = useReducedMotion();
+  const fit = useFitScale<HTMLDivElement>(W * K);
   const id = useId();
   const [own, setOwn] = useState<"syncing" | "connected">("syncing");
   useEffect(() => {
@@ -71,7 +73,7 @@ export function IntegrationBeam({
     </LogoTile>
   );
   return (
-    <div className={cn("relative shrink-0", className)} style={{ width: W * K, height: H * K }}>
+    <div ref={fit.ref} className={cn("relative shrink-0", className)} style={{ width: W * K, height: H * K, ...fit.style }}>
       <svg viewBox={`${OX} ${OY} ${W} ${H}`} className="absolute inset-0 size-full overflow-visible" aria-hidden>
         {left.slice(0, 3).map((_, i) => (
           <BeamPath key={`l${i}`} id={`${id}l${i}`} d={leftPath(ROWS[i])} colors={[accent, "#fff"]} still={!syncing} delay={i * 0.7} duration={1.1} rest={1.8} />

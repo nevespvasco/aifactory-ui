@@ -98,7 +98,7 @@ export function AgentThreadScreen({
       contentClassName="overflow-hidden"
     >
       <div className="flex h-full flex-col">
-        <div className="mx-auto flex min-h-0 w-[45.0625rem] flex-1 flex-col justify-end gap-4 overflow-hidden pb-3 text-[0.9375rem] leading-[1.6875rem] text-fg" role="log" aria-live="polite">
+        <div className="mx-auto flex min-h-0 w-full max-w-[45.0625rem] flex-1 flex-col justify-end gap-4 @max-[48rem]/main:px-4 overflow-hidden pb-3 text-[0.9375rem] leading-[1.6875rem] text-fg" role="log" aria-live="polite">
           {items.map((it) => {
             switch (it.kind) {
               case "ran":
@@ -148,7 +148,7 @@ export function AgentThreadScreen({
           })}
           <div className="mt-4 flex justify-end"><Button size="sm" variant="secondary" leadingIcon={<Square className="!size-3 fill-current" />} onClick={onStop}>{stop}</Button></div>
         </div>
-        <div className="mx-auto w-[45.0625rem] shrink-0 pb-3">
+        <div className="mx-auto w-full max-w-[45.0625rem] shrink-0 pb-3 @max-[48rem]/main:px-3">
           <ChatComposer placeholder={placeholder} approvalLabel={approvalLabel} onAttach={() => {}} onVoice={() => {}} minHeight={76} {...composer} className={cn("max-w-none", composer?.className)} />
         </div>
       </div>

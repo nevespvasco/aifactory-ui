@@ -76,13 +76,14 @@ function Strip({ row, pause, reduced }: { row: MarqueeRow; pause: boolean; reduc
 export function LogoMarquee({ eyebrow, rows, pauseOnHover = false, width = 812, className }: LogoMarqueeProps) {
   const reduced = useReducedMotion();
   return (
-    <section className={cn("flex flex-col items-center", className)}>
+    <section className={cn("flex max-w-full flex-col items-center", className)}>
       <style>{KEYFRAMES}</style>
       {eyebrow && <p className="mb-8 text-[0.6875rem] font-medium uppercase leading-4 tracking-normal text-[#909096]">{eyebrow}</p>}
       <div
         className="group/marquee flex flex-col gap-10"
         style={{
           width,
+          maxWidth: "100%",
           maskImage: "linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent)",
           WebkitMaskImage: "linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent)",
         }}

@@ -2,6 +2,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { K, LogoTile } from "../_parts";
 
 export interface IntegrationGridItem {
@@ -28,8 +29,11 @@ export interface IntegrationGridProps {
 /** Rows of dim app tiles around a featured tile, like an integrations directory. */
 export function IntegrationGrid({ rows, tileSize = 64 * K, gap = 8 * K, pulse = true, className }: IntegrationGridProps) {
   const reduce = useReducedMotion();
+  // Widest row (every tile slot is `tileSize` wide) is the width the artwork is drawn at.
+  const designWidth = Math.max(1, ...rows.map((r) => r.length * tileSize + Math.max(0, r.length - 1) * gap));
+  const fit = useFitScale<HTMLDivElement>(designWidth);
   return (
-    <div className={cn("flex shrink-0 flex-col items-center", className)} style={{ gap }}>
+    <div ref={fit.ref} className={cn("flex shrink-0 flex-col items-center", className)} style={{ gap, ...fit.style }}>
       {rows.map((row, r) => (
         <div key={r} className="flex items-center" style={{ gap }}>
           {row.map((it) => {

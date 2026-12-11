@@ -5,7 +5,7 @@ const meta = {
   title: "Motion/Grid Background",
   component: GridBackground,
   tags: ["autodocs"],
-  args: { cellSize: 48, fade: 70, speed: 12, className: "h-[360px] w-[802px] rounded-2xl bg-surface" },
+  args: { cellSize: 48, fade: 70, speed: 12, className: "h-[360px] w-full max-w-[802px] rounded-2xl bg-surface" },
   argTypes: {
     cellSize: { control: { type: "range", min: 16, max: 96, step: 4 } },
     fade: { control: { type: "range", min: 20, max: 120, step: 5 } },

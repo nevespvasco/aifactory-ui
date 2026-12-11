@@ -5,7 +5,7 @@ const meta = {
   title: "Motion/Gradient Floor",
   component: GradientFloor,
   tags: ["autodocs"],
-  args: { duration: 3, className: "h-[360px] w-[802px] rounded-2xl" },
+  args: { duration: 3, className: "h-[360px] w-full max-w-[802px] rounded-2xl" },
   argTypes: {
     colors: { control: "object" },
     duration: { control: { type: "range", min: 1, max: 12, step: 0.5 } },

@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { K, LogoTile } from "../_parts";
 
 export interface LeadSourcingProps {
@@ -28,6 +29,7 @@ const SLOTS: [number, number][] = [[305, 138], [495, 138], [305, 325], [495, 325
 /** Tiles on a row joined by thin wires; the four corner tiles are placeholders that can be filled. */
 export function LeadSourcing({ center, left, right, corners = [], glow = ["#f4a46c", "#8b7cff"], pulse = true, className }: LeadSourcingProps) {
   const reduce = useReducedMotion();
+  const fit = useFitScale<HTMLDivElement>(360 * K);
   const tile = (node: ReactNode, cx: number, cy: number, size: number, extra?: string) => (
     <LogoTile
       size={size * K}
@@ -39,7 +41,7 @@ export function LeadSourcing({ center, left, right, corners = [], glow = ["#f4a4
     </LogoTile>
   );
   return (
-    <div className={cn("relative shrink-0", className)} style={{ width: 360 * K, height: 268 * K }}>
+    <div ref={fit.ref} className={cn("relative shrink-0", className)} style={{ width: 360 * K, height: 268 * K, ...fit.style }}>
       <svg viewBox={`${OX} ${OY} 360 268`} className="absolute inset-0 size-full" aria-hidden>
         <g fill="none" strokeWidth="1.5">
           <path d="M310 232H356M444 232H490" stroke="rgba(255,255,255,0.2)" />

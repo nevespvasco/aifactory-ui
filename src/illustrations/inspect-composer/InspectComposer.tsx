@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { ArrowUp, ChevronDown, Cloud, Hand, Mic, Plus } from "lucide-react";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { InspectBox, InspectCursor, InspectGuide } from "../_parts/inspect-overlay";
 import { TiltedFade } from "../_parts/tilted-fade";
 
@@ -59,6 +60,7 @@ function Toolbar({ mode, plus }: { mode: string; plus?: boolean }) {
 /** A chat composer seen through a design inspector: message, toolbar and footer are picked out in turn. */
 export function InspectComposer({ message, mode, folder, connect, apps, highlight, autoPlay = true, className }: InspectComposerProps) {
   const reduced = useReducedMotion();
+  const fit = useFitScale<HTMLDivElement>(620);
   const [i, setI] = useState(0);
   const auto = highlight === undefined && autoPlay && !reduced;
   useEffect(() => {
@@ -69,6 +71,8 @@ export function InspectComposer({ message, mode, folder, connect, apps, highligh
   const h = highlight !== undefined ? highlight : auto ? steps[i].h : null;
   return (
     <TiltedFade
+      ref={fit.ref}
+      style={fit.style}
       width={620}
       height={300}
       rotateX={5}

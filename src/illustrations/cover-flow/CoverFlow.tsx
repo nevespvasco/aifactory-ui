@@ -2,6 +2,7 @@ import type { HTMLAttributes, KeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface CoverFlowItem {
@@ -71,7 +72,8 @@ const face = (c: CoverFlowItem) => `linear-gradient(168deg, ${c.from}, ${c.to})`
  * A 3D cover-flow carousel of gradient swatches with floor reflections, prev/next buttons and
  * dots. Arrow keys move the selection.
  */
-export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange, labels: labelOverrides, className, onKeyDown, ...rest }: CoverFlowProps) {
+export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange, labels: labelOverrides, className, onKeyDown, style, ...rest }: CoverFlowProps) {
+  const fit = useFitScale<HTMLDivElement>(894);
   const reduced = useReducedMotion();
   const labels = { ...defaultLabels, ...labelOverrides };
   const [active, setActive] = useControllableState({ value: activeIndex, defaultValue: defaultIndex, onChange: onActiveChange });
@@ -95,6 +97,8 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
       aria-label={labels.covers}
       tabIndex={0}
       {...rest}
+      ref={fit.ref}
+      style={{ ...style, ...fit.style }}
       onKeyDown={onKey}
       className={cn(
         "relative h-[36.25rem] w-[55.875rem] overflow-hidden rounded-[1.125rem] border border-line bg-canvas outline-none focus-visible:ring-2 focus-visible:ring-accent/60",

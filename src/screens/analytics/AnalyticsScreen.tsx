@@ -138,10 +138,10 @@ export function AnalyticsScreen({
   const t = { ...defaultLabels, ...labels };
   return (
     <ProductApp shell={shell} workspace={workspace} nav={nav} active={active} footer={footer} contentClassName={cn("overflow-hidden", contentClassName)} {...rest}>
-      <div className="flex h-full flex-col">
-        <header className="flex h-[3.25rem] shrink-0 items-center justify-between pl-[1.4375rem] pr-3">
+      <div className="flex h-full flex-col @max-[70rem]/main:overflow-y-auto">
+        <header className="flex h-[3.25rem] shrink-0 items-center justify-between pl-[1.4375rem] pr-3 @max-[44rem]/main:h-auto @max-[44rem]/main:flex-wrap @max-[44rem]/main:gap-y-1 @max-[44rem]/main:py-2">
           <ScreenBreadcrumb items={crumbs} onSelect={onCrumbSelect} label={t.breadcrumb} className="text-muted" />
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 @max-[44rem]/main:flex-wrap">
             <Button variant="ghost" size="sm" className="h-[1.625rem] gap-1.5 text-[0.8125rem]" leadingIcon={<Calendar />} trailingIcon={<ChevronDown className="!size-4" />} onClick={actions?.range?.onClick} disabled={actions?.range?.disabled}>
               {actions?.range?.label ?? t.range}
             </Button>
@@ -153,8 +153,8 @@ export function AnalyticsScreen({
             </Button>
           </div>
         </header>
-        <div className="flex min-h-0 flex-1 flex-col gap-3 px-[1.0625rem] pb-[0.5625rem]">
-          <div className="grid grid-cols-4 gap-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 px-[1.0625rem] pb-[0.5625rem] @max-[70rem]/main:flex-none">
+          <div className="grid grid-cols-4 gap-3 @max-[56rem]/main:grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
             {kpis.map((k) => (
               <div key={k.id} className={cn(card, "flex h-[7.1875rem] flex-col px-[1.125rem] pt-4")}>
                 <div className="text-[0.875rem] leading-5 text-fg-soft">{k.label}</div>
@@ -166,7 +166,7 @@ export function AnalyticsScreen({
               </div>
             ))}
           </div>
-          <div className="grid h-[23.9375rem] grid-cols-[821px_1fr] gap-3">
+          <div className="grid h-[23.9375rem] grid-cols-[821px_1fr] gap-3 @max-[70rem]/main:h-auto @max-[70rem]/main:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]">
             <ChartCard c={channels} height={190} className="h-full" />
             <section className={cn(card, "px-[0.625rem] pt-[0.875rem]")}>
               <div className="px-2 text-[0.875rem] leading-5 text-fg-soft">{breakdown.title}</div>
@@ -183,7 +183,7 @@ export function AnalyticsScreen({
               </ul>
             </section>
           </div>
-          <div className="grid min-h-0 flex-1 grid-cols-[391px_390px_1fr] gap-3">
+          <div className="grid min-h-0 flex-1 grid-cols-[391px_390px_1fr] gap-3 @max-[70rem]/main:flex-none @max-[70rem]/main:grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
             <section className={cn(card, "px-[1.125rem] pt-[1.125rem]")}>
               <div className="text-[0.875rem] leading-5 text-muted">{products.title}</div>
               <ul className="mt-3 flex flex-col">

@@ -29,7 +29,8 @@ export function useFitScale<T extends HTMLElement = HTMLElement>(designWidth: nu
     if (!parent || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(([entry]) => {
       const w = entry.contentRect.width;
-      setScale(w > 0 && w < designWidth ? Math.max(min, w / designWidth) : 1);
+      // 1.5 px of tolerance: sub-pixel rounding under CSS zoom must not shrink an item that fits.
+      setScale(w > 0 && w < designWidth - 1.5 ? Math.max(min, w / designWidth) : 1);
     });
     ro.observe(parent);
     return () => ro.disconnect();
