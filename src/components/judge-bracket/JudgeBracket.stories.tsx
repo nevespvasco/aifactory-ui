@@ -1,0 +1,116 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
+import { JudgeBracket, type JudgeEntrant, type JudgeMatchResult } from "./JudgeBracket";
+import { ClaudeGlyph, GeminiGlyph, GrokGlyph, OpenAIGlyph } from "./story-icons";
+
+const entrants: JudgeEntrant[] = [
+  {
+    id: "idempotency",
+    name: "Idempotency key",
+    icon: <ClaudeGlyph />,
+    meta: "Sonnet · +18 −4 · 3 files · 42/42 tests",
+    summary:
+      "Sends one idempotency key per checkout, so Stripe returns the first charge on a retry instead of making a second one.",
+  },
+  {
+    id: "retry-guard",
+    name: "Retry guard",
+    icon: <OpenAIGlyph />,
+    meta: "GPT-5 · +9 −1 · 1 file · 41/42 tests",
+    summary: "Skips the retry when the first request is still pending.",
+    snippet: "if (pending.has(checkout.id)) return",
+  },
+  {
+    id: "row-lock",
+    name: "Row lock",
+    icon: <GeminiGlyph />,
+    meta: "Gemini · +31 −6 · 4 files · 42/42 tests",
+    summary: "Takes a row lock on the order before charging, so two requests can't charge the same order.",
+  },
+  {
+    id: "no-retries",
+    name: "No retries",
+    icon: <GrokGlyph />,
+    meta: "Grok · +2 −14 · 2 files · 39/42 tests",
+    summary: "Turns off automatic retries for payment requests.",
+    snippet: "maxNetworkRetries: 0",
+  },
+  {
+    id: "webhook-dedupe",
+    name: "Webhook dedupe",
+    icon: <ClaudeGlyph />,
+    meta: "Sonnet · +24 −3 · 2 files · 42/42 tests",
+    summary:
+      "Stores every Stripe event id it has handled and ignores repeats, so a replayed webhook can't fulfil an order twice.",
+  },
+  {
+    id: "state-machine",
+    name: "State machine",
+    icon: <OpenAIGlyph />,
+    meta: "GPT-5 · +112 −40 · 7 files · 42/42 tests",
+    summary: "Rewrites checkout as a state machine – pending, charged, fulfilled – and only charges from pending.",
+  },
+  {
+    id: "button-debounce",
+    name: "Button debounce",
+    icon: <GeminiGlyph />,
+    meta: "Gemini · +6 −1 · 1 file · 40/42 tests",
+    summary: "Disables the pay button for two seconds after a click, so a double click sends one request.",
+  },
+  {
+    id: "refund-later",
+    name: "Refund later",
+    icon: <GrokGlyph />,
+    meta: "Grok · +38 −0 · 3 files · 42/42 tests",
+    summary: "Lets duplicates through and refunds the second charge from a nightly job.",
+  },
+];
+
+const results: JudgeMatchResult[] = [
+  { scores: [9.1, 6.2] },
+  { scores: [8.3, 4.1] },
+  { scores: [7.4, 8.0] },
+  { scores: [5.2, 3.6] },
+  { scores: [8.8, 7.9] },
+  { scores: [8.1, 5.4] },
+  { scores: [9.0, 8.4] },
+];
+
+const meta = {
+  title: "Agents/Judge Bracket",
+  component: JudgeBracket,
+  tags: ["autodocs"],
+  args: {
+    title: "Judge",
+    task: "Fix: customers charged twice when a payment is retried",
+    judge: "Claude Opus",
+    entrants,
+    results,
+    autoPlay: true,
+    initialDecided: 0,
+    startDelay: 1600,
+    matchDuration: 1820,
+    onDecide: fn(),
+    onSelectMatch: fn(),
+  },
+  argTypes: {
+    entrants: { control: false },
+    results: { control: false },
+    initialDecided: { control: { type: "range", min: 0, max: 7, step: 1 } },
+  },
+} satisfies Meta<typeof JudgeBracket>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Mirrors the reference recording (`videos/components/judge-bracket-dark.mp4`). */
+export const Overview: Story = {};
+
+/** Two quarterfinals decided, the third being compared (paused). */
+export const Judging: Story = { args: { initialDecided: 2, autoPlay: false } };
+
+/** Bracket before the judge starts. */
+export const NotJudged: Story = { args: { autoPlay: false } };
+
+/** Every match decided. */
+export const Done: Story = { args: { initialDecided: 7, autoPlay: false } };

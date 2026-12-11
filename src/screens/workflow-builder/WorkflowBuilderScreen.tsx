@@ -1,0 +1,260 @@
+/**
+ * Screen: workflow builder (Northwind > Customer onboarding > Main). Breadcrumb bar with Publish, a node library panel
+ * (triggers / tools / logic / actions), a dotted canvas with typed nodes, port-to-port connectors (with YES / NO branch
+ * labels and "+" add handles) and a bottom toolbar (add, pointer, comment, fit, zoom, run).
+ * Reuses: screens/_shared/product-app (AppShell), @/components/button, lucide-react.
+ */
+import { useState, type ReactNode } from "react";
+import { MessageSquare, Minus, MousePointer2, Plus, Rocket, ChevronDown, Maximize2, X, Play } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { Button } from "@/components/button";
+import { ProductApp, type ProductNavGroup } from "../_shared/product-app";
+
+export type NodeKind = "trigger" | "agent" | "tool" | "logic" | "action";
+
+export interface FlowNodeChip {
+  label: string;
+  icon?: ReactNode;
+  /** Accent-tinted chip. */
+  accent?: boolean;
+}
+export interface FlowNodeData {
+  id: string;
+  kind: NodeKind;
+  /** Upper-case tag above the node ("TRIGGER"). */
+  kindLabel: string;
+  /** Position of the node's top-left corner in canvas px. */
+  x: number;
+  y: number;
+  title: string;
+  icon: ReactNode;
+  /** Pill at the right of the title. */
+  badge?: { text: string; tone?: "neutral" | "danger" };
+  description: string;
+  /** Description in the danger colour (unconfigured nodes). */
+  descriptionDanger?: boolean;
+  /** Mono strip under the description. */
+  code?: string;
+  /** Chip row instead of a code strip. */
+  chips?: FlowNodeChip[];
+  /** Show a blue "+" handle below the node. */
+  addAfter?: boolean;
+}
+export interface WorkflowEdge {
+  from: string;
+  to: string;
+  /** Horizontal offset of the outgoing port from the node's centre. */
+  fromDx?: number;
+  /** Label on the line ("YES"). */
+  label?: string;
+}
+export interface LibraryItem {
+  id: string;
+  label: string;
+  icon: ReactNode;
+}
+export interface LibrarySection {
+  id: string;
+  label: string;
+  items: LibraryItem[];
+}
+export interface WorkflowBuilderScreenProps {
+  workspace: string;
+  nav: ProductNavGroup[];
+  active: string;
+  crumbs: { workspace: string; team: string; flow: string; branch: string; env: string };
+  publish: string;
+  library: { title: string; sections: LibrarySection[] };
+  nodes: FlowNodeData[];
+  edges: WorkflowEdge[];
+  /** Initial zoom in percent. */
+  zoom?: number;
+  onAddNode?: (itemId: string) => void;
+  onPublish?: () => void;
+}
+
+export const NODE_W = 270;
+export const NODE_H = 108;
+
+const tagTone: Record<NodeKind, string> = {
+  trigger: "border-[#1f4a78] bg-[#14304f] text-[#58aef5]",
+  agent: "border-[#4a3a75] bg-[#2a2040] text-[#b690ee]",
+  tool: "border-[#34363c] bg-[#1d1f23] text-[#b4b6bb]",
+  logic: "border-[#5a4020] bg-[#3a2a15] text-[#e8a548]",
+  action: "border-[#1d5a3a] bg-[#10331f] text-[#4cc884]",
+};
+
+function Port({ x, y }: { x: number; y: number }) {
+  return <circle cx={x} cy={y} r="4.5" fill="#141416" stroke="#5a5a5f" strokeWidth="1.25" />;
+}
+
+function Node({ n }: { n: FlowNodeData }) {
+  return (
+    <div className="absolute" style={{ left: n.x, top: n.y, width: NODE_W }}>
+      <span className={cn("absolute -top-[16px] left-0 z-10 inline-flex h-[18px] items-center rounded-[5px] border px-[7px] text-[10.5px] font-medium uppercase leading-none tracking-[0.06em]", tagTone[n.kind])}>
+        {n.kindLabel}
+      </span>
+      <article className="rounded-xl border border-line bg-surface px-3 pb-[10px] pt-3" style={{ height: NODE_H }}>
+        <div className="flex items-center gap-3">
+          <span className={cn("inline-flex size-[18px] shrink-0 items-center justify-center [&_svg]:size-[18px] [&_svg]:stroke-[1.5]", n.badge?.tone === "danger" ? "text-danger" : "text-fg-soft")}>{n.icon}</span>
+          <h3 className="min-w-0 flex-1 truncate text-[14px] font-medium leading-5 text-fg">{n.title}</h3>
+          {n.badge && (
+            <span className={cn("inline-flex h-[18px] shrink-0 items-center rounded-[5px] px-[5px] text-[11px] leading-none", n.badge.tone === "danger" ? "bg-danger-bg text-danger" : "bg-raised text-muted")}>{n.badge.text}</span>
+          )}
+        </div>
+        <p className={cn("mt-[5px] truncate pl-[30px] text-[13px] leading-5", n.descriptionDanger ? "text-danger" : "text-muted")}>{n.description}</p>
+        {n.code && <div className="mt-[7px] truncate rounded-md bg-[#232325] px-2 py-[6px] font-mono text-[11.5px] leading-4 text-muted">{n.code}</div>}
+        {n.chips && (
+          <div className="mt-[7px] flex gap-1">
+            {n.chips.map((c) => (
+              <span key={c.label} className={cn("inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12.5px] [&_svg]:size-3", c.accent ? "bg-[#382b45] text-[#c9a4f5]" : "bg-[#232325] text-fg-soft")}>
+                {c.icon}
+                {c.label}
+              </span>
+            ))}
+          </div>
+        )}
+      </article>
+    </div>
+  );
+}
+
+/** Workflow builder screen. */
+export function WorkflowBuilderScreen(p: WorkflowBuilderScreenProps) {
+  const [zoom, setZoom] = useState(p.zoom ?? 94);
+  const [tool, setTool] = useState<"add" | "pointer" | "comment">("pointer");
+  const byId = Object.fromEntries(p.nodes.map((n) => [n.id, n]));
+  const toolBtn = "inline-flex size-[29px] items-center justify-center rounded-lg text-fg-soft transition-colors hover:bg-white/[0.06] hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5]";
+  return (
+    <ProductApp workspace={p.workspace} nav={p.nav} active={p.active} contentClassName="overflow-hidden">
+      <div className="relative h-full overflow-hidden bg-[radial-gradient(#2c2c2f_1px,transparent_1px)] [background-position:10px_10px] [background-size:20px_20px]">
+        <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
+          {p.edges.map((e) => {
+            const a = byId[e.from];
+            const b = byId[e.to];
+            if (!a || !b) return null;
+            const x1 = a.x + NODE_W / 2 + (e.fromDx ?? 0);
+            const y1 = a.y + NODE_H + 0;
+            const x2 = b.x + NODE_W / 2;
+            const y2 = b.y;
+            const mid = (y1 + y2) / 2;
+            const d = x1 === x2 ? `M${x1} ${y1}V${y2}` : `M${x1} ${y1}C${x1} ${mid} ${x2} ${mid} ${x2} ${y2}`;
+            return (
+              <g key={`${e.from}-${e.to}`}>
+                <path d={d} fill="none" stroke="#3b3b3f" strokeWidth="1.5" />
+                <Port x={x1} y={y1} />
+                <Port x={x2} y={y2} />
+                {e.label && (
+                  <g>
+                    <rect x={(x1 + x2) / 2 - 18} y={mid - 8} width="36" height="16" rx="3" fill="#141416" />
+                    <text x={(x1 + x2) / 2} y={mid + 3.5} textAnchor="middle" fontSize="10" letterSpacing="1" fill="#8d8d92">
+                      {e.label}
+                    </text>
+                  </g>
+                )}
+              </g>
+            );
+          })}
+          {p.nodes.filter((n) => n.addAfter).map((n) => (
+            <g key={`add-${n.id}`}>
+              <path d={`M${n.x + NODE_W / 2} ${n.y + NODE_H}V${n.y + NODE_H + 22}`} stroke="#3b3b3f" strokeWidth="1.5" />
+              <Port x={n.x + NODE_W / 2} y={n.y + NODE_H} />
+            </g>
+          ))}
+        </svg>
+        <div className="absolute inset-0 origin-center" style={{ transform: `scale(${zoom / 94})` }}>
+          {p.nodes.map((n) => (
+            <Node key={n.id} n={n} />
+          ))}
+          {p.nodes.filter((n) => n.addAfter).map((n) => (
+            <button
+              key={`btn-${n.id}`}
+              type="button"
+              aria-label={`Add a step after ${n.title}`}
+              className="absolute inline-flex size-4 items-center justify-center rounded-full bg-accent text-[#0d1624] transition-transform hover:scale-110"
+              style={{ left: n.x + NODE_W / 2 - 8, top: n.y + NODE_H + 14 }}
+            >
+              <Plus className="size-3 stroke-[3]" />
+            </button>
+          ))}
+        </div>
+
+        <div className="absolute left-[14px] top-[14px] flex items-center gap-2">
+          <div className="flex h-[39px] items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-[14px] text-fg">
+            <span className="inline-flex size-[18px] items-center justify-center rounded-[5px] bg-raised text-[11px]">{p.crumbs.workspace[0]}</span>
+            {p.crumbs.workspace}
+            <span className="rounded-[5px] bg-[#1f3352] px-1.5 py-[2px] text-[10.5px] font-medium uppercase tracking-[0.04em] text-[#58aef5]">{p.crumbs.team}</span>
+            <ChevronDown className="size-3.5 text-muted" />
+            <span className="mx-1 text-faint">/</span>
+            {p.crumbs.flow}
+            <ChevronDown className="size-3.5 text-muted" />
+            <span className="mx-1 text-faint">/</span>
+            {p.crumbs.branch}
+            <span className="rounded-[5px] bg-raised px-1.5 py-[2px] text-[10.5px] font-medium uppercase tracking-[0.04em] text-muted">{p.crumbs.env}</span>
+            <ChevronDown className="size-3.5 text-muted" />
+          </div>
+          <Button variant="primary" size="sm" className="h-[29px]" leadingIcon={<Rocket className="!size-4" />} onClick={p.onPublish}>
+            {p.publish}
+          </Button>
+        </div>
+
+        <aside aria-label={p.library.title} className="absolute left-[14px] top-[61px] bottom-[16px] w-[230px] overflow-hidden rounded-xl border border-line bg-[#1c1c1e] px-[14px] pt-[8px]">
+          <div className="flex h-7 items-center justify-between text-[14px] font-medium text-fg">
+            {p.library.title}
+            <button type="button" aria-label="Close panel" className="inline-flex size-6 items-center justify-center rounded-md text-muted hover:bg-white/[0.06] hover:text-fg">
+              <X className="size-4" />
+            </button>
+          </div>
+          {p.library.sections.map((s, i) => (
+            <section key={s.id} className={cn(i > 0 && "mt-[8px] border-t border-line pt-[11px]", i === 0 && "mt-[3px]")}>
+              <h4 className="flex items-baseline gap-1.5 px-1 pb-[7px] text-[11px] uppercase leading-4 tracking-[0.06em] text-[#909096]">
+                {s.label}
+                <span className="tracking-normal">{s.items.length}</span>
+              </h4>
+              <ul>
+                {s.items.map((it) => (
+                  <li key={it.id}>
+                    <button
+                      type="button"
+                      onClick={() => p.onAddNode?.(it.id)}
+                      className="flex h-[31.6px] w-full items-center gap-3 rounded-md px-1 text-left text-[14px] text-fg-soft transition-colors hover:bg-white/[0.05] hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5] [&_svg]:text-muted"
+                    >
+                      {it.icon}
+                      {it.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </aside>
+
+        <div role="toolbar" aria-label="Canvas" className="absolute bottom-[14px] left-1/2 flex h-[34px] -translate-x-[8%] items-center gap-[6px] px-[5px] rounded-xl border border-line bg-surface py-[2px] shadow-card">
+          <button type="button" aria-label="Add node" aria-pressed={tool === "add"} onClick={() => setTool("add")} className={cn(toolBtn, tool === "add" && "bg-accent text-[#0d1624] [&_svg]:!stroke-2")}>
+            <Plus />
+          </button>
+          <button type="button" aria-label="Pointer" aria-pressed={tool === "pointer"} onClick={() => setTool("pointer")} className={cn(toolBtn, tool === "pointer" && "bg-raised text-fg")}>
+            <MousePointer2 />
+          </button>
+          <button type="button" aria-label="Comment" aria-pressed={tool === "comment"} onClick={() => setTool("comment")} className={cn(toolBtn, tool === "comment" && "bg-raised text-fg")}>
+            <MessageSquare />
+          </button>
+          <span className="mx-0.5 h-4 w-px bg-line-strong" />
+          <button type="button" aria-label="Fit to screen" className={toolBtn}>
+            <Maximize2 />
+          </button>
+          <button type="button" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(40, z - 10))} className={toolBtn}>
+            <Minus />
+          </button>
+          <span className="w-9 text-center text-[13px] tabular-nums text-muted">{zoom}%</span>
+          <button type="button" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(200, z + 10))} className={toolBtn}>
+            <Plus />
+          </button>
+          <button type="button" aria-label="Run" className="ml-1 inline-flex size-[29px] items-center justify-center rounded-lg bg-accent text-[#0d1624] transition-colors hover:brightness-110">
+            <Play className="size-4 fill-current" />
+          </button>
+        </div>
+      </div>
+    </ProductApp>
+  );
+}

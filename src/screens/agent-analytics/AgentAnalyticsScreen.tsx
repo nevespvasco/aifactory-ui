@@ -1,0 +1,259 @@
+/**
+ * Screen: agent analytics, "Models" tab (Northwind). Underlined tabs, range pills, four KPI tiles, a multi-series
+ * tokens-by-model area chart (hand-written SVG) and a per-model table with delta + share bars.
+ * Reuses: screens/_shared/{agent-frame,agent-bits}, @/components/button, lucide-react.
+ */
+import { useState, type ReactNode } from "react";
+import { ArrowUpRight, ChevronDown, Download, Settings } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { Button } from "@/components/button";
+import { AgentFrame, navSection } from "../_shared/agent-frame";
+import { PillTabs } from "../_shared/agent-bits";
+import type { ShellProgress, ShellPromo } from "../app-shell/AppShellScreen";
+
+export interface AnalyticsKpi {
+  id: string;
+  label: string;
+  /** Right-hand icon. */
+  icon: ReactNode;
+  value: ReactNode;
+  /** Green change text. */
+  delta?: string;
+}
+
+export interface AnalyticsSeries {
+  id: string;
+  name: string;
+  color: string;
+  /** Values in the unit of the y axis, oldest first. */
+  values: number[];
+  /** Fill the area under the line. */
+  area?: boolean;
+}
+
+export interface AnalyticsModelRow {
+  id: string;
+  name: string;
+  vendor: string;
+  icon: ReactNode;
+  color: string;
+  runs: string;
+  runsDelta: string;
+  /** 0-1 bar fill. */
+  runsShare: number;
+  tokens: string;
+  tokensDelta: string;
+  tokensShare: number;
+  cost: string;
+  success: string;
+  lastUsed: string;
+}
+
+export interface AgentAnalyticsScreenProps {
+  agentName: string;
+  tabs: string[];
+  activeTab: string;
+  ranges: string[];
+  range: string;
+  kpis: AnalyticsKpi[];
+  chart: {
+    title: string;
+    total: string;
+    delta: string;
+    viewAll: string;
+    series: AnalyticsSeries[];
+    yMax: number;
+    yTicks: { value: number; label: string }[];
+    xLabels: string[];
+  };
+  table: { headers: { model: string; runs: string; tokens: string; cost: string; success: string; lastUsed: string }; rows: AnalyticsModelRow[] };
+  labels: { export: string; runs: string; settings: string };
+  footer: { promo: ShellPromo; progress: ShellProgress };
+  onRangeChange?: (r: string) => void;
+}
+
+const COLS = "grid-cols-[326px_240px_255px_65px_101px_1fr]";
+
+function Chart({ c }: { c: AgentAnalyticsScreenProps["chart"] }) {
+  const W = 1000;
+  const H = 296;
+  const n = c.series[0]?.values.length ?? 0;
+  const x = (i: number) => (i / (n - 1)) * W;
+  const y = (v: number) => H - (v / c.yMax) * H;
+  return (
+    <div className="relative mt-3 flex">
+      <div className="relative w-[44px] shrink-0 text-[12px] text-[#909096]" style={{ height: H }}>
+        {c.yTicks.map((t) => (
+          <span key={t.label} className="absolute right-3 -translate-y-1/2" style={{ top: y(t.value) }}>
+            {t.label}
+          </span>
+        ))}
+      </div>
+      <div className="min-w-0 flex-1">
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full overflow-visible" style={{ height: H }} role="img" aria-label={c.title}>
+          <defs>
+            {c.series.map((s) => (
+              <linearGradient key={s.id} id={`an-${s.id}`} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stopColor={s.color} stopOpacity="0.16" />
+                <stop offset="1" stopColor={s.color} stopOpacity="0.02" />
+              </linearGradient>
+            ))}
+          </defs>
+          {c.yTicks.map((t) => (
+            <line key={t.label} x1="0" x2={W} y1={y(t.value)} y2={y(t.value)} stroke="#ffffff" strokeOpacity="0.05" vectorEffect="non-scaling-stroke" />
+          ))}
+          {c.series.map((s) => {
+            const pts = s.values.map((v, i) => `${x(i)},${y(v)}`);
+            return (
+              <g key={s.id}>
+                {s.area && <path d={`M0,${H} L${pts.join(" L")} L${W},${H} Z`} fill={`url(#an-${s.id})`} />}
+                <polyline points={pts.join(" ")} fill="none" stroke={s.color} strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              </g>
+            );
+          })}
+        </svg>
+        <div className="mt-2 flex justify-between text-[12px] text-[#909096]">
+          {c.xLabels.map((l) => (
+            <span key={l}>{l}</span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Agent analytics, Models tab. */
+export function AgentAnalyticsScreen(p: AgentAnalyticsScreenProps) {
+  const [range, setRange] = useState(p.range);
+  return (
+    <AgentFrame
+      brand="Northwind"
+      activeId="Model usage"
+      nav={[navSection("a", ["Overview", "Agents", "Model usage", "Runs", "Tools"])]}
+      footer={p.footer}
+      contentClassName="overflow-y-auto"
+    >
+      <div className="px-[30px] pb-6 pt-6">
+        <button type="button" className="inline-flex items-center gap-1.5 text-[16px] font-medium text-fg hover:text-muted">
+          {p.agentName}
+          <ChevronDown className="size-4 text-muted" />
+        </button>
+        <div className="mt-4 flex items-end justify-between border-b border-line">
+          <PillTabs variant="underline" tabs={p.tabs.map((t) => ({ id: t, label: t }))} defaultValue={p.activeTab} aria-label={p.agentName} />
+          <button type="button" className="mb-1.5 inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[14px] text-muted hover:bg-white/[0.04] hover:text-fg">
+            <Settings className="size-4 stroke-[1.5]" />
+            {p.labels.settings}
+          </button>
+        </div>
+        <div className="mt-4 flex items-center justify-between">
+          <div role="group" aria-label="Range" className="flex gap-1">
+            {p.ranges.map((r) => (
+              <button
+                key={r}
+                type="button"
+                aria-pressed={r === range}
+                onClick={() => {
+                  setRange(r);
+                  p.onRangeChange?.(r);
+                }}
+                className={cn("h-7 rounded-md px-2.5 text-[14px] transition-colors hover:text-fg", r === range ? "bg-raised text-fg" : "text-muted")}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="secondary" size="sm" leadingIcon={<Download />}>
+              {p.labels.export}
+            </Button>
+            <Button variant="secondary" size="sm" trailingIcon={<ArrowUpRight />}>
+              {p.labels.runs}
+            </Button>
+          </div>
+        </div>
+        <div className="mt-[22px] grid grid-cols-4 gap-2.5">
+          {p.kpis.map((k) => (
+            <div key={k.id} className="h-[70px] rounded-xl border border-line bg-surface px-3.5 py-2.5">
+              <div className="flex items-center justify-between text-[13px] text-muted">
+                {k.label}
+                <span className="[&_svg]:size-4 [&_svg]:stroke-[1.5]">{k.icon}</span>
+              </div>
+              <div className="mt-1 flex items-center gap-2 text-[17px] font-medium text-fg">
+                {k.value}
+                {k.delta && <span className="text-[13px] font-normal text-success">{k.delta}</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+        <section className="mt-5 rounded-xl border border-line bg-surface px-4 pb-3 pt-[14px]">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="text-[14px] text-fg">{p.chart.title}</div>
+              <div className="mt-0.5 flex items-baseline gap-2 text-[17px] font-medium text-fg">
+                {p.chart.total}
+                <span className="text-[13px] font-normal text-success">{p.chart.delta}</span>
+              </div>
+            </div>
+            <button type="button" className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[14px] text-fg hover:bg-white/[0.05]">
+              {p.chart.viewAll}
+              <ArrowUpRight className="size-3.5 text-muted" />
+            </button>
+          </div>
+          <ul className="mt-[17px] flex flex-wrap gap-x-4 text-[13px] text-muted">
+            {p.chart.series.map((s) => (
+              <li key={s.id} className="flex items-center gap-1.5">
+                <span className="size-2 rounded-[3px]" style={{ background: s.color }} />
+                {s.name}
+              </li>
+            ))}
+          </ul>
+          <Chart c={p.chart} />
+          <div role="table" className="mt-3">
+            <div role="row" className={cn("grid h-9 items-center text-[13px] text-[#909096]", COLS)}>
+              <span role="columnheader">{p.table.headers.model}</span>
+              <span role="columnheader">{p.table.headers.runs}</span>
+              <span role="columnheader">{p.table.headers.tokens}</span>
+              <span role="columnheader" className="text-right">{p.table.headers.cost}</span>
+              <span role="columnheader" className="text-right">{p.table.headers.success}</span>
+              <span role="columnheader" className="pl-5">{p.table.headers.lastUsed}</span>
+            </div>
+            {p.table.rows.map((r) => (
+              <div key={r.id} role="row" className={cn("grid h-[46px] items-center border-t border-line text-[14px] text-fg hover:bg-white/[0.02]", COLS)}>
+                <span role="cell" className="flex items-center gap-2 [&_svg]:size-[18px]">
+                  {r.icon}
+                  {r.name}
+                  <span className="text-[13px] text-[#909096]">{r.vendor}</span>
+                </span>
+                <span role="cell" className="flex items-center gap-2 pr-[25px]">
+                  {r.runs}
+                  <Delta v={r.runsDelta} />
+                  <Bar color={r.color} share={r.runsShare} />
+                </span>
+                <span role="cell" className="flex items-center gap-2 pr-[25px]">
+                  {r.tokens}
+                  <Delta v={r.tokensDelta} />
+                  <Bar color={r.color} share={r.tokensShare} />
+                </span>
+                <span role="cell" className="text-right">{r.cost}</span>
+                <span role="cell" className="text-right">{r.success}</span>
+                <span role="cell" className="pl-5 text-muted">{r.lastUsed}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </AgentFrame>
+  );
+}
+
+function Delta({ v }: { v: string }) {
+  return <span className={cn("text-[14px]", v.startsWith("−") || v.startsWith("-") ? "text-danger" : "text-success")}>{v}</span>;
+}
+
+function Bar({ color, share }: { color: string; share: number }) {
+  return (
+    <span className="ml-auto h-[3px] w-[120px] shrink-0 overflow-hidden rounded-full bg-raised">
+      <span className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: color }} />
+    </span>
+  );
+}

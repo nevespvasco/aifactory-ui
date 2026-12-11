@@ -1,0 +1,8 @@
+node_modules
+storybook-static
+.refs
+
+# Reference recordings and frames (third-party, ~180 MB): kept local, not in git
+videos/
+jpg/
+.claude/settings.local.json

@@ -1,0 +1,96 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
+import { ApprovalGates, type ApprovalGate, type DecidedGate } from "./ApprovalGates";
+import { ClaudeIcon } from "../autonomy-dial/brandIcons";
+
+const GrowthIcon = () => <span className="text-[7px] font-semibold leading-none text-[#b0b0b2]">GA</span>;
+
+const gates: ApprovalGate[] = [
+  {
+    id: "pricing",
+    agentName: "Coder",
+    agentIcon: <ClaudeIcon />,
+    kind: "File change",
+    time: "1m ago",
+    blocking: true,
+    title: "Change prices in pricing.ts",
+    description: "Changes what customers pay from Monday",
+    preview: {
+      type: "diff",
+      file: "src/billing/pricing.ts",
+      lines: [
+        { type: "context", text: "export const plans = {" },
+        { type: "remove", text: '  pro: { seat: 8, currency: "usd" },' },
+        { type: "add", text: '  pro: { seat: 10, currency: "usd" },' },
+        { type: "remove", text: '  team: { seat: 12, currency: "usd" },' },
+        { type: "add", text: '  team: { seat: 15, currency: "usd", minSeats: 3 },' },
+        { type: "context", text: "};" },
+      ],
+    },
+    context: "Requested in the launch plan: Pro goes from $8 to $10 and Team from $12 to $15 per seat, with a three-seat minimum.",
+    holds: ["Deploy to production", "Post to #launch"],
+    secondaryLabel: "Ask for changes",
+  },
+  {
+    id: "email",
+    agentName: "Growth agent",
+    agentIcon: <GrowthIcon />,
+    kind: "Message",
+    time: "just now",
+    blocking: true,
+    title: "Email 1,284 trial users",
+    description: "Sends to customers outside the team",
+    preview: {
+      type: "message",
+      paragraphs: [
+        "Subject: New plans, same price for you",
+        "Hi {first_name}, we’re changing our plans on Monday. As a trial user you keep today’s price for a year.",
+      ],
+    },
+    context: "Audience: trial users who signed up in the last 30 days. Sent from hello@northwind.app.",
+    holds: ["Schedule the send"],
+    secondaryLabel: "Edit",
+  },
+];
+
+const decided: DecidedGate[] = [
+  { id: "migration", title: "Run the database migration", agentName: "Coder", decision: "approved", time: "6m ago" },
+];
+
+const incoming = [
+  {
+    afterMs: 5600,
+    gate: {
+      id: "changelog",
+      agentName: "Writer",
+      agentIcon: <ClaudeIcon />,
+      kind: "Post",
+      time: "just now",
+      blocking: true,
+      title: "Publish the pricing changelog",
+      description: "Goes live on the public changelog",
+      preview: { type: "message" as const, label: "Post", paragraphs: ["New plans from Monday", "Pro is now $10 per seat and Team is $15 with a three-seat minimum."] },
+      holds: ["Announce on the blog"],
+      secondaryLabel: "Edit",
+    },
+  },
+];
+
+const meta = {
+  title: "Agents/Approval Gates",
+  component: ApprovalGates,
+  tags: ["autodocs"],
+  args: { subject: "Launch the new pricing page", gates, decided, onApprove: fn(), onReject: fn(), onSecondary: fn() },
+} satisfies Meta<typeof ApprovalGates>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/**
+ * Mirrors the reference recording (`videos/components/approval-gates-dark.mp4`): approve the first gate to
+ * bring up the next one; a third gate arrives a few seconds in.
+ */
+export const Overview: Story = { args: { incoming } };
+
+export const MessageGate: Story = { args: { gates: gates.slice(1), decided: [{ id: "pricing", title: "Change prices in pricing.ts", agentName: "Coder", decision: "approved", time: "just now" }, ...decided] } };
+export const AllClear: Story = { args: { gates: [], decided: [{ id: "email", title: "Email 1,284 trial users", agentName: "Growth agent", decision: "rejected", time: "2m ago" }, ...decided] } };

@@ -1,0 +1,333 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Clock, Gauge, MessageCircle, Mic, Pause, Play, SlidersHorizontal } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+export interface VoiceSpeaker {
+  /** Unique id referenced by segments. */
+  id: string;
+  /** Display name. */
+  name: string;
+  /** Avatar or glyph (16px). */
+  avatar: ReactNode;
+  /** Waveform colour. */
+  color: string;
+  /** The agent's speech is preceded by a measured voice-to-voice latency. */
+  kind: "user" | "agent";
+}
+
+export interface VoiceLatencyStage {
+  /** Unique id referenced by `VoiceSegment.latency`. */
+  id: string;
+  /** Stage name. */
+  label: string;
+  /** Stage icon (14px). */
+  icon?: ReactNode;
+  /** Segment colour. */
+  color: string;
+}
+
+export interface VoiceSegment {
+  /** Speaker id. */
+  speaker: string;
+  /** What is said. */
+  text: string;
+  /** Start, in ms on the session clock. */
+  start: number;
+  /** End, in ms on the session clock. */
+  end: number;
+  /** Turn number this utterance belongs to. */
+  turn: number;
+  /** Agent segments: latency per stage id, in ms. */
+  latency?: Record<string, number>;
+}
+
+export type VoiceSessionStatus = "listening" | "thinking" | "speaking" | "paused";
+
+export interface VoiceSessionProps {
+  /** Agent name in the header. */
+  name: ReactNode;
+  /** Muted text after the name. */
+  description?: ReactNode;
+  /** The two parties, user first. */
+  speakers: VoiceSpeaker[];
+  /** Utterances on the session clock (may start before 0 to pre-fill the waveform). */
+  segments: VoiceSegment[];
+  /** Latency pipeline stages. */
+  stages: VoiceLatencyStage[];
+  /** Voice-to-voice budget in ms (marker on the bar). */
+  budgetMs?: number;
+  /** Full scale of the latency bar in ms. */
+  scaleMs?: number;
+  /** Voice-to-voice latencies of earlier turns, for the P50 chip. */
+  previousLatencies?: number[];
+  /** Session time already elapsed at clock 0, in ms. */
+  elapsedOffsetMs?: number;
+  /** Controlled clock in ms; omit to let the component run its own. */
+  time?: number;
+  /** Run the clock on mount. */
+  autoPlay?: boolean;
+  /** Clock value at mount, in ms. */
+  startAt?: number;
+  /** Called when Pause / Resume is pressed. */
+  onPausedChange?: (paused: boolean) => void;
+  /** Called when the user barges in on the agent. */
+  onBargeIn?: () => void;
+  /** Called when the settings button is pressed; hidden when omitted. */
+  onSettings?: () => void;
+  /** Disables the controls. */
+  disabled?: boolean;
+  className?: string;
+}
+
+const WAVE_W = 358;
+const PX_PER_MS = 0.049;
+const BAR_MS = 94;
+
+const hash = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const mmss = (ms: number) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+};
+
+function Wave({ segments, color, now, seed, pending }: { segments: VoiceSegment[]; color: string; now: number; seed: number; pending?: boolean }) {
+  const first = Math.ceil((now - WAVE_W / PX_PER_MS) / BAR_MS);
+  const last = Math.floor(now / BAR_MS);
+  const bars: ReactNode[] = [];
+  for (let i = first; i <= last; i++) {
+    const t = i * BAR_MS;
+    const x = WAVE_W - (now - t) * PX_PER_MS;
+    const seg = segments.find((s) => t >= s.start && t <= Math.min(s.end, now));
+    const fade = Math.min(1, x / 90);
+    if (seg) {
+      const edge = Math.min(1, (t - seg.start) / 260 + 0.25, (seg.end - t) / 260 + 0.25);
+      const h = Math.max(3, (5 + hash(i + seed) * 13 + Math.sin(i * 0.7 + seed) * 4) * edge);
+      bars.push(<rect key={i} x={x - 0.75} y={13 - h / 2} width={1.5} height={h} rx={0.75} fill={color} opacity={0.25 + 0.75 * fade} />);
+    } else {
+      bars.push(<rect key={i} x={x - 0.5} y={12.5} width={1} height={1} fill="#4a4a4f" opacity={fade} />);
+    }
+  }
+  return (
+    <svg viewBox={`0 0 ${WAVE_W} 26`} width={WAVE_W} height={26} aria-hidden className="block overflow-hidden">
+      {bars}
+      {pending && [0, 1, 2].map((d) => <rect key={d} x={WAVE_W - 10 + d * 3.5} y={12.25} width={1.5} height={1.5} rx={0.75} fill={color} className="animate-pulse-soft" style={{ animationDelay: `${d * 160}ms` }} />)}
+    </svg>
+  );
+}
+
+/** Live voice-agent session: rolling transcript, scrolling dual waveform and a voice-to-voice latency breakdown, replayed from timed segments. */
+export function VoiceSession({
+  name,
+  description,
+  speakers,
+  segments,
+  stages,
+  budgetMs = 800,
+  scaleMs = 1000,
+  previousLatencies = [],
+  elapsedOffsetMs = 0,
+  time,
+  autoPlay = true,
+  startAt = 0,
+  onPausedChange,
+  onBargeIn,
+  onSettings,
+  disabled,
+  className,
+}: VoiceSessionProps) {
+  const [clock, setClock] = useState(startAt);
+  const [paused, setPaused] = useState(!autoPlay);
+  const [bargedAt, setBargedAt] = useState<number | null>(null);
+  const clockRef = useRef(startAt);
+
+  useEffect(() => {
+    if (paused || time !== undefined) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let last = Date.now();
+    const t = window.setInterval(() => {
+      const n = Date.now();
+      clockRef.current += n - last;
+      last = n;
+      setClock(clockRef.current);
+    }, 33);
+    return () => window.clearInterval(t);
+  }, [paused, time]);
+
+  const now = time ?? clock;
+  const agent = speakers.find((s) => s.kind === "agent");
+  const kind = (id: string) => speakers.find((s) => s.id === id)?.kind;
+
+  // a barge-in cuts the agent utterance that was playing
+  const segs = useMemo(
+    () => segments.map((s) => (bargedAt != null && kind(s.speaker) === "agent" && s.start < bargedAt && s.end > bargedAt ? { ...s, end: bargedAt } : s)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [segments, bargedAt, speakers],
+  );
+
+  const started = segs.filter((s) => s.start <= now).sort((a, b) => a.start - b.start);
+  const current = started[started.length - 1];
+  const lines = started.slice(-2);
+  const lastUser = [...started].reverse().find((s) => kind(s.speaker) === "user");
+  const nextAgent = lastUser && segs.find((s) => kind(s.speaker) === "agent" && s.start >= lastUser.end);
+  const thinking = !!lastUser && now > lastUser.end && !!nextAgent && now < nextAgent.start;
+  const speaking = !!current && kind(current.speaker) === "agent" && now < current.end;
+  const status: VoiceSessionStatus = paused && time === undefined ? "paused" : thinking ? "thinking" : speaking ? "speaking" : "listening";
+  const turn = current?.turn ?? 1;
+
+  // latency: live count while thinking, otherwise the last answered turn
+  const answered = [...started].reverse().find((s) => kind(s.speaker) === "agent" && s.latency);
+  const breakdown = answered?.latency ?? {};
+  const totalMs = stages.reduce((s, st) => s + (breakdown[st.id] ?? 0), 0);
+  const liveMs = thinking && lastUser ? Math.round(now - lastUser.end) : totalMs;
+  const delta = budgetMs - totalMs;
+  const done = segs.filter((s) => kind(s.speaker) === "agent" && s.latency && s.start <= now).map((s) => stages.reduce((a, st) => a + (s.latency?.[st.id] ?? 0), 0));
+  const all = [...previousLatencies, ...done.slice(previousLatencies.length ? 1 : 0)].sort((a, b) => a - b);
+  const p50 = all.length ? all[Math.floor((all.length - 1) / 2)] : totalMs;
+
+  const reveal = (s: VoiceSegment) => {
+    const words = s.text.split(" ");
+    const p = Math.min(1, Math.max(0, (now - s.start) / Math.max(1, s.end - s.start)));
+    const spoken = now >= s.end ? words.length : Math.ceil(p * words.length);
+    if (kind(s.speaker) !== "agent") return { spoken: words.slice(0, spoken).join(" "), ahead: "" };
+    const generated = Math.min(words.length, Math.ceil(spoken * 1.6) + 5);
+    return { spoken: words.slice(0, spoken).join(" "), ahead: words.slice(spoken, generated).join(" ") };
+  };
+
+  // gap label rides the timeline between the user's last word and the agent's first
+  const gap = lastUser && nextAgent && now >= lastUser.end ? { x: WAVE_W - (now - (lastUser.end + Math.min(now, nextAgent.start)) / 2) * PX_PER_MS } : null;
+
+  const statusCls: Record<VoiceSessionStatus, string> = {
+    listening: "bg-success-bg text-success",
+    thinking: "bg-info-bg text-[#5ab0f0]",
+    speaking: "bg-[#1b3352] text-[#5ab0f0]",
+    paused: "bg-hover text-fg-soft",
+  };
+  const chip = "flex h-[22px] items-center gap-1 whitespace-nowrap rounded-sm bg-raised px-2 text-[12.5px] tabular-nums text-muted [&_svg]:size-3 [&_svg]:stroke-[1.75] [&_svg]:text-subtle";
+
+  return (
+    <section className={cn("w-[480px] rounded-xl border border-line bg-surface shadow-card", className)}>
+      <div className="px-5 pb-[33px] pt-5">
+        <header className="flex h-5 items-center">
+          {agent && <span aria-hidden className="mr-2.5 flex size-4 items-center justify-center">{agent.avatar}</span>}
+          <h3 className="text-sm font-medium text-fg">{name}</h3>
+          {description != null && <span className="ml-2 text-sm text-muted">{description}</span>}
+          {onSettings && (
+            <button type="button" onClick={onSettings} disabled={disabled} aria-label="Session settings" className="-mr-1.5 ml-auto flex size-7 items-center justify-center rounded-md text-fg-soft transition-colors duration-150 hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-45">
+              <SlidersHorizontal className="size-3.5 stroke-[1.75]" />
+            </button>
+          )}
+        </header>
+
+        <p className="mt-[22px] flex h-5 items-center gap-2" role="status">
+          <span className="text-sm font-medium tabular-nums text-fg">Turn {turn}</span>
+          <span className={cn("flex h-5 items-center rounded-[5px] px-1.5 text-[12.5px] capitalize transition-colors duration-200", statusCls[status])}>{status}</span>
+        </p>
+
+        <ol className="mt-[10px] h-12" aria-live="polite">
+          {lines.map((s) => {
+            const sp = speakers.find((x) => x.id === s.speaker);
+            const r = reveal(s);
+            return (
+              <li key={`${s.speaker}-${s.start}`} className="flex h-6 items-center">
+                <span aria-hidden className="flex size-4 shrink-0 items-center justify-center overflow-hidden rounded-full">{sp?.avatar}</span>
+                <span className="ml-1.5 w-[50px] shrink-0 text-[13px] text-muted">{sp?.name}</span>
+                <span className="truncate text-sm text-fg">
+                  {r.spoken}
+                  {r.ahead && <span className="text-subtle"> {r.ahead}</span>}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="mt-[35px] flex flex-col gap-[26px]" role="img" aria-label="Audio waveform of both speakers">
+          {speakers.map((sp, i) => (
+            <div key={sp.id} className="relative flex h-[26px] items-center">
+              <span aria-hidden className="flex size-4 shrink-0 items-center justify-center overflow-hidden rounded-full">{sp.avatar}</span>
+              <span className="ml-1.5 w-[55px] shrink-0 text-[13px] text-muted">{sp.name}</span>
+              <Wave segments={segs.filter((s) => s.speaker === sp.id)} color={sp.color} now={now} seed={i * 97} pending={sp.kind === "agent" && thinking} />
+              {sp.kind === "agent" && gap && lastUser && now - lastUser.end < 6000 && (
+                <span
+                  className={cn("absolute -top-[25px] -translate-x-1/2 whitespace-nowrap tabular-nums", thinking ? "text-[11px] text-[#5ab0f0]" : "text-[13px] text-fg")}
+                  style={{ left: 77 + (thinking ? WAVE_W - 14 : Math.min(WAVE_W - 22, Math.max(20, gap.x))) }}
+                >
+                  {liveMs} ms
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="border-t border-line px-5 pb-[29px] pt-[27px]">
+        <div className="flex items-center justify-between">
+          <p className="flex items-baseline">
+            <span className="text-[21px] font-medium leading-6 tabular-nums text-fg">{liveMs}</span>
+            <span className="ml-1.5 text-[12.5px] text-muted">ms</span>
+            <span className="ml-2.5 text-[12.5px] text-subtle">voice to voice</span>
+          </p>
+          <span
+            className={cn(
+              "flex h-5 items-center rounded-[5px] px-1.5 text-[12.5px] tabular-nums",
+              thinking ? "bg-hover text-fg-soft" : delta >= 0 ? "bg-success-bg text-success" : "bg-danger-bg text-danger",
+            )}
+          >
+            {thinking ? "Measuring" : `${Math.abs(delta)} ms ${delta >= 0 ? "under" : "over"}`}
+          </span>
+        </div>
+
+        <div className={cn("relative mt-[17px] h-[5px] rounded-full bg-raised transition-opacity duration-300", thinking && "opacity-50")} role="img" aria-label={`Latency ${totalMs} of ${budgetMs} ms budget`}>
+          <div className="flex h-full gap-0.5">
+            {stages.map((st) => (
+              <span key={st.id} className="h-full rounded-full transition-[width] duration-500 ease-out-quint" style={{ width: `calc(${((breakdown[st.id] ?? 0) / scaleMs) * 100}% - 2px)`, background: st.color }} />
+            ))}
+          </div>
+          <span aria-hidden className="absolute -top-[3px] h-[11px] w-px bg-subtle" style={{ left: `${(budgetMs / scaleMs) * 100}%` }} />
+        </div>
+
+        <dl className={cn("mt-[15px] grid grid-cols-3 gap-x-[21px] gap-y-1.5 transition-opacity duration-300", thinking && "opacity-45")}>
+          {stages.map((st) => (
+            <div key={st.id} className="flex h-5 items-center text-[13px]">
+              <span aria-hidden className="flex size-4 items-center justify-center [&_svg]:size-3.5 [&_svg]:stroke-[1.75]" style={{ color: st.color }}>{st.icon}</span>
+              <dt className="ml-2 flex-1 text-muted">{st.label}</dt>
+              <dd className="font-medium tabular-nums text-fg">{breakdown[st.id] ?? 0} ms</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <footer className="flex h-16 items-center gap-1.5 border-t border-line pl-5 pr-[14px]">
+        <span className={chip}><Clock aria-hidden /><span className="sr-only">Elapsed </span>{mmss(elapsedOffsetMs + now)}</span>
+        <span className={chip}><MessageCircle aria-hidden />{turn} turns</span>
+        <span className={chip}><Gauge aria-hidden />P50 {p50} ms</span>
+        <button
+          type="button"
+          disabled={disabled || time !== undefined}
+          aria-pressed={paused}
+          onClick={() => {
+            setPaused(!paused);
+            onPausedChange?.(!paused);
+          }}
+          className="ml-auto inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md bg-raised pl-2 pr-2.5 text-sm font-medium text-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+        >
+          {paused ? <Play aria-hidden className="size-3.5 stroke-[1.75] text-fg-soft" /> : <Pause aria-hidden className="size-3.5 stroke-[1.75] text-fg-soft" />}
+          {paused ? "Resume" : "Pause"}
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => {
+            if (speaking) setBargedAt(now);
+            onBargeIn?.();
+          }}
+          className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md bg-solid pl-2.5 pr-[11px] text-sm font-medium text-solid-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+        >
+          <Mic aria-hidden className="size-3.5 stroke-[1.75]" />
+          Barge in
+        </button>
+      </footer>
+    </section>
+  );
+}

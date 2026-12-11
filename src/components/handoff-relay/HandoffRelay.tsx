@@ -1,0 +1,483 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { animate, useReducedMotion } from "motion/react";
+import { Pause, Play, RotateCcw } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { Button } from "@/components/button";
+
+/** A 3x3 dot-matrix glyph, read row by row: "1" = dot, anything else = empty (e.g. "000101111"). */
+export type HandoffGlyph = string;
+
+export interface RelayAgent {
+  /** Unique id, referenced by events. */
+  id: string;
+  /** Agent name (e.g. "Researcher"). */
+  name: string;
+  /** Role shown under the name (e.g. "Analyst"). */
+  role: string;
+  /** 3x3 dot-matrix glyph drawn in the agent tile. */
+  glyph: HandoffGlyph;
+  /** Glyph colour once the agent has been reached. */
+  color: string;
+  /** Footer status while this agent holds the baton (e.g. "pulling 6 sources"). */
+  status?: string;
+}
+
+export interface HandoffEvent {
+  /** Seconds after the run started at which the entry appears. */
+  at: number;
+  /** Main text of the log entry. Ignored for hand-offs, which show "From → To". */
+  label?: string;
+  /** Muted text after the label (e.g. "from Intercom"). */
+  detail?: string;
+  /** Emphasise the label (brighter text). */
+  emphasis?: boolean;
+  /** Tool / integration mark for the 20px tile. Defaults to the acting agent's glyph. */
+  icon?: ReactNode;
+  /** Passes the baton from the current agent to this agent id. */
+  handoffTo?: string;
+  /** Cumulative run cost in USD after this entry. */
+  cost?: number;
+}
+
+export interface HandoffRelayProps {
+  /** Card title. */
+  title?: string;
+  /** Task the relay is working on, shown under the title. */
+  task?: string;
+  /** Agents in relay order. The first one starts with the baton. */
+  agents: RelayAgent[];
+  /** Timeline of log entries, sorted by `at`. */
+  events: HandoffEvent[];
+  /** Run length in seconds. Defaults to 1.2s after the last event. */
+  duration?: number;
+  /** Start the clock on mount. */
+  autoPlay?: boolean;
+  /** Clock position (seconds) to start from. */
+  initialTime?: number;
+  /** Playback speed multiplier. */
+  speed?: number;
+  /** Footer copy once the run has finished. */
+  completeLabel?: string;
+  /** Pause button copy. */
+  pauseLabel?: string;
+  /** Resume button copy. */
+  resumeLabel?: string;
+  /** Button copy once the run has finished. */
+  replayLabel?: string;
+  /** Called when the run is paused. */
+  onPause?: () => void;
+  /** Called when the run is resumed. */
+  onResume?: () => void;
+  /** Called when the run restarts from zero. */
+  onRestart?: () => void;
+  /** Called when the run reaches `duration`. */
+  onComplete?: () => void;
+  className?: string;
+}
+
+const PENDING_DOT = "#3c3b40";
+const STEP_DOT = "#5f5f61";
+const LINK_DONE = "#2275b7";
+const LINK_IDLE = "#3f3f42";
+
+function Glyph({
+  pattern,
+  color,
+  animate,
+  size = 3,
+  gap = 1.5,
+}: {
+  pattern: HandoffGlyph;
+  color: string;
+  animate?: boolean;
+  size?: number;
+  gap?: number;
+}) {
+  const pitch = size + gap;
+  const box = pitch * 3 - gap;
+  return (
+    <svg
+      aria-hidden
+      width={box}
+      height={box}
+      viewBox={`0 0 ${box} ${box}`}
+      className="shrink-0"
+    >
+      {pattern.split("").map((c, i) =>
+        c === "1" ? (
+          <rect
+            key={i}
+            x={(i % 3) * pitch}
+            y={Math.floor(i / 3) * pitch}
+            width={size}
+            height={size}
+            rx={0.6}
+            fill={color}
+            className={animate ? "animate-pulse-soft" : undefined}
+            style={
+              animate
+                ? {
+                    animationDelay: `${((i * 7) % 9) * -0.19}s`,
+                    animationDuration: "1.1s",
+                    transition: "fill .3s",
+                  }
+                : { transition: "fill .3s" }
+            }
+          />
+        ) : null,
+      )}
+    </svg>
+  );
+}
+
+const shimmerStyle = {
+  backgroundImage:
+    "linear-gradient(90deg, #ececee 0%, #ececee 38%, #8a8a90 50%, #ececee 62%, #ececee 100%)",
+  backgroundSize: "200% 100%",
+} as const;
+
+const fmtCost = (c: number) => (c < 0.01 ? "<$0.01" : `$${c.toFixed(2)}`);
+
+/** Multi-agent relay: agents pass a baton along a pipeline while a live log streams below. */
+export function HandoffRelay({
+  title = "Handoff Relay",
+  task,
+  agents,
+  events,
+  duration,
+  autoPlay = true,
+  initialTime = 0,
+  speed = 1,
+  completeLabel = "Run complete",
+  pauseLabel = "Pause",
+  resumeLabel = "Resume",
+  replayLabel = "Replay",
+  onPause,
+  onResume,
+  onRestart,
+  onComplete,
+  className,
+}: HandoffRelayProps) {
+  const reduce = useReducedMotion();
+  const end =
+    duration ?? (events.length ? events[events.length - 1].at + 1.2 : 1);
+  const [time, setTime] = useState(Math.min(initialTime, end));
+  const [playing, setPlaying] = useState(autoPlay && initialTime < end);
+  const done = time >= end;
+  const live = playing && !done && !reduce;
+  // Entries already present on mount render without an entrance animation.
+  const mountCount = useRef(events.filter((e) => e.at <= initialTime).length);
+
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
+  useEffect(() => {
+    if (!playing) return;
+    let last = performance.now();
+    const id = window.setInterval(() => {
+      const now = performance.now();
+      const dt = ((now - last) / 1000) * speed;
+      last = now;
+      setTime((t) => Math.min(end, t + dt));
+    }, 1000 / 60);
+    return () => window.clearInterval(id);
+  }, [playing, speed, end]);
+
+  useEffect(() => {
+    if (done && playing) {
+      setPlaying(false);
+      onCompleteRef.current?.();
+    }
+  }, [done, playing]);
+
+  const visible = useMemo(
+    () => events.filter((e) => e.at <= time),
+    [events, time],
+  );
+
+  // Who holds the baton for each visible entry, and now.
+  const rows = useMemo(() => {
+    let holder = 0;
+    return visible.map((e) => {
+      const from = holder;
+      if (e.handoffTo) {
+        const to = agents.findIndex((a) => a.id === e.handoffTo);
+        if (to >= 0) holder = to;
+      }
+      return { e, from, to: holder };
+    });
+  }, [visible, agents]);
+  const active = rows.length ? rows[rows.length - 1].to : 0;
+  const cost = [...visible].reverse().find((e) => e.cost != null)?.cost ?? 0;
+  const current = agents[active];
+
+  const listRef = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const target = el.scrollHeight - el.clientHeight;
+    if (reduce || target <= el.scrollTop) {
+      el.scrollTop = target;
+      return;
+    }
+    const ctl = animate(el.scrollTop, target, {
+      duration: 0.5,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (v) => {
+        el.scrollTop = v;
+      },
+    });
+    return () => ctl.stop();
+  }, [visible.length, reduce]);
+
+  const toggle = useCallback(() => {
+    if (done) {
+      setTime(0);
+      setPlaying(true);
+      onRestart?.();
+    } else if (playing) {
+      setPlaying(false);
+      onPause?.();
+    } else {
+      setPlaying(true);
+      onResume?.();
+    }
+  }, [done, playing, onPause, onResume, onRestart]);
+
+  const restart = useCallback(() => {
+    setTime(0);
+    setPlaying(true);
+    onRestart?.();
+  }, [onRestart]);
+
+  return (
+    <section
+      aria-label={title}
+      className={cn(
+        autoPlay && "animate-fade-in",
+        "w-[400px] overflow-hidden rounded-xl border border-line bg-surface shadow-card",
+        className,
+      )}
+    >
+      <header className="flex items-start justify-between gap-3 px-4 pt-[14px]">
+        <div className="min-w-0">
+          <h3 className="m-0 truncate text-[14px] font-medium leading-5 text-white">
+            {title}
+          </h3>
+          {task && (
+            <p className="m-0 truncate text-[12px] leading-5 text-[#8c8c8f]">
+              {task}
+            </p>
+          )}
+        </div>
+        <p
+          className="m-0 flex shrink-0 gap-2 text-[13px] leading-5 tabular-nums text-[#8c8c8f]"
+          aria-live="off"
+        >
+          <span>{time.toFixed(1)}s</span>
+          <span>{fmtCost(cost)}</span>
+        </p>
+      </header>
+
+      <ol
+        aria-label="Agents"
+        className="m-0 mt-[27px] flex list-none justify-center px-0 pb-[26px]"
+      >
+        {agents.map((a, i) => {
+          const state =
+            i < active || (done && i === active)
+              ? "done"
+              : i === active
+                ? "active"
+                : "pending";
+          const reached = state !== "pending";
+          const linkDone = i < active;
+          return (
+            <li
+              key={a.id}
+              className="relative flex w-24 flex-col items-center"
+              aria-current={state === "active" ? "step" : undefined}
+            >
+              {i < agents.length - 1 && (
+                <span
+                  aria-hidden
+                  className="absolute left-[calc(50%+25px)] top-[18px] h-[1.5px] w-[46px] overflow-hidden rounded-full"
+                  style={{ background: LINK_IDLE }}
+                >
+                  <span
+                    className="absolute inset-0 origin-left transition-transform duration-[450ms] ease-out-quint"
+                    style={{
+                      background: LINK_DONE,
+                      transform: `scaleX(${linkDone ? 1 : 0})`,
+                    }}
+                  />
+                </span>
+              )}
+              <span className="grid size-[38px] place-items-center rounded-lg border border-line bg-surface shadow-card">
+                <Glyph
+                  pattern={a.glyph}
+                  color={reached ? a.color : PENDING_DOT}
+                  animate={state === "active" && live}
+                />
+              </span>
+              <span
+                className={cn(
+                  "mt-[9px] text-[13px] leading-[18px]",
+                  reached ? "text-fg" : "text-[#7f7f81]",
+                  state === "active" &&
+                    live &&
+                    "animate-shimmer bg-clip-text text-transparent",
+                )}
+                style={state === "active" && live ? shimmerStyle : undefined}
+              >
+                {a.name}
+              </span>
+              <span
+                className={cn(
+                  "text-[12px] leading-4",
+                  reached ? "text-[#8c8c8f]" : "text-faint",
+                )}
+              >
+                {a.role}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="border-t border-line">
+        <ol
+          ref={listRef}
+          aria-label="Relay log"
+          aria-live="polite"
+          className="m-0 h-[176px] list-none overflow-y-auto px-4 py-2 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-8px),transparent)] [&::-webkit-scrollbar]:hidden"
+        >
+          {rows.map(({ e, from, to }, i) => {
+            const handoff = e.handoffTo != null && agents[to];
+            return (
+              <li
+                key={i}
+                className={cn(
+                  "flex h-8 items-center gap-2.5 text-[13px] leading-5",
+                  !reduce &&
+                    i >= mountCount.current &&
+                    "animate-[fade-in_0.35s_var(--ease-out-quint)_both]",
+                )}
+              >
+                <span className="grid size-5 shrink-0 place-items-center overflow-hidden rounded-[5px] border border-line bg-surface">
+                  {e.icon ??
+                    (handoff ? (
+                      <Glyph
+                        pattern={agents[to].glyph}
+                        color={agents[to].color}
+                        size={2.5}
+                        gap={1}
+                      />
+                    ) : (
+                      <Glyph
+                        pattern={agents[from]?.glyph ?? "000000000"}
+                        color={STEP_DOT}
+                        size={2.5}
+                        gap={1}
+                      />
+                    ))}
+                </span>
+                <span className="min-w-0 flex-1 truncate">
+                  {handoff ? (
+                    <>
+                      <span className="text-fg">{agents[from]?.name}</span>
+                      <span
+                        className="mx-2 text-[12px] text-subtle"
+                        aria-label="to"
+                      >
+                        →
+                      </span>
+                      <span className="text-fg">{agents[to].name}</span>
+                    </>
+                  ) : (
+                    <span className={e.emphasis ? "text-fg" : "text-[#b0b0b3]"}>
+                      {e.label}
+                    </span>
+                  )}
+                  {e.detail && (
+                    <span className="text-[#8c8c8f]"> {e.detail}</span>
+                  )}
+                </span>
+                <span className="shrink-0 tabular-nums text-[#8c8c8f]">
+                  {e.at.toFixed(1)}s
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      <footer className="flex h-11 items-center gap-2 border-t border-line pl-4 pr-2">
+        <div
+          className="relative h-5 min-w-0 flex-1 text-[13px] leading-5"
+          aria-live="polite"
+        >
+          <p
+            key={done ? "done" : current?.id}
+            className="absolute inset-0 m-0 flex animate-[fade-in_0.3s_var(--ease-out-quint)_both] items-center gap-2 truncate"
+          >
+            {current && (
+              <Glyph
+                pattern={current.glyph}
+                color={current.color}
+                animate={live}
+                size={2.5}
+                gap={1.5}
+              />
+            )}
+            {done ? (
+              <span className="text-fg">{completeLabel}</span>
+            ) : (
+              <span className="truncate">
+                <span className="text-fg">{current?.name}</span>
+                {current?.status && (
+                  <span className="text-[#b0b0b3]"> · {current.status}</span>
+                )}
+              </span>
+            )}
+          </p>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          aria-label="Restart run"
+          onClick={restart}
+          className="[&_svg]:size-[18px]"
+        >
+          <RotateCcw />
+        </Button>
+        <Button
+          size="sm"
+          onClick={toggle}
+          aria-pressed={!done ? !playing : undefined}
+          leadingIcon={
+            done ? (
+              <RotateCcw />
+            ) : playing ? (
+              <Pause fill="currentColor" strokeWidth={0} />
+            ) : (
+              <Play fill="currentColor" strokeWidth={0} />
+            )
+          }
+          className="h-7 gap-1.5 px-2.5 text-[13px] [&_svg]:size-3.5"
+        >
+          {done ? replayLabel : playing ? pauseLabel : resumeLabel}
+        </Button>
+      </footer>
+    </section>
+  );
+}

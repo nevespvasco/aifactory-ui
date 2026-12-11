@@ -1,0 +1,308 @@
+import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { RadioGroup } from "radix-ui";
+import { motion, useReducedMotion } from "motion/react";
+import { CornerDownLeft, Check, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/button";
+import { cn } from "@/lib/cn";
+
+export interface PermissionScope {
+  /** Unique value, reported through `onScopeChange` / `onAllow`. */
+  value: string;
+  /** Segmented control label, e.g. "1 hour". */
+  label: string;
+  /** Text on the primary button when this scope is selected, e.g. "Allow for 1 hour". */
+  allowLabel: string;
+}
+
+export interface PermissionDetail {
+  /** Stable key. */
+  id: string;
+  /** Leading icon. */
+  icon: ReactNode;
+  /** Row text. */
+  label: ReactNode;
+  /** Right aligned meta (diff counts, deadlines). */
+  meta?: ReactNode;
+}
+
+export interface PermissionRequestProps {
+  /** Agent asking for permission. */
+  agent: { name: string; icon: ReactNode };
+  /** Action phrase shown in bold, e.g. "push to main". */
+  action: string;
+  /** Verb between agent and action. */
+  verb?: string;
+  /** Resource the action targets. */
+  target: { icon: ReactNode; label: string };
+  /** Risk badge text; omit for no badge. */
+  risk?: string;
+  /** Quoted justification from the agent. */
+  reason: ReactNode;
+  /** Heading of the details list. */
+  detailsTitle: string;
+  /** Items listed under the heading. */
+  details: PermissionDetail[];
+  /** Total count shown in the badge next to the heading. Defaults to `details.length`. */
+  detailsCount?: number;
+  /** Footer line under the list, e.g. "37 more". */
+  detailsMore?: string;
+  /** Selectable grant durations. */
+  scopes: PermissionScope[];
+  /** Controlled scope value. */
+  scope?: string;
+  /** Initial scope when uncontrolled. Defaults to the first scope. */
+  defaultScope?: string;
+  /** Called when the scope changes. */
+  onScopeChange?: (value: string) => void;
+  /** Called with the selected scope when the user allows. */
+  onAllow?: (scope: PermissionScope) => void;
+  /** Called when the user denies (button or Esc). */
+  onDeny?: () => void;
+  /** Label of the deny button. */
+  denyLabel?: string;
+  /** Animate rows in on mount. */
+  animateIn?: boolean;
+  className?: string;
+}
+
+const Kbd = ({ children, dark }: { children: ReactNode; dark?: boolean }) => (
+  <kbd
+    className={cn(
+      "inline-flex h-5 min-w-5 items-center justify-center rounded-sm px-1 font-sans text-[11px] leading-none",
+      dark ? "bg-black/10 text-solid-fg/60" : "bg-raised text-subtle",
+    )}
+  >
+    {children}
+  </kbd>
+);
+
+export function PermissionRequest({
+  agent,
+  action,
+  verb = "wants to",
+  target,
+  risk,
+  reason,
+  detailsTitle,
+  details,
+  detailsCount,
+  detailsMore,
+  scopes,
+  scope: scopeProp,
+  defaultScope,
+  onScopeChange,
+  onAllow,
+  onDeny,
+  denyLabel = "Deny",
+  animateIn = true,
+  className,
+}: PermissionRequestProps) {
+  const reduce = useReducedMotion();
+  const labelId = useId();
+  const [inner, setInner] = useState(defaultScope ?? scopes[0]?.value ?? "");
+  const value = scopeProp ?? inner;
+  const current = scopes.find((s) => s.value === value) ?? scopes[0];
+  const animate = animateIn && !reduce;
+
+  const setScope = (v: string) => {
+    setInner(v);
+    onScopeChange?.(v);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      onDeny?.();
+    } else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement) && current) {
+      e.preventDefault();
+      onAllow?.(current);
+    }
+  };
+
+  const item = (i: number) =>
+    animate
+      ? {
+          initial: { opacity: 0, y: 6 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.35, delay: 0.12 + i * 0.07, ease: [0.22, 1, 0.36, 1] as const },
+        }
+      : {};
+
+  return (
+    <motion.section
+      role="group"
+      aria-labelledby={labelId}
+      onKeyDown={onKeyDown}
+      initial={animate ? { opacity: 0, scale: 0.98, y: 8 } : false}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      className={cn("w-[414px] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
+    >
+      <div className="px-4 pb-3 pt-4">
+        <div className="flex items-start gap-3">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-canvas text-fg [&_svg]:size-[18px]">
+            {agent.icon}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p id={labelId} className="text-[14px] leading-5 text-muted">
+              <span className="font-medium text-fg">{agent.name}</span> {verb}{" "}
+              <span className="font-medium text-fg">{action}</span>
+            </p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[13px] leading-5 text-subtle [&_svg]:size-3.5">
+              {target.icon}
+              {target.label}
+            </p>
+          </div>
+          {risk && (
+            <span className="inline-flex h-5 items-center gap-1 rounded-sm bg-warning-bg px-1.5 text-[12px] font-medium text-warning">
+              <TriangleAlert className="size-3" strokeWidth={1.75} aria-hidden />
+              {risk}
+            </span>
+          )}
+        </div>
+        <blockquote className="ml-[39px] mt-[9px] border-l-2 border-line-strong pl-3 text-[13px] leading-5 text-muted">
+          {reason}
+        </blockquote>
+      </div>
+
+      <div className="border-t border-line px-4 pb-2 pt-3.5">
+        <h3 className="flex items-center gap-2 text-[12.5px] font-normal leading-5 text-subtle">
+          {detailsTitle}
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-sm border border-line px-1 text-[11px] text-muted">
+            {detailsCount ?? details.length}
+          </span>
+        </h3>
+        <ul className="mt-2 flex flex-col gap-[13px]">
+          {details.map((d, i) => (
+            <motion.li
+              key={d.id}
+              {...item(i)}
+              className="flex items-center gap-3 text-[14px] leading-5 text-fg [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:stroke-[1.4]"
+            >
+              <span className="text-muted">{d.icon}</span>
+              <span className="min-w-0 flex-1 truncate">{d.label}</span>
+              {d.meta && <span className="text-[13px] text-subtle">{d.meta}</span>}
+            </motion.li>
+          ))}
+        </ul>
+        {detailsMore && <p className="mt-2.5 pl-[30px] text-[13px] leading-5 text-subtle">{detailsMore}</p>}
+      </div>
+
+      <div className="flex flex-col gap-2.5 border-t border-line px-4 pb-4 pt-3">
+        <RadioGroup.Root
+          value={value}
+          onValueChange={setScope}
+          aria-label="Grant duration"
+          className="grid gap-2.5"
+          style={{ gridTemplateColumns: `repeat(${scopes.length}, minmax(0, 1fr))` }}
+        >
+          {scopes.map((s) => (
+            <RadioGroup.Item
+              key={s.value}
+              value={s.value}
+              className={cn(
+                "h-8 rounded-md border border-transparent text-[14px] transition-[background-color,color,border-color] duration-200 ease-out-quint",
+                "bg-hover/70 text-muted hover:text-fg",
+                "data-[state=checked]:border-line data-[state=checked]:bg-sunken data-[state=checked]:text-fg",
+              )}
+            >
+              {s.label}
+            </RadioGroup.Item>
+          ))}
+        </RadioGroup.Root>
+        <div className="flex justify-end gap-2.5">
+          <Button
+            variant="ghost"
+            className="h-[30px] border border-line px-[8px] text-fg hover:bg-raised"
+            trailingIcon={<Kbd>Esc</Kbd>}
+            onClick={onDeny}
+          >
+            {denyLabel}
+          </Button>
+          <Button
+            variant="primary"
+            className="h-[30px] px-[8px]"
+            trailingIcon={
+              <Kbd dark>
+                <CornerDownLeft className="!size-3" aria-hidden />
+              </Kbd>
+            }
+            onClick={() => current && onAllow?.(current)}
+          >
+            {current?.allowLabel}
+          </Button>
+        </div>
+      </div>
+    </motion.section>
+  );
+}
+
+export interface PermissionGrantProps {
+  /** Bold title, e.g. "Allowed for 1 hour". */
+  title: string;
+  /** Muted text after the title, e.g. "push to main". */
+  subject?: string;
+  /** Second line, e.g. "43 min left · until 12:32 PM". */
+  meta?: string;
+  /** Remaining fraction 0..1 for the progress bar. Omit to hide it. */
+  progress?: number;
+  /** Label of the revoke action. */
+  revokeLabel?: string;
+  /** Called when the user revokes the grant. */
+  onRevoke?: () => void;
+  className?: string;
+}
+
+export function PermissionGrant({
+  title,
+  subject,
+  meta,
+  progress,
+  revokeLabel = "Revoke",
+  onRevoke,
+  className,
+}: PermissionGrantProps) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      initial={reduce ? false : { opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className={cn("relative w-[420px] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
+    >
+      <div className="flex items-center gap-3 px-4 py-3">
+        <span className="grid size-[18px] place-items-center rounded-full border-[1.5px] border-success text-success">
+          <Check className="size-2.5" strokeWidth={3} aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] leading-5 text-subtle">
+            <span className="font-medium text-fg">{title}</span>
+            {subject && <> · {subject}</>}
+          </p>
+          {meta && <p className="text-[13px] leading-5 text-subtle">{meta}</p>}
+        </div>
+        <button
+          type="button"
+          onClick={onRevoke}
+          className="rounded-md px-2 py-1 text-[14px] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+        >
+          {revokeLabel}
+        </button>
+      </div>
+      {progress !== undefined && (
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+          className="absolute inset-x-0 bottom-0 h-[2px]"
+        >
+          <div
+            className="h-full rounded-full bg-success/80 transition-[width] duration-1000 ease-linear"
+            style={{ width: `${Math.max(0, Math.min(1, progress)) * 100}%` }}
+          />
+        </div>
+      )}
+    </motion.div>
+  );
+}

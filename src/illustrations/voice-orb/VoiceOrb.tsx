@@ -1,0 +1,198 @@
+// Reuses: radix-ui ToggleGroup (same pattern as @/components/segmented-control, sized to this recording).
+import { useEffect, useId, useRef, useState } from "react";
+import { ToggleGroup } from "radix-ui";
+import { motion, useReducedMotion } from "motion/react";
+import { cn } from "@/lib/cn";
+
+export type VoiceOrbState = "idle" | "listening" | "thinking" | "speaking";
+
+export interface VoiceOrbProps {
+  /** Controlled state. Omit to let `autoPlay` cycle through `states`. */
+  state?: VoiceOrbState;
+  /** Called when a segment is chosen. */
+  onStateChange?: (state: VoiceOrbState) => void;
+  /** Cycle the states on a timer while uncontrolled. */
+  autoPlay?: boolean;
+  /** Order of the cycle. */
+  states?: VoiceOrbState[];
+  /** Milliseconds per state while cycling. */
+  stepMs?: number;
+  /** Per-state override of `stepMs` (the recording rests longer on idle and listening). */
+  holdMs?: Partial<Record<VoiceOrbState, number>>;
+  /** Caption under the orb for each state. */
+  captions: Record<VoiceOrbState, string>;
+  /** Segment labels for each state. */
+  labels: Record<VoiceOrbState, string>;
+  /** Orb diameter in px. */
+  size?: number;
+  /** Highlight colour of the active dots. */
+  accent?: string;
+  className?: string;
+}
+
+const N = 340;
+const pts = Array.from({ length: N }, (_, i) => {
+  const y = 1 - (i / (N - 1)) * 2;
+  const r = Math.sqrt(1 - y * y);
+  const th = i * Math.PI * (3 - Math.sqrt(5));
+  return { x: Math.cos(th) * r, y, z: Math.sin(th) * r, k: (i * 37) % 11 };
+});
+const targets: Record<VoiceOrbState, { blue: number; flat: number; wave: number; spin: number }> = {
+  idle: { blue: 0, flat: 0, wave: 0, spin: 0.25 },
+  listening: { blue: 1, flat: 0, wave: 0.5, spin: 0.35 },
+  thinking: { blue: 0.5, flat: 1, wave: 0.2, spin: 1.1 },
+  speaking: { blue: 0.8, flat: 0, wave: 1, spin: 0.5 },
+};
+const defaultHold: Partial<Record<VoiceOrbState, number>> = { idle: 2000, listening: 3000 };
+const order: VoiceOrbState[] = ["idle", "listening", "thinking", "speaking"];
+
+/** Dot-matrix sphere that reshapes with the voice state (rest, listening glow, thinking ring, speaking ripple). */
+export function VoiceOrb({
+  state,
+  onStateChange,
+  autoPlay = true,
+  states = order,
+  stepMs = 2400,
+  holdMs = defaultHold,
+  captions,
+  labels,
+  size = 156,
+  accent = "#5b8cff",
+  className,
+}: VoiceOrbProps) {
+  const reduced = useReducedMotion();
+  const [auto, setAuto] = useState<VoiceOrbState>(states[0]);
+  const current = state ?? auto;
+  const cur = useRef(current);
+  cur.current = current;
+  const canvas = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (state !== undefined || !autoPlay || reduced) return;
+    let i = 0;
+    let id = 0;
+    const next = () => {
+      id = window.setTimeout(() => {
+        i = (i + 1) % states.length;
+        setAuto(states[i]);
+        next();
+      }, holdMs[states[i]] ?? stepMs);
+    };
+    next();
+    return () => clearTimeout(id);
+  }, [state, autoPlay, reduced, states, stepMs, holdMs]);
+
+  useEffect(() => {
+    const el = canvas.current;
+    const ctx = el?.getContext("2d");
+    if (!el || !ctx) return;
+    const dpr = window.devicePixelRatio || 1;
+    el.width = size * dpr;
+    el.height = size * dpr;
+    ctx.scale(dpr, dpr);
+    const m = { blue: 0, flat: 0, wave: 0, spin: 0.25 };
+    let ang = 0;
+    let last = performance.now();
+    let raf = 0;
+    const R = size * 0.47;
+    const [ar, ag, ab] = [1, 3, 5].map((k) => parseInt(accent.slice(k, k + 2), 16));
+    const draw = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const tg = targets[cur.current];
+      const e = reduced ? 1 : 1 - Math.exp(-dt * 4);
+      (Object.keys(tg) as (keyof typeof tg)[]).forEach((k) => (m[k] += (tg[k] - m[k]) * e));
+      ang += dt * m.spin;
+      const t = now / 1000;
+      ctx.clearRect(0, 0, size, size);
+      const cx = size / 2;
+      const cy = size / 2;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const tilt = 0.35 + m.flat * 0.55;
+      const ct = Math.cos(tilt);
+      const st = Math.sin(tilt);
+      const list = pts.map((p) => {
+        const lat = Math.asin(p.y);
+        const lon = Math.atan2(p.z, p.x);
+        let rr = 1 + m.wave * 0.07 * Math.sin(lat * 6 - t * 4 + lon * 2);
+        rr += m.flat * 0.05 * Math.sin(lon * 5 + t * 3);
+        let y = p.y * (1 - m.flat * 0.8);
+        const x0 = p.x * rr;
+        const z0 = p.z * rr;
+        y = y * rr;
+        if (m.flat > 0.01) {
+          const hr = Math.hypot(x0, z0) || 1;
+          const s = 1 + m.flat * (0.18 / hr) * (1 - Math.abs(p.y));
+          return rot(x0 * s, y, z0 * s, ca, sa, ct, st, p.k);
+        }
+        return rot(x0, y, z0, ca, sa, ct, st, p.k);
+      });
+      list.sort((a, b) => a.z - b.z);
+      if (m.blue > 0.02) {
+        const halo = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 1.25);
+        halo.addColorStop(0, `rgba(${ar},${ag},${ab},${0.1 * m.blue})`);
+        halo.addColorStop(1, `rgba(${ar},${ag},${ab},0)`);
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, size, size);
+      }
+      for (const p of list) {
+        const depth = (p.z + 1) / 2;
+        const glow = m.blue * Math.min(1, Math.max(0, (Math.sin(p.x * 2.4 - p.y * 1.7 + t * 1.6 + p.k * 0.15) * 0.5 + 0.5 - 0.3) * 2.4));
+        const rad = (0.7 + depth * 1.4 + p.k * 0.05) * (1 + glow * 0.3) * (size / 152);
+        const a = 0.25 + depth * 0.75;
+        const rC = Math.round(215 + (ar - 215) * glow);
+        const gC = Math.round(215 + (ag - 215) * glow);
+        const bC = Math.round(220 + (ab - 220) * glow);
+        ctx.fillStyle = `rgba(${rC},${gC},${bC},${a})`;
+        ctx.beginPath();
+        ctx.arc(cx + p.x * R, cy + p.y * R, rad, 0, 6.2832);
+        ctx.fill();
+      }
+      if (!reduced) raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [size, accent, reduced, reduced ? current : ""]);
+
+  const uid = useId();
+  return (
+    <div className={cn("flex flex-col items-center", className)}>
+      <canvas ref={canvas} role="img" aria-label={captions[current]} style={{ width: size, height: size }} />
+      <p aria-live="polite" className={cn("mt-[32px] h-4 text-[13px] leading-4 transition-colors", current === "idle" || current === "thinking" ? "text-muted" : "text-fg")}>
+        {captions[current]}
+      </p>
+      <ToggleGroup.Root
+        type="single"
+        aria-label="Voice state"
+        value={current}
+        onValueChange={(v) => v && onStateChange?.(v as VoiceOrbState)}
+        className="mt-[24px] flex h-[36px] items-center rounded-full bg-[#27272a] p-[3px]"
+      >
+        {order.map((s) => (
+          <ToggleGroup.Item
+            key={s}
+            value={s}
+            className={cn(
+              "relative h-[30px] rounded-full px-3 text-[14px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#7a8cff]/60",
+              s === current ? "text-fg" : "text-muted hover:text-fg-soft",
+            )}
+          >
+            {s === current && (
+              <motion.span layoutId={`${uid}-seg`} aria-hidden className="absolute inset-0 rounded-full bg-[#141416]" transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40 }} />
+            )}
+            <span className="relative">{labels[s]}</span>
+          </ToggleGroup.Item>
+        ))}
+      </ToggleGroup.Root>
+    </div>
+  );
+}
+
+function rot(x: number, y: number, z: number, ca: number, sa: number, ct: number, st: number, k: number) {
+  const x1 = x * ca + z * sa;
+  const z1 = -x * sa + z * ca;
+  const y2 = y * ct - z1 * st;
+  const z2 = y * st + z1 * ct;
+  return { x: x1, y: y2, z: z2, k };
+}

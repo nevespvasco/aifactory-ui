@@ -1,0 +1,322 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Check } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+export interface WorkbenchFile {
+  /** Stable id. */
+  id: string;
+  /** File name. */
+  name: string;
+  /** File-type mark. */
+  icon?: ReactNode;
+  /** Size or page count. */
+  meta?: string;
+}
+
+export interface WorkbenchTool {
+  /** Stable id. */
+  id: string;
+  /** Tool name. */
+  name: string;
+  /** Tool mark. */
+  icon?: ReactNode;
+  /** Scope of access ("Read & send · ryan@l…"). */
+  description?: string;
+  /** Most recent thing the assistant did with it. */
+  lastAction?: string;
+  /** When that was ("2h ago"). */
+  lastTime?: string;
+}
+
+export interface WorkbenchStep {
+  /** Stable id. */
+  id: string;
+  /** Short log line ("Reading budget-q4.xlsx"). */
+  label: string;
+  /** What the step touches; lights up the matching card and connector. */
+  target?: { type: "user" } | { type: "file"; id: string } | { type: "tool"; id: string };
+  /** Longer text shown on the tool card while it is being called. Defaults to `label`. */
+  detail?: string;
+}
+
+export interface AgentWorkbenchProps {
+  /** Person who made the request. */
+  user: { name: string; avatar?: ReactNode; message: string };
+  /** The assistant in the middle. */
+  assistant: { name: string; description?: string; icon?: ReactNode };
+  /** Uploaded context. */
+  files: { title: string; icon?: ReactNode; items: WorkbenchFile[] };
+  /** Connected tools, left to right. */
+  tools: WorkbenchTool[];
+  /** What the assistant does, in order. */
+  steps: WorkbenchStep[];
+  /** Index of the step in progress (controlled). `steps.length` means everything is done. */
+  activeStep?: number;
+  /** Walks through the steps on its own. */
+  autoPlay?: boolean;
+  /** Milliseconds per step during auto-play. */
+  stepMs?: number;
+  /** Called when the active step changes during auto-play. */
+  onStepChange?: (index: number) => void;
+  /** Log lines kept visible in the assistant card. */
+  maxVisibleSteps?: number;
+  className?: string;
+}
+
+const IDLE = "#2e3d58";
+const ACTIVE = "#4f7fe0";
+const card = "rounded-[14px] border border-line bg-[#1c1c1e] shadow-card";
+const tile = "flex shrink-0 items-center justify-center rounded-lg border border-line bg-[#19191b] text-fg";
+
+function Spinner({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 12 12" className={cn("animate-spin-slow", className)} aria-hidden>
+      <circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" strokeOpacity=".25" strokeWidth="1.4" />
+      <path d="M6 1.2A4.8 4.8 0 0 1 10.8 6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Short link between two neighbouring cards, with a port on each card edge. */
+function Link({ active }: { active: boolean }) {
+  return (
+    <svg aria-hidden width="36" height="12" viewBox="0 0 36 12" fill="none" className="shrink-0 overflow-visible">
+      <line x1="0" x2="36" y1="6" y2="6" stroke={active ? ACTIVE : IDLE} strokeWidth="1.5" className="transition-[stroke] duration-300" />
+      {active && <line x1="0" x2="36" y1="6" y2="6" pathLength={100} stroke="#9cc0ff" strokeWidth="2" strokeLinecap="round" strokeDasharray="22 100" style={{ animation: "agent-workbench-flow 1s linear infinite" }} />}
+      {[0, 36].map((cx) => (
+        <circle key={cx} cx={cx} cy="6" r="3.25" fill="#1c1c1e" stroke={active ? ACTIVE : "#3a4d70"} strokeWidth="1.5" className="transition-[stroke] duration-300" />
+      ))}
+    </svg>
+  );
+}
+
+/** Map of an assistant at work: the request, its live activity, uploaded files and the tools it calls. */
+export function AgentWorkbench({
+  user,
+  assistant,
+  files,
+  tools,
+  steps,
+  activeStep: activeProp,
+  autoPlay = false,
+  stepMs = 2000,
+  onStepChange,
+  maxVisibleSteps = 3,
+  className,
+}: AgentWorkbenchProps) {
+  const uid = useId();
+  const [auto, setAuto] = useState(0);
+  const cb = useRef(onStepChange);
+  cb.current = onStepChange;
+
+  useEffect(() => {
+    if (!autoPlay) return;
+    setAuto(0);
+    let i = 0;
+    const t = setInterval(() => {
+      i += 1;
+      if (i >= steps.length) return clearInterval(t);
+      setAuto(i);
+      cb.current?.(i);
+    }, stepMs);
+    return () => clearInterval(t);
+  }, [autoPlay, stepMs, steps.length]);
+
+  const active = Math.max(0, Math.min(steps.length, autoPlay ? auto : (activeProp ?? steps.length)));
+  const current = steps[active];
+  const done = active >= steps.length;
+  const target = current?.target;
+  const log = steps.slice(0, Math.min(steps.length, active + 1)).reverse().slice(0, maxVisibleSteps);
+
+  // Geometry of the fan-out lines between the assistant and the tools.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const assistantRef = useRef<HTMLDivElement>(null);
+  const toolRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const [geo, setGeo] = useState<{ w: number; h: number; y0: number; y1: number; from: number[]; to: number[] } | null>(null);
+
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const a = assistantRef.current;
+    if (!root || !a) return;
+    const measure = () => {
+      const r = root.getBoundingClientRect();
+      const ar = a.getBoundingClientRect();
+      const to = toolRefs.current.slice(0, tools.length).map((el) => {
+        const tr = el!.getBoundingClientRect();
+        return tr.left - r.left + tr.width / 2;
+      });
+      const first = toolRefs.current[0]?.getBoundingClientRect();
+      const from = to.map((c, i) => {
+        const even = ar.left - r.left + ((i + 1) * ar.width) / (tools.length + 1);
+        return c > ar.left - r.left + 24 && c < ar.right - r.left - 24 ? c : even;
+      });
+      setGeo({ w: r.width, h: r.height, y0: ar.bottom - r.top, y1: (first?.top ?? r.bottom) - r.top, from, to });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(root);
+    ro.observe(a);
+    return () => ro.disconnect();
+  }, [tools.length]);
+
+  const fan = (i: number) => {
+    if (!geo) return "";
+    const a = geo.from[i]!;
+    const b = geo.to[i]!;
+    const mid = geo.y0 + (geo.y1 - geo.y0) / 2;
+    const s = Math.sign(b - a);
+    const r = Math.min(10, Math.abs(b - a) / 2);
+    return `M${a} ${geo.y0}L${a} ${mid - r}Q${a} ${mid} ${a + s * r} ${mid}L${b - s * r} ${mid}Q${b} ${mid} ${b} ${mid + r}L${b} ${geo.y1}`;
+  };
+
+  return (
+    <div ref={rootRef} className={cn("relative w-[804px] max-w-full", className)} role="group" aria-label={`${assistant.name} workbench`}>
+      <style>{"@keyframes agent-workbench-flow{from{stroke-dashoffset:22}to{stroke-dashoffset:-100}}"}</style>
+
+      <div className="flex items-center">
+        <section aria-label={`Request from ${user.name}`} className={cn(card, "w-[206px] shrink-0 bg-[#19191b] p-[13px]")}>
+          <div className="flex items-center gap-2">
+            {user.avatar && <span className="flex size-[26px] shrink-0 overflow-hidden rounded-full" aria-hidden>{user.avatar}</span>}
+            <p className="truncate text-[13px] font-medium text-fg">{user.name}</p>
+          </div>
+          <p className="mt-[10px] rounded-[10px] border border-line bg-[#242426] px-[9px] py-[7px] text-[13px] leading-5 text-fg">{user.message}</p>
+        </section>
+
+        <Link active={target?.type === "user"} />
+
+        <section ref={assistantRef} aria-labelledby={`${uid}-assistant`} className={cn(card, "w-[299px] shrink-0 p-[13px]")}>
+          <div className="flex items-center gap-2">
+            <span className={cn(tile, "size-[26px] text-[13px]")} aria-hidden>{assistant.icon}</span>
+            <div className="min-w-0 flex-1">
+              <p id={`${uid}-assistant`} className="truncate text-[13px] font-medium leading-4 text-fg">{assistant.name}</p>
+              {assistant.description && <p className="truncate text-[12px] leading-4 text-[#8e8e90]">{assistant.description}</p>}
+            </div>
+            <span
+              role="status"
+              className={cn(
+                "inline-flex h-[21px] shrink-0 items-center gap-[7px] rounded-[6px] px-2 text-[12px] font-medium transition-colors duration-300",
+                done ? "bg-[#1f3329] text-[#74c696]" : "bg-[#222838] text-[#89b5ff]",
+              )}
+            >
+              {done ? <Check className="size-[11px]" strokeWidth={2.5} aria-hidden /> : <Spinner className="size-[11px]" />}
+              {done ? "Done" : "Working"}
+            </span>
+          </div>
+          <ol
+            aria-label="Activity"
+            aria-live="polite"
+            className="mt-[9px] flex flex-col rounded-[10px] border border-line bg-[#212123] px-[9px] py-[5px]"
+            style={{ minHeight: maxVisibleSteps * 24 + 11 }}
+          >
+            {log.map((s, k) => {
+              const running = k === 0 && !done;
+              const t = s.target;
+              const icon =
+                t?.type === "tool" ? tools.find((x) => x.id === t.id)?.icon : t?.type === "file" ? files.icon : undefined;
+              return (
+                <li key={s.id} className="flex h-6 animate-slide-up items-center gap-[10px]" style={{ animationDuration: "0.3s" }}>
+                  <span className="flex w-[14px] shrink-0 justify-center" aria-hidden>
+                    {running ? <Spinner className="size-[13px] text-[#6b93e6]" /> : <Check className="size-[11px] text-[#6fcf97]" strokeWidth={2.25} />}
+                  </span>
+                  <span className={cn("min-w-0 flex-1 truncate text-[13px] transition-colors duration-300", running ? "text-[#e6e6e8]" : "text-[#929294]")}>
+                    {s.label}
+                  </span>
+                  {icon && <span className="flex shrink-0 text-[13px] [&_svg]:size-[13px]" aria-hidden>{icon}</span>}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        <Link active={target?.type === "file"} />
+
+        <section aria-labelledby={`${uid}-files`} className={cn(card, "w-[227px] shrink-0 p-[13px] pb-[9px]")}>
+          <div className="flex items-center gap-[10px]">
+            <span className={cn(tile, "size-[30px] text-[18px] [&_svg]:size-[18px]")} aria-hidden>{files.icon}</span>
+            <div className="min-w-0">
+              <p id={`${uid}-files`} className="truncate text-[13px] font-medium leading-4 text-fg">{files.title}</p>
+              <p className="text-[12px] leading-4 text-[#8e8e90]">
+                {files.items.length} {files.items.length === 1 ? "file" : "files"}
+              </p>
+            </div>
+          </div>
+          <ul className="-mx-[7px] mt-[7px]">
+            {files.items.map((f) => {
+              const hot = target?.type === "file" && target.id === f.id;
+              return (
+                <li
+                  key={f.id}
+                  aria-current={hot || undefined}
+                  className={cn("flex h-7 items-center gap-[10px] rounded-[6px] px-[9px] transition-colors duration-300", hot && "bg-[#1b2740]")}
+                >
+                  <span className="flex shrink-0 text-[13px] [&_svg]:size-[13px]" aria-hidden>{f.icon}</span>
+                  <span className="min-w-0 flex-1 truncate text-[13px] text-fg">{f.name}</span>
+                  {f.meta && <span className="shrink-0 text-[12px] tabular-nums text-[#8e8e90]">{f.meta}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </div>
+
+      <ul className="mt-[64px] flex gap-4" aria-label="Tools">
+        {tools.map((t, i) => {
+          const calling = target?.type === "tool" && target.id === t.id;
+          return (
+            <li
+              key={t.id}
+              ref={(el) => {
+                toolRefs.current[i] = el;
+              }}
+              className={cn(card, "min-w-0 flex-1 bg-[#19191b] p-[13px] pb-[11px]")}
+            >
+              <div className="flex items-start gap-[10px]">
+                <span className={cn(tile, "size-[30px] bg-[#1c1c1e] text-[17px] [&_svg]:size-[17px]")} aria-hidden>{t.icon}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-medium leading-4 text-fg">{t.name}</p>
+                  {t.description && <p className="truncate text-[12px] leading-4 text-[#929294]">{t.description}</p>}
+                </div>
+                <span
+                  key={calling ? "calling" : "ready"}
+                  className={cn(
+                    "inline-flex h-[18px] shrink-0 animate-fade-in items-center rounded-[5px] px-[6px] text-[11px] font-medium",
+                    calling ? "bg-[#212936] text-[#92b4fc]" : "bg-[#2a2a2c] text-[#bcbcbc]",
+                  )}
+                >
+                  {calling ? "Calling" : "Ready"}
+                </span>
+              </div>
+              <p key={calling ? "now" : "last"} className="mt-[10px] flex h-[18px] animate-fade-in items-center justify-between gap-3 text-[12px]">
+                <span className="truncate text-[#b3b3b5]">{calling ? (current!.detail ?? current!.label) : t.lastAction}</span>
+                {!calling && t.lastTime && <span className="shrink-0 text-[#8e8e90]">{t.lastTime}</span>}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+
+      {geo && (
+        <svg aria-hidden width={geo.w} height={geo.h} viewBox={`0 0 ${geo.w} ${geo.h}`} fill="none" className="pointer-events-none absolute left-0 top-0 overflow-visible">
+          {tools.map((t, i) => {
+            const calling = target?.type === "tool" && target.id === t.id;
+            const d = fan(i);
+            return (
+              <g key={t.id}>
+                <path d={d} stroke={calling ? ACTIVE : IDLE} strokeWidth="1.5" className="transition-[stroke] duration-300" />
+                {calling && (
+                  <path d={d} pathLength={100} stroke="#9cc0ff" strokeWidth="2" strokeLinecap="round" strokeDasharray="22 100" style={{ animation: "agent-workbench-flow 1.1s linear infinite" }} />
+                )}
+                {[
+                  [geo.from[i]!, geo.y0],
+                  [geo.to[i]!, geo.y1],
+                ].map(([cx, cy]) => (
+                  <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="3.25" fill="#1c1c1e" stroke={calling ? ACTIVE : "#3a4d70"} strokeWidth="1.5" className="transition-[stroke] duration-300" />
+                ))}
+              </g>
+            );
+          })}
+        </svg>
+      )}
+    </div>
+  );
+}

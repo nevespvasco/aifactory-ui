@@ -1,0 +1,63 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
+import { SetupGuide, type SetupGuideSection } from "./SetupGuide";
+
+const sections: SetupGuideSection[] = [
+  {
+    id: "workspace",
+    title: "Set up your workspace",
+    items: [
+      { id: "name", label: "Choose a workspace name" },
+      { id: "invite", label: "Invite your teammates to collaborate" },
+      { id: "calendar", label: "Connect your calendar" },
+    ],
+  },
+  {
+    id: "billing",
+    title: "Set up billing",
+    items: [
+      { id: "plan", label: "Pick a plan" },
+      { id: "card", label: "Add a payment method" },
+    ],
+  },
+  { id: "verify", title: "Verify your account", items: [{ id: "email", label: "Confirm your email", done: true }] },
+];
+
+const meta = {
+  title: "Navigation/Setup Guide",
+  component: SetupGuide,
+  tags: ["autodocs"],
+  args: {
+    title: "Setup guide",
+    sections,
+    editLabel: "Edit",
+    onEdit: fn(),
+    onMinimize: fn(),
+    onClose: fn(),
+    onOpenSectionsChange: fn(),
+  },
+  argTypes: { openSections: { control: false }, defaultOpenSections: { control: false } },
+} satisfies Meta<typeof SetupGuide>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Mirrors the reference recording (`videos/components/setup-guide-dark.mp4`). */
+export const Overview: Story = {};
+
+export const AllCollapsed: Story = { args: { defaultOpenSections: [] } };
+
+export const InProgress: Story = {
+  args: {
+    sections: sections.map((s) =>
+      s.id === "workspace" ? { ...s, items: s.items.map((it, i) => ({ ...it, done: i < 2 })) } : s,
+    ),
+  },
+};
+
+export const Complete: Story = {
+  args: {
+    sections: sections.map((s) => ({ ...s, items: s.items.map((it) => ({ ...it, done: true })) })),
+    defaultOpenSections: ["workspace"],
+  },
+};

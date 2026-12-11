@@ -1,0 +1,364 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { useReducedMotion } from "motion/react";
+import { cn } from "@/lib/cn";
+
+export interface ReviewRound {
+  /** The critic's one-line verdict on this draft. */
+  critique: string;
+  /** Score the critic gave the draft (0-100). */
+  score: number;
+}
+
+export interface ReviewAgent {
+  /** Display name ("Writer"). */
+  name: ReactNode;
+  /** Custom glyph; defaults to a pixel mark in the agent's colour. */
+  icon?: ReactNode;
+}
+
+export type ReviewPhase = "writing" | "reviewing" | "revising";
+
+export interface SelfReviewLoopProps {
+  /** Card label. */
+  title?: ReactNode;
+  /** What is being written and reviewed. */
+  subject?: ReactNode;
+  /** The agent producing drafts (blue, right half of each ring). */
+  writer: ReviewAgent;
+  /** The agent scoring drafts (violet, left half of each ring). */
+  critic: ReviewAgent;
+  /** One entry per write → review → revise lap, in order. */
+  rounds: ReviewRound[];
+  /** Score a draft must reach to pass. */
+  passScore: number;
+  /** Self-running demo: play the laps one after another. When false the finished state is shown. */
+  autoPlay?: boolean;
+  /** Restart after holding the finished state for `holdMs`. */
+  loop?: boolean;
+  /** How long the finished state is held before looping. */
+  holdMs?: number;
+  /** Duration of the writing / reviewing / revising phases in ms. */
+  phaseMs?: { writing: number; reviewing: number; revising: number };
+  /** Number of rows reserved in the log (unused rows render as placeholders). */
+  slots?: number;
+  /** Called once each time the last round finishes, with whether it passed. */
+  onComplete?: (passed: boolean) => void;
+  className?: string;
+}
+
+const BLUE = "#4d82e6";
+const VIOLET = "#8d5cf0";
+const GREEN = "#43d17c";
+const C = 100; // dial centre
+const R0 = 88.5; // outer ring radius
+const STEP = 11; // gap between rings
+
+const pt = (deg: number, r: number) => {
+  const a = (deg * Math.PI) / 180;
+  return [C + r * Math.sin(a), C - r * Math.cos(a)] as const;
+};
+const arc = (a0: number, a1: number, r: number) => {
+  if (a1 - a0 < 0.01) return "";
+  const [x0, y0] = pt(a0, r);
+  const [x1, y1] = pt(a1, r);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+};
+const easeInOut = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
+const clamp = (x: number) => Math.min(1, Math.max(0, x));
+
+function Comet({ head, from, r, color }: { head: number; from: number; r: number; color: string }) {
+  const tail = 46;
+  const n = 9;
+  return (
+    <g>
+      {Array.from({ length: n }, (_, i) => {
+        const a1 = head - (tail * i) / n;
+        const a0 = Math.max(from, head - (tail * (i + 1)) / n);
+        if (a1 <= from) return null;
+        return (
+          <path key={i} d={arc(a0, a1 + 0.4, r)} stroke={color} strokeWidth="1.800" fill="none" opacity={(1 - i / n) ** 1.6} />
+        );
+      })}
+    </g>
+  );
+}
+
+function PixelMark({ color, live, dim, variant }: { color: string; live: boolean; dim: boolean; variant: 0 | 1 }) {
+  // 3x2 marks: writer = two full rows, critic = stepped
+  const cells = variant === 0 ? [1, 1, 1, 1, 1, 1] : [1, 0, 1, 1, 1, 1];
+  return (
+    <span aria-hidden className={cn("grid grid-cols-3 gap-[1.5px] transition-opacity duration-300", dim && "opacity-45")}>
+      {cells.map((on, i) => (
+        <span
+          key={i}
+          className={cn("size-[3px] rounded-[0.5px]", live && on && "animate-pulse-soft")}
+          style={{
+            background: on ? color : "transparent",
+            animationDelay: live ? `${-((i * 5) % 6) * 0.2}s` : undefined,
+            animationDuration: "1.1s",
+          }}
+        />
+      ))}
+    </span>
+  );
+}
+
+function ScoreGlyph({ value, color, spinning }: { value: number; color: string; spinning?: boolean }) {
+  const c = 2 * Math.PI * 5;
+  return (
+    <svg viewBox="0 0 14 14" className={cn("size-3.5 shrink-0", spinning && "animate-spin")} aria-hidden>
+      <circle cx="7" cy="7" r="5" fill="none" stroke="rgb(255 255 255 / 0.12)" strokeWidth="1.600" />
+      <circle
+        cx="7"
+        cy="7"
+        r="5"
+        fill="none"
+        stroke={color}
+        strokeWidth="1.600"
+        strokeLinecap="round"
+        strokeDasharray={`${clamp(value) * c} ${c}`}
+        transform="rotate(-90 7 7)"
+      />
+    </svg>
+  );
+}
+
+const SKELETON = [188, 206, 251, 187, 218];
+const PHASES: ReviewPhase[] = ["writing", "reviewing", "revising"];
+
+/** Writer/critic loop drawn as laps around a dial: each lap adds a ring, a critique and a score until the draft passes. */
+export function SelfReviewLoop({
+  title = "Self-review",
+  subject,
+  writer,
+  critic,
+  rounds,
+  passScore,
+  autoPlay = false,
+  loop = false,
+  holdMs = 2400,
+  phaseMs = { writing: 1750, reviewing: 1150, revising: 1500 },
+  slots = 5,
+  onComplete,
+  className,
+}: SelfReviewLoopProps) {
+  const reduced = useReducedMotion();
+  const lap = phaseMs.writing + phaseMs.reviewing + phaseMs.revising;
+  const total = lap * rounds.length;
+  const playing = autoPlay && !reduced && rounds.length > 0;
+  const [t, setT] = useState(playing ? 0 : total);
+
+  useEffect(() => {
+    if (!playing) {
+      setT(total);
+      return;
+    }
+    let start = performance.now();
+    let fired = false;
+    const timer = setInterval(() => {
+      let e = performance.now() - start;
+      if (e >= total && !fired) {
+        fired = true;
+        onComplete?.((rounds[rounds.length - 1]?.score ?? 0) >= passScore);
+      }
+      if (e >= total + holdMs && loop) {
+        start = performance.now();
+        fired = false;
+        e = 0;
+      }
+      setT(Math.min(e, total));
+      if (e >= total && !loop) clearInterval(timer);
+    }, 16);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, total, loop, holdMs]);
+
+  const finished = t >= total;
+  const ri = finished ? rounds.length - 1 : Math.floor(t / lap);
+  const tl = finished ? lap : t - ri * lap;
+  let phase: ReviewPhase = "revising";
+  let p = 1;
+  if (!finished) {
+    if (tl < phaseMs.writing) {
+      phase = "writing";
+      p = tl / phaseMs.writing;
+    } else if (tl < phaseMs.writing + phaseMs.reviewing) {
+      phase = "reviewing";
+      p = (tl - phaseMs.writing) / phaseMs.reviewing;
+    } else {
+      phase = "revising";
+      p = (tl - phaseMs.writing - phaseMs.reviewing) / phaseMs.revising;
+    }
+  }
+  const phaseIndex = PHASES.indexOf(phase);
+
+  const last = rounds[rounds.length - 1];
+  const passed = finished && !!last && last.score >= passScore;
+  const scored = finished ? rounds.length : phase === "revising" ? ri + 1 : ri; // rounds with a visible score
+  const prevScore = scored > 1 || (scored === 1 && phase !== "revising") ? (rounds[(phase === "revising" && !finished ? ri : scored) - 1]?.score ?? 0) : 0;
+  let display: number | null = null;
+  if (finished) display = last?.score ?? null;
+  else if (phase === "revising") display = Math.round(prevScore + (rounds[ri].score - prevScore) * easeOut(clamp(p / 0.55)));
+  else if (ri > 0) display = rounds[ri - 1].score;
+
+  const statusText = finished
+    ? passed
+      ? `Passed in ${rounds.length} round${rounds.length === 1 ? "" : "s"}`
+      : `Below ${passScore} after ${rounds.length} round${rounds.length === 1 ? "" : "s"}`
+    : `Round ${ri + 1} · ${phase[0].toUpperCase()}${phase.slice(1)}`;
+
+  const writerLive = !finished && phase !== "reviewing";
+  const criticLive = !finished && phase === "reviewing";
+  const activeRow = !finished && phase !== "revising" ? `${phase === "writing" ? "Writing" : "Reviewing"} draft ${ri + 1}` : null;
+  const rowCount = scored + (activeRow ? 1 : 0);
+
+  return (
+    <section
+      className={cn("w-[600px] rounded-[14px] border border-line bg-[#1b1b1d] text-[13px] shadow-card", className)}
+      aria-label={typeof title === "string" ? title : undefined}
+    >
+      <header className="flex h-12 items-center gap-2 px-4">
+        <h3 className="m-0 font-semibold text-fg">{title}</h3>
+        {subject != null && <span className="flex-1 truncate text-muted">{subject}</span>}
+        <span role="status" className={cn("text-[12px] tabular-nums", passed ? "text-[#43d17c]" : "text-subtle")}>
+          {statusText}
+        </span>
+      </header>
+      <div className="flex gap-[26px] pb-[23px] pl-[14px] pr-4 pt-0">
+        {/* dial */}
+        <div className="relative size-[195px] shrink-0">
+          <svg viewBox="0 0 200 200" className="size-full" aria-hidden>
+            <defs>
+              <radialGradient id="srl-plate" cx="50%" cy="40%" r="60%">
+                <stop offset="0" stopColor="#222224" />
+                <stop offset="1" stopColor="#19191b" />
+              </radialGradient>
+              <radialGradient id="srl-glow" cx="35%" cy="15%" r="60%">
+                <stop offset="0" stopColor="#5b6cf0" stopOpacity="0.22" />
+                <stop offset="1" stopColor="#5b6cf0" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <circle cx={C} cy={C} r="96" fill="url(#srl-plate)" stroke="rgb(255 255 255 / 0.05)" />
+            <circle cx={C} cy={C} r="96" fill="url(#srl-glow)" opacity={scored > 0 || phaseIndex > 0 ? 1 : 0} style={{ transition: "opacity 600ms" }} />
+            {[85, 74, 63, 52, 41].map((r) => (
+              <circle key={r} cx={C} cy={C} r={r} fill="none" stroke="rgb(255 255 255 / 0.035)" />
+            ))}
+            {rounds.map((_, i) => {
+              if (i > ri) return null;
+              const r = R0 - i * STEP;
+              const done = i < ri || finished;
+              const cur = i === ri && !finished;
+              const blueDraw = done ? 1 : phase === "writing" ? 0 : phase === "reviewing" ? easeOut(clamp(p / 0.28)) : 1;
+              const violetDraw = done ? 1 : phase === "revising" ? easeOut(clamp(p / 0.42)) : 0;
+              return (
+                <g key={i} strokeLinecap="round">
+                  {cur && phase === "writing" && p > 0.12 && p < 0.92 && (
+                    <Comet head={easeInOut((p - 0.12) / 0.8) * 180} from={0} r={r} color={BLUE} />
+                  )}
+                  {blueDraw > 0 && <path d={arc(0, 180 * blueDraw, r)} stroke={BLUE} strokeWidth="1.800" fill="none" />}
+                  {cur && phase === "reviewing" && p > 0.2 && p < 0.95 && (
+                    <Comet head={180 + easeInOut((p - 0.2) / 0.75) * 180} from={180} r={r} color={VIOLET} />
+                  )}
+                  {violetDraw > 0 && <path d={arc(180, 180 + 180 * violetDraw, r)} stroke={VIOLET} strokeWidth="1.800" fill="none" />}
+                  {blueDraw >= 1 && <circle cx={C} cy={C + r} r="2.200" fill={BLUE} stroke="#19191b" strokeWidth="0.800" />}
+                  {violetDraw >= 1 && <circle cx={C} cy={C - r} r="2.400" fill={VIOLET} stroke="#19191b" strokeWidth="1.200" />}
+                </g>
+              );
+            })}
+            {passed && (
+              <line
+                x1={C}
+                y1={C - (R0 - (rounds.length - 1) * STEP) + 3}
+                x2={C}
+                y2={C - 28}
+                stroke={GREEN}
+                strokeWidth="1.500"
+                strokeLinecap="round"
+              />
+            )}
+            <circle
+              cx={C}
+              cy={C}
+              r="28.500"
+              fill={passed ? "#1d3528" : "#1c1c1e"}
+              stroke={passed ? "rgb(67 209 124 / 0.25)" : "rgb(255 255 255 / 0.06)"}
+              style={{ transition: "fill 400ms, stroke 400ms" }}
+            />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center pt-[3px]">
+            <span
+              className={cn(
+                "text-[22px] font-medium leading-[24px] tabular-nums transition-colors duration-300",
+                passed ? "text-[#43d17c]" : "text-fg",
+              )}
+            >
+              {display ?? "–"}
+            </span>
+            <span className={cn("text-[10px] leading-3 transition-colors duration-300", passed ? "text-[#43d17c]" : "text-subtle")}>
+              {passed ? "Passed" : `Pass ${passScore}`}
+            </span>
+          </div>
+        </div>
+        {/* log */}
+        <div className="mt-[6px] h-[185px] min-w-0 flex-1 rounded-xl bg-[#232325] px-[3.5px] pt-[5px]">
+          <div className="flex h-[21px] items-center gap-[18px] pl-[10px] text-[12px] font-medium text-fg">
+            <span className="flex items-center gap-[7px]">
+              {writer.icon ?? <PixelMark color={BLUE} live={writerLive} dim={criticLive} variant={0} />}
+              {writer.name}
+            </span>
+            <span className="flex items-center gap-[7px]">
+              {critic.icon ?? <PixelMark color={VIOLET} live={criticLive} dim={writerLive} variant={1} />}
+              {critic.name}
+            </span>
+          </div>
+          <ol className="m-0 mt-[1.5px] list-none p-0" aria-live="polite">
+            {Array.from({ length: Math.max(slots, rowCount) }, (_, i) => {
+              if (i < scored) {
+                const r = rounds[i];
+                const delta = i > 0 ? r.score - rounds[i - 1].score : null;
+                const isLast = i === rowCount - 1;
+                const win = passed && i === rounds.length - 1;
+                return (
+                  <li
+                    key={i}
+                    className={cn(
+                      "flex h-[31px] items-center gap-2 rounded-lg border pl-[9px] pr-[9px] transition-colors duration-300",
+                      isLast ? "border-line bg-[#1a1a1c]" : "border-transparent",
+                      i === scored - 1 && !finished && "animate-fade-in",
+                    )}
+                  >
+                    <ScoreGlyph value={r.score / 100} color={win ? GREEN : VIOLET} />
+                    <span className="flex-1 truncate text-fg">{r.critique}</span>
+                    {delta != null && (
+                      <span className="text-[11px] tabular-nums text-[#43d17c]">
+                        {delta >= 0 ? "+" : "−"}
+                        {Math.abs(delta)}
+                      </span>
+                    )}
+                    <span className={cn("w-[18px] text-right font-medium tabular-nums", win ? "text-[#43d17c]" : "text-fg")}>
+                      {r.score}
+                    </span>
+                  </li>
+                );
+              }
+              if (i === scored && activeRow) {
+                return (
+                  <li key={i} className="flex h-[31px] items-center gap-2 rounded-lg border border-line bg-[#1a1a1c] pl-[9px] pr-[9px] text-subtle">
+                    <ScoreGlyph value={0.3} color={phase === "writing" ? BLUE : VIOLET} spinning />
+                    {activeRow}
+                  </li>
+                );
+              }
+              return (
+                <li key={i} aria-hidden className="flex h-[31px] items-center pl-[33px]">
+                  <span className="h-[5px] rounded-full bg-white/[0.07]" style={{ width: SKELETON[i % SKELETON.length] }} />
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}

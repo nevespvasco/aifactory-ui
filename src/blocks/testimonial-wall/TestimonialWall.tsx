@@ -1,0 +1,146 @@
+/**
+ * Reuses: Avatar (initials placeholders; the recording shows photos, which we do not have), lucide icons.
+ * New marketing piece, data-driven: columns of testimonials drift vertically in alternating directions (CSS, reduced-motion aware).
+ */
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { BadgeCheck, Star } from "lucide-react";
+import { useReducedMotion } from "motion/react";
+import { Avatar, type AvatarTone } from "@/components/avatar";
+import { cn } from "@/lib/cn";
+
+export interface Testimonial {
+  /** Unique id. */
+  id: string;
+  /** Quote text. */
+  quote: string;
+  /** Author name. */
+  name: string;
+  /** Role and company, e.g. "Design Lead · Fieldnote". */
+  role: string;
+  /** Stars (0 hides the row). */
+  rating?: number;
+  /** Shows the verified tick next to the name. */
+  verified?: boolean;
+  /** Avatar image; initials are shown when absent. */
+  avatarSrc?: string;
+  /** Avatar tint for the initials fallback. */
+  tone?: AvatarTone;
+}
+
+export interface TestimonialColumn {
+  /** Unique id. */
+  id: string;
+  /** Cards of this column (repeated to loop seamlessly). */
+  items: Testimonial[];
+  /** Drift direction. */
+  direction?: "up" | "down";
+  /** Drift speed in px per second. */
+  speed?: number;
+  /** Initial vertical offset in px (negative = already scrolled up), staggers the columns. */
+  initialY?: number;
+}
+
+export interface TestimonialWallProps {
+  /** Small uppercase line above the title. */
+  eyebrow?: ReactNode;
+  /** Title. */
+  title: ReactNode;
+  /** Columns, left to right. */
+  columns: TestimonialColumn[];
+  /** Height of the scrolling area in px. */
+  height?: number;
+  /** Pause the drift on hover. */
+  pauseOnHover?: boolean;
+  className?: string;
+}
+
+const KEYFRAMES =
+  "@keyframes ui-wall-up{from{transform:translateY(0)}to{transform:translateY(-50%)}}@keyframes ui-wall-down{from{transform:translateY(-50%)}to{transform:translateY(0)}}";
+
+function Column({ c, reduced }: { c: TestimonialColumn; reduced: boolean | null }) {
+  const copy = useRef<HTMLDivElement>(null);
+  const [loop, setLoop] = useState(0);
+  useLayoutEffect(() => {
+    const el = copy.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setLoop(el.offsetHeight));
+    ro.observe(el);
+    setLoop(el.offsetHeight);
+    return () => ro.disconnect();
+  }, []);
+  const speed = c.speed ?? 9;
+  const up = (c.direction ?? "up") === "up";
+  const y0 = c.initialY ?? 0;
+  const delay = loop ? (up ? -y0 / speed : -(loop + y0) / speed) : 0;
+  return (
+    <div className="min-w-0">
+      <div
+        className="flex flex-col [animation-play-state:var(--wall-play,running)]"
+        style={
+          {
+            animation: reduced || !loop ? undefined : `ui-wall-${up ? "up" : "down"} ${loop / speed}s linear infinite`,
+            animationDelay: `${delay}s`,
+            transform: reduced || !loop ? `translateY(${y0}px)` : undefined,
+          } as CSSProperties
+        }
+      >
+        {[0, 1].map((rep) => (
+          <div key={rep} ref={rep === 0 ? copy : undefined} aria-hidden={rep === 1 || undefined} className="flex flex-col gap-4 pb-4">
+            {c.items.map((t) => (
+              <Card key={t.id} t={t} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Card({ t }: { t: Testimonial }) {
+  return (
+    <figure className="rounded-xl border border-line bg-[#1b1b1d] p-5">
+      {!!t.rating && (
+        <div role="img" aria-label={`${t.rating} out of 5`} className="mb-3 flex gap-1 text-subtle">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Star key={i} className={cn("size-3", i < t.rating! ? "fill-current" : "opacity-30")} strokeWidth={1.5} />
+          ))}
+        </div>
+      )}
+      <blockquote className="text-[15px] leading-[22px] text-fg">{t.quote}</blockquote>
+      <figcaption className="mt-5 flex items-center gap-3">
+        <Avatar name={t.name} src={t.avatarSrc} tone={t.tone} size="md" />
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-[14px] font-medium leading-5 text-fg">
+            {t.name}
+            {t.verified && <BadgeCheck aria-label="Verified" className="size-3.5 text-subtle" />}
+          </p>
+          <p className="text-[13px] leading-[18px] text-muted">{t.role}</p>
+        </div>
+      </figcaption>
+    </figure>
+  );
+}
+
+/** Wall of customer quotes in slowly drifting columns with faded top and bottom edges. */
+export function TestimonialWall({ eyebrow, title, columns, height = 497, pauseOnHover = true, className }: TestimonialWallProps) {
+  const reduced = useReducedMotion();
+  return (
+    <section className={cn("flex w-[806px] flex-col items-center", className)}>
+      <style>{KEYFRAMES}</style>
+      {eyebrow && <p className="text-[12px] font-medium uppercase leading-4 tracking-[0.08em] text-subtle">{eyebrow}</p>}
+      <h2 className="mt-3 text-[24px] font-medium leading-8 text-fg">{title}</h2>
+      <div
+        className={cn("group/wall mt-[28px] grid w-full grid-cols-3 gap-4 overflow-hidden", pauseOnHover && "hover:[--wall-play:paused]")}
+        style={{
+          height,
+          maskImage: "linear-gradient(to bottom, transparent 0, #000 22%, #000 88%, transparent 100%)",
+          WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 22%, #000 88%, transparent 100%)",
+        }}
+      >
+        {columns.map((c) => (
+          <Column key={c.id} c={c} reduced={reduced} />
+        ))}
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,122 @@
+/**
+ * Screen: agent chat with tool calls and a progress panel (progress steps, outputs, resources used).
+ * Reuses: _shared/{chat-screens (AssistantShell), chat-aside}, @/components/tool-call-card (ToolCallCard), lucide-react.
+ */
+import type { ReactNode } from "react";
+import { Check, ChevronDown, X } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { ToolCallCard, type ToolCall } from "@/components/tool-call-card";
+import type { ChatComposerProps } from "@/components/chat-composer";
+import type { AssistantShellProps } from "../_shared/chat-screens";
+import { BareAssistantShell } from "../_shared/chat-shell-bare";
+import { AsideFrame, ThreadColumn, UserMessage } from "../_shared/chat-aside";
+
+export type AgentChatProgressThreadItem =
+  | { id: string; kind: "user"; text: string }
+  | { id: string; kind: "tool"; call: ToolCall }
+  | { id: string; kind: "text"; text: string }
+  | { id: string; kind: "list"; title: string; items: string[] };
+
+export interface OutputFile { id: string; name: string; meta: string; icon: ReactNode; /** meta under the name instead of right. */ stacked?: boolean }
+export interface UsedRow { id: string; label: string; icon: ReactNode; value?: string; icons?: ReactNode[] }
+export interface AgentChatProgressProps extends Omit<AssistantShellProps, "children" | "header" | "headerActions" | "aside" | "asideWidth"> {
+  thread: AgentChatProgressThreadItem[];
+  composer: ChatComposerProps;
+  stepsPanel: { title: string; earlier: string; steps: { id: string; label: string; done?: boolean }[] };
+  outputs: { title: string; preview: { title: string; body: string }; files: OutputFile[] };
+  used: { title: string; rows: UsedRow[] };
+  onClose?: () => void;
+}
+
+const head = "flex items-center gap-1.5 text-[15px] font-medium text-fg [&_svg]:size-3.5 [&_svg]:text-muted";
+
+/** Agent chat + progress panel screen. */
+export function AgentChatProgress({ thread, composer, stepsPanel, outputs, used, onClose, ...shell }: AgentChatProgressProps) {
+  return (
+    <BareAssistantShell
+      {...shell}
+      asideWidth={316}
+      aside={
+        <AsideFrame bodyClassName="px-4 pt-3">
+          <div className="flex items-start justify-between">
+            <h2 className={head}>
+              {stepsPanel.title}
+              <ChevronDown />
+            </h2>
+            <button type="button" aria-label="Close panel" onClick={onClose} className="inline-flex size-6 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
+              <X className="size-4" />
+            </button>
+          </div>
+          <ol className="mt-2 flex flex-col gap-2 text-[14px] leading-5 text-muted">
+            <li className="ml-[5px] border-l border-dashed border-line-strong pl-5">{stepsPanel.earlier}</li>
+            {stepsPanel.steps.map((s) => (
+              <li key={s.id} className="flex gap-3">
+                {s.done ? (
+                  <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[#18181a]"><Check className="size-2.5" strokeWidth={3} /></span>
+                ) : (
+                  <span className="ml-[5px] w-[11px] shrink-0 self-stretch border-l border-dashed border-line-strong" />
+                )}
+                {s.label}
+              </li>
+            ))}
+          </ol>
+          <hr className="my-4 border-line" />
+          <h2 className={head}>{outputs.title}<ChevronDown /></h2>
+          <div className="mt-3 rounded-xl border border-line bg-[#18181a] p-4">
+            <p className="font-serif text-[15px] text-fg">{outputs.preview.title}</p>
+            <p className="mt-2 text-[12px] leading-[17px] text-muted">{outputs.preview.body}</p>
+            <div className="mt-3 flex flex-col gap-1.5">
+              {[100, 85, 66].map((w) => (
+                <span key={w} className="h-[3px] rounded-full bg-raised" style={{ width: `${w}%` }} />
+              ))}
+            </div>
+          </div>
+          <ul className="mt-3 flex flex-col gap-3">
+            {outputs.files.map((f) => (
+              <li key={f.id} className="flex items-center gap-3 text-[14px] leading-5 text-fg [&_svg]:size-4">
+                {f.icon}
+                {f.stacked ? (
+                  <span className="min-w-0"><span className="block truncate">{f.name}</span><span className="block text-[12px] leading-4 text-muted">{f.meta}</span></span>
+                ) : (
+                  <>
+                    <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                    <span className="text-[13px] text-muted">{f.meta}</span>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+          <hr className="my-4 border-line" />
+          <h2 className={head}>{used.title}<ChevronDown /></h2>
+          <ul className="mt-3 flex flex-col gap-3.5">
+            {used.rows.map((r) => (
+              <li key={r.id} className="flex items-center gap-3 text-[14px] leading-5 text-muted [&>svg]:size-4 [&>svg]:stroke-[1.5]">
+                {r.icon}
+                <span className="flex-1">{r.label}</span>
+                {r.icons ? <span className="flex gap-1.5 text-[14px] [&_svg]:size-4">{r.icons}</span> : <span className="text-[13px]">{r.value}</span>}
+              </li>
+            ))}
+          </ul>
+        </AsideFrame>
+      }
+    >
+      <ThreadColumn composer={composer} topPad={60} width={720}>
+        {thread.map((t, i) => {
+          const prev = thread[i - 1]?.kind;
+          const gap = i === 0 ? "" : t.kind === "user" ? "mt-5" : t.kind === "tool" && prev === "user" ? "mt-[21px]" : "mt-[13px]";
+          if (t.kind === "user") return <div key={t.id} className={cn(gap, "[&>div]:w-fit [&>div]:max-w-[575px]")}><UserMessage>{t.text}</UserMessage></div>;
+          if (t.kind === "tool") return <ToolCallCard key={t.id} call={t.call} className={cn(gap, "min-h-[47px] border-0 bg-surface shadow-none")} />;
+          if (t.kind === "text") return <p key={t.id} className={cn(gap, "text-[14.8px]")}>{t.text}</p>;
+          return (
+            <div key={t.id} className={cn(gap, "text-[14.8px]")}>
+              <p className="font-medium">{t.title}</p>
+              <ul className="mt-1 list-disc pl-6 marker:text-fg [&_li]:mb-1">
+                {t.items.map((x) => <li key={x} className="pl-1">{x}</li>)}
+              </ul>
+            </div>
+          );
+        })}
+      </ThreadColumn>
+    </BareAssistantShell>
+  );
+}

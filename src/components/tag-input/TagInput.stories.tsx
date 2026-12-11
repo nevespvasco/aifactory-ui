@@ -1,0 +1,65 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
+import { TagInput } from "./TagInput";
+
+const isEmail = (tag: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tag) ? undefined : `"${tag}" is not an email address.`);
+
+const meta = {
+  title: "Forms/Tag Input",
+  component: TagInput,
+  tags: ["autodocs"],
+  args: {
+    label: "Invite people",
+    defaultValue: ["maya@acme.com", "jonas@acme.com"],
+    hint: "Paste a whole list – commas, spaces or new lines.",
+    placeholder: "Add more...",
+    max: 10,
+    avatars: true,
+    splitOnSpace: true,
+    validate: isEmail,
+    onValueChange: fn(),
+  },
+  argTypes: { validate: { control: false } },
+  decorators: [
+    (Story) => (
+      <div className="w-[400px] rounded-xl border border-line bg-sunken p-5 shadow-card">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof TagInput>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Mirrors the reference recording (`videos/components/tag-input-dark.mp4`). */
+export const Overview: Story = {
+  render: (args) => (
+    <div className="flex flex-col gap-4">
+      <TagInput {...args} />
+      <TagInput
+        label="Labels"
+        optional
+        defaultValue={["Onboarding", "Q4 launch"]}
+        hint="Press Enter or a comma after each one."
+        onValueChange={args.onValueChange}
+      />
+    </div>
+  ),
+};
+
+export const People: Story = {};
+export const Labels: Story = {
+  args: {
+    label: "Labels",
+    optional: true,
+    defaultValue: ["Onboarding", "Q4 launch"],
+    hint: "Press Enter or a comma after each one.",
+    max: undefined,
+    avatars: false,
+    splitOnSpace: false,
+    validate: undefined,
+  },
+};
+export const Empty: Story = { args: { defaultValue: [] } };
+export const Disabled: Story = { args: { disabled: true } };

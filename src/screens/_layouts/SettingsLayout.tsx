@@ -1,0 +1,141 @@
+/**
+ * SettingsLayout: AppShell whose sidebar is the settings sub-navigation (back link + grouped items) and whose
+ * content card holds a centered column with a title, description and the page body.
+ * Reuses: AppShell, lucide-react.
+ */
+import type { ReactNode } from "react";
+import { ChevronLeft } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { AppShell, type AppNavSection, type AppShellProps } from "./AppShell";
+
+export interface SettingsLayoutProps {
+  /** Navigation groups (e.g. Personal / Workspace). Item ids are the `activeKey` values. */
+  groups: AppNavSection[];
+  /** Id of the active settings page. */
+  activeKey: string;
+  /** Called with an item id when it is chosen. */
+  onNavigate?: (key: string) => void;
+  /** Heading of the page. Hidden when omitted. */
+  title?: ReactNode;
+  /** Muted line under the heading. */
+  description?: ReactNode;
+  /** Title in the sidebar header next to the back arrow. Default "Settings". */
+  backLabel?: string;
+  /** Called by the back link. */
+  onBack?: () => void;
+  /** Search field placeholder in the sidebar. Hidden when omitted. */
+  searchPlaceholder?: string;
+  /** Shortcut hint in the search field. */
+  searchShortcut?: string;
+  /** Profile row at the bottom of the sidebar. */
+  user?: AppShellProps["user"];
+  /** Width of the centered content column in native px. Default 648. */
+  contentWidth?: number;
+  /** Page body (sections, cards, forms). */
+  children?: ReactNode;
+  /** Extra classes on the root. */
+  className?: string;
+}
+
+/** Settings page frame. Used by screens: settings-general (and every settings-* screen). */
+export function SettingsLayout({
+  groups,
+  activeKey,
+  onNavigate,
+  title,
+  description,
+  backLabel = "Settings",
+  onBack,
+  searchPlaceholder,
+  searchShortcut,
+  user,
+  contentWidth = 648,
+  children,
+  className,
+}: SettingsLayoutProps) {
+  return (
+    <AppShell
+      className={className}
+      sidebarHeader={
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex h-7 items-center gap-1 rounded-md pr-2 text-[17px] font-semibold text-fg hover:bg-white/[0.04]"
+        >
+          <ChevronLeft className="size-4 text-muted" />
+          {backLabel}
+        </button>
+      }
+      nav={groups}
+      activeId={activeKey}
+      onNavigate={onNavigate}
+      searchPlaceholder={searchPlaceholder}
+      searchShortcut={searchShortcut}
+      user={user}
+    >
+      <div className={cn("mx-auto flex flex-col pb-8 pt-9")} style={{ width: contentWidth }}>
+        {title && <h1 className="text-[24px] font-medium leading-8 text-fg">{title}</h1>}
+        {description && <p className="mt-1 text-[14px] text-muted">{description}</p>}
+        <div className={cn(title && "mt-[36px]", "flex flex-col gap-6")}>{children}</div>
+      </div>
+    </AppShell>
+  );
+}
+
+/** Titled block inside a settings page (heading + optional description + body). */
+export function SettingsSection({
+  title,
+  description,
+  children,
+}: {
+  /** Section heading. */
+  title?: ReactNode;
+  /** Muted explanation under the heading. */
+  description?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-2">
+      {(title || description) && (
+        <div>
+          {title && <h2 className="text-[15px] font-medium leading-6 text-fg">{title}</h2>}
+          {description && <p className="max-w-[560px] text-[14px] text-muted">{description}</p>}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+/** Rounded card holding settings rows separated by hairlines. */
+export function SettingsCard({ children, className }: { children?: ReactNode; className?: string }) {
+  return (
+    <div className={cn("divide-y divide-line rounded-xl border border-line bg-surface", className)}>{children}</div>
+  );
+}
+
+/** One row of a SettingsCard: label + hint on the left, control on the right. */
+export function SettingsRow({
+  label,
+  hint,
+  children,
+  className,
+}: {
+  /** Row title. */
+  label: ReactNode;
+  /** Muted helper text. */
+  hint?: ReactNode;
+  /** Control rendered on the right. */
+  children?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex items-center justify-between gap-6 px-4 py-3", className)}>
+      <div className="min-w-0">
+        <div className="text-[14px] font-medium text-fg">{label}</div>
+        {hint && <div className="text-[13px] text-muted">{hint}</div>}
+      </div>
+      {children && <div className="shrink-0">{children}</div>}
+    </div>
+  );
+}

@@ -1,0 +1,37 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
+import { RunTransit } from "./RunTransit";
+
+const meta = {
+  title: "Agents/Run Transit",
+  component: RunTransit,
+  tags: ["autodocs"],
+  args: {
+    title: "Customer migration",
+    source: { name: "Postgres", detail: "prod-eu-1" },
+    destination: { name: "Supabase", detail: "eu-central-1" },
+    progress: 0,
+    etaSeconds: 14 * 60,
+    etaLabel: "ETA",
+    autoPlay: true,
+    timeScale: 52,
+    openLabel: "Open",
+    onOpen: fn(),
+    onComplete: fn(),
+  },
+  argTypes: {
+    progress: { control: { type: "range", min: 0, max: 1, step: 0.01 } },
+    icon: { control: false },
+    headIcon: { control: false },
+  },
+} satisfies Meta<typeof RunTransit>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Mirrors the reference recording (`videos/components/run-transit-dark.mp4`): the ETA counts down as the rail fills. */
+export const Overview: Story = {};
+
+export const Static: Story = { args: { autoPlay: false, progress: 0.28, etaSeconds: 9 * 60 + 49 } };
+export const JustStarted: Story = { args: { autoPlay: false, progress: 0, etaSeconds: 13 * 60 + 37 } };
+export const Arrived: Story = { args: { autoPlay: false, progress: 1, etaSeconds: 0 } };

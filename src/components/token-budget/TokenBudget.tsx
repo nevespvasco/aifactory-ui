@@ -1,0 +1,206 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowRight } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+export interface TokenBudgetModel {
+  /** Key referenced by `TokenBudgetRun.model`. */
+  id: string;
+  /** Legend label. */
+  label: string;
+  /** Legend swatch colour. */
+  color: string;
+  /** Bar colour (defaults to `color` at reduced opacity). */
+  barColor?: string;
+}
+
+export interface TokenBudgetRun {
+  /** Stable id (used for the slide animation). */
+  id: string;
+  /** Model id. */
+  model: string;
+  /** Tokens used by the run. */
+  tokens: number;
+}
+
+export interface TokenBudgetProps {
+  /** Card title. */
+  title: ReactNode;
+  /** Icon in the header tile. */
+  icon?: ReactNode;
+  /** Per-run token budget. */
+  limit: number;
+  /** Models for colours and the legend. */
+  models: TokenBudgetModel[];
+  /** Runs initially on the chart, oldest first. */
+  runs: TokenBudgetRun[];
+  /** Runs that arrive one at a time while `live` (cycled when exhausted). */
+  incoming?: TokenBudgetRun[];
+  /** Stream `incoming` runs into the chart. */
+  live?: boolean;
+  /** Ms between incoming runs. */
+  interval?: number;
+  /** Number of bars kept on screen. */
+  maxBars?: number;
+  /** Label of the header action. */
+  actionLabel?: ReactNode;
+  /** Header action handler; the action is hidden when omitted. */
+  onAction?: () => void;
+  /** Disables the header action. */
+  disabled?: boolean;
+  /** Formats token counts (`166k`). */
+  formatTokens?: (n: number) => string;
+  className?: string;
+}
+
+const defaultFormat = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(Math.round(n)));
+
+const STEP = 16.5;
+const BAR_W = 5;
+const PLOT_H = 45; // px between 0 and the limit line
+const HEAD = 12; // px above the limit line for over-budget bars
+
+/** Per-run token chart against a budget line; new runs slide in from the right while `live`. */
+export function TokenBudget({
+  title,
+  icon,
+  limit,
+  models,
+  runs,
+  incoming,
+  live = true,
+  interval = 800,
+  maxBars = 26,
+  actionLabel = "Open",
+  onAction,
+  disabled,
+  formatTokens = defaultFormat,
+  className,
+}: TokenBudgetProps) {
+  const [extra, setExtra] = useState<TokenBudgetRun[]>([]);
+  const tick = useRef(0);
+
+  useEffect(() => {
+    setExtra([]);
+    tick.current = 0;
+  }, [runs, incoming]);
+
+  useEffect(() => {
+    if (!live || !incoming?.length) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const t = window.setInterval(() => {
+      const i = tick.current++;
+      const src = incoming[i % incoming.length];
+      setExtra((prev) => [...prev, { ...src, id: `${src.id}:${i}` }].slice(-(maxBars + 1)));
+    }, interval);
+    return () => window.clearInterval(t);
+  }, [live, incoming, interval, maxBars]);
+
+  const all = useMemo(() => [...runs, ...extra], [runs, extra]);
+  // one extra bar on the left stays mounted so it can fade out while sliding
+  const shown = all.slice(-(maxBars + 1));
+  const visible = all.slice(-maxBars);
+  const offset = shown.length - visible.length;
+  const avg = visible.length ? visible.reduce((s, r) => s + r.tokens, 0) / visible.length : 0;
+  const over = visible.filter((r) => r.tokens > limit).length;
+  const byId = useMemo(() => new Map(models.map((m) => [m.id, m])), [models]);
+  const plotW = (maxBars - 1) * STEP + BAR_W + 10;
+
+  return (
+    <section className={cn("w-[500px] rounded-[14px] border border-line bg-[#232325] p-0.5 shadow-card", className)}>
+      <header className="flex h-[48px] items-center gap-2.5 pl-3 pr-2">
+        {icon != null && (
+          <span aria-hidden className="flex size-7 items-center justify-center rounded-md border border-line bg-surface text-success [&_svg]:size-3.5 [&_svg]:stroke-2">
+            {icon}
+          </span>
+        )}
+        <h3 className="mr-auto truncate text-sm font-medium text-fg">{title}</h3>
+        {onAction && (
+          <button
+            type="button"
+            onClick={onAction}
+            disabled={disabled}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[13px] font-medium text-fg transition-colors duration-150 hover:bg-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+          >
+            {actionLabel}
+            <ArrowRight aria-hidden className="size-3.5 stroke-[1.5] text-muted" />
+          </button>
+        )}
+      </header>
+
+      <div className="rounded-xl border border-line bg-surface px-[18px] pb-[14px] pt-[13px]">
+        <div className="flex h-6 items-center">
+          <p className="flex items-baseline gap-1 whitespace-nowrap">
+            <span className="text-[18px] font-medium tabular-nums text-fg">{formatTokens(avg)}</span>
+            <span className="text-xs text-muted">avg / run</span>
+          </p>
+          <span aria-hidden className="ml-4 h-px flex-1 bg-gradient-to-r from-transparent to-line-strong" />
+          <span className="flex h-[22px] items-center gap-1.5 rounded-sm border border-line bg-sunken px-2 text-[10.5px] font-medium uppercase tracking-[0.02em]">
+            <span className="text-fg-soft">Limit</span>
+            <span className="text-faint">·</span>
+            <span className="text-[#ec5fa8]">{formatTokens(limit)}</span>
+          </span>
+          <span aria-hidden className="mr-4 h-px flex-1 bg-gradient-to-l from-transparent to-line-strong" />
+          <p className={cn("whitespace-nowrap text-[12.5px]", over ? "text-[#ec5fa8]" : "text-muted")} aria-live="polite">
+            {over ? `${over} over budget` : "Within budget"}
+          </p>
+        </div>
+
+        <div
+          className="relative mt-2"
+          style={{ height: PLOT_H + HEAD + 8 }}
+          role="img"
+          aria-label={`${visible.length} runs, average ${formatTokens(avg)} tokens, limit ${formatTokens(limit)}, ${over} over budget`}
+        >
+          <span className="absolute left-0 text-[10.5px] leading-none text-[#ec5fa8]" style={{ top: HEAD - 4 }}>
+            {formatTokens(limit).toLowerCase()}
+          </span>
+          <span className="absolute left-0 text-[10.5px] leading-none text-faint" style={{ top: HEAD + PLOT_H - 4 }}>0</span>
+          <div className="absolute overflow-hidden" style={{ left: 34, top: 0, width: plotW, height: HEAD + PLOT_H + 1 }}>
+            <span className="absolute inset-x-0 h-px bg-[#ec5fa8]/70" style={{ top: HEAD }} />
+            {shown.map((run, i) => {
+              const slot = i - offset;
+              const m = byId.get(run.model);
+              const h = Math.max(2, Math.min((run.tokens / limit) * PLOT_H, PLOT_H + HEAD - 1));
+              const isOver = run.tokens > limit;
+              return (
+                <span
+                  key={run.id}
+                  className="absolute bottom-0 origin-bottom animate-[tb-grow_0.5s_var(--ease-out-quint)_both] overflow-hidden rounded-t-full rounded-b-[1px] transition-[left,opacity] ease-out-quint"
+                  style={{
+                    left: 5 + slot * STEP,
+                    width: BAR_W,
+                    height: h,
+                    opacity: slot < 0 ? 0 : slot === 0 && offset > 0 ? 0.45 : 1,
+                    transitionDuration: `${Math.min(interval, 600)}ms`,
+                    animationDelay: extra.length ? "0ms" : `${i * 14}ms`,
+                    background: m?.barColor ?? m?.color ?? "var(--color-muted)",
+                  }}
+                >
+                  {isOver && (
+                    <span
+                      className="absolute inset-x-0 top-0"
+                      style={{
+                        height: h - PLOT_H,
+                        background: "repeating-linear-gradient(-30deg,#ec5fa8 0 3px,transparent 3px 4.5px),#1b1b1d",
+                      }}
+                    />
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+
+        <ul className="ml-[32px] mt-2.5 flex flex-wrap gap-x-4 gap-y-1">
+          {models.map((m) => (
+            <li key={m.id} className="flex items-center gap-1.5 text-xs leading-4 text-muted">
+              <span aria-hidden className="size-2 rounded-[2px]" style={{ background: m.color }} />
+              {m.label}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <style>{"@keyframes tb-grow{from{transform:scaleY(0)}to{transform:none}}"}</style>
+    </section>
+  );
+}

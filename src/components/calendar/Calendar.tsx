@@ -1,0 +1,355 @@
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { ToggleGroup } from "radix-ui";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { cn } from "@/lib/cn";
+
+export type CalendarTone = "purple" | "teal" | "red" | "orange" | "blue" | "gray";
+
+export interface CalendarAttendee {
+  /** Full name (used for the accessible label and tooltip). */
+  name: string;
+  /** Photo URL. */
+  src?: string;
+  /** Initials shown when there is no photo. */
+  initials?: string;
+  /** Custom avatar node; overrides `src` / `initials`. */
+  avatar?: ReactNode;
+}
+
+export interface CalendarEvent {
+  /** Stable id. */
+  id: string;
+  /** Id of the day column the event belongs to. */
+  dayId: string;
+  /** Event title. */
+  title: string;
+  /** Start, in decimal hours (9.5 = 9:30). */
+  start: number;
+  /** End, in decimal hours. */
+  end: number;
+  /** Human readable time range, e.g. "10 – 11:30 AM". */
+  time?: string;
+  /** Colour family. */
+  tone?: CalendarTone;
+  /** Dashed outline style for tentative / reminder entries. */
+  tentative?: boolean;
+  /** Attendee avatars. */
+  attendees?: CalendarAttendee[];
+  /** Maximum avatars before a "+N" chip. */
+  maxAttendees?: number;
+  /** Meeting link. Renders the "Join" action when set. */
+  joinHref?: string;
+  /** Brand mark of the meeting provider. */
+  joinIcon?: ReactNode;
+  /** Label of the join action. */
+  joinLabel?: string;
+}
+
+export interface CalendarDay {
+  /** Stable id referenced by `CalendarEvent.dayId`. */
+  id: string;
+  /** Column header, e.g. "02 Mon". */
+  label: string;
+  /** Highlights the header as today. */
+  today?: boolean;
+  /** Dims the header (weekends). */
+  muted?: boolean;
+}
+
+export interface CalendarView {
+  /** View id. */
+  value: string;
+  /** Visible label. */
+  label: string;
+}
+
+export interface CalendarProps {
+  /** Range title, e.g. "Feb 2 – 8, 2026". */
+  title: string;
+  /** Day columns. */
+  days: CalendarDay[];
+  /** Events placed on the grid. */
+  events: CalendarEvent[];
+  /** View switcher options. */
+  views?: CalendarView[];
+  /** Selected view (controlled). */
+  view?: string;
+  /** Initial view when uncontrolled. */
+  defaultView?: string;
+  /** Fired when the view changes. */
+  onViewChange?: (view: string) => void;
+  /** Previous range. */
+  onPrevious?: () => void;
+  /** Next range. */
+  onNext?: () => void;
+  /** Jump to today. */
+  onToday?: () => void;
+  /** Label of the today button. */
+  todayLabel?: string;
+  /** First hour shown (0–23). */
+  startHour?: number;
+  /** Last hour shown (exclusive). */
+  endHour?: number;
+  /** Pixel height of one hour. */
+  hourHeight?: number;
+  /** Position of the current-time indicator. */
+  now?: { dayId: string; time: number };
+  /** Fired when an event is activated. */
+  onEventSelect?: (id: string) => void;
+  /** Height of the whole card. */
+  height?: number;
+  className?: string;
+}
+
+const tones: Record<CalendarTone, { bg: string; bar: string; accent: string; line: string }> = {
+  purple: { bg: "#3a2f5b", bar: "#9a7bf2", accent: "#b9a2ff", line: "#6b55b0" },
+  teal: { bg: "#1a3c3b", bar: "#2ec9a9", accent: "#55d9bb", line: "#23806f" },
+  red: { bg: "#531f2a", bar: "#f2506f", accent: "#ff7a93", line: "#a43349" },
+  orange: { bg: "#592a1b", bar: "#f27c31", accent: "#ff9d52", line: "#a8541f" },
+  blue: { bg: "#1c2a3c", bar: "#4aa3f5", accent: "#6cb6ff", line: "#2f6fb5" },
+  gray: { bg: "#2a2a2c", bar: "#8b8b90", accent: "#c4c4c8", line: "#5a5a5f" },
+};
+
+function formatHour(h: number) {
+  const hh = ((h + 11) % 12) + 1;
+  return `${String(hh).padStart(2, "0")}:00 ${h % 24 < 12 ? "AM" : "PM"}`;
+}
+
+function Avatar({ a }: { a: CalendarAttendee }) {
+  return (
+    <span
+      title={a.name}
+      className="relative -ml-1.5 grid size-[19px] shrink-0 place-items-center overflow-hidden rounded-full bg-[#2b2b2e] text-[7.5px] font-semibold text-[var(--ev-accent)] ring-[1.5px] ring-[#1b1b1d] first:ml-0"
+    >
+      {a.avatar ?? (a.src ? <img src={a.src} alt="" className="size-full object-cover" /> : a.initials)}
+    </span>
+  );
+}
+
+function EventCard({
+  event,
+  top,
+  height,
+  index,
+  onSelect,
+}: {
+  event: CalendarEvent;
+  top: number;
+  height: number;
+  index: number;
+  onSelect?: (id: string) => void;
+}) {
+  const reduce = useReducedMotion();
+  const tone = tones[event.tone ?? "gray"];
+  const max = event.maxAttendees ?? 3;
+  const people = event.attendees ?? [];
+  const shown = people.slice(0, max);
+  const extra = people.length - shown.length;
+  const compact = height < 40;
+  return (
+    <motion.div
+      initial={reduce ? false : { opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, delay: 0.08 + index * 0.045, ease: [0.22, 1, 0.36, 1] }}
+      className="absolute inset-x-[5px]"
+      style={{ top, height, "--ev-accent": tone.accent } as CSSProperties}
+    >
+      <div
+        onClick={() => onSelect?.(event.id)}
+        className={cn(
+          "group relative flex size-full cursor-pointer flex-col overflow-hidden rounded-md pl-[13px] pr-1.5 text-left transition-[filter,transform] duration-150 ease-out-quint hover:brightness-[1.15] active:scale-[0.985]",
+          compact ? "justify-center" : "pb-[5px] pt-[5px]",
+        )}
+        style={{
+          background: tone.bg,
+          border: event.tentative ? `1px dashed ${tone.line}` : undefined,
+        }}
+      >
+        <button
+          type="button"
+          aria-label={[event.title, event.time].filter(Boolean).join(", ")}
+          className="absolute inset-0 rounded-md focus-visible:outline-offset-[-2px]"
+        />
+        <span
+          aria-hidden
+          className="absolute bottom-[5px] left-[5px] top-[5px] w-[2.5px] rounded-full"
+          style={{ background: tone.bar }}
+        />
+        <span
+          className={cn("line-clamp-2 text-[10.5px] font-medium leading-[14px]", compact && "line-clamp-1")}
+          style={{ color: event.tentative ? tone.accent : "#f1f1f3" }}
+        >
+          {event.title}
+        </span>
+        {!compact && event.time && (
+          <span className="truncate text-[10px] leading-[14px] text-white/55">{event.time}</span>
+        )}
+        {!compact && shown.length > 0 && (
+          <span className="mt-[5px] flex items-center pl-px">
+            {shown.map((a) => (
+              <Avatar key={a.name} a={a} />
+            ))}
+            {extra > 0 && <Avatar a={{ name: `${extra} more`, initials: `+${extra}` }} />}
+          </span>
+        )}
+        {!compact && event.joinHref && (
+          <a
+            href={event.joinHref}
+            onClick={(e) => e.stopPropagation()}
+            className="relative mt-auto flex w-fit items-center gap-1.5 rounded-[3px] pt-1 text-[11px] font-medium leading-[14px] hover:underline [&_svg]:size-3 [&_svg]:shrink-0"
+            style={{ color: tone.accent }}
+          >
+            {event.joinIcon}
+            {event.joinLabel ?? "Join"}
+          </a>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+const navBtn =
+  "grid h-6 place-items-center rounded-sm border border-line bg-[#1b1b1d] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg active:scale-[0.97] disabled:opacity-40 [&_svg]:size-3.5";
+
+/** Week calendar with timed events, attendee stacks and a current-time indicator. */
+export function Calendar({
+  title,
+  days,
+  events,
+  views = [],
+  view,
+  defaultView,
+  onViewChange,
+  onPrevious,
+  onNext,
+  onToday,
+  todayLabel = "Today",
+  startHour = 9,
+  endHour = 18,
+  hourHeight = 102,
+  now,
+  onEventSelect,
+  height = 548,
+  className,
+}: CalendarProps) {
+  const [inner, setInner] = useState(defaultView ?? views[0]?.value);
+  const current = view ?? inner;
+  const hours = Array.from({ length: endHour - startHour + 1 }, (_, i) => startHour + i);
+  const PAD = 14;
+  const y = (t: number) => PAD + (t - startHour) * hourHeight;
+  const ordered = [...events].sort(
+    (a, b) =>
+      days.findIndex((d) => d.id === a.dayId) - days.findIndex((d) => d.id === b.dayId) || a.start - b.start,
+  );
+
+  return (
+    <section
+      aria-label={title}
+      className={cn("flex w-full max-w-[854px] flex-col overflow-hidden rounded-[14px] border border-line bg-[#1b1b1d]", className)}
+      style={{ height }}
+    >
+      <header className="flex h-[37px] shrink-0 items-center justify-between pl-[13px] pr-[7px]">
+        <h3 className="text-[11.5px] font-medium leading-5 text-fg" aria-live="polite">
+          {title}
+        </h3>
+        <div className="flex items-center gap-[7px]">
+          {views.length > 0 && (
+            <ToggleGroup.Root
+              type="single"
+              value={current}
+              onValueChange={(v) => {
+                if (!v) return;
+                setInner(v);
+                onViewChange?.(v);
+              }}
+              aria-label="Calendar view"
+              className="flex h-6 items-center rounded-md bg-[#2a2a2c] p-px"
+            >
+              {views.map((v) => (
+                <ToggleGroup.Item
+                  key={v.value}
+                  value={v.value}
+                  className="h-[22px] rounded-[7px] px-[8.5px] text-[11.5px] font-medium text-muted transition-colors duration-150 hover:text-fg data-[state=on]:bg-[#1b1b1d] data-[state=on]:text-fg data-[state=on]:shadow-button"
+                >
+                  {v.label}
+                </ToggleGroup.Item>
+              ))}
+            </ToggleGroup.Root>
+          )}
+          <div className="flex items-center gap-[3px]">
+            <button type="button" aria-label="Previous" onClick={onPrevious} className={cn(navBtn, "w-6")}>
+              <ChevronLeft strokeWidth={1.75} />
+            </button>
+            <button type="button" onClick={onToday} className={cn(navBtn, "px-2 text-[11.5px] font-medium")}>
+              {todayLabel}
+            </button>
+            <button type="button" aria-label="Next" onClick={onNext} className={cn(navBtn, "w-6")}>
+              <ChevronRight strokeWidth={1.75} />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex h-[30px] shrink-0 items-center border-b border-line pl-[68px]" aria-hidden>
+        {days.map((d) => (
+          <span
+            key={d.id}
+            className={cn(
+              "flex-1 text-center text-[10.5px] leading-4",
+              d.today ? "font-medium text-fg" : d.muted ? "text-faint" : "text-subtle",
+            )}
+          >
+            {d.label}
+          </span>
+        ))}
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="relative flex" style={{ height: y(endHour) + PAD }}>
+          <div className="relative w-[68px] shrink-0">
+            {hours.map((h) => (
+              <span
+                key={h}
+                className="absolute left-[13px] -translate-y-1/2 text-[10px] leading-none text-subtle tabular-nums"
+                style={{ top: y(h) }}
+              >
+                {formatHour(h)}
+              </span>
+            ))}
+          </div>
+          <div className="relative flex flex-1">
+            {hours.map((h) => (
+              <span key={h} aria-hidden className="absolute -left-[7px] right-0 h-px bg-white/[0.045]" style={{ top: y(h) }} />
+            ))}
+            {days.map((d) => (
+              <div key={d.id} role="group" aria-label={d.label} className="relative flex-1 border-l border-white/[0.045]">
+                {ordered.map((e, i) => {
+                  if (e.dayId !== d.id) return null;
+                  const short = e.end - e.start <= 0.5;
+                  const inset = short ? 2.5 : 5;
+                  return (
+                    <EventCard
+                      key={e.id}
+                      event={e}
+                      index={i}
+                      top={y(e.start) + inset}
+                      height={Math.max((e.end - e.start) * hourHeight - inset * 2 - 0.5, 23.5)}
+                      onSelect={onEventSelect}
+                    />
+                  );
+                })}
+                {now?.dayId === d.id && (
+                  <div aria-hidden className="pointer-events-none absolute inset-x-0 z-10 flex items-center" style={{ top: y(now.time) }}>
+                    <span className="-ml-[2.5px] size-[5px] -translate-y-1/2 rounded-full bg-[#f5a3c9]" />
+                    <span className="ml-1 h-px flex-1 -translate-y-1/2 bg-[#f5a3c9]" />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

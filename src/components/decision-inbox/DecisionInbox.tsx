@@ -1,0 +1,129 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { cn } from "@/lib/cn";
+import { Button } from "@/components/button";
+import type { DecisionData, DecisionAnswer, DecisionChoice } from "@/components/decision-card";
+
+/* ------------------------------------------------------------------ types */
+
+/** A decision waiting in the inbox: a question, one line of facts and its answers as buttons. */
+export interface DecisionInboxItem extends Omit<DecisionData, "layout"> {
+  /** One line of supporting facts under the question, e.g. "12 seats · $1,800 per year". */
+  detail?: string;
+}
+
+export interface DecisionInboxProps {
+  /** Pending decisions, top to bottom. Answered ones leave the inbox. */
+  decisions: DecisionInboxItem[];
+  /** Header text; receives the number of pending decisions. */
+  formatHeading?: (count: number) => ReactNode;
+  /** Header text once every decision is answered. */
+  emptyLabel?: ReactNode;
+  /** Fired when a decision is answered with one of its options. */
+  onDecide?: (decision: DecisionInboxItem, answer: DecisionAnswer) => void;
+  /** Keeps answered decisions in place instead of removing them. */
+  persistent?: boolean;
+  /** Blocks all interaction. */
+  disabled?: boolean;
+  className?: string;
+}
+
+/* -------------------------------------------------------------- the icon */
+
+/** Filled warning triangle used in the inbox header. */
+export function DecisionInboxIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden className={cn("size-[15px] shrink-0", className)}>
+      <path
+        d="M6.6 2.35a1.6 1.6 0 0 1 2.8 0l5.33 9.5A1.6 1.6 0 0 1 13.33 14.2H2.67a1.6 1.6 0 0 1-1.4-2.35z"
+        fill="#e3c45f"
+      />
+      <path d="M8 5.6v3.7" stroke="#1c1c1e" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="8" cy="11.6" r="0.95" fill="#1c1c1e" />
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------- the inbox */
+
+/**
+ * A card listing decisions that need a person's input. Each row shows the
+ * question, a line of facts and its answers; the recommended answer is the
+ * solid button. Answering a row collapses it and updates the count.
+ */
+export function DecisionInbox({
+  decisions,
+  formatHeading = (n) => `${n} need your input`,
+  emptyLabel = "All caught up",
+  onDecide,
+  persistent,
+  disabled,
+  className,
+}: DecisionInboxProps) {
+  const reduce = useReducedMotion();
+  const [items, setItems] = useState(decisions);
+  useEffect(() => setItems(decisions), [decisions]);
+
+  const answer = (d: DecisionInboxItem, option: DecisionChoice) => {
+    if (disabled) return;
+    onDecide?.(d, { kind: "option", option });
+    if (!persistent) setItems((list) => list.filter((x) => x.id !== d.id));
+  };
+
+  return (
+    <section
+      aria-label={typeof formatHeading(items.length) === "string" ? (formatHeading(items.length) as string) : undefined}
+      className={cn(
+        "w-full max-w-[440px] overflow-hidden rounded-xl border border-white/[0.09] bg-[#1c1c1e] text-left",
+        disabled && "opacity-60",
+        className,
+      )}
+    >
+      <header className="flex h-11 items-center gap-2 px-4">
+        <span className="flex animate-[fade-in_400ms_var(--ease-out-quint)_both]">
+          <DecisionInboxIcon />
+        </span>
+        <h2 role="status" aria-live="polite" className="min-w-0 truncate text-[13.3px] font-normal text-fg">
+          {items.length ? formatHeading(items.length) : emptyLabel}
+        </h2>
+      </header>
+
+      <ul>
+        <AnimatePresence initial={false}>
+          {items.map((d) => (
+            <motion.li
+              key={d.id}
+              layout={!reduce}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden border-t border-line"
+            >
+              <div className="px-4 pb-4 pt-3.5">
+                <h3 className="text-[13.1px] font-medium leading-5 text-fg">{d.question}</h3>
+                {d.detail && <p className="mt-[3px] truncate text-[13px] leading-[18px] text-muted">{d.detail}</p>}
+                <div role="group" aria-label={d.question} className="mt-[13px] flex flex-wrap items-center gap-2">
+                  {d.options.map((o) => (
+                    <Button
+                      key={o.id}
+                      size="sm"
+                      variant={o.recommended ? "primary" : "ghost"}
+                      disabled={disabled}
+                      onClick={() => answer(d, o)}
+                      className={cn(
+                        "h-7 px-2.5 text-[13.5px] shadow-none",
+                        !o.recommended &&
+                          "border border-line text-[13px] font-normal text-fg hover:bg-white/[0.05] hover:text-fg",
+                      )}
+                    >
+                      {o.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            </motion.li>
+          ))}
+        </AnimatePresence>
+      </ul>
+    </section>
+  );
+}
