@@ -8,15 +8,43 @@
  * Design screens in NATIVE px: native = recording CSS px / 0.586 = full-res frame px * 0.853.
  * Portalled overlays (menus, tooltips) render outside the zoomed root at 1:1; that is acceptable for static stories.
  */
-import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, PanelLeft } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/avatar";
+import { useScreenLayout } from "./layout-context";
 
 /** Zoom factor applied to every screen root (~894 / 1526). */
 export const SCREEN_ZOOM = 0.586;
 /** Native (pre-zoom) stage size. */
 export const SCREEN_NATIVE = { width: 1526, height: 952 } as const;
+
+/** Viewport width (px) below which a stage screen switches itself to `fluid` real size (about the 894px recordings + margin). */
+export const SCREEN_AUTO_FLUID_BELOW = 880;
+/** Container width (px) below which a fluid screen shows the icon rail and stacks its right panel under the content. */
+export const SCREEN_COMPACT_BELOW = 768;
+
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** True when the frame is too narrow for sidebar + content side by side (container width when `fluid`, else the auto-fluid viewport). */
+function useShellCompact(ref: { current: HTMLElement | null }, fluid: boolean) {
+  const [compact, setCompact] = useState(false);
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (fluid) {
+      const ro = new ResizeObserver(([e]) => setCompact(e.contentRect.width < SCREEN_COMPACT_BELOW));
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    const mq = window.matchMedia(`(max-width: ${SCREEN_AUTO_FLUID_BELOW - 1}px)`);
+    const on = () => setCompact(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [ref, fluid]);
+  return compact;
+}
 
 /** Root class + style that every screen layout uses to render at native size scaled into the 894x558 stage. */
 export const screenRootClass = "relative box-border overflow-hidden bg-page text-fg [font-size:14px] [line-height:20px]";
@@ -213,27 +241,39 @@ export function AppShell({
   contentClassName,
   labels,
   onToggleSidebar,
-  fluid,
+  fluid: fluidProp,
   style,
   ...rest
 }: AppShellProps) {
   const t = { ...defaultLabels, ...labels };
+  const layout = useScreenLayout();
+  const fluid = fluidProp ?? layout.fluid ?? false;
+  const ref = useRef<HTMLDivElement>(null);
+  const compact = useShellCompact(ref, fluid);
+  const rail = collapsed || compact;
   return (
     <div
       {...rest}
-      className={cn(screenRootClass, "flex gap-0 pl-0", flat ? "pr-0" : "py-2 pr-2.5", fluid && "h-full w-full", className)}
+      ref={ref}
+      className={cn(
+        screenRootClass,
+        "@container flex gap-0 pl-0",
+        flat ? "pr-0" : "py-2 pr-2.5",
+        fluid ? "h-full w-full" : "max-[879px]:!h-dvh max-[879px]:!w-full max-[879px]:![zoom:1]",
+        className,
+      )}
       style={fluid ? style : { ...screenRootStyle, ...style }}
     >
       <aside
         aria-label={t.sidebar}
         className={cn(
           "flex shrink-0 flex-col",
-          collapsed ? "w-[3.1875rem] items-center" : "w-[18rem]",
-          sidebarPadding === undefined && (collapsed ? "px-0 py-1" : "px-2.5 py-2"),
+          rail ? "w-[3.1875rem] items-center" : "w-[18rem]",
+          sidebarPadding === undefined && (rail ? "px-0 py-1" : "px-2.5 py-2"),
         )}
         style={sidebarPadding === undefined ? undefined : { padding: sidebarPadding }}
       >
-        {collapsed ? (
+        {rail ? (
           <div className="mb-3 mt-0.5">
             {brand?.icon ?? (brand && <Avatar name={brand.name} kind="workspace" size="xs" />)}
           </div>
@@ -264,14 +304,14 @@ export function AppShell({
           <button
             type="button"
             onClick={onSearch}
-            aria-label={collapsed ? searchPlaceholder : undefined}   // expanded: the visible text is the accessible name
+            aria-label={rail ? searchPlaceholder : undefined}   // expanded: the visible text is the accessible name
             className={cn(
               "mb-3 flex items-center rounded-lg bg-surface text-[0.9375rem] text-subtle transition-colors hover:bg-raised",
-              collapsed ? "size-8 justify-center" : "h-8 w-full gap-2 px-2.5",
+              rail ? "size-8 justify-center" : "h-8 w-full gap-2 px-2.5",
             )}
           >
             <SearchGlyph />
-            {!collapsed && (
+            {!rail && (
               <>
                 <span className="flex-1 text-left">{searchPlaceholder}</span>
                 {searchShortcut && (
@@ -282,21 +322,21 @@ export function AppShell({
           </button>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <AppNav label={t.primary} sections={nav} activeId={activeId} onNavigate={onNavigate} collapsed={collapsed} gap={navGap} />
+          <AppNav label={t.primary} sections={nav} activeId={activeId} onNavigate={onNavigate} collapsed={rail} gap={navGap} />
         </div>
-        {!collapsed && sidebarFooter && <div className="mb-1 flex flex-col gap-1.5">{sidebarFooter}</div>}
+        {!rail && sidebarFooter && <div className="mb-1 flex flex-col gap-1.5">{sidebarFooter}</div>}
         {user && (
           <button
             type="button"
             onClick={user.onClick}
-            aria-label={collapsed ? `${user.initials ?? ""} ${user.name}`.trim() : undefined}   // expanded: the visible name is the accessible name; collapsed: starts with the visible initials
+            aria-label={rail ? `${user.initials ?? ""} ${user.name}`.trim() : undefined}   // expanded: the visible name is the accessible name; rail: starts with the visible initials
             className={cn(
               "flex h-9 items-center gap-2 rounded-md text-[0.875rem] text-fg hover:bg-white/[0.04]",
-              collapsed ? "mt-auto justify-center" : "w-full px-1",
+              rail ? "mt-auto justify-center" : "w-full px-1",
             )}
           >
             <Avatar name={user.name} initials={user.initials} size="xs" />
-            {!collapsed && (
+            {!rail && (
               <>
                 <span className="flex-1 truncate text-left">{user.name}</span>
                 <ChevronDown className="size-3.5 text-subtle" />
@@ -306,7 +346,7 @@ export function AppShell({
         )}
       </aside>
 
-      <div className={cn("flex min-w-0 flex-1", !flat && "gap-2")}>
+      <div className={cn("flex min-w-0 flex-1 @max-3xl:flex-col", !flat && "gap-2")}>
         <div
           className={cn(
             "flex min-w-0 flex-1 flex-col",
@@ -325,7 +365,7 @@ export function AppShell({
           <aside
             aria-label={t.details}
             style={{ width: asideWidth }}
-            className={cn("shrink-0 overflow-hidden", !flat && "rounded-xl border border-line-strong bg-[#161618]")}
+            className={cn("shrink-0 overflow-hidden @max-3xl:!w-full @max-3xl:max-h-[45%] @max-3xl:overflow-y-auto", !flat && "rounded-xl border border-line-strong bg-[#161618]")}
           >
             {aside}
           </aside>

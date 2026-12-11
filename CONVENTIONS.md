@@ -138,3 +138,29 @@ stories that already differ between `sig-base-a` and `sig-base-b`: those are noi
     `role="img"`, copy via props, root takes HTML attributes. Screens: a `shell` object (`nav: {id,label,icon}[]` with ids separate from
     labels, `activeNavId`, `onNavigate`, `onSearch`, `user`, `brand`, `labels`), toolbar actions as `{ label, onClick, disabled }`,
     breadcrumbs as `{ id, label }[]`.
+
+## Responsive contract (every item, 375 / 768 / 1280 / 1920 px)
+
+Items were rebuilt from recordings at one size, so responsiveness is added **on top of** the reference render, never instead of it.
+At the reference viewport (894 px, story stage 846 px wide) every item must stay pixel-identical (`scripts/sig-ab.sh` with
+`SIG_IGNORE=maxWidth,minWidth`).
+
+1. **Container queries, not viewport queries.** Items live in columns and sidebars of any width. Put `@container` on a root whose
+   width comes from its parent (`w-full max-w-[X]`) and use Tailwind v4 `@max-*:` variants inside. Never put `@container` on a root
+   sized by its content (inline-size containment collapses it).
+2. **Everything lives inside a `@max-*:` variant** (or `max-[…px]:` for the stage screens), except `@container` and
+   `w-[X]` -> `w-full max-w-[X]`. That keeps the reference render untouched by construction.
+3. **Reflow before shrinking:** grids lose columns, rows get `flex-wrap` or stack, side panels move below. Content is never
+   hidden, only moved.
+4. **Wide data** (tables, timelines, boards): scroll horizontally inside the item (`overflow-x-auto`), never the page.
+5. **Artwork and diagrams** (illustrations, motion, flame graph, flow builder): shrink with `useFitScale(designWidth)`
+   (`@/lib/use-fit-scale`): CSS `zoom` only while the parent is narrower; adds no DOM.
+6. **No stretching:** above its design width an item keeps its size. Only `fluid` screens fill 1280 / 1920.
+7. **Screens:** stage mode (fixed 1526x952, zoom 0.586) switches itself to `fluid` below 880 px viewport; `fluid` (prop
+   `shell.fluid`, or `<ScreenLayoutProvider fluid>` for the whole app) fills its parent at real size, shows the icon rail and
+   stacks the right panel under the content below 768 px of container width. Shared frames (`AppShell`, `ProductApp`,
+   `AgentFrame`, `SettingsLayout`, `ChatLayout`, `OnboardingLayout`) own this; a screen only adds its own `@max-*:` rules.
+8. **Check:** `node scripts/responsive.mjs <story-id filter>` (needs Storybook on :6006). A story fails at a width on page overflow,
+   content outside the viewport on either side, nowrap text clipped without an ellipsis, text squeezed into a sliver, or any
+   console error. Screens are measured in both `stage` and `fluid` variants. `node scripts/responsive.mjs --report` prints
+   failing/total per group x width from `.refs/responsive.csv`.

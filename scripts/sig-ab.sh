@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 export STORY_ARGS="${2:-}"
 cap() { node scripts/style-sig.mjs capture ".refs/api/$1.json" "$2" --conc=4 2>/dev/null; }
 stashed=0
-if ! git diff --quiet -- src; then git stash push -q -- src; stashed=1; trap '[ "$stashed" = 1 ] && git stash pop -q' EXIT; fi
+if ! git diff --quiet -- src .storybook; then git stash push -q -- src .storybook; stashed=1; trap '[ "$stashed" = 1 ] && git stash pop -q' EXIT; fi
 cap ab-head1 "$1"; cap ab-head2 "$1"
 if [ "$stashed" = 1 ]; then git stash pop -q; stashed=0; trap - EXIT; fi
 cap ab-work "$1"

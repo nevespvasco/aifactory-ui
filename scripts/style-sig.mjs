@@ -2,6 +2,7 @@
 // box size, so two builds of the kit can be compared (e.g. before/after a mechanical CSS refactor).
 //   node scripts/style-sig.mjs capture <out.json> [filter] [--conc=4]    (Storybook on $SB, default :6006)
 //   node scripts/style-sig.mjs compare <a.json> <b.json>
+// SIG_IGNORE=maxWidth,minWidth leaves those properties out of the hash (responsive changes that must not move the reference render).
 // STORY_ARGS="autoPlay:false" appends Storybook `args` to every story URL (use it to freeze self-playing demos).
 // Pages are loaded with prefers-reduced-motion so autoplaying demos settle; stories whose layout still
 // differs between two captures of the *same* code are flagged as unstable by `compare`'s --noise file.
@@ -65,8 +66,9 @@ const PROPS = ["display", "position", "color", "backgroundColor", "borderTopLeft
   "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "marginTop", "marginRight", "marginBottom", "marginLeft", "fontSize", "lineHeight", "fontWeight", "letterSpacing",
   "rowGap", "columnGap", "boxShadow", "opacity", "transform", "zIndex", "flexDirection", "flexGrow", "flexShrink", "alignItems", "justifyContent", "gridTemplateColumns", "gridTemplateRows",
   "overflowX", "overflowY", "textAlign", "whiteSpace", "minWidth", "maxWidth", "minHeight", "maxHeight", "width", "height", "top", "right", "bottom", "left", "outlineWidth", "zoom"];
+const IGNORE = (process.env.SIG_IGNORE ?? "").split(",").filter(Boolean);
 const SIG = `(() => {
-  const P = ${JSON.stringify(PROPS)};
+  const P = ${JSON.stringify(PROPS.filter((p) => !IGNORE.includes(p)))};
   const h = (s) => { let x = 5381; for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) | 0; return (x >>> 0).toString(36); };
   const root = document.querySelector('#storybook-root') ?? document.body;
   const els = [root, ...root.querySelectorAll('*')];

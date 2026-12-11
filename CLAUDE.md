@@ -52,6 +52,12 @@ Every item must be drivable from an app (data in, actions out, controllable stat
 verification routine are in `CONVENTIONS.md` -> "Component API contract"; `node scripts/api-audit.mjs <filter>` shows what is missing
 per item. Use `useControllableState` from `@/lib/use-controllable-state` for every `x`/`defaultX`/`onXChange` pair.
 
+## Responsive contract
+
+Items must also work from 375 to 1920 px without changing at the reference viewport: container queries (`@container`, `@max-*:`),
+reflow before shrinking, horizontal scroll inside wide data, `useFitScale` for artwork, `fluid` / `ScreenLayoutProvider` for
+screens. Rules and the check (`node scripts/responsive.mjs <filter>`) are in `CONVENTIONS.md` -> "Responsive contract".
+
 ## Commands
 
 `npm run storybook` · `npm run typecheck` · `npm run build` · `npm run gen:index` · `npm run gen:catalog`.
