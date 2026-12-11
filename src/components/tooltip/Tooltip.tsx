@@ -80,13 +80,13 @@ export function Tooltip({
           sideOffset={sideOffset}
           collisionPadding={8}
           className={cn(
-            "z-50 flex h-6 select-none items-center gap-[5px] whitespace-nowrap rounded-sm bg-solid px-2 text-[13px] font-medium leading-none text-solid-fg shadow-overlay",
+            "z-50 flex h-6 select-none items-center gap-[0.3125rem] whitespace-nowrap rounded-sm bg-solid px-2 text-[0.8125rem] font-medium leading-none text-solid-fg shadow-overlay",
             "origin-(--radix-tooltip-content-transform-origin) animate-pop-in data-[state=closed]:animate-none",
             className,
           )}
         >
           {content}
-          {shortcut != null && <kbd className="font-sans text-[12px] font-normal text-subtle">{shortcut}</kbd>}
+          {shortcut != null && <kbd className="font-sans text-[0.75rem] font-normal text-subtle">{shortcut}</kbd>}
         </TooltipPrimitive.Content>
       </TooltipPrimitive.Portal>
     </TooltipPrimitive.Root>

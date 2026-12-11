@@ -69,7 +69,7 @@ const GAP_X = 80;
 const GAP_Y = 72;
 
 function StatusGlyph({ status, input }: { status: PipelineStepStatus; input: boolean }) {
-  if (input) return <Pause className="size-[11px] fill-current text-muted" strokeWidth={0} aria-hidden />;
+  if (input) return <Pause className="size-[0.6875rem] fill-current text-muted" strokeWidth={0} aria-hidden />;
   if (status === "done")
     return (
       <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.25 }}>
@@ -95,7 +95,7 @@ function Card({ step, status }: { step: PipelineStep; status: PipelineStepStatus
       aria-current={status === "active" ? "step" : undefined}
       data-status={status}
       className={cn(
-        "relative overflow-hidden rounded-[14px] border border-line bg-surface shadow-card transition-opacity duration-500",
+        "relative overflow-hidden rounded-[0.875rem] border border-line bg-surface shadow-card transition-opacity duration-500",
         status === "idle" && "opacity-60",
       )}
       style={{ width: W, height: H }}
@@ -120,37 +120,37 @@ function Card({ step, status }: { step: PipelineStep; status: PipelineStepStatus
           transition={{ opacity: { duration: 0.3 }, default: { duration: 2.4, ease: "linear", repeat: Infinity } }}
         />
       )}
-      <div className="relative flex items-center gap-[9px] pl-[11px] pr-3 pt-[13px]">
-        <span className="grid size-[30px] shrink-0 place-items-center rounded-md border border-line bg-white/[0.02] text-[#aeaeb2] [&_svg]:size-3.5">
+      <div className="relative flex items-center gap-[0.5625rem] pl-[0.6875rem] pr-3 pt-[0.8125rem]">
+        <span className="grid size-[1.875rem] shrink-0 place-items-center rounded-md border border-line bg-white/[0.02] text-[#aeaeb2] [&_svg]:size-3.5">
           {step.icon}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] leading-4 font-medium text-white">{step.title}</span>
-          <span className="block truncate text-[11.5px] leading-4 text-[#8e8e90]">{step.subtitle}</span>
+          <span className="block truncate text-[0.8125rem] leading-4 font-medium text-white">{step.title}</span>
+          <span className="block truncate text-[0.71875rem] leading-4 text-[#8e8e90]">{step.subtitle}</span>
         </span>
-        <span className="mr-[5px] grid size-4 place-items-center">
+        <span className="mr-[0.3125rem] grid size-4 place-items-center">
           <StatusGlyph status={status} input={input} />
         </span>
         <span className="sr-only">{status}</span>
       </div>
       <div
         className={cn(
-          "relative mx-[5px] mt-2 rounded-md border border-line bg-white/[0.035] px-3",
-          input ? "h-[82px] px-[11px] py-2.5" : "h-16 py-[7px]",
+          "relative mx-[0.3125rem] mt-2 rounded-md border border-line bg-white/[0.035] px-3",
+          input ? "h-[5.125rem] px-[0.6875rem] py-2.5" : "h-16 py-[0.4375rem]",
         )}
       >
         {input && step.message ? (
           <>
-            <p className="truncate text-[12px] leading-[18px] font-medium text-fg">{step.message.title}</p>
-            <p className="mt-1.5 line-clamp-2 text-[12px] leading-[18px] text-fg-soft">{step.message.body}</p>
+            <p className="truncate text-[0.75rem] leading-[1.125rem] font-medium text-fg">{step.message.title}</p>
+            <p className="mt-1.5 line-clamp-2 text-[0.75rem] leading-[1.125rem] text-fg-soft">{step.message.body}</p>
           </>
         ) : (
-          <dl className="grid grid-cols-[56px_1fr] text-[12px]">
+          <dl className="grid grid-cols-[56px_1fr] text-[0.75rem]">
             {step.rows?.map((row) => {
               const show = !row.pending || done;
               return (
                 <div key={row.label} className="col-span-2 grid h-6 grid-cols-subgrid items-center">
-                  <dt className="text-[11px] leading-6 text-[#8e8e90]">{row.label}</dt>
+                  <dt className="text-[0.6875rem] leading-6 text-[#8e8e90]">{row.label}</dt>
                   <dd className="flex min-w-0 items-center justify-between gap-2">
                     {show ? (
                       <motion.span
@@ -166,7 +166,7 @@ function Card({ step, status }: { step: PipelineStep; status: PipelineStepStatus
                       <span
                         aria-hidden
                         className={cn(
-                          "h-2 w-[72px] rounded-full bg-white/[0.07]",
+                          "h-2 w-[4.5rem] rounded-full bg-white/[0.07]",
                           status === "active" && "animate-pulse-soft bg-white/[0.12]",
                         )}
                       />
@@ -176,7 +176,7 @@ function Card({ step, status }: { step: PipelineStep; status: PipelineStepStatus
                         initial={reduce ? false : { opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ duration: 0.4, delay: 0.1 }}
-                        className="rounded-xs bg-info-bg px-1 font-mono text-[11px] leading-4 text-info"
+                        className="rounded-xs bg-info-bg px-1 font-mono text-[0.6875rem] leading-4 text-info"
                       >
                         {row.confidence}
                       </motion.span>
@@ -189,7 +189,7 @@ function Card({ step, status }: { step: PipelineStep; status: PipelineStepStatus
         )}
       </div>
       {!input && (
-        <div className="relative flex items-center justify-between px-3 pt-2 text-[11.2px] leading-4 text-[#8e8e90]">
+        <div className="relative flex items-center justify-between px-3 pt-2 text-[0.7rem] leading-4 text-[#8e8e90]">
           {done && (step.latency || step.cost) ? (
             <>
               <motion.span initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }}>
@@ -334,7 +334,7 @@ export function DecisionPipeline({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
             className={cn(
-              "absolute -translate-x-1/2 -translate-y-1/2 rounded-xs px-1.5 font-mono text-[11px] leading-[17px] whitespace-nowrap text-info",
+              "absolute -translate-x-1/2 -translate-y-1/2 rounded-xs px-1.5 font-mono text-[0.6875rem] leading-[1.0625rem] whitespace-nowrap text-info",
               g.wrap ? "bg-canvas" : "bg-info-bg",
             )}
             style={{ left: g.label[0], top: g.label[1] }}

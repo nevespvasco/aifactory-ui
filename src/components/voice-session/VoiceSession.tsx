@@ -204,11 +204,11 @@ export function VoiceSession({
     speaking: "bg-[#1b3352] text-[#5ab0f0]",
     paused: "bg-hover text-fg-soft",
   };
-  const chip = "flex h-[22px] items-center gap-1 whitespace-nowrap rounded-sm bg-raised px-2 text-[12.5px] tabular-nums text-muted [&_svg]:size-3 [&_svg]:stroke-[1.75] [&_svg]:text-subtle";
+  const chip = "flex h-[1.375rem] items-center gap-1 whitespace-nowrap rounded-sm bg-raised px-2 text-[0.78125rem] tabular-nums text-muted [&_svg]:size-3 [&_svg]:stroke-[1.75] [&_svg]:text-subtle";
 
   return (
-    <section className={cn("w-[480px] rounded-xl border border-line bg-surface shadow-card", className)}>
-      <div className="px-5 pb-[33px] pt-5">
+    <section className={cn("w-[30rem] rounded-xl border border-line bg-surface shadow-card", className)}>
+      <div className="px-5 pb-[2.0625rem] pt-5">
         <header className="flex h-5 items-center">
           {agent && <span aria-hidden className="mr-2.5 flex size-4 items-center justify-center">{agent.avatar}</span>}
           <h3 className="text-sm font-medium text-fg">{name}</h3>
@@ -220,19 +220,19 @@ export function VoiceSession({
           )}
         </header>
 
-        <p className="mt-[22px] flex h-5 items-center gap-2" role="status">
+        <p className="mt-[1.375rem] flex h-5 items-center gap-2" role="status">
           <span className="text-sm font-medium tabular-nums text-fg">Turn {turn}</span>
-          <span className={cn("flex h-5 items-center rounded-[5px] px-1.5 text-[12.5px] capitalize transition-colors duration-200", statusCls[status])}>{status}</span>
+          <span className={cn("flex h-5 items-center rounded-[0.3125rem] px-1.5 text-[0.78125rem] capitalize transition-colors duration-200", statusCls[status])}>{status}</span>
         </p>
 
-        <ol className="mt-[10px] h-12" aria-live="polite">
+        <ol className="mt-[0.625rem] h-12" aria-live="polite">
           {lines.map((s) => {
             const sp = speakers.find((x) => x.id === s.speaker);
             const r = reveal(s);
             return (
               <li key={`${s.speaker}-${s.start}`} className="flex h-6 items-center">
                 <span aria-hidden className="flex size-4 shrink-0 items-center justify-center overflow-hidden rounded-full">{sp?.avatar}</span>
-                <span className="ml-1.5 w-[50px] shrink-0 text-[13px] text-muted">{sp?.name}</span>
+                <span className="ml-1.5 w-[3.125rem] shrink-0 text-[0.8125rem] text-muted">{sp?.name}</span>
                 <span className="truncate text-sm text-fg">
                   {r.spoken}
                   {r.ahead && <span className="text-subtle"> {r.ahead}</span>}
@@ -242,15 +242,15 @@ export function VoiceSession({
           })}
         </ol>
 
-        <div className="mt-[35px] flex flex-col gap-[26px]" role="img" aria-label="Audio waveform of both speakers">
+        <div className="mt-[2.1875rem] flex flex-col gap-[1.625rem]" role="img" aria-label="Audio waveform of both speakers">
           {speakers.map((sp, i) => (
-            <div key={sp.id} className="relative flex h-[26px] items-center">
+            <div key={sp.id} className="relative flex h-[1.625rem] items-center">
               <span aria-hidden className="flex size-4 shrink-0 items-center justify-center overflow-hidden rounded-full">{sp.avatar}</span>
-              <span className="ml-1.5 w-[55px] shrink-0 text-[13px] text-muted">{sp.name}</span>
+              <span className="ml-1.5 w-[3.4375rem] shrink-0 text-[0.8125rem] text-muted">{sp.name}</span>
               <Wave segments={segs.filter((s) => s.speaker === sp.id)} color={sp.color} now={now} seed={i * 97} pending={sp.kind === "agent" && thinking} />
               {sp.kind === "agent" && gap && lastUser && now - lastUser.end < 6000 && (
                 <span
-                  className={cn("absolute -top-[25px] -translate-x-1/2 whitespace-nowrap tabular-nums", thinking ? "text-[11px] text-[#5ab0f0]" : "text-[13px] text-fg")}
+                  className={cn("absolute -top-[1.5625rem] -translate-x-1/2 whitespace-nowrap tabular-nums", thinking ? "text-[0.6875rem] text-[#5ab0f0]" : "text-[0.8125rem] text-fg")}
                   style={{ left: 77 + (thinking ? WAVE_W - 14 : Math.min(WAVE_W - 22, Math.max(20, gap.x))) }}
                 >
                   {liveMs} ms
@@ -261,16 +261,16 @@ export function VoiceSession({
         </div>
       </div>
 
-      <div className="border-t border-line px-5 pb-[29px] pt-[27px]">
+      <div className="border-t border-line px-5 pb-[1.8125rem] pt-[1.6875rem]">
         <div className="flex items-center justify-between">
           <p className="flex items-baseline">
-            <span className="text-[21px] font-medium leading-6 tabular-nums text-fg">{liveMs}</span>
-            <span className="ml-1.5 text-[12.5px] text-muted">ms</span>
-            <span className="ml-2.5 text-[12.5px] text-subtle">voice to voice</span>
+            <span className="text-[1.3125rem] font-medium leading-6 tabular-nums text-fg">{liveMs}</span>
+            <span className="ml-1.5 text-[0.78125rem] text-muted">ms</span>
+            <span className="ml-2.5 text-[0.78125rem] text-subtle">voice to voice</span>
           </p>
           <span
             className={cn(
-              "flex h-5 items-center rounded-[5px] px-1.5 text-[12.5px] tabular-nums",
+              "flex h-5 items-center rounded-[0.3125rem] px-1.5 text-[0.78125rem] tabular-nums",
               thinking ? "bg-hover text-fg-soft" : delta >= 0 ? "bg-success-bg text-success" : "bg-danger-bg text-danger",
             )}
           >
@@ -278,18 +278,18 @@ export function VoiceSession({
           </span>
         </div>
 
-        <div className={cn("relative mt-[17px] h-[5px] rounded-full bg-raised transition-opacity duration-300", thinking && "opacity-50")} role="img" aria-label={`Latency ${totalMs} of ${budgetMs} ms budget`}>
+        <div className={cn("relative mt-[1.0625rem] h-[0.3125rem] rounded-full bg-raised transition-opacity duration-300", thinking && "opacity-50")} role="img" aria-label={`Latency ${totalMs} of ${budgetMs} ms budget`}>
           <div className="flex h-full gap-0.5">
             {stages.map((st) => (
               <span key={st.id} className="h-full rounded-full transition-[width] duration-500 ease-out-quint" style={{ width: `calc(${((breakdown[st.id] ?? 0) / scaleMs) * 100}% - 2px)`, background: st.color }} />
             ))}
           </div>
-          <span aria-hidden className="absolute -top-[3px] h-[11px] w-px bg-subtle" style={{ left: `${(budgetMs / scaleMs) * 100}%` }} />
+          <span aria-hidden className="absolute -top-[0.1875rem] h-[0.6875rem] w-px bg-subtle" style={{ left: `${(budgetMs / scaleMs) * 100}%` }} />
         </div>
 
-        <dl className={cn("mt-[15px] grid grid-cols-3 gap-x-[21px] gap-y-1.5 transition-opacity duration-300", thinking && "opacity-45")}>
+        <dl className={cn("mt-[0.9375rem] grid grid-cols-3 gap-x-[1.3125rem] gap-y-1.5 transition-opacity duration-300", thinking && "opacity-45")}>
           {stages.map((st) => (
-            <div key={st.id} className="flex h-5 items-center text-[13px]">
+            <div key={st.id} className="flex h-5 items-center text-[0.8125rem]">
               <span aria-hidden className="flex size-4 items-center justify-center [&_svg]:size-3.5 [&_svg]:stroke-[1.75]" style={{ color: st.color }}>{st.icon}</span>
               <dt className="ml-2 flex-1 text-muted">{st.label}</dt>
               <dd className="font-medium tabular-nums text-fg">{breakdown[st.id] ?? 0} ms</dd>
@@ -298,7 +298,7 @@ export function VoiceSession({
         </dl>
       </div>
 
-      <footer className="flex h-16 items-center gap-1.5 border-t border-line pl-5 pr-[14px]">
+      <footer className="flex h-16 items-center gap-1.5 border-t border-line pl-5 pr-[0.875rem]">
         <span className={chip}><Clock aria-hidden /><span className="sr-only">Elapsed </span>{mmss(elapsedOffsetMs + now)}</span>
         <span className={chip}><MessageCircle aria-hidden />{turn} turns</span>
         <span className={chip}><Gauge aria-hidden />P50 {p50} ms</span>
@@ -322,7 +322,7 @@ export function VoiceSession({
             if (speaking) setBargedAt(now);
             onBargeIn?.();
           }}
-          className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md bg-solid pl-2.5 pr-[11px] text-sm font-medium text-solid-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+          className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md bg-solid pl-2.5 pr-[0.6875rem] text-sm font-medium text-solid-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
         >
           <Mic aria-hidden className="size-3.5 stroke-[1.75]" />
           Barge in

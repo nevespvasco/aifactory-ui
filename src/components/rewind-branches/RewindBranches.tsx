@@ -366,7 +366,7 @@ export function RewindBranches({
       const narrow = wpx < 18;
       const body = (t: typeof tone, clip?: string) => (
         <span
-          className="absolute inset-0 box-border overflow-hidden text-ellipsis whitespace-nowrap rounded-[6px] border px-[6px] text-xs font-medium leading-5"
+          className="absolute inset-0 box-border overflow-hidden text-ellipsis whitespace-nowrap rounded-[0.375rem] border px-[0.375rem] text-xs font-medium leading-5"
           style={{
             background: t.bg,
             borderColor: t.border,
@@ -390,7 +390,7 @@ export function RewindBranches({
           {active && playing && (
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-0 rounded-[6px]"
+              className="pointer-events-none absolute inset-0 rounded-[0.375rem]"
               style={{
                 backgroundImage: `linear-gradient(90deg, transparent 30%, ${mix(color, 30, "transparent")} 50%, transparent 70%)`,
                 backgroundSize: "200% 100%",
@@ -407,7 +407,7 @@ export function RewindBranches({
           <span
             key={`c-${j}-${si}`}
             aria-hidden
-            className="absolute size-2 rounded-[2px] border-[1.5px] transition-colors duration-300"
+            className="absolute size-2 rounded-[0.125rem] border-[1.5px] transition-colors duration-300"
             style={{
               left: x1 - 4,
               top: cy - 4,
@@ -420,7 +420,7 @@ export function RewindBranches({
           marks.push(
             <span
               key={`cl-${j}-${si}`}
-              className="absolute flex h-[15px] -translate-x-1/2 items-center whitespace-nowrap rounded-[4px] px-[5px] text-[11px] font-medium"
+              className="absolute flex h-[0.9375rem] -translate-x-1/2 items-center whitespace-nowrap rounded-[0.25rem] px-[0.3125rem] text-[0.6875rem] font-medium"
               style={{
                 left: x1,
                 top: cy + PILL_H / 2 + 1,
@@ -442,7 +442,7 @@ export function RewindBranches({
       pills.push(
         <span
           key={`o-${j}`}
-          className="absolute flex h-[18px] items-center gap-[5px] whitespace-nowrap rounded-[5px] px-[7px] text-[11.5px] font-medium transition-opacity duration-300"
+          className="absolute flex h-[1.125rem] items-center gap-[0.3125rem] whitespace-nowrap rounded-[0.3125rem] px-[0.4375rem] text-[0.71875rem] font-medium transition-opacity duration-300"
           style={{
             left: x(e) + 7,
             top: cy - 9,
@@ -463,7 +463,7 @@ export function RewindBranches({
     pills.push(
       <div
         key={`l-${j}`}
-        className="absolute flex h-4 items-center gap-2 whitespace-nowrap text-[12.5px] font-medium text-fg"
+        className="absolute flex h-4 items-center gap-2 whitespace-nowrap text-[0.78125rem] font-medium text-fg"
         style={{
           left: x(j === 0 ? 0 : s0) + 2 + (j === 0 ? 0 : R + 4),
           top: AXIS_H + j * LANE_H + LABEL_Y - 8,
@@ -527,25 +527,25 @@ export function RewindBranches({
         className="relative z-10 overflow-hidden rounded-xl border border-white/[0.05] bg-[#1c1c1e] shadow-[0_8px_18px_-6px_rgb(0_0_0/0.55)]"
         style={{ animation: reduced ? undefined : "rewind-branches-fade 0.3s ease-out both" }}
       >
-        <header className="flex h-[50px] items-center border-b border-line bg-[#1d1d1f] pl-[17px] pr-[13px]">
+        <header className="flex h-[3.125rem] items-center border-b border-line bg-[#1d1d1f] pl-[1.0625rem] pr-[0.8125rem]">
           <History aria-hidden className="size-3.5 text-muted" strokeWidth={1.75} />
-          <h3 className="ml-2.5 text-[13.5px] font-medium text-fg">{title}</h3>
+          <h3 className="ml-2.5 text-[0.84375rem] font-medium text-fg">{title}</h3>
           {rewinding ? (
-            <History aria-hidden className="ml-2.5 size-[11px]" style={{ color: AMBER }} strokeWidth={2.25} />
+            <History aria-hidden className="ml-2.5 size-[0.6875rem]" style={{ color: AMBER }} strokeWidth={2.25} />
           ) : phase === "done" ? (
-            <Check aria-hidden className="ml-2.5 size-[11px] text-success" strokeWidth={2.5} />
+            <Check aria-hidden className="ml-2.5 size-[0.6875rem] text-success" strokeWidth={2.5} />
           ) : (
             <span
               aria-hidden
               className={cn(
-                "ml-2.5 size-[9px] rounded-full border-[1.5px] border-[#2a3f5c] border-t-[#4a94e8]",
+                "ml-2.5 size-[0.5625rem] rounded-full border-[1.5px] border-[#2a3f5c] border-t-[#4a94e8]",
                 playing && "animate-spin",
               )}
             />
           )}
           <span
             role="status"
-            className={cn("ml-[7px] text-[12.5px]", rewinding ? "" : phase === "done" ? "text-success" : "text-muted")}
+            className={cn("ml-[0.4375rem] text-[0.78125rem]", rewinding ? "" : phase === "done" ? "text-success" : "text-muted")}
             style={rewinding ? { color: AMBER } : undefined}
           >
             {status}
@@ -553,7 +553,7 @@ export function RewindBranches({
           <span
             role="timer"
             aria-label="Playhead"
-            className="ml-auto rounded-md bg-[#2a2a2d] px-[7px] text-xs leading-[17px] tabular-nums text-fg-soft"
+            className="ml-auto rounded-md bg-[#2a2a2d] px-[0.4375rem] text-xs leading-[1.0625rem] tabular-nums text-fg-soft"
           >
             {clockText(sim)} / {clockText(duration)}
           </span>
@@ -582,7 +582,7 @@ export function RewindBranches({
           {ticks.map((s) => (
             <div key={s} aria-hidden>
               <span
-                className={cn("absolute top-2 text-[11px] leading-4 tabular-nums text-subtle", s > 0 && "-translate-x-1/2")}
+                className={cn("absolute top-2 text-[0.6875rem] leading-4 tabular-nums text-subtle", s > 0 && "-translate-x-1/2")}
                 style={{ left: x(s) }}
               >
                 {clockText(s)}
@@ -617,23 +617,23 @@ export function RewindBranches({
           {rewinding ? (
             <span
               aria-hidden
-              className="absolute top-[9px] flex size-[14px] -translate-x-1/2 items-center justify-center rounded-[4px]"
+              className="absolute top-[0.5625rem] flex size-[0.875rem] -translate-x-1/2 items-center justify-center rounded-[0.25rem]"
               style={{ left: headX + 0.5, background: mix(AMBER, 26), color: AMBER }}
             >
-              <History className="size-[9px]" strokeWidth={2.5} />
+              <History className="size-[0.5625rem]" strokeWidth={2.5} />
             </span>
           ) : phase === "done" ? (
             <span
               aria-hidden
-              className="absolute top-[9px] flex size-[14px] -translate-x-1/2 items-center justify-center rounded-[4px] bg-success-bg text-success"
+              className="absolute top-[0.5625rem] flex size-[0.875rem] -translate-x-1/2 items-center justify-center rounded-[0.25rem] bg-success-bg text-success"
               style={{ left: headX + 0.5 }}
             >
-              <Check className="size-[9px]" strokeWidth={2.5} />
+              <Check className="size-[0.5625rem]" strokeWidth={2.5} />
             </span>
           ) : (
             <span
               aria-hidden
-              className="absolute top-[9px] flex h-[13px] -translate-x-1/2 items-center rounded-[4px] bg-[#1c3350] px-[5px] text-[10.5px] font-medium text-[#6ab0f7]"
+              className="absolute top-[0.5625rem] flex h-[0.8125rem] -translate-x-1/2 items-center rounded-[0.25rem] bg-[#1c3350] px-[0.3125rem] text-[0.65625rem] font-medium text-[#6ab0f7]"
               style={{ left: headX + 0.5 }}
             >
               {nowLabel}
@@ -651,8 +651,8 @@ export function RewindBranches({
             animation: reduced ? undefined : "rewind-branches-tray 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both",
           }}
         >
-          <div className="absolute inset-x-0 bottom-0 px-4 pt-[6px]" style={{ height: 35 + attempts.length * 22 + 10 }}>
-            <div className="flex h-[29px] items-center justify-between text-[11.5px]">
+          <div className="absolute inset-x-0 bottom-0 px-4 pt-[0.375rem]" style={{ height: 35 + attempts.length * 22 + 10 }}>
+            <div className="flex h-[1.8125rem] items-center justify-between text-[0.71875rem]">
               <span className="font-medium text-fg-soft">{contextLabel}</span>
               <span className={cn("transition-colors duration-200", !rewinding && "text-subtle")} style={rewinding ? { color: AMBER } : undefined}>
                 {note}
@@ -672,13 +672,13 @@ export function RewindBranches({
                   <li
                     key={a.id}
                     className={cn(
-                      "flex h-[22px] items-center text-xs transition-opacity duration-300",
+                      "flex h-[1.375rem] items-center text-xs transition-opacity duration-300",
                       !started && "opacity-40",
                       abandoned && "opacity-60",
                     )}
                   >
                     <Glyph color={a.color} working={playing && j === cur && (phase === "run" || phase === "branch") && started} />
-                    <span className="ml-2.5 w-[100px] shrink-0 truncate text-muted">{a.name}</span>
+                    <span className="ml-2.5 w-[6.25rem] shrink-0 truncate text-muted">{a.name}</span>
                     <span
                       role="meter"
                       aria-label={`${a.name} context`}
@@ -686,7 +686,7 @@ export function RewindBranches({
                       aria-valuemax={contextWindow}
                       aria-valuenow={Math.round(started ? kept : 0)}
                       aria-valuetext={started ? `${k(kept)} of ${k(contextWindow)}` : "not started"}
-                      className={cn("relative h-[5px] min-w-0 flex-1 overflow-hidden rounded-full", started ? "bg-[#343436]" : "bg-[#2b2b2d]")}
+                      className={cn("relative h-[0.3125rem] min-w-0 flex-1 overflow-hidden rounded-full", started ? "bg-[#343436]" : "bg-[#2b2b2d]")}
                     >
                       {started && (
                         <>
@@ -703,7 +703,7 @@ export function RewindBranches({
                         </>
                       )}
                     </span>
-                    <span className={cn("w-[38px] shrink-0 text-right tabular-nums", started ? "font-medium text-fg" : "text-subtle")}>
+                    <span className={cn("w-[2.375rem] shrink-0 text-right tabular-nums", started ? "font-medium text-fg" : "text-subtle")}>
                       {text}
                     </span>
                   </li>

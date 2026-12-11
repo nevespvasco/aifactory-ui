@@ -50,7 +50,7 @@ function Glyph({ busy }: { busy?: boolean }) {
   return (
     <span aria-hidden className={cn("grid shrink-0 grid-cols-3 gap-[1.5px]", busy && "animate-pulse-soft")}>
       {Array.from({ length: 9 }, (_, i) => (
-        <span key={i} className="size-[3px] rounded-[0.5px]" style={{ background: busy && i % 2 === 1 ? "#2b3f6b" : "#4a74d4" }} />
+        <span key={i} className="size-[0.1875rem] rounded-[0.5px]" style={{ background: busy && i % 2 === 1 ? "#2b3f6b" : "#4a74d4" }} />
       ))}
     </span>
   );
@@ -141,26 +141,26 @@ export function BeliefTrail({
     return `M${xp} ${y0}L${xp} ${y0 + 5}C${xp} ${y0 + 14} ${xn} ${y0 + 9} ${xn} ${y0 + 18}L${xn} ${cy(i)}`;
   };
 
-  const badge = "inline-flex h-[19px] items-center rounded-[5px] bg-[#20243d] px-[7px] text-[12px] font-medium tabular-nums text-[#73a1ef]";
+  const badge = "inline-flex h-[1.1875rem] items-center rounded-[0.3125rem] bg-[#20243d] px-[0.4375rem] text-[0.75rem] font-medium tabular-nums text-[#73a1ef]";
   const draw = { strokeDasharray: 1, animation: "belief-trail-draw 0.55s cubic-bezier(0.22,1,0.36,1) both" } as const;
 
   return (
     <section
       aria-labelledby={`${id}-label`}
-      className={cn("w-[620px] max-w-full rounded-[14px] border border-line bg-[#1b1b1d] px-4 pb-[12px] pt-[14px] shadow-card", className)}
+      className={cn("w-[38.75rem] max-w-full rounded-[0.875rem] border border-line bg-[#1b1b1d] px-4 pb-[0.75rem] pt-[0.875rem] shadow-card", className)}
     >
       <style>{
         "@keyframes belief-trail-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}" +
         "@keyframes belief-trail-in{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:blur(0)}}"
       }</style>
       <header className="flex h-5 items-center gap-2">
-        <h3 id={`${id}-label`} className="shrink-0 text-[13px] font-medium text-fg">{label}</h3>
-        <p className="min-w-0 flex-1 truncate text-[13px] text-[#89898b]">{question}</p>
+        <h3 id={`${id}-label`} className="shrink-0 text-[0.8125rem] font-medium text-fg">{label}</h3>
+        <p className="min-w-0 flex-1 truncate text-[0.8125rem] text-[#89898b]">{question}</p>
         <span role="status" className="flex shrink-0 items-center">
           {concluded ? (
             <span key="verdict" className={cn(badge, "animate-pop-in")}>{verdict}</span>
           ) : (
-            <span className="flex items-center gap-[7px] text-[12px] tabular-nums text-[#89898b]">
+            <span className="flex items-center gap-[0.4375rem] text-[0.75rem] tabular-nums text-[#89898b]">
               <Pie value={n ? count / n : 0} />
               {count === 0 && !reading ? "Waiting for sources" : `Reading ${Math.min(n, count + (reading ? 1 : 0))}/${n}`}
             </span>
@@ -168,12 +168,12 @@ export function BeliefTrail({
         </span>
       </header>
 
-      <div className="mt-[14px] flex h-[18px] w-[112px] items-center text-[11px] text-[#828284]" aria-hidden>
-        <span className="w-[19px] text-center">{axis[0]}</span>
-        <span className="ml-auto w-[23px] text-center">{axis[1]}</span>
+      <div className="mt-[0.875rem] flex h-[1.125rem] w-[7rem] items-center text-[0.6875rem] text-[#828284]" aria-hidden>
+        <span className="w-[1.1875rem] text-center">{axis[0]}</span>
+        <span className="ml-auto w-[1.4375rem] text-center">{axis[1]}</span>
       </div>
 
-      <div className="relative mt-[2px]" style={{ height: rows * ROW }}>
+      <div className="relative mt-[0.125rem]" style={{ height: rows * ROW }}>
         <svg aria-hidden width={W} height={rows * ROW} viewBox={`0 0 ${W} ${rows * ROW}`} fill="none" className="absolute left-0 top-0 overflow-visible">
           <line x1={W / 2} x2={W / 2} y1="0" y2={cy(rows - 1)} stroke="#363638" strokeWidth="1" />
           {steps.map((s, i) =>
@@ -202,7 +202,7 @@ export function BeliefTrail({
           )}
         </svg>
 
-        <ol className="pl-[128px]">
+        <ol className="pl-[8rem]">
           {steps.map((s, i) => {
             const isRead = i < count;
             const isReading = i === count && reading;
@@ -210,7 +210,7 @@ export function BeliefTrail({
               return (
                 <li key={s.id} aria-hidden className="flex h-9 items-center">
                   <span
-                    className="h-[3px] animate-shimmer rounded-full motion-reduce:animate-none"
+                    className="h-[0.1875rem] animate-shimmer rounded-full motion-reduce:animate-none"
                     style={{
                       width: `${skeleton[i % skeleton.length]}%`,
                       backgroundImage: "linear-gradient(90deg,#29292b 30%,#3a3a3d 50%,#29292b 70%)",
@@ -224,14 +224,14 @@ export function BeliefTrail({
             return (
               <li key={s.id} className="flex h-9 items-center" style={autoPlay ? { animation: "belief-trail-in 0.35s ease-out both" } : undefined}>
                 <Glyph busy={isReading} />
-                <span className={cn("ml-2 shrink-0 text-[13px]", isReading ? "text-[#89898b]" : "text-[#a9a9ab]")}>{isReading ? "is reading" : "read"}</span>
-                <span className="ml-[6px] inline-flex h-[22px] min-w-0 items-center gap-[7px] rounded-[6px] bg-[#262628] pl-[5px] pr-[7px] text-[12.5px] text-fg">
-                  {s.icon && <span className="flex shrink-0 text-[14px] [&_svg]:size-[14px]" aria-hidden>{s.icon}</span>}
+                <span className={cn("ml-2 shrink-0 text-[0.8125rem]", isReading ? "text-[#89898b]" : "text-[#a9a9ab]")}>{isReading ? "is reading" : "read"}</span>
+                <span className="ml-[0.375rem] inline-flex h-[1.375rem] min-w-0 items-center gap-[0.4375rem] rounded-[0.375rem] bg-[#262628] pl-[0.3125rem] pr-[0.4375rem] text-[0.78125rem] text-fg">
+                  {s.icon && <span className="flex shrink-0 text-[0.875rem] [&_svg]:size-[0.875rem]" aria-hidden>{s.icon}</span>}
                   <span className="truncate">{s.title}</span>
                 </span>
                 {isRead && (
                   <span
-                    className="ml-auto shrink-0 pl-3 pr-[6px] text-[12.5px] tabular-nums"
+                    className="ml-auto shrink-0 pl-3 pr-[0.375rem] text-[0.78125rem] tabular-nums"
                     style={{ color: s.delta >= 0 ? "#4f86ea" : "#dd5f9c", animation: autoPlay ? "belief-trail-in 0.3s both" : undefined }}
                     aria-label={`${s.delta >= 0 ? "plus" : "minus"} ${Math.abs(s.delta)} points`}
                   >
@@ -245,13 +245,13 @@ export function BeliefTrail({
           {concluded ? (
             <li className="flex h-9 items-center" style={autoPlay ? { animation: "belief-trail-in 0.35s ease-out both" } : undefined}>
               <Glyph />
-              <span className="ml-2 text-[13px] text-[#a9a9ab]">concluded</span>
-              <span className={cn(badge, "ml-[6px] h-[22px] rounded-[6px] text-[13px] text-[#7a9ff7]")}>{verdict}</span>
+              <span className="ml-2 text-[0.8125rem] text-[#a9a9ab]">concluded</span>
+              <span className={cn(badge, "ml-[0.375rem] h-[1.375rem] rounded-[0.375rem] text-[0.8125rem] text-[#7a9ff7]")}>{verdict}</span>
             </li>
           ) : (
             <li aria-hidden className="flex h-9 items-center">
               <span
-                className="h-[3px] animate-shimmer rounded-full motion-reduce:animate-none"
+                className="h-[0.1875rem] animate-shimmer rounded-full motion-reduce:animate-none"
                 style={{ width: `${skeleton[n % skeleton.length]}%`, backgroundImage: "linear-gradient(90deg,#29292b 30%,#3a3a3d 50%,#29292b 70%)", backgroundSize: "200% 100%" }}
               />
             </li>

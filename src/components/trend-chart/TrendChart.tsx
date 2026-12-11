@@ -80,7 +80,7 @@ function niceMax(v: number) {
 }
 
 const itemCls =
-  "h-6 rounded-md px-2 text-[12.5px] font-medium text-muted transition-colors duration-150 hover:text-fg data-[state=on]:bg-hover data-[state=on]:text-fg";
+  "h-6 rounded-md px-2 text-[0.78125rem] font-medium text-muted transition-colors duration-150 hover:text-fg data-[state=on]:bg-hover data-[state=on]:text-fg";
 
 function Sparkline({ data, color }: { data: number[]; color: string }) {
   const id = useId();
@@ -91,7 +91,7 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
   const pts = data.map((v, i) => [(i / Math.max(1, data.length - 1)) * w, 1 + (1 - (v - min) / (max - min || 1)) * (h - 3)] as const);
   const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="mt-[13px] block h-[34px] w-full" preserveAspectRatio="none" aria-hidden>
+    <svg viewBox={`0 0 ${w} ${h}`} className="mt-[0.8125rem] block h-[2.125rem] w-full" preserveAspectRatio="none" aria-hidden>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={color} stopOpacity="0.22" />
@@ -154,17 +154,17 @@ export function TrendChart({
   const a = active != null ? pts[active] : null;
 
   return (
-    <div className={cn("flex w-[580px] flex-col gap-3", className)}>
-      <section className="rounded-xl border border-line bg-surface px-4 pb-[13px] pt-[14px] shadow-card">
+    <div className={cn("flex w-[36.25rem] flex-col gap-3", className)}>
+      <section className="rounded-xl border border-line bg-surface px-4 pb-[0.8125rem] pt-[0.875rem] shadow-card">
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="text-[13px] font-normal leading-5 text-muted">{title}</h3>
+            <h3 className="text-[0.8125rem] font-normal leading-5 text-muted">{title}</h3>
             <p className="mt-1.5 flex items-center gap-2">
-              <span className="text-[24px] font-medium leading-7 tabular-nums text-fg">{cur.total}</span>
+              <span className="text-[1.5rem] font-medium leading-7 tabular-nums text-fg">{cur.total}</span>
               {cur.delta && (
                 <span
                   className={cn(
-                    "flex h-[19px] items-center rounded-xs px-1.5 text-xs tabular-nums tracking-wide",
+                    "flex h-[1.1875rem] items-center rounded-xs px-1.5 text-xs tabular-nums tracking-wide",
                     tone === "positive" && "bg-success-bg text-success",
                     tone === "negative" && "bg-danger-bg text-danger",
                     tone === "neutral" && "bg-hover text-fg-soft",
@@ -212,10 +212,10 @@ export function TrendChart({
           </div>
         </div>
 
-        <div className="relative mt-[25px] pl-[38px]">
+        <div className="relative mt-[1.5625rem] pl-[2.375rem]">
           {ticks.map((t, i) => (
-            <span key={i} className="absolute left-0 -translate-y-1/2 text-[11.5px] leading-none tabular-nums text-subtle" style={{ top: (i / 2) * H }}>
-              <span className="block w-[28px] text-right">{formatValue(t)}</span>
+            <span key={i} className="absolute left-0 -translate-y-1/2 text-[0.71875rem] leading-none tabular-nums text-subtle" style={{ top: (i / 2) * H }}>
+              <span className="block w-[1.75rem] text-right">{formatValue(t)}</span>
             </span>
           ))}
           <div
@@ -264,7 +264,7 @@ export function TrendChart({
                 {!isBar && (
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-surface"
+                    className="pointer-events-none absolute size-[0.4375rem] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-surface"
                     style={{ left: `${(x(active) / W) * 100}%`, top: y(a.value), background: color }}
                   />
                 )}
@@ -283,7 +283,7 @@ export function TrendChart({
               </>
             )}
           </div>
-          <div className="mt-[9px] flex justify-between text-[11.5px] leading-[14px] text-subtle">
+          <div className="mt-[0.5625rem] flex justify-between text-[0.71875rem] leading-[0.875rem] text-subtle">
             {labelIdx.map((i) => (
               <span key={i}>{pts[i].label}</span>
             ))}
@@ -292,11 +292,11 @@ export function TrendChart({
       </section>
 
       {metrics && metrics.length > 0 && (
-        <div className="grid gap-[11px]" style={{ gridTemplateColumns: `repeat(${metrics.length}, minmax(0, 1fr))` }}>
+        <div className="grid gap-[0.6875rem]" style={{ gridTemplateColumns: `repeat(${metrics.length}, minmax(0, 1fr))` }}>
           {metrics.map((m) => (
-            <section key={m.label} className="h-[120px] rounded-xl border border-line bg-surface px-[14px] pt-[10px] shadow-card">
-              <h4 className="text-[12.5px] font-normal leading-5 text-muted">{m.label}</h4>
-              <p className="text-[15px] font-medium leading-6 tabular-nums text-fg">{m.value}</p>
+            <section key={m.label} className="h-[7.5rem] rounded-xl border border-line bg-surface px-[0.875rem] pt-[0.625rem] shadow-card">
+              <h4 className="text-[0.78125rem] font-normal leading-5 text-muted">{m.label}</h4>
+              <p className="text-[0.9375rem] font-medium leading-6 tabular-nums text-fg">{m.value}</p>
               <Sparkline data={m.data} color={color} />
             </section>
           ))}

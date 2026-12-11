@@ -67,7 +67,7 @@ export function MissionTimeline({
   const [inner, setInner] = useState(filters[0]?.value);
   const active = filter ?? inner;
   return (
-    <div className={cn("flex w-full max-w-[846px] flex-col gap-3", className)}>
+    <div className={cn("flex w-full max-w-[52.875rem] flex-col gap-3", className)}>
       <MissionHeader
         title={title}
         filters={filters}

@@ -98,8 +98,8 @@ export function AgentHandoffsScreen({ title, lanes, steps, edges, rows, columns,
   return (
     <AgentFrame brand="Northwind" activeId="Runs" nav={[navSection("a", ["Overview", "Agents", "Runs", "Workflows", "Tools"])]} footer={footer} contentClassName="overflow-y-auto">
       <div className="relative">
-        <header className="flex h-[72px] items-start justify-between px-5 pt-4">
-          <span className="text-[16px] font-medium text-fg">{title}</span>
+        <header className="flex h-[4.5rem] items-start justify-between px-5 pt-4">
+          <span className="text-[1rem] font-medium text-fg">{title}</span>
           <div className="flex items-center gap-1.5">
             <Button variant="secondary" size="sm" leadingIcon={<CircleDot />} onClick={onStop}>{labels.stop}</Button>
             <IconButton aria-label={labels.more} variant="secondary" size="lg"><MoreHorizontal /></IconButton>
@@ -108,16 +108,16 @@ export function AgentHandoffsScreen({ title, lanes, steps, edges, rows, columns,
         <div className="relative" style={{ height: lanes.length * LANE_H + 6 }}>
           {lanes.map((l, i) => (
             <div key={l.id} className="absolute inset-x-0 flex items-center border-b border-line/60" style={{ top: i * LANE_H, height: LANE_H }}>
-              <div className="flex w-[130px] items-center gap-2.5 pl-5">
+              <div className="flex w-[8.125rem] items-center gap-2.5 pl-5">
                 {l.icon ?? <PixelGlyph pattern={runningLanes.has(l.id) ? ["111", "111", "111"] : l.glyph} color={l.color} size={16} />}
-                <div className="min-w-0 leading-[18px]">
-                  <div className="text-[14px] text-fg">{l.name}</div>
-                  <div className="truncate text-[12px] text-muted">{l.role}</div>
+                <div className="min-w-0 leading-[1.125rem]">
+                  <div className="text-[0.875rem] text-fg">{l.name}</div>
+                  <div className="truncate text-[0.75rem] text-muted">{l.role}</div>
                 </div>
               </div>
             </div>
           ))}
-          <svg className="absolute left-0 top-[-72px] overflow-visible" width="1000" height="600" aria-hidden>
+          <svg className="absolute left-0 top-[-4.5rem] overflow-visible" width="1000" height="600" aria-hidden>
             {edges.map((e) => {
               const a = stepById[e.from]!;
               const b = stepById[e.to]!;
@@ -152,7 +152,7 @@ export function AgentHandoffsScreen({ title, lanes, steps, edges, rows, columns,
               return (
                 <div key={s.id} className="absolute" style={{ ...common, top: y }}>
                   <span className="absolute -translate-y-1/2 rotate-45 border border-line-strong bg-[#3a3a3e]" style={{ width: 16, height: 16, left: 2, top: 0 }} />
-                  <span className="absolute left-1/2 top-[18px] -translate-x-1/2 whitespace-nowrap rounded-md bg-[#2a2a2d] px-2 py-0.5 text-[12px] text-muted">{s.label}</span>
+                  <span className="absolute left-1/2 top-[1.125rem] -translate-x-1/2 whitespace-nowrap rounded-md bg-[#2a2a2d] px-2 py-0.5 text-[0.75rem] text-muted">{s.label}</span>
                 </div>
               );
             }
@@ -160,7 +160,7 @@ export function AgentHandoffsScreen({ title, lanes, steps, edges, rows, columns,
               <div
                 key={s.id}
                 className={cn(
-                  "absolute flex -translate-y-1/2 items-center gap-1.5 rounded-lg border px-2 text-[13px] leading-[17px]",
+                  "absolute flex -translate-y-1/2 items-center gap-1.5 rounded-lg border px-2 text-[0.8125rem] leading-[1.0625rem]",
                   st === "pending" && "border-line bg-[#232325] text-muted",
                   st === "done" && "border-line-strong bg-[#2b2b2e] text-fg",
                   st === "running" && "text-fg",
@@ -175,13 +175,13 @@ export function AgentHandoffsScreen({ title, lanes, steps, edges, rows, columns,
                 {st === "done" && <Check className="size-3 shrink-0 stroke-[2]" style={{ color: lane.color }} />}
                 {st === "running" && <PixelGlyph pattern={["111", "111", "111"]} color={lane.color} size={12} className="shrink-0" />}
                 <span className={cn("line-clamp-2", st === "running" && "")}>{s.label}</span>
-                {st !== "running" && <span className="absolute -right-[3px] top-1/2 size-[5px] -translate-y-1/2 rounded-full border border-line-strong bg-sunken" />}
+                {st !== "running" && <span className="absolute -right-[0.1875rem] top-1/2 size-[0.3125rem] -translate-y-1/2 rounded-full border border-line-strong bg-sunken" />}
               </div>
             );
           })}
         </div>
         <div role="table" className="mt-1 px-5">
-          <div role="row" className="grid h-[52px] grid-cols-[255px_280px_400px_150px_1fr] items-center text-[13px] text-[#909096]">
+          <div role="row" className="grid h-[3.25rem] grid-cols-[255px_280px_400px_150px_1fr] items-center text-[0.8125rem] text-[#909096]">
             <span role="columnheader">{columns.from}</span>
             <span role="columnheader">{columns.to}</span>
             <span role="columnheader">{columns.what}</span>
@@ -189,11 +189,11 @@ export function AgentHandoffsScreen({ title, lanes, steps, edges, rows, columns,
             <span role="columnheader" className="text-right">{columns.at}</span>
           </div>
           {rows.filter((r) => t >= r.appearAt).map((r) => (
-            <div key={r.id} role="row" className="grid h-[47px] grid-cols-[255px_280px_400px_150px_1fr] items-center border-t border-line/60 text-[14px] text-fg hover:bg-white/[0.02]">
+            <div key={r.id} role="row" className="grid h-[2.9375rem] grid-cols-[255px_280px_400px_150px_1fr] items-center border-t border-line/60 text-[0.875rem] text-fg hover:bg-white/[0.02]">
               <span role="cell" className="flex items-center gap-2"><PixelGlyph pattern={r.from.glyph} color={r.from.color} size={16} />{r.from.name}</span>
               <span role="cell" className="flex items-center gap-2"><ChevronRight className="size-3.5 text-[#909096]" /><PixelGlyph pattern={r.to.glyph} color={r.to.color} size={16} />{r.to.name}</span>
               <span role="cell" className="text-muted">{r.what}</span>
-              <span role="cell"><span className={cn("rounded-full px-2.5 py-0.5 text-[12px]", r.stateTone === "live" ? "bg-info-bg text-info" : "bg-raised text-muted")}>{r.state}</span></span>
+              <span role="cell"><span className={cn("rounded-full px-2.5 py-0.5 text-[0.75rem]", r.stateTone === "live" ? "bg-info-bg text-info" : "bg-raised text-muted")}>{r.state}</span></span>
               <span role="cell" className="flex items-center justify-end gap-3 text-muted">{r.at}<ChevronDown className="size-3.5 text-[#909096]" /></span>
             </div>
           ))}

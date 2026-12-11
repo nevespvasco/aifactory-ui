@@ -124,7 +124,7 @@ export function TagInput({
 
   return (
     <div className={cn("flex w-full flex-col", className)}>
-      <label htmlFor={id} className="mb-1.5 flex items-baseline gap-1.5 text-[13px] font-medium leading-5 text-fg">
+      <label htmlFor={id} className="mb-1.5 flex items-baseline gap-1.5 text-[0.8125rem] font-medium leading-5 text-fg">
         {label}
         {optional ? (
           <span className="text-xs font-normal text-subtle">{typeof optional === "string" ? optional : "Optional"}</span>
@@ -132,7 +132,7 @@ export function TagInput({
       </label>
       <div
         className={cn(
-          "flex min-h-8 cursor-text flex-wrap items-center gap-1 rounded-md border bg-surface p-[3px]",
+          "flex min-h-8 cursor-text flex-wrap items-center gap-1 rounded-md border bg-surface p-[0.1875rem]",
           "transition-[border-color,box-shadow] duration-150 ease-out-quint",
           "focus-within:border-line-strong focus-within:shadow-[0_0_0_3px_rgb(255_255_255/0.05)]",
           error ? "border-danger-line" : "border-line hover:border-line-strong",
@@ -150,14 +150,14 @@ export function TagInput({
             <li
               key={tag}
               className={cn(
-                "flex h-6 max-w-full animate-pop-in items-center gap-[5px] rounded-sm border border-line bg-raised pr-[3px] text-[12.75px] text-fg",
-                avatars ? "pl-[3px]" : "pl-2",
+                "flex h-6 max-w-full animate-pop-in items-center gap-[0.3125rem] rounded-sm border border-line bg-raised pr-[0.1875rem] text-[0.796875rem] text-fg",
+                avatars ? "pl-[0.1875rem]" : "pl-2",
               )}
             >
               {avatars ? (
                 <span
                   aria-hidden
-                  className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-[#3a3a3e] text-[10px] font-medium uppercase text-fg-soft"
+                  className="flex size-[1.125rem] shrink-0 items-center justify-center rounded-full bg-[#3a3a3e] text-[0.625rem] font-medium uppercase text-fg-soft"
                 >
                   {tag.charAt(0)}
                 </span>
@@ -194,11 +194,11 @@ export function TagInput({
           onBlur={() => {
             if (draft.trim() && add(draft)) setDraft("");
           }}
-          className="h-6 min-w-[120px] flex-1 bg-transparent px-1.5 text-[13px] text-fg outline-none placeholder:text-faint"
+          className="h-6 min-w-[7.5rem] flex-1 bg-transparent px-1.5 text-[0.8125rem] text-fg outline-none placeholder:text-faint"
         />
       </div>
       {error || hint || max !== undefined ? (
-        <div className="mt-1 flex items-start justify-between gap-3 text-xs leading-[18px]">
+        <div className="mt-1 flex items-start justify-between gap-3 text-xs leading-[1.125rem]">
           {error ? (
             <p id={`${id}-error`} role="alert" className="animate-fade-in text-[#e5776e]">
               {error}

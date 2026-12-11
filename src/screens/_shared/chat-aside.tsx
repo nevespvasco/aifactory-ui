@@ -26,7 +26,7 @@ export function ThreadColumn({
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto" role="log" aria-live="polite">
-        <div className="mx-auto flex flex-col text-[15px] leading-[23px] text-fg" style={{ width, paddingTop: topPad }}>
+        <div className="mx-auto flex flex-col text-[0.9375rem] leading-[1.4375rem] text-fg" style={{ width, paddingTop: topPad }}>
           {children}
         </div>
       </div>
@@ -39,7 +39,7 @@ export function ThreadColumn({
 }
 
 export function UserMessage({ children }: { children: ReactNode }) {
-  return <div className="ml-auto max-w-[600px] rounded-2xl bg-surface px-4 py-2 text-[15px] leading-6 text-fg">{children}</div>;
+  return <div className="ml-auto max-w-[37.5rem] rounded-2xl bg-surface px-4 py-2 text-[0.9375rem] leading-6 text-fg">{children}</div>;
 }
 
 export interface AsideTab {
@@ -53,14 +53,14 @@ export function AsideFrame({ tabs, activeId, children, bodyClassName, hideAdd }:
   return (
     <div className="flex h-full flex-col">
       {tabs && (
-        <div className="flex h-[46px] shrink-0 items-center gap-1 px-2">
+        <div className="flex h-[2.875rem] shrink-0 items-center gap-1 px-2">
           {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
               aria-current={t.id === activeId}
               className={cn(
-                "flex h-8 max-w-[170px] items-center gap-2 rounded-lg px-2.5 text-[14px] [&_svg]:size-4 [&_svg]:stroke-[1.5]",
+                "flex h-8 max-w-[10.625rem] items-center gap-2 rounded-lg px-2.5 text-[0.875rem] [&_svg]:size-4 [&_svg]:stroke-[1.5]",
                 t.id === activeId ? "bg-surface text-fg" : "text-muted hover:text-fg",
               )}
             >

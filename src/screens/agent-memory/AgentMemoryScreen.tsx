@@ -76,7 +76,7 @@ export function AgentMemoryScreen({ groups, tabs, selectedId, detail, labels, au
       asideWidth={389}
       aside={
         <DetailPanel tab={cur.text} tabIcon={<Brain />}>
-          <h2 className="text-[17px] font-medium leading-6 text-fg">{cur.text}</h2>
+          <h2 className="text-[1.0625rem] font-medium leading-6 text-fg">{cur.text}</h2>
           <div className="mt-3">
             <KeyValue label={labels.appliesTo} labelWidth={78}>
               <span className="inline-flex items-center gap-1.5"><Globe className="size-4 stroke-[1.5] text-muted" />{detail.appliesTo}<ChevronDown className="size-3.5 text-[#909096]" /></span>
@@ -86,9 +86,9 @@ export function AgentMemoryScreen({ groups, tabs, selectedId, detail, labels, au
           </div>
           <Caption className="mt-4">{labels.cameFrom}</Caption>
           <div className="mt-2 rounded-lg border border-line bg-sunken p-3">
-            <p className="text-[14px] leading-5 text-muted">{detail.cameFrom.question}</p>
-            <p className="mt-1.5 border-l-2 border-line-strong pl-2.5 text-[14px] leading-5 text-fg">{detail.cameFrom.answer}</p>
-            <div className="mt-2 flex items-center justify-between text-[13px] text-[#909096]">
+            <p className="text-[0.875rem] leading-5 text-muted">{detail.cameFrom.question}</p>
+            <p className="mt-1.5 border-l-2 border-line-strong pl-2.5 text-[0.875rem] leading-5 text-fg">{detail.cameFrom.answer}</p>
+            <div className="mt-2 flex items-center justify-between text-[0.8125rem] text-[#909096]">
               {detail.cameFrom.meta}
               <button type="button" className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-muted hover:bg-white/[0.04] hover:text-fg">{detail.cameFrom.open}<ChevronRight className="size-3.5" /></button>
             </div>
@@ -98,29 +98,29 @@ export function AgentMemoryScreen({ groups, tabs, selectedId, detail, labels, au
             {detail.usedIn.map((u) => (
               <li key={u.id} className="flex items-start gap-2.5 rounded-lg px-1 py-1.5 hover:bg-white/[0.03]">
                 <span className="mt-0.5 text-muted [&_svg]:size-4 [&_svg]:stroke-[1.5]">{u.icon}</span>
-                <div className="min-w-0 text-[14px] leading-5">
+                <div className="min-w-0 text-[0.875rem] leading-5">
                   <div className="text-fg">{u.title}</div>
-                  <div className="text-[13px] text-muted">{u.note}</div>
+                  <div className="text-[0.8125rem] text-muted">{u.note}</div>
                 </div>
               </li>
             ))}
           </ul>
-          <button type="button" onClick={() => { setGone((g) => [...g, cur.id]); onForget?.(cur.id); }} className="mt-3 inline-flex h-8 items-center gap-2 rounded-md px-1 text-[14px] text-muted hover:bg-white/[0.04] hover:text-danger">
+          <button type="button" onClick={() => { setGone((g) => [...g, cur.id]); onForget?.(cur.id); }} className="mt-3 inline-flex h-8 items-center gap-2 rounded-md px-1 text-[0.875rem] text-muted hover:bg-white/[0.04] hover:text-danger">
             <Trash2 className="size-4 stroke-[1.5]" />{labels.forget}
           </button>
         </DetailPanel>
       }
     >
       <div className="flex h-full flex-col">
-        <header className="flex h-[46px] shrink-0 items-center gap-3 px-3">
+        <header className="flex h-[2.875rem] shrink-0 items-center gap-3 px-3">
           <PillTabs tabs={tabs} value={filter} onValueChange={setFilter} aria-label="Memory" />
-          <label className="ml-auto flex h-8 w-[232px] items-center gap-2 rounded-lg bg-surface px-2.5 text-[#909096] focus-within:ring-1 focus-within:ring-line-strong">
+          <label className="ml-auto flex h-8 w-[14.5rem] items-center gap-2 rounded-lg bg-surface px-2.5 text-[#909096] focus-within:ring-1 focus-within:ring-line-strong">
             <Search className="size-4 stroke-[1.5]" />
-            <input placeholder={labels.search} aria-label={labels.search} className="min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-[#909096]" />
+            <input placeholder={labels.search} aria-label={labels.search} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
           </label>
           <Button variant="secondary" size="sm" leadingIcon={<Plus />} onClick={onRemember}>{labels.remember}</Button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-[10px] pb-3 pt-3">
+        <div className="min-h-0 flex-1 overflow-y-auto px-[0.625rem] pb-3 pt-3">
           {groups.map((g) => {
             const rows = g.rows.filter((r) => !gone.includes(r.id));
             const isOpen = open[g.id] ?? true;
@@ -130,11 +130,11 @@ export function AgentMemoryScreen({ groups, tabs, selectedId, detail, labels, au
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpen((o) => ({ ...o, [g.id]: !isOpen }))}
-                  className="flex h-9 w-full items-center gap-2 rounded-lg bg-[#1e1e1e] px-3 text-[14px] font-medium text-fg hover:bg-[#222]"
+                  className="flex h-9 w-full items-center gap-2 rounded-lg bg-[#1e1e1e] px-3 text-[0.875rem] font-medium text-fg hover:bg-[#222]"
                 >
                   <FolderOpen className="size-4 stroke-[1.5] text-muted" />
                   {g.label}
-                  <span className="rounded-md bg-raised px-1.5 text-[12px] font-normal leading-[18px] text-muted">{rows.length}</span>
+                  <span className="rounded-md bg-raised px-1.5 text-[0.75rem] font-normal leading-[1.125rem] text-muted">{rows.length}</span>
                   <ChevronDown className={cn("ml-auto size-3.5 text-[#909096] transition-transform", !isOpen && "-rotate-90")} />
                 </button>
                 {isOpen && (
@@ -147,13 +147,13 @@ export function AgentMemoryScreen({ groups, tabs, selectedId, detail, labels, au
                             type="button"
                             aria-pressed={r.id === sel}
                             onClick={() => setSel(r.id)}
-                            className={cn("flex h-[46px] w-full items-center gap-3 rounded-lg px-3 text-left text-[14px] transition-colors hover:bg-white/[0.03]", r.id === sel && "bg-[#202022]")}
+                            className={cn("flex h-[2.875rem] w-full items-center gap-3 rounded-lg px-3 text-left text-[0.875rem] transition-colors hover:bg-white/[0.03]", r.id === sel && "bg-[#202022]")}
                           >
                             <SourceIcon source={r.source} />
                             <span className="min-w-0 flex-1 truncate text-fg">{r.text}</span>
-                            <span className="w-[110px] truncate text-right text-[13px] text-[#909096]">{r.source}</span>
-                            <span className="w-[44px] text-right text-[13px] text-muted">{b ? b.uses : r.uses}×</span>
-                            <span className="w-[44px] text-right text-[13px] text-muted">{b ? b.last : r.last}</span>
+                            <span className="w-[6.875rem] truncate text-right text-[0.8125rem] text-[#909096]">{r.source}</span>
+                            <span className="w-[2.75rem] text-right text-[0.8125rem] text-muted">{b ? b.uses : r.uses}×</span>
+                            <span className="w-[2.75rem] text-right text-[0.8125rem] text-muted">{b ? b.last : r.last}</span>
                           </button>
                         </li>
                       );

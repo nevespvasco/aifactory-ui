@@ -39,7 +39,7 @@ import { cn } from "@/lib/cn";
 import { AppShell, type AppNavSection } from "../_layouts";
 import { ShellProgressCard, ShellPromoCard, type ShellProgress, type ShellPromo } from "../app-shell/AppShellScreen";
 
-const ic = "size-[18px] stroke-[1.5]";
+const ic = "size-[1.125rem] stroke-[1.5]";
 
 const icons: Record<string, ReactNode> = {
   Thread: <MessageCircle className={ic} />,
@@ -78,7 +78,7 @@ export function navSection(id: string, labels: string[], badges: Record<string, 
       id: l,
       label: l,
       icon: icons[l] ?? <Settings className={ic} />,
-      trailing: badges[l] ? <span className="text-[13px] text-[#909096]">{badges[l]}</span> : undefined,
+      trailing: badges[l] ? <span className="text-[0.8125rem] text-[#909096]">{badges[l]}</span> : undefined,
     })),
   };
 }
@@ -146,7 +146,7 @@ export function DetailPanel({ tab, tabIcon, onClose, children, className }: Deta
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-11 shrink-0 items-center justify-between px-2">
-        <div className="flex h-7 w-[165px] max-w-full items-center gap-2 rounded-md bg-surface px-2.5 text-[14px] text-fg">
+        <div className="flex h-7 w-[10.3125rem] max-w-full items-center gap-2 rounded-md bg-surface px-2.5 text-[0.875rem] text-fg">
           {tabIcon && <span className="inline-flex shrink-0 text-muted [&_svg]:size-4 [&_svg]:stroke-[1.5]">{tabIcon}</span>}
           <span className="min-w-0 flex-1 truncate">{tab}</span>
           <button type="button" aria-label="Close tab" onClick={onClose} className="inline-flex text-muted hover:text-fg">
@@ -154,7 +154,7 @@ export function DetailPanel({ tab, tabIcon, onClose, children, className }: Deta
           </button>
         </div>
         <button type="button" aria-label="Toggle panel" className="mr-1 inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
-          <PanelRight className="size-[18px] stroke-[1.5]" />
+          <PanelRight className="size-[1.125rem] stroke-[1.5]" />
         </button>
       </div>
       <div className={cn("mx-1.5 mb-1.5 min-h-0 flex-1 overflow-hidden rounded-lg bg-surface px-4 pt-4", className)}>{children}</div>
@@ -165,7 +165,7 @@ export function DetailPanel({ tab, tabIcon, onClose, children, className }: Deta
 /** Live indicator + primary action used in several screen headers. */
 export function LiveDot({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[14px] text-muted">
+    <span className="inline-flex items-center gap-1.5 text-[0.875rem] text-muted">
       <span className="size-1.5 rounded-full bg-success" />
       {label}
     </span>

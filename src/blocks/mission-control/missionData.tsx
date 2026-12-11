@@ -44,7 +44,7 @@ export const agents: FleetAgent[] = [
     subAgents: [
       { id: "researcher", name: "Researcher", model: "Sonnet 5.5", icon: <ClaudeGlyph />, status: "done", tools: [notion], task: "Compare the pricing of five competitors", cost: 0.18, elapsedSeconds: 900 },
       { id: "writer", name: "Writer", model: "Sonnet 5.5", icon: <ClaudeGlyph />, status: "running", tools: [figma], task: "Write the copy for the three plans", cost: 0.21, elapsedSeconds: 1085 },
-      { id: "release", name: "Release", model: "GPT-6 Sol", icon: <OpenAIGlyph />, status: "needs-you", tools: [{ id: "git", label: "GitHub", icon: <span className="size-full rounded-[2px] bg-[#2a2a2d]" /> }], task: "Merge the checkout fix", cost: 0.34, elapsedSeconds: 845 },
+      { id: "release", name: "Release", model: "GPT-6 Sol", icon: <OpenAIGlyph />, status: "needs-you", tools: [{ id: "git", label: "GitHub", icon: <span className="size-full rounded-[0.125rem] bg-[#2a2a2d]" /> }], task: "Merge the checkout fix", cost: 0.34, elapsedSeconds: 845 },
     ],
   },
   {

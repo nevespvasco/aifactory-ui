@@ -94,7 +94,7 @@ export function ContextTarget({ children, icon }: { children: ReactNode; icon?: 
 /** Filled blue chip mentioning a report. */
 export function ContextChip({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
   return (
-    <span className="mx-0.5 inline-flex h-6 items-center gap-1.5 rounded-md bg-info-bg px-2 align-middle text-[14px] font-medium text-[#5aa9f2] [&_svg]:size-3.5">
+    <span className="mx-0.5 inline-flex h-6 items-center gap-1.5 rounded-md bg-info-bg px-2 align-middle text-[0.875rem] font-medium text-[#5aa9f2] [&_svg]:size-3.5">
       {icon}
       {children}
     </span>
@@ -144,32 +144,32 @@ export function ClientContext({
     setDraft("");
   };
   return (
-    <section className={cn("w-[1052px]", className)} style={{ zoom: scale }}>
+    <section className={cn("w-[65.75rem]", className)} style={{ zoom: scale }}>
       <header className="flex items-start gap-3">
-        <span className="flex size-[42px] shrink-0 items-center justify-center rounded-[10px] bg-[#0a95ff] text-[20px] font-medium text-white">
+        <span className="flex size-[2.625rem] shrink-0 items-center justify-center rounded-[0.625rem] bg-[#0a95ff] text-[1.25rem] font-medium text-white">
           {initial}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-[28px] font-medium leading-8 text-fg">{name}</h2>
-          <p className="text-[14px] leading-5 text-muted">{details}</p>
+          <h2 className="text-[1.75rem] font-medium leading-8 text-fg">{name}</h2>
+          <p className="text-[0.875rem] leading-5 text-muted">{details}</p>
         </div>
         <div className="mt-1 flex items-center gap-3">
-          <span className="inline-flex h-8 items-center gap-2 rounded-lg bg-[#252527] px-3 text-[14px] text-muted">
+          <span className="inline-flex h-8 items-center gap-2 rounded-lg bg-[#252527] px-3 text-[0.875rem] text-muted">
             <span className="size-1.5 rounded-full bg-subtle" />
             {syncLabel}
             <RefreshCw className="size-3.5 stroke-[1.5]" />
           </span>
-          <Button variant="ghost" size="md" onClick={onSwitchClient} trailingIcon={<ChevronsUpDown />} className="text-[14px] text-fg">
+          <Button variant="ghost" size="md" onClick={onSwitchClient} trailingIcon={<ChevronsUpDown />} className="text-[0.875rem] text-fg">
             {switchLabel}
           </Button>
         </div>
       </header>
       <ul className="mt-6 grid grid-cols-4 gap-4">
         {metrics.map((m) => (
-          <li key={m.id} className="h-[100px] rounded-xl border border-line bg-[#1b1b1d] p-4">
-            <p className="text-[14px] leading-5 text-muted">{m.label}</p>
+          <li key={m.id} className="h-[6.25rem] rounded-xl border border-line bg-[#1b1b1d] p-4">
+            <p className="text-[0.875rem] leading-5 text-muted">{m.label}</p>
             <div className="mt-2.5 flex items-center justify-between">
-              <span className="text-[24px] font-medium leading-8 text-fg">{m.value}</span>
+              <span className="text-[1.5rem] font-medium leading-8 text-fg">{m.value}</span>
               <Sparkline data={m.trend} />
             </div>
           </li>
@@ -179,11 +179,11 @@ export function ClientContext({
         <div className="flex items-center justify-between">
           <SegmentedControl variant="track" size="lg" options={tabs} defaultValue={defaultTab} aria-label="Client sections" />
           <div className="flex items-center gap-3">
-            <label className="flex h-8 w-[230px] items-center gap-2 rounded-lg bg-[#252527] px-3 text-muted focus-within:ring-1 focus-within:ring-white/25">
+            <label className="flex h-8 w-[14.375rem] items-center gap-2 rounded-lg bg-[#252527] px-3 text-muted focus-within:ring-1 focus-within:ring-white/25">
               <Search className="size-4 stroke-[1.5]" />
-              <input aria-label={searchPlaceholder} placeholder={searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-muted" />
+              <input aria-label={searchPlaceholder} placeholder={searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-muted" />
             </label>
-            <Button variant="ghost" size="md" leadingIcon={<ListFilter />} trailingIcon={<ChevronsUpDown className="!size-3" />} className="bg-[#252527] text-[14px] font-medium text-fg">
+            <Button variant="ghost" size="md" leadingIcon={<ListFilter />} trailingIcon={<ChevronsUpDown className="!size-3" />} className="bg-[#252527] text-[0.875rem] font-medium text-fg">
               {filterLabel}
             </Button>
           </div>
@@ -203,31 +203,31 @@ export function ClientContext({
                 if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit();
               }}
               placeholder={placeholder}
-              className="block w-full resize-none bg-transparent text-[15px] leading-6 text-fg outline-none placeholder:text-[#909096]"
+              className="block w-full resize-none bg-transparent text-[0.9375rem] leading-6 text-fg outline-none placeholder:text-[#909096]"
             />
             <div className="mt-1.5 flex items-center justify-between">
               <button type="button" aria-label="Attach a file" className="rounded-md p-1 text-[#909096] transition-colors hover:text-fg">
-                <Paperclip className="size-[18px] stroke-[1.5]" />
+                <Paperclip className="size-[1.125rem] stroke-[1.5]" />
               </button>
               <div className="flex items-center gap-2">
                 <Kbd keys={["⌘"]} />
                 <Kbd>Enter</Kbd>
-                <Button variant="secondary" size="md" disabled={!draft.trim()} onClick={submit} className="bg-[#2a2a2c] text-[14px]">
+                <Button variant="secondary" size="md" disabled={!draft.trim()} onClick={submit} className="bg-[#2a2a2c] text-[0.875rem]">
                   {submitLabel}
                 </Button>
               </div>
             </div>
           </div>
         </div>
-        <ol className="mt-[25px]">
+        <ol className="mt-[1.5625rem]">
           {entries.map((e) => (
-            <li key={e.id} className="flex gap-4 py-[14px]">
+            <li key={e.id} className="flex gap-4 py-[0.875rem]">
               {e.tile ?? (
-                <span className="flex size-[33px] shrink-0 items-center justify-center rounded-[10px] border border-line text-[#909096] [&_svg]:size-4 [&_svg]:stroke-[1.5]">
+                <span className="flex size-[2.0625rem] shrink-0 items-center justify-center rounded-[0.625rem] border border-line text-[#909096] [&_svg]:size-4 [&_svg]:stroke-[1.5]">
                   {e.icon}
                 </span>
               )}
-              <div className="min-w-0 flex-1 text-[15px] leading-6 text-muted">
+              <div className="min-w-0 flex-1 text-[0.9375rem] leading-6 text-muted">
                 <p className="flex flex-wrap items-center gap-x-2">
                   {e.person && <Avatar name={e.person} size="sm" />}
                   {e.person && <span className="font-medium text-fg">{e.person}</span>}

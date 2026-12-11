@@ -56,11 +56,11 @@ const TOP = 104;
 const BAR = 23.5;
 
 const badge: Record<Exclude<RoadmapStatus, "planned">, { cls: string; label: string; icon: ReactNode }> = {
-  "on-track": { cls: "bg-[#1f3a2b] text-[#5fd08f]", label: "On track", icon: <Activity className="size-[10px]" strokeWidth={2.5} /> },
-  behind: { cls: "bg-[#44301c] text-[#f0983e]", label: "Behind", icon: <Activity className="size-[10px]" strokeWidth={2.5} /> },
-  "at-risk": { cls: "bg-[#4a2224] text-[#f0625f]", label: "At risk", icon: <Activity className="size-[10px]" strokeWidth={2.5} /> },
-  paused: { cls: "bg-[#1f3350] text-[#5aa2f2]", label: "Paused", icon: <Pause className="size-[8px] fill-current" strokeWidth={1} /> },
-  done: { cls: "bg-[#2e2c52] text-[#a79df5]", label: "Done", icon: <Check className="size-[10px]" strokeWidth={3} /> },
+  "on-track": { cls: "bg-[#1f3a2b] text-[#5fd08f]", label: "On track", icon: <Activity className="size-[0.625rem]" strokeWidth={2.5} /> },
+  behind: { cls: "bg-[#44301c] text-[#f0983e]", label: "Behind", icon: <Activity className="size-[0.625rem]" strokeWidth={2.5} /> },
+  "at-risk": { cls: "bg-[#4a2224] text-[#f0625f]", label: "At risk", icon: <Activity className="size-[0.625rem]" strokeWidth={2.5} /> },
+  paused: { cls: "bg-[#1f3350] text-[#5aa2f2]", label: "Paused", icon: <Pause className="size-[0.5rem] fill-current" strokeWidth={1} /> },
+  done: { cls: "bg-[#2e2c52] text-[#a79df5]", label: "Done", icon: <Check className="size-[0.625rem]" strokeWidth={3} /> },
 };
 const HATCH = "repeating-linear-gradient(135deg, rgb(150 135 230 / 0.2) 0 1px, transparent 1px 6px)";
 
@@ -102,34 +102,34 @@ export function AgentRoadmap({ tasks, start, weeks = 23, today, weekWidth = 36, 
     <section
       aria-label="Roadmap"
       className={cn(
-        "relative w-[772px] max-w-full overflow-hidden rounded-2xl border border-line bg-[#1c1c1e] shadow-card [mask-image:linear-gradient(90deg,transparent,#000_37px,#000_calc(100%-94px),transparent)]",
+        "relative w-[48.25rem] max-w-full overflow-hidden rounded-2xl border border-line bg-[#1c1c1e] shadow-card [mask-image:linear-gradient(90deg,transparent,#000_37px,#000_calc(100%-94px),transparent)]",
         className,
       )}
       style={{ height }}
     >
       <div aria-hidden className="absolute inset-0">
         {ticks.map((t) => (
-          <span key={t.i} className="absolute top-[20px] h-[9px] w-px bg-white/[0.14]" style={{ left: t.x }} />
+          <span key={t.i} className="absolute top-[1.25rem] h-[0.5625rem] w-px bg-white/[0.14]" style={{ left: t.x }} />
         ))}
         {months.map((m) => (
           <span key={m.x}>
-            <span className="absolute top-[17px] bg-[#1c1c1e] pl-[1px] pr-[5px] text-[11.5px] font-medium uppercase leading-4 tracking-[0.05em] text-muted" style={{ left: m.x }}>
+            <span className="absolute top-[1.0625rem] bg-[#1c1c1e] pl-[1px] pr-[0.3125rem] text-[0.71875rem] font-medium uppercase leading-4 tracking-[0.05em] text-muted" style={{ left: m.x }}>
               {m.label}
             </span>
-            <span className="absolute bottom-0 top-[54px] w-px bg-[repeating-linear-gradient(180deg,rgb(255_255_255/0.09)_0_3px,transparent_3px_6px)]" style={{ left: m.x }} />
+            <span className="absolute bottom-0 top-[3.375rem] w-px bg-[repeating-linear-gradient(180deg,rgb(255_255_255/0.09)_0_3px,transparent_3px_6px)]" style={{ left: m.x }} />
           </span>
         ))}
         {ticks.map((t) =>
           t.hidden ? null : (
-            <span key={t.i} className="absolute top-[37px] -translate-x-1/2 text-[12px] leading-[18px] tabular-nums text-subtle" style={{ left: t.x }}>
+            <span key={t.i} className="absolute top-[2.3125rem] -translate-x-1/2 text-[0.75rem] leading-[1.125rem] tabular-nums text-subtle" style={{ left: t.x }}>
               {t.label}
             </span>
           ),
         )}
         {todayX !== null && (
           <>
-            <span className="absolute bottom-0 top-[54px] w-px bg-[#4f4a80]" style={{ left: todayX }} />
-            <span className="absolute top-[37px] -translate-x-1/2 whitespace-nowrap rounded-[6px] bg-[#b9b1f7] px-[6px] text-[12px] font-medium leading-[18px] text-[#1c1a30]" style={{ left: todayX }}>
+            <span className="absolute bottom-0 top-[3.375rem] w-px bg-[#4f4a80]" style={{ left: todayX }} />
+            <span className="absolute top-[2.3125rem] -translate-x-1/2 whitespace-nowrap rounded-[0.375rem] bg-[#b9b1f7] px-[0.375rem] text-[0.75rem] font-medium leading-[1.125rem] text-[#1c1a30]" style={{ left: todayX }}>
               {todayLabel}
             </span>
           </>
@@ -169,17 +169,17 @@ export function AgentRoadmap({ tasks, start, weeks = 23, today, weekWidth = 36, 
           const fx = t.forecastEnd ? x(t.forecastEnd) : null;
           return (
             <li key={t.id}>
-              <div className="absolute flex h-5 items-center gap-[7px] whitespace-nowrap" style={{ left: g.x0, top: g.y - 24 }}>
+              <div className="absolute flex h-5 items-center gap-[0.4375rem] whitespace-nowrap" style={{ left: g.x0, top: g.y - 24 }}>
                 {t.icon && <span className="flex size-3 items-center justify-center text-subtle">{t.icon}</span>}
-                <span className="text-[12px] font-medium text-fg-soft">{t.title}</span>
+                <span className="text-[0.75rem] font-medium text-fg-soft">{t.title}</span>
                 {b && (
-                  <span title={b.label} className={cn("ml-[2px] flex size-4 items-center justify-center rounded-full", b.cls)}>
+                  <span title={b.label} className={cn("ml-[0.125rem] flex size-4 items-center justify-center rounded-full", b.cls)}>
                     {b.icon}
                     <span className="sr-only">{b.label}</span>
                   </span>
                 )}
                 {t.agentIcon && (
-                  <span className={cn("ml-[3px] flex size-3 items-center justify-center", status !== "done" && status !== "planned" && status !== "paused" && "animate-pulse-soft")}>
+                  <span className={cn("ml-[0.1875rem] flex size-3 items-center justify-center", status !== "done" && status !== "planned" && status !== "paused" && "animate-pulse-soft")}>
                     {t.agentIcon}
                   </span>
                 )}
@@ -188,16 +188,16 @@ export function AgentRoadmap({ tasks, start, weeks = 23, today, weekWidth = 36, 
                 type="button"
                 onClick={() => onTaskSelect?.(t)}
                 aria-label={`${t.title}: ${b?.label ?? "Planned"}, ${Math.round(p * 100)}% done, ${t.start} to ${t.forecastEnd ?? t.end}`}
-                className="group absolute rounded-[5px] outline-offset-2"
+                className="group absolute rounded-[0.3125rem] outline-offset-2"
                 style={{ left: g.x0, top: g.y, width: (fx ?? g.x1) - g.x0, height: BAR }}
               >
                 <span
-                  className="absolute inset-y-0 left-0 overflow-hidden rounded-[5px] border border-white/[0.05] bg-[#242426] transition-colors group-hover:bg-[#29292c]"
+                  className="absolute inset-y-0 left-0 overflow-hidden rounded-[0.3125rem] border border-white/[0.05] bg-[#242426] transition-colors group-hover:bg-[#29292c]"
                   style={{ width: w * intro }}
                 >
                   {p > 0 && (
                     <span
-                      className={cn("absolute inset-y-0 left-0 border-[#4d4780] bg-[#2a2740]", p >= 1 ? "rounded-[5px] border" : "rounded-l-[5px] border-y border-l")}
+                      className={cn("absolute inset-y-0 left-0 border-[#4d4780] bg-[#2a2740]", p >= 1 ? "rounded-[0.3125rem] border" : "rounded-l-[0.3125rem] border-y border-l")}
                       style={{ width: w * p, backgroundImage: HATCH }}
                     >
                       {status !== "done" && status !== "paused" && (
@@ -207,11 +207,11 @@ export function AgentRoadmap({ tasks, start, weeks = 23, today, weekWidth = 36, 
                   )}
                 </span>
                 {status !== "done" && p > 0 && intro >= p && (
-                  <span className="absolute inset-y-0 w-[2.5px] -translate-x-1/2 rounded-full" style={{ left: w * p, background: marker }} />
+                  <span className="absolute inset-y-0 w-[0.15625rem] -translate-x-1/2 rounded-full" style={{ left: w * p, background: marker }} />
                 )}
                 {fx !== null && (
                   <span
-                    className="absolute inset-y-0 rounded-r-[5px] border border-l-0 border-dashed border-[#e86aa0] bg-[linear-gradient(90deg,rgb(232_106_160/0.03),rgb(232_106_160/0.16))] transition-opacity duration-500"
+                    className="absolute inset-y-0 rounded-r-[0.3125rem] border border-l-0 border-dashed border-[#e86aa0] bg-[linear-gradient(90deg,rgb(232_106_160/0.03),rgb(232_106_160/0.16))] transition-opacity duration-500"
                     style={{ left: w, width: fx - g.x1, opacity: intro >= 1 ? 1 : 0 }}
                   />
                 )}
@@ -220,7 +220,7 @@ export function AgentRoadmap({ tasks, start, weeks = 23, today, weekWidth = 36, 
                     key={m.date}
                     title={m.label}
                     className={cn(
-                      "absolute top-1/2 size-[9px] -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[1.5px] border-[1.5px] border-[#c9c2fa] shadow-[0_0_0_1.5px_#1c1c1e] transition-opacity duration-300",
+                      "absolute top-1/2 size-[0.5625rem] -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[1.5px] border-[1.5px] border-[#c9c2fa] shadow-[0_0_0_1.5px_#1c1c1e] transition-opacity duration-300",
                       m.done ? "bg-[#c9c2fa]" : "bg-[#1c1c1e]",
                     )}
                     style={{ left: x(m.date) - g.x0, opacity: intro >= 1 ? 1 : 0 }}

@@ -62,7 +62,7 @@ export function CommandKbd({ children, className }: { children: ReactNode; class
   return (
     <kbd
       className={cn(
-        "inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border border-line-strong bg-surface px-1.5 font-sans text-xs leading-none text-muted",
+        "inline-flex h-5 min-w-5 items-center justify-center rounded-[0.3125rem] border border-line-strong bg-surface px-1.5 font-sans text-xs leading-none text-muted",
         className,
       )}
     >
@@ -147,12 +147,12 @@ function Panel({
   return (
     <div
       className={cn(
-        "flex max-h-[448px] w-[600px] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-[#1b1b1d] shadow-overlay",
+        "flex max-h-[28rem] w-[37.5rem] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-[#1b1b1d] shadow-overlay",
         className,
       )}
     >
       <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-line px-4">
-        <Search className="size-[18px] shrink-0 stroke-[1.5] text-muted" aria-hidden />
+        <Search className="size-[1.125rem] shrink-0 stroke-[1.5] text-muted" aria-hidden />
         <input
           autoFocus
           value={query}
@@ -168,9 +168,9 @@ function Panel({
           aria-activedescendant={active ? optId(active.id) : undefined}
           aria-autocomplete="list"
           aria-label={placeholder}
-          className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-subtle focus-visible:outline-none"
+          className="h-full min-w-0 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle focus-visible:outline-none"
         />
-        <CommandKbd className="h-5 w-[22px] px-0 text-subtle" aria-hidden>
+        <CommandKbd className="h-5 w-[1.375rem] px-0 text-subtle" aria-hidden>
           <CornerDownLeft className="size-3 stroke-[1.5]" />
         </CommandKbd>
       </div>
@@ -181,7 +181,7 @@ function Panel({
           <div key={g.id} role="group" aria-labelledby={`${uid}-h-${g.id}`}>
             <div
               id={`${uid}-h-${g.id}`}
-              className="px-3 pb-0.5 pt-1.5 text-[10px] font-medium uppercase tracking-[0.06em] text-subtle"
+              className="px-3 pb-0.5 pt-1.5 text-[0.625rem] font-medium uppercase tracking-[0.06em] text-subtle"
             >
               {g.heading}
             </div>
@@ -198,12 +198,12 @@ function Panel({
                   onPointerMove={() => !item.disabled && setActiveId(item.id)}
                   onClick={() => !item.disabled && choose(item)}
                   className={cn(
-                    "flex h-9 cursor-default items-center gap-2.5 rounded-lg px-2 text-[13px] transition-colors duration-100",
+                    "flex h-9 cursor-default items-center gap-2.5 rounded-lg px-2 text-[0.8125rem] transition-colors duration-100",
                     isActive && "bg-hover/80",
                     item.disabled && "opacity-45",
                   )}
                 >
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-[5px] border border-line-strong bg-canvas [&_svg]:size-3">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-[0.3125rem] border border-line-strong bg-canvas [&_svg]:size-3">
                     {item.icon}
                   </span>
                   <span className="truncate text-fg">{item.label}</span>

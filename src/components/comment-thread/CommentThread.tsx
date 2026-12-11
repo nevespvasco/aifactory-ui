@@ -81,11 +81,11 @@ function StatusLine({ status }: { status: CommentStatus }) {
     </>
   );
   if (!status.details)
-    return <div className="flex items-center gap-2 text-[13px] text-fg">{label}</div>;
+    return <div className="flex items-center gap-2 text-[0.8125rem] text-fg">{label}</div>;
   return (
     <Collapsible.Root open={open} onOpenChange={setOpen}>
       <Collapsible.Trigger
-        className="group -ml-1 flex cursor-pointer items-center gap-2 rounded-md px-1 text-[13px] text-fg transition-colors duration-150 hover:text-white"
+        className="group -ml-1 flex cursor-pointer items-center gap-2 rounded-md px-1 text-[0.8125rem] text-fg transition-colors duration-150 hover:text-white"
       >
         {label}
         <ChevronDown className="size-3 text-muted transition-transform duration-200 ease-out-quint group-data-[state=open]:rotate-180" />
@@ -127,13 +127,13 @@ export const Comment = forwardRef<HTMLDivElement, CommentProps>(function Comment
         ) : (
           <Avatar name={author.name} src={author.avatarSrc} size="xs" />
         )}
-        <span className="text-[14px] font-medium text-fg">{author.name}</span>
-        <span className="ml-auto text-[13px] text-subtle">{time}</span>
+        <span className="text-[0.875rem] font-medium text-fg">{author.name}</span>
+        <span className="ml-auto text-[0.8125rem] text-subtle">{time}</span>
       </div>
       {(body || command) && (
-        <p className="mt-0.5 pl-7 text-[13px] leading-5 text-fg-soft">
+        <p className="mt-0.5 pl-7 text-[0.8125rem] leading-5 text-fg-soft">
           {command && (
-            <code className="mr-1 rounded-[5px] bg-raised px-1.5 py-px font-sans text-[13px] text-muted">
+            <code className="mr-1 rounded-[0.3125rem] bg-raised px-1.5 py-px font-sans text-[0.8125rem] text-muted">
               {command}
             </code>
           )}
@@ -181,14 +181,14 @@ export const CommentThread = forwardRef<HTMLDivElement, CommentThreadProps>(func
     <div
       ref={ref}
       className={cn(
-        "flex h-[381px] w-[420px] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card",
+        "flex h-[23.8125rem] w-[26.25rem] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card",
         className,
       )}
       {...props}
     >
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line pl-4 pr-3.5">
-        <h3 className="text-[14px] font-medium text-fg">{title}</h3>
-        <span className="text-[13px] text-subtle">
+        <h3 className="text-[0.875rem] font-medium text-fg">{title}</h3>
+        <span className="text-[0.8125rem] text-subtle">
           {count} {count === 1 ? "message" : "messages"}
         </span>
         {onClose && (
@@ -219,7 +219,7 @@ export const CommentThread = forwardRef<HTMLDivElement, CommentThreadProps>(func
           onChange={(e) => setText(e.target.value)}
           placeholder={placeholder}
           aria-label="Reply"
-          className="h-7 min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-subtle"
+          className="h-7 min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-subtle"
         />
         <button
           type="submit"

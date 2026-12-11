@@ -23,25 +23,25 @@ const CARD_H = 177.5;
 function Card({ title, badge, action, actionIcon, dim, rotate, className }: Pick<EmptyCalendarProps, "title" | "badge" | "action" | "actionIcon"> & { dim?: boolean; rotate?: number; className?: string }) {
   return (
     <div
-      className={cn("absolute overflow-hidden rounded-[14px] border border-white/[0.1] bg-[#202022] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)]", className)}
+      className={cn("absolute overflow-hidden rounded-[0.875rem] border border-white/[0.1] bg-[#202022] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)]", className)}
       style={{ width: CARD_W, height: CARD_H, opacity: dim ? 0.92 : 1, transform: rotate ? `rotate(${rotate}deg)` : undefined }}
     >
-      <div className="absolute inset-x-5 top-[18px] flex items-center justify-between">
-        <span className="text-[17px] leading-[23px] text-[#8e8e93]">{title}</span>
-        <span className="rounded-lg bg-[#4a3a31] px-[7px] text-[11px] font-semibold uppercase leading-[23px] tracking-[0.09em] text-[#f1a979]">{badge}</span>
+      <div className="absolute inset-x-5 top-[1.125rem] flex items-center justify-between">
+        <span className="text-[1.0625rem] leading-[1.4375rem] text-[#8e8e93]">{title}</span>
+        <span className="rounded-lg bg-[#4a3a31] px-[0.4375rem] text-[0.6875rem] font-semibold uppercase leading-[1.4375rem] tracking-[0.09em] text-[#f1a979]">{badge}</span>
       </div>
-      <div className="absolute inset-x-5 top-[56px] flex flex-col gap-[4.5px]">
-        <i className="block h-[8px] rounded-[3px] bg-[#2b2b2e]" />
-        <i className="block h-[8px] rounded-[3px] bg-[#2b2b2e]" />
-        <i className="block h-[8px] w-[212px] rounded-[3px] bg-[#2b2b2e]" />
+      <div className="absolute inset-x-5 top-[3.5rem] flex flex-col gap-[0.28125rem]">
+        <i className="block h-[0.5rem] rounded-[0.1875rem] bg-[#2b2b2e]" />
+        <i className="block h-[0.5rem] rounded-[0.1875rem] bg-[#2b2b2e]" />
+        <i className="block h-[0.5rem] w-[13.25rem] rounded-[0.1875rem] bg-[#2b2b2e]" />
       </div>
       <button
         type="button"
         disabled
         tabIndex={dim ? -1 : undefined}
-        className="absolute inset-x-5 top-[106px] flex h-[51px] cursor-not-allowed items-center justify-center gap-2 rounded-[10px] border border-white/[0.06] bg-[#28282b] text-[14px] text-[#707075]"
+        className="absolute inset-x-5 top-[6.625rem] flex h-[3.1875rem] cursor-not-allowed items-center justify-center gap-2 rounded-[0.625rem] border border-white/[0.06] bg-[#28282b] text-[0.875rem] text-[#707075]"
       >
-        {actionIcon ?? <Ban className="size-[15px]" aria-hidden />}
+        {actionIcon ?? <Ban className="size-[0.9375rem]" aria-hidden />}
         {action}
       </button>
     </div>
@@ -58,7 +58,7 @@ export function EmptyCalendar({ title, badge, action, actionIcon, glow = ["rgba(
     <div className={cn("relative", className)} style={{ width: CARD_W + 64, height: CARD_H + 14 }}>
       <motion.div
         aria-hidden
-        className="absolute left-1/2 top-[149px] h-[92px] w-[404px] blur-[15px]"
+        className="absolute left-1/2 top-[9.3125rem] h-[5.75rem] w-[25.25rem] blur-[0.9375rem]"
         style={{
           background: `linear-gradient(90deg, ${glow[0]}, ${glow[1]})`,
           maskImage: "radial-gradient(ellipse 50% 50% at 50% 38%, #000 55%, transparent 100%)",
@@ -69,12 +69,12 @@ export function EmptyCalendar({ title, badge, action, actionIcon, glow = ["rgba(
       />
       <div
         aria-hidden
-        className="absolute left-[82px] top-0 h-[150px] w-[236px] rounded-[14px] border border-white/[0.07] bg-[#1b1b1d]"
+        className="absolute left-[5.125rem] top-0 h-[9.375rem] w-[14.75rem] rounded-[0.875rem] border border-white/[0.07] bg-[#1b1b1d]"
         style={{ transform: "rotate(-1deg)" }}
       />
-      <Card title={title} badge={badge} action={action} actionIcon={actionIcon} dim rotate={-2.4} className="left-0 top-[9px]" />
-      <Card title={title} badge={badge} action={action} actionIcon={actionIcon} dim rotate={2.4} className="left-16 top-[9px]" />
-      <div className="absolute left-8 top-[7px]" style={{ width: CARD_W, height: CARD_H }}>
+      <Card title={title} badge={badge} action={action} actionIcon={actionIcon} dim rotate={-2.4} className="left-0 top-[0.5625rem]" />
+      <Card title={title} badge={badge} action={action} actionIcon={actionIcon} dim rotate={2.4} className="left-16 top-[0.5625rem]" />
+      <div className="absolute left-8 top-[0.4375rem]" style={{ width: CARD_W, height: CARD_H }}>
         <Card title={title} badge={badge} action={action} actionIcon={actionIcon} className="left-0 top-0 !bg-[#1f1f21] shadow-[0_10px_30px_-8px_rgba(0,0,0,0.7)]" />
         <div aria-hidden className="pointer-events-none absolute inset-x-6 bottom-0 h-px bg-gradient-to-r from-[#d98a62] via-[#b9a2f0] to-[#8d8cf0] opacity-70" />
       </div>

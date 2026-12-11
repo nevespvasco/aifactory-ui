@@ -32,10 +32,10 @@ export interface AvatarProps extends Omit<HTMLAttributes<HTMLSpanElement>, "chil
 }
 
 const sizes: Record<AvatarSize, { box: string; text: string; dot: string; radius: string; glyph: number }> = {
-  xs: { box: "size-5", text: "text-[8px]", dot: "size-[7px]", radius: "rounded-[5px]", glyph: 2 },
-  sm: { box: "size-6", text: "text-[9px]", dot: "size-2", radius: "rounded-[6px]", glyph: 3 },
-  md: { box: "size-8", text: "text-[12px]", dot: "size-[10px]", radius: "rounded-md", glyph: 4 },
-  lg: { box: "size-10", text: "text-[13px]", dot: "size-3", radius: "rounded-lg", glyph: 5 },
+  xs: { box: "size-5", text: "text-[0.5rem]", dot: "size-[0.4375rem]", radius: "rounded-[0.3125rem]", glyph: 2 },
+  sm: { box: "size-6", text: "text-[0.5625rem]", dot: "size-2", radius: "rounded-[0.375rem]", glyph: 3 },
+  md: { box: "size-8", text: "text-[0.75rem]", dot: "size-[0.625rem]", radius: "rounded-md", glyph: 4 },
+  lg: { box: "size-10", text: "text-[0.8125rem]", dot: "size-3", radius: "rounded-lg", glyph: 5 },
 };
 
 const tones: Record<AvatarTone, string> = {
@@ -163,7 +163,7 @@ export interface AvatarGroupProps extends HTMLAttributes<HTMLDivElement> {
   ringColor?: string;
 }
 
-const overlap: Record<AvatarSize, string> = { xs: "-ml-[5px]", sm: "-ml-[6px]", md: "-ml-2", lg: "-ml-[10px]" };
+const overlap: Record<AvatarSize, string> = { xs: "-ml-[0.3125rem]", sm: "-ml-[0.375rem]", md: "-ml-2", lg: "-ml-[0.625rem]" };
 
 /** Overlapping stack of avatars with a `+N` overflow counter. */
 export function AvatarGroup({ avatars, max = 4, total, size = "sm", ringColor, className, style, ...props }: AvatarGroupProps) {

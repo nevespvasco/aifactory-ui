@@ -116,11 +116,11 @@ export function AppDirectory({
     onConnectedChange?.(a, next);
   };
   return (
-    <section className={cn("w-[1073px]", className)} style={{ zoom: scale }}>
+    <section className={cn("w-[67.0625rem]", className)} style={{ zoom: scale }}>
       <header className="flex items-start justify-between">
         <div>
-          <h2 className="text-[26px] font-medium leading-8 text-fg">{title}</h2>
-          <p className="mt-1.5 text-[14px] leading-5 text-muted">
+          <h2 className="text-[1.625rem] font-medium leading-8 text-fg">{title}</h2>
+          <p className="mt-1.5 text-[0.875rem] leading-5 text-muted">
             {description}
             {learnMore && (
               <>
@@ -133,7 +133,7 @@ export function AppDirectory({
             )}
           </p>
         </div>
-        {status && <span className="mt-2 text-[13px] text-[#909096]">{status}</span>}
+        {status && <span className="mt-2 text-[0.8125rem] text-[#909096]">{status}</span>}
       </header>
       <div className="mt-7 flex items-center gap-4">
         <label className="flex h-8 flex-1 items-center gap-2.5 rounded-lg bg-[#262628] px-3 text-muted focus-within:ring-1 focus-within:ring-white/25">
@@ -143,15 +143,15 @@ export function AppDirectory({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-muted"
+            className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-muted"
           />
         </label>
-        <Button variant="ghost" leadingIcon={<SlidersHorizontal />} className="text-[14px]">
+        <Button variant="ghost" leadingIcon={<SlidersHorizontal />} className="text-[0.875rem]">
           Filter
         </Button>
       </div>
       <div className="mt-6 flex gap-8">
-        <nav aria-label="Categories" className="flex w-[190px] shrink-0 flex-col gap-px">
+        <nav aria-label="Categories" className="flex w-[11.875rem] shrink-0 flex-col gap-px">
           {categories.map((c) => (
             <button
               key={c.id}
@@ -159,49 +159,49 @@ export function AppDirectory({
               aria-current={c.id === cat ? "true" : undefined}
               onClick={() => setCat(c.id)}
               className={cn(
-                "flex h-[30px] items-center gap-2.5 rounded-lg px-2.5 text-[14px] transition-colors",
+                "flex h-[1.875rem] items-center gap-2.5 rounded-lg px-2.5 text-[0.875rem] transition-colors",
                 c.id === cat ? "bg-[#2a2a2c] font-medium text-fg" : "text-muted hover:bg-white/[0.04] hover:text-fg",
               )}
             >
               <span className="text-[#909096] [&_svg]:size-4 [&_svg]:stroke-[1.5]">{c.icon}</span>
               {c.label}
-              <span className="ml-auto text-[13px] font-normal text-[#909096]">{c.count}</span>
+              <span className="ml-auto text-[0.8125rem] font-normal text-[#909096]">{c.count}</span>
             </button>
           ))}
         </nav>
         <div className="min-w-0 flex-1">
-          <h3 className="mb-3 flex h-6 items-center gap-1.5 text-[14px] font-medium text-fg">
+          <h3 className="mb-3 flex h-6 items-center gap-1.5 text-[0.875rem] font-medium text-fg">
             {current?.label}
             <span className="font-normal text-[#909096]">{current?.count}</span>
           </h3>
           <ul className="grid grid-cols-3 gap-3">
             {list.map((a) => (
-              <li key={a.id} className="flex h-[171px] flex-col rounded-xl border border-line bg-[#1b1b1d] p-4">
+              <li key={a.id} className="flex h-[10.6875rem] flex-col rounded-xl border border-line bg-[#1b1b1d] p-4">
                 <div className="flex items-center gap-3">
                   <span
                     className={cn(
-                      "flex size-[34px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[#2a2a2c] text-[20px] [&>svg]:size-5",
+                      "flex size-[2.125rem] shrink-0 items-center justify-center overflow-hidden rounded-[0.625rem] bg-[#2a2a2c] text-[1.25rem] [&>svg]:size-5",
                       a.tileClassName,
                     )}
                   >
                     {a.icon}
                   </span>
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-[14px] font-medium leading-5 text-fg">
+                    <p className="flex items-center gap-1.5 text-[0.875rem] font-medium leading-5 text-fg">
                       {a.name}
                       {a.verified && <BadgeCheck aria-label="Verified" className="size-4 fill-[#4aa3ff] text-[#1b1b1d]" />}
                     </p>
-                    <p className="text-[13px] leading-5 text-[#909096]">{a.by}</p>
+                    <p className="text-[0.8125rem] leading-5 text-[#909096]">{a.by}</p>
                   </div>
                 </div>
-                <p className="mt-4 line-clamp-2 text-[13px] leading-5 text-muted">{a.description}</p>
+                <p className="mt-4 line-clamp-2 text-[0.8125rem] leading-5 text-muted">{a.description}</p>
                 <Button
                   size="md"
                   aria-pressed={connected[a.id]}
                   onClick={() => toggle(a)}
                   leadingIcon={connected[a.id] ? <Link2 /> : undefined}
                   className={cn(
-                    "mt-auto h-[30px] self-start text-[13px]",
+                    "mt-auto h-[1.875rem] self-start text-[0.8125rem]",
                     connected[a.id] ? "bg-success-bg text-success hover:bg-success-bg [&_svg]:text-success" : "bg-sunken",
                   )}
                 >
@@ -210,11 +210,11 @@ export function AppDirectory({
               </li>
             ))}
             {discover && cat === categories[0]?.id && !q && (
-              <li className="flex h-[171px] flex-col rounded-xl border border-line bg-[#1b1b1d] p-4">
+              <li className="flex h-[10.6875rem] flex-col rounded-xl border border-line bg-[#1b1b1d] p-4">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-[14px] font-medium leading-5 text-fg">{discover.title}</p>
-                    <p className="text-[13px] leading-5 text-[#909096]">{discover.caption}</p>
+                    <p className="text-[0.875rem] font-medium leading-5 text-fg">{discover.title}</p>
+                    <p className="text-[0.8125rem] leading-5 text-[#909096]">{discover.caption}</p>
                   </div>
                   <span className="flex -space-x-1.5">
                     {discover.icons.map((ic, i) => (
@@ -227,13 +227,13 @@ export function AppDirectory({
                     ))}
                   </span>
                 </div>
-                <Button variant="ghost" size="md" className="mt-auto h-[30px] self-start text-[13px]" trailingIcon={<ChevronRight />}>
+                <Button variant="ghost" size="md" className="mt-auto h-[1.875rem] self-start text-[0.8125rem]" trailingIcon={<ChevronRight />}>
                   {discover.action}
                 </Button>
               </li>
             )}
           </ul>
-          {list.length === 0 && <p className="py-10 text-center text-[14px] text-muted">No apps match “{query}”.</p>}
+          {list.length === 0 && <p className="py-10 text-center text-[0.875rem] text-muted">No apps match “{query}”.</p>}
         </div>
       </div>
     </section>

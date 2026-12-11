@@ -13,7 +13,7 @@ import {
 import { cn } from "@/lib/cn";
 import { AppShell, type AppNavSection, type AppShellProps } from "../_layouts";
 
-const ic = "size-[18px] stroke-[1.5]";
+const ic = "size-[1.125rem] stroke-[1.5]";
 const ICONS: Record<string, ReactNode> = {
   Home: <Home className={ic} />, Chat: <MessageSquare className={ic} />, Thread: <MessageSquare className={ic} />,
   Runs: <Play className={ic} />, Analytics: <BarChart3 className={ic} />, Deliverables: <Package className={ic} />,
@@ -51,7 +51,7 @@ export function buildAgentNav(groups: AgentNavGroup[]): AppNavSection[] {
         id: it.label,
         label: it.label,
         icon: ICONS[it.label] ?? <Bot className={ic} />,
-        trailing: it.count !== undefined ? <span className="text-[13px] tabular-nums text-subtle">{it.count}</span> : undefined,
+        trailing: it.count !== undefined ? <span className="text-[0.8125rem] tabular-nums text-subtle">{it.count}</span> : undefined,
       };
     }),
   }));
@@ -80,7 +80,7 @@ export function AgentApp({
       brand={{
         name: workspace,
         icon: (
-          <span className="inline-flex size-5 items-center justify-center rounded-[5px] bg-raised text-[11px] font-medium text-fg">
+          <span className="inline-flex size-5 items-center justify-center rounded-[0.3125rem] bg-raised text-[0.6875rem] font-medium text-fg">
             {mark ?? workspace[0]}
           </span>
         ),
@@ -110,7 +110,7 @@ export function AsideBar({ title, icon, extra }: { title: string; icon?: ReactNo
   return (
     <div className="flex h-10 shrink-0 items-center justify-between px-3">
       <div className="flex min-w-0 items-center gap-1.5">
-        <span className="inline-flex h-[26px] max-w-[190px] items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2 text-[14px] text-fg [&_svg]:size-3.5 [&_svg]:text-muted">
+        <span className="inline-flex h-[1.625rem] max-w-[11.875rem] items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2 text-[0.875rem] text-fg [&_svg]:size-3.5 [&_svg]:text-muted">
           {icon}
           <span className="truncate">{title}</span>
           <X className="ml-1 size-3 shrink-0 text-subtle" aria-label="Close tab" />
@@ -118,7 +118,7 @@ export function AsideBar({ title, icon, extra }: { title: string; icon?: ReactNo
         {extra}
       </div>
       <button type="button" aria-label="Toggle panel" className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
-        <PanelRight className="size-[18px] stroke-[1.5]" />
+        <PanelRight className="size-[1.125rem] stroke-[1.5]" />
       </button>
     </div>
   );
@@ -137,7 +137,7 @@ const tone: Record<TagTone, string> = {
 /** Small status tag ("Done", "Needs you", "Failed"). */
 export function StatusTag({ tone: t = "neutral", children, className }: { tone?: TagTone; children: ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex h-5 shrink-0 items-center gap-1 rounded-[5px] px-1.5 text-[11.5px] leading-none", tone[t], className)}>
+    <span className={cn("inline-flex h-5 shrink-0 items-center gap-1 rounded-[0.3125rem] px-1.5 text-[0.71875rem] leading-none", tone[t], className)}>
       {children}
     </span>
   );
@@ -146,7 +146,7 @@ export function StatusTag({ tone: t = "neutral", children, className }: { tone?:
 /** Quiet section label used in side panels and lists. */
 export function SectionLabel({ children, action, className }: { children: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn("flex items-center justify-between text-[13px] text-muted", className)}>
+    <div className={cn("flex items-center justify-between text-[0.8125rem] text-muted", className)}>
       <span>{children}</span>
       {action}
     </div>
@@ -155,7 +155,7 @@ export function SectionLabel({ children, action, className }: { children: ReactN
 
 /** Coloured dot (project / agent colours). */
 export function ColorDot({ color, className }: { color: string; className?: string }) {
-  return <span aria-hidden className={cn("inline-block size-[7px] shrink-0 rounded-[2px]", className)} style={{ background: color }} />;
+  return <span aria-hidden className={cn("inline-block size-[0.4375rem] shrink-0 rounded-[0.125rem]", className)} style={{ background: color }} />;
 }
 
 /** Seconds since mount (or `start`), updated every 80ms; frozen at `start` when `autoPlay` is false. */

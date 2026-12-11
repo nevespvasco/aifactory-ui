@@ -352,18 +352,18 @@ export function AgentInbox({
 
   const counts = (it: InternalItem) =>
     it.searches === undefined && it.toolCalls === undefined ? null : (
-      <span className="flex shrink-0 items-center pl-2.5 text-[12.5px] text-[#77777d] tabular-nums">
+      <span className="flex shrink-0 items-center pl-2.5 text-[0.78125rem] text-[#77777d] tabular-nums">
         {it.searches !== undefined && (
           <span className="flex items-center gap-1.5" title={`${it.searches} searches`}>
-            <Search aria-hidden className="size-[11px]" strokeWidth={2.25} />
+            <Search aria-hidden className="size-[0.6875rem]" strokeWidth={2.25} />
             <span className="sr-only">Searches: </span>
             {it.searches}
           </span>
         )}
-        {it.searches !== undefined && it.toolCalls !== undefined && <span aria-hidden className="mx-2.5 h-[18px] w-px bg-line" />}
+        {it.searches !== undefined && it.toolCalls !== undefined && <span aria-hidden className="mx-2.5 h-[1.125rem] w-px bg-line" />}
         {it.toolCalls !== undefined && (
           <span className="flex items-center gap-1.5" title={`${it.toolCalls} tool calls`}>
-            <Wrench aria-hidden className="size-[11px]" strokeWidth={2.25} />
+            <Wrench aria-hidden className="size-[0.6875rem]" strokeWidth={2.25} />
             <span className="sr-only">Tool calls: </span>
             {it.toolCalls}
           </span>
@@ -380,7 +380,7 @@ export function AgentInbox({
   };
 
   const btn =
-    "inline-flex h-7 items-center rounded-md px-3 text-[13px] font-medium transition-[background-color,transform,opacity] duration-150 ease-out-quint " +
+    "inline-flex h-7 items-center rounded-md px-3 text-[0.8125rem] font-medium transition-[background-color,transform,opacity] duration-150 ease-out-quint " +
     "active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45";
 
   const renderCard = (it: InternalItem) => {
@@ -406,16 +406,16 @@ export function AgentInbox({
           aria-expanded={expanded}
           aria-controls={hasDetails ? panelId : undefined}
           onClick={() => toggle(it)}
-          className="block w-full rounded-xl pt-[11.5px] pr-3.5 pb-[11.5px] pl-3 text-left disabled:pointer-events-none"
+          className="block w-full rounded-xl pt-[0.71875rem] pr-3.5 pb-[0.71875rem] pl-3 text-left disabled:pointer-events-none"
         >
           <span className="flex h-5 items-center">
-            <Sparkle color={STATUS_COLOR[it.status]} className="ml-[3px]" />
-            <span className="ml-2 min-w-0 truncate text-[14px] font-medium tracking-[-0.005em] text-white">{it.title}</span>
+            <Sparkle color={STATUS_COLOR[it.status]} className="ml-[0.1875rem]" />
+            <span className="ml-2 min-w-0 truncate text-[0.875rem] font-medium tracking-[-0.005em] text-white">{it.title}</span>
           </span>
-          <span className={cn("mt-1.5 block text-[13px] leading-[19px] text-[#a3a3a8]", !expanded && "line-clamp-2")}>
+          <span className={cn("mt-1.5 block text-[0.8125rem] leading-[1.1875rem] text-[#a3a3a8]", !expanded && "line-clamp-2")}>
             {it.description}
           </span>
-          <span className="mt-[8.5px] flex flex-wrap items-center gap-y-0 text-[12.5px] leading-[21.5px]">
+          <span className="mt-[0.53125rem] flex flex-wrap items-center gap-y-0 text-[0.78125rem] leading-[1.34375rem]">
             <span className="mr-auto flex items-center gap-2 text-[#c9c9cd] tabular-nums">
               <StatusIcon status={it.status} />
               {statusLabel(it)}
@@ -445,7 +445,7 @@ export function AgentInbox({
               {
                 <div className="pr-3.5 pb-3 pl-3">
                   <div className="h-px bg-line" />
-                  {it.model && <p className="mt-3 text-[12.5px] leading-[18px] text-[#77777d]">{it.model}</p>}
+                  {it.model && <p className="mt-3 text-[0.78125rem] leading-[1.125rem] text-[#77777d]">{it.model}</p>}
                   {log.length > 0 && (
                     <ol aria-label="Activity" className="mt-2">
                       {log.map((entry, i) => {
@@ -453,7 +453,7 @@ export function AgentInbox({
                         return (
                           <motion.li
                             key={entry.id}
-                            className="relative flex items-start gap-3 pb-[5px] pl-3 text-[12.5px] leading-[18px]"
+                            className="relative flex items-start gap-3 pb-[0.3125rem] pl-3 text-[0.78125rem] leading-[1.125rem]"
                             initial={false}
                             onUpdate={MAIN_THREAD}
                             animate={
@@ -469,17 +469,17 @@ export function AgentInbox({
                           >
                             <span
                               aria-hidden
-                              className={cn("absolute top-[7px] left-0 size-1 rounded-full", latest ? "bg-white" : "bg-[#5d5d62]")}
+                              className={cn("absolute top-[0.4375rem] left-0 size-1 rounded-full", latest ? "bg-white" : "bg-[#5d5d62]")}
                             />
-                            {!latest && <span aria-hidden className="absolute top-[14px] bottom-[-4px] left-[1.5px] w-px bg-line" />}
+                            {!latest && <span aria-hidden className="absolute top-[0.875rem] bottom-[-0.25rem] left-[1.5px] w-px bg-line" />}
                             <span className={cn("min-w-0 flex-1", latest ? "text-[#b9b9be]" : "text-[#a3a3a8]")}>{entry.text}</span>
-                            <span className="shrink-0 text-[12.5px] text-[#77777d]">{entry.time}</span>
+                            <span className="shrink-0 text-[0.78125rem] text-[#77777d]">{entry.time}</span>
                           </motion.li>
                         );
                       })}
                     </ol>
                   )}
-                  <div className="mt-2 flex justify-end gap-[7px]">
+                  <div className="mt-2 flex justify-end gap-[0.4375rem]">
                     {it.status === "waiting" && it.approval ? (
                       <>
                         <button
@@ -520,11 +520,11 @@ export function AgentInbox({
   };
 
   return (
-    <div {...props} className={cn("w-[716px] max-w-full", disabled && "opacity-60", className)}>
+    <div {...props} className={cn("w-[44.75rem] max-w-full", disabled && "opacity-60", className)}>
       <div className="flex h-8 items-center justify-between">
-        <nav aria-label="Breadcrumb" className="flex items-center pl-px text-[14px]">
+        <nav aria-label="Breadcrumb" className="flex items-center pl-px text-[0.875rem]">
           <span className="text-[#77777d]">{section}</span>
-          <span aria-hidden className="mx-[11px] text-[#55555a]">
+          <span aria-hidden className="mx-[0.6875rem] text-[#55555a]">
             /
           </span>
           <h2 aria-current="page" className="font-medium text-fg">
@@ -537,14 +537,14 @@ export function AgentInbox({
           onValueChange={setView}
           disabled={disabled}
           aria-label="View"
-          className="flex h-8 items-center rounded-[10px] bg-[#18181a] p-[3px]"
+          className="flex h-8 items-center rounded-[0.625rem] bg-[#18181a] p-[0.1875rem]"
         >
           {(["board", "list"] as const).map((v) => (
             <ToggleGroup.Item
               key={v}
               value={v}
               className={cn(
-                "flex h-[26px] items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] font-medium capitalize transition-colors duration-150 ease-out-quint",
+                "flex h-[1.625rem] items-center gap-1.5 rounded-[0.4375rem] px-2.5 text-[0.8125rem] font-medium capitalize transition-colors duration-150 ease-out-quint",
                 "text-[#85858b] hover:text-fg data-[state=on]:bg-[#232325] data-[state=on]:text-fg disabled:pointer-events-none",
               )}
             >
@@ -555,25 +555,25 @@ export function AgentInbox({
         </ToggleGroup.Root>
       </div>
 
-      <div className={cn("-mx-px mt-3 grid items-start gap-[9px]", view === "board" ? "grid-cols-3" : "grid-cols-1")}>
+      <div className={cn("-mx-px mt-3 grid items-start gap-[0.5625rem]", view === "board" ? "grid-cols-3" : "grid-cols-1")}>
         {columns.map((col) => {
           const list = state.filter((it) => it.columnId === col.id);
           const headingId = `${uid}-${col.id}`;
           return (
-            <section key={col.id} aria-labelledby={headingId} className="min-w-0 rounded-[14px] bg-[#18181a] p-[3px]">
-              <header className="relative flex h-[34px] items-center justify-center">
-                <Sparkle color="#3f83d6" className="absolute top-[13px] left-[13px] size-3" />
-                <h3 id={headingId} className="text-[11px] font-medium tracking-[0.09em] text-[#77777d] uppercase">
+            <section key={col.id} aria-labelledby={headingId} className="min-w-0 rounded-[0.875rem] bg-[#18181a] p-[0.1875rem]">
+              <header className="relative flex h-[2.125rem] items-center justify-center">
+                <Sparkle color="#3f83d6" className="absolute top-[0.8125rem] left-[0.8125rem] size-3" />
+                <h3 id={headingId} className="text-[0.6875rem] font-medium tracking-[0.09em] text-[#77777d] uppercase">
                   {col.label}
                 </h3>
                 <span
                   aria-label={`${list.length} runs`}
-                  className="absolute top-[9px] right-2 grid h-[18px] min-w-5 place-items-center rounded-[5px] bg-[#252527] px-1 text-[11.5px] text-[#a3a3a8] tabular-nums"
+                  className="absolute top-[0.5625rem] right-2 grid h-[1.125rem] min-w-5 place-items-center rounded-[0.3125rem] bg-[#252527] px-1 text-[0.71875rem] text-[#a3a3a8] tabular-nums"
                 >
                   {list.length}
                 </span>
               </header>
-              <ul className={cn("flex flex-col gap-1.5", list.length === 0 && "min-h-[60px]")}>{list.map(renderCard)}</ul>
+              <ul className={cn("flex flex-col gap-1.5", list.length === 0 && "min-h-[3.75rem]")}>{list.map(renderCard)}</ul>
             </section>
           );
         })}

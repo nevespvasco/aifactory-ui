@@ -90,7 +90,7 @@ export function StatCard({
 
   return (
     <article className={cn("flex min-w-0 flex-col rounded-xl border border-line bg-surface p-4 shadow-card", className)}>
-      <h3 className="text-[13px] leading-4 text-muted">{label}</h3>
+      <h3 className="text-[0.8125rem] leading-4 text-muted">{label}</h3>
       <p className="mt-1.5 text-2xl font-medium leading-7 tracking-[-0.01em] text-fg tabular-nums">
         <span className="sr-only">{format(value)}</span>
         <span aria-hidden>{format(shown)}</span>
@@ -99,13 +99,13 @@ export function StatCard({
         <p className="mt-1.5 flex items-center gap-1.5 text-xs leading-5 text-subtle">
           <span
             className={cn(
-              "inline-flex h-5 items-center gap-1 rounded-[5px] px-1.5 font-medium tabular-nums tracking-wide",
+              "inline-flex h-5 items-center gap-1 rounded-[0.3125rem] px-1.5 font-medium tabular-nums tracking-wide",
               tone === "good" && "bg-success-bg text-success",
               tone === "bad" && "bg-danger-bg text-[#f08377]",
               tone === "neutral" && "bg-raised text-muted",
             )}
           >
-            <svg aria-hidden viewBox="0 0 6 5" className={cn("h-[5px] w-1.5", delta.direction === "down" && "rotate-180")}>
+            <svg aria-hidden viewBox="0 0 6 5" className={cn("h-[0.3125rem] w-1.5", delta.direction === "down" && "rotate-180")}>
               <path d="M3 0 6 5H0Z" fill="currentColor" />
             </svg>
             <span className="sr-only">{delta.direction === "up" ? "Up" : "Down"}</span>
@@ -217,9 +217,9 @@ export interface StatGridProps {
 /** Titled 2-column grid of `StatCard`s with a range switch. */
 export function StatGrid({ title, ranges, range, onRangeChange, stats, className }: StatGridProps) {
   return (
-    <section className={cn("w-[640px] max-w-full", className)}>
+    <section className={cn("w-[40rem] max-w-full", className)}>
       <header className="mb-3 flex h-6 items-center justify-between">
-        <h2 className="text-[13px] font-medium text-fg">{title}</h2>
+        <h2 className="text-[0.8125rem] font-medium text-fg">{title}</h2>
         {ranges?.length ? (
           <div role="radiogroup" aria-label="Range" className="flex items-center gap-0.5">
             {ranges.map((r) => {
@@ -242,7 +242,7 @@ export function StatGrid({ title, ranges, range, onRangeChange, stats, className
                     requestAnimationFrame(() => group?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
                   }}
                   className={cn(
-                    "h-6 rounded-sm px-2 text-[11px] font-medium tracking-wide transition-colors duration-150 ease-out-quint",
+                    "h-6 rounded-sm px-2 text-[0.6875rem] font-medium tracking-wide transition-colors duration-150 ease-out-quint",
                     active ? "bg-[#303033] text-fg" : "text-muted hover:text-fg",
                   )}
                 >

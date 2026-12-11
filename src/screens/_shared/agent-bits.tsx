@@ -56,7 +56,7 @@ export function PillTabs({ tabs, value, defaultValue, onValueChange, variant = "
 /** Muted caption above a block of a detail panel ("What happened"). */
 export function Caption({ children, count, className }: { children: ReactNode; count?: number | string; className?: string }) {
   return (
-    <div className={cn("flex items-center gap-1.5 text-[13px] text-muted", className)}>
+    <div className={cn("flex items-center gap-1.5 text-[0.8125rem] text-muted", className)}>
       {children}
       {count !== undefined && <span className="text-[#909096]">{count}</span>}
     </div>
@@ -66,7 +66,7 @@ export function Caption({ children, count, className }: { children: ReactNode; c
 /** Label + value row of a detail panel. */
 export function KeyValue({ label, children, className, labelWidth = 72 }: { label: ReactNode; children: ReactNode; className?: string; labelWidth?: number }) {
   return (
-    <div className={cn("flex min-h-8 items-center text-[14px]", className)}>
+    <div className={cn("flex min-h-8 items-center text-[0.875rem]", className)}>
       <span className="shrink-0 text-muted" style={{ width: labelWidth }}>
         {label}
       </span>
@@ -128,7 +128,7 @@ export function InlineSelect({
     <Select.Root value={value} onValueChange={onValueChange}>
       <Select.Trigger
         aria-label={ariaLabel}
-        className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 text-[14px] text-fg transition-colors hover:bg-white/[0.05] data-[placeholder]:text-muted", className)}
+        className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 text-[0.875rem] text-fg transition-colors hover:bg-white/[0.05] data-[placeholder]:text-muted", className)}
       >
         {cur.dot && <span className="size-1.5 rounded-full" style={{ background: cur.dot }} />}
         <Select.Value>{cur.label}</Select.Value>
@@ -137,10 +137,10 @@ export function InlineSelect({
         </Select.Icon>
       </Select.Trigger>
       <Select.Portal>
-        <Select.Content position="popper" sideOffset={4} className="z-50 min-w-[140px] rounded-lg border border-line-strong bg-raised p-1 shadow-overlay">
+        <Select.Content position="popper" sideOffset={4} className="z-50 min-w-[8.75rem] rounded-lg border border-line-strong bg-raised p-1 shadow-overlay">
           <Select.Viewport>
             {options.map((o) => (
-              <Select.Item key={o.value} value={o.value} className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-[14px] text-fg outline-none data-[highlighted]:bg-white/[0.06]">
+              <Select.Item key={o.value} value={o.value} className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-[0.875rem] text-fg outline-none data-[highlighted]:bg-white/[0.06]">
                 {o.dot && <span className="size-1.5 rounded-full" style={{ background: o.dot }} />}
                 <Select.ItemText>{o.label}</Select.ItemText>
               </Select.Item>

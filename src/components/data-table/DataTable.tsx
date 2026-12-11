@@ -77,7 +77,7 @@ function RowCheckbox({ checked, onChange, label }: { checked: boolean | "indeter
       onCheckedChange={(v) => onChange(v === true)}
       aria-label={label}
       className={cn(
-        "grid size-[15px] place-items-center rounded-[4px] border border-white/20 bg-transparent transition-colors duration-150",
+        "grid size-[0.9375rem] place-items-center rounded-[0.25rem] border border-white/20 bg-transparent transition-colors duration-150",
         "hover:border-white/35 data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=indeterminate]:border-accent data-[state=indeterminate]:bg-accent",
       )}
     >
@@ -149,12 +149,12 @@ export function DataTable<T>({
 
   return (
     <div
-      className={cn("w-[723px] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}
+      className={cn("w-[45.1875rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}
     >
       {hasToolbar && (
-        <div className="flex h-[52px] items-center gap-2.5 border-b border-line px-4">
+        <div className="flex h-[3.25rem] items-center gap-2.5 border-b border-line px-4">
           {titleIcon}
-          <h3 id={titleId} className="text-[15.5px] font-medium text-fg">
+          <h3 id={titleId} className="text-[0.96875rem] font-medium text-fg">
             {title}
           </h3>
           <div className="ml-auto flex items-center gap-1">
@@ -204,7 +204,7 @@ export function DataTable<T>({
                   key={c.id}
                   scope="col"
                   aria-sort={sortable ? (active ? (sort.direction === "asc" ? "ascending" : "descending") : "none") : undefined}
-                  className="px-3 text-[13px] font-normal text-muted"
+                  className="px-3 text-[0.8125rem] font-normal text-muted"
                 >
                   {sortable ? (
                     <button
@@ -243,7 +243,7 @@ export function DataTable<T>({
                   </td>
                 )}
                 {columns.map((c) => (
-                  <td key={c.id} className="truncate px-3 text-[14px] text-fg">
+                  <td key={c.id} className="truncate px-3 text-[0.875rem] text-fg">
                     {c.cell(row)}
                   </td>
                 ))}
@@ -253,7 +253,7 @@ export function DataTable<T>({
         </tbody>
       </table>
       {hasFooter && (
-        <div className="flex h-[43px] items-center justify-between border-t border-line px-4 text-[13px]">
+        <div className="flex h-[2.6875rem] items-center justify-between border-t border-line px-4 text-[0.8125rem]">
           {addRowLabel ? (
             <button
               type="button"
@@ -266,7 +266,7 @@ export function DataTable<T>({
           ) : (
             <span />
           )}
-          {footerHint && <span className="text-[12.5px] text-subtle">{footerHint}</span>}
+          {footerHint && <span className="text-[0.78125rem] text-subtle">{footerHint}</span>}
         </div>
       )}
     </div>

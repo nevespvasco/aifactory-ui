@@ -235,13 +235,13 @@ function Shimmer({ children }: { children: string }) {
 
 function Body({ parts }: { parts: StreamBodyPart[] }) {
   return (
-    <p className="text-[13px] leading-5 text-fg-soft">
+    <p className="text-[0.8125rem] leading-5 text-fg-soft">
       {parts.map((p, i) =>
         typeof p === "string" ? (
           <span key={i}>{p}</span>
         ) : (
           <span key={i} className="whitespace-nowrap">
-            <span className="mr-1 inline-flex size-[17px] translate-y-[3px] items-center justify-center rounded-[5px] border border-line-strong bg-[#121214] [&_svg]:size-[13px]">
+            <span className="mr-1 inline-flex size-[1.0625rem] translate-y-[0.1875rem] items-center justify-center rounded-[0.3125rem] border border-line-strong bg-[#121214] [&_svg]:size-[0.8125rem]">
               {p.icon}
             </span>
             {p.text}
@@ -262,7 +262,7 @@ function Attachments({ list }: { list: StreamAttachment[] }) {
         return (
           <li
             key={i}
-            className="inline-flex h-6 items-center gap-1.5 rounded-md bg-raised px-2 text-[12px] text-muted"
+            className="inline-flex h-6 items-center gap-1.5 rounded-md bg-raised px-2 text-[0.75rem] text-muted"
           >
             <Icon aria-hidden className="size-3 shrink-0 text-subtle" strokeWidth={2} />
             {a.label}
@@ -276,7 +276,7 @@ function Attachments({ list }: { list: StreamAttachment[] }) {
 function TargetChip({ target, agent, onCard }: { target: StreamTarget; agent?: StreamAgent; onCard: boolean }) {
   if (!agent) return null;
   const head = (
-    <span className="flex items-center text-[12px] leading-[18px]">
+    <span className="flex items-center text-[0.75rem] leading-[1.125rem]">
       {target.to && <span className="mr-2 text-subtle">to</span>}
       <CollabAgentGlyph agent={agent} size={10} className="mr-1.5" />
       <span className="font-medium text-fg-soft">{agent.name}</span>
@@ -286,7 +286,7 @@ function TargetChip({ target, agent, onCard }: { target: StreamTarget; agent?: S
     return (
       <span
         className={cn(
-          "inline-flex h-[22px] w-fit items-center rounded-md px-2",
+          "inline-flex h-[1.375rem] w-fit items-center rounded-md px-2",
           onCard ? "bg-raised" : "bg-surface",
         )}
       >
@@ -294,9 +294,9 @@ function TargetChip({ target, agent, onCard }: { target: StreamTarget; agent?: S
       </span>
     );
   return (
-    <div className={cn("rounded-md px-2 pt-1 pb-[3px]", onCard ? "bg-raised" : "bg-surface")}>
+    <div className={cn("rounded-md px-2 pt-1 pb-[0.1875rem]", onCard ? "bg-raised" : "bg-surface")}>
       {head}
-      <p className="text-[12px] leading-[18px] text-muted">{target.quote}</p>
+      <p className="text-[0.75rem] leading-[1.125rem] text-muted">{target.quote}</p>
     </div>
   );
 }
@@ -378,7 +378,7 @@ export function CollaborationStream({
 
   return (
     <div
-      className={cn("flex w-[772px] max-w-full flex-col", className)}
+      className={cn("flex w-[48.25rem] max-w-full flex-col", className)}
       style={{ height, ...style }}
       {...props}
     >
@@ -400,7 +400,7 @@ export function CollaborationStream({
               key={a.id}
               value={a.id}
               className={cn(
-                "inline-flex h-7 items-center gap-2 rounded-md px-2 text-[13px] text-muted transition-colors duration-150",
+                "inline-flex h-7 items-center gap-2 rounded-md px-2 text-[0.8125rem] text-muted transition-colors duration-150",
                 "hover:bg-raised hover:text-fg data-[state=on]:bg-[#2f2f31] data-[state=on]:text-fg",
                 "disabled:pointer-events-none disabled:opacity-45",
               )}
@@ -411,7 +411,7 @@ export function CollaborationStream({
           ))}
         </ToggleGroup.Root>
         {liveLabel !== null && (
-          <span className="flex items-center gap-1.5 text-[13px] text-muted">
+          <span className="flex items-center gap-1.5 text-[0.8125rem] text-muted">
             <span aria-hidden className="size-1.5 animate-pulse-soft rounded-full bg-[#4aadfd]" />
             {liveLabel}
           </span>
@@ -424,7 +424,7 @@ export function CollaborationStream({
         role="log"
         aria-live="polite"
         aria-label="Agent messages"
-        className="min-h-0 flex-1 overflow-y-auto px-2 pt-[26px] pb-[30px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="min-h-0 flex-1 overflow-y-auto px-2 pt-[1.625rem] pb-[1.875rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{
           maskImage: "linear-gradient(to bottom, transparent 0, #000 30px)",
           WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 30px)",
@@ -442,7 +442,7 @@ export function CollaborationStream({
                     layout="position"
                     {...enter}
                     transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                    className="pl-[26px] text-[12px] leading-5 text-subtle"
+                    className="pl-[1.625rem] text-[0.75rem] leading-5 text-subtle"
                   >
                     {actor?.name ?? it.actor} {it.action}{" "}
                     <span className="text-muted">{subject?.name ?? it.subject}</span>
@@ -462,23 +462,23 @@ export function CollaborationStream({
                   aria-busy={writing || undefined}
                 >
                   {!author.self && (
-                    <span className="flex w-[26px] shrink-0 pt-3.5 pl-0.5">
+                    <span className="flex w-[1.625rem] shrink-0 pt-3.5 pl-0.5">
                       <CollabAgentGlyph agent={author} active={writing} />
                     </span>
                   )}
                   <article
                     className={cn(
-                      "flex w-fit max-w-[600px] min-w-0 flex-col gap-2 rounded-xl border border-line px-3 pt-2 pb-3",
+                      "flex w-fit max-w-[37.5rem] min-w-0 flex-col gap-2 rounded-xl border border-line px-3 pt-2 pb-3",
                       author.self ? "bg-[#2a2a2c]" : "bg-surface",
                     )}
                   >
-                    <header className="flex items-center justify-between gap-6 text-[13px] leading-5">
+                    <header className="flex items-center justify-between gap-6 text-[0.8125rem] leading-5">
                       <span className="font-medium text-fg">{author.name}</span>
-                      {!writing && it.time && <time className="text-[13px] text-subtle">{it.time}</time>}
+                      {!writing && it.time && <time className="text-[0.8125rem] text-subtle">{it.time}</time>}
                     </header>
                     {it.target && <TargetChip target={it.target} agent={target} onCard={!author.self} />}
                     {writing ? (
-                      <p className="text-[13px] leading-5">
+                      <p className="text-[0.8125rem] leading-5">
                         <Shimmer>{writingLabel}</Shimmer>
                       </p>
                     ) : (
@@ -497,16 +497,16 @@ export function CollaborationStream({
 
       {/* composer */}
       {composer === "stacked" ? (
-        <form onSubmit={submit} className="mx-2 flex h-[99px] shrink-0 flex-col rounded-xl border border-line bg-[#1a1a1c] focus-within:border-line-strong">
+        <form onSubmit={submit} className="mx-2 flex h-[6.1875rem] shrink-0 flex-col rounded-xl border border-line bg-[#1a1a1c] focus-within:border-line-strong">
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={placeholder}
             aria-label={placeholder}
-            className="h-[46px] w-full bg-transparent px-[14px] text-[13px] text-fg outline-none placeholder:text-subtle"
+            className="h-[2.875rem] w-full bg-transparent px-[0.875rem] text-[0.8125rem] text-fg outline-none placeholder:text-subtle"
           />
-          <div className="flex flex-1 items-center justify-between pl-[14px] pr-[9px] text-[12.5px] text-muted">
-            <span className="flex items-center gap-[10px]">
+          <div className="flex flex-1 items-center justify-between pl-[0.875rem] pr-[0.5625rem] text-[0.78125rem] text-muted">
+            <span className="flex items-center gap-[0.625rem]">
               <AtSign aria-hidden className="size-4 text-subtle" strokeWidth={1.75} />
               {audienceLabel}
             </span>
@@ -516,7 +516,7 @@ export function CollaborationStream({
               disabled={!draft.trim()}
               className="grid size-7 place-items-center rounded-full bg-[#2c2c2e] text-subtle transition-colors duration-150 hover:bg-[#363639] hover:text-fg disabled:cursor-default disabled:hover:bg-[#2c2c2e] disabled:hover:text-subtle"
             >
-              <ArrowUp aria-hidden className="size-[15px]" strokeWidth={1.75} />
+              <ArrowUp aria-hidden className="size-[0.9375rem]" strokeWidth={1.75} />
             </button>
           </div>
         </form>
@@ -527,7 +527,7 @@ export function CollaborationStream({
             onChange={(e) => setDraft(e.target.value)}
             placeholder={placeholder}
             aria-label={placeholder}
-            className="h-[42px] w-full rounded-xl border border-line-strong bg-surface px-[14px] text-[13px] text-fg outline-none placeholder:text-subtle focus-visible:border-[#3a3a3e]"
+            className="h-[2.625rem] w-full rounded-xl border border-line-strong bg-surface px-[0.875rem] text-[0.8125rem] text-fg outline-none placeholder:text-subtle focus-visible:border-[#3a3a3e]"
           />
         </form>
       )}

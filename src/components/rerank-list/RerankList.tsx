@@ -235,23 +235,23 @@ export function RerankList({
   return (
     <div
       className={cn(
-        "w-[531px] max-w-full rounded-2xl border border-line bg-surface p-1.5 pb-[6px] shadow-card",
+        "w-[33.1875rem] max-w-full rounded-2xl border border-line bg-surface p-1.5 pb-[0.375rem] shadow-card",
         className,
       )}
     >
       {/* Header */}
-      <div className="flex h-[42px] items-center gap-2.5 px-1.5 pt-[2px]">
+      <div className="flex h-[2.625rem] items-center gap-2.5 px-1.5 pt-[0.125rem]">
         <DotGrid active={phase === "reranking" && !paused} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] leading-[17px] font-medium text-fg">{title}</p>
+          <p className="truncate text-[0.8125rem] leading-[1.0625rem] font-medium text-fg">{title}</p>
           {subtitle && (
-            <p className="truncate text-[11.5px] leading-[15px] tracking-[0.05em] text-muted">{subtitle}</p>
+            <p className="truncate text-[0.71875rem] leading-[0.9375rem] tracking-[0.05em] text-muted">{subtitle}</p>
           )}
         </div>
         <span
           aria-live="polite"
           className={cn(
-            "inline-flex h-[18px] items-center rounded-[5px] px-1.5 text-[11.5px] tabular-nums transition-colors duration-200",
+            "inline-flex h-[1.125rem] items-center rounded-[0.3125rem] px-1.5 text-[0.71875rem] tabular-nums transition-colors duration-200",
             done ? "bg-info-bg text-info" : "bg-raised text-fg-soft",
           )}
         >
@@ -271,20 +271,20 @@ export function RerankList({
       </div>
 
       {/* Query */}
-      <div className="mt-[5px] flex h-[37px] items-center gap-2.5 rounded-xl border border-line px-3.5">
-        <Search aria-hidden className="size-[14px] shrink-0 text-muted" strokeWidth={2} />
-        <p className="truncate text-[13px] text-fg">{query}</p>
+      <div className="mt-[0.3125rem] flex h-[2.3125rem] items-center gap-2.5 rounded-xl border border-line px-3.5">
+        <Search aria-hidden className="size-[0.875rem] shrink-0 text-muted" strokeWidth={2} />
+        <p className="truncate text-[0.8125rem] text-fg">{query}</p>
       </div>
 
       {/* Results */}
-      <div className="mt-[7px] overflow-hidden rounded-xl border border-line bg-overlay">
-        <div className="flex h-[29px] items-center justify-between px-3 text-[11.5px] text-muted">
+      <div className="mt-[0.4375rem] overflow-hidden rounded-xl border border-line bg-overlay">
+        <div className="flex h-[1.8125rem] items-center justify-between px-3 text-[0.71875rem] text-muted">
           <span>{labels.chunks(n)}</span>
           <span className="relative h-4">
             <span
               key={phase === "retrieved" ? "sim" : "rel"}
               className={cn(
-                "block leading-4 transition-[opacity,filter] duration-300 starting:opacity-0 starting:blur-[3px]",
+                "block leading-4 transition-[opacity,filter] duration-300 starting:opacity-0 starting:blur-[0.1875rem]",
                 phase === "retrieved" ? "text-subtle" : "text-muted",
               )}
             >
@@ -316,9 +316,9 @@ export function RerankList({
             transition={{ duration: reduce ? 0 : 0.3, ease: EASE }}
           >
             <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#2f4f6e]" />
-            <span className="size-[5px] rounded-[1px] border border-[#4d84bd]" />
-            <span className="px-2 text-[11.5px] text-info">{labels.cutoff}</span>
-            <span className="size-[5px] rounded-[1px] border border-[#4d84bd]" />
+            <span className="size-[0.3125rem] rounded-[1px] border border-[#4d84bd]" />
+            <span className="px-2 text-[0.71875rem] text-info">{labels.cutoff}</span>
+            <span className="size-[0.3125rem] rounded-[1px] border border-[#4d84bd]" />
             <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#2f4f6e]" />
           </motion.li>
 
@@ -334,7 +334,7 @@ export function RerankList({
             return (
               <motion.li
                 key={c.id}
-                className="absolute inset-x-0 top-0 flex items-center pr-3 pl-[14px]"
+                className="absolute inset-x-0 top-0 flex items-center pr-3 pl-[0.875rem]"
                 style={{ height: ROW }}
                 initial={false}
                 animate={{ y }}
@@ -344,20 +344,20 @@ export function RerankList({
                 <span
                   aria-hidden
                   className={cn(
-                    "pointer-events-none absolute inset-x-1 inset-y-[2px] rounded-lg bg-gradient-to-r from-[#25303f] via-[#26292f] to-transparent transition-opacity duration-100",
+                    "pointer-events-none absolute inset-x-1 inset-y-[0.125rem] rounded-lg bg-gradient-to-r from-[#25303f] via-[#26292f] to-transparent transition-opacity duration-100",
                     highlight === i ? "opacity-100" : "opacity-0",
                   )}
                 />
                 {sweep && i === 0 && (
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute inset-y-[2px] left-[68%] w-[30%] rounded-lg bg-gradient-to-r from-transparent via-[#28324099] to-transparent transition-[left] ease-in-out starting:left-[2%]"
+                    className="pointer-events-none absolute inset-y-[0.125rem] left-[68%] w-[30%] rounded-lg bg-gradient-to-r from-transparent via-[#28324099] to-transparent transition-[left] ease-in-out starting:left-[2%]"
                     style={{ transitionDuration: `${startDelay - INTRO}ms` }}
                   />
                 )}
                 <span
                   className={cn(
-                    "relative w-6 text-center text-[11.5px] tabular-nums transition-colors duration-300",
+                    "relative w-6 text-center text-[0.71875rem] tabular-nums transition-colors duration-300",
                     inTop ? "font-semibold text-fg" : dim ? "text-faint" : "text-subtle",
                   )}
                 >
@@ -371,7 +371,7 @@ export function RerankList({
                 >
                   <span
                     className={cn(
-                      "grid size-4 place-items-center rounded-[4px] text-white [&_svg]:size-2.5",
+                      "grid size-4 place-items-center rounded-[0.25rem] text-white [&_svg]:size-2.5",
                       toneBg[c.tone ?? "blue"],
                     )}
                   >
@@ -381,7 +381,7 @@ export function RerankList({
                 <span className="relative ml-2.5 flex min-w-0 flex-1 flex-col">
                   <span
                     className={cn(
-                      "truncate text-[12.5px] leading-[16px] font-medium transition-colors duration-300",
+                      "truncate text-[0.78125rem] leading-[1rem] font-medium transition-colors duration-300",
                       dim ? "text-muted" : "text-fg",
                     )}
                   >
@@ -389,7 +389,7 @@ export function RerankList({
                   </span>
                   <span
                     className={cn(
-                      "truncate text-[11px] leading-[15px] transition-colors duration-300",
+                      "truncate text-[0.6875rem] leading-[0.9375rem] transition-colors duration-300",
                       dim ? "text-subtle" : "text-muted",
                     )}
                   >
@@ -398,21 +398,21 @@ export function RerankList({
                 </span>
                 <span
                   className={cn(
-                    "relative ml-[18px] w-[26px] shrink-0 text-[10.5px] tabular-nums transition-opacity duration-300",
+                    "relative ml-[1.125rem] w-[1.625rem] shrink-0 text-[0.65625rem] tabular-nums transition-opacity duration-300",
                     !settled && "opacity-0",
                     delta > 0 ? (dim ? "text-subtle" : "text-muted") : "text-faint",
                   )}
                 >
                   {delta !== 0 && (
                     <>
-                      <span className="mr-0.5 text-[9px]">{delta > 0 ? "▲" : "▼"}</span>
+                      <span className="mr-0.5 text-[0.5625rem]">{delta > 0 ? "▲" : "▼"}</span>
                       {Math.abs(delta)}
                     </>
                   )}
                 </span>
                 <span
                   className={cn(
-                    "relative h-[5px] w-14 shrink-0 overflow-hidden rounded-full",
+                    "relative h-[0.3125rem] w-14 shrink-0 overflow-hidden rounded-full",
                     dim ? "bg-[#2a2a2c]" : "bg-[#2e2e31]",
                   )}
                 >
@@ -431,14 +431,14 @@ export function RerankList({
                 </span>
                 <span
                   className={cn(
-                    "relative w-[42px] shrink-0 text-right text-[12px] tabular-nums transition-colors duration-300",
+                    "relative w-[2.625rem] shrink-0 text-right text-[0.75rem] tabular-nums transition-colors duration-300",
                     inTop ? "text-fg" : "text-muted",
                   )}
                 >
                   <span
                     key={fmt(value)}
                     className={cn(
-                      "inline-block transition-[opacity,filter] duration-200 starting:opacity-0 starting:blur-[4px]",
+                      "inline-block transition-[opacity,filter] duration-200 starting:opacity-0 starting:blur-[0.25rem]",
                       intro && "opacity-0",
                     )}
                   >
@@ -462,11 +462,11 @@ function DotGrid({ active }: { active: boolean }) {
       aria-hidden
       className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#1a1a1c] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]"
     >
-      <span className="grid grid-cols-3 gap-[2.5px]">
+      <span className="grid grid-cols-3 gap-[0.15625rem]">
         {Array.from({ length: 9 }, (_, k) => (
           <motion.span
             key={k}
-            className="size-[3.5px] rounded-[1px] bg-[#4f86e0]"
+            className="size-[0.21875rem] rounded-[1px] bg-[#4f86e0]"
             initial={false}
             animate={
               active && !reduce

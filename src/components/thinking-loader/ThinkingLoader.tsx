@@ -93,7 +93,7 @@ export function ThinkingLoader({
       role="status"
       aria-live="polite"
       className={cn(
-        "inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-[#1a1a1c] px-2 text-[13px] leading-5",
+        "inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-[#1a1a1c] px-2 text-[0.8125rem] leading-5",
         className,
       )}
     >

@@ -217,7 +217,7 @@ function DotGrid({
   return (
     <span
       aria-hidden
-      className={cn("relative inline-flex shrink-0 items-center justify-center", tile && "rounded-[5px]")}
+      className={cn("relative inline-flex shrink-0 items-center justify-center", tile && "rounded-[0.3125rem]")}
       style={{ width: size, height: size, background: tile ? `color-mix(in srgb, ${color} 16%, transparent)` : undefined }}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute inset-0">
@@ -406,19 +406,19 @@ export function PetriNet({
       className={cn("relative overflow-hidden rounded-2xl border border-line bg-surface text-fg", className)}
       style={{ width: width + 2 }}
     >
-      <div className="flex items-center justify-between pr-[15px] pl-5" style={{ height: HEADER_H }}>
+      <div className="flex items-center justify-between pr-[0.9375rem] pl-5" style={{ height: HEADER_H }}>
         <div className="flex items-center gap-2.5">
           <DotGrid color="#4f7fe8" pattern={[0, 1, 2, 3, 5]} size={12} tile={false} active={running} />
-          <h3 className="text-[13px] font-medium tracking-[-0.005em]">{title}</h3>
+          <h3 className="text-[0.8125rem] font-medium tracking-[-0.005em]">{title}</h3>
         </div>
-        <div className="flex items-center text-[11.5px] text-subtle">
+        <div className="flex items-center text-[0.71875rem] text-subtle">
           <span className="flex items-center gap-1.5" aria-live="polite">
             <TokensGlyph />
             <span className="font-medium text-fg tabular-nums">{tokenCount}</span>
             {tokenCount === 1 ? "token" : "tokens"}
           </span>
           <span className="ml-4 flex items-center gap-1.5">
-            <CircleCheck className="size-[13px]" strokeWidth={1.75} />
+            <CircleCheck className="size-[0.8125rem]" strokeWidth={1.75} />
             <span className="font-medium text-fg tabular-nums">
               {sim.fired}/{transitions.length}
             </span>
@@ -442,7 +442,7 @@ export function PetriNet({
             aria-label="Reset"
             className="ml-1.5 inline-flex size-6 items-center justify-center rounded-md text-fg-soft transition-colors hover:bg-raised hover:text-fg"
           >
-            <RotateCw className="size-[13px]" strokeWidth={2} />
+            <RotateCw className="size-[0.8125rem]" strokeWidth={2} />
           </button>
         </div>
       </div>
@@ -532,7 +532,7 @@ export function PetriNet({
         {places.map((p) => (
           <span
             key={p.id}
-            className="absolute -translate-x-1/2 text-[10px] leading-4 whitespace-nowrap text-muted"
+            className="absolute -translate-x-1/2 text-[0.625rem] leading-4 whitespace-nowrap text-muted"
             style={{ left: placeX(p.col), top: rowY(p.row) + 16.5 }}
           >
             {p.label}
@@ -577,20 +577,20 @@ export function PetriNet({
                   />
                 )}
               </AnimatePresence>
-              <div className="relative flex h-full flex-col px-[11px] pt-[10px]">
-                <div className="flex h-[18px] items-center gap-[7.5px]">
+              <div className="relative flex h-full flex-col px-[0.6875rem] pt-[0.625rem]">
+                <div className="flex h-[1.125rem] items-center gap-[0.46875rem]">
                   <DotGrid color={tr.agent.color} pattern={tr.agent.pattern} active={phase === "working"} />
-                  <span className="truncate text-[10.5px] text-subtle">{tr.agent.name}</span>
+                  <span className="truncate text-[0.65625rem] text-subtle">{tr.agent.name}</span>
                 </div>
                 <div
                   className={cn(
-                    "mt-[3.5px] truncate text-[12px] leading-5 font-medium transition-colors duration-500",
+                    "mt-[0.21875rem] truncate text-[0.75rem] leading-5 font-medium transition-colors duration-500",
                     phase === "working" ? "text-muted" : "text-fg",
                   )}
                 >
                   {tr.label}
                 </div>
-                <div className="mt-[3px] flex h-4 items-center gap-[5px] text-[10.5px] leading-4 text-subtle">
+                <div className="mt-[0.1875rem] flex h-4 items-center gap-[0.3125rem] text-[0.65625rem] leading-4 text-subtle">
                   <InputRing have={have} need={need} />
                   <span className="tabular-nums">
                     {have}/{need} {need === 1 ? inputNoun[0] : inputNoun[1]}

@@ -125,7 +125,7 @@ function SectionCard({
     <li
       aria-current={status === "writing" ? "step" : undefined}
       className={cn(
-        "flex gap-2.5 rounded-xl border px-[11px] pt-[9px] transition-[border-color,background-color,box-shadow] duration-300",
+        "flex gap-2.5 rounded-xl border px-[0.6875rem] pt-[0.5625rem] transition-[border-color,background-color,box-shadow] duration-300",
         status === "writing" ? "border-[#2c426b] bg-[#1c2230]/60" : "border-line",
       )}
       style={{ height: CARD }}
@@ -146,13 +146,13 @@ function SectionCard({
         )}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-1.5 text-[13px] leading-5">
+        <div className="flex items-baseline gap-1.5 text-[0.8125rem] leading-5">
           <span className="text-subtle tabular-nums">{n}</span>
           <span className={cn("truncate font-medium", status === "waiting" ? "text-fg-soft" : "text-fg")}>{section.title}</span>
-          {words > 0 && <span className="ml-auto text-[12.5px] whitespace-nowrap text-muted tabular-nums">{shown} words</span>}
+          {words > 0 && <span className="ml-auto text-[0.78125rem] whitespace-nowrap text-muted tabular-nums">{shown} words</span>}
         </div>
         <div className="flex items-center justify-between gap-2">
-          <p className={cn("truncate text-[12.5px] leading-[22px]", status === "waiting" ? "text-subtle" : "text-muted")}>
+          <p className={cn("truncate text-[0.78125rem] leading-[1.375rem]", status === "waiting" ? "text-subtle" : "text-muted")}>
             {status === "done" ? section.summary : status === "writing" ? "Writing…" : "Waiting for sources"}
           </p>
           {icons.length > 0 && (
@@ -163,7 +163,7 @@ function SectionCard({
                     key={i}
                     initial={{ scale: 0.5, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    className="rounded-[5px] ring-2 ring-surface"
+                    className="rounded-[0.3125rem] ring-2 ring-surface"
                   >
                     <SiteIcon size={18}>{ic}</SiteIcon>
                   </motion.span>
@@ -266,17 +266,17 @@ export function DeepResearchProgress({
   }
 
   return (
-    <section aria-label={title} className={cn("w-[756px] rounded-2xl border border-line bg-surface shadow-card", className)}>
-      <header className="flex h-14 items-center gap-2 pr-[13px] pl-5">
+    <section aria-label={title} className={cn("w-[47.25rem] rounded-2xl border border-line bg-surface shadow-card", className)}>
+      <header className="flex h-14 items-center gap-2 pr-[0.8125rem] pl-5">
         {icon && <span className="grid size-3 place-items-center text-accent [&_svg]:size-3">{icon}</span>}
-        <h3 className="ml-0.5 text-[13.5px] font-medium text-fg">{title}</h3>
+        <h3 className="ml-0.5 text-[0.84375rem] font-medium text-fg">{title}</h3>
         {model && (
-          <span className="flex h-[22px] items-center gap-1.5 rounded-sm bg-raised px-1.5 text-[12.5px] text-muted [&_svg]:size-3">
+          <span className="flex h-[1.375rem] items-center gap-1.5 rounded-sm bg-raised px-1.5 text-[0.78125rem] text-muted [&_svg]:size-3">
             {model.icon}
             {model.label}
           </span>
         )}
-        <span role="timer" className="ml-auto text-[12.5px] text-subtle tabular-nums">
+        <span role="timer" className="ml-auto text-[0.78125rem] text-subtle tabular-nums">
           {clock}
         </span>
         <button
@@ -286,22 +286,22 @@ export function DeepResearchProgress({
             setStopped(true);
             onStop?.();
           }}
-          className="ml-1.5 flex h-7 items-center gap-2 rounded-md bg-surface px-3 text-[13.5px] font-medium text-fg shadow-button transition-[background-color,transform,opacity] duration-150 hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+          className="ml-1.5 flex h-7 items-center gap-2 rounded-md bg-surface px-3 text-[0.84375rem] font-medium text-fg shadow-button transition-[background-color,transform,opacity] duration-150 hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
         >
           <Square className="size-2 fill-current" strokeWidth={0} aria-hidden />
           {stopped ? "Stopped" : "Stop"}
         </button>
       </header>
 
-      <div className="relative flex gap-9 pr-[13px] pb-[14px] pl-[13px]">
-        <div className="w-[301px] shrink-0">
-          <div className="flex h-[26px] items-start justify-between pr-1.5 pl-[7px] text-[12.5px] text-muted">
+      <div className="relative flex gap-9 pr-[0.8125rem] pb-[0.875rem] pl-[0.8125rem]">
+        <div className="w-[18.8125rem] shrink-0">
+          <div className="flex h-[1.625rem] items-start justify-between pr-1.5 pl-[0.4375rem] text-[0.78125rem] text-muted">
             <span id="drp-sources">Sources</span>
             {readingIdx >= 0 && (
               <motion.span
                 initial={reduce ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="mt-0.5 rounded-xs bg-info-bg px-1.5 text-[11px] leading-4 font-medium text-info"
+                className="mt-0.5 rounded-xs bg-info-bg px-1.5 text-[0.6875rem] leading-4 font-medium text-info"
               >
                 Reading
               </motion.span>
@@ -324,8 +324,8 @@ export function DeepResearchProgress({
                 >
                   <SiteIcon>{s.icon}</SiteIcon>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] leading-[15px] text-fg">{s.title}</span>
-                    <span className="block truncate text-xs leading-[15px] text-muted">{s.domain}</span>
+                    <span className="block truncate text-[0.8125rem] leading-[0.9375rem] text-fg">{s.title}</span>
+                    <span className="block truncate text-xs leading-[0.9375rem] text-muted">{s.domain}</span>
                   </span>
                   {st === "read" && (
                     <motion.span initial={reduce ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
@@ -340,8 +340,8 @@ export function DeepResearchProgress({
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex h-[26px] items-start gap-1.5 pl-1.5 text-[12.5px] text-muted">
-            <FileText className="mt-[3px] size-3.5 text-subtle" strokeWidth={1.5} aria-hidden />
+          <div className="flex h-[1.625rem] items-start gap-1.5 pl-1.5 text-[0.78125rem] text-muted">
+            <FileText className="mt-[0.1875rem] size-3.5 text-subtle" strokeWidth={1.5} aria-hidden />
             <span id="drp-report">Report</span>
           </div>
           <ol aria-labelledby="drp-report" className="flex list-none flex-col p-0" style={{ gap: CARD_GAP }}>
@@ -363,7 +363,7 @@ export function DeepResearchProgress({
         </div>
 
         {link && linkEnds && (
-          <svg aria-hidden className="pointer-events-none absolute top-[26px] left-[13px] overflow-visible" width="1" height="1" fill="none">
+          <svg aria-hidden className="pointer-events-none absolute top-[1.625rem] left-[0.8125rem] overflow-visible" width="1" height="1" fill="none">
             <motion.path
               d={link}
               stroke="#4a7fd4"
@@ -378,7 +378,7 @@ export function DeepResearchProgress({
         )}
       </div>
 
-      <footer className="flex h-[52px] items-center gap-[18px] border-t border-line pr-[14px] pl-[18px] text-[12.5px]" aria-live="off">
+      <footer className="flex h-[3.25rem] items-center gap-[1.125rem] border-t border-line pr-[0.875rem] pl-[1.125rem] text-[0.78125rem]" aria-live="off">
         <Stat icon={<Globe strokeWidth={1.5} />} label="Sources">
           {read} <span className="font-normal text-subtle">/ {total}</span>
         </Stat>

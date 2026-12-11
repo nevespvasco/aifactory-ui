@@ -78,7 +78,7 @@ const riskTag: Record<Exclude<AutonomyRisk, "safe">, { cls: string; label: strin
 function Count({ value }: { value: number }) {
   const reduced = useReducedMotion();
   return (
-    <span className="relative inline-flex h-[18px] min-w-[18px] items-center justify-center overflow-hidden rounded-[5px] border border-line px-1 text-[11px] font-medium tabular-nums text-[#ababad]">
+    <span className="relative inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center overflow-hidden rounded-[0.3125rem] border border-line px-1 text-[0.6875rem] font-medium tabular-nums text-[#ababad]">
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={value}
@@ -143,15 +143,15 @@ export function AutonomyDial({
         layout="position"
         transition={spring}
         aria-label={`${a.label}${tag ? `, ${tag.label.toLowerCase()}` : ""}: ${group.toLowerCase()}${isLocked ? ", locked" : ""}`}
-        className="group/row flex h-[32.4px] items-center gap-3"
+        className="group/row flex h-[2.025rem] items-center gap-3"
       >
-        <span className="flex size-[18px] shrink-0 items-center justify-center text-[18px] text-fg" aria-hidden>
+        <span className="flex size-[1.125rem] shrink-0 items-center justify-center text-[1.125rem] text-fg" aria-hidden>
           {a.icon}
         </span>
-        <span className="truncate text-[14px] text-fg">{a.label}</span>
+        <span className="truncate text-[0.875rem] text-fg">{a.label}</span>
         {tag && (
-          <span className={cn("-ml-[3px] inline-flex h-[19px] shrink-0 items-center gap-1 rounded-[5px] px-[5px] text-[12px] font-medium", tag.cls)}>
-            <tag.Icon className="size-[11px]" strokeWidth={1.75} aria-hidden />
+          <span className={cn("-ml-[0.1875rem] inline-flex h-[1.1875rem] shrink-0 items-center gap-1 rounded-[0.3125rem] px-[0.3125rem] text-[0.75rem] font-medium", tag.cls)}>
+            <tag.Icon className="size-[0.6875rem]" strokeWidth={1.75} aria-hidden />
             {tag.label}
           </span>
         )}
@@ -169,7 +169,7 @@ export function AutonomyDial({
               isLocked ? "opacity-100" : "opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100",
             )}
           >
-            {isLocked ? <Lock className="size-[14px]" strokeWidth={1.5} /> : <LockOpen className="size-[14px]" strokeWidth={1.5} />}
+            {isLocked ? <Lock className="size-[0.875rem]" strokeWidth={1.5} /> : <LockOpen className="size-[0.875rem]" strokeWidth={1.5} />}
           </button>
         )}
       </motion.li>
@@ -179,14 +179,14 @@ export function AutonomyDial({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className={cn("w-[432px] max-w-full overflow-hidden rounded-[14px] border border-line bg-[#1c1c1e] shadow-card", className)}
+      className={cn("w-[27rem] max-w-full overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}
     >
-      <div className="px-[17px] pb-[19px] pt-[18px]">
-        <div className="-ml-[3px] flex items-center gap-[12px]">
-          {icon && <span className="flex w-[18px] shrink-0 justify-center text-[#47b1ff] [&_svg]:size-[15px]">{icon}</span>}
+      <div className="px-[1.0625rem] pb-[1.1875rem] pt-[1.125rem]">
+        <div className="-ml-[0.1875rem] flex items-center gap-[0.75rem]">
+          {icon && <span className="flex w-[1.125rem] shrink-0 justify-center text-[#47b1ff] [&_svg]:size-[0.9375rem]">{icon}</span>}
           <div className="min-w-0">
-            <h3 id={`${id}-title`} className="truncate text-[14px] font-medium leading-[19px] text-fg">{title}</h3>
-            {description && <p className="truncate text-[12.5px] leading-[19px] text-[#8e8e90]">{description}</p>}
+            <h3 id={`${id}-title`} className="truncate text-[0.875rem] font-medium leading-[1.1875rem] text-fg">{title}</h3>
+            {description && <p className="truncate text-[0.78125rem] leading-[1.1875rem] text-[#8e8e90]">{description}</p>}
           </div>
         </div>
         <ToggleGroup.Root
@@ -195,7 +195,7 @@ export function AutonomyDial({
           onValueChange={setMode}
           disabled={disabled}
           aria-label="Autonomy level"
-          className="mt-[16px] grid gap-2"
+          className="mt-[1rem] grid gap-2"
           style={{ gridTemplateColumns: `repeat(${modes.length}, minmax(0, 1fr))` }}
         >
           {modes.map((m) => (
@@ -203,7 +203,7 @@ export function AutonomyDial({
               key={m.value}
               value={m.value}
               className={cn(
-                "h-[26px] rounded-[7px] border text-[13px] font-medium transition-[background-color,color,border-color,box-shadow] duration-200 ease-out-quint",
+                "h-[1.625rem] rounded-[0.4375rem] border text-[0.8125rem] font-medium transition-[background-color,color,border-color,box-shadow] duration-200 ease-out-quint",
                 "border-transparent bg-[#2d2d2f] text-[#bbbbbd] hover:bg-[#353537] hover:text-fg",
                 "data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-white data-[state=on]:shadow-card",
                 "disabled:pointer-events-none disabled:opacity-45",
@@ -216,20 +216,20 @@ export function AutonomyDial({
       </div>
 
       <LayoutGroup id={id}>
-        <ul className="border-t border-line px-[17px] pb-[13px] pt-[14px]" aria-live="polite">
-          <motion.li layout="position" transition={spring} className="flex h-5 items-center gap-[7px] text-[13px] text-[#8f8f91]">
+        <ul className="border-t border-line px-[1.0625rem] pb-[0.8125rem] pt-[0.875rem]" aria-live="polite">
+          <motion.li layout="position" transition={spring} className="flex h-5 items-center gap-[0.4375rem] text-[0.8125rem] text-[#8f8f91]">
             {autoLabel} <Count value={auto.length} />
           </motion.li>
-          <li aria-hidden className="h-[3px]" />
+          <li aria-hidden className="h-[0.1875rem]" />
           {auto.map((a) => row(a, autoLabel))}
           <motion.li
             layout="position"
             transition={spring}
-            className="mt-[14px] flex h-5 items-center gap-[7px] text-[13px] text-[#8f8f91]"
+            className="mt-[0.875rem] flex h-5 items-center gap-[0.4375rem] text-[0.8125rem] text-[#8f8f91]"
           >
             {askLabel} <Count value={ask.length} />
           </motion.li>
-          <motion.li layout="position" transition={spring} aria-hidden className="h-[3px]" />
+          <motion.li layout="position" transition={spring} aria-hidden className="h-[0.1875rem]" />
           {ask.map((a) => row(a, askLabel))}
         </ul>
       </LayoutGroup>

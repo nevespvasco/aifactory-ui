@@ -42,14 +42,14 @@ const steps: { h: InspectComposerHighlight; ms: number }[] = [
 function Toolbar({ mode, plus }: { mode: string; plus?: boolean }) {
   return (
     <div className="relative h-8 text-muted">
-      {plus && <Plus className="absolute top-1.5 left-[41px] size-[18px] text-subtle" strokeWidth={1.5} aria-hidden />}
-      <span className="absolute top-0 left-[86px] flex h-8 items-center gap-2 text-[18px]">
-        <Hand className="size-[18px]" strokeWidth={1.5} aria-hidden />
+      {plus && <Plus className="absolute top-1.5 left-[2.5625rem] size-[1.125rem] text-subtle" strokeWidth={1.5} aria-hidden />}
+      <span className="absolute top-0 left-[5.375rem] flex h-8 items-center gap-2 text-[1.125rem]">
+        <Hand className="size-[1.125rem]" strokeWidth={1.5} aria-hidden />
         {mode}
         <ChevronDown className="size-3.5 text-subtle" aria-hidden />
       </span>
-      <Mic className="absolute top-[7px] left-[384px] size-[18px]" strokeWidth={1.5} aria-hidden />
-      <span className="absolute top-0 left-[424px] grid size-8 place-items-center rounded-full bg-[#2a2a2e] text-subtle">
+      <Mic className="absolute top-[0.4375rem] left-[24rem] size-[1.125rem]" strokeWidth={1.5} aria-hidden />
+      <span className="absolute top-0 left-[26.5rem] grid size-8 place-items-center rounded-full bg-[#2a2a2e] text-subtle">
         <ArrowUp className="size-4" aria-hidden />
       </span>
     </div>
@@ -78,30 +78,30 @@ export function InspectComposer({ message, mode, folder, connect, apps, highligh
     >
       <div className="absolute" style={{ left: 120, top: 0 }}>
         {/* upper composer: only its toolbar and footer are in view */}
-        <div className="absolute rounded-b-[18px] bg-[#1a1a1d] shadow-[0_0_0_1px_rgb(255_255_255/0.05)]" style={{ left: -120, top: -80, width: CARD, height: 135 }} />
+        <div className="absolute rounded-b-[1.125rem] bg-[#1a1a1d] shadow-[0_0_0_1px_rgb(255_255_255/0.05)]" style={{ left: -120, top: -80, width: CARD, height: 135 }} />
         <div className="absolute" style={{ left: -120, top: 14, width: CARD }}>
           <Toolbar mode={mode} plus />
         </div>
-        <div className="absolute flex h-[41px] items-center rounded-b-[16px] bg-[#131315] text-[16px] text-muted" style={{ left: -120, top: 56, width: CARD }}>
-          <Cloud className="ml-[57px] size-[18px] fill-[#3d86d8] text-[#3d86d8]" aria-hidden />
+        <div className="absolute flex h-[2.5625rem] items-center rounded-b-[1rem] bg-[#131315] text-[1rem] text-muted" style={{ left: -120, top: 56, width: CARD }}>
+          <Cloud className="ml-[3.5625rem] size-[1.125rem] fill-[#3d86d8] text-[#3d86d8]" aria-hidden />
           <span className="ml-2.5 text-[#8f8f93]">{folder}</span>
-          <span className="ml-auto mr-[10px] flex items-center gap-2.5 text-[#b9b9bd]">
+          <span className="ml-auto mr-[0.625rem] flex items-center gap-2.5 text-[#b9b9bd]">
             {connect}
-            <span className="flex gap-2 text-[16px]">{apps}</span>
+            <span className="flex gap-2 text-[1rem]">{apps}</span>
           </span>
           <span className="w-[0px]" />
         </div>
         {/* lower composer */}
-        <div className="absolute rounded-[20px] bg-[#1b1b1e] shadow-[0_0_0_1px_rgb(255_255_255/0.06)]" style={{ left: -120, top: 107, width: CARD, height: 132 }} />
-        <p className="absolute text-[18px] whitespace-nowrap text-muted" style={{ left: -120 + 17, top: 124 }}>
+        <div className="absolute rounded-[1.25rem] bg-[#1b1b1e] shadow-[0_0_0_1px_rgb(255_255_255/0.06)]" style={{ left: -120, top: 107, width: CARD, height: 132 }} />
+        <p className="absolute text-[1.125rem] whitespace-nowrap text-muted" style={{ left: -120 + 17, top: 124 }}>
           {message}
         </p>
         <div className="absolute" style={{ left: -120, top: 190, width: CARD }}>
           <Toolbar mode={mode} />
         </div>
-        <div className="absolute flex items-center text-[16px] text-subtle opacity-50" style={{ left: -120, top: 246, width: CARD }}>
-          <span className="ml-[90px]">{folder}</span>
-          <span className="ml-auto mr-[40px]">{connect}</span>
+        <div className="absolute flex items-center text-[1rem] text-subtle opacity-50" style={{ left: -120, top: 246, width: CARD }}>
+          <span className="ml-[5.625rem]">{folder}</span>
+          <span className="ml-auto mr-[2.5rem]">{connect}</span>
         </div>
         {h === "message" && (
           <>

@@ -95,8 +95,8 @@ export function AgentInboxBoardScreen({ tasks, columns, tabs, labels, selectedId
       asideWidth={366}
       aside={
         <DetailPanel tab={cur.title} tabIcon={<Inbox />}>
-          <h2 className="text-[17px] font-medium leading-6 text-fg">{cur.title}</h2>
-          <p className="mt-1 text-[14px] leading-6 text-muted">{cur.description}</p>
+          <h2 className="text-[1.0625rem] font-medium leading-6 text-fg">{cur.title}</h2>
+          <p className="mt-1 text-[0.875rem] leading-6 text-muted">{cur.description}</p>
           {cur.status === "waiting" && cur.approval && (
             <div className="mt-3 flex gap-2">
               <Button variant="secondary" size="sm" onClick={() => decide("running", onApprove)}>{labels.approve}</Button>
@@ -122,10 +122,10 @@ export function AgentInboxBoardScreen({ tasks, columns, tabs, labels, selectedId
               <Caption className="mt-5" count={cur.log.length}>{labels.whatItDid}</Caption>
               <ul className="mt-2 rounded-lg border border-line bg-sunken px-3 py-2">
                 {cur.log.map((l, i) => (
-                  <li key={l.id} className="flex items-start gap-2.5 py-1 text-[14px] leading-5 text-fg">
+                  <li key={l.id} className="flex items-start gap-2.5 py-1 text-[0.875rem] leading-5 text-fg">
                     <span className={cn("mt-2 size-1 shrink-0 rounded-full", i === cur.log!.length - 1 ? "bg-fg" : "bg-subtle")} />
                     <span className="flex-1">{l.text}</span>
-                    <span className="shrink-0 text-[13px] text-[#909096]">{l.time}</span>
+                    <span className="shrink-0 text-[0.8125rem] text-[#909096]">{l.time}</span>
                   </li>
                 ))}
               </ul>
@@ -135,7 +135,7 @@ export function AgentInboxBoardScreen({ tasks, columns, tabs, labels, selectedId
       }
     >
       <div className="flex h-full flex-col">
-        <header className="flex h-[46px] shrink-0 items-center gap-2 px-3">
+        <header className="flex h-[2.875rem] shrink-0 items-center gap-2 px-3">
           <PillTabs
             value={filter}
             onValueChange={setFilter}
@@ -143,7 +143,7 @@ export function AgentInboxBoardScreen({ tasks, columns, tabs, labels, selectedId
             tabs={tabs.map((x) => ({ id: x.id, label: x.label, count: x.count }))}
           />
           <div className="ml-auto flex items-center gap-1.5">
-            <button type="button" className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[14px] text-muted hover:bg-white/[0.05] hover:text-fg"><Filter className="size-4 stroke-[1.5]" />{labels.agents}</button>
+            <button type="button" className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem] text-muted hover:bg-white/[0.05] hover:text-fg"><Filter className="size-4 stroke-[1.5]" />{labels.agents}</button>
             <div role="group" aria-label="View" className="flex gap-0.5">
               {([["board", Columns3, labels.board], ["list", List, labels.list]] as const).map(([id, Icon, label]) => (
                 <button key={id} type="button" aria-label={label} aria-pressed={view === id} onClick={() => setView(id)} className={cn("inline-flex size-7 items-center justify-center rounded-md text-muted hover:text-fg", view === id && "bg-raised text-fg")}>
@@ -158,11 +158,11 @@ export function AgentInboxBoardScreen({ tasks, columns, tabs, labels, selectedId
           {cols.map((c) => {
             const list = items.filter((x) => c.statuses.includes(x.status));
             return (
-              <section key={c.id} aria-label={c.label} className={cn("self-start rounded-xl border border-line bg-[#141416]", view === "board" ? "w-[265px] shrink-0" : "w-full")}>
-                <header className="flex h-9 items-center justify-between px-3 text-[12px] tracking-wide text-muted">
+              <section key={c.id} aria-label={c.label} className={cn("self-start rounded-xl border border-line bg-[#141416]", view === "board" ? "w-[16.5625rem] shrink-0" : "w-full")}>
+                <header className="flex h-9 items-center justify-between px-3 text-[0.75rem] tracking-wide text-muted">
                   <span className="inline-flex w-4 justify-center">{c.id === "needs" ? <AlertTriangle className="size-3.5 text-warning" fill="currentColor" strokeWidth={1} /> : c.id === "running" ? <StatusIcon s="running" /> : <StatusIcon s="done" />}</span>
                   <span className="uppercase">{c.label}</span>
-                  <span className="rounded-md bg-raised px-1.5 text-[12px] leading-[18px] text-muted">{list.length}</span>
+                  <span className="rounded-md bg-raised px-1.5 text-[0.75rem] leading-[1.125rem] text-muted">{list.length}</span>
                 </header>
                 <ul className="flex flex-col gap-1.5 p-1.5 pt-0">
                   {list.map((x) => (
@@ -173,9 +173,9 @@ export function AgentInboxBoardScreen({ tasks, columns, tabs, labels, selectedId
                         onClick={() => setSel(x.id)}
                         className={cn("w-full rounded-lg border bg-[#18181a] px-3 py-2.5 text-left transition-colors hover:bg-[#1d1d1f]", x.id === sel ? "border-line-strong" : "border-line")}
                       >
-                        <div className="flex items-center gap-2 text-[14px] font-medium text-fg"><PixelGlyph pattern={x.glyph} color={x.color} size={14} />{x.title}</div>
-                        <p className="mt-1.5 line-clamp-2 text-[13px] leading-[19px] text-muted">{x.description}</p>
-                        <div className="mt-2 flex items-center gap-1.5 text-[13px] text-fg">
+                        <div className="flex items-center gap-2 text-[0.875rem] font-medium text-fg"><PixelGlyph pattern={x.glyph} color={x.color} size={14} />{x.title}</div>
+                        <p className="mt-1.5 line-clamp-2 text-[0.8125rem] leading-[1.1875rem] text-muted">{x.description}</p>
+                        <div className="mt-2 flex items-center gap-1.5 text-[0.8125rem] text-fg">
                           <StatusIcon s={x.status} />
                           {time(x)}
                           <span className="ml-auto flex items-center gap-2 text-[#909096]"><span className="inline-flex items-center gap-1"><Search className="size-3" />{x.searches}</span><span className="h-4 w-px bg-line" /><span className="inline-flex items-center gap-1"><Wrench className="size-3" />{x.toolCalls}</span></span>

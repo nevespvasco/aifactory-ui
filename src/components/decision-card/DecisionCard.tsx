@@ -51,7 +51,7 @@ export function DecisionGlyph({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "grid size-[21px] shrink-0 place-items-center rounded-[6px] border border-line-strong bg-[#19191b]",
+        "grid size-[1.3125rem] shrink-0 place-items-center rounded-[0.375rem] border border-line-strong bg-[#19191b]",
         className,
       )}
     >
@@ -70,7 +70,7 @@ export function DecisionGlyph({ className }: { className?: string }) {
 /** Agent status line shown above the card ("Three tasks wait on you…"). */
 export function DecisionStatus({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div role="status" className={cn("flex w-full items-center gap-2 px-3 text-[13px] text-muted", className)}>
+    <div role="status" className={cn("flex w-full items-center gap-2 px-3 text-[0.8125rem] text-muted", className)}>
       <DecisionGlyph />
       <span className="min-w-0 truncate">{children}</span>
     </div>
@@ -110,7 +110,7 @@ export interface DecisionCardViewProps {
 }
 
 const numBox =
-  "grid size-[22px] shrink-0 place-items-center rounded-sm bg-hover text-[11.5px] tabular-nums text-muted transition-colors duration-150";
+  "grid size-[1.375rem] shrink-0 place-items-center rounded-sm bg-hover text-[0.71875rem] tabular-nums text-muted transition-colors duration-150";
 
 /** A single decision: header, question, numbered options and a free-text row. */
 export function DecisionCardView({
@@ -170,7 +170,7 @@ export function DecisionCardView({
 
   const position = Math.min(index + 1, total);
   const rec = (
-    <span className="rounded-sm bg-white/[0.08] px-1.5 py-px text-[11.5px] leading-4 text-muted">
+    <span className="rounded-sm bg-white/[0.08] px-1.5 py-px text-[0.71875rem] leading-4 text-muted">
       {recommendedLabel}
     </span>
   );
@@ -180,7 +180,7 @@ export function DecisionCardView({
       aria-labelledby={qid}
       onKeyDown={onKeyDown}
       className={cn(
-        "w-full max-w-[600px] rounded-2xl border border-line-strong bg-surface px-3 pb-[7px] pt-2 text-left",
+        "w-full max-w-[37.5rem] rounded-2xl border border-line-strong bg-surface px-3 pb-[0.4375rem] pt-2 text-left",
         disabled && "opacity-60",
         className,
       )}
@@ -188,14 +188,14 @@ export function DecisionCardView({
       {/* header */}
       <div className="flex h-6 items-center gap-2">
         {badgeLabel && (
-          <span className="rounded-[5px] bg-[#3a2619] px-[5px] text-[12px] leading-[18px] text-[#eda55f]">
+          <span className="rounded-[0.3125rem] bg-[#3a2619] px-[0.3125rem] text-[0.75rem] leading-[1.125rem] text-[#eda55f]">
             {badgeLabel}
           </span>
         )}
-        {decision.context && <span className="min-w-0 truncate text-[12px] text-muted">{decision.context}</span>}
+        {decision.context && <span className="min-w-0 truncate text-[0.75rem] text-muted">{decision.context}</span>}
         <span className="flex-1" />
         {total > 1 && (
-          <div className="flex items-center gap-1 text-[12.5px] text-muted">
+          <div className="flex items-center gap-1 text-[0.78125rem] text-muted">
             <Button
               variant="ghost"
               size="sm"
@@ -229,7 +229,7 @@ export function DecisionCardView({
             size="sm"
             disabled={disabled}
             onClick={onLater}
-            className="-mr-[3.5px] -ml-1 h-6 px-1.5 text-[12.5px] font-normal text-fg-soft"
+            className="-mr-[0.21875rem] -ml-1 h-6 px-1.5 text-[0.78125rem] font-normal text-fg-soft"
           >
             {laterLabel}
           </Button>
@@ -237,13 +237,13 @@ export function DecisionCardView({
       </div>
 
       {/* question */}
-      <h3 id={qid} className="mt-1.5 text-[14px] font-medium leading-[22px] text-fg">
+      <h3 id={qid} className="mt-1.5 text-[0.875rem] font-medium leading-[1.375rem] text-fg">
         {decision.question}
       </h3>
 
       {/* options */}
       {layout === "tiles" ? (
-        <div role="group" aria-labelledby={qid} className="-mx-[1.5px] mt-[9px] grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-3">
+        <div role="group" aria-labelledby={qid} className="-mx-[1.5px] mt-[0.5625rem] grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-3">
           {options.map((o, i) => (
             <button
               key={o.id}
@@ -256,17 +256,17 @@ export function DecisionCardView({
               onClick={() => pick(o)}
               className="group flex min-w-0 flex-col items-stretch rounded-lg text-left outline-offset-2 disabled:pointer-events-none"
             >
-              <span className="relative block h-[123px] rounded-lg border border-line-strong bg-[#242426] p-[9px] transition-[border-color,background-color,transform] duration-150 ease-out-quint group-hover:border-white/20 group-hover:bg-[#28282a] group-active:scale-[0.985]">
+              <span className="relative block h-[7.6875rem] rounded-lg border border-line-strong bg-[#242426] p-[0.5625rem] transition-[border-color,background-color,transform] duration-150 ease-out-quint group-hover:border-white/20 group-hover:bg-[#28282a] group-active:scale-[0.985]">
                 <span className="block size-full overflow-hidden rounded-md bg-[#1c1c1e]">{o.preview}</span>
                 {o.recommended && (
-                  <span className="absolute right-1.5 top-1.5 rounded-sm border border-line-strong bg-[#1c1c1e] px-1.5 text-[11.5px] leading-[18px] text-muted">
+                  <span className="absolute right-1.5 top-1.5 rounded-sm border border-line-strong bg-[#1c1c1e] px-1.5 text-[0.71875rem] leading-[1.125rem] text-muted">
                     {recommendedLabel}
                   </span>
                 )}
               </span>
-              <span className="mt-[5px] flex items-center gap-[7px]">
+              <span className="mt-[0.3125rem] flex items-center gap-[0.4375rem]">
                 <span className={cn(numBox, "group-hover:text-fg")}>{i + 1}</span>
-                <span className="truncate text-[13.5px] text-fg">{o.label}</span>
+                <span className="truncate text-[0.84375rem] text-fg">{o.label}</span>
               </span>
             </button>
           ))}
@@ -287,9 +287,9 @@ export function DecisionCardView({
             >
               <span className={cn(numBox, "group-hover:text-fg")}>{i + 1}</span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-[13.5px] leading-[18px] text-fg">{o.label}</span>
+                <span className="truncate text-[0.84375rem] leading-[1.125rem] text-fg">{o.label}</span>
                 {o.description && (
-                  <span className="truncate text-[12px] leading-[18px] text-muted">{o.description}</span>
+                  <span className="truncate text-[0.75rem] leading-[1.125rem] text-muted">{o.description}</span>
                 )}
               </span>
               {o.recommended && rec}
@@ -324,7 +324,7 @@ export function DecisionCardView({
             placeholder={otherLabel}
             aria-label={otherLabel.replace(/\.+$|…$/, "")}
             aria-keyshortcuts={String(options.length + 1)}
-            className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-subtle focus-visible:outline-none"
+            className="h-full min-w-0 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle focus-visible:outline-none"
           />
         </form>
       )}
@@ -404,7 +404,7 @@ export function DecisionCard({
   const step = (dir: number) => setIndex((i) => (i + dir + queue.length) % queue.length);
 
   return (
-    <div className={cn("flex w-full max-w-[600px] flex-col items-stretch gap-[15px]", className)}>
+    <div className={cn("flex w-full max-w-[37.5rem] flex-col items-stretch gap-[0.9375rem]", className)}>
       {line != null && <DecisionStatus>{line}</DecisionStatus>}
       {current && (
         <div key={current.id} className="animate-[fade-in_250ms_var(--ease-out-quint)_80ms_both]">

@@ -53,7 +53,7 @@ export interface PopoverProps {
 }
 
 const footerButton =
-  "inline-flex h-7 select-none items-center rounded-md px-2.5 text-[13px] font-medium transition-[background-color,transform] duration-150 ease-out-quint active:scale-[0.97]";
+  "inline-flex h-7 select-none items-center rounded-md px-2.5 text-[0.8125rem] font-medium transition-[background-color,transform] duration-150 ease-out-quint active:scale-[0.97]";
 
 /** Anchored panel with a heading, an optional single-choice list and confirm/dismiss actions. */
 export function Popover({
@@ -110,14 +110,14 @@ export function Popover({
             (event.currentTarget as HTMLElement | null)?.focus();
           }}
           className={cn(
-            "z-50 w-[280px] origin-(--radix-popover-content-transform-origin) rounded-[14px] border border-line bg-[#202022] p-2 pb-3.5 shadow-overlay outline-none",
+            "z-50 w-[17.5rem] origin-(--radix-popover-content-transform-origin) rounded-[0.875rem] border border-line bg-[#202022] p-2 pb-3.5 shadow-overlay outline-none",
             "data-[state=open]:animate-pop-in data-[state=closed]:animate-fade-in data-[state=closed]:[animation-direction:reverse] data-[state=closed]:[animation-duration:0.12s]",
             className,
           )}
         >
           {(title || description) && (
             <div className="px-1.5 pt-1.5">
-              {title && <h3 className="text-[13px] font-medium text-fg">{title}</h3>}
+              {title && <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>}
               {description && <p className="mt-0.5 text-xs leading-4 text-muted">{description}</p>}
             </div>
           )}
@@ -147,9 +147,9 @@ export function Popover({
                     </span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] leading-[18px] text-fg">{option.label}</span>
+                    <span className="block truncate text-[0.8125rem] leading-[1.125rem] text-fg">{option.label}</span>
                     {option.description && (
-                      <span className="block truncate text-xs leading-[18px] text-muted">{option.description}</span>
+                      <span className="block truncate text-xs leading-[1.125rem] text-muted">{option.description}</span>
                     )}
                   </span>
                   <RadioGroup.Indicator className="mr-0.5 size-1.5 shrink-0 animate-pop-in rounded-full bg-fg" />

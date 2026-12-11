@@ -27,9 +27,9 @@ const variants: Record<IconButtonVariant, string> = {
 };
 
 const sizes: Record<IconButtonSize, string> = {
-  sm: "size-6 rounded-sm [&_svg]:size-[14px]",
-  md: "size-7 rounded-md [&_svg]:size-[15px]",
-  lg: "size-8 rounded-md [&_svg]:size-[17px]",
+  sm: "size-6 rounded-sm [&_svg]:size-[0.875rem]",
+  md: "size-7 rounded-md [&_svg]:size-[0.9375rem]",
+  lg: "size-8 rounded-md [&_svg]:size-[1.0625rem]",
 };
 
 /** Square button holding a single icon. */

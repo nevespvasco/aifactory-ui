@@ -34,22 +34,22 @@ const right = "M181 16V28C181 62 318 66 318 140";
 export function OutreachBranches({ branches, glow = ["#e9895b", "#7a6ae6"], beam = ["#ff9a6a", "#ffe0cc"], autoPlay = true, className }: OutreachBranchesProps) {
   const [l, c, r] = branches;
   return (
-    <div className={cn("relative h-[255px]", className)} style={{ width: W }}>
+    <div className={cn("relative h-[15.9375rem]", className)} style={{ width: W }}>
       <svg className="absolute inset-0" width={W} height="255" fill="none" aria-hidden>
         <BeamPath id="l" d={left} stroke="#4a4a50" colors={beam} still={!autoPlay} delay={0.4} duration={1.1} rest={1.8} />
         <BeamPath id="m" d={mid} stroke="#4a4a50" colors={beam} still={!autoPlay} delay={1.4} duration={0.9} rest={2} />
         <BeamPath id="r" d={right} stroke="#4a4a50" colors={beam} still={!autoPlay} delay={2.4} duration={1.1} rest={1.8} />
       </svg>
-      <LogoTile role="img" aria-label={l.label} size={88} radius={20} className="absolute top-[140px] left-0 bg-[#1f1e23] text-[44px]" style={{ fontSize: 54 }}>
+      <LogoTile role="img" aria-label={l.label} size={88} radius={20} className="absolute top-[8.75rem] left-0 bg-[#1f1e23] text-[2.75rem]" style={{ fontSize: 54 }}>
         {l.icon}
       </LogoTile>
-      <div className="absolute top-[125px]" style={{ left: CX - 49 }}>
-        <SoftGlow className="top-[100px] left-[2px] h-[40px] w-[94px]" colors={glow} blur={9} opacity={0.75} />
+      <div className="absolute top-[7.8125rem]" style={{ left: CX - 49 }}>
+        <SoftGlow className="top-[6.25rem] left-[0.125rem] h-[2.5rem] w-[5.875rem]" colors={glow} blur={9} opacity={0.75} />
         <LogoTile role="img" aria-label={c.label} size={98} radius={22} className="bg-[#1f1e23]" style={{ fontSize: 54 }}>
           {c.icon}
         </LogoTile>
       </div>
-      <LogoTile role="img" aria-label={r.label} size={88} radius={20} className="absolute top-[140px] right-0 bg-[#1f1e23]" style={{ fontSize: 54 }}>
+      <LogoTile role="img" aria-label={r.label} size={88} radius={20} className="absolute top-[8.75rem] right-0 bg-[#1f1e23]" style={{ fontSize: 54 }}>
         {r.icon}
       </LogoTile>
     </div>

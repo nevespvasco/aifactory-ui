@@ -79,37 +79,37 @@ export interface AgentRouterProps {
 
 const W = 760;
 const GAP = 11;
-const CARD = "absolute rounded-xl border border-line bg-[#1c1c1e] px-[10px] pt-[9px] shadow-card";
+const CARD = "absolute rounded-xl border border-line bg-[#1c1c1e] px-[0.625rem] pt-[0.5625rem] shadow-card";
 const LINE = "#2c4a70";
 
 const Chip = ({ kind }: { kind: "new" | "routing" | "idle" }) => (
   <span
     key={kind}
     className={cn(
-      "ml-auto flex h-[18px] shrink-0 animate-fade-in items-center gap-[5px] rounded-[5px] px-[6px] text-[11.5px] font-medium",
+      "ml-auto flex h-[1.125rem] shrink-0 animate-fade-in items-center gap-[0.3125rem] rounded-[0.3125rem] px-[0.375rem] text-[0.71875rem] font-medium",
       kind === "new" && "bg-[#40213a] text-[#f08ac0]",
       kind === "routing" && "bg-[#1b2f4d] text-[#5aa2f2]",
       kind === "idle" && "bg-[#29292c] text-muted",
     )}
   >
-    {kind === "routing" && <LoaderCircle className="size-[10px] animate-spin" strokeWidth={2.5} />}
-    {kind === "idle" && <CircleDashed className="size-[10px]" strokeWidth={2.25} />}
+    {kind === "routing" && <LoaderCircle className="size-[0.625rem] animate-spin" strokeWidth={2.5} />}
+    {kind === "idle" && <CircleDashed className="size-[0.625rem]" strokeWidth={2.25} />}
     {kind === "new" ? "New" : kind === "routing" ? "Routing" : "Idle"}
   </span>
 );
 
 const Tile = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <span className={cn("flex size-[22px] shrink-0 items-center justify-center rounded-md border border-line bg-[#19191b] text-fg-soft", className)}>{children}</span>
+  <span className={cn("flex size-[1.375rem] shrink-0 items-center justify-center rounded-md border border-line bg-[#19191b] text-fg-soft", className)}>{children}</span>
 );
 
 const Tags = ({ tags }: { tags?: RouterTag[] }) =>
   tags?.length ? (
-    <span className="mt-[5px] flex gap-1">
+    <span className="mt-[0.3125rem] flex gap-1">
       {tags.map((t) => (
         <span
           key={t.label}
           className={cn(
-            "rounded-[5px] px-[6px] text-[11px] font-medium leading-[17px]",
+            "rounded-[0.3125rem] px-[0.375rem] text-[0.6875rem] font-medium leading-[1.0625rem]",
             t.tone === "danger" ? "bg-[#4a2224] text-[#f0625f]" : t.tone === "warning" ? "bg-[#3a2819] text-[#f0a955]" : "bg-[#29292c] text-fg-soft",
           )}
         >
@@ -195,8 +195,8 @@ export function AgentRouter({
 
   return (
     <section aria-label={title} className={cn("max-w-full", className)} style={{ width: W }}>
-      <header className="flex h-5 items-center gap-[11px] text-[12.5px]">
-        <h3 className="mr-auto text-[14px] font-medium text-fg">{title}</h3>
+      <header className="flex h-5 items-center gap-[0.6875rem] text-[0.78125rem]">
+        <h3 className="mr-auto text-[0.875rem] font-medium text-fg">{title}</h3>
         <span aria-live="polite" className="contents">
           {routing && <span className="animate-fade-in text-[#5aa2f2]">1 routing</span>}
           <span className="tabular-nums text-muted">{routed} routed</span>
@@ -234,54 +234,54 @@ export function AgentRouter({
         </svg>
 
         {/* Incoming request */}
-        <div className={cn(CARD, "h-[95px] w-[224px]")} style={{ left: mid - 112, top: 0 }} aria-live="polite">
+        <div className={cn(CARD, "h-[5.9375rem] w-[14rem]")} style={{ left: mid - 112, top: 0 }} aria-live="polite">
           {request ? (
             <div key={request.id} className="animate-slide-up">
-              <div className="flex items-center gap-[9px]">
+              <div className="flex items-center gap-[0.5625rem]">
                 <Tile>{request.icon}</Tile>
                 <span className="min-w-0">
-                  <span className="block truncate text-[13.5px] font-medium leading-[16px] text-fg">{request.title}</span>
-                  <span className="block truncate text-[11.5px] leading-[14px] text-muted">{request.from}</span>
+                  <span className="block truncate text-[0.84375rem] font-medium leading-[1rem] text-fg">{request.title}</span>
+                  <span className="block truncate text-[0.71875rem] leading-[0.875rem] text-muted">{request.from}</span>
                 </span>
                 <Chip kind={routing ? "routing" : "new"} />
               </div>
-              <p className="mt-[6px] truncate text-[12.5px] leading-5 text-fg-soft">{request.body}</p>
-              <p className="mt-[4px] text-[11.5px] leading-4 text-subtle">{routing ? "Matching an agent…" : "In the queue"}</p>
+              <p className="mt-[0.375rem] truncate text-[0.78125rem] leading-5 text-fg-soft">{request.body}</p>
+              <p className="mt-[0.25rem] text-[0.71875rem] leading-4 text-subtle">{routing ? "Matching an agent…" : "In the queue"}</p>
             </div>
           ) : (
-            <p className="flex h-[76px] items-center justify-center text-[12.5px] text-faint">Inbox empty</p>
+            <p className="flex h-[4.75rem] items-center justify-center text-[0.78125rem] text-faint">Inbox empty</p>
           )}
         </div>
 
         {/* Router */}
-        <div className={cn(CARD, "h-[115px] w-[224px] transition-[border-color,background-color] duration-300", routing && "border-[#2c4a70] bg-[#1d1f24]")} style={{ left: mid - 112, top: 136 }}>
-          <div className="flex items-center gap-[9px]">
+        <div className={cn(CARD, "h-[7.1875rem] w-[14rem] transition-[border-color,background-color] duration-300", routing && "border-[#2c4a70] bg-[#1d1f24]")} style={{ left: mid - 112, top: 136 }}>
+          <div className="flex items-center gap-[0.5625rem]">
             <Tile className={routing ? "[&>*]:animate-pulse-soft" : undefined}>{router.icon}</Tile>
             <span className="min-w-0">
-              <span className="block truncate text-[13.5px] font-medium leading-[16px] text-fg">{router.name}</span>
-              <span className="flex items-center gap-[4px] text-[11.5px] leading-[14px] text-muted">
+              <span className="block truncate text-[0.84375rem] font-medium leading-[1rem] text-fg">{router.name}</span>
+              <span className="flex items-center gap-[0.25rem] text-[0.71875rem] leading-[0.875rem] text-muted">
                 {router.modelIcon}
                 {router.model}
               </span>
             </span>
             <Chip kind={routing ? "routing" : "idle"} />
           </div>
-          <p className="mt-[6px] truncate text-[12.5px] leading-5 text-fg-soft">{routing ? `Reading “${request!.title}”` : "Waiting for requests"}</p>
-          <div className="mt-[3px] flex h-4 items-center gap-2">
-            <span className="h-[2.5px] flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+          <p className="mt-[0.375rem] truncate text-[0.78125rem] leading-5 text-fg-soft">{routing ? `Reading “${request!.title}”` : "Waiting for requests"}</p>
+          <div className="mt-[0.1875rem] flex h-4 items-center gap-2">
+            <span className="h-[0.15625rem] flex-1 overflow-hidden rounded-full bg-white/[0.07]">
               <span className="block h-full rounded-full bg-[#4a86e8] transition-[width] duration-700 ease-out-quint" style={{ width: `${conf}%` }} />
             </span>
-            <span className="shrink-0 whitespace-nowrap text-right text-[11.5px] tabular-nums text-subtle">{conf ? `${conf}% sure` : "–"}</span>
+            <span className="shrink-0 whitespace-nowrap text-right text-[0.71875rem] tabular-nums text-subtle">{conf ? `${conf}% sure` : "–"}</span>
           </div>
-          <p className="mt-[6px] flex items-center gap-[6px] truncate pl-[2px] text-[11.5px] leading-4 text-subtle">
-            <CornerDownRight className="size-[9px] shrink-0" strokeWidth={2} />
+          <p className="mt-[0.375rem] flex items-center gap-[0.375rem] truncate pl-[0.125rem] text-[0.71875rem] leading-4 text-subtle">
+            <CornerDownRight className="size-[0.5625rem] shrink-0" strokeWidth={2} />
             <span className="truncate">{routing ? request!.title : (last?.title ?? "Nothing yet")}</span>
           </p>
         </div>
 
         <span
           className={cn(
-            "absolute flex h-[19px] w-[50px] items-center justify-center rounded-[6px] bg-[#1b2c47] text-[11.5px] font-medium text-[#6aa8f5] transition-colors duration-300",
+            "absolute flex h-[1.1875rem] w-[3.125rem] items-center justify-center rounded-[0.375rem] bg-[#1b2c47] text-[0.71875rem] font-medium text-[#6aa8f5] transition-colors duration-300",
             flash === "human" && "bg-[#27467a] text-white",
           )}
           style={{ left: mid + 156, top: 184.5 }}
@@ -297,43 +297,43 @@ export function AgentRouter({
           const busy = !!working[a.id];
           return (
             <div key={a.id} className="absolute" style={{ left: i * (colW + GAP), top: 291, width: colW }}>
-              <div className={cn(CARD, "relative h-[115px] transition-[border-color] duration-500", flash === a.id && "border-[#35527c]")}>
-                <div className="flex items-center gap-[9px]">
+              <div className={cn(CARD, "relative h-[7.1875rem] transition-[border-color] duration-500", flash === a.id && "border-[#35527c]")}>
+                <div className="flex items-center gap-[0.5625rem]">
                   <Tile className={busy ? "[&>*]:animate-pulse-soft" : undefined}>{a.icon}</Tile>
                   <span className="min-w-0">
-                    <span className="block truncate text-[13.5px] font-medium leading-[16px] text-fg">{a.name}</span>
-                    <span className="flex items-center gap-[4px] text-[11.5px] leading-[14px] text-muted">
+                    <span className="block truncate text-[0.84375rem] font-medium leading-[1rem] text-fg">{a.name}</span>
+                    <span className="flex items-center gap-[0.25rem] text-[0.71875rem] leading-[0.875rem] text-muted">
                       {a.modelIcon}
                       {a.model}
                     </span>
                   </span>
-                  <span className="ml-auto flex size-[18px] items-center justify-center rounded-[5px] bg-[#26262a]" role="img" aria-label={busy ? "Working" : "Idle"}>
-                    {busy ? <LoaderCircle className="size-[10px] animate-spin text-[#5aa2f2]" strokeWidth={2.5} /> : <CircleDashed className="size-[10px] text-muted" strokeWidth={2.25} />}
+                  <span className="ml-auto flex size-[1.125rem] items-center justify-center rounded-[0.3125rem] bg-[#26262a]" role="img" aria-label={busy ? "Working" : "Idle"}>
+                    {busy ? <LoaderCircle className="size-[0.625rem] animate-spin text-[#5aa2f2]" strokeWidth={2.5} /> : <CircleDashed className="size-[0.625rem] text-muted" strokeWidth={2.25} />}
                   </span>
                 </div>
-                <p key={working[a.id] ?? "idle"} className="mt-[6px] animate-fade-in truncate text-[12.5px] leading-5 text-fg-soft">{working[a.id] ?? "Waiting for work"}</p>
-                <div className="mt-[3px] flex h-4 items-center gap-2">
-                  <span className="h-[2.5px] flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+                <p key={working[a.id] ?? "idle"} className="mt-[0.375rem] animate-fade-in truncate text-[0.78125rem] leading-5 text-fg-soft">{working[a.id] ?? "Waiting for work"}</p>
+                <div className="mt-[0.1875rem] flex h-4 items-center gap-2">
+                  <span className="h-[0.15625rem] flex-1 overflow-hidden rounded-full bg-white/[0.07]">
                     <span
                       className="block h-full rounded-full transition-[width] duration-700 ease-out-quint"
                       style={{ width: `${Math.min(1, (a.load ?? 0.1) + extra * 0.25) * 100}%`, background: a.color }}
                     />
                   </span>
-                  <span className="shrink-0 whitespace-nowrap text-right text-[11.5px] tabular-nums text-subtle">{queued} in queue</span>
+                  <span className="shrink-0 whitespace-nowrap text-right text-[0.71875rem] tabular-nums text-subtle">{queued} in queue</span>
                 </div>
-                <p className="mt-[6px] flex items-center gap-[6px] pl-[2px] text-[11.5px] leading-4 text-subtle">
-                  <CornerDownRight className="size-[9px] shrink-0" strokeWidth={2} />
+                <p className="mt-[0.375rem] flex items-center gap-[0.375rem] pl-[0.125rem] text-[0.71875rem] leading-4 text-subtle">
+                  <CornerDownRight className="size-[0.5625rem] shrink-0" strokeWidth={2} />
                   <span className="truncate">{tasks[0]?.title ?? "Nothing yet"}</span>
                 </p>
               </div>
 
-              <section aria-label={`${a.name} task queue`} className="mt-[11px] min-h-[170px] rounded-xl bg-[#161618] p-1">
-                <header className="flex h-[22px] items-center justify-between pl-2 pr-[5px] text-[12.5px] text-muted">
+              <section aria-label={`${a.name} task queue`} className="mt-[0.6875rem] min-h-[10.625rem] rounded-xl bg-[#161618] p-1">
+                <header className="flex h-[1.375rem] items-center justify-between pl-2 pr-[0.3125rem] text-[0.78125rem] text-muted">
                   Task queue
-                  <span className="min-w-[18px] rounded-[5px] bg-[#262628] px-[5px] text-center text-[11.5px] font-medium leading-[17px] tabular-nums text-fg-soft">{tasks.length}</span>
+                  <span className="min-w-[1.125rem] rounded-[0.3125rem] bg-[#262628] px-[0.3125rem] text-center text-[0.71875rem] font-medium leading-[1.0625rem] tabular-nums text-fg-soft">{tasks.length}</span>
                 </header>
                 {tasks.length === 0 ? (
-                  <p className="pt-[18px] text-center text-[12.5px] text-subtle">No tasks yet</p>
+                  <p className="pt-[1.125rem] text-center text-[0.78125rem] text-subtle">No tasks yet</p>
                 ) : (
                   <ul className="flex flex-col gap-1">
                     {tasks.map((t) => (
@@ -341,11 +341,11 @@ export function AgentRouter({
                         <button
                           type="button"
                           onClick={() => onTaskSelect?.(t, a)}
-                          className="block h-[75px] w-full rounded-[10px] border border-line bg-[#1c1c1e] px-[10px] pt-[8px] text-left align-top shadow-card transition-colors hover:bg-[#222224]"
+                          className="block h-[4.6875rem] w-full rounded-[0.625rem] border border-line bg-[#1c1c1e] px-[0.625rem] pt-[0.5rem] text-left align-top shadow-card transition-colors hover:bg-[#222224]"
                         >
-                          <span className="block truncate text-[13px] font-medium leading-[17px] text-fg">{t.title}</span>
-                          <span className="mt-[2px] flex items-center gap-[6px] text-[11.5px] leading-4 text-muted">
-                            {t.icon && <span className="flex size-[11px] items-center justify-center [&>svg]:size-full">{t.icon}</span>}
+                          <span className="block truncate text-[0.8125rem] font-medium leading-[1.0625rem] text-fg">{t.title}</span>
+                          <span className="mt-[0.125rem] flex items-center gap-[0.375rem] text-[0.71875rem] leading-4 text-muted">
+                            {t.icon && <span className="flex size-[0.6875rem] items-center justify-center [&>svg]:size-full">{t.icon}</span>}
                             <span className="truncate">{t.from}</span>
                             <span className="ml-auto tabular-nums text-fg-soft">{t.confidence}%</span>
                           </span>

@@ -44,16 +44,16 @@ export interface IntegrationsScreenProps {
 
 function Row({ it, on, onToggle }: { it: IntegrationEntry; on: boolean; onToggle: () => void }) {
   return (
-    <li className="flex h-[61px] items-center gap-[13px]">
-      <span className="inline-flex size-[32px] shrink-0 items-center justify-center rounded-[9px] text-[18px] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]" style={{ background: it.tile ?? "#1d1d1f" }} aria-hidden>
+    <li className="flex h-[3.8125rem] items-center gap-[0.8125rem]">
+      <span className="inline-flex size-[2rem] shrink-0 items-center justify-center rounded-[0.5625rem] text-[1.125rem] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]" style={{ background: it.tile ?? "#1d1d1f" }} aria-hidden>
         {it.icon}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5 text-[15px] font-medium leading-5 text-fg">
+        <div className="flex items-center gap-1.5 text-[0.9375rem] font-medium leading-5 text-fg">
           {it.name}
           {it.verified && <BadgeCheck className="size-3.5 stroke-[1.5] text-[#909096]" aria-label="Verified" />}
         </div>
-        {it.description && <div className="truncate text-[13.6px] leading-5 text-muted">{it.description}</div>}
+        {it.description && <div className="truncate text-[0.85rem] leading-5 text-muted">{it.description}</div>}
       </div>
       <Button
         variant={on ? "primary" : "secondary"}
@@ -62,7 +62,7 @@ function Row({ it, on, onToggle }: { it: IntegrationEntry; on: boolean; onToggle
         aria-pressed={on}
         aria-label={`${on ? "Disconnect" : "Connect"} ${it.name}`}
         onClick={onToggle}
-        className={cn("size-[29px] shrink-0", !on && "bg-[#1b1b1d] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]")}
+        className={cn("size-[1.8125rem] shrink-0", !on && "bg-[#1b1b1d] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]")}
       >
         {on ? <Check className="!size-4" /> : <Plus className="!size-4" />}
       </Button>
@@ -79,10 +79,10 @@ export function IntegrationsScreen(p: IntegrationsScreenProps) {
   return (
     <ProductApp workspace={p.workspace} nav={p.nav} active={p.active} footer={p.footer} contentClassName="overflow-hidden">
       <div className="h-full overflow-y-auto">
-        <div className="mx-auto w-[1014px] pt-[41px]">
-          <h1 className="h-8 text-[26px] font-medium leading-8 tracking-[-0.01em] text-fg">{p.title}</h1>
-          <p className="mt-1.5 text-[14px] leading-5 text-muted">{p.description}</p>
-          <div className="mt-[44px] flex items-center justify-between">
+        <div className="mx-auto w-[63.375rem] pt-[2.5625rem]">
+          <h1 className="h-8 text-[1.625rem] font-medium leading-8 tracking-[-0.01em] text-fg">{p.title}</h1>
+          <p className="mt-1.5 text-[0.875rem] leading-5 text-muted">{p.description}</p>
+          <div className="mt-[2.75rem] flex items-center justify-between">
             <div role="tablist" aria-label="Filter" className="flex items-center gap-1.5">
               {p.filters.map((f) => (
                 <button
@@ -92,7 +92,7 @@ export function IntegrationsScreen(p: IntegrationsScreenProps) {
                   aria-selected={f === filter}
                   onClick={() => setFilter(f)}
                   className={cn(
-                    "h-[29px] rounded-lg border px-3 text-[14px] transition-colors",
+                    "h-[1.8125rem] rounded-lg border px-3 text-[0.875rem] transition-colors",
                     f === filter ? "border-line-strong bg-raised text-fg" : "border-line text-muted hover:text-fg",
                   )}
                 >
@@ -100,18 +100,18 @@ export function IntegrationsScreen(p: IntegrationsScreenProps) {
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-[5px]">
-              <label className="flex h-[29px] w-[270px] items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-[14px] text-[#909096] focus-within:border-line-strong">
+            <div className="flex items-center gap-[0.3125rem]">
+              <label className="flex h-[1.8125rem] w-[16.875rem] items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-[0.875rem] text-[#909096] focus-within:border-line-strong">
                 <Search className="size-4 shrink-0 stroke-[1.5]" />
                 <input placeholder={p.searchPlaceholder} aria-label={p.searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-[#909096]" />
               </label>
-              <Button variant="primary" size="sm" className="h-[27px] px-2.5 text-[14px]" leadingIcon={<Plus className="!size-3.5" />}>{p.request}</Button>
+              <Button variant="primary" size="sm" className="h-[1.6875rem] px-2.5 text-[0.875rem]" leadingIcon={<Plus className="!size-3.5" />}>{p.request}</Button>
             </div>
           </div>
           {p.groups.map((g, gi) => (
-            <section key={g.id} className={gi === 0 ? "mt-[52px]" : "mt-[49px]"}>
-              <h2 className="text-[17px] font-medium leading-6 text-fg">{g.title}</h2>
-              <ul className="mt-[12px] grid grid-cols-2 gap-x-[34px] gap-y-0">
+            <section key={g.id} className={gi === 0 ? "mt-[3.25rem]" : "mt-[3.0625rem]"}>
+              <h2 className="text-[1.0625rem] font-medium leading-6 text-fg">{g.title}</h2>
+              <ul className="mt-[0.75rem] grid grid-cols-2 gap-x-[2.125rem] gap-y-0">
                 {g.items.map((it) => (
                   <Row
                     key={it.id}
@@ -125,8 +125,8 @@ export function IntegrationsScreen(p: IntegrationsScreenProps) {
                 ))}
               </ul>
               {g.more && (
-                <button type="button" className="mt-[10px] inline-flex h-[34px] items-center gap-2.5 rounded-lg bg-surface/0 pl-1 pr-2 text-[14.5px] text-fg-soft hover:text-fg">
-                  <span className="flex items-center gap-1 rounded-lg bg-surface p-1 text-[14px] [&>*]:size-[22px] [&>*]:rounded-md">{g.more.icons}</span>
+                <button type="button" className="mt-[0.625rem] inline-flex h-[2.125rem] items-center gap-2.5 rounded-lg bg-surface/0 pl-1 pr-2 text-[0.90625rem] text-fg-soft hover:text-fg">
+                  <span className="flex items-center gap-1 rounded-lg bg-surface p-1 text-[0.875rem] [&>*]:size-[1.375rem] [&>*]:rounded-md">{g.more.icons}</span>
                   {g.more.label}
                   <ChevronRight className="size-3.5 text-[#909096]" />
                 </button>

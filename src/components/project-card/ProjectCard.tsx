@@ -88,7 +88,7 @@ function Ring({ done, total }: { done: number; total: number }) {
           />
         ))}
       </svg>
-      <span className="text-[13px] font-medium tabular-nums text-fg">{done}</span>
+      <span className="text-[0.8125rem] font-medium tabular-nums text-fg">{done}</span>
     </span>
   );
 }
@@ -148,12 +148,12 @@ export function ProjectCard({
       >
         <Ring done={count} total={tasks.length} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium leading-5 text-fg">{title}</span>
+          <span className="block truncate text-[0.8125rem] font-medium leading-5 text-fg">{title}</span>
           <span className="flex items-center gap-1.5">
             {status && (
               <span
                 className={cn(
-                  "inline-flex h-5 items-center gap-1 rounded-[5px] px-1.5 text-xs font-medium [&_svg]:size-3 [&_svg]:stroke-[2.25]",
+                  "inline-flex h-5 items-center gap-1 rounded-[0.3125rem] px-1.5 text-xs font-medium [&_svg]:size-3 [&_svg]:stroke-[2.25]",
                   tones[statusTone],
                 )}
               >
@@ -171,8 +171,8 @@ export function ProjectCard({
                 key={member.name}
                 title={member.name}
                 className={cn(
-                  "flex size-[22px] items-center justify-center rounded-full border border-[#1c1c1e] text-[9px] font-medium",
-                  i > 0 && "-ml-[7px]",
+                  "flex size-[1.375rem] items-center justify-center rounded-full border border-[#1c1c1e] text-[0.5625rem] font-medium",
+                  i > 0 && "-ml-[0.4375rem]",
                 )}
                 style={{ background: member.color ?? "#2c2c2f", color: member.textColor ?? "#c4c4c8" }}
               >
@@ -192,7 +192,7 @@ export function ProjectCard({
         )}
       >
         <div className="min-h-0 overflow-hidden">
-          <ul className="mx-3 border-t border-line pb-[6px] pt-[6px]">
+          <ul className="mx-3 border-t border-line pb-[0.375rem] pt-[0.375rem]">
             {tasks.map((task, index) => {
               const checked = !!done[task.id];
               return (
@@ -212,7 +212,7 @@ export function ProjectCard({
                       setDone((prev) => ({ ...prev, [task.id]: !checked }));
                       onTaskChange?.(task.id, !checked);
                     }}
-                    className="group -mx-1 flex h-8 w-[calc(100%+8px)] items-center gap-[11px] rounded-md px-1 text-left text-[13px] transition-colors duration-150 hover:bg-white/[0.03]"
+                    className="group -mx-1 flex h-8 w-[calc(100%+8px)] items-center gap-[0.6875rem] rounded-md px-1 text-left text-[0.8125rem] transition-colors duration-150 hover:bg-white/[0.03]"
                   >
                     <span
                       className={cn(
@@ -223,7 +223,7 @@ export function ProjectCard({
                       <Check
                         aria-hidden
                         className={cn(
-                          "size-[9px] stroke-[3.5] text-white transition-[opacity,transform] duration-200 ease-out-quint",
+                          "size-[0.5625rem] stroke-[3.5] text-white transition-[opacity,transform] duration-200 ease-out-quint",
                           checked ? "scale-100 opacity-100" : "scale-50 opacity-0",
                         )}
                       />
@@ -242,7 +242,7 @@ export function ProjectCard({
               <button
                 type="button"
                 onClick={onAction}
-                className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#f0f0f0] pl-2.5 pr-2 text-[13px] font-medium text-solid-fg transition-[background-color,transform] duration-150 ease-out-quint hover:bg-white active:scale-[0.97]"
+                className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#f0f0f0] pl-2.5 pr-2 text-[0.8125rem] font-medium text-solid-fg transition-[background-color,transform] duration-150 ease-out-quint hover:bg-white active:scale-[0.97]"
               >
                 {actionLabel}
                 <ArrowRight aria-hidden className="size-3.5 stroke-[2.25]" />

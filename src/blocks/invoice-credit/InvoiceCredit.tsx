@@ -96,11 +96,11 @@ export interface InvoiceCreditProps {
 }
 
 const COLS = "grid-cols-[250px_1fr_128px_80px_152px]";
-const cap = "text-[11px] font-medium uppercase leading-4 tracking-[0.06em] text-[#909096]";
+const cap = "text-[0.6875rem] font-medium uppercase leading-4 tracking-[0.06em] text-[#909096]";
 
 function Party({ p }: { p: InvoiceParty }) {
   return (
-    <address className="mt-3 text-[14px] not-italic leading-[21px] text-muted">
+    <address className="mt-3 text-[0.875rem] not-italic leading-[1.3125rem] text-muted">
       <span className="block text-fg">{p.name}</span>
       {p.address.map((l) => (
         <span key={l} className="block">
@@ -113,8 +113,8 @@ function Party({ p }: { p: InvoiceParty }) {
 
 function Line({ l, indent }: { l: InvoiceLine; indent?: boolean }) {
   return (
-    <div className={cn("grid items-center text-[14px]", COLS)}>
-      <span className={cn("text-fg", indent && "pl-[18px]")}>{l.name}</span>
+    <div className={cn("grid items-center text-[0.875rem]", COLS)}>
+      <span className={cn("text-fg", indent && "pl-[1.125rem]")}>{l.name}</span>
       <span className="text-muted">{l.qty}</span>
       <span className="text-right text-muted">{l.rate}</span>
       <span className="text-right text-muted">{l.tax}</span>
@@ -140,7 +140,7 @@ export function InvoiceCredit({
   const [tab, setTab] = useState("invoice");
   const doc = tab === "credit" ? creditNote : invoice;
   return (
-    <section className={cn("w-[817px]", className)} style={{ zoom: scale }}>
+    <section className={cn("w-[51.0625rem]", className)} style={{ zoom: scale }}>
       <div className="flex items-center justify-between">
         <div style={{ zoom: 1.4 }}>
           <SegmentedControl
@@ -155,22 +155,22 @@ export function InvoiceCredit({
           />
         </div>
         <div className="flex gap-3">
-          <Button variant="secondary" leadingIcon={<Download />} onClick={onDownload} className="bg-[#1b1b1d] text-[14px] shadow-none ring-1 ring-line">
+          <Button variant="secondary" leadingIcon={<Download />} onClick={onDownload} className="bg-[#1b1b1d] text-[0.875rem] shadow-none ring-1 ring-line">
             {pdfLabel}
           </Button>
-          <Button variant="secondary" leadingIcon={<Undo2 />} onClick={onCredit} className="bg-[#1b1b1d] text-[14px] shadow-none ring-1 ring-line">
+          <Button variant="secondary" leadingIcon={<Undo2 />} onClick={onCredit} className="bg-[#1b1b1d] text-[0.875rem] shadow-none ring-1 ring-line">
             {creditLabel}
           </Button>
         </div>
       </div>
-      <article className="relative mt-3 rounded-2xl border border-line bg-[#1b1b1d] px-[38px] pb-0 pt-[50px]">
-        <div aria-hidden className="absolute inset-x-4 -top-[7px] -z-0 h-4 rounded-t-2xl border border-b-0 border-line" />
+      <article className="relative mt-3 rounded-2xl border border-line bg-[#1b1b1d] px-[2.375rem] pb-0 pt-[3.125rem]">
+        <div aria-hidden className="absolute inset-x-4 -top-[0.4375rem] -z-0 h-4 rounded-t-2xl border border-b-0 border-line" />
         {doc ? (
           <>
             <header className="flex items-start justify-between">
               <div>
-                <p className="text-[28px] font-medium leading-8 text-fg">{doc.amount}</p>
-                <p className="mt-2 text-[14px] leading-5 text-[#909096]">
+                <p className="text-[1.75rem] font-medium leading-8 text-fg">{doc.amount}</p>
+                <p className="mt-2 text-[0.875rem] leading-5 text-[#909096]">
                   {doc.dueLabel}
                   {doc.payLink && (
                     <a href={doc.payLink.href} className="ml-3 text-[#4aa3ff] underline underline-offset-2">
@@ -179,7 +179,7 @@ export function InvoiceCredit({
                   )}
                 </p>
               </div>
-              <p className="mt-1.5 flex items-center gap-2 text-[14px] text-muted">
+              <p className="mt-1.5 flex items-center gap-2 text-[0.875rem] text-muted">
                 {doc.issuer.mark}
                 {doc.issuer.name}
               </p>
@@ -195,7 +195,7 @@ export function InvoiceCredit({
               </div>
             </div>
             <p className={cn(cap, "mt-8")}>{captions.terms}</p>
-            <dl className="mt-3 grid grid-cols-[166px_1fr] text-[14px] leading-[27px]">
+            <dl className="mt-3 grid grid-cols-[166px_1fr] text-[0.875rem] leading-[1.6875rem]">
               {doc.terms.map((t) => (
                 <div key={t.label} className="contents">
                   <dt className="text-[#909096]">{t.label}</dt>
@@ -204,22 +204,22 @@ export function InvoiceCredit({
               ))}
             </dl>
             <div className="mt-8">
-              <div className={cn("grid border-b border-line pb-[5px]", COLS, cap)}>
+              <div className={cn("grid border-b border-line pb-[0.3125rem]", COLS, cap)}>
                 <span>{captions.columns[0]}</span>
                 <span>{captions.columns[1]}</span>
                 <span className="text-right">{captions.columns[2]}</span>
                 <span className="text-right">{captions.columns[3]}</span>
                 <span className="text-right">{captions.columns[4]}</span>
               </div>
-              <div className="flex flex-col pt-[4px]">
+              <div className="flex flex-col pt-[0.25rem]">
                 {doc.rows.map((r) =>
                   r.kind === "item" ? (
                     <div key={r.id} className="py-3">
                       <Line l={r} />
                     </div>
                   ) : (
-                    <div key={r.id} className="pt-[5px]">
-                      <p className="pb-[7px] pt-3 text-[14px] font-medium text-fg">{r.title}</p>
+                    <div key={r.id} className="pt-[0.3125rem]">
+                      <p className="pb-[0.4375rem] pt-3 text-[0.875rem] font-medium text-fg">{r.title}</p>
                       {r.items.map((it) => (
                         <div key={it.id} className="py-3">
                           <Line l={it} indent />
@@ -230,7 +230,7 @@ export function InvoiceCredit({
                 )}
               </div>
             </div>
-            <dl className="mt-5 flex flex-col gap-0.5 pl-[440px] text-[14px] leading-[26px]">
+            <dl className="mt-5 flex flex-col gap-0.5 pl-[27.5rem] text-[0.875rem] leading-[1.625rem]">
               {doc.totals.map((t) => (
                 <div key={t.label} className="flex justify-between">
                   <dt className={t.strong ? "font-medium text-fg" : "text-[#909096]"}>{t.label}</dt>
@@ -240,7 +240,7 @@ export function InvoiceCredit({
             </dl>
           </>
         ) : (
-          <p className="py-24 text-center text-[14px] text-muted">{emptyCredit}</p>
+          <p className="py-24 text-center text-[0.875rem] text-muted">{emptyCredit}</p>
         )}
       </article>
     </section>

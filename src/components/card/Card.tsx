@@ -44,13 +44,13 @@ export function CardHeader({ icon, title, description, action, className, ...pro
   return (
     <div className={cn("flex items-start gap-3", className)} {...props}>
       {icon && (
-        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-raised text-fg-soft [&_svg]:size-[18px]">
+        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-raised text-fg-soft [&_svg]:size-[1.125rem]">
           {icon}
         </span>
       )}
       <div className="min-w-0 flex-1 pt-px">
-        <h3 className="truncate text-[13px] font-medium leading-[19px] text-fg">{title}</h3>
-        {description && <p className="mt-[3px] truncate text-[13px] leading-[19px] text-muted">{description}</p>}
+        <h3 className="truncate text-[0.8125rem] font-medium leading-[1.1875rem] text-fg">{title}</h3>
+        {description && <p className="mt-[0.1875rem] truncate text-[0.8125rem] leading-[1.1875rem] text-muted">{description}</p>}
       </div>
       {action && <div className="-mr-1 -mt-0.5 shrink-0">{action}</div>}
     </div>
@@ -78,8 +78,8 @@ export function CardStats({ items, className, style, ...props }: CardStatsProps)
     >
       {items.map((s) => (
         <div key={s.label} className="min-w-0">
-          <dt className="truncate text-[12px] leading-4 text-muted">{s.label}</dt>
-          <dd className="mt-1 truncate text-[14.5px] leading-5 text-fg tabular-nums">{s.value}</dd>
+          <dt className="truncate text-[0.75rem] leading-4 text-muted">{s.label}</dt>
+          <dd className="mt-1 truncate text-[0.90625rem] leading-5 text-fg tabular-nums">{s.value}</dd>
         </div>
       ))}
     </dl>
@@ -94,7 +94,7 @@ export interface CardFooterProps extends HTMLAttributes<HTMLDivElement> {
 export function CardFooter({ action, className, children, ...props }: CardFooterProps) {
   return (
     <div className={cn("mt-3 flex min-h-7 items-center justify-between gap-3", className)} {...props}>
-      <p className="min-w-0 truncate text-[12px] leading-4 text-muted">{children}</p>
+      <p className="min-w-0 truncate text-[0.75rem] leading-4 text-muted">{children}</p>
       {action}
     </div>
   );
@@ -131,7 +131,7 @@ export interface CardOptionGroupProps {
 export function CardOptionGroup({ label, options, value, defaultValue, onValueChange, disabled, className }: CardOptionGroupProps) {
   return (
     <div className={className}>
-      {label && <p className="mb-2 text-[10px] font-medium uppercase leading-4 tracking-[0.05em] text-muted">{label}</p>}
+      {label && <p className="mb-2 text-[0.625rem] font-medium uppercase leading-4 tracking-[0.05em] text-muted">{label}</p>}
       <RadioGroup.Root
         aria-label={label}
         value={value}
@@ -146,10 +146,10 @@ export function CardOptionGroup({ label, options, value, defaultValue, onValueCh
             key={o.value}
             value={o.value}
             disabled={o.disabled}
-            className="min-w-0 flex-1 rounded-xl border border-line bg-[#1b1b1d] px-4 pb-[15px] pt-[15px] text-left transition-[background-color,border-color,transform] duration-200 ease-out-quint hover:bg-[#212123] active:scale-[0.985] disabled:pointer-events-none disabled:opacity-45 data-[state=checked]:border-line-strong data-[state=checked]:bg-raised"
+            className="min-w-0 flex-1 rounded-xl border border-line bg-[#1b1b1d] px-4 pb-[0.9375rem] pt-[0.9375rem] text-left transition-[background-color,border-color,transform] duration-200 ease-out-quint hover:bg-[#212123] active:scale-[0.985] disabled:pointer-events-none disabled:opacity-45 data-[state=checked]:border-line-strong data-[state=checked]:bg-raised"
           >
-            <span className="block truncate text-[13px] font-medium leading-[19px] text-fg">{o.title}</span>
-            {o.description && <span className="mt-[3px] block truncate text-[13px] leading-[19px] text-muted">{o.description}</span>}
+            <span className="block truncate text-[0.8125rem] font-medium leading-[1.1875rem] text-fg">{o.title}</span>
+            {o.description && <span className="mt-[0.1875rem] block truncate text-[0.8125rem] leading-[1.1875rem] text-muted">{o.description}</span>}
           </RadioGroup.Item>
         ))}
       </RadioGroup.Root>
@@ -177,7 +177,7 @@ export function PulseGlyph({ color = "#4f7fe0", paused, pattern = H, className }
       {pattern.map((on, i) => (
         <span
           key={i}
-          className="size-[3px] rounded-[0.5px]"
+          className="size-[0.1875rem] rounded-[0.5px]"
           style={
             {
               background: on ? color : "transparent",

@@ -87,11 +87,11 @@ type Link = { id: string; x1: number; y1: number; x2: number; y2: number };
 function ExtractorMark({ done, reduced }: { done: boolean; reduced: boolean }) {
   const smile = [3, 5, 6, 7, 8];
   return (
-    <span className="grid grid-cols-3 gap-[2px]" aria-hidden>
+    <span className="grid grid-cols-3 gap-[0.125rem]" aria-hidden>
       {Array.from({ length: 9 }, (_, i) => (
         <motion.span
           key={i}
-          className="size-[3px] rounded-[1px] bg-accent"
+          className="size-[0.1875rem] rounded-[1px] bg-accent"
           animate={
             done
               ? { opacity: smile.includes(i) ? 1 : 0 }
@@ -110,7 +110,7 @@ function ExtractorMark({ done, reduced }: { done: boolean; reduced: boolean }) {
   );
 }
 
-const headerIcon = "flex size-[29px] shrink-0 items-center justify-center rounded-lg border border-line bg-[#1c1c1e]";
+const headerIcon = "flex size-[1.8125rem] shrink-0 items-center justify-center rounded-lg border border-line bg-[#1c1c1e]";
 
 export function SourceMap({
   source,
@@ -192,7 +192,7 @@ export function SourceMap({
   return (
     <motion.div
       ref={rootRef}
-      className={cn("relative flex items-center gap-[72px]", className)}
+      className={cn("relative flex items-center gap-[4.5rem]", className)}
       initial={reduced ? false : { opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
@@ -201,13 +201,13 @@ export function SourceMap({
       <section
         ref={leftCardRef}
         aria-label={`${source.name} ${source.description}`}
-        className="w-[374px] shrink-0 rounded-xl border border-line bg-canvas p-1.5 shadow-card"
+        className="w-[23.375rem] shrink-0 rounded-xl border border-line bg-canvas p-1.5 shadow-card"
       >
-        <header className="flex items-center gap-2.5 px-1.5 pt-1.5 pb-[11px]">
+        <header className="flex items-center gap-2.5 px-1.5 pt-1.5 pb-[0.6875rem]">
           <span className={headerIcon}>{source.icon}</span>
-          <div className="min-w-0 flex-1 leading-[15px]">
-            <p className="text-[13px] font-medium text-fg">{source.name}</p>
-            <p className="text-[12px] text-muted">{source.description}</p>
+          <div className="min-w-0 flex-1 leading-[0.9375rem]">
+            <p className="text-[0.8125rem] font-medium text-fg">{source.name}</p>
+            <p className="text-[0.75rem] text-muted">{source.description}</p>
           </div>
           <button
             type="button"
@@ -223,9 +223,9 @@ export function SourceMap({
             )}
           </button>
         </header>
-        <article className="rounded-[10px] border border-line bg-[#212123] px-[13px] pt-2.5 pb-3 text-[12px] leading-5">
-          <h3 className="text-[12.5px] font-medium text-fg">{doc.subject}</h3>
-          {doc.meta && <p className="text-[11px] leading-[15px] text-muted">{doc.meta}</p>}
+        <article className="rounded-[0.625rem] border border-line bg-[#212123] px-[0.8125rem] pt-2.5 pb-3 text-[0.75rem] leading-5">
+          <h3 className="text-[0.78125rem] font-medium text-fg">{doc.subject}</h3>
+          {doc.meta && <p className="text-[0.6875rem] leading-[0.9375rem] text-muted">{doc.meta}</p>}
           <div className="mt-2.5 space-y-5 text-[#adadaf]">
             {doc.paragraphs.map((para, p) => (
               <p key={p} className="whitespace-pre-line">
@@ -242,7 +242,7 @@ export function SourceMap({
                         else marks.current.delete(seg.field);
                       }}
                       className={cn(
-                        "box-decoration-clone rounded-[4px] bg-transparent px-[2px] -mx-[2px] text-inherit transition-colors duration-300 ease-out-quint",
+                        "box-decoration-clone rounded-[0.25rem] bg-transparent px-[0.125rem] -mx-[0.125rem] text-inherit transition-colors duration-300 ease-out-quint",
                         on && tones[toneOf(f, i)].mark,
                       )}
                     >
@@ -260,15 +260,15 @@ export function SourceMap({
       <section
         aria-label={extractor.title}
         aria-busy={!done}
-        className="w-[328px] shrink-0 rounded-xl border border-line bg-[#1c1c1e] p-1.5 shadow-card"
+        className="w-[20.5rem] shrink-0 rounded-xl border border-line bg-[#1c1c1e] p-1.5 shadow-card"
       >
         <header className="flex items-center gap-2.5 px-1.5 pt-1.5 pb-3">
           <span className={headerIcon}>
             <ExtractorMark done={done} reduced={reduced} />
           </span>
-          <div className="min-w-0 flex-1 leading-[15px]">
-            <p className="text-[13px] font-medium text-fg">{extractor.title}</p>
-            <p className="text-[12px] text-muted">{extractor.description}</p>
+          <div className="min-w-0 flex-1 leading-[0.9375rem]">
+            <p className="text-[0.8125rem] font-medium text-fg">{extractor.title}</p>
+            <p className="text-[0.75rem] text-muted">{extractor.description}</p>
           </div>
           <span role="status" className="flex">
             <motion.span
@@ -277,7 +277,7 @@ export function SourceMap({
               animate={{ opacity: 1 }}
               transition={{ duration: 0.2, delay: done ? lag : 0 }}
               className={cn(
-                "inline-flex h-[18px] items-center rounded-md px-1.5 text-[11.5px] whitespace-nowrap",
+                "inline-flex h-[1.125rem] items-center rounded-md px-1.5 text-[0.71875rem] whitespace-nowrap",
                 done ? "bg-info-bg text-[#5faee9]" : "bg-raised text-muted",
               )}
             >
@@ -285,7 +285,7 @@ export function SourceMap({
             </motion.span>
           </span>
         </header>
-        <div ref={panelRef} className="rounded-[10px] border border-line bg-overlay py-px">
+        <div ref={panelRef} className="rounded-[0.625rem] border border-line bg-overlay py-px">
           <ul>
             {fields.map((f, i) => {
               const on = i < revealed;
@@ -295,19 +295,19 @@ export function SourceMap({
                 <>
                   <span
                     className={cn(
-                      "inline-flex h-5 items-center rounded-sm px-1.5 font-mono text-[11px] transition-colors duration-200",
+                      "inline-flex h-5 items-center rounded-sm px-1.5 font-mono text-[0.6875rem] transition-colors duration-200",
                       on && tone ? tone.chip : "bg-[#333335] text-[#909092]",
                     )}
                     style={{ transitionDelay: on ? `${delay * 1000}ms` : "0ms" }}
                   >
                     {f.name}
                   </span>
-                  <span className="ml-1.5 font-mono text-[10.5px] text-[#666668]">{f.type}</span>
+                  <span className="ml-1.5 font-mono text-[0.65625rem] text-[#666668]">{f.type}</span>
                   <span className="ml-auto flex items-center justify-end">
                     {!on ? (
                         <span
                           aria-hidden
-                          className="mr-1.5 h-[7px] w-16 animate-shimmer rounded-full bg-[linear-gradient(90deg,#2c2c2f_0%,#2c2c2f_35%,#3a3a3d_50%,#2c2c2f_65%,#2c2c2f_100%)] bg-[length:200%_100%]"
+                          className="mr-1.5 h-[0.4375rem] w-16 animate-shimmer rounded-full bg-[linear-gradient(90deg,#2c2c2f_0%,#2c2c2f_35%,#3a3a3d_50%,#2c2c2f_65%,#2c2c2f_100%)] bg-[length:200%_100%]"
                         />
                       ) : (
                         <motion.span
@@ -317,18 +317,18 @@ export function SourceMap({
                           transition={{ duration: 0.25, delay, ease: [0.22, 1, 0.36, 1] }}
                         >
                           {f.value && (
-                            <span className={cn("text-[12px] font-medium text-fg", f.mono && "font-mono text-[12.5px]")}>
+                            <span className={cn("text-[0.75rem] font-medium text-fg", f.mono && "font-mono text-[0.78125rem]")}>
                               {f.value}
                             </span>
                           )}
                           {f.origin === "missing" ? (
-                            <span className="mr-1.5 inline-flex h-5 items-center rounded-sm border border-line-strong px-1.5 text-[11px] text-[#878789]">
+                            <span className="mr-1.5 inline-flex h-5 items-center rounded-sm border border-line-strong px-1.5 text-[0.6875rem] text-[#878789]">
                               {f.originLabel ?? "Not found"}
                             </span>
                           ) : (
                             <span
                               className={cn(
-                                "inline-flex h-5 w-[72px] items-center gap-1 rounded-sm border px-[5px] text-[11px] text-[#878789]",
+                                "inline-flex h-5 w-[4.5rem] items-center gap-1 rounded-sm border px-[0.3125rem] text-[0.6875rem] text-[#878789]",
                                 f.origin === "external" ? "border-dashed border-[#4a4a4e]" : "border-line-strong",
                               )}
                             >
@@ -343,7 +343,7 @@ export function SourceMap({
                   </span>
                 </>
               );
-              const rowClass = "flex h-9 w-full items-center pr-[11px] pl-[11px] text-left";
+              const rowClass = "flex h-9 w-full items-center pr-[0.6875rem] pl-[0.6875rem] text-left";
               return (
                 <li
                   key={f.id}
@@ -356,7 +356,7 @@ export function SourceMap({
                     <button
                       type="button"
                       onClick={() => onFieldClick(f)}
-                      className={cn(rowClass, "rounded-[9px] transition-colors duration-150 ease-out-quint hover:bg-hover/60")}
+                      className={cn(rowClass, "rounded-[0.5625rem] transition-colors duration-150 ease-out-quint hover:bg-hover/60")}
                     >
                       {row}
                     </button>

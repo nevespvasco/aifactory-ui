@@ -96,7 +96,7 @@ const GRID = [0.12, 0.12, 0.12, 1, 0.12, 0.35, 1, 1, 1];
 
 function Glyph() {
   return (
-    <span aria-hidden className="mt-[7px] grid size-3.5 shrink-0 grid-cols-3 gap-[1.5px]">
+    <span aria-hidden className="mt-[0.4375rem] grid size-3.5 shrink-0 grid-cols-3 gap-[1.5px]">
       {GRID.map((o, i) => (
         <span key={i} className="rounded-[1px] bg-[#4a7fe0]" style={{ opacity: o === 0.12 ? 0.9 : o }} />
       ))}
@@ -106,12 +106,12 @@ function Glyph() {
 
 function Stats({ tiles }: { tiles: StatTile[] }) {
   return (
-    <ul className="mt-4 grid grid-cols-3 gap-[10.5px]">
+    <ul className="mt-4 grid grid-cols-3 gap-[0.65625rem]">
       {tiles.map((t) => (
-        <li key={t.label} className="h-[84px] rounded-xl border border-line bg-[#1b1b1d] px-3 pb-3 pt-[9px]">
-          <p className="text-[12px] leading-[18px] text-muted">{t.label}</p>
-          <p className="text-[21px] font-medium leading-7 text-fg">{t.value}</p>
-          <p className={cn("text-[12px] leading-[18px]", t.tone === "bad" ? "text-danger" : "text-[#6fcf97]")}>{t.delta}</p>
+        <li key={t.label} className="h-[5.25rem] rounded-xl border border-line bg-[#1b1b1d] px-3 pb-3 pt-[0.5625rem]">
+          <p className="text-[0.75rem] leading-[1.125rem] text-muted">{t.label}</p>
+          <p className="text-[1.3125rem] font-medium leading-7 text-fg">{t.value}</p>
+          <p className={cn("text-[0.75rem] leading-[1.125rem]", t.tone === "bad" ? "text-danger" : "text-[#6fcf97]")}>{t.delta}</p>
         </li>
       ))}
     </ul>
@@ -139,9 +139,9 @@ function LineCard({ c, onAsk }: { c: WeeklyLineChart; onAsk?: (label: string) =>
   };
   const ax = x(active);
   return (
-    <figure className="relative mt-[15px] h-[283px] rounded-xl border border-line bg-[#1b1b1d]">
-      <figcaption className="absolute left-3.5 top-[10.5px] text-[12px] leading-5 text-muted">{c.title}</figcaption>
-      <div className="absolute right-[15px] top-[10.5px] flex items-center gap-4 text-[12px] leading-5 text-muted">
+    <figure className="relative mt-[0.9375rem] h-[17.6875rem] rounded-xl border border-line bg-[#1b1b1d]">
+      <figcaption className="absolute left-3.5 top-[0.65625rem] text-[0.75rem] leading-5 text-muted">{c.title}</figcaption>
+      <div className="absolute right-[0.9375rem] top-[0.65625rem] flex items-center gap-4 text-[0.75rem] leading-5 text-muted">
         <span className="flex items-center gap-1.5">
           <span className="h-0.5 w-3 rounded-full bg-[#4aa3ff]" />
           {c.series[0]}
@@ -187,22 +187,22 @@ function LineCard({ c, onAsk }: { c: WeeklyLineChart; onAsk?: (label: string) =>
       </svg>
       <div
         role="status"
-        className="pointer-events-none absolute w-[147px] rounded-lg border border-line-strong bg-[#232325] px-[9px] pb-1.5 pt-1 shadow-overlay"
+        className="pointer-events-none absolute w-[9.1875rem] rounded-lg border border-line-strong bg-[#232325] px-[0.5625rem] pb-1.5 pt-1 shadow-overlay"
         style={{ left: Math.max(8, ax - 12 - 147), top: 32 }}
       >
-        <p className="border-b border-line pb-[5px] text-[13px] font-medium leading-[18px] text-fg">{c.labels[active]}</p>
-        <p className="mt-1 flex items-center gap-2 text-[12px] leading-[19.5px] text-muted">
-          <span className="size-2 rounded-[2px] bg-[#4aa3ff]" />
+        <p className="border-b border-line pb-[0.3125rem] text-[0.8125rem] font-medium leading-[1.125rem] text-fg">{c.labels[active]}</p>
+        <p className="mt-1 flex items-center gap-2 text-[0.75rem] leading-[1.21875rem] text-muted">
+          <span className="size-2 rounded-[0.125rem] bg-[#4aa3ff]" />
           {c.series[0]}
           <span className="ml-auto font-medium text-fg">{fmt(c.current[active]!)}</span>
         </p>
-        <p className="flex items-center gap-2 text-[12px] leading-[19.5px] text-muted">
+        <p className="flex items-center gap-2 text-[0.75rem] leading-[1.21875rem] text-muted">
           <span className="w-2 border-t border-dashed border-muted" />
           {c.series[1]}
           <span className="ml-auto font-medium text-fg">{fmt(c.previous[active]!)}</span>
         </p>
       </div>
-      <p className="absolute bottom-[8px] left-3.5 text-[11.5px] leading-5 text-subtle">{c.hint}</p>
+      <p className="absolute bottom-[0.5rem] left-3.5 text-[0.71875rem] leading-5 text-subtle">{c.hint}</p>
     </figure>
   );
 }
@@ -216,8 +216,8 @@ function BarCard({ c, onAsk }: { c: StackedBarChart; onAsk?: (label: string) => 
   const slot = (R - L) / c.bars.length;
   return (
     <>
-      <figure className="relative mt-[15px] h-[298px] rounded-xl border border-line bg-[#1b1b1d]">
-        <figcaption className="absolute left-[14px] top-[14px] flex h-6 items-center gap-2 text-[14px] text-muted">
+      <figure className="relative mt-[0.9375rem] h-[18.625rem] rounded-xl border border-line bg-[#1b1b1d]">
+        <figcaption className="absolute left-[0.875rem] top-[0.875rem] flex h-6 items-center gap-2 text-[0.875rem] text-muted">
           {c.period}
           <span className="font-medium text-fg">{c.total}</span>
           <Badge variant="success" size="md">
@@ -263,13 +263,13 @@ function BarCard({ c, onAsk }: { c: StackedBarChart; onAsk?: (label: string) => 
           })}
         </svg>
       </figure>
-      <p className="mt-2 text-[13px] leading-5 text-subtle">{c.hint}</p>
+      <p className="mt-2 text-[0.8125rem] leading-5 text-subtle">{c.hint}</p>
     </>
   );
 }
 
 function Actions() {
-  const b = "flex size-7 items-center justify-center rounded-md text-subtle transition-colors hover:bg-white/[0.06] hover:text-fg [&_svg]:size-[15px] [&_svg]:stroke-[1.6]";
+  const b = "flex size-7 items-center justify-center rounded-md text-subtle transition-colors hover:bg-white/[0.06] hover:text-fg [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.6]";
   return (
     <div className="ml-auto flex gap-2.5">
       {[
@@ -320,17 +320,17 @@ export function RevenueChat({ items, autoPlay = false, height = 643, onAsk, onCh
   return (
     <div
       ref={viewport}
-      className={cn("w-[894px] overflow-y-auto rounded-2xl border border-line bg-canvas [scrollbar-width:none]", className)}
+      className={cn("w-[55.875rem] overflow-y-auto rounded-2xl border border-line bg-canvas [scrollbar-width:none]", className)}
       style={{ height }}
     >
       <div className="mx-auto flex flex-col pb-14 pt-14" style={{ width: COL }}>
         {shown.map((it) =>
           it.kind === "user" ? (
             <div key={it.id} className="mt-8 flex justify-end first:mt-0">
-              <p className="rounded-xl bg-[#2a2a2c] px-4 py-2 text-[13.5px] leading-[21px] text-fg">{it.text}</p>
+              <p className="rounded-xl bg-[#2a2a2c] px-4 py-2 text-[0.84375rem] leading-[1.3125rem] text-fg">{it.text}</p>
             </div>
           ) : it.kind === "status" ? (
-            <p key={it.id} className="mt-[26px] flex items-center gap-3 text-[14px] leading-6 text-muted">
+            <p key={it.id} className="mt-[1.625rem] flex items-center gap-3 text-[0.875rem] leading-6 text-muted">
               <span aria-hidden className="grid size-3.5 grid-cols-3 gap-[1.5px] opacity-70">
                 {GRID.map((_, i) => (
                   <span key={i} className="animate-pulse-soft rounded-[1px] bg-[#4a7fe0]" style={{ animationDelay: `${(i % 3) * 0.12 + Math.floor(i / 3) * 0.12}s` }} />
@@ -339,18 +339,18 @@ export function RevenueChat({ items, autoPlay = false, height = 643, onAsk, onCh
               {it.text}
             </p>
           ) : (
-            <article key={it.id} className="mt-[27px]">
+            <article key={it.id} className="mt-[1.6875rem]">
               <div className="flex gap-3">
                 <Glyph />
-                <p className="text-[13.5px] leading-[21px] text-fg">{it.text}</p>
+                <p className="text-[0.84375rem] leading-[1.3125rem] text-fg">{it.text}</p>
               </div>
               {it.stats && <Stats tiles={it.stats} />}
               {it.line && <LineCard c={it.line} onAsk={onChartAsk} />}
               {it.bars && <BarCard c={it.bars} onAsk={onChartAsk} />}
-              <div className="mt-[15px] flex items-center gap-1.5 text-[12px] text-muted">
+              <div className="mt-[0.9375rem] flex items-center gap-1.5 text-[0.75rem] text-muted">
                 {fromLabel}
                 {it.sources.map((s) => (
-                  <Badge key={s} variant="neutral" size="md" className="h-5 rounded-md px-[7px] text-[11.5px] font-normal">
+                  <Badge key={s} variant="neutral" size="md" className="h-5 rounded-md px-[0.4375rem] text-[0.71875rem] font-normal">
                     {s}
                   </Badge>
                 ))}
@@ -362,7 +362,7 @@ export function RevenueChat({ items, autoPlay = false, height = 643, onAsk, onCh
                     <button
                       type="button"
                       onClick={() => onAsk?.(q)}
-                      className="flex h-8 items-center gap-2 rounded-lg border border-line px-3 text-[12.5px] text-fg-soft transition-colors hover:border-line-strong hover:bg-white/[0.03] hover:text-fg"
+                      className="flex h-8 items-center gap-2 rounded-lg border border-line px-3 text-[0.78125rem] text-fg-soft transition-colors hover:border-line-strong hover:bg-white/[0.03] hover:text-fg"
                     >
                       {q}
                       <ArrowUpRight className="size-2.5 text-subtle" />

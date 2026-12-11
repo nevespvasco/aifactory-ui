@@ -31,7 +31,7 @@ export const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(function Skele
       className={cn(
         "relative shrink-0 overflow-hidden bg-[#29292c]",
         shape === "line" && "rounded-full",
-        shape === "block" && "rounded-[5px]",
+        shape === "block" && "rounded-[0.3125rem]",
         shape === "circle" && "rounded-full",
         className,
       )}

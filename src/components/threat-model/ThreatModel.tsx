@@ -106,7 +106,7 @@ function route(a: Placed, b: Placed) {
   return { d, p1: [x1, y1], p2: [x2, y2], badge: [bus, (y1 + y2) / 2] };
 }
 
-const chip = "inline-flex h-[18px] shrink-0 items-center whitespace-nowrap rounded-[5px] border px-[5px] text-[10px] leading-none";
+const chip = "inline-flex h-[1.125rem] shrink-0 items-center whitespace-nowrap rounded-[0.3125rem] border px-[0.3125rem] text-[0.625rem] leading-none";
 
 function NodeCard({
   p,
@@ -145,7 +145,7 @@ function NodeCard({
         className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-500 ease-out-quint"
         style={{ background: bg, opacity: glow ? 1 : 0, transitionDelay: glow ? "350ms" : "0ms" }}
       />
-      <span className="relative flex h-10 shrink-0 items-start gap-2 px-[9px] pt-2.5">
+      <span className="relative flex h-10 shrink-0 items-start gap-2 px-[0.5625rem] pt-2.5">
         <span
           aria-hidden
           className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-md bg-[#252527] text-muted [&_svg]:size-3.5 [&_svg]:stroke-[1.75]"
@@ -153,13 +153,13 @@ function NodeCard({
           {node.icon}
         </span>
         <span className="mt-[0.5px] flex min-w-0 flex-col">
-          <span className="truncate text-[10.5px] font-medium leading-[13px] text-fg">{node.title}</span>
+          <span className="truncate text-[0.65625rem] font-medium leading-[0.8125rem] text-fg">{node.title}</span>
           {node.subtitle && (
-            <span className="truncate text-[10px] leading-[13px] text-muted">{node.subtitle}</span>
+            <span className="truncate text-[0.625rem] leading-[0.8125rem] text-muted">{node.subtitle}</span>
           )}
         </span>
       </span>
-      <span className="relative mx-1 flex h-6 items-center gap-[3px] rounded-lg border border-line bg-[#232325] px-[3px]">
+      <span className="relative mx-1 flex h-6 items-center gap-[0.1875rem] rounded-lg border border-line bg-[#232325] px-[0.1875rem]">
         {node.tags?.map((t) => (
           <span
             key={t.label}
@@ -178,7 +178,7 @@ function NodeCard({
             <span
               className={cn(
                 chip,
-                "gap-[3px] border-transparent px-1 [&_svg]:size-[11px] [&_svg]:stroke-[1.75]",
+                "gap-[0.1875rem] border-transparent px-1 [&_svg]:size-[0.6875rem] [&_svg]:stroke-[1.75]",
                 node.findings.tone === "danger" ? "bg-danger-bg text-danger" : "bg-warning-bg text-warning",
               )}
               aria-label={`${node.findings.count} finding${node.findings.count === 1 ? "" : "s"}`}
@@ -188,7 +188,7 @@ function NodeCard({
             </span>
           ) : node.flows != null ? (
             <span
-              className="inline-flex items-center gap-1.5 text-[10.5px] text-muted [&_svg]:size-[11px] [&_svg]:stroke-[1.75]"
+              className="inline-flex items-center gap-1.5 text-[0.65625rem] text-muted [&_svg]:size-[0.6875rem] [&_svg]:stroke-[1.75]"
               aria-label={`${node.flows} data flow${node.flows === 1 ? "" : "s"}`}
             >
               <ArrowRightLeft aria-hidden />
@@ -286,7 +286,7 @@ export function ThreatModel({
             className="absolute rounded-2xl border border-line bg-[#242426]"
             style={{ left: i * (SLOT_W + COL_GAP), top: 0, width: SLOT_W, height }}
           >
-            <span className="absolute left-2 top-2 inline-flex h-4 items-center rounded-[5px] border border-line-strong px-[5px] text-[9.5px] leading-none text-fg-soft">
+            <span className="absolute left-2 top-2 inline-flex h-4 items-center rounded-[0.3125rem] border border-line-strong px-[0.3125rem] text-[0.59375rem] leading-none text-fg-soft">
               {c.label}
             </span>
           </div>

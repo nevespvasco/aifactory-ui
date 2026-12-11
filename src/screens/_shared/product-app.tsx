@@ -29,8 +29,8 @@ export function productNav(groups: ProductNavGroup[]): AppNavSection[] {
     items: g.items.map((it) => ({
       id: it.label,
       label: it.label,
-      icon: <it.icon className="size-[18px] stroke-[1.5]" />,
-      trailing: it.count !== undefined ? <span className="text-[13px] tabular-nums text-subtle">{it.count}</span> : undefined,
+      icon: <it.icon className="size-[1.125rem] stroke-[1.5]" />,
+      trailing: it.count !== undefined ? <span className="text-[0.8125rem] tabular-nums text-subtle">{it.count}</span> : undefined,
     })),
   }));
 }
@@ -61,7 +61,7 @@ export function ProductApp({ workspace, nav, active, footer, userName = "Alex Mo
       brand={{
         name: workspace,
         icon: (
-          <span className="inline-flex size-5 items-center justify-center rounded-[5px] bg-raised text-[11px] font-medium text-fg">
+          <span className="inline-flex size-5 items-center justify-center rounded-[0.3125rem] bg-raised text-[0.6875rem] font-medium text-fg">
             {workspace[0]}
           </span>
         ),

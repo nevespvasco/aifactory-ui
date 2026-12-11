@@ -43,7 +43,7 @@ export function RegionDach({ regions, value, defaultValue, onValueChange, period
   const id = useId();
   return (
     <div className={cn("relative shrink-0", className)} style={{ width: 392 * K, height: 392 * K + 6 }}>
-      <svg viewBox="160 50 392 392" className="absolute inset-x-0 bottom-0 top-[6px] h-[calc(100%-6px)] w-full overflow-visible" role="img" aria-label="Map of Germany, Austria and Switzerland">
+      <svg viewBox="160 50 392 392" className="absolute inset-x-0 bottom-0 top-[0.375rem] h-[calc(100%-6px)] w-full overflow-visible" role="img" aria-label="Map of Germany, Austria and Switzerland">
         <defs>
           <filter id={`${id}-sh`} x="-10%" y="-10%" width="120%" height="135%">
             <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#000" floodOpacity=".75" />
@@ -63,7 +63,7 @@ export function RegionDach({ regions, value, defaultValue, onValueChange, period
       </svg>
       <RegionSelect
         aria-label="Region"
-        className="absolute left-0 top-[8px] !text-[14px]"
+        className="absolute left-0 top-[0.5rem] !text-[0.875rem]"
         options={regions}
         value={cur}
         onValueChange={(v) => {

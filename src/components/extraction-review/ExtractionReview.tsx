@@ -155,7 +155,7 @@ export function ExtractorMark({ done, className }: { done: boolean; className?: 
       {Array.from({ length: 9 }, (_, i) => (
         <motion.span
           key={i}
-          className="size-[2px] rounded-[0.5px] bg-accent"
+          className="size-[0.125rem] rounded-[0.5px] bg-accent"
           animate={
             done
               ? { opacity: settled.includes(i) ? 1 : 0 }
@@ -175,7 +175,7 @@ export function ExtractorMark({ done, className }: { done: boolean; className?: 
 }
 
 const tile = "flex shrink-0 items-center justify-center overflow-hidden [&_svg]:size-full";
-const chip = "inline-flex h-3 items-center rounded-[3px] px-[4px] font-mono text-[7.5px] leading-none";
+const chip = "inline-flex h-3 items-center rounded-[0.1875rem] px-[0.25rem] font-mono text-[0.46875rem] leading-none";
 const skeleton =
   "animate-shimmer rounded-full bg-[linear-gradient(90deg,#2c2c2f_0%,#2c2c2f_35%,#3a3a3d_50%,#2c2c2f_65%,#2c2c2f_100%)] bg-[length:200%_100%]";
 
@@ -322,7 +322,7 @@ export function ExtractionReview({
   const rightLink = field ? geo.right.get(field.id) : undefined;
 
   return (
-    <div ref={rootRef} className={cn("relative h-[348px] w-[750px] shrink-0 text-fg", className)}>
+    <div ref={rootRef} className={cn("relative h-[21.75rem] w-[46.875rem] shrink-0 text-fg", className)}>
       {/* Example tabs */}
       {examples.length > 0 && (
         <ToggleGroup.Root
@@ -330,19 +330,19 @@ export function ExtractionReview({
           value={activeExample ?? examples[0].id}
           onValueChange={(v) => v && onExampleChange?.(v)}
           aria-label="Examples"
-          className="absolute top-0 left-[235px] flex gap-[2px]"
+          className="absolute top-0 left-[14.6875rem] flex gap-[0.125rem]"
         >
           {examples.map((ex) => (
             <ToggleGroup.Item
               key={ex.id}
               value={ex.id}
               className={cn(
-                "flex h-[25px] items-center gap-[6px] rounded-lg border border-transparent bg-[#2f2f31] pr-[8px] pl-[5px] text-[8px] font-medium whitespace-nowrap text-muted",
+                "flex h-[1.5625rem] items-center gap-[0.375rem] rounded-lg border border-transparent bg-[#2f2f31] pr-[0.5rem] pl-[0.3125rem] text-[0.5rem] font-medium whitespace-nowrap text-muted",
                 "transition-colors duration-150 ease-out-quint hover:bg-hover hover:text-fg-soft disabled:opacity-45",
                 "data-[state=on]:border-line data-[state=on]:bg-surface data-[state=on]:text-fg",
               )}
             >
-              <span className={cn(tile, "size-[14px] rounded-[4px] bg-[#141416] p-[3px]")}>{ex.icon}</span>
+              <span className={cn(tile, "size-[0.875rem] rounded-[0.25rem] bg-[#141416] p-[0.1875rem]")}>{ex.icon}</span>
               {ex.label}
             </ToggleGroup.Item>
           ))}
@@ -353,19 +353,19 @@ export function ExtractionReview({
       <section
         ref={sourceRef}
         aria-label={`${source.name} ${source.description}`}
-        className="absolute top-[64px] left-0 w-[260px] rounded-xl border border-line bg-surface p-[2px] shadow-card"
+        className="absolute top-[4rem] left-0 w-[16.25rem] rounded-xl border border-line bg-surface p-[0.125rem] shadow-card"
       >
-        <header className="flex h-[31px] items-center gap-[6px] px-[5px]">
-          <span className={cn(tile, "size-4 rounded-[5px] bg-[#141416] p-[3px]")}>{source.icon}</span>
-          <div className="leading-[10px]">
-            <p className="text-[8.5px] font-medium">{source.name}</p>
-            <p className="text-[7.5px] text-muted">{source.description}</p>
+        <header className="flex h-[1.9375rem] items-center gap-[0.375rem] px-[0.3125rem]">
+          <span className={cn(tile, "size-4 rounded-[0.3125rem] bg-[#141416] p-[0.1875rem]")}>{source.icon}</span>
+          <div className="leading-[0.625rem]">
+            <p className="text-[0.53125rem] font-medium">{source.name}</p>
+            <p className="text-[0.46875rem] text-muted">{source.description}</p>
           </div>
         </header>
-        <article className="rounded-[9px] border border-line bg-overlay px-[8px] pt-[6px] pb-[7px]">
-          <h3 className="text-[8px] leading-[12px] font-medium">{doc.subject}</h3>
-          {doc.meta && <p className="text-[6.5px] leading-[9px] text-muted">{doc.meta}</p>}
-          <div className="mt-[6px] space-y-[12.75px] text-[7.4px] leading-[12.75px] text-[#adadaf]">
+        <article className="rounded-[0.5625rem] border border-line bg-overlay px-[0.5rem] pt-[0.375rem] pb-[0.4375rem]">
+          <h3 className="text-[0.5rem] leading-[0.75rem] font-medium">{doc.subject}</h3>
+          {doc.meta && <p className="text-[0.40625rem] leading-[0.5625rem] text-muted">{doc.meta}</p>}
+          <div className="mt-[0.375rem] space-y-[0.796875rem] text-[0.4625rem] leading-[0.796875rem] text-[#adadaf]">
             {doc.paragraphs.map((para, p) => (
               <p key={p} className="whitespace-pre-line">
                 {para.map((seg, s) => {
@@ -380,7 +380,7 @@ export function ExtractionReview({
                         else marks.current.delete(seg.field);
                       }}
                       className={cn(
-                        "-mx-[1px] box-decoration-clone rounded-[2px] bg-transparent px-[1px] text-inherit transition-colors duration-300 ease-out-quint",
+                        "-mx-[1px] box-decoration-clone rounded-[0.125rem] bg-transparent px-[1px] text-inherit transition-colors duration-300 ease-out-quint",
                         on && tones[fields[i].tone].mark,
                       )}
                     >
@@ -399,15 +399,15 @@ export function ExtractionReview({
         ref={extractorRef}
         aria-label={extractor.title}
         aria-busy={!done}
-        className="absolute top-[37px] left-[293px] w-[224px] rounded-xl border border-line bg-surface p-[2px] shadow-card"
+        className="absolute top-[2.3125rem] left-[18.3125rem] w-[14rem] rounded-xl border border-line bg-surface p-[0.125rem] shadow-card"
       >
-        <header className="flex h-[32px] items-center gap-[6px] pr-[5px] pl-[5px]">
-          <span className={cn(tile, "size-[18px] rounded-[5px] bg-[#141416]")}>
+        <header className="flex h-[2rem] items-center gap-[0.375rem] pr-[0.3125rem] pl-[0.3125rem]">
+          <span className={cn(tile, "size-[1.125rem] rounded-[0.3125rem] bg-[#141416]")}>
             <ExtractorMark done={done} />
           </span>
-          <div className="min-w-0 flex-1 leading-[10px]">
-            <p className="text-[8.5px] font-medium">{extractor.title}</p>
-            <p className="text-[7.5px] text-muted">{extractor.description}</p>
+          <div className="min-w-0 flex-1 leading-[0.625rem]">
+            <p className="text-[0.53125rem] font-medium">{extractor.title}</p>
+            <p className="text-[0.46875rem] text-muted">{extractor.description}</p>
           </div>
           <span role="status" className="flex">
             <motion.span
@@ -416,7 +416,7 @@ export function ExtractionReview({
               animate={{ opacity: 1 }}
               transition={{ duration: 0.2 }}
               className={cn(
-                "inline-flex h-3 items-center rounded-[4px] px-[4px] text-[7px] whitespace-nowrap",
+                "inline-flex h-3 items-center rounded-[0.25rem] px-[0.25rem] text-[0.4375rem] whitespace-nowrap",
                 done ? "bg-info-bg text-[#5faee9]" : "bg-raised text-muted",
               )}
             >
@@ -424,7 +424,7 @@ export function ExtractionReview({
             </motion.span>
           </span>
         </header>
-        <ul className="overflow-hidden rounded-[9px] border border-line bg-[#212123]">
+        <ul className="overflow-hidden rounded-[0.5625rem] border border-line bg-[#212123]">
           {fields.map((f, i) => {
             const on = i < resolved;
             const isActive = i === active;
@@ -442,7 +442,7 @@ export function ExtractionReview({
                   aria-pressed={isActive}
                   onClick={() => select(i)}
                   className={cn(
-                    "flex h-[22.5px] w-full items-center px-[6px] text-left transition-colors duration-200 ease-out-quint",
+                    "flex h-[1.40625rem] w-full items-center px-[0.375rem] text-left transition-colors duration-200 ease-out-quint",
                     "enabled:hover:bg-hover/60 disabled:cursor-default",
                     isActive && "bg-raised enabled:hover:bg-raised",
                   )}
@@ -452,25 +452,25 @@ export function ExtractionReview({
                   >
                     {f.name}
                   </span>
-                  <span className="ml-[4px] font-mono text-[6.5px] text-[#666668]">{f.type}</span>
+                  <span className="ml-[0.25rem] font-mono text-[0.40625rem] text-[#666668]">{f.type}</span>
                   <span className="ml-auto flex items-center">
                     {!on ? (
-                      <span aria-hidden className={cn(skeleton, "mr-[4px] h-[5px] w-[42px]")} />
+                      <span aria-hidden className={cn(skeleton, "mr-[0.25rem] h-[0.3125rem] w-[2.625rem]")} />
                     ) : (
                       <motion.span
-                        className="flex items-center gap-[4px]"
+                        className="flex items-center gap-[0.25rem]"
                         initial={reduced ? false : { opacity: 0, filter: "blur(3px)" }}
                         animate={{ opacity: 1, filter: "blur(0px)" }}
                         transition={{ duration: 0.3, delay: reduced ? 0 : 0.12, ease }}
                       >
-                        <span className={cn("text-[7.25px] font-medium", f.mono && "font-mono text-[7px]")}>{f.value}</span>
+                        <span className={cn("text-[0.453125rem] font-medium", f.mono && "font-mono text-[0.4375rem]")}>{f.value}</span>
                         <span
                           className={cn(
-                            "inline-flex h-3 w-[45px] items-center gap-[3px] rounded-[3px] border px-[3px] text-[7px] text-[#878789]",
+                            "inline-flex h-3 w-[2.8125rem] items-center gap-[0.1875rem] rounded-[0.1875rem] border px-[0.1875rem] text-[0.4375rem] text-[#878789]",
                             f.origin === "lookup" ? "border-dashed border-[#4a4a4e]" : "border-line-strong",
                           )}
                         >
-                          <span className={cn(tile, "size-[7px] rounded-[2px]")}>{f.sourceIcon}</span>
+                          <span className={cn(tile, "size-[0.4375rem] rounded-[0.125rem]")}>{f.sourceIcon}</span>
                           {f.sourceLabel}
                         </span>
                       </motion.span>
@@ -488,13 +488,13 @@ export function ExtractionReview({
         ref={detailRef}
         aria-label="Field detail"
         aria-live="polite"
-        className="absolute top-[57px] left-[548px] h-[157px] w-[202px] rounded-xl border border-line bg-surface shadow-card"
+        className="absolute top-[3.5625rem] left-[34.25rem] h-[9.8125rem] w-[12.625rem] rounded-xl border border-line bg-surface shadow-card"
       >
         <AnimatePresence mode="wait" initial={false}>
           {field && (
             <motion.div
               key={`${field.id}-${fieldReady}`}
-              className="flex h-full flex-col p-[7px]"
+              className="flex h-full flex-col p-[0.4375rem]"
               initial={reduced ? false : { opacity: 0, filter: "blur(4px)" }}
               animate={{ opacity: 1, filter: "blur(0px)" }}
               exit={reduced ? undefined : { opacity: 0, filter: "blur(2px)" }}
@@ -502,10 +502,10 @@ export function ExtractionReview({
             >
               <div className="flex h-3 items-center">
                 <span className={cn(chip, "bg-[#2e2e30] text-fg-soft")}>{field.name}</span>
-                <span className="ml-[4px] font-mono text-[6.5px] text-[#666668]">{field.type}</span>
+                <span className="ml-[0.25rem] font-mono text-[0.40625rem] text-[#666668]">{field.type}</span>
                 <span
                   className={cn(
-                    "ml-auto inline-flex h-3 items-center rounded-[4px] px-[4px] text-[7px] whitespace-nowrap",
+                    "ml-auto inline-flex h-3 items-center rounded-[0.25rem] px-[0.25rem] text-[0.4375rem] whitespace-nowrap",
                     !fieldReady ? "bg-raised text-muted" : field.origin === "lookup" ? "bg-info-bg text-[#5faee9]" : "bg-raised text-fg-soft",
                   )}
                 >
@@ -513,19 +513,19 @@ export function ExtractionReview({
                 </span>
               </div>
               {fieldReady ? (
-                <p className={cn("mt-[6px] h-4 text-[12px] leading-4 font-medium", field.mono && "font-mono")}>{field.value}</p>
+                <p className={cn("mt-[0.375rem] h-4 text-[0.75rem] leading-4 font-medium", field.mono && "font-mono")}>{field.value}</p>
               ) : (
-                <span aria-hidden className={cn(skeleton, "mt-[11px] mb-[1px] h-[6px] w-[60px]")} />
+                <span aria-hidden className={cn(skeleton, "mt-[0.6875rem] mb-[1px] h-[0.375rem] w-[3.75rem]")} />
               )}
-              <p className="mt-[6px] text-[7.5px] leading-[11px] text-muted">{provenanceLabel}</p>
-              <div className="relative mt-[5px] flex h-[61px] flex-col justify-center rounded-[8px] border border-line bg-overlay px-[6px]">
+              <p className="mt-[0.375rem] text-[0.46875rem] leading-[0.6875rem] text-muted">{provenanceLabel}</p>
+              <div className="relative mt-[0.3125rem] flex h-[3.8125rem] flex-col justify-center rounded-[0.5rem] border border-line bg-overlay px-[0.375rem]">
                 {fieldReady ? (
                   <>
-                    <span aria-hidden className="absolute top-[18px] bottom-[18px] left-[12px] w-px bg-line-strong" />
+                    <span aria-hidden className="absolute top-[1.125rem] bottom-[1.125rem] left-[0.75rem] w-px bg-line-strong" />
                     {field.provenance.map((p, k) => (
-                      <div key={k} className="relative flex h-[17.5px] min-w-0 items-center gap-[6px]">
-                        <span className={cn(tile, "size-3 rounded-[4px] bg-[#2a2a2c] p-[2.5px] text-muted")}>{p.icon}</span>
-                        <p className={cn("truncate text-[7.5px] text-muted", p.mono && "font-mono text-[7px] text-fg-soft")}>
+                      <div key={k} className="relative flex h-[1.09375rem] min-w-0 items-center gap-[0.375rem]">
+                        <span className={cn(tile, "size-3 rounded-[0.25rem] bg-[#2a2a2c] p-[0.15625rem] text-muted")}>{p.icon}</span>
+                        <p className={cn("truncate text-[0.46875rem] text-muted", p.mono && "font-mono text-[0.4375rem] text-fg-soft")}>
                           {p.lead && <span className="font-medium text-fg">{p.lead}</span>}
                           {p.lead && (p.dotted ? " · " : " ")}
                           {p.text}
@@ -534,23 +534,23 @@ export function ExtractionReview({
                     ))}
                   </>
                 ) : (
-                  <div aria-hidden className="space-y-[7px]">
+                  <div aria-hidden className="space-y-[0.4375rem]">
                     {[110, 85].map((w) => (
-                      <div key={w} className="flex items-center gap-[6px]">
-                        <span className="size-3 rounded-[4px] bg-[#2c2c2f]" />
-                        <span className={cn(skeleton, "h-[5px]")} style={{ width: w }} />
+                      <div key={w} className="flex items-center gap-[0.375rem]">
+                        <span className="size-3 rounded-[0.25rem] bg-[#2c2c2f]" />
+                        <span className={cn(skeleton, "h-[0.3125rem]")} style={{ width: w }} />
                       </div>
                     ))}
                   </div>
                 )}
               </div>
-              <div className="mt-auto grid grid-cols-2 gap-[4px]">
+              <div className="mt-auto grid grid-cols-2 gap-[0.25rem]">
                 {fieldReady ? (
                   <>
                     <button
                       type="button"
                       onClick={() => onConfirm?.(field)}
-                      className="flex h-[21px] items-center justify-center gap-[5px] rounded-lg bg-[#212123] text-[8px] font-medium text-fg-soft transition-colors duration-150 ease-out-quint hover:bg-hover hover:text-fg active:scale-[0.97] [&_svg]:size-[8px] [&_svg]:text-muted"
+                      className="flex h-[1.3125rem] items-center justify-center gap-[0.3125rem] rounded-lg bg-[#212123] text-[0.5rem] font-medium text-fg-soft transition-colors duration-150 ease-out-quint hover:bg-hover hover:text-fg active:scale-[0.97] [&_svg]:size-[0.5rem] [&_svg]:text-muted"
                     >
                       <Check strokeWidth={1.75} />
                       {confirmLabel}
@@ -558,7 +558,7 @@ export function ExtractionReview({
                     <button
                       type="button"
                       onClick={() => onReject?.(field)}
-                      className="flex h-[21px] items-center justify-center gap-[5px] rounded-lg bg-[#212123] text-[8px] font-medium text-fg-soft transition-colors duration-150 ease-out-quint hover:bg-hover hover:text-fg active:scale-[0.97] [&_svg]:size-[8px] [&_svg]:text-muted"
+                      className="flex h-[1.3125rem] items-center justify-center gap-[0.3125rem] rounded-lg bg-[#212123] text-[0.5rem] font-medium text-fg-soft transition-colors duration-150 ease-out-quint hover:bg-hover hover:text-fg active:scale-[0.97] [&_svg]:size-[0.5rem] [&_svg]:text-muted"
                     >
                       <Flag strokeWidth={1.75} />
                       {rejectLabel}
@@ -566,8 +566,8 @@ export function ExtractionReview({
                   </>
                 ) : (
                   <>
-                    <span className="h-[21px] rounded-lg bg-[#232325]" />
-                    <span className="h-[21px] rounded-lg bg-[#232325]" />
+                    <span className="h-[1.3125rem] rounded-lg bg-[#232325]" />
+                    <span className="h-[1.3125rem] rounded-lg bg-[#232325]" />
                   </>
                 )}
               </div>
@@ -580,28 +580,28 @@ export function ExtractionReview({
       {failureCases.length > 0 && (
         <section
           aria-label={failureTitle}
-          className="absolute top-[250px] left-[147px] w-[453px] rounded-xl border border-line bg-surface p-[2px] shadow-card"
+          className="absolute top-[15.625rem] left-[9.1875rem] w-[28.3125rem] rounded-xl border border-line bg-surface p-[0.125rem] shadow-card"
         >
-          <header className="flex h-[33px] items-center px-[6px]">
-            <div className="flex-1 leading-[10px]">
-              <p className="text-[8.5px] font-medium">{failureTitle}</p>
-              {failureDescription && <p className="text-[7.5px] text-muted">{failureDescription}</p>}
+          <header className="flex h-[2.0625rem] items-center px-[0.375rem]">
+            <div className="flex-1 leading-[0.625rem]">
+              <p className="text-[0.53125rem] font-medium">{failureTitle}</p>
+              {failureDescription && <p className="text-[0.46875rem] text-muted">{failureDescription}</p>}
             </div>
-            <span className="inline-flex h-[11px] min-w-[11px] items-center justify-center rounded-[3px] bg-raised px-[3px] text-[7px] text-fg-soft">
+            <span className="inline-flex h-[0.6875rem] min-w-[0.6875rem] items-center justify-center rounded-[0.1875rem] bg-raised px-[0.1875rem] text-[0.4375rem] text-fg-soft">
               {failureCases.length}
             </span>
           </header>
-          <ul className="rounded-[8px] border border-line bg-overlay py-[1px]">
+          <ul className="rounded-[0.5rem] border border-line bg-overlay py-[1px]">
             {failureCases.map((c) => (
-              <li key={c.id} className="flex h-[17.5px] items-center gap-[6px] px-[7px]">
-                <span className={cn(tile, "size-[9px] rounded-[2.5px]")}>{c.icon}</span>
-                <span className="font-mono text-[7px] text-fg-soft">{c.field}</span>
+              <li key={c.id} className="flex h-[1.09375rem] items-center gap-[0.375rem] px-[0.4375rem]">
+                <span className={cn(tile, "size-[0.5625rem] rounded-[0.15625rem]")}>{c.icon}</span>
+                <span className="font-mono text-[0.4375rem] text-fg-soft">{c.field}</span>
                 <span className="sr-only">changed from</span>
-                <s className={cn("-ml-[2px] text-[7px] text-[#8a5752] decoration-[#8a5752]", c.mono && "font-mono")}>{c.from}</s>
-                <ArrowRight aria-hidden className="size-[6px] text-subtle" strokeWidth={2} />
+                <s className={cn("-ml-[0.125rem] text-[0.4375rem] text-[#8a5752] decoration-[#8a5752]", c.mono && "font-mono")}>{c.from}</s>
+                <ArrowRight aria-hidden className="size-[0.375rem] text-subtle" strokeWidth={2} />
                 <span className="sr-only">to</span>
-                <span className={cn("text-[8px] font-medium", c.mono && "font-mono")}>{c.to}</span>
-                <span className="ml-auto text-[7.5px] text-muted">{avoidedLabel(c.avoided)}</span>
+                <span className={cn("text-[0.5rem] font-medium", c.mono && "font-mono")}>{c.to}</span>
+                <span className="ml-auto text-[0.46875rem] text-muted">{avoidedLabel(c.avoided)}</span>
               </li>
             ))}
           </ul>

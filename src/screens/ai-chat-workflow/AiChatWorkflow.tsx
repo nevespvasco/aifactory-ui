@@ -91,16 +91,16 @@ export function AiChatWorkflow(p: AiChatWorkflowProps) {
   const canvas = (
     <div className="flex h-full flex-col">
       <div className="relative min-h-0 flex-1" style={{ backgroundImage: "radial-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px)", backgroundSize: "24px 24px" }}>
-        <div className="absolute left-3 top-3 flex h-8 items-center gap-2 rounded-lg border border-line bg-[#18181a] px-3 text-[14px]">
+        <div className="absolute left-3 top-3 flex h-8 items-center gap-2 rounded-lg border border-line bg-[#18181a] px-3 text-[0.875rem]">
           <span className="text-muted">{p.workspace}</span>
           <span className="text-[#909096]">/</span>
           <span className="font-medium text-fg">{drafting ? p.draftName : p.workflowName}</span>
         </div>
         <Button size="sm" variant="secondary" className="absolute right-3 top-3 !bg-fg !text-canvas hover:!bg-fg-soft" disabled={drafting} onClick={p.onPublish}>{p.publishLabel}</Button>
         {drafting && (
-          <div aria-hidden className="absolute left-[150px] top-[290px] flex gap-4">
+          <div aria-hidden className="absolute left-[9.375rem] top-[18.125rem] flex gap-4">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-[92px] w-[210px] rounded-xl border border-line bg-[#18181a] p-3 opacity-60">
+              <div key={i} className="h-[5.75rem] w-[13.125rem] rounded-xl border border-line bg-[#18181a] p-3 opacity-60">
                 <div className="size-4 rounded bg-raised" />
                 <div className="mt-2 h-2 w-3/4 rounded bg-raised" />
                 <div className="mt-2 h-2 w-1/2 rounded bg-raised" />
@@ -120,17 +120,17 @@ export function AiChatWorkflow(p: AiChatWorkflowProps) {
         </svg>
         {p.nodes.map((n) => (
           <div key={n.id} className="absolute" style={{ left: n.x, top: n.y, width: n.width ?? 238, ...vis(n.at) }}>
-            {n.tag && <span className={cn("absolute -top-[22px] left-0 rounded-[5px] px-1.5 text-[12px] leading-[19px]", tones[n.tone ?? "blue"])}>{n.tag}</span>}
+            {n.tag && <span className={cn("absolute -top-[1.375rem] left-0 rounded-[0.3125rem] px-1.5 text-[0.75rem] leading-[1.1875rem]", tones[n.tone ?? "blue"])}>{n.tag}</span>}
             <div className="rounded-xl border border-line bg-[#18181a] px-3 py-2.5 opacity-70">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-6 items-center justify-center text-muted [&_svg]:size-4">{n.icon}</span>
-                <div className="leading-[17px]">
-                  <p className="text-[14px] text-fg">{n.title}</p>
-                  {n.subtitle && <p className="text-[12px] text-muted">{n.subtitle}</p>}
+                <div className="leading-[1.0625rem]">
+                  <p className="text-[0.875rem] text-fg">{n.title}</p>
+                  {n.subtitle && <p className="text-[0.75rem] text-muted">{n.subtitle}</p>}
                 </div>
               </div>
-              <p className="mt-1 text-[13px] leading-5 text-fg-soft">{n.description}</p>
-              <p className="mt-1 text-[12px] leading-4 text-[#909096]">{n.status}</p>
+              <p className="mt-1 text-[0.8125rem] leading-5 text-fg-soft">{n.description}</p>
+              <p className="mt-1 text-[0.75rem] leading-4 text-[#909096]">{n.status}</p>
             </div>
           </div>
         ))}
@@ -141,26 +141,26 @@ export function AiChatWorkflow(p: AiChatWorkflowProps) {
           <IconButton aria-label="Fit to view" size="sm"><Maximize2 /></IconButton>
           <IconButton aria-label="Select" size="sm" pressed className="!bg-[#1d3b66] !text-info"><Navigation /></IconButton>
         </div>
-        <button type="button" onClick={p.onTest} className="absolute bottom-3 left-1/2 flex h-8 -translate-x-1/2 items-center gap-2 rounded-lg border border-line bg-[#18181a] px-3 text-[14px] text-fg hover:bg-raised">
+        <button type="button" onClick={p.onTest} className="absolute bottom-3 left-1/2 flex h-8 -translate-x-1/2 items-center gap-2 rounded-lg border border-line bg-[#18181a] px-3 text-[0.875rem] text-fg hover:bg-raised">
           <Play className="size-3.5" />
           {p.testLabel}
         </button>
       </div>
-      <div className="flex h-[270px] shrink-0 border-t border-line">
-        <section aria-label={p.logs.title} className="w-[248px] shrink-0 border-r border-line px-4 pt-3">
-          <h3 className="flex items-center gap-2 text-[14px] font-medium text-fg"><ChevronDown className="size-3.5 text-muted" />{p.logs.title}</h3>
-          <p className="mt-3 text-[13px] leading-5 text-muted">{p.logs.empty}</p>
+      <div className="flex h-[16.875rem] shrink-0 border-t border-line">
+        <section aria-label={p.logs.title} className="w-[15.5rem] shrink-0 border-r border-line px-4 pt-3">
+          <h3 className="flex items-center gap-2 text-[0.875rem] font-medium text-fg"><ChevronDown className="size-3.5 text-muted" />{p.logs.title}</h3>
+          <p className="mt-3 text-[0.8125rem] leading-5 text-muted">{p.logs.empty}</p>
         </section>
         <section aria-label={p.output.title} className="min-w-0 flex-1 px-4 pt-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-[14px] font-medium text-fg">{p.output.title}</h3>
-            <div role="tablist" className="flex rounded-lg bg-[#1d1d1f] p-0.5 text-[13px]">
+            <h3 className="text-[0.875rem] font-medium text-fg">{p.output.title}</h3>
+            <div role="tablist" className="flex rounded-lg bg-[#1d1d1f] p-0.5 text-[0.8125rem]">
               {p.output.tabs.map((t) => (
                 <button key={t} role="tab" type="button" aria-selected={t === tab} onClick={() => setTab(t)} className={cn("h-6 rounded-md px-2.5 text-muted transition-colors hover:text-fg", t === tab && "bg-raised text-fg")}>{t}</button>
               ))}
             </div>
           </div>
-          <p className="mt-3 text-[13px] leading-5 text-muted">{p.output.empty}</p>
+          <p className="mt-3 text-[0.8125rem] leading-5 text-muted">{p.output.empty}</p>
         </section>
       </div>
     </div>
@@ -183,9 +183,9 @@ export function AiChatWorkflow(p: AiChatWorkflowProps) {
       }}
       rail={canvas}
     >
-      <div className="ml-auto max-w-[340px] rounded-xl bg-surface px-3 py-2 text-[14px] leading-5 text-fg">{p.userMessage}</div>
-      <p className="mt-1 text-[14px] leading-5 text-fg" style={vis(1.0)}>{p.answer}</p>
-      <p className="mt-2 text-[14px] leading-5 text-fg" style={vis(3.6)}>{p.closing}</p>
+      <div className="ml-auto max-w-[21.25rem] rounded-xl bg-surface px-3 py-2 text-[0.875rem] leading-5 text-fg">{p.userMessage}</div>
+      <p className="mt-1 text-[0.875rem] leading-5 text-fg" style={vis(1.0)}>{p.answer}</p>
+      <p className="mt-2 text-[0.875rem] leading-5 text-fg" style={vis(3.6)}>{p.closing}</p>
     </ChatLayout>
   );
 }

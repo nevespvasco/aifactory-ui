@@ -58,11 +58,11 @@ function at(keys: [number, number][], t: number) {
 }
 
 const Grid = () => (
-  <span aria-hidden className="grid grid-cols-3 gap-[2.5px]">
+  <span aria-hidden className="grid grid-cols-3 gap-[0.15625rem]">
     {Array.from({ length: 9 }, (_, i) => (
       <span
         key={i}
-        className="size-[4px] rounded-[1px] bg-[#4b82e8] motion-safe:animate-[pp-dot_1.6s_ease-in-out_infinite]"
+        className="size-[0.25rem] rounded-[1px] bg-[#4b82e8] motion-safe:animate-[pp-dot_1.6s_ease-in-out_infinite]"
         style={{ animationDelay: `${((i % 3) + Math.floor(i / 3)) * 0.18}s` }}
       />
     ))}
@@ -92,20 +92,20 @@ export function ProgressPill({ title, agent, stages, progress, keyframes = defau
   const value = progress ?? pct;
   const stage = [...stages].reverse().find((s) => value >= s.from) ?? stages[0];
   return (
-    <div className={cn("relative w-[470px] pb-[64px]", className)} style={{ maskImage: "linear-gradient(90deg,#000 78%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 78%,transparent)" }}>
-      <SoftGlow className="top-[76px] left-[40px] h-[40px] w-[390px]" colors={["#2f6aa8", "#5a3a86"]} blur={26} opacity={0.18} />
-      <div className="relative flex h-[82px] items-center rounded-full bg-[#141416] pl-3 shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_16px_30px_-10px_rgb(0_0_0/0.6)]">
-        <span className="grid size-[56px] shrink-0 place-items-center rounded-full bg-[#1c1c1f] shadow-[inset_0_-6px_10px_-4px_rgb(160_40_60/0.12),0_0_0_1px_rgb(255_255_255/0.04)]">{icon ?? <Grid />}</span>
-        <div className="ml-[15px] w-[250px]" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
-          <div className="flex items-baseline justify-between leading-[20px]">
-            <p className="text-[16px] text-fg">{title}</p>
-            <NumberTicker value={Math.round(value)} format={(v) => `${v}%`} duration={0.35} className="text-[14px] text-muted tabular-nums" />
+    <div className={cn("relative w-[29.375rem] pb-[4rem]", className)} style={{ maskImage: "linear-gradient(90deg,#000 78%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 78%,transparent)" }}>
+      <SoftGlow className="top-[4.75rem] left-[2.5rem] h-[2.5rem] w-[24.375rem]" colors={["#2f6aa8", "#5a3a86"]} blur={26} opacity={0.18} />
+      <div className="relative flex h-[5.125rem] items-center rounded-full bg-[#141416] pl-3 shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_16px_30px_-10px_rgb(0_0_0/0.6)]">
+        <span className="grid size-[3.5rem] shrink-0 place-items-center rounded-full bg-[#1c1c1f] shadow-[inset_0_-6px_10px_-4px_rgb(160_40_60/0.12),0_0_0_1px_rgb(255_255_255/0.04)]">{icon ?? <Grid />}</span>
+        <div className="ml-[0.9375rem] w-[15.625rem]" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
+          <div className="flex items-baseline justify-between leading-[1.25rem]">
+            <p className="text-[1rem] text-fg">{title}</p>
+            <NumberTicker value={Math.round(value)} format={(v) => `${v}%`} duration={0.35} className="text-[0.875rem] text-muted tabular-nums" />
           </div>
-          <p className="mt-0.5 flex items-center gap-1 text-[14px] leading-5 text-subtle">
+          <p className="mt-0.5 flex items-center gap-1 text-[0.875rem] leading-5 text-subtle">
             <span>{agent} ·</span>
             <ShimmerLoader key={stage.label} text={stage.label} baseColor="#8a8a8f" highlightColor="#e4e4e6" duration={2.4} />
           </p>
-          <div className="mt-[8px] h-1 overflow-hidden rounded-full bg-[#323235]">
+          <div className="mt-[0.5rem] h-1 overflow-hidden rounded-full bg-[#323235]">
             <div className="h-full rounded-full bg-gradient-to-r from-[#f1f1f3] to-[#b9b9bd]" style={{ width: `${value}%` }} />
           </div>
         </div>

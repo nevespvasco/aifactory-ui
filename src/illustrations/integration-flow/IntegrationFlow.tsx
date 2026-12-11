@@ -54,7 +54,7 @@ function Circle({ children, className }: { children: ReactNode; className?: stri
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-white/15 text-[26px] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] [&_svg]:size-[34px]",
+        "flex shrink-0 items-center justify-center rounded-full bg-white/15 text-[1.625rem] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] [&_svg]:size-[2.125rem]",
         className,
       )}
       style={{ width: 52 * K, height: 52 * K }}
@@ -83,7 +83,7 @@ export function IntegrationFlow({
 
   return (
     <div
-      className={cn("relative -my-12 shrink-0 overflow-hidden rounded-[18px] bg-[#1f1f21]", className)}
+      className={cn("relative -my-12 shrink-0 overflow-hidden rounded-[1.125rem] bg-[#1f1f21]", className)}
       style={{ width: 894, height: 520 }}
     >
       <AnimatedGradient colors={colors} speed={0.5} scale={0.9} warp={0.5} topFade={0} reveal={0} className="absolute inset-0" />
@@ -97,12 +97,12 @@ export function IntegrationFlow({
       </svg>
 
       <div
-        className="absolute flex items-center justify-end gap-3 rounded-full bg-black/45 pl-6 pr-[10px] shadow-[0_10px_30px_-8px_rgba(0,0,0,0.5)] backdrop-blur-sm"
+        className="absolute flex items-center justify-end gap-3 rounded-full bg-black/45 pl-6 pr-[0.625rem] shadow-[0_10px_30px_-8px_rgba(0,0,0,0.5)] backdrop-blur-sm"
         style={{ left: 62 * K, top: (CY - 35) * K, width: 284 * K, height: 70 * K }}
       >
         <span className="min-w-0 text-right leading-tight">
-          <span className="block text-[18px] text-white">{sourceTitle}</span>
-          <span className="block truncate text-[16px] text-white/70">{sourceSubtitle}</span>
+          <span className="block text-[1.125rem] text-white">{sourceTitle}</span>
+          <span className="block truncate text-[1rem] text-white/70">{sourceSubtitle}</span>
         </span>
         <Circle>{sourceIcon}</Circle>
       </div>
@@ -129,7 +129,7 @@ export function IntegrationFlow({
             role="img"
             aria-label={`${itemTitle} ${it.name}`}
             className={cn(
-              "absolute flex items-center gap-3 rounded-full pl-[10px] text-white shadow-[0_10px_30px_-8px_rgba(0,0,0,0.5)] backdrop-blur-sm",
+              "absolute flex items-center gap-3 rounded-full pl-[0.625rem] text-white shadow-[0_10px_30px_-8px_rgba(0,0,0,0.5)] backdrop-blur-sm",
               s.glass ? "bg-white/15" : "bg-black/45",
             )}
             style={{ left: (454 + s.x) * K, top: (CY - 35) * K, width: w * K, height: 70 * K }}
@@ -139,8 +139,8 @@ export function IntegrationFlow({
           >
             <Circle>{it.icon}</Circle>
             <span className="min-w-0 leading-tight">
-              <span className="block truncate text-[18px]">{itemTitle}</span>
-              <span className="block truncate text-[16px] text-white/65">{it.name}</span>
+              <span className="block truncate text-[1.125rem]">{itemTitle}</span>
+              <span className="block truncate text-[1rem] text-white/65">{it.name}</span>
             </span>
           </motion.div>
         );

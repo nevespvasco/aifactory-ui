@@ -139,7 +139,7 @@ function ribbon(x0: number, y0: number, x1: number, y1: number) {
   return `M${x0} ${y0}C${x0 + dx} ${y0} ${x1 - dx} ${y1} ${x1} ${y1}`;
 }
 
-const Sep = () => <span aria-hidden className="mx-[5px] inline-block h-2.5 w-px bg-white/15 align-[-1px]" />;
+const Sep = () => <span aria-hidden className="mx-[0.3125rem] inline-block h-2.5 w-px bg-white/15 align-[-1px]" />;
 
 export function TokenFlow({
   title,
@@ -300,24 +300,24 @@ export function TokenFlow({
         style={{ left, top, width: w, height: kind === "model" ? MODEL_H : CARD_H }}
       >
         {model ? (
-          <span className="ml-3 flex size-6 shrink-0 items-center justify-center rounded-md bg-white text-[14px] text-[#1f1f21] shadow-sm">
+          <span className="ml-3 flex size-6 shrink-0 items-center justify-center rounded-md bg-white text-[0.875rem] text-[#1f1f21] shadow-sm">
             {node.icon}
           </span>
         ) : (
-          <span className="flex w-9 shrink-0 items-center justify-center text-[15px] [&_svg]:size-[15px]" style={{ color: node.color }}>
+          <span className="flex w-9 shrink-0 items-center justify-center text-[0.9375rem] [&_svg]:size-[0.9375rem]" style={{ color: node.color }}>
             {node.icon}
           </span>
         )}
         <div className={cn("min-w-0 flex-1", model ? "pl-2 pr-3 pt-px" : "pr-2.5")}>
-          <div className="truncate text-[13px] leading-[17px] text-fg">{node.label}</div>
-          <div className="flex items-center text-[11px] leading-[17px] text-muted tabular-nums">
+          <div className="truncate text-[0.8125rem] leading-[1.0625rem] text-fg">{node.label}</div>
+          <div className="flex items-center text-[0.6875rem] leading-[1.0625rem] text-muted tabular-nums">
             <span>{fmtTokens(tk)}</span>
             {node.badges?.length ? (
               <span className="ml-auto flex items-center">
                 {node.badges.map((b, i) => (
                   <span
                     key={i}
-                    className="-ml-1 flex size-4 items-center justify-center rounded-[4px] bg-white text-[11px] ring-1 ring-[#2f2f31] first:ml-0"
+                    className="-ml-1 flex size-4 items-center justify-center rounded-[0.25rem] bg-white text-[0.6875rem] ring-1 ring-[#2f2f31] first:ml-0"
                   >
                     {b}
                   </span>
@@ -331,8 +331,8 @@ export function TokenFlow({
               </>
             )}
           </div>
-          <div className={cn("flex items-center gap-2 text-[12px] leading-[17px] text-muted tabular-nums", model ? "mt-[3px]" : "mt-1")}>
-            <span className="relative h-1 w-[55px] shrink-0 overflow-hidden rounded-full bg-white/[0.07]">
+          <div className={cn("flex items-center gap-2 text-[0.75rem] leading-[1.0625rem] text-muted tabular-nums", model ? "mt-[0.1875rem]" : "mt-1")}>
+            <span className="relative h-1 w-[3.4375rem] shrink-0 overflow-hidden rounded-full bg-white/[0.07]">
               <span
                 className="absolute inset-y-0 left-0 rounded-full"
                 style={{ width: `${Math.min(1, fill) * 100}%`, background: barColor }}
@@ -350,8 +350,8 @@ export function TokenFlow({
   return (
     <div className={cn("flex flex-col text-fg", className)} style={{ width: WIDTH }}>
       <div className="flex h-6 items-center">
-        {icon ? <span className="mr-2 flex w-4 justify-center text-[13px] [&_svg]:size-[13px]">{icon}</span> : null}
-        <h3 className="text-[13px] font-medium">{title}</h3>
+        {icon ? <span className="mr-2 flex w-4 justify-center text-[0.8125rem] [&_svg]:size-[0.8125rem]">{icon}</span> : null}
+        <h3 className="text-[0.8125rem] font-medium">{title}</h3>
         <ToggleGroup.Root
           type="single"
           value={unit}
@@ -368,31 +368,31 @@ export function TokenFlow({
             <ToggleGroup.Item
               key={v}
               value={v}
-              className="h-6 min-w-6 rounded-md px-2 text-[13px] font-medium text-muted transition-colors duration-150 hover:text-fg data-[state=on]:bg-[#303032] data-[state=on]:text-fg"
+              className="h-6 min-w-6 rounded-md px-2 text-[0.8125rem] font-medium text-muted transition-colors duration-150 hover:text-fg data-[state=on]:bg-[#303032] data-[state=on]:text-fg"
             >
               {label}
             </ToggleGroup.Item>
           ))}
         </ToggleGroup.Root>
       </div>
-      <div className="mt-2 flex h-[30px] items-center tabular-nums" aria-live="off">
-        <span className="text-[22px] font-medium leading-none tracking-[-0.01em]">
+      <div className="mt-2 flex h-[1.875rem] items-center tabular-nums" aria-live="off">
+        <span className="text-[1.375rem] font-medium leading-none tracking-[-0.01em]">
           {unit === "cost" ? fmtHeadCost(totalCost) : fmtHeadTokens(total)}
         </span>
-        <span className="ml-1 mt-1.5 text-[12px] text-muted">
+        <span className="ml-1 mt-1.5 text-[0.75rem] text-muted">
           {unit === "cost" ? "" : "tokens"}
         </span>
         <span aria-hidden className="mx-2 mt-1.5 h-3 w-px bg-white/15" />
-        <span className="mt-1.5 text-[12px] text-muted">
+        <span className="mt-1.5 text-[0.75rem] text-muted">
           {unit === "cost" ? `${fmtHeadTokens(total)} tokens` : fmtHeadCost(totalCost)}
         </span>
         {lastRunTokens !== undefined ? (
-          <span className="ml-2.5 mt-1 rounded-md bg-[#303032] px-[7px] py-[2px] text-[12px] leading-[16px] text-fg-soft">
+          <span className="ml-2.5 mt-1 rounded-md bg-[#303032] px-[0.4375rem] py-[0.125rem] text-[0.75rem] leading-[1rem] text-fg-soft">
             Last run {fmtHeadTokens(lastRunTokens)}
           </span>
         ) : null}
       </div>
-      <div className="relative mt-[18px]" style={{ height: bodyH }}>
+      <div className="relative mt-[1.125rem]" style={{ height: bodyH }}>
         <svg className="pointer-events-none absolute inset-0 overflow-visible" width={WIDTH} height={bodyH} aria-hidden>
           {ribbons.map((r) => {
             const lit = isLit(r.from, r.to);

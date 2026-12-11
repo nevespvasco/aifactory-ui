@@ -123,11 +123,11 @@ export function MeteringChart({
   const plotW = (data.length - 1) * PITCH + BAR_W;
 
   return (
-    <section className={cn("w-[520px] max-w-full rounded-xl border border-line bg-surface p-4 shadow-card", className)} aria-label={title}>
-      <header className="flex h-[21px] items-center">
-        <h3 className="text-[15px] font-medium text-fg">{title}</h3>
+    <section className={cn("w-[32.5rem] max-w-full rounded-xl border border-line bg-surface p-4 shadow-card", className)} aria-label={title}>
+      <header className="flex h-[1.3125rem] items-center">
+        <h3 className="text-[0.9375rem] font-medium text-fg">{title}</h3>
         {live && (
-          <span className="ml-[10px] flex h-5 items-center gap-[6px] rounded-[5px] bg-[#3a2031] px-[7px] text-[12.5px] font-medium text-[#e668a4]">
+          <span className="ml-[0.625rem] flex h-5 items-center gap-[0.375rem] rounded-[0.3125rem] bg-[#3a2031] px-[0.4375rem] text-[0.78125rem] font-medium text-[#e668a4]">
             <svg aria-hidden viewBox="0 0 12 12" className="size-3 animate-spin-slow">
               <circle cx="6" cy="6" r="4.25" fill="none" stroke="currentColor" strokeOpacity=".3" strokeWidth="1.5" />
               <path d="M6 1.75A4.25 4.25 0 0 1 10.25 6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -135,35 +135,35 @@ export function MeteringChart({
             {liveLabel}
           </span>
         )}
-        {range && <span className="ml-auto text-[12.5px] text-subtle">{range}</span>}
+        {range && <span className="ml-auto text-[0.78125rem] text-subtle">{range}</span>}
       </header>
 
-      <dl className="mt-[10px] flex h-[21px] items-baseline gap-5 text-[13px]">
-        <div className="flex items-baseline gap-[7px]">
+      <dl className="mt-[0.625rem] flex h-[1.3125rem] items-baseline gap-5 text-[0.8125rem]">
+        <div className="flex items-baseline gap-[0.4375rem]">
           <dt className="text-muted">{volumeLabel}</dt>
-          <dd className="text-[15px] font-medium tabular-nums text-fg" aria-live="off">
+          <dd className="text-[0.9375rem] font-medium tabular-nums text-fg" aria-live="off">
             {formatVolume(volume + added * unitPrice)}
           </dd>
         </div>
         {stats.map((s) => (
-          <div key={s.label} className="flex items-baseline gap-[7px]">
+          <div key={s.label} className="flex items-baseline gap-[0.4375rem]">
             <dt className="text-muted">{s.label}</dt>
-            <dd className="text-[15px] font-medium text-fg">{s.value}</dd>
+            <dd className="text-[0.9375rem] font-medium text-fg">{s.value}</dd>
           </div>
         ))}
       </dl>
 
-      <div className="relative mt-[25px]" style={{ height: PLOT_H + 22 }} role="img" aria-label={`${title}: ${data.length} periods`}>
+      <div className="relative mt-[1.5625rem]" style={{ height: PLOT_H + 22 }} role="img" aria-label={`${title}: ${data.length} periods`}>
         {yTicks.map((t) => {
           const y = PLOT_H - (t.value / max) * PLOT_H;
           return (
             <div key={t.value} className="absolute inset-x-0 flex items-center" style={{ top: y - 8, height: 16 }}>
-              <span className="w-[22px] text-right text-xs tabular-nums text-subtle">{t.label}</span>
-              <span className="ml-[14.5px] h-px flex-1 border-t border-dashed border-line" />
+              <span className="w-[1.375rem] text-right text-xs tabular-nums text-subtle">{t.label}</span>
+              <span className="ml-[0.90625rem] h-px flex-1 border-t border-dashed border-line" />
             </div>
           );
         })}
-        <div className="absolute bottom-[22px] left-[41px] top-0" style={{ width: plotW }} onMouseLeave={() => setHover(null)}>
+        <div className="absolute bottom-[1.375rem] left-[2.5625rem] top-0" style={{ width: plotW }} onMouseLeave={() => setHover(null)}>
           {values.map((v, i) => {
             const isLive = i === last;
             const rgb = barColor(i / Math.max(1, last - 1));
@@ -177,14 +177,14 @@ export function MeteringChart({
               >
                 {hover === i && (
                   <span
-                    className="pointer-events-none absolute z-10 -translate-y-1.5 whitespace-nowrap rounded-md border border-line bg-overlay px-1.5 py-0.5 text-[11.5px] tabular-nums text-fg shadow-overlay"
+                    className="pointer-events-none absolute z-10 -translate-y-1.5 whitespace-nowrap rounded-md border border-line bg-overlay px-1.5 py-0.5 text-[0.71875rem] tabular-nums text-fg shadow-overlay"
                     style={{ bottom: h }}
                   >
                     {Math.round(v).toLocaleString("en-US")}
                   </span>
                 )}
                 <motion.span
-                  className="block origin-bottom rounded-[3px] transition-[height,filter] duration-300 ease-out"
+                  className="block origin-bottom rounded-[0.1875rem] transition-[height,filter] duration-300 ease-out"
                   style={{
                     width: BAR_W,
                     height: h,

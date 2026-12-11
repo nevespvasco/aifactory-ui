@@ -23,7 +23,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
       ref={ref}
       className={cn(
         "flex flex-col items-center text-center",
-        variant === "card" ? "rounded-2xl border border-line bg-raised px-6 py-12" : "px-6 py-[15px]",
+        variant === "card" ? "rounded-2xl border border-line bg-raised px-6 py-12" : "px-6 py-[0.9375rem]",
         className,
       )}
       {...props}
@@ -31,14 +31,14 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
       {icon && (
         <div
           aria-hidden
-          className={cn("grid size-[42px] shrink-0 place-items-center rounded-lg bg-hover text-muted [&_svg]:size-[18px] [&_svg]:stroke-[1.5]", "mb-4")}
+          className={cn("grid size-[2.625rem] shrink-0 place-items-center rounded-lg bg-hover text-muted [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]", "mb-4")}
         >
           {icon}
         </div>
       )}
-      <h3 className="text-[13px] font-medium leading-5 text-fg">{title}</h3>
-      {description && <p className="mt-1 max-w-[222px] text-[13px] leading-5 text-[#85858a]">{description}</p>}
-      {action && <div className="mt-[17.5px]">{action}</div>}
+      <h3 className="text-[0.8125rem] font-medium leading-5 text-fg">{title}</h3>
+      {description && <p className="mt-1 max-w-[13.875rem] text-[0.8125rem] leading-5 text-[#85858a]">{description}</p>}
+      {action && <div className="mt-[1.09375rem]">{action}</div>}
     </div>
   );
 });

@@ -37,29 +37,29 @@ export function SettingsProfile(p: SettingsProfileProps) {
   const [mail, setMail] = useState(p.email.value);
   return (
     <SettingsPage activeKey="profile" userName={p.userName} title={p.title} description={p.description}>
-      <div className="-mt-3 flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-[14px] text-fg-soft">
+      <div className="-mt-3 flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-[0.875rem] text-fg-soft">
         <Info className="size-4 text-muted" />
         {p.notice}
       </div>
       <SettingsCard className="-mt-1">
         <SettingsRow label={p.picture.label} hint={p.picture.hint}>
           <div className="flex items-center gap-2">
-            <span className="inline-flex size-9 items-center justify-center rounded-lg bg-info-bg text-[13px] font-medium text-info">{p.picture.initials}</span>
+            <span className="inline-flex size-9 items-center justify-center rounded-lg bg-info-bg text-[0.8125rem] font-medium text-info">{p.picture.initials}</span>
             <Button size="sm" leadingIcon={<Upload />} onClick={p.onUpload}>{p.picture.action}</Button>
           </div>
         </SettingsRow>
         <SettingsRow label={p.firstName.label}>
-          <FieldInput aria-label={p.firstName.label} value={first} onChange={(e) => setFirst(e.target.value)} className="w-[276px]" />
+          <FieldInput aria-label={p.firstName.label} value={first} onChange={(e) => setFirst(e.target.value)} className="w-[17.25rem]" />
         </SettingsRow>
         <SettingsRow label={p.lastName.label}>
-          <FieldInput aria-label={p.lastName.label} value={last} onChange={(e) => setLast(e.target.value)} className="w-[276px]" />
+          <FieldInput aria-label={p.lastName.label} value={last} onChange={(e) => setLast(e.target.value)} className="w-[17.25rem]" />
         </SettingsRow>
         <SettingsRow label={p.role.label} hint={p.role.hint}>
-          <PickSelect label={p.role.placeholder} options={p.role.options} className="w-[276px]" />
+          <PickSelect label={p.role.placeholder} options={p.role.options} className="w-[17.25rem]" />
         </SettingsRow>
         <SettingsRow label={p.email.label}>
           <div className="flex items-center gap-2">
-            <FieldInput aria-label={p.email.label} value={mail} onChange={(e) => setMail(e.target.value)} className="w-[190px]" />
+            <FieldInput aria-label={p.email.label} value={mail} onChange={(e) => setMail(e.target.value)} className="w-[11.875rem]" />
             <Button size="sm" variant="ghost" onClick={p.onChangeEmail}>{p.email.action}</Button>
           </div>
         </SettingsRow>
@@ -67,10 +67,10 @@ export function SettingsProfile(p: SettingsProfileProps) {
       <SettingsSection title={p.timeTitle} description={p.timeDescription}>
         <SettingsCard>
           <SettingsRow label={p.timezone.label}>
-            <PickSelect label={p.timezone.label} icon={p.timezone.icon} options={p.timezone.options} defaultValue={p.timezone.value} className="w-[276px]" />
+            <PickSelect label={p.timezone.label} icon={p.timezone.icon} options={p.timezone.options} defaultValue={p.timezone.value} className="w-[17.25rem]" />
           </SettingsRow>
           <SettingsRow label={p.weekStart.label}>
-            <PickSelect label={p.weekStart.label} icon={p.weekStart.icon} options={p.weekStart.options} defaultValue={p.weekStart.value} className="w-[276px]" />
+            <PickSelect label={p.weekStart.label} icon={p.weekStart.icon} options={p.weekStart.options} defaultValue={p.weekStart.value} className="w-[17.25rem]" />
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>

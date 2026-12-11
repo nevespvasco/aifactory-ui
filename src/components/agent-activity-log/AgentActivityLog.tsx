@@ -241,8 +241,8 @@ export function AgentActivityLog({
       style={{ width: 560, ...props.style }}
     >
       <div className="flex h-12 items-center gap-2 px-4">
-        <h3 className="text-[13px] font-medium text-fg">{title}</h3>
-        {subtitle && <p className="min-w-0 flex-1 truncate text-[13px] text-muted">{subtitle}</p>}
+        <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
+        {subtitle && <p className="min-w-0 flex-1 truncate text-[0.8125rem] text-muted">{subtitle}</p>}
         <p role="status" aria-live="polite" className="ml-auto shrink-0 text-xs tabular-nums text-muted">
           {status}
         </p>
@@ -306,7 +306,7 @@ export function AgentActivityLog({
                     style={{ paddingTop: showGroup || i === 0 ? 0 : 12, marginTop: 0 }}
                   >
                     <div data-line-anchor className="relative" style={{ paddingRight: 62 }}>
-                      <div className="text-[13px] text-muted" style={{ lineHeight: `${LINE}px` }}>
+                      <div className="text-[0.8125rem] text-muted" style={{ lineHeight: `${LINE}px` }}>
                         {a && <ActivityGlyph pattern={a.pattern} color={a.color} />}
                         <span className="font-medium text-fg">{a?.name}</span> {e.action}
                         {e.target && (
@@ -329,7 +329,7 @@ export function AgentActivityLog({
                     </div>
                     {e.note && (
                       <div
-                        className="rounded-lg bg-raised text-[13px] text-fg-soft"
+                        className="rounded-lg bg-raised text-[0.8125rem] text-fg-soft"
                         style={{ marginTop: 6.5, marginRight: 62, padding: "7.5px 12px", lineHeight: "20px" }}
                       >
                         {e.note}

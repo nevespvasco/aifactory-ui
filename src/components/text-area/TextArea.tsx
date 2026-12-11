@@ -100,7 +100,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
     <div className={cn("flex w-full flex-col", className)}>
       <label
         htmlFor={areaId}
-        className={cn(hideLabel ? "sr-only" : "mb-1.5 flex items-baseline gap-1.5 text-[13px] font-medium leading-5 text-fg")}
+        className={cn(hideLabel ? "sr-only" : "mb-1.5 flex items-baseline gap-1.5 text-[0.8125rem] font-medium leading-5 text-fg")}
       >
         {label}
         {optional ? (
@@ -133,7 +133,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
             }
           }}
           className={cn(
-            "block w-full resize-none rounded-md border bg-surface px-2.5 py-1.5 text-[13px] leading-5 text-fg outline-none",
+            "block w-full resize-none rounded-md border bg-surface px-2.5 py-1.5 text-[0.8125rem] leading-5 text-fg outline-none",
             "transition-[border-color,box-shadow,height] duration-200 ease-out-quint placeholder:text-faint",
             "focus:border-line-strong focus:shadow-[0_0_0_3px_rgb(255_255_255/0.05)]",
             "disabled:opacity-50",
@@ -159,7 +159,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
         ) : null}
       </div>
       {error || hint || (showCount && maxLength) ? (
-        <div className="mt-1 flex items-start justify-between gap-3 text-xs leading-[18px]">
+        <div className="mt-1 flex items-start justify-between gap-3 text-xs leading-[1.125rem]">
           {error ? (
             <p id={`${areaId}-error`} role="alert" className="animate-fade-in text-[#e5776e]">
               {error}

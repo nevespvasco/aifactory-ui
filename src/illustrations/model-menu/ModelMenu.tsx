@@ -57,10 +57,10 @@ export function ModelMenu({ heading, models, value, defaultValue, onValueChange,
 
   return (
     <div
-      className={cn("relative w-[371px] rounded-[14px] bg-[#141415] px-0 pt-[14px] pb-[32px] shadow-[0_0_0_1px_rgb(255_255_255/0.05)]", className)}
+      className={cn("relative w-[23.1875rem] rounded-[0.875rem] bg-[#141415] px-0 pt-[0.875rem] pb-[2rem] shadow-[0_0_0_1px_rgb(255_255_255/0.05)]", className)}
       style={{ maskImage: fadeMask, WebkitMaskImage: fadeMask, maskComposite: "intersect", WebkitMaskComposite: "source-in" }}
     >
-      <p id={`${uid}-h`} className="px-[18px] text-[14px] leading-5 text-[#909096]">
+      <p id={`${uid}-h`} className="px-[1.125rem] text-[0.875rem] leading-5 text-[#909096]">
         {heading}
       </p>
       <RadioGroup.Root
@@ -71,7 +71,7 @@ export function ModelMenu({ heading, models, value, defaultValue, onValueChange,
           setInner(v);
           onValueChange?.(v);
         }}
-        className="mt-[5px] flex flex-col"
+        className="mt-[0.3125rem] flex flex-col"
       >
         {models.map((m) => {
           const on = m.id === current;
@@ -80,7 +80,7 @@ export function ModelMenu({ heading, models, value, defaultValue, onValueChange,
               key={m.id}
               value={m.id}
               className={cn(
-                "relative flex h-10 items-center px-[18px] text-left text-[16px] outline-none transition-colors",
+                "relative flex h-10 items-center px-[1.125rem] text-left text-[1rem] outline-none transition-colors",
                 on ? "text-fg" : "text-fg-soft hover:text-fg focus-visible:text-fg",
                 "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7a8cff]/60",
               )}
@@ -92,9 +92,9 @@ export function ModelMenu({ heading, models, value, defaultValue, onValueChange,
                   on ? "border-[#7a3d55] from-[#3b2230] to-[#2a1c25] opacity-100" : "border-transparent from-transparent to-transparent opacity-0",
                 )}
               />
-              <span className="relative z-10 mr-[10px] grid size-[22px] place-items-center text-[22px]">{m.icon}</span>
+              <span className="relative z-10 mr-[0.625rem] grid size-[1.375rem] place-items-center text-[1.375rem]">{m.icon}</span>
               <span className="relative z-10">{m.name}</span>
-              <RadioGroup.Indicator className="absolute top-3 left-[296px] z-10" asChild>
+              <RadioGroup.Indicator className="absolute top-3 left-[18.5rem] z-10" asChild>
                 <Check className="size-4 text-fg" aria-hidden />
               </RadioGroup.Indicator>
             </RadioGroup.Item>

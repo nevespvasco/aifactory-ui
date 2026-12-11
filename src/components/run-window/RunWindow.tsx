@@ -52,7 +52,7 @@ const fmtDur = (sec: number) => {
 
 function PixelGrid({ live }: { live?: boolean }) {
   return (
-    <span aria-hidden className="grid size-[10px] grid-cols-3 gap-[1.5px]">
+    <span aria-hidden className="grid size-[0.625rem] grid-cols-3 gap-[1.5px]">
       {Array.from({ length: 9 }, (_, i) => (
         <span
           key={i}
@@ -108,26 +108,26 @@ export function RunWindow({
   ].filter((l, i, a) => a.findIndex((x) => x.t === l.t) === i || l.strong);
 
   return (
-    <section className={cn("w-[500px] rounded-[14px] border border-line bg-[#232325] p-px shadow-card", className)}>
-      <header className="flex h-[48px] items-center gap-2.5 pl-3 pr-2.5">
+    <section className={cn("w-[31.25rem] rounded-[0.875rem] border border-line bg-[#232325] p-px shadow-card", className)}>
+      <header className="flex h-[3rem] items-center gap-2.5 pl-3 pr-2.5">
         <span className="flex size-7 items-center justify-center rounded-md border border-line bg-surface text-[#f0645a] [&_svg]:size-4">
-          {icon ?? <CalendarMinus2 className="!size-[17px]" strokeWidth={2.25} />}
+          {icon ?? <CalendarMinus2 className="!size-[1.0625rem]" strokeWidth={2.25} />}
         </span>
-        <h3 className="m-0 flex-1 truncate text-[14px] font-medium text-fg">{title}</h3>
+        <h3 className="m-0 flex-1 truncate text-[0.875rem] font-medium text-fg">{title}</h3>
         {onOpen && (
           <button
             type="button"
             onClick={onOpen}
-            className="group inline-flex h-7 items-center gap-2 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[13px] font-medium text-fg transition-colors duration-150 hover:bg-raised active:scale-[0.97]"
+            className="group inline-flex h-7 items-center gap-2 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[0.8125rem] font-medium text-fg transition-colors duration-150 hover:bg-raised active:scale-[0.97]"
           >
             {openLabel}
             <ArrowRight className="size-3.5 text-muted transition-transform duration-200 ease-out-quint group-hover:translate-x-0.5" strokeWidth={1.5} />
           </button>
         )}
       </header>
-      <div className="rounded-xl border border-line bg-[#1c1c1e] px-[17px] pb-[27px] pt-[25px]">
+      <div className="rounded-xl border border-line bg-[#1c1c1e] px-[1.0625rem] pb-[1.6875rem] pt-[1.5625rem]">
         {/* time labels */}
-        <div className="relative h-[24px] text-[11px] leading-4 tabular-nums">
+        <div className="relative h-[1.5rem] text-[0.6875rem] leading-4 tabular-nums">
           {labels.map((l) => (
             <span
               key={`${l.t}-${l.align}`}
@@ -141,7 +141,7 @@ export function RunWindow({
               style={{ left: `${pct(l.t)}%` }}
             >
               <time>{l.text}</time>
-              <span aria-hidden className={cn("mt-[3px] h-[5px] w-px", l.strong ? "bg-fg" : "bg-faint")} />
+              <span aria-hidden className={cn("mt-[0.1875rem] h-[0.3125rem] w-px", l.strong ? "bg-fg" : "bg-faint")} />
             </span>
           ))}
         </div>
@@ -149,7 +149,7 @@ export function RunWindow({
         <div
           role="img"
           aria-label={`${typeof slot.label === "string" ? slot.label : "Run"} scheduled ${slot.start} to ${slot.end}`}
-          className="relative mt-[10px] h-[38px]"
+          className="relative mt-[0.625rem] h-[2.375rem]"
         >
           <div className="absolute inset-0 bg-[linear-gradient(90deg,transparent,#252527_12%,#252527_88%,transparent)]" />
           {ticks.map((t) => (
@@ -158,13 +158,13 @@ export function RunWindow({
               aria-hidden
               className={cn(
                 "absolute top-1/2 w-px -translate-x-1/2 -translate-y-1/2 bg-white/[0.13]",
-                t % 3600 === 0 || (t - r0) % 7200 === 0 ? "h-[17px]" : "h-[12px]",
+                t % 3600 === 0 || (t - r0) % 7200 === 0 ? "h-[1.0625rem]" : "h-[0.75rem]",
               )}
               style={{ left: `${pct(t)}%` }}
             />
           ))}
           <div
-            className="absolute inset-y-[2px] flex items-center gap-2 overflow-hidden rounded-md pl-[15px] pr-2 shadow-[0_2px_14px_rgb(232_70_120/0.35)]"
+            className="absolute inset-y-[0.125rem] flex items-center gap-2 overflow-hidden rounded-md pl-[0.9375rem] pr-2 shadow-[0_2px_14px_rgb(232_70_120/0.35)]"
             style={{
               left: `${pct(w0)}%`,
               width: `${pct(w1) - pct(w0)}%`,
@@ -179,8 +179,8 @@ export function RunWindow({
               />
             )}
             <span className="relative">{slot.icon ?? <PixelGrid live={state === "running"} />}</span>
-            <span className="relative flex-1 truncate text-[12px] font-medium text-white">{slot.label}</span>
-            <span aria-hidden className="relative h-4 w-[3px] rounded-full bg-white" />
+            <span className="relative flex-1 truncate text-[0.75rem] font-medium text-white">{slot.label}</span>
+            <span aria-hidden className="relative h-4 w-[0.1875rem] rounded-full bg-white" />
           </div>
           <span
             aria-hidden
@@ -188,10 +188,10 @@ export function RunWindow({
             style={{ left: `${Math.max(0, pct(cur))}%` }}
           />
         </div>
-        <div className="mt-[10px] flex items-center justify-between text-[12px] leading-4">
+        <div className="mt-[0.625rem] flex items-center justify-between text-[0.75rem] leading-4">
           <p className="m-0 text-fg-soft">
             {task}
-            {task != null && <span className="px-[5px] text-faint">·</span>}
+            {task != null && <span className="px-[0.3125rem] text-faint">·</span>}
             <span className="text-subtle">{fmtDur(w1 - w0)}</span>
           </p>
           <p

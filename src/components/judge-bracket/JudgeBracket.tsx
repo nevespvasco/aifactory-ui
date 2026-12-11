@@ -90,7 +90,7 @@ const JudgeMark = () => (
 const IconTile = ({ children, dim }: { children?: ReactNode; dim?: boolean }) => (
   <span
     className={cn(
-      "flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-white/[0.06] bg-[#151517] transition-opacity duration-300",
+      "flex size-[1.125rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-white/[0.06] bg-[#151517] transition-opacity duration-300",
       dim && "opacity-55",
     )}
   >
@@ -255,7 +255,7 @@ export function JudgeBracket({
           animate={{ opacity: 1 }}
           transition={fade(0.05, 0.45)}
           className={cn(
-            "absolute flex items-center gap-[7px] rounded-lg border bg-surface pr-2.5 pl-2.5 text-left text-[12.5px]",
+            "absolute flex items-center gap-[0.4375rem] rounded-lg border bg-surface pr-2.5 pl-2.5 text-left text-[0.78125rem]",
             "transition-[border-color,background-color] duration-200 hover:border-white/[0.16] hover:bg-[#1f1f21]",
             s.active ? "border-white/[0.13]" : "border-white/[0.08]",
             shown === s.match && status !== "idle" && !s.active && "border-white/[0.13]",
@@ -267,7 +267,7 @@ export function JudgeBracket({
             initial={col === 0 && s.won !== undefined && animateIn ? { opacity: 0 } : false}
             animate={{ opacity: 1 }}
             transition={fade(0.22, 0.35)}
-            className="flex min-w-0 flex-1 items-center gap-[7px]"
+            className="flex min-w-0 flex-1 items-center gap-[0.4375rem]"
           >
             <IconTile dim={lost}>{s.entrant.icon}</IconTile>
             <span className={cn("truncate transition-colors duration-300", lost ? "text-muted" : "text-fg")}>
@@ -275,7 +275,7 @@ export function JudgeBracket({
             </span>
           </motion.span>
           {s.score !== undefined && (
-            <span className={cn("shrink-0 tabular-nums text-[12.5px]", lost ? "text-subtle" : "text-fg")}>{s.score.toFixed(1)}</span>
+            <span className={cn("shrink-0 tabular-nums text-[0.78125rem]", lost ? "text-subtle" : "text-fg")}>{s.score.toFixed(1)}</span>
           )}
         </motion.button>,
       );
@@ -293,7 +293,7 @@ export function JudgeBracket({
         : idleLabel;
 
   return (
-    <section aria-label={`${title}: ${task}`} className={cn("flex w-[680px] max-w-full flex-col text-[13px]", className)}>
+    <section aria-label={`${title}: ${task}`} className={cn("flex w-[42.5rem] max-w-full flex-col text-[0.8125rem]", className)}>
       <header className="flex h-5 items-center gap-2">
         <JudgeMark />
         <span className="font-medium text-fg">{title}</span>
@@ -304,12 +304,12 @@ export function JudgeBracket({
             animate={{ opacity: 1 }}
             transition={fade(0, 0.12)}
             className={cn(
-              "mr-[5px] flex h-[18px] items-center gap-1 rounded-[4px] px-1.5 text-[12px]",
+              "mr-[0.3125rem] flex h-[1.125rem] items-center gap-1 rounded-[0.25rem] px-1.5 text-[0.75rem]",
               status === "done" ? "bg-success-bg text-success" : "bg-[#0f3561] text-[#80b0ee]",
             )}
           >
             {status === "judging" && (
-              <span aria-hidden className="size-[9px] animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />
+              <span aria-hidden className="size-[0.5625rem] animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />
             )}
             {status === "done" ? "Done" : judgingLabel}
           </motion.span>
@@ -319,20 +319,20 @@ export function JudgeBracket({
         </span>
       </header>
 
-      <div className="mt-2 grid h-4 items-center text-[10px] tracking-[0.06em] text-subtle uppercase" style={{ gridTemplateColumns: `${COL_X[1]}px ${COL_X[2] - COL_X[1]}px 1fr` }}>
+      <div className="mt-2 grid h-4 items-center text-[0.625rem] tracking-[0.06em] text-subtle uppercase" style={{ gridTemplateColumns: `${COL_X[1]}px ${COL_X[2] - COL_X[1]}px 1fr` }}>
         {roundLabels.map((l) => (
           <span key={l}>{l}</span>
         ))}
       </div>
 
-      <div className="relative mt-2 h-[384px] w-full">
+      <div className="relative mt-2 h-[24rem] w-full">
         <svg className="pointer-events-none absolute inset-0 overflow-visible" width="100%" height="384" aria-hidden>
           {paths}
         </svg>
         {cards}
       </div>
 
-      <div className="mt-[17px] rounded-xl border border-white/[0.07] bg-surface px-3.5 pt-3 pb-3.5">
+      <div className="mt-[1.0625rem] rounded-xl border border-white/[0.07] bg-surface px-3.5 pt-3 pb-3.5">
         <motion.div
           key={`h${shown}-${panelStatus}`}
           initial={reduce ? false : { opacity: 0 }}
@@ -341,7 +341,7 @@ export function JudgeBracket({
           className="flex h-5 items-center justify-between gap-4"
         >
           <span className="font-medium text-fg">{matchTitle(shown)}</span>
-          <span className="truncate text-[12.5px] text-muted">{panelStatus}</span>
+          <span className="truncate text-[0.78125rem] text-muted">{panelStatus}</span>
         </motion.div>
         <motion.div
           key={`b${shown}-${a?.id ?? ""}-${b?.id ?? ""}`}
@@ -359,23 +359,23 @@ export function JudgeBracket({
                   shownDecided && shownWinner?.id !== e.id && "opacity-60",
                 )}
               >
-                <div className="flex h-5 items-center gap-[7px]">
+                <div className="flex h-5 items-center gap-[0.4375rem]">
                   <IconTile>{e.icon}</IconTile>
                   <span className="truncate font-medium text-fg">{e.name}</span>
                   {shownDecided && (
-                    <span className="ml-auto text-[12px] tabular-nums text-muted">{results[shown]?.scores[k]?.toFixed(1)}</span>
+                    <span className="ml-auto text-[0.75rem] tabular-nums text-muted">{results[shown]?.scores[k]?.toFixed(1)}</span>
                   )}
                 </div>
-                {e.meta && <p className="mt-[3px] truncate text-[11px] leading-4 text-subtle">{e.meta}</p>}
+                {e.meta && <p className="mt-[0.1875rem] truncate text-[0.6875rem] leading-4 text-subtle">{e.meta}</p>}
                 {(e.summary || e.snippet) && (
-                  <p className="mt-1 text-[12px] leading-[18px] text-fg-soft">
+                  <p className="mt-1 text-[0.75rem] leading-[1.125rem] text-fg-soft">
                     {e.summary}
                     {e.snippet && <span className="block">{e.snippet}</span>}
                   </p>
                 )}
               </div>
             ) : (
-              <div key={k} aria-hidden className="h-[88px] rounded-lg border border-dashed border-white/[0.12]" />
+              <div key={k} aria-hidden className="h-[5.5rem] rounded-lg border border-dashed border-white/[0.12]" />
             ),
           )}
         </motion.div>

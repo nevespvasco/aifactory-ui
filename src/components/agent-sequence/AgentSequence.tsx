@@ -113,8 +113,8 @@ export function AgentSequence({
 
   return (
     <section aria-label={title} className={cn("max-w-full", className)} style={{ width: 760 }}>
-      <header className="flex h-5 items-center gap-[11px] text-[12px]">
-        <h3 className="mr-auto text-[13px] font-medium text-fg">{title}</h3>
+      <header className="flex h-5 items-center gap-[0.6875rem] text-[0.75rem]">
+        <h3 className="mr-auto text-[0.8125rem] font-medium text-fg">{title}</h3>
         <span aria-live="polite" className="contents">
           {working > 0 && <span className="tabular-nums text-[#5aa2f2]">{working} working</span>}
           <span className="tabular-nums text-muted">
@@ -124,7 +124,7 @@ export function AgentSequence({
         </span>
       </header>
 
-      <div className="relative mt-[18px]" style={{ height, width }}>
+      <div className="relative mt-[1.125rem]" style={{ height, width }}>
         {/* Lifelines, frames, activations and arrows */}
         <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none">
           {participants.map((p) => (
@@ -196,16 +196,16 @@ export function AgentSequence({
         {participants.map((p) => (
           <span
             key={p.id}
-            className="absolute top-0 flex h-7 -translate-x-1/2 items-center gap-[8px] whitespace-nowrap rounded-lg border border-line bg-[#1e1e20] pl-[7px] pr-[9px] text-[12px] font-medium text-fg-soft shadow-card"
+            className="absolute top-0 flex h-7 -translate-x-1/2 items-center gap-[0.5rem] whitespace-nowrap rounded-lg border border-line bg-[#1e1e20] pl-[0.4375rem] pr-[0.5625rem] text-[0.75rem] font-medium text-fg-soft shadow-card"
             style={{ left: lane.get(p.id) }}
           >
-            {p.icon && <span className="flex size-[13px] items-center justify-center">{p.icon}</span>}
+            {p.icon && <span className="flex size-[0.8125rem] items-center justify-center">{p.icon}</span>}
             {p.name}
           </span>
         ))}
 
         {count === 0 && (
-          <p className="absolute top-[45px] -translate-x-1/2 animate-fade-in text-[12px] text-subtle" style={{ left: GUTTER + ((participants.length - 1) * LANE) / 2 }}>
+          <p className="absolute top-[2.8125rem] -translate-x-1/2 animate-fade-in text-[0.75rem] text-subtle" style={{ left: GUTTER + ((participants.length - 1) * LANE) / 2 }}>
             {emptyLabel}
           </p>
         )}
@@ -219,7 +219,7 @@ export function AgentSequence({
             return (
               <li key={m.id}>
                 {m.time && (
-                  <span className="absolute left-[6px] animate-fade-in text-[12px] leading-4 tabular-nums text-subtle" style={{ top: ys[i] - 8 }}>
+                  <span className="absolute left-[0.375rem] animate-fade-in text-[0.75rem] leading-4 tabular-nums text-subtle" style={{ top: ys[i] - 8 }}>
                     {m.time}
                   </span>
                 )}
@@ -228,7 +228,7 @@ export function AgentSequence({
                   onClick={() => onMessageSelect?.(m)}
                   aria-label={`${m.time ? `${m.time}, ` : ""}${participants.find((p) => p.id === m.from)?.name ?? m.from} to ${participants.find((p) => p.id === m.to)?.name ?? m.to}: ${m.label}`}
                   className={cn(
-                    "absolute h-[18px] animate-pop-in whitespace-nowrap rounded-[5px] px-[6px] text-[12px] leading-[18px] transition-[filter] hover:brightness-125",
+                    "absolute h-[1.125rem] animate-pop-in whitespace-nowrap rounded-[0.3125rem] px-[0.375rem] text-[0.75rem] leading-[1.125rem] transition-[filter] hover:brightness-125",
                     !self && "-translate-x-1/2",
                     !c && (m.kind === "return" ? "bg-[#29292c] text-muted" : "bg-[#2a2a2d] text-fg-soft"),
                   )}
@@ -248,7 +248,7 @@ export function AgentSequence({
           f.a < count ? (
             <span
               key={f.a}
-              className="absolute animate-fade-in rounded-[5px] border border-line bg-[#1f1f21] px-[5px] text-[10px] font-medium uppercase leading-[14px] tracking-[0.04em] text-muted"
+              className="absolute animate-fade-in rounded-[0.3125rem] border border-line bg-[#1f1f21] px-[0.3125rem] text-[0.625rem] font-medium uppercase leading-[0.875rem] tracking-[0.04em] text-muted"
               style={{ left: Math.min(...messages.slice(f.a, f.b + 1).flatMap((m) => [lane.get(m.from) ?? 0, lane.get(m.to) ?? 0])) - 16, top: ys[f.a] - 39 }}
             >
               {f.label}

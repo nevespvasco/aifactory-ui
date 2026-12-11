@@ -50,7 +50,7 @@ export interface FilterMenuProps {
 }
 
 const Key = ({ children }: { children: React.ReactNode }) => (
-  <kbd className="grid size-[18px] place-items-center rounded-[5px] bg-surface text-muted shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_1px_0_rgb(0_0_0/0.4)] [&_svg]:size-[11px] [&_svg]:stroke-[1.75]">
+  <kbd className="grid size-[1.125rem] place-items-center rounded-[0.3125rem] bg-surface text-muted shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_1px_0_rgb(0_0_0/0.4)] [&_svg]:size-[0.6875rem] [&_svg]:stroke-[1.75]">
     {children}
   </kbd>
 );
@@ -104,11 +104,11 @@ export function FilterMenu({
 
   return (
     <div
-      className={cn("w-[442px] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
+      className={cn("w-[27.625rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
     >
-      <div className="border-b border-line px-[18px] pt-4 pb-[13px]">
+      <div className="border-b border-line px-[1.125rem] pt-4 pb-[0.8125rem]">
         <div className="flex items-center justify-between">
-          <h3 className="text-[16px] leading-6 font-medium text-fg">{title}</h3>
+          <h3 className="text-[1rem] leading-6 font-medium text-fg">{title}</h3>
           <button
             type="button"
             disabled={chips.length === 0}
@@ -116,7 +116,7 @@ export function FilterMenu({
               commit({});
               onClearAll?.();
             }}
-            className="-mr-1 rounded-sm px-1.5 py-0.5 text-[14px] text-muted transition-colors duration-150 hover:text-fg disabled:pointer-events-none disabled:opacity-40"
+            className="-mr-1 rounded-sm px-1.5 py-0.5 text-[0.875rem] text-muted transition-colors duration-150 hover:text-fg disabled:pointer-events-none disabled:opacity-40"
           >
             {clearLabel}
           </button>
@@ -129,7 +129,7 @@ export function FilterMenu({
               animate={{ height: "auto", opacity: 1 }}
               exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-wrap gap-[5px] overflow-hidden"
+              className="flex flex-wrap gap-[0.3125rem] overflow-hidden"
             >
               <AnimatePresence initial={false} mode="popLayout">
                 {chips.map(({ group, option }) => (
@@ -140,14 +140,14 @@ export function FilterMenu({
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.9 }}
                     transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="mt-[11px] flex h-[26px] items-center gap-1 rounded-sm bg-raised pr-1 pl-[9px] text-[13px] font-medium text-fg"
+                    className="mt-[0.6875rem] flex h-[1.625rem] items-center gap-1 rounded-sm bg-raised pr-1 pl-[0.5625rem] text-[0.8125rem] font-medium text-fg"
                   >
                     {option.chipLabel ?? option.label}
                     <button
                       type="button"
                       aria-label={`Remove ${option.chipLabel ?? option.label}`}
                       onClick={() => toggle(group, option.id, false)}
-                      className="grid size-[18px] place-items-center rounded-[4px] text-muted transition-colors duration-150 hover:bg-hover hover:text-fg"
+                      className="grid size-[1.125rem] place-items-center rounded-[0.25rem] text-muted transition-colors duration-150 hover:bg-hover hover:text-fg"
                     >
                       <X className="size-3 stroke-[1.75]" />
                     </button>
@@ -159,7 +159,7 @@ export function FilterMenu({
         </AnimatePresence>
       </div>
 
-      <div ref={listRef} onKeyDown={onKeyDown} className="py-[5px]">
+      <div ref={listRef} onKeyDown={onKeyDown} className="py-[0.3125rem]">
         {groups.map((g) => {
           const isOpen = open.includes(g.id);
           const count = value[g.id]?.length ?? 0;
@@ -171,7 +171,7 @@ export function FilterMenu({
             >
               <Collapsible.Trigger
                 data-nav
-                className="group flex h-[35px] w-full items-center gap-[9px] pr-[13px] pl-3.5 text-left outline-offset-[-2px] transition-colors duration-150 hover:bg-white/[0.03]"
+                className="group flex h-[2.1875rem] w-full items-center gap-[0.5625rem] pr-[0.8125rem] pl-3.5 text-left outline-offset-[-0.125rem] transition-colors duration-150 hover:bg-white/[0.03]"
               >
                 <ChevronRight
                   className={cn(
@@ -179,10 +179,10 @@ export function FilterMenu({
                     isOpen && "rotate-90",
                   )}
                 />
-                <span className="text-[14px] font-medium text-fg">{g.label}</span>
-                <span className="ml-0.5 text-[13px] text-subtle tabular-nums">{g.options.length}</span>
+                <span className="text-[0.875rem] font-medium text-fg">{g.label}</span>
+                <span className="ml-0.5 text-[0.8125rem] text-subtle tabular-nums">{g.options.length}</span>
                 {count > 0 && (
-                  <span className="ml-auto text-[13px] text-muted tabular-nums">
+                  <span className="ml-auto text-[0.8125rem] text-muted tabular-nums">
                     {count} {count === 1 ? "filter" : "filters"}
                   </span>
                 )}
@@ -207,7 +207,7 @@ export function FilterMenu({
                             key={o.id}
                             htmlFor={id}
                             className={cn(
-                              "flex h-[35px] cursor-pointer items-center gap-[9.5px] pr-3.5 pl-[39.5px] text-[14px] text-fg transition-colors duration-150 hover:bg-white/[0.03]",
+                              "flex h-[2.1875rem] cursor-pointer items-center gap-[0.59375rem] pr-3.5 pl-[2.46875rem] text-[0.875rem] text-fg transition-colors duration-150 hover:bg-white/[0.03]",
                               o.disabled && "pointer-events-none opacity-45",
                             )}
                           >
@@ -223,17 +223,17 @@ export function FilterMenu({
                                   toggle(g.id, o.id, !checked);
                                 }
                               }}
-                              className="grid size-[15px] shrink-0 place-items-center rounded-[4px] border border-white/20 bg-sunken transition-colors duration-150 data-[state=checked]:border-transparent data-[state=checked]:bg-[#4aa3f5]"
+                              className="grid size-[0.9375rem] shrink-0 place-items-center rounded-[0.25rem] border border-white/20 bg-sunken transition-colors duration-150 data-[state=checked]:border-transparent data-[state=checked]:bg-[#4aa3f5]"
                             >
                               <Checkbox.Indicator>
-                                <Check className="size-[11px] stroke-[3] text-white" />
+                                <Check className="size-[0.6875rem] stroke-[3] text-white" />
                               </Checkbox.Indicator>
                             </Checkbox.Root>
                             {o.label}
                           </label>
                         );
                       })}
-                      <div className="h-[5px]" />
+                      <div className="h-[0.3125rem]" />
                     </motion.div>
                   </Collapsible.Content>
                 )}
@@ -244,7 +244,7 @@ export function FilterMenu({
       </div>
 
       {showHints && (
-        <div className="flex h-9 items-center gap-[3px] border-t border-line px-3 text-[13px] text-subtle">
+        <div className="flex h-9 items-center gap-[0.1875rem] border-t border-line px-3 text-[0.8125rem] text-subtle">
           <Key><ArrowUp /></Key>
           <Key><ArrowDown /></Key>
           <span className="ml-1.5">to navigate</span>

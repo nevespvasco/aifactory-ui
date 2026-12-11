@@ -171,18 +171,18 @@ export function MemoryPanel({
   };
 
   const tabClass =
-    "flex h-7 shrink-0 items-center gap-[7px] rounded-md border px-[9px] text-[13px] font-medium transition-colors " +
+    "flex h-7 shrink-0 items-center gap-[0.4375rem] rounded-md border px-[0.5625rem] text-[0.8125rem] font-medium transition-colors " +
     "border-line text-fg-soft hover:bg-raised hover:text-fg " +
     "data-[state=on]:border-transparent data-[state=on]:bg-raised data-[state=on]:text-fg";
 
   return (
-    <section className={cn("w-[400px] max-w-full rounded-xl border border-line bg-surface shadow-card", className)} aria-label={title}>
-      <header className="flex h-[52px] items-center gap-2 px-4">
-        <h3 className="text-[15px] font-medium text-fg">{title}</h3>
-        <span className="flex h-[18px] min-w-5 items-center justify-center rounded-[5px] bg-raised px-1.5 text-[11px] text-muted">
+    <section className={cn("w-[25rem] max-w-full rounded-xl border border-line bg-surface shadow-card", className)} aria-label={title}>
+      <header className="flex h-[3.25rem] items-center gap-2 px-4">
+        <h3 className="text-[0.9375rem] font-medium text-fg">{title}</h3>
+        <span className="flex h-[1.125rem] min-w-5 items-center justify-center rounded-[0.3125rem] bg-raised px-1.5 text-[0.6875rem] text-muted">
           {items.length}
         </span>
-        <label className="ml-auto flex items-center gap-2 text-[13px] text-muted">
+        <label className="ml-auto flex items-center gap-2 text-[0.8125rem] text-muted">
           {enabledLabel}
           <Switch.Root
             checked={enabled}
@@ -190,9 +190,9 @@ export function MemoryPanel({
               setEnabled(v);
               onEnabledChange?.(v);
             }}
-            className="relative h-4 w-[26px] shrink-0 rounded-[5px] bg-hover transition-colors duration-200 data-[state=checked]:bg-[#4a9bee]"
+            className="relative h-4 w-[1.625rem] shrink-0 rounded-[0.3125rem] bg-hover transition-colors duration-200 data-[state=checked]:bg-[#4a9bee]"
           >
-            <Switch.Thumb className="block h-3 w-3 translate-x-0.5 rounded-[3.5px] bg-white shadow-sm transition-transform duration-200 ease-out-quint data-[state=checked]:translate-x-3" />
+            <Switch.Thumb className="block h-3 w-3 translate-x-0.5 rounded-[0.21875rem] bg-white shadow-sm transition-transform duration-200 ease-out-quint data-[state=checked]:translate-x-3" />
           </Switch.Root>
         </label>
       </header>
@@ -206,7 +206,7 @@ export function MemoryPanel({
             onKeyDown={(e) => e.key === "Escape" && (setSearching(false), setQuery(""))}
             placeholder="Search memories"
             aria-label="Search memories"
-            className="h-7 min-w-0 flex-1 rounded-md border border-line bg-sunken px-2.5 text-[13px] text-fg outline-none placeholder:text-subtle focus-visible:border-line-strong"
+            className="h-7 min-w-0 flex-1 rounded-md border border-line bg-sunken px-2.5 text-[0.8125rem] text-fg outline-none placeholder:text-subtle focus-visible:border-line-strong"
           />
         ) : (
           <ToggleGroup.Root
@@ -234,18 +234,18 @@ export function MemoryPanel({
             setSearching((s) => !s);
             setQuery("");
           }}
-          className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg [&_svg]:size-[15px]"
+          className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg [&_svg]:size-[0.9375rem]"
         >
           {searching ? <X /> : <Search />}
         </button>
       </div>
 
-      <div className={cn("h-[300px] overflow-y-auto px-4 pt-[13px] transition-opacity duration-200 [scrollbar-width:none]", !enabled && "opacity-50")}>
-        {groups.length === 0 && <p className="py-6 text-center text-[13px] text-subtle">No memories</p>}
+      <div className={cn("h-[18.75rem] overflow-y-auto px-4 pt-[0.8125rem] transition-opacity duration-200 [scrollbar-width:none]", !enabled && "opacity-50")}>
+        {groups.length === 0 && <p className="py-6 text-center text-[0.8125rem] text-subtle">No memories</p>}
         {groups.map((g) => (
-          <div key={g.id} role="group" aria-label={g.label} className="mb-[10.5px]">
-            <p className="h-[18px] text-[10.5px] font-medium uppercase leading-[18px] tracking-[0.06em] text-subtle">{g.label}</p>
-            <ul className="mt-[3.5px]">
+          <div key={g.id} role="group" aria-label={g.label} className="mb-[0.65625rem]">
+            <p className="h-[1.125rem] text-[0.65625rem] font-medium uppercase leading-[1.125rem] tracking-[0.06em] text-subtle">{g.label}</p>
+            <ul className="mt-[0.21875rem]">
               <AnimatePresence initial={false}>
                 {g.items.map((m) => (
                   <motion.li
@@ -257,11 +257,11 @@ export function MemoryPanel({
                     transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                     className="group/row relative overflow-hidden"
                   >
-                    <div className="flex h-[57px] flex-col justify-center">
-                      <p className={cn("truncate text-[13px] leading-5 transition-colors duration-200", m.paused ? "text-subtle" : "text-fg")}>
+                    <div className="flex h-[3.5625rem] flex-col justify-center">
+                      <p className={cn("truncate text-[0.8125rem] leading-5 transition-colors duration-200", m.paused ? "text-subtle" : "text-fg")}>
                         {m.text}
                       </p>
-                      <p className="mt-[2px] flex items-center gap-1.5 text-xs leading-5 text-subtle">
+                      <p className="mt-[0.125rem] flex items-center gap-1.5 text-xs leading-5 text-subtle">
                         <span>
                           {m.source} <span className="text-faint">·</span> {m.date}
                         </span>
@@ -272,7 +272,7 @@ export function MemoryPanel({
                               animate={{ opacity: 1, scale: 1 }}
                               exit={{ opacity: 0, scale: 0.9 }}
                               transition={{ duration: 0.18 }}
-                              className="rounded-[5px] bg-warning-bg px-1.5 text-[11.5px] font-medium leading-[18px] text-warning"
+                              className="rounded-[0.3125rem] bg-warning-bg px-1.5 text-[0.71875rem] font-medium leading-[1.125rem] text-warning"
                             >
                               Paused
                             </motion.span>
@@ -308,14 +308,14 @@ export function MemoryPanel({
               onBlur={submitDraft}
               aria-label={newLabel}
               placeholder="Something to remember"
-              className="min-w-0 flex-1 bg-transparent text-[13.5px] text-fg outline-none placeholder:text-subtle"
+              className="min-w-0 flex-1 bg-transparent text-[0.84375rem] text-fg outline-none placeholder:text-subtle"
             />
           </div>
         ) : (
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex h-11 w-full items-center gap-2.5 rounded-none px-4 text-[13px] text-fg-soft transition-colors hover:bg-raised/60 hover:text-fg focus-visible:-outline-offset-2"
+            className="flex h-11 w-full items-center gap-2.5 rounded-none px-4 text-[0.8125rem] text-fg-soft transition-colors hover:bg-raised/60 hover:text-fg focus-visible:-outline-offset-2"
           >
             <Plus className="size-4 text-muted" strokeWidth={1.5} />
             {newLabel}
@@ -338,7 +338,7 @@ export function MemoryPanel({
             <button
               type="button"
               onClick={undo}
-              className="-mr-2 ml-2 flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] font-medium text-fg transition-colors hover:bg-raised [&_svg]:size-3.5 [&_svg]:text-muted"
+              className="-mr-2 ml-2 flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-line px-2.5 text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised [&_svg]:size-3.5 [&_svg]:text-muted"
             >
               <Undo2 strokeWidth={1.5} />
               Undo

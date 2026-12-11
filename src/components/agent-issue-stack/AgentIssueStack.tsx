@@ -188,12 +188,12 @@ function IssueCardBody({ issue, agentStatusLabel }: { issue: AgentIssue; agentSt
           {issue.icon}
         </span>
         <RefIcon aria-hidden className="ml-2.5 size-3.5 shrink-0 text-[#85858b]" strokeWidth={1.75} />
-        <span className="ml-1.5 min-w-0 truncate text-[13px] font-medium tracking-[0.01em] text-[#85858b]">{issue.refLabel}</span>
-        <span className="ml-auto shrink-0 pl-3 text-[12px] tracking-[-0.01em] text-[#7c7c82]">{issue.time}</span>
+        <span className="ml-1.5 min-w-0 truncate text-[0.8125rem] font-medium tracking-[0.01em] text-[#85858b]">{issue.refLabel}</span>
+        <span className="ml-auto shrink-0 pl-3 text-[0.75rem] tracking-[-0.01em] text-[#7c7c82]">{issue.time}</span>
       </div>
-      <h3 className="mt-2.5 truncate text-[14px] leading-5 tracking-[-0.01em] font-medium text-white">{issue.title}</h3>
-      <p className="mt-1 line-clamp-2 text-[13px] leading-5 tracking-[-0.012em] text-[#9d9da2]">{issue.description}</p>
-      <div className="mt-[18px] flex h-5 items-center text-[12px] text-[#9d9da2]">
+      <h3 className="mt-2.5 truncate text-[0.875rem] leading-5 tracking-[-0.01em] font-medium text-white">{issue.title}</h3>
+      <p className="mt-1 line-clamp-2 text-[0.8125rem] leading-5 tracking-[-0.012em] text-[#9d9da2]">{issue.description}</p>
+      <div className="mt-[1.125rem] flex h-5 items-center text-[0.75rem] text-[#9d9da2]">
         <span className="flex items-center gap-1.5">
           <PriorityBars priority={issue.priority} />
           <span>
@@ -318,7 +318,7 @@ export function AgentIssueStack({
   return (
     <div
       {...props}
-      className={cn("flex w-[360px] max-w-full flex-col items-center", disabled && "opacity-60", className)}
+      className={cn("flex w-[22.5rem] max-w-full flex-col items-center", disabled && "opacity-60", className)}
       onPointerEnter={(e) => {
         setPaused(true);
         props.onPointerEnter?.(e);
@@ -343,14 +343,14 @@ export function AgentIssueStack({
           onValueChange={setMode}
           disabled={disabled}
           aria-label="Stack behaviour"
-          className="mb-[52px] flex h-7 items-center gap-0.5 rounded-md bg-[#2a2a2d] p-0.5"
+          className="mb-[3.25rem] flex h-7 items-center gap-0.5 rounded-md bg-[#2a2a2d] p-0.5"
         >
           {(["stack", "cycle"] as const).map((m) => (
             <ToggleGroup.Item
               key={m}
               value={m}
               className={cn(
-                "h-6 rounded-sm px-3 text-[12px] font-medium capitalize transition-colors duration-150 ease-out-quint",
+                "h-6 rounded-sm px-3 text-[0.75rem] font-medium capitalize transition-colors duration-150 ease-out-quint",
                 "text-[#9d9da2] hover:text-fg data-[state=on]:bg-[#434346] data-[state=on]:text-white data-[state=on]:shadow-card",
                 "disabled:pointer-events-none",
               )}
@@ -434,7 +434,7 @@ export function AgentIssueStack({
         <button type="button" aria-label="Previous issue" disabled={!canPrev} onClick={() => go(index - 1)} className={pagerBtn}>
           <ChevronLeft aria-hidden className="size-4" strokeWidth={1.75} />
         </button>
-        <span aria-live="polite" className="w-[60px] text-center text-[13px] text-[#7c7c82] tabular-nums">
+        <span aria-live="polite" className="w-[3.75rem] text-center text-[0.8125rem] text-[#7c7c82] tabular-nums">
           <span className="sr-only">Issue </span>
           {n ? index + 1 : 0} / {n}
         </span>

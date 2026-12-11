@@ -66,7 +66,7 @@ export interface AppShellScreenProps {
   headerTitle?: string;
 }
 
-const ic = "size-[18px] stroke-[1.5]";
+const ic = "size-[1.125rem] stroke-[1.5]";
 
 /** Default sidebar data of the recording. */
 export const shellNav: AppNavSection[] = [
@@ -94,16 +94,16 @@ export const shellTools: PanelTool[] = [
 export function ShellPromoCard({ promo }: { promo: ShellPromo }) {
   return (
     <div>
-      <div className="flex h-7 w-[270px] items-center justify-between rounded-lg bg-surface px-3 text-[13px] text-accent">
+      <div className="flex h-7 w-[16.875rem] items-center justify-between rounded-lg bg-surface px-3 text-[0.8125rem] text-accent">
         {promo.tab}
         <X className="size-3.5" />
       </div>
       <div className="rounded-lg border border-line bg-sunken">
         <div className="px-3 pt-2">
-          <div className="text-[13px] text-accent">{promo.eyebrow}</div>
-          <div className="text-[14px] text-fg">{promo.title}</div>
+          <div className="text-[0.8125rem] text-accent">{promo.eyebrow}</div>
+          <div className="text-[0.875rem] text-fg">{promo.title}</div>
         </div>
-        <button type="button" className="mt-2 flex h-8 w-full items-center justify-between border-t border-line px-3 text-[14px] text-muted hover:text-fg">
+        <button type="button" className="mt-2 flex h-8 w-full items-center justify-between border-t border-line px-3 text-[0.875rem] text-muted hover:text-fg">
           {promo.link}
           <ChevronRight className="size-3.5" />
         </button>
@@ -115,11 +115,11 @@ export function ShellPromoCard({ promo }: { promo: ShellPromo }) {
 export function ShellProgressCard({ p }: { p: ShellProgress }) {
   return (
     <div className="rounded-lg border border-line bg-sunken px-3 py-2.5">
-      <div className="flex items-center justify-between text-[14px] text-fg">
+      <div className="flex items-center justify-between text-[0.875rem] text-fg">
         {p.title}
         <ChevronRight className="size-3.5 text-muted" />
       </div>
-      <div className="mt-0.5 text-[13px] text-muted">
+      <div className="mt-0.5 text-[0.8125rem] text-muted">
         {p.status} · <span className="text-accent">{p.cta}</span>
       </div>
       <div className="mt-1.5 h-1 w-12 rounded-full bg-raised">
@@ -135,7 +135,7 @@ export function BrowserPanel({ s }: { s: AppShellScreenProps }) {
     <div className="flex h-full flex-col">
       <div className="flex h-11 items-center justify-between border-b border-line px-2">
         <div className="flex items-center gap-1">
-          <div className="flex h-7 items-center gap-2 rounded-md bg-surface px-2.5 text-[14px] text-fg">
+          <div className="flex h-7 items-center gap-2 rounded-md bg-surface px-2.5 text-[0.875rem] text-fg">
             <Globe className="size-4 stroke-[1.5] text-muted" />
             {s.tabLabel}
             <X className="size-3.5 text-muted" />
@@ -144,28 +144,28 @@ export function BrowserPanel({ s }: { s: AppShellScreenProps }) {
             <Plus className="size-4" />
           </button>
         </div>
-        <PanelRight className="mr-1 size-[18px] stroke-[1.5] text-muted" />
+        <PanelRight className="mr-1 size-[1.125rem] stroke-[1.5] text-muted" />
       </div>
       <div className="px-3 pt-4">
-        <div className="flex h-9 items-center rounded-lg border border-line bg-sunken px-3 text-[14px] text-[#909096]">{s.urlPlaceholder}</div>
-        <div className="mt-4 text-[13px] text-muted">{s.toolsLabel}</div>
+        <div className="flex h-9 items-center rounded-lg border border-line bg-sunken px-3 text-[0.875rem] text-[#909096]">{s.urlPlaceholder}</div>
+        <div className="mt-4 text-[0.8125rem] text-muted">{s.toolsLabel}</div>
         <ul className="mt-1 divide-y divide-line rounded-lg border border-line bg-sunken p-1">
           {s.tools.map((t) => (
-            <li key={t.id} className="flex h-10 items-center gap-3 rounded-md px-2 text-[14px] text-fg hover:bg-white/[0.04]">
+            <li key={t.id} className="flex h-10 items-center gap-3 rounded-md px-2 text-[0.875rem] text-fg hover:bg-white/[0.04]">
               <span className="inline-flex size-6 items-center justify-center rounded-md bg-raised text-muted">{t.icon}</span>
               <span className="flex-1">{t.label}</span>
-              <kbd className="rounded-sm bg-raised px-1.5 text-[11px] leading-[18px] text-[#909096]">{t.shortcut}</kbd>
+              <kbd className="rounded-sm bg-raised px-1.5 text-[0.6875rem] leading-[1.125rem] text-[#909096]">{t.shortcut}</kbd>
             </li>
           ))}
         </ul>
-        <div className="mt-4 text-[13px] text-muted">{s.suggestedLabel}</div>
+        <div className="mt-4 text-[0.8125rem] text-muted">{s.suggestedLabel}</div>
         <ul className="mt-1 flex flex-col divide-y divide-line rounded-lg border border-line bg-sunken p-1">
           {s.suggestions.map((t) => (
             <li key={t.id} className="flex h-12 items-center gap-3 rounded-md px-2 hover:bg-white/[0.04]">
-              <span className="inline-flex size-6 items-center justify-center rounded-md bg-raised text-[12px] text-muted">{t.letter}</span>
+              <span className="inline-flex size-6 items-center justify-center rounded-md bg-raised text-[0.75rem] text-muted">{t.letter}</span>
               <span className="min-w-0 leading-4">
-                <span className="block truncate text-[14px] text-fg">{t.title}</span>
-                <span className="block text-[12px] text-[#909096]">{t.host}</span>
+                <span className="block truncate text-[0.875rem] text-fg">{t.title}</span>
+                <span className="block text-[0.75rem] text-[#909096]">{t.host}</span>
               </span>
             </li>
           ))}
@@ -195,7 +195,7 @@ export function AppShellScreen(s: AppShellScreenProps) {
       }
       header={
         s.flat && s.headerTitle ? (
-          <button type="button" className="ml-1 flex h-7 items-center gap-1 rounded-md px-2 text-[15px] font-medium text-fg hover:bg-white/[0.04]">
+          <button type="button" className="ml-1 flex h-7 items-center gap-1 rounded-md px-2 text-[0.9375rem] font-medium text-fg hover:bg-white/[0.04]">
             {s.headerTitle}
             <ChevronDown className="size-3.5 text-[#909096]" />
           </button>
@@ -216,8 +216,8 @@ export function AppShellScreen(s: AppShellScreenProps) {
         <span className="mb-4 inline-flex size-10 items-center justify-center rounded-lg bg-surface text-muted">
           <FileText className="size-5 stroke-[1.5]" />
         </span>
-        <div className="text-[15px] font-medium text-fg">{s.emptyTitle}</div>
-        <p className="mt-1 max-w-[290px] text-[14px] leading-5 text-muted">{s.emptyText}</p>
+        <div className="text-[0.9375rem] font-medium text-fg">{s.emptyTitle}</div>
+        <p className="mt-1 max-w-[18.125rem] text-[0.875rem] leading-5 text-muted">{s.emptyText}</p>
       </div>
     </AppShell>
   );

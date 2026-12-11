@@ -121,7 +121,7 @@ function useElapsed(active: boolean, until: number) {
 
 /* ------------------------------------------------------------------ visuals */
 
-const cellBase = "block aspect-square rounded-[3px] border bg-[length:250%_100%]";
+const cellBase = "block aspect-square rounded-[0.1875rem] border bg-[length:250%_100%]";
 
 const cellStyles: Record<FanOutCellStatus, string> = {
   pending: "border-[#38383a] bg-[#252527]",
@@ -253,7 +253,7 @@ export function FanOutGrid({
   }
 
   return (
-    <div className={cn("w-full max-w-[757px] text-[13px]", className)}>
+    <div className={cn("w-full max-w-[47.3125rem] text-[0.8125rem]", className)}>
       <div className="mb-4 flex h-5 items-center gap-2 px-px">
         <FanOutMark />
         <span className="font-medium text-fg">{title}</span>
@@ -288,7 +288,7 @@ export function FanOutGrid({
           {(["done", "running", "retrying"] as const).map((k) =>
             k === "done" || counts[k] > 0 ? (
               <li key={k} className="flex items-center gap-1.5">
-                <span className={cn("size-2 rounded-[2px] border", legendDot[k])} />
+                <span className={cn("size-2 rounded-[0.125rem] border", legendDot[k])} />
                 <span className="font-medium text-fg tabular-nums">{counts[k]}</span>
                 <span className="text-muted">{k}</span>
               </li>

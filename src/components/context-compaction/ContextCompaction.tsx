@@ -171,11 +171,11 @@ export function ContextCompaction({
   }, [current.length, reduce]);
 
   return (
-    <section className={cn("w-[460px] max-w-full rounded-xl border border-line bg-[#1c1c1e] px-4 pb-[10px] pt-[15px]", className)}>
+    <section className={cn("w-[28.75rem] max-w-full rounded-xl border border-line bg-[#1c1c1e] px-4 pb-[0.625rem] pt-[0.9375rem]", className)}>
       <header className="flex h-5 items-center gap-2">
-        <h3 className="m-0 truncate text-[13px] font-medium text-fg">{title}</h3>
-        {model && <span className="inline-flex h-5 shrink-0 items-center rounded-sm bg-[#29292b] px-1.5 text-[12px] text-muted">{model}</span>}
-        <span className="ml-auto text-[12px] font-medium text-[#d0d0d4] tabular-nums">{Math.round((tweened / limit) * 100)}%</span>
+        <h3 className="m-0 truncate text-[0.8125rem] font-medium text-fg">{title}</h3>
+        {model && <span className="inline-flex h-5 shrink-0 items-center rounded-sm bg-[#29292b] px-1.5 text-[0.75rem] text-muted">{model}</span>}
+        <span className="ml-auto text-[0.75rem] font-medium text-[#d0d0d4] tabular-nums">{Math.round((tweened / limit) * 100)}%</span>
       </header>
 
       <div
@@ -187,7 +187,7 @@ export function ContextCompaction({
         aria-valuenow={Math.round(total)}
         aria-valuetext={`${formatTokens(total)} of ${formatTokens(limit)}`}
       >
-        <div className="flex h-[7px] gap-px overflow-hidden rounded-full bg-[#2a2a2c]">
+        <div className="flex h-[0.4375rem] gap-px overflow-hidden rounded-full bg-[#2a2a2c]">
           {current.map((it) => (
             <span
               key={it.id}
@@ -205,7 +205,7 @@ export function ContextCompaction({
           />
         )}
       </div>
-      <div className="mt-[10px] flex h-4 items-center justify-between text-[12px] text-subtle tabular-nums">
+      <div className="mt-[0.625rem] flex h-4 items-center justify-between text-[0.75rem] text-subtle tabular-nums">
         <span>
           <span className="font-semibold text-fg">{formatTokens(tweened)}</span> of {formatTokens(limit)}
         </span>
@@ -218,7 +218,7 @@ export function ContextCompaction({
         ref={listRef}
         tabIndex={0}
         aria-label="Context items"
-        className="m-0 mt-[10px] list-none overflow-y-auto rounded-sm p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="m-0 mt-[0.625rem] list-none overflow-y-auto rounded-sm p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{ height: visibleRows * 32 }}
       >
         <AnimatePresence initial={false}>
@@ -229,24 +229,24 @@ export function ContextCompaction({
               animate={{ opacity: 1, y: 0 }}
               exit={reduce ? undefined : { opacity: 0, height: 0 }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="flex h-8 items-center gap-2 overflow-hidden text-[13px]"
+              className="flex h-8 items-center gap-2 overflow-hidden text-[0.8125rem]"
             >
-              <span aria-hidden className="grid size-4 shrink-0 place-items-center [&_svg]:size-[15px] [&_svg]:stroke-[1.6]">
+              <span aria-hidden className="grid size-4 shrink-0 place-items-center [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.6]">
                 {it.icon ?? <KindIcon kind={it.kind} />}
               </span>
               <span className={cn("truncate", pinned(it.kind) ? "text-muted" : "text-[#d6d6d9]")}>{it.label}</span>
-              {it.trailing && <span className="ml-2 flex shrink-0 items-center gap-1 text-[12px] text-subtle">{it.trailing}</span>}
-              <span className="ml-auto pl-3 text-[12px] text-subtle tabular-nums">{formatTokens(it.tokens)}</span>
+              {it.trailing && <span className="ml-2 flex shrink-0 items-center gap-1 text-[0.75rem] text-subtle">{it.trailing}</span>}
+              <span className="ml-auto pl-3 text-[0.75rem] text-subtle tabular-nums">{formatTokens(it.tokens)}</span>
             </motion.li>
           ))}
         </AnimatePresence>
       </ul>
 
-      <footer className="mt-[6px] flex items-center justify-between border-t border-line pt-2">
-        <ul className="m-0 flex list-none gap-[15px] p-0 pl-[3px] text-[12px] text-subtle">
+      <footer className="mt-[0.375rem] flex items-center justify-between border-t border-line pt-2">
+        <ul className="m-0 flex list-none gap-[0.9375rem] p-0 pl-[0.1875rem] text-[0.75rem] text-subtle">
           {legend.map((l) => (
-            <li key={l.kind} className="flex items-center gap-[5px]">
-              <span aria-hidden className="size-2 rounded-[2px]" style={{ background: contextKindColor[l.kind] }} />
+            <li key={l.kind} className="flex items-center gap-[0.3125rem]">
+              <span aria-hidden className="size-2 rounded-[0.125rem]" style={{ background: contextKindColor[l.kind] }} />
               {l.label}
             </li>
           ))}
@@ -258,7 +258,7 @@ export function ContextCompaction({
             setInner(true);
             onCompact?.();
           }}
-          className="h-7 rounded-md border border-line px-[10px] text-[13px] font-medium text-fg transition-colors duration-150 hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+          className="h-7 rounded-md border border-line px-[0.625rem] text-[0.8125rem] font-medium text-fg transition-colors duration-150 hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
         >
           {compactLabel}
         </button>

@@ -47,7 +47,7 @@ export const TabsTrigger = forwardRef<ElementRef<typeof TabsPrimitive.Trigger>, 
     <TabsPrimitive.Trigger
       ref={ref}
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap text-[14px] transition-colors duration-150 disabled:pointer-events-none disabled:opacity-45",
+        "inline-flex items-center gap-1.5 whitespace-nowrap text-[0.875rem] transition-colors duration-150 disabled:pointer-events-none disabled:opacity-45",
         variant === "pill"
           ? "h-7 rounded-md px-2 text-muted hover:text-fg data-[state=active]:bg-raised data-[state=active]:text-fg"
           : "relative h-9 text-muted hover:text-fg data-[state=active]:text-fg data-[state=active]:after:absolute data-[state=active]:after:inset-x-0 data-[state=active]:after:-bottom-px data-[state=active]:after:h-px data-[state=active]:after:bg-fg",
@@ -56,7 +56,7 @@ export const TabsTrigger = forwardRef<ElementRef<typeof TabsPrimitive.Trigger>, 
       {...props}
     >
       {children}
-      {count !== undefined && <span className={cn("text-[13px]", hot ? "text-warning" : "text-subtle")}>{count}</span>}
+      {count !== undefined && <span className={cn("text-[0.8125rem]", hot ? "text-warning" : "text-subtle")}>{count}</span>}
     </TabsPrimitive.Trigger>
   );
 });

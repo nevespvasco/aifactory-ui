@@ -74,7 +74,7 @@ export function ModelWheel({ items, active, initialIndex = 0, autoPlay = true, i
             role="option"
             aria-selected={d === 0}
             className={cn(
-              "absolute left-1/2 top-1/2 flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-[16px] font-medium",
+              "absolute left-1/2 top-1/2 flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-[1rem] font-medium",
               d === 0 ? "bg-[#2c2c2f] text-fg" : "text-muted",
             )}
             style={{ width: 108, height: 38, marginLeft: -54, marginTop: -19, x: 0 }}
@@ -83,7 +83,7 @@ export function ModelWheel({ items, active, initialIndex = 0, autoPlay = true, i
             transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 140, damping: 22 }}
           >
             <motion.span
-              className="flex size-[18px] items-center justify-center text-[18px]"
+              className="flex size-[1.125rem] items-center justify-center text-[1.125rem]"
               initial={false}
               animate={{ opacity: ICON_ALPHA[a] }}
               transition={reduce ? { duration: 0 } : { duration: 0.3 }}

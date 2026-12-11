@@ -26,7 +26,7 @@ const base =
   "relative inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium " +
   "transition-[background-color,color,box-shadow,transform,opacity] duration-150 ease-out-quint " +
   "active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 " +
-  "[&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
+  "[&_svg]:size-[1.125rem] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-solid text-solid-fg shadow-button hover:bg-solid-hover",
@@ -38,8 +38,8 @@ const variants: Record<ButtonVariant, string> = {
 
 const sizes: Record<ButtonSize, string> = {
   sm: "h-7 px-2.5 text-sm",
-  md: "h-8 px-3 text-[15px]",
-  lg: "h-9 px-3.5 text-[15px]",
+  md: "h-8 px-3 text-[0.9375rem]",
+  lg: "h-9 px-3.5 text-[0.9375rem]",
 };
 
 const iconSizes: Record<ButtonSize, string> = { sm: "size-7 px-0", md: "size-8 px-0", lg: "size-9 px-0" };

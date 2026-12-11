@@ -364,7 +364,7 @@ export function ToolCallsNetwork({
   return (
     <div
       className={cn(
-        "w-[757px] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] text-[13px] shadow-[0_2px_8px_rgb(0_0_0/0.35)]",
+        "w-[47.3125rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] text-[0.8125rem] shadow-[0_2px_8px_rgb(0_0_0/0.35)]",
         className,
       )}
     >
@@ -382,14 +382,14 @@ export function ToolCallsNetwork({
               <ToggleGroup.Item
                 key={t.value}
                 value={t.value}
-                className="h-6 rounded-[7px] px-[9px] font-medium text-fg-soft transition-colors duration-150 ease-out-quint hover:text-fg data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg data-[state=on]:shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_1px_2px_rgb(0_0_0/0.4)]"
+                className="h-6 rounded-[0.4375rem] px-[0.5625rem] font-medium text-fg-soft transition-colors duration-150 ease-out-quint hover:text-fg data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg data-[state=on]:shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_1px_2px_rgb(0_0_0/0.4)]"
               >
                 {t.label} <span className="ml-0.5 font-normal text-subtle tabular-nums">{counts[t.value]}</span>
               </ToggleGroup.Item>
             ))}
           </ToggleGroup.Root>
-          <label className="flex h-7 w-[240px] items-center gap-2 rounded-lg bg-[#2c2c2e] px-2.5 text-subtle transition-shadow focus-within:shadow-[0_0_0_1px_rgb(255_255_255/0.16)]">
-            <Search className="size-[15px] shrink-0" strokeWidth={1.6} aria-hidden />
+          <label className="flex h-7 w-[15rem] items-center gap-2 rounded-lg bg-[#2c2c2e] px-2.5 text-subtle transition-shadow focus-within:shadow-[0_0_0_1px_rgb(255_255_255/0.16)]">
+            <Search className="size-[0.9375rem] shrink-0" strokeWidth={1.6} aria-hidden />
             <input
               type="search"
               value={query}
@@ -399,7 +399,7 @@ export function ToolCallsNetwork({
               }}
               placeholder="Filter calls"
               aria-label="Filter calls"
-              className="min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-subtle"
+              className="min-w-0 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle"
             />
           </label>
         </div>
@@ -461,7 +461,7 @@ export function ToolCallsNetwork({
       <div role="table" aria-label="Tool calls" className="relative">
         <div role="rowgroup">
           <div role="row" className="flex h-7 items-center border-b border-line text-xs text-muted">
-            <span role="columnheader" className="pl-[36px]" style={{ width: COL.dot + COL.tile + 8 + COL.name }}>
+            <span role="columnheader" className="pl-[2.25rem]" style={{ width: COL.dot + COL.tile + 8 + COL.name }}>
               Name
             </span>
             <span role="columnheader" style={{ width: COL.agent }}>
@@ -521,17 +521,17 @@ export function ToolCallsNetwork({
                 }}
                 className="flex h-7 cursor-default items-center outline-none transition-colors duration-100 hover:bg-white/[0.025] focus-visible:bg-white/[0.04] focus-visible:shadow-[inset_0_0_0_1px_rgb(91_141_239/0.6)]"
               >
-                <span role="cell" className="flex shrink-0 items-center pl-[15.5px]" style={{ width: COL.dot }}>
+                <span role="cell" className="flex shrink-0 items-center pl-[0.96875rem]" style={{ width: COL.dot }}>
                   <span
                     aria-hidden
                     className={cn(
-                      "size-[5px] rounded-full",
+                      "size-[0.3125rem] rounded-full",
                       running ? "bg-[#4069b5]" : error ? "bg-danger-strong" : "bg-[#5c5c61]",
                     )}
                   />
                 </span>
                 <span role="cell" className="flex min-w-0 shrink-0 items-center gap-2" style={{ width: COL.tile + 8 + COL.name }}>
-                  <span className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-line bg-[#1a1a1c] [&_svg]:size-3">
+                  <span className="flex size-[1.125rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-line bg-[#1a1a1c] [&_svg]:size-3">
                     {c.icon}
                   </span>
                   <span className="flex min-w-0 items-center gap-1.5 pr-3.5">
@@ -551,13 +551,13 @@ export function ToolCallsNetwork({
                     </span>
                     {c.detail && <span className="truncate text-xs text-[#7e7e84]">{c.detail}</span>}
                     {error && c.errorLabel && (
-                      <span className="shrink-0 rounded-[4px] bg-danger-bg px-1 text-[11px] leading-4 font-medium text-danger">
+                      <span className="shrink-0 rounded-[0.25rem] bg-danger-bg px-1 text-[0.6875rem] leading-4 font-medium text-danger">
                         {c.errorLabel}
                       </span>
                     )}
                   </span>
                 </span>
-                <span role="cell" className="flex shrink-0 items-center gap-[9px] text-fg-soft" style={{ width: COL.agent }}>
+                <span role="cell" className="flex shrink-0 items-center gap-[0.5625rem] text-fg-soft" style={{ width: COL.agent }}>
                   {agent && <AgentGlyph agent={agent} />}
                   <span className="truncate">{agent?.name ?? c.agent}</span>
                 </span>
@@ -604,7 +604,7 @@ export function ToolCallsNetwork({
       </div>
 
       {/* Footer */}
-      <div className="flex h-10 items-center gap-3.5 border-t border-line pr-3 pl-[15px] text-[13px] text-muted">
+      <div className="flex h-10 items-center gap-3.5 border-t border-line pr-3 pl-[0.9375rem] text-[0.8125rem] text-muted">
         <span className="flex items-center gap-1.5">
           <ArrowLeftRight className="size-3.5 text-subtle" strokeWidth={1.6} aria-hidden />
           {counts.all} calls
@@ -627,7 +627,7 @@ export function ToolCallsNetwork({
         </span>
         {isLive && (
           <span className="ml-auto flex h-5 items-center gap-1.5 rounded-md bg-[#173250] px-2 text-xs font-medium text-[#75b3ee]">
-            <span aria-hidden className="size-[5px] animate-pulse-soft rounded-full bg-[#4f8ad0]" />
+            <span aria-hidden className="size-[0.3125rem] animate-pulse-soft rounded-full bg-[#4f8ad0]" />
             Live
           </span>
         )}

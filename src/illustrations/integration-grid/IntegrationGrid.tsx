@@ -50,8 +50,8 @@ export function IntegrationGrid({ rows, tileSize = 64 * K, gap = 8 * K, pulse = 
                   className={cn(
                     "shrink-0 transition-colors duration-200",
                     it.featured
-                      ? "!bg-[#2a2a2d] !bg-none text-white [&_svg]:size-[38px]"
-                      : "!bg-none bg-[#1b1b1d] shadow-[0_0_0_1px_rgba(255,255,255,0.04)] hover:bg-[#232326] [&_svg]:size-[28px]",
+                      ? "!bg-[#2a2a2d] !bg-none text-white [&_svg]:size-[2.375rem]"
+                      : "!bg-none bg-[#1b1b1d] shadow-[0_0_0_1px_rgba(255,255,255,0.04)] hover:bg-[#232326] [&_svg]:size-[1.75rem]",
                   )}
                 >
                   {it.icon}

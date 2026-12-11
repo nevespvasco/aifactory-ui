@@ -335,7 +335,7 @@ export function CaseModel({
       className={cn("relative text-fg", className)}
       style={{ width: W + 28 }}
     >
-      <div className="flex h-[41px] items-end justify-between">
+      <div className="flex h-[2.5625rem] items-end justify-between">
         <Tabs.List aria-label="Cases" className="flex h-full items-end">
           {cases.map((c) => {
             const tone = tabTones[c.tone ?? "blue"];
@@ -343,7 +343,7 @@ export function CaseModel({
               <Tabs.Trigger
                 key={c.id}
                 value={c.id}
-                className="group relative -mr-px flex h-[46px] items-center gap-2 rounded-t-xl border border-b-0 border-line bg-[#1b1b1d] pl-2 pr-[15px] text-[12px] font-medium text-muted transition-colors duration-150 hover:text-fg-soft data-[state=active]:z-10 data-[state=active]:bg-[#252527] data-[state=active]:text-fg"
+                className="group relative -mr-px flex h-[2.875rem] items-center gap-2 rounded-t-xl border border-b-0 border-line bg-[#1b1b1d] pl-2 pr-[0.9375rem] text-[0.75rem] font-medium text-muted transition-colors duration-150 hover:text-fg-soft data-[state=active]:z-10 data-[state=active]:bg-[#252527] data-[state=active]:text-fg"
               >
                 <span
                   className="grid size-6 place-items-center rounded-sm opacity-60 transition-opacity group-data-[state=active]:opacity-100"
@@ -357,7 +357,7 @@ export function CaseModel({
             );
           })}
         </Tabs.List>
-        <div className="flex items-center gap-1 pb-[8px]">
+        <div className="flex items-center gap-1 pb-[0.5rem]">
           <ul aria-label="Case files" className="mr-1.5 flex items-center gap-1">
             {files.map((f) => {
               const here = isAvailable(f.id);
@@ -365,11 +365,11 @@ export function CaseModel({
                 <li
                   key={f.id}
                   className={cn(
-                    "flex h-5 items-center gap-1.5 rounded-[5px] border px-1.5 text-[11px] font-medium leading-none transition-colors duration-500",
+                    "flex h-5 items-center gap-1.5 rounded-[0.3125rem] border px-1.5 text-[0.6875rem] font-medium leading-none transition-colors duration-500",
                     here ? "border-line bg-[#1b1b1d] text-fg" : "border-dashed border-line-strong text-subtle",
                   )}
                 >
-                  {here ? <FileText className="size-[10px] text-[#4aa3f5]" strokeWidth={2} /> : <Clock className="size-[10px]" strokeWidth={2} />}
+                  {here ? <FileText className="size-[0.625rem] text-[#4aa3f5]" strokeWidth={2} /> : <Clock className="size-[0.625rem]" strokeWidth={2} />}
                   {f.label}
                   {!here && <span className="sr-only"> (pending)</span>}
                 </li>
@@ -393,7 +393,7 @@ export function CaseModel({
 
       <Tabs.Content
         value={active ?? ""}
-        className="rounded-[14px] rounded-tl-none border border-line bg-[#252527] p-[13px] outline-none"
+        className="rounded-[0.875rem] rounded-tl-none border border-line bg-[#252527] p-[0.8125rem] outline-none"
       >
         <div className="relative" style={{ width: W, height: stageH }}>
           {stages.map((s, si) => (
@@ -403,7 +403,7 @@ export function CaseModel({
               className="absolute top-0 rounded-xl border border-dashed border-white/[0.04] bg-white/[0.02]"
               style={{ left: si * (STAGE_W + STAGE_GAP), width: STAGE_W, height: stageH }}
             >
-              <h4 className="absolute left-[9px] top-[9px] flex h-[17px] items-center rounded-[5px] border border-line bg-[#1b1b1d] px-[5px] text-[10px] font-medium text-fg-soft">
+              <h4 className="absolute left-[0.5625rem] top-[0.5625rem] flex h-[1.0625rem] items-center rounded-[0.3125rem] border border-line bg-[#1b1b1d] px-[0.3125rem] text-[0.625rem] font-medium text-fg-soft">
                 {s.label}
               </h4>
             </section>
@@ -421,13 +421,13 @@ export function CaseModel({
                 >
                   <span
                     className={cn(
-                      "grid size-[17px] place-items-center rounded-full bg-[#2a2a2c] text-subtle transition-colors duration-500",
+                      "grid size-[1.0625rem] place-items-center rounded-full bg-[#2a2a2c] text-subtle transition-colors duration-500",
                       reached && "bg-info-bg text-[#6cb6ff]",
                     )}
                   >
-                    <Flag className="size-[9px]" strokeWidth={2} />
+                    <Flag className="size-[0.5625rem]" strokeWidth={2} />
                   </span>
-                  <span className={cn("truncate text-[11px] transition-colors duration-500", reached ? "text-fg" : "text-fg-soft")}>
+                  <span className={cn("truncate text-[0.6875rem] transition-colors duration-500", reached ? "text-fg" : "text-fg-soft")}>
                     {item.title}
                   </span>
                   <span className="sr-only">{reached ? " (reached)" : " (pending)"}</span>
@@ -443,7 +443,7 @@ export function CaseModel({
                 key={item.id}
                 aria-label={`${item.title}: ${status}`}
                 className={cn(
-                  "absolute overflow-hidden rounded-[10px] bg-[#1b1b1d] shadow-[0_1px_3px_rgb(0_0_0/0.4)]",
+                  "absolute overflow-hidden rounded-[0.625rem] bg-[#1b1b1d] shadow-[0_1px_3px_rgb(0_0_0/0.4)]",
                   item.optional && "border border-dashed border-white/15 shadow-none",
                 )}
                 style={{ left: x, top: y, width: CARD_W, height: h }}
@@ -453,16 +453,16 @@ export function CaseModel({
                   className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-[linear-gradient(to_bottom,rgb(74_163_245/0.13),transparent)] transition-opacity duration-500"
                   style={{ opacity: status === "working" ? 1 : 0 }}
                 />
-                <div className={cn("relative flex items-center gap-[9px] pl-2.5 pr-2 pt-2.5", item.optional && "-m-px")}>
+                <div className={cn("relative flex items-center gap-[0.5625rem] pl-2.5 pr-2 pt-2.5", item.optional && "-m-px")}>
                   <span className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-sm bg-[#222224] [&_img]:size-full [&_img]:object-cover">
                     {typeof item.icon === "function" ? item.icon(status) : item.icon}
                   </span>
                   <span className="min-w-0">
-                    <span className={cn("block truncate text-[12px] font-medium leading-[14px]", item.optional ? "text-fg-soft" : "text-fg")}>
+                    <span className={cn("block truncate text-[0.75rem] font-medium leading-[0.875rem]", item.optional ? "text-fg-soft" : "text-fg")}>
                       {item.title}
                     </span>
                     {item.subtitle && (
-                      <span className={cn("block truncate text-[10.5px] leading-[13px]", item.optional ? "text-subtle" : "text-muted")}>
+                      <span className={cn("block truncate text-[0.65625rem] leading-[0.8125rem]", item.optional ? "text-subtle" : "text-muted")}>
                         {item.subtitle}
                       </span>
                     )}
@@ -470,25 +470,25 @@ export function CaseModel({
                 </div>
                 <div
                   className={cn(
-                    "absolute inset-x-[5px] bottom-[5px] flex h-[25px] items-center justify-between rounded-sm border border-line bg-[#1f1f21] pl-[3px] pr-[5px] text-[10.5px]",
+                    "absolute inset-x-[0.3125rem] bottom-[0.3125rem] flex h-[1.5625rem] items-center justify-between rounded-sm border border-line bg-[#1f1f21] pl-[0.1875rem] pr-[0.3125rem] text-[0.65625rem]",
                     item.optional && "inset-x-1 bottom-1",
                   )}
                 >
                   {item.optional ? (
-                    <span className="flex h-[17px] items-center rounded-[4px] border border-line-strong px-[5px] font-medium text-muted">
+                    <span className="flex h-[1.0625rem] items-center rounded-[0.25rem] border border-line-strong px-[0.3125rem] font-medium text-muted">
                       {labels.optional}
                     </span>
                   ) : (
                     <span
                       key={status}
                       className={cn(
-                        "flex h-[17px] animate-fade-in items-center gap-1 rounded-[4px] px-[5px] font-medium",
+                        "flex h-[1.0625rem] animate-fade-in items-center gap-1 rounded-[0.25rem] px-[0.3125rem] font-medium",
                         status === "done" && "bg-success-bg text-success",
                         status === "working" && "bg-info-bg text-[#6cb6ff]",
                         status === "waiting" && "bg-[#2c2c2f] text-fg-soft",
                       )}
                     >
-                      {status === "done" && <Check className="size-[9px]" strokeWidth={2.5} />}
+                      {status === "done" && <Check className="size-[0.5625rem]" strokeWidth={2.5} />}
                       {labels[status === "skipped" ? "waiting" : status]}
                     </span>
                   )}
@@ -497,7 +497,7 @@ export function CaseModel({
                   ) : status === "waiting" ? (
                     reqs.length > 0 && (
                       <span className="flex items-center gap-1.5 text-muted tabular-nums">
-                        <svg viewBox="0 0 12 12" className="size-[10px] -rotate-90" aria-hidden>
+                        <svg viewBox="0 0 12 12" className="size-[0.625rem] -rotate-90" aria-hidden>
                           <circle cx="6" cy="6" r="4.5" fill="none" stroke="#4d4d52" strokeWidth="1.5" />
                           <circle
                             cx="6"

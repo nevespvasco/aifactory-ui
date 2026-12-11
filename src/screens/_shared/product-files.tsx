@@ -16,7 +16,7 @@ const badge: Record<FileKind, { label: string; color: string }> = {
 export function DocGlyph({ kind, className }: { kind: FileKind; className?: string }) {
   const b = badge[kind];
   return (
-    <svg viewBox="0 0 80 96" className={cn("h-[75px] w-[63px]", className)} aria-hidden>
+    <svg viewBox="0 0 80 96" className={cn("h-[4.6875rem] w-[3.9375rem]", className)} aria-hidden>
       <path d="M12 6h40l16 16v62a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6Z" fill="#1b1b1d" stroke="#2c2c2f" strokeWidth="1.5" />
       <path d="M52 6v12a4 4 0 0 0 4 4h12" fill="none" stroke="#2c2c2f" strokeWidth="1.5" />
       {kind === "pdf" ? (
@@ -64,12 +64,12 @@ export interface FileCardProps {
 /** File tile: 252x160 preview card + name + meta. */
 export function FileCard({ name, kind, meta, onOpen }: FileCardProps) {
   return (
-    <button type="button" onClick={onOpen} className="group/file w-[252px] text-left">
-      <span className="flex h-[160px] items-center justify-center rounded-xl border border-line bg-surface transition-colors group-hover/file:border-line-strong group-hover/file:bg-[#1f1f21]">
+    <button type="button" onClick={onOpen} className="group/file w-[15.75rem] text-left">
+      <span className="flex h-[10rem] items-center justify-center rounded-xl border border-line bg-surface transition-colors group-hover/file:border-line-strong group-hover/file:bg-[#1f1f21]">
         <DocGlyph kind={kind} />
       </span>
-      <span className="mt-2.5 block text-[14px] font-medium leading-5 text-fg">{name}</span>
-      <span className="mt-0.5 flex items-center gap-1 text-[13px] leading-5 text-[#909096] [&_svg]:size-3.5 [&_svg]:stroke-[1.5]">{meta}</span>
+      <span className="mt-2.5 block text-[0.875rem] font-medium leading-5 text-fg">{name}</span>
+      <span className="mt-0.5 flex items-center gap-1 text-[0.8125rem] leading-5 text-[#909096] [&_svg]:size-3.5 [&_svg]:stroke-[1.5]">{meta}</span>
     </button>
   );
 }

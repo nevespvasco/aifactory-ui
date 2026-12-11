@@ -87,7 +87,7 @@ export function LayerStack({
   const ease = reduced ? { duration: 0 } : { duration: 0.65, ease: [0.22, 1, 0.36, 1] as const };
 
   return (
-    <div className={cn("flex items-center gap-[55px]", className)}>
+    <div className={cn("flex items-center gap-[3.4375rem]", className)}>
       <svg viewBox={`0 0 ${W} 262`} width={W} height={262} className="shrink-0 overflow-visible" aria-hidden>
         <defs>
           <radialGradient id={`${uid}-glow`}>
@@ -137,7 +137,7 @@ export function LayerStack({
       <div
         role="group"
         aria-label="Layers"
-        className="relative w-[231px] shrink-0 rounded-2xl bg-[#181819] p-[7px]"
+        className="relative w-[14.4375rem] shrink-0 rounded-2xl bg-[#181819] p-[0.4375rem]"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onFocus={() => setPaused(true)}
@@ -145,7 +145,7 @@ export function LayerStack({
       >
         <motion.div
           aria-hidden
-          className="absolute inset-x-1.5 top-0 h-[50px] rounded-xl bg-[#232325]"
+          className="absolute inset-x-1.5 top-0 h-[3.125rem] rounded-xl bg-[#232325]"
           initial={false}
           animate={{ y: 6.3 + ROW_H * active }}
           transition={ease}
@@ -156,11 +156,11 @@ export function LayerStack({
             type="button"
             aria-pressed={i === active}
             onClick={() => select(i)}
-            className="relative flex h-[48.6px] w-full items-center justify-between rounded-xl px-[13.5px] text-left text-[12.7px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/70"
+            className="relative flex h-[3.0375rem] w-full items-center justify-between rounded-xl px-[0.84375rem] text-left text-[0.79375rem] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/70"
             style={{ color: i === active ? accent : "#f1f1f3" }}
           >
             <span className="whitespace-nowrap">{item.title}</span>
-            <span className="text-[11.2px] font-normal text-[#8c8c91]">{item.tag}</span>
+            <span className="text-[0.7rem] font-normal text-[#8c8c91]">{item.tag}</span>
           </button>
         ))}
       </div>

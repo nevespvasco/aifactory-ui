@@ -77,22 +77,22 @@ export function SetupGuide({
   };
 
   return (
-    <section className={cn("w-[320px] overflow-hidden rounded-xl border border-line bg-surface text-[13px] shadow-card", className)}>
-      <header className="px-4 pb-[14px] pt-[14px]">
+    <section className={cn("w-[20rem] overflow-hidden rounded-xl border border-line bg-surface text-[0.8125rem] shadow-card", className)}>
+      <header className="px-4 pb-[0.875rem] pt-[0.875rem]">
         <div className="flex items-center gap-1">
-          <h3 className="m-0 flex-1 text-[15px] font-medium leading-6 text-fg">{title}</h3>
+          <h3 className="m-0 flex-1 text-[0.9375rem] font-medium leading-6 text-fg">{title}</h3>
           {onEdit && (
             <button
               type="button"
               onClick={onEdit}
-              className="mr-1.5 rounded-sm px-1 text-[13px] font-medium text-fg-soft transition-colors duration-150 hover:text-fg"
+              className="mr-1.5 rounded-sm px-1 text-[0.8125rem] font-medium text-fg-soft transition-colors duration-150 hover:text-fg"
             >
               {editLabel}
             </button>
           )}
           {onMinimize && (
             <button type="button" aria-label="Minimize" onClick={onMinimize} className={iconBtn}>
-              <Minimize2 className="size-[15px]" strokeWidth={1.5} />
+              <Minimize2 className="size-[0.9375rem]" strokeWidth={1.5} />
             </button>
           )}
           {onClose && (
@@ -115,7 +115,7 @@ export function SetupGuide({
               style={{ width: `${total ? (done / total) * 100 : 0}%` }}
             />
           </div>
-          <span className="text-[12px] leading-none tabular-nums text-subtle">
+          <span className="text-[0.75rem] leading-none tabular-nums text-subtle">
             {done}/{total}
           </span>
         </div>
@@ -137,7 +137,7 @@ export function SetupGuide({
               className="rounded-lg transition-colors duration-200 data-[state=open]:bg-[#232325]"
             >
               <Accordion.Header className="m-0">
-                <Accordion.Trigger className="group flex h-[37px] w-full items-center justify-between rounded-lg pl-3 pr-2.5 text-left -outline-offset-2">
+                <Accordion.Trigger className="group flex h-[2.3125rem] w-full items-center justify-between rounded-lg pl-3 pr-2.5 text-left -outline-offset-2">
                   <span
                     className={cn(
                       "font-medium transition-colors duration-200",
@@ -153,7 +153,7 @@ export function SetupGuide({
                 </Accordion.Trigger>
               </Accordion.Header>
               <Accordion.Content className="overflow-hidden data-[state=closed]:animate-[sg-up_200ms_var(--ease-out-quint)] data-[state=open]:animate-[sg-down_220ms_var(--ease-out-quint)]">
-                <ul className="m-0 list-none p-0 pb-[5px]">
+                <ul className="m-0 list-none p-0 pb-[0.3125rem]">
                   {s.items.map((it) => {
                     const checked = isDone(s, it);
                     const current = it.id === currentId;
@@ -164,7 +164,7 @@ export function SetupGuide({
                           role="checkbox"
                           aria-checked={checked}
                           onClick={() => toggle(s, it)}
-                          className="group/item flex h-8 w-full items-center gap-[10px] rounded-md px-3 text-left -outline-offset-2"
+                          className="group/item flex h-8 w-full items-center gap-[0.625rem] rounded-md px-3 text-left -outline-offset-2"
                         >
                           <span
                             className={cn(

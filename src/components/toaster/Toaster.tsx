@@ -200,7 +200,7 @@ export function Toaster({
       onPointerLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className={cn("w-[356px] max-w-full", positions[position], className)}
+      className={cn("w-[22.25rem] max-w-full", positions[position], className)}
       style={{ height: toasts.length ? frontHeight + depth * OFFSET : 0, transition: "height 300ms cubic-bezier(0.22,1,0.36,1)" }}
     >
       <AnimatePresence initial>
@@ -301,17 +301,17 @@ function ToastItem({ data, index, hidden, frontHeight, onHeight, paused, duratio
     >
       <div
         ref={contentRef}
-        className={cn("flex items-start gap-3 pb-4 pl-[13px] pr-[11px] pt-[11px] transition-opacity duration-200", front ? "opacity-100" : "opacity-0")}
+        className={cn("flex items-start gap-3 pb-4 pl-[0.8125rem] pr-[0.6875rem] pt-[0.6875rem] transition-opacity duration-200", front ? "opacity-100" : "opacity-0")}
       >
         <span className="flex h-5 w-4 shrink-0 items-center justify-center">
           <ToastIcon data={data} />
         </span>
         <div className="min-w-0 flex-1">
-          <p key={`t${data.rev}`} className={cn("text-[14px] font-medium leading-5 text-fg", data.rev > 0 && "animate-fade-in")}>
+          <p key={`t${data.rev}`} className={cn("text-[0.875rem] font-medium leading-5 text-fg", data.rev > 0 && "animate-fade-in")}>
             {data.title}
           </p>
           {data.description ? (
-            <p key={`d${data.rev}`} className={cn("text-[14px] leading-5 text-muted", data.rev > 0 && "animate-fade-in")}>
+            <p key={`d${data.rev}`} className={cn("text-[0.875rem] leading-5 text-muted", data.rev > 0 && "animate-fade-in")}>
               {data.description}
             </p>
           ) : null}
@@ -324,7 +324,7 @@ function ToastItem({ data, index, hidden, frontHeight, onHeight, paused, duratio
               data.action?.onClick();
               onDismiss();
             }}
-            className="mt-1 inline-flex h-8 shrink-0 items-center rounded-md bg-raised px-3 text-[14px] font-medium text-fg transition-[background-color,transform] duration-150 ease-out-quint hover:bg-hover active:scale-[0.97]"
+            className="mt-1 inline-flex h-8 shrink-0 items-center rounded-md bg-raised px-3 text-[0.875rem] font-medium text-fg transition-[background-color,transform] duration-150 ease-out-quint hover:bg-hover active:scale-[0.97]"
           >
             {data.action.label}
           </button>

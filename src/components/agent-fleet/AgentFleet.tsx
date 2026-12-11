@@ -129,15 +129,15 @@ function StatusBadge({ status, compact }: { status: FleetStatus; compact?: boole
     <span
       className={cn(
         "inline-flex shrink-0 items-center font-medium leading-none",
-        compact ? "h-[14px] gap-[3px] rounded-[4px] px-[5px] text-[8.5px]" : "h-[18px] gap-[5px] rounded-[5px] pl-[5.5px] pr-1.5 text-[11px]",
+        compact ? "h-[0.875rem] gap-[0.1875rem] rounded-[0.25rem] px-[0.3125rem] text-[0.53125rem]" : "h-[1.125rem] gap-[0.3125rem] rounded-[0.3125rem] pl-[0.34375rem] pr-1.5 text-[0.6875rem]",
         b.className,
       )}
     >
       {status === "running" && <Spinner compact={compact} />}
       {status === "done" && <Check aria-hidden className={ic} strokeWidth={2.5} />}
-      {status === "needs-you" && <Clock aria-hidden className={compact ? "size-2" : "size-[11px]"} strokeWidth={2.25} />}
+      {status === "needs-you" && <Clock aria-hidden className={compact ? "size-2" : "size-[0.6875rem]"} strokeWidth={2.25} />}
       {status === "failed" && <X aria-hidden className={ic} strokeWidth={2.5} />}
-      {status === "queued" && <span aria-hidden className="mx-0.5 size-[3px] rounded-full bg-current" />}
+      {status === "queued" && <span aria-hidden className="mx-0.5 size-[0.1875rem] rounded-full bg-current" />}
       {b.label}
     </span>
   );
@@ -171,27 +171,27 @@ function FleetMark() {
 function CardHead({ agent, compact }: { agent: FleetAgent; compact?: boolean }) {
   return (
     <>
-      <span className={cn("flex items-center", compact ? "h-6 items-start gap-[6px]" : "h-[30px] gap-2")}>
+      <span className={cn("flex items-center", compact ? "h-6 items-start gap-[0.375rem]" : "h-[1.875rem] gap-2")}>
         <span
           aria-hidden
           className={cn(
             "grid shrink-0 place-items-center border border-line bg-[#1b1b1d] shadow-card",
-            compact ? "mt-[3px] size-[18px] rounded-[5px] [&>svg]:size-[11px]" : "size-[22px] rounded-sm [&>svg]:size-3.5",
+            compact ? "mt-[0.1875rem] size-[1.125rem] rounded-[0.3125rem] [&>svg]:size-[0.6875rem]" : "size-[1.375rem] rounded-sm [&>svg]:size-3.5",
           )}
         >
           {agent.icon}
         </span>
         <span className={cn("min-w-0 flex-1", compact && "pt-[1px]")}>
-          <span className={cn("block truncate font-medium text-fg", compact ? "text-[10.1px] leading-[13px]" : "text-[13px] leading-4")}>{agent.name}</span>
-          <span className={cn("block truncate text-[#8a8a8f]", compact ? "text-[8.4px] leading-[11px]" : "text-[11.5px] leading-[14px]")}>{agent.model}</span>
+          <span className={cn("block truncate font-medium text-fg", compact ? "text-[0.63125rem] leading-[0.8125rem]" : "text-[0.8125rem] leading-4")}>{agent.name}</span>
+          <span className={cn("block truncate text-[#8a8a8f]", compact ? "text-[0.525rem] leading-[0.6875rem]" : "text-[0.71875rem] leading-[0.875rem]")}>{agent.model}</span>
         </span>
         <span className={compact ? "-mt-[1px]" : "self-start"}>
           <StatusBadge status={agent.status} compact={compact} />
         </span>
       </span>
-      <span className={cn("flex items-center", compact ? "mt-[3.5px] h-[14px]" : "mt-[5px] h-[18px]")}>
+      <span className={cn("flex items-center", compact ? "mt-[0.21875rem] h-[0.875rem]" : "mt-[0.3125rem] h-[1.125rem]")}>
         {agent.tools && agent.tools.length > 0 && (
-          <span className="mr-[5px] flex shrink-0 items-center">
+          <span className="mr-[0.3125rem] flex shrink-0 items-center">
             {agent.tools.map((t, i) => (
               <span
                 key={t.id}
@@ -200,8 +200,8 @@ function CardHead({ agent, compact }: { agent: FleetAgent; compact?: boolean }) 
                 title={t.label}
                 className={cn(
                   "relative grid place-items-center border border-line bg-[#1c1c1e]",
-                  compact ? "size-[11px] rounded-[3px] [&>svg]:size-[7px]" : "size-4 rounded-[5px] [&>svg]:size-2.5",
-                  i > 0 && (compact ? "-ml-[2.5px]" : "-ml-[3.5px]"),
+                  compact ? "size-[0.6875rem] rounded-[0.1875rem] [&>svg]:size-[0.4375rem]" : "size-4 rounded-[0.3125rem] [&>svg]:size-2.5",
+                  i > 0 && (compact ? "-ml-[0.15625rem]" : "-ml-[0.21875rem]"),
                 )}
                 style={{ zIndex: i }}
               >
@@ -210,7 +210,7 @@ function CardHead({ agent, compact }: { agent: FleetAgent; compact?: boolean }) 
             ))}
           </span>
         )}
-        <span className={cn("min-w-0 truncate text-[#b4b4b9]", compact ? "text-[9.3px] leading-[14px]" : "text-[12px] leading-[18px]")}>{agent.task}</span>
+        <span className={cn("min-w-0 truncate text-[#b4b4b9]", compact ? "text-[0.58125rem] leading-[0.875rem]" : "text-[0.75rem] leading-[1.125rem]")}>{agent.task}</span>
       </span>
     </>
   );
@@ -218,7 +218,7 @@ function CardHead({ agent, compact }: { agent: FleetAgent; compact?: boolean }) 
 
 function Spend({ agent, t, compact }: { agent: FleetAgent; t: number; compact?: boolean }) {
   return (
-    <span className={cn("shrink-0 whitespace-nowrap text-[#85858a]", compact ? "text-[9.3px] leading-3" : "text-[11.5px] leading-4")}>
+    <span className={cn("shrink-0 whitespace-nowrap text-[#85858a]", compact ? "text-[0.58125rem] leading-3" : "text-[0.71875rem] leading-4")}>
       <span className="font-medium text-fg">{money(liveCost(agent, t))}</span>
       {agent.status !== "queued" && agent.elapsedSeconds != null && (
         <> · {clock(agent.elapsedSeconds + (ticks(agent.status) ? Math.floor(t) : 0))}</>
@@ -345,10 +345,10 @@ export function AgentFleet({
 
   return (
     <div {...props} className={cn("max-w-full", className)} style={{ width, ...props.style }}>
-      <div className="flex h-6 items-center pl-1 text-[12px] text-[#85858a]">
+      <div className="flex h-6 items-center pl-1 text-[0.75rem] text-[#85858a]">
         {icon ?? <FleetMark />}
-        <h3 className="ml-2 text-[13px] font-medium text-fg">{title}</h3>
-        <p className="ml-auto flex items-center gap-[11px] whitespace-nowrap" role="status">
+        <h3 className="ml-2 text-[0.8125rem] font-medium text-fg">{title}</h3>
+        <p className="ml-auto flex items-center gap-[0.6875rem] whitespace-nowrap" role="status">
           <span>
             {agents.length} {agents.length === 1 ? "agent" : "agents"} / {all.length} sub-agents
           </span>
@@ -358,7 +358,7 @@ export function AgentFleet({
               {needs} {needs === 1 ? "needs" : "need"} you
             </span>
           )}
-          <span className="ml-2 text-[12.5px] font-medium text-fg" aria-label={`Total spend ${money(total)}`}>
+          <span className="ml-2 text-[0.78125rem] font-medium text-fg" aria-label={`Total spend ${money(total)}`}>
             {money(total)}
           </span>
         </p>
@@ -392,13 +392,13 @@ export function AgentFleet({
                   onKeyDown={(e) => onKey(e, i)}
                   className={cn(
                     "block w-full border bg-[#1c1c1e] text-left transition-[opacity,border-color,box-shadow] duration-300 ease-out-quint disabled:cursor-not-allowed",
-                    compact ? "rounded-[10px] px-2 pb-2 pt-[7px]" : "rounded-xl p-[9px]",
+                    compact ? "rounded-[0.625rem] px-2 pb-2 pt-[0.4375rem]" : "rounded-xl p-[0.5625rem]",
                     on ? "border-line opacity-100 shadow-card" : "border-line opacity-50 hover:opacity-80 focus-visible:opacity-80 disabled:hover:opacity-50",
                   )}
                   style={{ height: CARD_H }}
                 >
                   <CardHead agent={a} compact={compact} />
-                  <span className={cn("flex items-center gap-[5px] text-[#85858a]", compact ? "mt-[6px] h-3 text-[9.3px] leading-3" : "mt-[7px] h-4 text-[11.5px] leading-4")}>
+                  <span className={cn("flex items-center gap-[0.3125rem] text-[#85858a]", compact ? "mt-[0.375rem] h-3 text-[0.58125rem] leading-3" : "mt-[0.4375rem] h-4 text-[0.71875rem] leading-4")}>
                     <Pie value={sum.progress} compact={compact} />
                     <span className="min-w-0 flex-1 truncate">{sum.label}</span>
                     <Spend agent={a} t={t} compact={compact} />
@@ -473,26 +473,26 @@ export function AgentFleet({
                     initial={reduced ? false : { opacity: 0, y: 4, filter: "blur(4px)" }}
                     animate={{ opacity: a.status === "queued" ? 0.6 : 1, y: 0, filter: "blur(0px)" }}
                     transition={{ duration: 0.35, ease: EASE, delay: 0.05 + i * 0.07 }}
-                    className={cn("absolute border border-line bg-[#1c1c1e] shadow-card", compact ? "rounded-[10px] px-2 pb-2 pt-[7px]" : "rounded-xl p-[9px]")}
+                    className={cn("absolute border border-line bg-[#1c1c1e] shadow-card", compact ? "rounded-[0.625rem] px-2 pb-2 pt-[0.4375rem]" : "rounded-xl p-[0.5625rem]")}
                     style={{ top: subTop(i), left: s.depth * INDENT, width: SUB_W, height: CARD_H }}
                   >
                     <CardHead agent={a} compact={compact} />
-                    <span className={cn("flex items-center justify-between gap-2", compact ? "mt-[6px] h-3" : "mt-[7px] h-4")}>
+                    <span className={cn("flex items-center justify-between gap-2", compact ? "mt-[0.375rem] h-3" : "mt-[0.4375rem] h-4")}>
                       <Spend agent={a} t={t} compact={compact} />
                       {a.status === "needs-you" ? (
                         <button
                           type="button"
                           disabled={disabled}
                           onClick={() => onAnswer?.(a)}
-                          className={cn("shrink-0 border border-line bg-[#1c1c1e] px-[7px] font-medium leading-none text-fg shadow-button transition-colors duration-150 hover:bg-hover active:bg-raised disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#1c1c1e]",
-                            compact ? "-mr-[1px] -mt-[1px] h-[17px] rounded-[5px] text-[9.3px]" : "-mr-0.5 h-5 rounded-sm text-[11.5px]",
+                          className={cn("shrink-0 border border-line bg-[#1c1c1e] px-[0.4375rem] font-medium leading-none text-fg shadow-button transition-colors duration-150 hover:bg-hover active:bg-raised disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#1c1c1e]",
+                            compact ? "-mr-[1px] -mt-[1px] h-[1.0625rem] rounded-[0.3125rem] text-[0.58125rem]" : "-mr-0.5 h-5 rounded-sm text-[0.71875rem]",
                           )}
                         >
                           {answerLabel}
                         </button>
                       ) : (
                         a.tasks != null && (
-                          <span className={cn("shrink-0 text-[#85858a]", compact ? "text-[9.3px] leading-3" : "text-[11.5px] leading-4")}>
+                          <span className={cn("shrink-0 text-[#85858a]", compact ? "text-[0.58125rem] leading-3" : "text-[0.71875rem] leading-4")}>
                             {a.tasks} {a.tasks === 1 ? "task" : "tasks"}
                           </span>
                         )

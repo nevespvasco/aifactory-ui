@@ -62,7 +62,7 @@ export function MissionControl({
   const [inner, setInner] = useState(filters[0]?.value);
   const active = filter ?? inner;
   return (
-    <div className={cn("flex w-full max-w-[846px] flex-col gap-3", className)}>
+    <div className={cn("flex w-full max-w-[52.875rem] flex-col gap-3", className)}>
       <MissionHeader
         title={title}
         filters={filters}
@@ -74,7 +74,7 @@ export function MissionControl({
       />
       <SinceYouLooked startMinutes={windowStart} windowMinutes={windowMinutes} events={events} speed={speed} />
       <div className="flex items-stretch gap-3">
-        <MissionAgents agents={agents} speed={speed} onAnswer={onAnswer} className="w-[510px] shrink-0" />
+        <MissionAgents agents={agents} speed={speed} onAnswer={onAnswer} className="w-[31.875rem] shrink-0" />
         <NeedsYouPanel items={needsYou} onOpen={onOpenItem} className="min-w-0 flex-1" />
       </div>
     </div>

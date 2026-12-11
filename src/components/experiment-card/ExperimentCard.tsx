@@ -221,7 +221,7 @@ export function ExperimentCard({
   return (
     <div
       className={cn(
-        "w-[340px] overflow-hidden rounded-xl border border-line bg-surface text-fg shadow-card",
+        "w-[21.25rem] overflow-hidden rounded-xl border border-line bg-surface text-fg shadow-card",
         className,
       )}
     >
@@ -230,15 +230,15 @@ export function ExperimentCard({
         aria-expanded={expanded}
         aria-controls={bodyId}
         onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center gap-2.5 px-3 py-[13.5px] text-left transition-colors duration-150 hover:bg-[#202022]"
+        className="flex w-full items-center gap-2.5 px-3 py-[0.84375rem] text-left transition-colors duration-150 hover:bg-[#202022]"
       >
-        <span className="size-9 shrink-0 overflow-hidden rounded-[9px] border border-line bg-[#242426]">
+        <span className="size-9 shrink-0 overflow-hidden rounded-[0.5625rem] border border-line bg-[#242426]">
           <ChartIcon variants={variants} values={values} reduced={reduced} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-medium leading-[18px]">{title}</span>
+          <span className="truncate text-sm font-medium leading-[1.125rem]">{title}</span>
           <span className="flex items-center gap-2 text-xs leading-5">
-            <span className={cn("inline-flex h-5 items-center gap-1.5 rounded-[5px] px-1.5", statusStyle.pill)}>
+            <span className={cn("inline-flex h-5 items-center gap-1.5 rounded-[0.3125rem] px-1.5", statusStyle.pill)}>
               <span aria-hidden className={cn("size-1.5 rounded-full", statusStyle.dot)} />
               {statusLabel ?? status[0].toUpperCase() + status.slice(1)}
             </span>
@@ -296,7 +296,7 @@ export function ExperimentCard({
                         key={m.id}
                         value={m.id}
                         className={cn(
-                          "relative h-7 rounded-md border border-line px-2.5 text-[13px] transition-colors duration-150",
+                          "relative h-7 rounded-md border border-line px-2.5 text-[0.8125rem] transition-colors duration-150",
                           active ? "border-transparent text-fg" : "text-[#aeaeb0] hover:bg-raised hover:text-fg",
                         )}
                       >
@@ -312,7 +312,7 @@ export function ExperimentCard({
                     );
                   })}
                 </Tabs.List>
-                <Tabs.Content value={metric.id} forceMount className="flex flex-col gap-[17px] px-3 pb-5 pt-3.5 outline-none">
+                <Tabs.Content value={metric.id} forceMount className="flex flex-col gap-[1.0625rem] px-3 pb-5 pt-3.5 outline-none">
                   {variants.map((v, i) => {
                     const value = values[i];
                     const d = delta(value, baseValue);
@@ -320,25 +320,25 @@ export function ExperimentCard({
                       <div key={v.id} className="flex flex-col gap-1.5">
                         <div className="flex h-5 items-center gap-2.5">
                           <span
-                            className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] text-[11px] font-medium"
+                            className="flex size-[1.125rem] shrink-0 items-center justify-center rounded-[0.3125rem] text-[0.6875rem] font-medium"
                             style={{ background: v.badgeBg ?? "#252527", color: v.badgeFg ?? "#959597" }}
                           >
                             {v.letter}
                           </span>
-                          <span className="min-w-0 flex-1 truncate text-[13px]">{v.name}</span>
-                          <span className="text-[13px] font-medium">
+                          <span className="min-w-0 flex-1 truncate text-[0.8125rem]">{v.name}</span>
+                          <span className="text-[0.8125rem] font-medium">
                             <AnimatedValue value={value} format={metric.format} reduced={reduced} />
                           </span>
                           <span
                             className={cn(
-                              "ml-0.5 inline-flex h-[19px] min-w-12 items-center justify-center rounded-[5px] px-1.5 text-[11px] tabular-nums transition-colors duration-500",
+                              "ml-0.5 inline-flex h-[1.1875rem] min-w-12 items-center justify-center rounded-[0.3125rem] px-1.5 text-[0.6875rem] tabular-nums transition-colors duration-500",
                               i === 0 ? "bg-[#2d2d2f] text-[#b8b8ba]" : isGood(d) ? GOOD : BAD,
                             )}
                           >
                             {i === 0 ? baseLabel : formatDelta(d)}
                           </span>
                         </div>
-                        <div className="ml-7 h-[3px] overflow-hidden rounded-full bg-[#2e2e30]">
+                        <div className="ml-7 h-[0.1875rem] overflow-hidden rounded-full bg-[#2e2e30]">
                           <motion.div
                             className="h-full rounded-full"
                             style={{ background: v.color }}

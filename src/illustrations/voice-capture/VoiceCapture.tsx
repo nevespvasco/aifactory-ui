@@ -56,27 +56,27 @@ export function VoiceCapture({ actions, seconds = 0, autoPlay = true, bars = 85,
   const offset = live ? tick % 4000 : 0;
   const visible = stream.slice(offset, offset + bars);
   return (
-    <div className={cn("relative w-[450px]", className)} style={{ maskImage: "linear-gradient(90deg,#000 80%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 80%,transparent)" }}>
+    <div className={cn("relative w-[28.125rem]", className)} style={{ maskImage: "linear-gradient(90deg,#000 80%,transparent)", WebkitMaskImage: "linear-gradient(90deg,#000 80%,transparent)" }}>
       <SoftGlow className="top-[78%] left-[8%] h-12 w-[70%]" colors={["#2a5fa8", "#6a3a98"]} opacity={0.3} />
-      <div className="relative rounded-[18px] bg-[#161618] p-1 shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_20px_40px_-12px_rgb(0_0_0/0.6)]">
-        <div role="img" aria-label="Audio level" className="flex h-[96px] items-center gap-[3px] rounded-[14px] bg-[#1d1d20] px-[22px]">
+      <div className="relative rounded-[1.125rem] bg-[#161618] p-1 shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_20px_40px_-12px_rgb(0_0_0/0.6)]">
+        <div role="img" aria-label="Audio level" className="flex h-[6rem] items-center gap-[0.1875rem] rounded-[0.875rem] bg-[#1d1d20] px-[1.375rem]">
           {visible.map((a, i) => {
             const h = 2 + a * 36;
             const fade = i > bars * 0.72 ? Math.max(0.15, 1 - (i - bars * 0.72) / (bars * 0.3)) : 1;
-            return <span key={i} className="w-[2px] shrink-0 rounded-full bg-[#e8e8ea]" style={{ height: h, opacity: (a < 0.05 ? 0.55 : 0.95) * fade }} />;
+            return <span key={i} className="w-[0.125rem] shrink-0 rounded-full bg-[#e8e8ea]" style={{ height: h, opacity: (a < 0.05 ? 0.55 : 0.95) * fade }} />;
           })}
         </div>
-        <div className="flex h-[44px] items-center px-3 text-[15px]">
+        <div className="flex h-[2.75rem] items-center px-3 text-[0.9375rem]">
           <span className="flex items-center gap-2 text-fg">
-            <span className="size-[7px] rounded-full bg-[#e5484d] motion-safe:animate-pulse" aria-hidden />
+            <span className="size-[0.4375rem] rounded-full bg-[#e5484d] motion-safe:animate-pulse" aria-hidden />
             <span className="tabular-nums" aria-label="Elapsed time">{fmt(t)}</span>
           </span>
           <span className="mx-4 h-4 w-px bg-line" aria-hidden />
           {actions.map((a, i) => (
-            <span key={a.label} className={cn("flex items-center gap-2", i === 0 ? "mr-[15px] text-fg" : "text-muted")}>
+            <span key={a.label} className={cn("flex items-center gap-2", i === 0 ? "mr-[0.9375rem] text-fg" : "text-muted")}>
               {a.label}
               {a.keys.map((k) => (
-                <Kbd key={k} size="sm" className="mr-0 bg-[#2a2a2d] px-[5px] text-muted [&:not(:last-child)]:mr-[-3px]">{k}</Kbd>
+                <Kbd key={k} size="sm" className="mr-0 bg-[#2a2a2d] px-[0.3125rem] text-muted [&:not(:last-child)]:mr-[-0.1875rem]">{k}</Kbd>
               ))}
             </span>
           ))}

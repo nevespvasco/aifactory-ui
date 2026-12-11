@@ -92,7 +92,7 @@ export function TimePicker({
 
   return (
     <div className={cn("flex w-full flex-col", className)}>
-      <label id={`${id}-label`} htmlFor={id} className="mb-1.5 flex items-baseline gap-1.5 text-[13px] font-medium leading-5 text-fg">
+      <label id={`${id}-label`} htmlFor={id} className="mb-1.5 flex items-baseline gap-1.5 text-[0.8125rem] font-medium leading-5 text-fg">
         {label}
         {optional ? (
           <span className="text-xs font-normal text-subtle">{typeof optional === "string" ? optional : "Optional"}</span>
@@ -114,7 +114,7 @@ export function TimePicker({
           aria-describedby={describedBy}
           aria-invalid={error ? true : undefined}
           className={cn(
-            "group flex h-8 w-full items-center gap-2 rounded-md border bg-surface pl-2.5 pr-2 text-left text-[13px] text-fg outline-none",
+            "group flex h-8 w-full items-center gap-2 rounded-md border bg-surface pl-2.5 pr-2 text-left text-[0.8125rem] text-fg outline-none",
             "transition-[border-color,box-shadow,background-color] duration-150 ease-out-quint",
             "focus-visible:border-line-strong focus-visible:shadow-[0_0_0_3px_rgb(255_255_255/0.05)]",
             "data-[state=open]:border-line-strong data-[placeholder]:text-subtle",
@@ -134,7 +134,7 @@ export function TimePicker({
           <Select.Content
             position="popper"
             sideOffset={4}
-            className="z-50 max-h-[232px] w-(--radix-select-trigger-width) origin-(--radix-select-content-transform-origin) animate-pop-in overflow-hidden rounded-lg border border-line bg-overlay shadow-overlay"
+            className="z-50 max-h-[14.5rem] w-(--radix-select-trigger-width) origin-(--radix-select-content-transform-origin) animate-pop-in overflow-hidden rounded-lg border border-line bg-overlay shadow-overlay"
           >
             <Select.Viewport className="p-1">
               {clearable ? (
@@ -168,5 +168,5 @@ export function TimePicker({
 }
 
 const itemClass =
-  "flex h-7 cursor-default select-none items-center rounded-sm px-2 text-[13px] tabular-nums text-fg-soft outline-none " +
+  "flex h-7 cursor-default select-none items-center rounded-sm px-2 text-[0.8125rem] tabular-nums text-fg-soft outline-none " +
   "data-[highlighted]:bg-hover data-[highlighted]:text-fg data-[state=checked]:text-fg";

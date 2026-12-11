@@ -49,19 +49,19 @@ export interface SegmentedControlProps {
 
 const sizeCls: Record<SegmentedControlVariant, Record<SegmentedControlSize, { root?: string; item: string; indicator?: string }>> = {
   pills: {
-    sm: { item: "h-6 gap-1.5 rounded-md px-[7px] text-[12px] [&_svg]:size-3.5" },
-    md: { item: "h-7 gap-1.5 rounded-md px-[9px] text-[13px] [&_svg]:size-3.5" },
-    lg: { item: "h-8 gap-2 rounded-lg px-3 text-[14px] [&_svg]:size-4", indicator: "rounded-lg" },
+    sm: { item: "h-6 gap-1.5 rounded-md px-[0.4375rem] text-[0.75rem] [&_svg]:size-3.5" },
+    md: { item: "h-7 gap-1.5 rounded-md px-[0.5625rem] text-[0.8125rem] [&_svg]:size-3.5" },
+    lg: { item: "h-8 gap-2 rounded-lg px-3 text-[0.875rem] [&_svg]:size-4", indicator: "rounded-lg" },
   },
   track: {
-    sm: { item: "h-[18px] gap-1 rounded-[5px] px-1.5 text-[11px] [&_svg]:size-3", indicator: "rounded-[5px]" },
-    md: { item: "h-5 gap-1.5 rounded-[6px] px-2 text-[12px] [&_svg]:size-3" },
-    lg: { root: "rounded-[10px] p-[3px]", item: "h-[26px] gap-2 rounded-[8px] px-2.5 text-[15px] [&_svg]:size-4", indicator: "rounded-[8px]" },
+    sm: { item: "h-[1.125rem] gap-1 rounded-[0.3125rem] px-1.5 text-[0.6875rem] [&_svg]:size-3", indicator: "rounded-[0.3125rem]" },
+    md: { item: "h-5 gap-1.5 rounded-[0.375rem] px-2 text-[0.75rem] [&_svg]:size-3" },
+    lg: { root: "rounded-[0.625rem] p-[0.1875rem]", item: "h-[1.625rem] gap-2 rounded-[0.5rem] px-2.5 text-[0.9375rem] [&_svg]:size-4", indicator: "rounded-[0.5rem]" },
   },
   underline: {
-    sm: { item: "h-[30px] gap-1 px-0.5 pb-[2px] text-[12px] [&_svg]:size-3.5" },
-    md: { item: "h-[34px] gap-1 px-0.5 pb-[2px] text-[13px] [&_svg]:size-3.5" },
-    lg: { root: "gap-7", item: "h-10 gap-1.5 px-0.5 pb-[2px] text-[15px] [&_svg]:size-4" },
+    sm: { item: "h-[1.875rem] gap-1 px-0.5 pb-[0.125rem] text-[0.75rem] [&_svg]:size-3.5" },
+    md: { item: "h-[2.125rem] gap-1 px-0.5 pb-[0.125rem] text-[0.8125rem] [&_svg]:size-3.5" },
+    lg: { root: "gap-7", item: "h-10 gap-1.5 px-0.5 pb-[0.125rem] text-[0.9375rem] [&_svg]:size-4" },
   },
 };
 
@@ -148,7 +148,7 @@ export function SegmentedControl({
                 className={cn(
                   "absolute",
                   variant === "pills" && "-inset-px rounded-md border border-white/[0.09] bg-[#2a2a2c]",
-                  variant === "track" && "inset-0 rounded-[6px] border border-line bg-[#1d1d1f] shadow-button",
+                  variant === "track" && "inset-0 rounded-[0.375rem] border border-line bg-[#1d1d1f] shadow-button",
                   sz.indicator,
                 )}
               />
@@ -165,10 +165,10 @@ export function SegmentedControl({
             {o.badge != null && (
               <span
                 className={cn(
-                  "relative inline-flex items-center rounded-[5px] font-medium tabular-nums",
+                  "relative inline-flex items-center rounded-[0.3125rem] font-medium tabular-nums",
                   o.badgeTone === "info"
-                    ? "h-[18px] bg-info-bg px-[5px] text-[11px] text-[#5aa9f2]"
-                    : "ml-0.5 h-4 min-w-4 justify-center bg-white/[0.07] px-1 text-[11px] text-muted",
+                    ? "h-[1.125rem] bg-info-bg px-[0.3125rem] text-[0.6875rem] text-[#5aa9f2]"
+                    : "ml-0.5 h-4 min-w-4 justify-center bg-white/[0.07] px-1 text-[0.6875rem] text-muted",
                 )}
               >
                 {o.badge}

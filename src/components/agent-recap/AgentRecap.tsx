@@ -46,18 +46,18 @@ export interface AgentRecapProps {
 }
 
 const columns: { status: AgentRecapStatus; label: string; icon: ReactNode }[] = [
-  { status: "needs-you", label: "Needs you", icon: <User className="size-[13px]" strokeWidth={1.75} /> },
-  { status: "failed", label: "Failed", icon: <TriangleAlert className="size-[13px]" strokeWidth={1.75} /> },
-  { status: "done", label: "Done", icon: <CircleCheck className="size-[13px]" strokeWidth={1.75} /> },
+  { status: "needs-you", label: "Needs you", icon: <User className="size-[0.8125rem]" strokeWidth={1.75} /> },
+  { status: "failed", label: "Failed", icon: <TriangleAlert className="size-[0.8125rem]" strokeWidth={1.75} /> },
+  { status: "done", label: "Done", icon: <CircleCheck className="size-[0.8125rem]" strokeWidth={1.75} /> },
 ];
 const dot: Record<AgentRecapStatus, string> = { "needs-you": "#f0a04a", failed: "#f0625f", done: "#d9d9dc" };
 const CW = 772;
 const CH = 95;
 const BASE = 91.5;
 
-const quiet = "h-6 rounded-md px-[9px] text-[12px] text-muted transition-colors hover:bg-raised hover:text-fg";
+const quiet = "h-6 rounded-md px-[0.5625rem] text-[0.75rem] text-muted transition-colors hover:bg-raised hover:text-fg";
 const solid =
-  "h-6 rounded-md border border-line bg-[#19191b] px-[9px] text-[12px] font-medium text-fg shadow-card transition-colors hover:bg-raised active:scale-[0.97]";
+  "h-6 rounded-md border border-line bg-[#19191b] px-[0.5625rem] text-[0.75rem] font-medium text-fg shadow-card transition-colors hover:bg-raised active:scale-[0.97]";
 
 /** "While you were away": what agents finished, what failed and what is waiting on you, on one timeline. */
 export function AgentRecap({
@@ -105,18 +105,18 @@ export function AgentRecap({
   const count = (s: AgentRecapStatus) => items.filter((it) => statusOf(it) === s).length;
 
   return (
-    <section aria-label={title} className={cn("w-[804px] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-4 pb-[13px] shadow-card", className)}>
+    <section aria-label={title} className={cn("w-[50.25rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-4 pb-[0.8125rem] shadow-card", className)}>
       <header className="flex items-start">
         <div>
-          <h3 className="mt-[2px] text-[15px] font-medium leading-5 text-fg">{title}</h3>
-          <p className="mt-[3px] flex items-center gap-[7px] text-[12px] text-muted">
+          <h3 className="mt-[0.125rem] text-[0.9375rem] font-medium leading-5 text-fg">{title}</h3>
+          <p className="mt-[0.1875rem] flex items-center gap-[0.4375rem] text-[0.75rem] text-muted">
             Since {since}
-            <span className="rounded-[5px] bg-[#29292c] px-[6px] text-[12px] leading-[18px] text-fg-soft">{duration}</span>
+            <span className="rounded-[0.3125rem] bg-[#29292c] px-[0.375rem] text-[0.75rem] leading-[1.125rem] text-fg-soft">{duration}</span>
           </p>
         </div>
-        <ul className="ml-auto mt-[2px] flex items-center gap-[14px] text-[12px] text-muted" aria-live="polite">
+        <ul className="ml-auto mt-[0.125rem] flex items-center gap-[0.875rem] text-[0.75rem] text-muted" aria-live="polite">
           {[columns[2], columns[0], columns[1]].map((c) => (
-            <li key={c.status} className="flex items-center gap-[6px]">
+            <li key={c.status} className="flex items-center gap-[0.375rem]">
               {c.icon}
               <span className="ml-[1px] font-semibold tabular-nums text-fg-soft">{count(c.status)}</span>
               {c.status === "needs-you" ? "need you" : c.status}
@@ -125,7 +125,7 @@ export function AgentRecap({
         </ul>
       </header>
 
-      <svg viewBox={`0 0 ${CW} ${CH}`} className="mt-[13px] block w-full overflow-visible" role="img" aria-label={`Agent activity from ${since} to ${until}`}>
+      <svg viewBox={`0 0 ${CW} ${CH}`} className="mt-[0.8125rem] block w-full overflow-visible" role="img" aria-label={`Agent activity from ${since} to ${until}`}>
         <defs>
           <linearGradient id="recap-fill" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor="#fff" stopOpacity="0.09" />
@@ -161,20 +161,20 @@ export function AgentRecap({
           />
         ))}
       </svg>
-      <div className="mt-[4px] flex justify-between text-[11.5px] text-subtle" aria-hidden>
+      <div className="mt-[0.25rem] flex justify-between text-[0.71875rem] text-subtle" aria-hidden>
         <span>{since}</span>
         <span>{until}</span>
       </div>
 
-      <div className="mt-[13px] grid grid-cols-3 gap-2">
+      <div className="mt-[0.8125rem] grid grid-cols-3 gap-2">
         {columns.map((c) => {
           const list = items.filter((it) => statusOf(it) === c.status);
           return (
-            <section key={c.status} aria-label={c.label} className="min-h-[317px] rounded-xl bg-[#161618] p-1">
-              <header className="flex h-[31px] items-center gap-[10px] pl-[12px] pr-[9px] text-[11.5px] font-medium text-muted">
+            <section key={c.status} aria-label={c.label} className="min-h-[19.8125rem] rounded-xl bg-[#161618] p-1">
+              <header className="flex h-[1.9375rem] items-center gap-[0.625rem] pl-[0.75rem] pr-[0.5625rem] text-[0.71875rem] font-medium text-muted">
                 {c.icon}
-                <span className="ml-[2px]">{c.label}</span>
-                <span className="ml-auto min-w-[20px] rounded-[5px] bg-[#262628] px-[6px] text-center text-[12px] leading-[18px] tabular-nums text-fg-soft">
+                <span className="ml-[0.125rem]">{c.label}</span>
+                <span className="ml-auto min-w-[1.25rem] rounded-[0.3125rem] bg-[#262628] px-[0.375rem] text-center text-[0.75rem] leading-[1.125rem] tabular-nums text-fg-soft">
                   {list.length}
                 </span>
               </header>
@@ -187,27 +187,27 @@ export function AgentRecap({
                     <li
                       key={it.id}
                       className={cn(
-                        "h-[90px] rounded-[10px] border border-line bg-[#1e1e20] px-[9px] pt-[9px] shadow-card transition-[opacity,transform] duration-300 ease-out-quint",
+                        "h-[5.625rem] rounded-[0.625rem] border border-line bg-[#1e1e20] px-[0.5625rem] pt-[0.5625rem] shadow-card transition-[opacity,transform] duration-300 ease-out-quint",
                         shown ? "opacity-100" : "translate-y-1 opacity-0",
                       )}
                     >
-                      <div className="flex items-center gap-[7px]">
-                        <span className="flex size-[19px] shrink-0 items-center justify-center rounded-[5px] border border-line bg-[#19191b]">{it.icon}</span>
-                        <span className={cn("min-w-0 truncate text-[13px] font-medium leading-5 text-fg", gone && "text-muted line-through")}>{it.title}</span>
+                      <div className="flex items-center gap-[0.4375rem]">
+                        <span className="flex size-[1.1875rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-line bg-[#19191b]">{it.icon}</span>
+                        <span className={cn("min-w-0 truncate text-[0.8125rem] font-medium leading-5 text-fg", gone && "text-muted line-through")}>{it.title}</span>
                       </div>
-                      <div className="mt-[1px] flex h-[21px] items-center gap-2 pl-[26px] text-[12px]">
+                      <div className="mt-[1px] flex h-[1.3125rem] items-center gap-2 pl-[1.625rem] text-[0.75rem]">
                         <span className={cn("min-w-0 flex-1 truncate", it.status === "failed" && !isDone ? "text-[#f0625f]" : "text-subtle")}>{it.detail}</span>
                         {it.count !== undefined && (
-                          <span className="rounded-[5px] bg-[#29292c] px-[6px] text-[12px] font-medium leading-[18px] tabular-nums text-fg-soft">{it.count}</span>
+                          <span className="rounded-[0.3125rem] bg-[#29292c] px-[0.375rem] text-[0.75rem] font-medium leading-[1.125rem] tabular-nums text-fg-soft">{it.count}</span>
                         )}
-                        <span className="shrink-0 text-[11.5px] tabular-nums text-faint">{it.time}</span>
+                        <span className="shrink-0 text-[0.71875rem] tabular-nums text-faint">{it.time}</span>
                       </div>
-                      <div className="mt-[7px] flex items-center justify-end gap-[3px]">
+                      <div className="mt-[0.4375rem] flex items-center justify-end gap-[0.1875rem]">
                         {isDone ? (
                           <>
                             <span
                               className={cn(
-                                "mr-auto rounded-[5px] px-[6px] text-[12px] font-medium leading-5",
+                                "mr-auto rounded-[0.3125rem] px-[0.375rem] text-[0.75rem] font-medium leading-5",
                                 gone ? "bg-[#29292c] text-muted" : "bg-[#1f3a2b] text-[#4ec98a]",
                               )}
                             >

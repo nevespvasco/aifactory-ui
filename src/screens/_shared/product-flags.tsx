@@ -27,7 +27,7 @@ const FLAGS: Record<string, ReactNode> = {
 /** Small flag. Unknown countries render a neutral tile. */
 export function Flag({ country, className }: { country: string; className?: string }) {
   return (
-    <svg viewBox="0 0 20 14" className={cn("h-[12px] w-[17px] shrink-0 rounded-[2px]", className)} aria-hidden>
+    <svg viewBox="0 0 20 14" className={cn("h-[0.75rem] w-[1.0625rem] shrink-0 rounded-[0.125rem]", className)} aria-hidden>
       {FLAGS[country.toLowerCase()] ?? r(0, 0, 20, 14, "#3a3a3d")}
     </svg>
   );
