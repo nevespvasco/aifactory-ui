@@ -82,6 +82,7 @@ type Size = keyof typeof SIZES;
  */
 const MAX_LOADING = 3;
 const SLOT_TIMEOUT_MS = 20_000;
+const UNLOAD_DELAY_MS = 1500;
 const slots = { active: 0, waiting: [] as Array<() => void> };
 
 /** Calls `grant` when a slot is free; returns a function that leaves the queue if still waiting. */
@@ -118,32 +119,49 @@ function Tile({ item, scale }: { item: Item; scale: number }) {
     releaseSlot();
   };
 
-  // Ask for a slot while near the viewport; give up the place in line when scrolled away.
+  /*
+   * Live only while near the viewport. Entering asks for a load slot; leaving gives up the place in line, or,
+   * once loaded, removes the iframe after a short grace period (so a quick scroll back does not reload it).
+   * Every live story runs its own React app, animations and timers, so keeping off-screen ones mounted is
+   * what made the page slow.
+   */
   useEffect(() => {
     const el = frameRef.current;
-    if (src || !el) return;
+    if (!el) return;
     let leave: (() => void) | null = null;
+    let unloadTimer: ReturnType<typeof setTimeout> | undefined;
+    const unload = () => {
+      leave?.();
+      leave = null;
+      release();
+      setSrc(null);
+      setLoaded(false);
+    };
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry?.isIntersecting && !leave) {
-          leave = requestSlot(() => {
-            leave = () => {};
-            holding.current = true;
-            setSrc(`iframe.html?id=${item.id}&viewMode=story`);
-          });
-        } else if (!entry?.isIntersecting && leave) {
-          leave();
-          leave = null;
+        if (entry?.isIntersecting) {
+          clearTimeout(unloadTimer);
+          if (!leave) {
+            leave = requestSlot(() => {
+              leave = () => {};
+              holding.current = true;
+              setSrc(`iframe.html?id=${item.id}&viewMode=story`);
+            });
+          }
+        } else if (leave) {
+          clearTimeout(unloadTimer);
+          unloadTimer = setTimeout(unload, UNLOAD_DELAY_MS);
         }
       },
-      { rootMargin: "300px 0px" },
+      { rootMargin: "200px 0px" },
     );
     io.observe(el);
     return () => {
       io.disconnect();
+      clearTimeout(unloadTimer);
       leave?.();
     };
-  }, [src, item.id]);
+  }, [item.id]);
 
   // A slot is held until the iframe loads (or a timeout, so one stuck story cannot stall the queue).
   useEffect(() => {

@@ -9,7 +9,8 @@ const preview: Preview = {
       toolbar: { title: "Fluid screens", items: [{ value: false, title: "Stage (zoomed)" }, { value: true, title: "Fluid" }] },
     },
   },
-  initialGlobals: { fluid: false },
+  // a11y: run axe only from the panel's Run button (auto-running it after every render stalls big screens).
+  initialGlobals: { fluid: false, a11y: { manual: true } },
   parameters: {
     layout: "fullscreen",
     backgrounds: { disable: true },

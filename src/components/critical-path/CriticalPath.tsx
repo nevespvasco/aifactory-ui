@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { Popover } from "radix-ui";
 import { RotateCcw } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -29,7 +30,7 @@ export interface CriticalPathAgent {
   pattern: string;
   /** Model mark shown at the right of the agent cell (e.g. a provider logo). */
   model?: ReactNode;
-  /** Accessible name of the model mark. */
+  /** Accessible name of the model mark; also the model name in a span's detail card (e.g. `Sonnet 5`). */
   modelLabel?: string;
 }
 
@@ -49,6 +50,10 @@ export interface CriticalPathSpan {
   kind?: CriticalPathSpanKind;
   /** Text inside the block (truncated with an ellipsis when it does not fit). */
   label?: string;
+  /** Name in the detail card and in the After / Unblocks lists. Defaults to `label`, then `id`. */
+  name?: string;
+  /** Line under the agent row of the detail card (files touched, tool arguments, ...). */
+  detail?: ReactNode;
   /** Icon shown at the start of the block (tool logos, etc.). */
   icon?: ReactNode;
   /** Draw an output port (small ring) at the end of the block. */
@@ -80,8 +85,21 @@ export interface CriticalPathLabels {
   endOf: (name: string) => string;
   /** Value text of a resize handle; `duration` is already formatted. */
   duration: (duration: string) => string;
-  /** Tooltip of a span block; `duration` is already formatted. */
+  /** Accessible name of a span block (it opens the detail card); `duration` is already formatted. */
   spanTitle: (label: string, duration: string) => string;
+  /** Kind shown at the top right of the detail card. */
+  kind: Record<CriticalPathSpanKind, string>;
+  /** Row titles of the detail card. */
+  durationRow: string;
+  slackRow: string;
+  afterRow: string;
+  unblocksRow: string;
+  /** Slack sentence; `time` is already formatted (e.g. `1.6 s`). Only called when there is slack. */
+  slack: (time: string) => string;
+  /** Slack sentence for a span that cannot slip without delaying the run. */
+  noSlack: string;
+  /** Text of an empty After / Unblocks row. */
+  none: string;
 }
 
 export interface CriticalPathProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children" | "onAnimationStart" | "onDrag" | "onDragStart" | "onDragEnd"> {
@@ -111,6 +129,12 @@ export interface CriticalPathProps extends Omit<HTMLAttributes<HTMLElement>, "ti
   onSpanChange?: (spanId: string, end: number) => void;
   /** Called when Reset is pressed. */
   onReset?: () => void;
+  /** Id of the span whose detail card is open, `null` for none (controlled). */
+  selectedSpan?: string | null;
+  /** Initially open span when uncontrolled. */
+  defaultSelectedSpan?: string | null;
+  /** Called with the span id when a card opens, `null` when it closes. */
+  onSelectedSpanChange?: (spanId: string | null) => void;
   /** Dragged durations in seconds by span id (controlled). Missing spans keep their original duration. */
   durations?: Record<string, number>;
   /** Initial dragged durations when uncontrolled. */
@@ -149,6 +173,10 @@ function formatDuration(seconds: number, pad = true) {
   if (m === 0) return `${r}s`;
   if (!pad && r === 0) return `${m}m`;
   return `${m}m ${pad ? String(r).padStart(2, "0") : r}s`;
+}
+
+function formatSeconds(seconds: number) {
+  return `${(Math.round(seconds * 10) / 10).toFixed(1)} s`;
 }
 
 function schedule(
@@ -211,7 +239,30 @@ function schedule(
     cursor = Math.max(cursor, s.end);
   }
   const total = Math.max(0, ...[...out.values()].map((s) => s.end));
-  return { placed: out, critical, criticalEdges, busy, total };
+
+  // Slack: how far a span's end can slip before it pushes the run's end. Latest finish is computed
+  // backwards from successors, keeping each successor's fixed lag after its last dependency.
+  const succs = new Map<string, string[]>();
+  for (const [to, ds] of deps) for (const d of ds) succs.set(d, [...(succs.get(d) ?? []), to]);
+  const latest = new Map<string, number>();
+  const latestFinish = (id: string, guard = new Set<string>()): number => {
+    const known = latest.get(id);
+    if (known !== undefined) return known;
+    const next = guard.has(id) ? [] : (succs.get(id) ?? []);
+    guard.add(id);
+    let lf = total;
+    for (const n of next) {
+      const d = out.get(n)!;
+      const lag = d.start - Math.max(...(deps.get(n) ?? []).map((x) => out.get(x)!.end));
+      lf = Math.min(lf, latestFinish(n, guard) - (d.end - d.start) - lag);
+    }
+    guard.delete(id);
+    latest.set(id, lf);
+    return lf;
+  };
+  const slack = new Map<string, number>();
+  for (const s of out.values()) slack.set(s.id, Math.max(0, latestFinish(s.id) - s.end));
+  return { placed: out, critical, criticalEdges, busy, total, slack, deps, succs };
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -253,6 +304,14 @@ const defaultLabels: CriticalPathLabels = {
   endOf: (name) => `End of ${name}`,
   duration: (d) => `Duration ${d}`,
   spanTitle: (label, d) => `${label} · ${d}`,
+  kind: { agent: "LLM call", tool: "Tool call", wait: "Wait" },
+  durationRow: "Duration",
+  slackRow: "Slack",
+  afterRow: "After",
+  unblocksRow: "Unblocks",
+  slack: (time) => `Could take ${time} longer without delaying the run`,
+  noSlack: "On the critical path",
+  none: "Nothing",
 };
 
 const NO_DURATIONS: Record<string, number> = {};
@@ -280,6 +339,9 @@ export function CriticalPath({
   autoPlay = true,
   onSpanChange,
   onReset,
+  selectedSpan: selectedProp,
+  defaultSelectedSpan = null,
+  onSelectedSpanChange,
   durations: durationsProp,
   defaultDurations = NO_DURATIONS,
   onDurationsChange,
@@ -295,6 +357,11 @@ export function CriticalPath({
     defaultValue: defaultDurations,
     onChange: onDurationsChange,
   });
+  const [selected, setSelected] = useControllableState<string | null>({
+    value: selectedProp,
+    defaultValue: defaultSelectedSpan,
+    onChange: onSelectedSpanChange,
+  });
   const [introDone, setIntroDone] = useState(!animate);
   useEffect(() => {
     if (introDone) return;
@@ -307,7 +374,7 @@ export function CriticalPath({
   const pps = CHART_W / (domain || 1);
   const x = useCallback((t: number) => t * pps, [pps]);
 
-  const { placed, critical, criticalEdges, busy, total } = useMemo(
+  const { placed, critical, criticalEdges, busy, total, slack, deps, succs } = useMemo(
     () => schedule(spans, edges, agents, durations),
     [spans, edges, agents, durations],
   );
@@ -320,6 +387,11 @@ export function CriticalPath({
 
   const ticks: number[] = [];
   for (let t = 0; t <= total + 0.001 && t < domain; t += tickEvery) ticks.push(t);
+
+  const nameOf = (id: string) => {
+    const s = spans.find((x) => x.id === id);
+    return s?.name ?? s?.label ?? id;
+  };
 
   const rowY = (row: number) => row * ROW_H + ROW_H / 2;
   const rowsH = agents.length * ROW_H;
@@ -431,6 +503,9 @@ export function CriticalPath({
         </button>
       </header>
 
+      {/* Wide chart: scrolls sideways inside the card on narrow screens */}
+      <div className="overflow-x-auto">
+      <div style={{ minWidth: CARD_W }}>
       {/* Column header */}
       <div className="relative flex h-[1.78125rem] border-b border-white/[0.06]">
         <div
@@ -533,27 +608,79 @@ export function CriticalPath({
             const left = x(s.start);
             const width = Math.max(4, x(s.end) - left);
             const delay = revealAt(s.id);
+            const agent = agents.find((a) => a.id === s.agentId);
+            const names = (ids: string[] | undefined) => (ids ?? []).map((id) => nameOf(id)).join(", ") || t.none;
+            const slackTime = slack.get(s.id) ?? 0;
+            const durationText = formatSeconds(s.end - s.start);
             return (
-              <motion.div
+              <Popover.Root
                 key={s.id}
-                title={s.label ? t.spanTitle(s.label, formatDuration(s.end - s.start)) : undefined}
-                initial={animate ? { clipPath: "inset(0px 100% 0px 0px)" } : false}
-                animate={{ clipPath: "inset(0px 0% 0px 0px)" }}
-                transition={{ delay: animate ? delay : 0, duration: BAR_DUR, ease: [0.22, 1, 0.36, 1] }}
-                className={cn(
-                  "absolute flex items-center gap-[0.3125rem] overflow-hidden rounded-[0.25rem] border px-[0.3125rem] text-[0.75rem] leading-none whitespace-nowrap transition-[filter] duration-150 hover:brightness-125",
-                  s.icon && !s.label && "justify-center px-0",
-                  isCritical ? barStyles[kind].critical : barStyles[kind].base,
-                )}
-                style={{ left, width, top: rowY(s.row) - BAR_H / 2, height: BAR_H }}
+                open={selected === s.id}
+                onOpenChange={(open) => setSelected(open ? s.id : null)}
               >
-                {s.icon && (
-                  <span className="cp-icon flex size-3 shrink-0 items-center justify-center [&_svg]:size-full">
-                    {s.icon}
-                  </span>
-                )}
-                {s.label && <span className="min-w-0 truncate">{s.label}</span>}
-              </motion.div>
+                <Popover.Trigger asChild>
+                  <motion.button
+                    type="button"
+                    aria-label={t.spanTitle(nameOf(s.id), durationText)}
+                    initial={animate ? { clipPath: "inset(0px 100% 0px 0px)" } : false}
+                    animate={{ clipPath: "inset(0px 0% 0px 0px)" }}
+                    transition={{ delay: animate ? delay : 0, duration: BAR_DUR, ease: [0.22, 1, 0.36, 1] }}
+                    className={cn(
+                      "absolute flex cursor-pointer items-center gap-[0.3125rem] overflow-hidden rounded-[0.25rem] border px-[0.3125rem] text-left text-[0.75rem] leading-none whitespace-nowrap outline-none transition-[filter] duration-150 hover:brightness-125 focus-visible:ring-2 focus-visible:ring-accent",
+                      s.icon && !s.label && "justify-center px-0",
+                      isCritical ? barStyles[kind].critical : barStyles[kind].base,
+                    )}
+                    style={{ left, width, top: rowY(s.row) - BAR_H / 2, height: BAR_H }}
+                  >
+                    {s.icon && (
+                      <span className="cp-icon flex size-3 shrink-0 items-center justify-center [&_svg]:size-full">
+                        {s.icon}
+                      </span>
+                    )}
+                    {s.label && <span className="min-w-0 truncate">{s.label}</span>}
+                  </motion.button>
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Content
+                    side="bottom"
+                    align="start"
+                    sideOffset={6}
+                    collisionPadding={8}
+                    className="z-50 w-[17.5rem] origin-(--radix-popover-content-transform-origin) rounded-[0.625rem] border border-line bg-[#202022] px-3 py-2.5 text-[0.75rem] leading-4 text-fg shadow-overlay outline-none data-[state=open]:animate-pop-in data-[state=closed]:animate-fade-in data-[state=closed]:[animation-direction:reverse] data-[state=closed]:[animation-duration:0.12s]"
+                  >
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate text-[0.8125rem] leading-[1.125rem] font-semibold">{nameOf(s.id)}</span>
+                      <span className="shrink-0 text-muted">{t.kind[kind]}</span>
+                    </div>
+                    {agent && (
+                      <div className="mt-1.5 flex items-center gap-1.5 text-muted">
+                        <AgentDots color={agent.color} pattern={agent.pattern} />
+                        <span className="text-fg-soft">{agent.name}</span>
+                        {agent.model && (
+                          <>
+                            <span aria-hidden>·</span>
+                            <span className="flex size-3 items-center justify-center text-fg-soft [&_svg]:size-full" aria-hidden>
+                              {agent.model}
+                            </span>
+                            {agent.modelLabel && <span className="text-fg-soft">{agent.modelLabel}</span>}
+                          </>
+                        )}
+                      </div>
+                    )}
+                    {s.detail && <div className="mt-1.5 text-muted">{s.detail}</div>}
+                    <dl className="mt-2 grid grid-cols-[3.25rem_1fr] gap-x-3 gap-y-1.5 border-t border-white/[0.06] pt-2">
+                      <dt className="text-muted">{t.durationRow}</dt>
+                      <dd className="text-fg">{durationText}</dd>
+                      <dt className="text-muted">{t.slackRow}</dt>
+                      <dd className="text-fg">{slackTime >= 0.05 ? t.slack(formatSeconds(slackTime)) : t.noSlack}</dd>
+                      <dt className="text-muted">{t.afterRow}</dt>
+                      <dd className="text-fg">{names(deps.get(s.id))}</dd>
+                      <dt className="text-muted">{t.unblocksRow}</dt>
+                      <dd className="text-fg">{names(succs.get(s.id))}</dd>
+                    </dl>
+                  </Popover.Content>
+                </Popover.Portal>
+              </Popover.Root>
             );
           })}
 
@@ -616,6 +743,9 @@ export function CriticalPath({
               </div>
             ))}
         </div>
+      </div>
+
+      </div>
       </div>
 
       {/* Footer */}
