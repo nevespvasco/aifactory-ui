@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, ChevronDown, CornerDownRight, Folder } from "lucide-react";
+import { Popover } from "radix-ui";
+import { Check, ChevronDown, CornerDownRight, Folder, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -35,6 +36,12 @@ export interface CrewAgentState {
   used?: number;
   /** Latest hand-off received. Triggers the connector pulse and card glow when it changes. */
   handoff?: CrewHandoff;
+  /** The task the agent was given, shown in the detail panel. */
+  brief?: string;
+  /** Spend so far, in dollars. Formatted by `formatCost`. */
+  cost?: number;
+  /** Seconds the agent has been running (or ran). Formatted by `formatDuration`. */
+  elapsed?: number;
 }
 
 export interface CrewAgent extends CrewAgentState {
@@ -42,8 +49,10 @@ export interface CrewAgent extends CrewAgentState {
   id: string;
   /** Display name. */
   name: string;
-  /** Model label under the name (omitted on compact sub-agent cards). */
+  /** Model label under the name (omitted on compact sub-agent cards). Also shown in the detail panel. */
   model?: string;
+  /** Mark shown before the model in the detail panel, rendered at 12px. */
+  modelIcon?: ReactNode;
   /** Accent colour for avatar, bar, connectors and glow. */
   color: string;
   /** Idle avatar glyph (3x3). Defaults to a full grid. */
@@ -77,6 +86,24 @@ export interface AgentCrewLabels {
   statusDone: string;
   /** Status pill text while an agent is idle. */
   statusIdle: string;
+  /** Accessible name of the detail panel, e.g. "Coder details". */
+  details: (name: string) => string;
+  /** Accessible name of the panel's close button. */
+  close: string;
+  /** Panel stat label while the agent works. */
+  running: string;
+  /** Panel stat label while the agent is idle or done. */
+  time: string;
+  /** Panel stat label for the spend. */
+  cost: string;
+  /** Panel stat label for the tokens used. */
+  tokens: string;
+  /** Panel action: write to the agent. */
+  message: string;
+  /** Panel action: pause a working agent. */
+  pause: string;
+  /** Panel action: stop a working agent. */
+  stop: string;
 }
 
 export interface AgentCrewProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
@@ -102,10 +129,35 @@ export interface AgentCrewProps extends Omit<HTMLAttributes<HTMLDivElement>, "ti
   onTitleClick?: () => void;
   /** Called when an agent card is activated. */
   onAgentSelect?: (id: string) => void;
+  /**
+   * Id of the agent whose detail panel is open (controlled), `null` for none. Pressing a card only opens a panel for agents
+   * that carry `brief`, `cost` or `elapsed`, so crews without those fields behave as before.
+   */
+  openAgent?: string | null;
+  /** Agent whose detail panel is open on first render when uncontrolled. */
+  defaultOpenAgent?: string | null;
+  /** Called with the agent id (or `null`) when a card, the close button, Esc or an outside press changes the open panel. */
+  onOpenAgentChange?: (id: string | null) => void;
+  /** Panel action: write to the agent. */
+  onAgentMessage?: (id: string, agent: CrewAgent) => void;
+  /** Panel action: pause a working agent. */
+  onAgentPause?: (id: string, agent: CrewAgent) => void;
+  /** Panel action: stop a working agent. */
+  onAgentStop?: (id: string, agent: CrewAgent) => void;
+  /** Context share (0-1) from which the bar and the token count turn amber. Use `Infinity` to turn it off. */
+  warnAt?: number;
   /** Disables all cards and the title button. */
   disabled?: boolean;
   /** Formats a token count, e.g. 36000 -> "36k". */
   formatTokens?: (tokens: number) => string;
+  /** Currency prefix of the spend. */
+  currency?: string;
+  /** Locale of the spend number (two decimals). Without it the number is written with a `.` decimal point. */
+  locale?: string;
+  /** Formats a spend, e.g. 0.41 -> "$0.41"; replaces `currency` and `locale`. */
+  formatCost?: (cost: number) => string;
+  /** Formats a duration in seconds, e.g. 75 -> "1m 15s". */
+  formatDuration?: (seconds: number) => string;
   /** Override any UI text. */
   labels?: Partial<AgentCrewLabels>;
 }
@@ -126,6 +178,21 @@ function defaultFormatTokens(n: number) {
   return n < 1000 ? String(n) : `${Math.round(n / 1000)}k`;
 }
 
+function defaultFormatDuration(s: number) {
+  const t = Math.max(0, Math.round(s));
+  if (t < 60) return `${t}s`;
+  if (t < 3600) return `${Math.floor(t / 60)}m ${t % 60}s`;
+  return `${Math.floor(t / 3600)}h ${Math.floor((t % 3600) / 60)}m`;
+}
+
+/** An agent has a detail panel once it carries any of the detail fields. */
+function hasDetail(st: CrewAgentState) {
+  return st.brief != null || st.cost != null || st.elapsed != null;
+}
+
+const WARN_BAR = "#b7a17d";
+const WARN_TEXT = "#e9a04a";
+
 const defaultLabels: AgentCrewLabels = {
   contextUsed: "Context used",
   working: (n) => `${n} working`,
@@ -133,6 +200,15 @@ const defaultLabels: AgentCrewLabels = {
   statusWorking: "Working",
   statusDone: "Done",
   statusIdle: "Idle",
+  details: (name) => `${name} details`,
+  close: "Close",
+  running: "Running",
+  time: "Time",
+  cost: "Cost",
+  tokens: "Tokens",
+  message: "Message",
+  pause: "Pause",
+  stop: "Stop",
 };
 
 interface Placed {
@@ -207,7 +283,15 @@ function layout(lead: CrewAgent) {
 function initialState(lead: CrewAgent) {
   const out: Record<string, CrewAgentState> = {};
   const walk = (a: CrewAgent) => {
-    out[a.id] = { status: a.status ?? "idle", task: a.task, used: a.used ?? 0, handoff: a.handoff };
+    out[a.id] = {
+      status: a.status ?? "idle",
+      task: a.task,
+      used: a.used ?? 0,
+      handoff: a.handoff,
+      brief: a.brief,
+      cost: a.cost,
+      elapsed: a.elapsed,
+    };
     a.children?.forEach(walk);
   };
   walk(lead);
@@ -245,8 +329,20 @@ export function AgentCrew({
   onStepChange,
   onTitleClick,
   onAgentSelect,
+  openAgent: openProp,
+  defaultOpenAgent = null,
+  onOpenAgentChange,
+  onAgentMessage,
+  onAgentPause,
+  onAgentStop,
+  warnAt = 0.8,
   disabled,
   formatTokens = defaultFormatTokens,
+  // api-audit-ignore format default of the explicit `currency` prop; apps override it with `currency`, `locale` or `formatCost`.
+  currency = "$",
+  locale,
+  formatCost: formatCostProp,
+  formatDuration = defaultFormatDuration,
   labels: labelOverrides,
   className,
   style,
@@ -260,6 +356,14 @@ export function AgentCrew({
     defaultValue: Math.min(defaultStep, steps.length),
     onChange: onStepChange,
   });
+  const [openId, setOpenId] = useControllableState<string | null>({
+    value: openProp,
+    defaultValue: defaultOpenAgent,
+    onChange: onOpenAgentChange,
+  });
+  const panelId = useId();
+  const anchorRef = useRef<HTMLElement | null>(null);
+  const outsideRef = useRef(false);
   const playing = autoPlay && stepProp === undefined;
   const [run, setRun] = useState(0);
   const [signals, setSignals] = useState<Signal[]>([]);
@@ -330,9 +434,20 @@ export function AgentCrew({
   const working = placed.filter((p) => state[p.agent.id]?.status === "working").length;
   const intro = autoPlay && !reduce;
   const fit = useFitScale<HTMLDivElement>(width + 34);
+  const formatCost =
+    formatCostProp ??
+    ((n: number) => `${currency}${locale ? new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) : n.toFixed(2)}`);
+  const openPlaced = openId ? byId[openId] : undefined;
+  const openState = openPlaced ? (state[openPlaced.agent.id] ?? {}) : undefined;
+  const panelOpen = !!openPlaced && !!openState && hasDetail(openState);
 
   return (
-    <div {...rest} ref={fit.ref} className={cn("flex flex-col gap-5", className)} style={{ width: width + 34, ...style, ...fit.style }}>
+    <div
+      {...rest}
+      ref={fit.ref}
+      className={cn("flex flex-col gap-5 [&_[data-radix-popper-content-wrapper]]:[zoom:calc(1/var(--fit-zoom,1))]", className)}
+      style={{ width: width + 34, ...style, ...fit.style, ...(fit.scale < 1 ? ({ "--fit-zoom": fit.scale } as CSSProperties) : null) }}
+    >
       <div className="flex h-5 items-center justify-between">
         <button
           type="button"
@@ -388,7 +503,7 @@ export function AgentCrew({
             <motion.div
               key={p.agent.id}
               className="absolute"
-              style={{ left: p.x, top: p.y, width: W, height: p.h }}
+              style={{ left: p.x, top: p.y, width: W, height: p.h, zIndex: panelOpen && openId === p.agent.id ? 20 : undefined }}
               initial={intro ? { opacity: 0, filter: "blur(6px)", y: 6 } : false}
               animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
               transition={{ duration: 0.5, delay: 0.05 + (p.compact ? 0.1 : p.parent ? 0.05 : 0) + i * 0.01, ease: EASE }}
@@ -403,10 +518,64 @@ export function AgentCrew({
                 onSelect={onAgentSelect}
                 labels={t}
                 formatTokens={formatTokens}
+                warnAt={warnAt}
+                detail={hasDetail(st)}
+                open={panelOpen && openId === p.agent.id}
+                panelId={panelId}
+                onToggle={() => setOpenId((cur) => (cur === p.agent.id ? null : p.agent.id))}
+                anchorRef={anchorRef}
               />
             </motion.div>
           );
         })}
+
+        <Popover.Root
+          open={panelOpen}
+          modal={false}
+          onOpenChange={(o) => {
+            if (!o) setOpenId(null);
+          }}
+        >
+          <Popover.Anchor virtualRef={anchorRef} />
+          {panelOpen && openPlaced && openState && (
+            <Popover.Content
+              id={panelId}
+              side="top"
+              align="start"
+              sideOffset={5}
+              aria-label={t.details(openPlaced.agent.name)}
+              onOpenAutoFocus={(e) => {
+                e.preventDefault();
+                outsideRef.current = false;
+                (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
+              }}
+              onCloseAutoFocus={(e) => {
+                e.preventDefault();
+                if (!outsideRef.current) anchorRef.current?.focus({ preventScroll: true });
+              }}
+              onInteractOutside={(e) => {
+                // A card handles its own press (it toggles or switches the open panel).
+                if ((e.target as HTMLElement | null)?.closest?.("[data-crew-card]")) e.preventDefault();
+                else outsideRef.current = true;
+              }}
+              style={{ width: W, ...fit.style }}
+              className="z-50 origin-[var(--radix-popover-content-transform-origin)] animate-pop-in rounded-xl border border-white/[0.025] bg-[#1c1c1e] p-[0.5625rem] pb-[0.6875rem] text-left shadow-overlay outline-none"
+            >
+              <DetailPanel
+                agent={openPlaced.agent}
+                state={openState}
+                fromName={openState.handoff ? byId[openState.handoff.from]?.agent.name : undefined}
+                labels={t}
+                formatTokens={formatTokens}
+                formatCost={formatCost}
+                formatDuration={formatDuration}
+                onMessage={onAgentMessage}
+                onPause={onAgentPause}
+                onStop={onAgentStop}
+              />
+            </Popover.Content>
+          )}
+        </Popover.Root>
 
         <svg aria-hidden className="pointer-events-none absolute inset-0 overflow-visible" width={width} height={height} fill="none">
           {edges
@@ -430,6 +599,12 @@ function AgentCard({
   onSelect,
   labels: t,
   formatTokens,
+  warnAt,
+  detail,
+  open,
+  panelId,
+  onToggle,
+  anchorRef,
 }: {
   agent: CrewAgent;
   state: CrewAgentState;
@@ -440,18 +615,37 @@ function AgentCard({
   onSelect?: (id: string) => void;
   labels: AgentCrewLabels;
   formatTokens: (tokens: number) => string;
+  warnAt: number;
+  /** The agent has a detail panel: pressing the card toggles it. */
+  detail: boolean;
+  open: boolean;
+  panelId: string;
+  onToggle: () => void;
+  anchorRef: { current: HTMLElement | null };
 }) {
   const status = state.status ?? "idle";
   const used = state.used ?? 0;
   const pct = Math.min(100, (used / agent.limit) * 100);
+  const warn = used / agent.limit >= warnAt;
   const usage = `${formatTokens(used)} / ${formatTokens(agent.limit)}`;
   const origin = glow?.side === "top" ? "50% 0%" : glow?.side === "left" ? "0% 50%" : "50% 100%";
 
   return (
     <button
+      ref={(el) => {
+        // Keep the last opened card after the panel closes, so focus can return to it.
+        if (open && el) anchorRef.current = el;
+      }}
       type="button"
+      data-crew-card=""
       disabled={disabled}
-      onClick={() => onSelect?.(agent.id)}
+      onClick={() => {
+        if (detail) onToggle();
+        onSelect?.(agent.id);
+      }}
+      aria-haspopup={detail ? "dialog" : undefined}
+      aria-expanded={detail ? open : undefined}
+      aria-controls={detail && open ? panelId : undefined}
       className={cn(
         "relative block size-full overflow-hidden rounded-xl border border-white/[0.05] bg-[#1d1d1f] px-2.5 text-left shadow-card",
         "transition-[border-color,background-color] duration-150 ease-out-quint hover:border-line-strong hover:bg-[#212123]",
@@ -509,10 +703,12 @@ function AgentCard({
         >
           <span
             className="absolute inset-y-0 left-0 min-w-1 rounded-full transition-[width] duration-700 ease-out-quint"
-            style={{ width: `${pct}%`, background: agent.color }}
+            style={{ width: `${pct}%`, background: warn ? WARN_BAR : agent.color }}
           />
         </span>
-        <span className="text-[0.6875rem] text-subtle tabular-nums">{usage}</span>
+        <span className={cn("text-[0.6875rem] tabular-nums", !warn && "text-subtle")} style={warn ? { color: WARN_TEXT } : undefined}>
+          {usage}
+        </span>
       </span>
 
       {!compact && (
@@ -555,6 +751,112 @@ function AgentCard({
         </span>
       )}
     </button>
+  );
+}
+
+function DetailPanel({
+  agent,
+  state,
+  fromName,
+  labels: t,
+  formatTokens,
+  formatCost,
+  formatDuration,
+  onMessage,
+  onPause,
+  onStop,
+}: {
+  agent: CrewAgent;
+  state: CrewAgentState;
+  fromName?: string;
+  labels: AgentCrewLabels;
+  formatTokens: (tokens: number) => string;
+  formatCost: (cost: number) => string;
+  formatDuration: (seconds: number) => string;
+  onMessage?: (id: string, agent: CrewAgent) => void;
+  onPause?: (id: string, agent: CrewAgent) => void;
+  onStop?: (id: string, agent: CrewAgent) => void;
+}) {
+  const working = state.status === "working";
+  const tools = agent.tools ?? [];
+  const handoff = state.handoff;
+  const action = "h-[1.625rem] flex-1 rounded-md border border-black/[0.16] text-xs font-medium text-fg transition-colors duration-150 hover:bg-white/[0.04]";
+  return (
+    <>
+      <div className="flex h-[1.0625rem] items-center justify-between">
+        <h4 className="m-0 truncate text-[0.8125rem] leading-[1.0625rem] font-medium text-fg">{agent.name}</h4>
+        <Popover.Close
+          aria-label={t.close}
+          className="relative grid size-3.5 shrink-0 place-items-center rounded-sm text-subtle transition-colors duration-150 after:absolute after:-inset-1.5 hover:text-fg"
+        >
+          <X aria-hidden className="size-3.5" strokeWidth={1.25} />
+        </Popover.Close>
+      </div>
+      {state.brief && <p className="m-0 mt-2 text-xs leading-4 text-muted">{state.brief}</p>}
+      {agent.model && (
+        <span className="mt-[0.4375rem] inline-flex h-[1.375rem] items-center gap-[0.3125rem] rounded-md bg-[#282829] px-1.5 text-xs text-muted [&_svg]:size-3">
+          {agent.modelIcon}
+          {agent.model}
+        </span>
+      )}
+      <dl className="m-0 mt-2 grid grid-cols-3 gap-x-2 border-t border-[#2e2e30] pt-2 pb-[0.4375rem]">
+        <Stat label={working ? t.running : t.time} value={state.elapsed != null ? formatDuration(state.elapsed) : "–"} />
+        <Stat label={t.cost} value={state.cost != null ? formatCost(state.cost) : "–"} />
+        <Stat label={t.tokens} value={formatTokens(state.used ?? 0)} />
+      </dl>
+      {(tools.length > 0 || handoff) && (
+        <div className="flex flex-col gap-2 border-t border-[#2e2e30] pt-2">
+          {tools.length > 0 && (
+            <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
+              {tools.map((tool) => (
+                <li
+                  key={tool.id}
+                  className="inline-flex h-[1.375rem] items-center gap-[0.3125rem] rounded-md bg-[#282829] px-1.5 text-xs text-muted [&_svg]:size-3"
+                >
+                  <span aria-hidden className="grid place-items-center text-fg">
+                    {tool.icon}
+                  </span>
+                  {tool.label}
+                </li>
+              ))}
+            </ul>
+          )}
+          {handoff && (
+            <p className="m-0 flex gap-[0.28rem] text-xs leading-4 text-subtle">
+              <CornerDownRight aria-hidden className="mt-0.5 size-3 shrink-0 text-faint" strokeWidth={1.75} />
+              <span className="min-w-0 break-words">
+                {fromName && <span className="mr-1 font-medium text-muted">{fromName}</span>}
+                {handoff.text}
+              </span>
+            </p>
+          )}
+        </div>
+      )}
+      <div className="mt-2.5 flex gap-[0.3125rem]">
+        <button type="button" className={action} onClick={() => onMessage?.(agent.id, agent)}>
+          {t.message}
+        </button>
+        {working && (
+          <>
+            <button type="button" className={action} onClick={() => onPause?.(agent.id, agent)}>
+              {t.pause}
+            </button>
+            <button type="button" className={action} onClick={() => onStop?.(agent.id, agent)}>
+              {t.stop}
+            </button>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[0.6875rem] leading-[0.875rem] text-subtle">{label}</dt>
+      <dd className="m-0 mt-px truncate text-[0.8125rem] leading-[1.0625rem] font-medium text-fg tabular-nums">{value}</dd>
+    </div>
   );
 }
 

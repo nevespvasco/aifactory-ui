@@ -31,6 +31,12 @@ const Vercel = () => (
   </svg>
 );
 
+const Claude = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="#d97757" strokeWidth="1.3" strokeLinecap="round" aria-hidden>
+    <path d="M10.20 8.00L14.60 8.00M9.91 9.10L13.72 11.30M9.10 9.91L11.30 13.72M8.00 10.20L8.00 14.60M6.90 9.91L4.70 13.72M6.09 9.10L2.28 11.30M5.80 8.00L1.40 8.00M6.09 6.90L2.28 4.70M6.90 6.09L4.70 2.28M8.00 5.80L8.00 1.40M9.10 6.09L11.30 2.28M9.91 6.90L13.72 4.70" />
+  </svg>
+);
+
 const linear: CrewTool = { id: "linear", label: "Linear", icon: <Linear /> };
 const github: CrewTool = { id: "github", label: "GitHub", icon: <GitHub /> };
 const notion: CrewTool = { id: "notion", label: "Notion", icon: <Notion /> };
@@ -45,9 +51,13 @@ const lead: CrewAgent = {
   id: "lead",
   name: "Lead",
   model: "Claude Opus",
+  modelIcon: <Claude />,
   color: BLUE,
   status: "working",
   task: "Planning the fix",
+  brief: "Coordinate the crew and ship the checkout fix",
+  cost: 0.22,
+  elapsed: 8,
   used: 36_000,
   limit: 200_000,
   tools: [linear, github],
@@ -56,43 +66,107 @@ const lead: CrewAgent = {
       id: "researcher",
       name: "Researcher",
       model: "Claude Sonnet",
+      modelIcon: <Claude />,
       color: PURPLE,
       glyph: "x.x/.x./x.x",
       task: "Waiting for work",
+      brief: "Find where empty carts crash the checkout",
+      cost: 0.05,
+      elapsed: 3,
       used: 8_000,
       limit: 200_000,
       tools: [linear, notion],
       children: [
-        { id: "web-search", name: "Web search", color: PURPLE, glyph: ".x./xxx/xxx", task: "Idle", used: 1_000, limit: 64_000 },
+        {
+          id: "web-search",
+          name: "Web search",
+          model: "Claude Haiku",
+          modelIcon: <Claude />,
+          color: PURPLE,
+          glyph: ".x./xxx/xxx",
+          task: "Idle",
+          brief: "Look for known issues with empty payment sessions",
+          cost: 0.01,
+          elapsed: 1,
+          used: 1_000,
+          limit: 64_000,
+        },
       ],
     },
     {
       id: "coder",
       name: "Coder",
       model: "Claude Sonnet",
+      modelIcon: <Claude />,
       color: CYAN,
       glyph: "x.x/x.x/.x.",
       task: "Waiting for work",
+      brief: "Guard empty carts in cart.ts, add tests and open a pull request",
+      cost: 0.08,
+      elapsed: 4,
       used: 12_000,
       limit: 200_000,
       tools: [github, vercel],
       children: [
-        { id: "linter", name: "Linter", color: CYAN, glyph: ".../x.x/xxx", task: "Idle", used: 960, limit: 32_000 },
-        { id: "test-runner", name: "Test runner", color: CYAN, glyph: "x.x/xxx/.x.", task: "Idle", used: 3_000, limit: 64_000 },
+        {
+          id: "linter",
+          name: "Linter",
+          model: "Claude Haiku",
+          modelIcon: <Claude />,
+          color: CYAN,
+          glyph: ".../x.x/xxx",
+          task: "Idle",
+          brief: "Lint the files the coder changes",
+          cost: 0.01,
+          elapsed: 1,
+          used: 960,
+          limit: 32_000,
+        },
+        {
+          id: "test-runner",
+          name: "Test runner",
+          model: "Claude Haiku",
+          modelIcon: <Claude />,
+          color: CYAN,
+          glyph: "x.x/xxx/.x.",
+          task: "Idle",
+          brief: "Run the checkout test suite",
+          cost: 0.02,
+          elapsed: 2,
+          used: 3_000,
+          limit: 64_000,
+        },
       ],
     },
     {
       id: "reviewer",
       name: "Reviewer",
       model: "Claude Opus",
+      modelIcon: <Claude />,
       color: GREEN,
       glyph: ".x./xxx/x.x",
       task: "Waiting for work",
+      brief: "Review the patch before it merges",
+      cost: 0.03,
+      elapsed: 2,
       used: 6_000,
       limit: 200_000,
       tools: [github],
       children: [
-        { id: "docs-writer", name: "Docs writer", color: GREEN, glyph: "xxx/.x./xxx", task: "Idle", used: 6_000, limit: 128_000 },
+        {
+          id: "docs-writer",
+          name: "Docs writer",
+          model: "Claude Haiku",
+          modelIcon: <Claude />,
+          color: GREEN,
+          glyph: "xxx/.x./xxx",
+          task: "Idle",
+          brief: "Document the cart guard",
+          cost: 0.03,
+          elapsed: 2,
+          used: 6_000,
+          limit: 128_000,
+        },
       ],
     },
   ],
@@ -115,17 +189,51 @@ const steps: CrewStep[] = [
     at: 3200,
     updates: {
       researcher: { task: "Tracing cart.ts", used: 62_000 },
-      "web-search": { status: "working", task: "Searching docs", used: 14_000, handoff: { from: "researcher" } },
+      "web-search": {
+        status: "working",
+        task: "Searching docs",
+        used: 14_000,
+        handoff: { from: "researcher", text: "Known empty-session issues?" },
+      },
     },
   },
   {
     at: 4900,
     updates: {
-      "web-search": { status: "done", task: "Found 3 matches", used: 26_000 },
+      "web-search": { status: "done", task: "Found 3 matches", used: 26_000, cost: 0.03, elapsed: 2 },
       researcher: { task: "Comparing reports", used: 88_000, handoff: { from: "web-search", text: "3 matching reports" } },
     },
   },
 ];
+
+/** Later moments of the run (the detail-panel reference captures), appended after `steps` by the detail stories. */
+const laterSteps: CrewStep[] = [
+  {
+    at: 6600,
+    updates: {
+      researcher: { status: "done", task: "Found the cause", used: 104_000 },
+      coder: { status: "working", task: "Patching cart.ts", used: 98_000, cost: 0.29, elapsed: 2, handoff: { from: "lead", text: "Guard empty carts" } },
+      linter: { status: "working", task: "Linting cart.ts", used: 9_000, handoff: { from: "coder" } },
+    },
+  },
+  {
+    at: 8300,
+    updates: {
+      linter: { status: "done", task: "All clean", used: 15_000 },
+      coder: { task: "Waiting on tests", used: 136_000, cost: 0.41, elapsed: 3, handoff: { from: "linter", text: "All clean" } },
+      "test-runner": { status: "working", task: "182/214 passing", used: 37_000, handoff: { from: "coder" } },
+    },
+  },
+  {
+    at: 10000,
+    updates: {
+      lead: { task: "Watching the patch", used: 58_000, handoff: { from: "researcher", text: "Root cause: empty payment session" } },
+      "test-runner": { status: "done", task: "All 214 pass", used: 47_000 },
+      coder: { task: "Opening PR #482", used: 166_000, cost: 0.53, elapsed: 7, handoff: { from: "test-runner", text: "214/214 pass" } },
+    },
+  },
+];
+const allSteps = [...steps, ...laterSteps];
 
 const meta = {
   title: "Agents/Agent Crew",
@@ -141,6 +249,10 @@ const meta = {
     onStepChange: fn(),
     onTitleClick: fn(),
     onAgentSelect: fn(),
+    onOpenAgentChange: fn(),
+    onAgentMessage: fn(),
+    onAgentPause: fn(),
+    onAgentStop: fn(),
   },
   argTypes: {
     lead: { control: false },
@@ -161,6 +273,18 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/agent-crew-dark.mp4`). */
 export const Overview: Story = {};
+
+/** Pressing a card opens its detail panel (brief, model, time, cost, tokens, tools, last hand-off, actions). */
+export const DetailOpen: Story = {
+  args: { autoPlay: false, steps: allSteps, defaultStep: 5, defaultOpenAgent: "coder" },
+  argTypes: { defaultStep: { control: { type: "number", min: 0, max: allSteps.length } } },
+};
+
+/** The panel of a sub-agent: no tools, a longer hand-off, and a context bar that has turned amber on the coder. */
+export const DetailOpenSubAgent: Story = {
+  args: { autoPlay: false, steps: allSteps, defaultStep: 6, defaultOpenAgent: "web-search" },
+  argTypes: { defaultStep: { control: { type: "number", min: 0, max: allSteps.length } } },
+};
 
 /** Initial state: only the lead is working. */
 export const Planning: Story = { args: { autoPlay: false } };
@@ -198,11 +322,34 @@ function ControlledDemo(args: ComponentProps<typeof AgentCrew>) {
 /** The app owns the applied step count and moves the crew along; the built-in playback stays off. */
 export const Controlled: Story = { render: (args) => <ControlledDemo {...args} /> };
 
+function ControlledDetailDemo(args: ComponentProps<typeof AgentCrew>) {
+  const [open, setOpen] = useState<string | null>("researcher");
+  return (
+    <div>
+      <div className="mb-3 flex gap-2">
+        {["lead", "researcher", "coder"].map((id) => (
+          <button key={id} type="button" className="rounded-md bg-raised px-2 py-1 text-xs text-fg" onClick={() => setOpen(open === id ? null : id)}>
+            {open === id ? `Close ${id}` : `Open ${id}`}
+          </button>
+        ))}
+      </div>
+      <AgentCrew {...args} openAgent={open} onOpenAgentChange={setOpen} />
+    </div>
+  );
+}
+
+/** The app owns which panel is open; cards, the close button, Esc and outside presses report through `onOpenAgentChange`. */
+export const ControlledDetail: Story = {
+  args: { autoPlay: false, steps: allSteps, defaultStep: 5 },
+  render: (args) => <ControlledDetailDemo {...args} />,
+};
+
 /** Portuguese UI text. */
 export const Translated: Story = {
   args: {
     autoPlay: false,
     defaultStep: 2,
+    defaultOpenAgent: "researcher",
     title: "Corrigir o erro no checkout",
     labels: {
       contextUsed: "Contexto usado",
@@ -211,6 +358,15 @@ export const Translated: Story = {
       statusWorking: "A trabalhar",
       statusDone: "Concluído",
       statusIdle: "Inativo",
+      details: (name) => `Detalhes de ${name}`,
+      close: "Fechar",
+      running: "A correr",
+      time: "Tempo",
+      cost: "Custo",
+      tokens: "Tokens",
+      message: "Mensagem",
+      pause: "Pausar",
+      stop: "Parar",
     },
   },
 };
