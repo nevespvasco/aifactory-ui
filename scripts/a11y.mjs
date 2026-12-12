@@ -1,5 +1,6 @@
 // Accessibility + interaction sweep over every "Overview" story.
-// usage: node scripts/a11y.mjs [filter] [--conc=4]   (Storybook must run on :6006)
+// usage: node scripts/a11y.mjs [filter] [--conc=4] [--settle=1500]   (Storybook must run on :6006)
+// --settle: ms to wait after load before measuring. Stories with entrance fades report transient contrast at the default; use e.g. --settle=9000 to measure the settled state.
 import { spawn, execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,6 +10,7 @@ const SB = "http://localhost:6006";
 const CHROME = "/home/velhotexd/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell";
 const args = process.argv.slice(2);
 const conc = Number((args.find((a) => a.startsWith("--conc=")) ?? "--conc=4").slice(7));
+const settle = Number((args.find((a) => a.startsWith("--settle=")) ?? "--settle=1500").slice(9));
 const filter = args.find((a) => !a.startsWith("--"));
 const axeSrc = readFileSync("node_modules/axe-core/axe.min.js", "utf8");
 const tmp = mkdtempSync(join(tmpdir(), "a11y-"));
@@ -56,7 +58,7 @@ async function goto(tab, url) {
   await tab.s("Page.navigate", { url });
   await Promise.race([p, sleep(20000)]);
   listeners.splice(listeners.indexOf(l), 1);
-  await sleep(1500);
+  await sleep(settle);
 }
 const ev = async (tab, expression) => {
   const r = await tab.s("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
