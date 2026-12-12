@@ -32,7 +32,7 @@ export interface Stage {
   icon?: ReactNode;
   /** Small tags under the line, for example the models a stage uses. */
   chips?: StageChip[];
-  /** Accessible name of the card; defaults to "title: statusText". */
+  /** Accessible name of the card; defaults to the card's own text (title, status, detail, chips). A custom one should start with that visible text. */
   label?: string;
 }
 
@@ -109,7 +109,7 @@ export function StageStrip({ stages, currentId, onStageSelect, maxChips = 2, lab
               <button
                 type="button"
                 aria-current={stage.id === currentId ? "step" : undefined}
-                aria-label={stage.label ?? `${stage.title}: ${typeof statusText === "string" ? statusText : text.status[stage.status]}`}
+                aria-label={stage.label}
                 onClick={() => onStageSelect?.(stage.id, stage)}
                 className={cn(
                   "flex min-w-0 flex-1 flex-col items-stretch gap-0.5 self-stretch rounded-lg border px-2.5 py-1.5 text-left transition-colors duration-150 hover:bg-hover",

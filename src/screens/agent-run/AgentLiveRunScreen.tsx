@@ -154,7 +154,7 @@ export function AgentLiveRunScreen({
           <button type="button" aria-label={l.more} onClick={onMore} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><Ellipsis className="size-4" /></button>
         </>
       }
-      contentClassName="pb-8"
+      contentClassName="flex flex-col overflow-hidden"
       aside={
         <div className="flex h-full flex-col">
           <div className="flex h-10 shrink-0 items-center justify-between px-3">
@@ -192,6 +192,7 @@ export function AgentLiveRunScreen({
         </div>
       }
     >
+      <div tabIndex={0} role="region" aria-label={title} className="min-h-0 flex-1 overflow-y-auto pb-8 outline-offset-[-0.125rem]">
       <div className="mx-auto w-full max-w-[47.75rem] pt-5">
         <div className="flex items-center gap-2 text-[0.84375rem] text-muted"><span className="inline-flex items-center gap-1.5 text-fg"><span className="size-3 rounded-full border border-line-strong" />{source.agent}</span>· {source.startedBy}</div>
         <h1 className="mt-4 text-[1.625rem] font-medium leading-8 text-fg">{title}</h1>
@@ -259,6 +260,7 @@ export function AgentLiveRunScreen({
             })}
           </ol>
         </section>
+      </div>
       </div>
     </AgentApp>
   );

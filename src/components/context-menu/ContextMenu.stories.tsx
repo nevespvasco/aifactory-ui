@@ -39,7 +39,7 @@ const files: DemoFile[] = [
 ];
 
 /** Story scaffold from the recording: a file list whose rows and empty space open context menus. */
-function FilesDemo({ openOn, onSelect }: { openOn?: string; onSelect?: (id: string) => void }) {
+function FilesDemo({ openOn, modal, onSelect }: { openOn?: string; modal?: boolean; onSelect?: (id: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!openOn) return;
@@ -53,7 +53,7 @@ function FilesDemo({ openOn, onSelect }: { openOn?: string; onSelect?: (id: stri
     return () => clearTimeout(t);
   }, [openOn]);
   return (
-    <ContextMenu items={spaceItems} onSelect={onSelect}>
+    <ContextMenu items={spaceItems} onSelect={onSelect} modal={modal}>
       <div ref={ref} className="w-[400px] max-w-full rounded-xl border border-line bg-[#18181a]">
         <p className="m-0 flex h-12 items-center gap-1.5 px-4 text-[11px] font-medium tracking-[0.03em] text-muted">
           FILES <span className="text-[12px] font-normal text-subtle">{files.length}</span>
@@ -61,7 +61,7 @@ function FilesDemo({ openOn, onSelect }: { openOn?: string; onSelect?: (id: stri
         <ul className="m-0 -mt-[3px] list-none p-0 px-2 pb-[49px]">
           {files.map((f) => (
             <li key={f.id}>
-              <ContextMenu items={fileItems} onSelect={onSelect}>
+              <ContextMenu items={fileItems} onSelect={onSelect} modal={modal}>
                 <button
                   type="button"
                   data-file={f.id}
@@ -103,7 +103,8 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/context-menu-dark.mp4`): the menu is open on `export.ts`. */
 export const Overview: Story = {
-  render: (args) => <FilesDemo openOn="ts" onSelect={args.onSelect} />,
+  /* Non-modal so the open menu does not hide the page it sits in (a static, always-open menu would otherwise trip aria-hidden-focus). */
+  render: (args) => <FilesDemo openOn="ts" modal={false} onSelect={args.onSelect} />,
 };
 
 /** Closed; right-click a row, or the panel background for the second menu. */

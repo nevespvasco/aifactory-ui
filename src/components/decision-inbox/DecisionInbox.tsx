@@ -100,8 +100,10 @@ export function DecisionInbox({
         <span className="flex animate-[fade-in_400ms_var(--ease-out-quint)_both]">
           <DecisionInboxIcon />
         </span>
-        <h2 role="status" aria-live="polite" className="min-w-0 truncate text-[0.83125rem] font-normal text-fg">
-          {items.length ? formatHeading(items.length) : emptyLabel}
+        <h2 className="min-w-0 truncate text-[0.83125rem] font-normal text-fg">
+          <span role="status" aria-live="polite">
+            {items.length ? formatHeading(items.length) : emptyLabel}
+          </span>
         </h2>
       </header>
 

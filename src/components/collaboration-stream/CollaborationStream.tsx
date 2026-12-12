@@ -456,7 +456,8 @@ export function CollaborationStream({
         role="log"
         aria-live="polite"
         aria-label={text.agentMessages}
-        className="min-h-0 flex-1 overflow-y-auto px-2 pt-[1.625rem] pb-[1.875rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        tabIndex={0}
+        className="min-h-0 flex-1 overflow-y-auto outline-offset-[-0.125rem] px-2 pt-[1.625rem] pb-[1.875rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{
           maskImage: "linear-gradient(to bottom, transparent 0, #000 30px)",
           WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 30px)",

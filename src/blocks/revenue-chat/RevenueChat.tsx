@@ -301,8 +301,9 @@ function BarCard({ c, onAsk, fmtValue }: { c: StackedBarChart; onAsk?: (label: s
                   const r = 4, x0 = cx - 31;
                   return <path key={k} d={`M${x0} ${y1 + h}V${y1 + r}Q${x0} ${y1} ${x0 + r} ${y1}H${x0 + 62 - r}Q${x0 + 62} ${y1} ${x0 + 62} ${y1 + r}V${y1 + h}Z`} fill={b.colors[k]} />;
                 })}
-                <text x={cx} y={y(sum) - 14} fontSize="13" fill="#8a8a90" textAnchor="middle">{b.total}</text>
+                {/* Label first in the DOM so the visible text reads like the accessible name ("Europe, $613k"). */}
                 <text x={cx} y="284.7" fontSize="13.5" fill="#9b9ba0" textAnchor="middle">{b.label}</text>
+                <text x={cx} y={y(sum) - 14} fontSize="13" fill="#8a8a90" textAnchor="middle">{b.total}</text>
               </g>
             );
           })}

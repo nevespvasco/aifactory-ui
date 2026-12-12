@@ -424,7 +424,8 @@ export function HandoffRelay({
           ref={listRef}
           aria-label={text.relayLog}
           aria-live="polite"
-          className="m-0 h-[11rem] list-none overflow-y-auto px-4 py-2 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-8px),transparent)] [&::-webkit-scrollbar]:hidden"
+          tabIndex={0}
+          className="m-0 h-[11rem] list-none overflow-y-auto outline-offset-[-0.125rem] px-4 py-2 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-8px),transparent)] [&::-webkit-scrollbar]:hidden"
         >
           {rows.map(({ e, from, to }, i) => {
             const handoff = e.handoffTo != null && agents[to];

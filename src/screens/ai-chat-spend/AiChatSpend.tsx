@@ -223,11 +223,11 @@ function Lever({ l, value, onValue, saving, on, onToggle }: { l: SpendLever; val
       </div>
       {!l.toggle && (
         <div className="mt-2 flex items-center gap-3">
-          <Slider.Root value={[value]} onValueChange={([v]) => onValue(v ?? 0)} max={100} step={1} aria-label={l.title} className="relative flex h-4 flex-1 touch-none items-center">
+          <Slider.Root value={[value]} onValueChange={([v]) => onValue(v ?? 0)} max={100} step={1} className="relative flex h-4 flex-1 touch-none items-center">
             <Slider.Track className="relative h-[0.1875rem] grow rounded-full bg-raised">
               <Slider.Range className="absolute h-full rounded-full bg-[#2a7de1]" />
             </Slider.Track>
-            <Slider.Thumb className="block size-3.5 rounded-full bg-white shadow-card outline-none focus-visible:ring-2 focus-visible:ring-info" />
+            <Slider.Thumb aria-label={l.title} className="block size-3.5 rounded-full bg-white shadow-card outline-none focus-visible:ring-2 focus-visible:ring-info" />
           </Slider.Root>
           <span className="w-9 text-right text-[0.8125rem] text-muted">{value}%</span>
         </div>

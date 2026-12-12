@@ -67,6 +67,8 @@ export interface DropdownMenuProps {
   defaultOpen?: boolean;
   /** Called when the menu opens or closes. */
   onOpenChange?: (open: boolean) => void;
+  /** While open, hides the rest of the page from assistive tech, blocks pointer events outside and locks scroll (default `true`). `false` leaves the page usable. */
+  modal?: boolean;
   /** Side of the trigger the menu appears on. */
   side?: "top" | "right" | "bottom" | "left";
   /** Alignment against the trigger. */
@@ -184,6 +186,7 @@ export function DropdownMenu({
   open,
   defaultOpen,
   onOpenChange,
+  modal = true,
   side = "bottom",
   align = "end",
   sideOffset = 5,
@@ -192,7 +195,7 @@ export function DropdownMenu({
   contentClassName,
 }: DropdownMenuProps) {
   return (
-    <Radix.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+    <Radix.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} modal={modal}>
       <Radix.Trigger asChild disabled={disabled}>
         {children}
       </Radix.Trigger>

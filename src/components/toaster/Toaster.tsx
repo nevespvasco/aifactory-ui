@@ -214,7 +214,6 @@ export function Toaster({
   return (
     <ol
       ref={regionRef}
-      role="region"
       aria-label={`${label} (${hotkey})`}
       tabIndex={-1}
       {...rest}
@@ -315,7 +314,6 @@ function ToastItem({ data, index, hidden, frontHeight, onHeight, paused, duratio
     <motion.li
       ref={ref}
       data-toast
-      role="status"
       aria-live={data.type === "error" ? "assertive" : "polite"}
       aria-atomic
       aria-hidden={front ? undefined : true}

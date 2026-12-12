@@ -182,7 +182,7 @@ function Steps({ steps, ctx, branches }: { steps: TimelineStep[]; ctx: Ctx; bran
         group = step.group;
         return (
           <Fragment key={step.id}>
-            {heading && <li role="presentation" className="px-1 pb-0.5 pt-1.5 text-[0.625rem] font-medium uppercase tracking-[0.05em] text-subtle">{heading}</li>}
+            {heading && <li className="px-1 pb-0.5 pt-1.5 text-[0.625rem] font-medium uppercase tracking-[0.05em] text-subtle">{heading}</li>}
             <Item step={step} ctx={ctx} branch={branches} />
           </Fragment>
         );

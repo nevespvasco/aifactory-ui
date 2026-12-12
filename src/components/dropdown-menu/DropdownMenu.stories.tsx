@@ -37,7 +37,7 @@ const sortItems: DropdownMenuEntry[] = [
   { id: "cost", label: "Cost" },
 ];
 
-function RunsDemo({ defaultOpen, onSelect }: { defaultOpen?: boolean; onSelect?: (id: string) => void }) {
+function RunsDemo({ defaultOpen, modal, onSelect }: { defaultOpen?: boolean; modal?: boolean; onSelect?: (id: string) => void }) {
   const [notify, setNotify] = useState(true);
   return (
     <div className="w-[400px] max-w-full pb-[140px]"><div className="rounded-xl border border-line bg-[#18181a]">
@@ -58,7 +58,7 @@ function RunsDemo({ defaultOpen, onSelect }: { defaultOpen?: boolean; onSelect?:
               <span className="block truncate text-[13px] font-medium leading-[18px] text-fg">{r.name}</span>
               <span className="block truncate text-[12.5px] leading-[18px] text-muted">{r.meta}</span>
             </span>
-            <DropdownMenu items={runItems(notify, setNotify)} onSelect={onSelect} defaultOpen={defaultOpen && i === 0}>
+            <DropdownMenu items={runItems(notify, setNotify)} onSelect={onSelect} defaultOpen={defaultOpen && i === 0} modal={modal}>
               <button
                 type="button"
                 aria-label={`Actions for ${r.name}`}
@@ -95,7 +95,8 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/dropdown-menu-dark.mp4`): the first run's menu is open. */
 export const Overview: Story = {
-  render: (args) => <RunsDemo defaultOpen onSelect={args.onSelect} />,
+  /* Non-modal so the open menu does not hide the page it sits in (a static, always-open menu would otherwise trip aria-hidden-focus). */
+  render: (args) => <RunsDemo defaultOpen modal={false} onSelect={args.onSelect} />,
 };
 
 /** Closed; click ⋯ or focus it and press Enter / ArrowDown. */

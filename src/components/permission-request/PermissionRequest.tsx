@@ -269,6 +269,8 @@ export interface PermissionGrantProps {
   progress?: number;
   /** Label of the revoke action. */
   revokeLabel?: string;
+  /** Accessible name of the progress bar. */
+  progressLabel?: string;
   /** Called when the user revokes the grant. */
   onRevoke?: () => void;
   className?: string;
@@ -281,6 +283,7 @@ export function PermissionGrant({
   meta,
   progress,
   revokeLabel = "Revoke",
+  progressLabel = "Time left",
   onRevoke,
   className,
 }: PermissionGrantProps) {
@@ -314,6 +317,7 @@ export function PermissionGrant({
       {progress !== undefined && (
         <div
           role="progressbar"
+          aria-label={progressLabel}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(progress * 100)}

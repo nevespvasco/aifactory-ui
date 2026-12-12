@@ -47,6 +47,8 @@ export interface ContextMenuProps {
   onSelect?: (id: string) => void;
   /** Called when the menu opens or closes. */
   onOpenChange?: (open: boolean) => void;
+  /** While open, hides the rest of the page from assistive tech, blocks pointer events outside and locks scroll (default `true`). `false` leaves the page usable. */
+  modal?: boolean;
   /** Disables the menu; the native context menu is shown instead. */
   disabled?: boolean;
   /** Class for the menu surface. */
@@ -127,9 +129,9 @@ function Entries({ items, onSelect }: { items: ContextMenuEntry[]; onSelect?: (i
 }
 
 /** Right-click menu with icons, shortcuts, separators, submenus and a destructive style. */
-export function ContextMenu({ items, children, onSelect, onOpenChange, disabled, contentClassName }: ContextMenuProps) {
+export function ContextMenu({ items, children, onSelect, onOpenChange, modal = true, disabled, contentClassName }: ContextMenuProps) {
   return (
-    <Radix.Root onOpenChange={onOpenChange}>
+    <Radix.Root onOpenChange={onOpenChange} modal={modal}>
       <Radix.Trigger asChild disabled={disabled}>
         {children}
       </Radix.Trigger>
