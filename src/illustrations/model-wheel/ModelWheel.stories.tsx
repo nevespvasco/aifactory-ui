@@ -26,7 +26,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {};
+/** Roll it: mouse wheel or trackpad, drag, or the arrow keys when focused. The auto-advance waits while the pointer is on it. */
+export const Overview: Story = { args: { interactive: true, label: "Models" } };
+
+/** `interactive` off (the default): a decorative loop that ignores the pointer and lets the page scroll. */
+export const Decorative: Story = { args: { interactive: false, label: undefined } };
+
+/** No auto-advance: only the person moves it. `onActiveChange` reports every row. */
+export const Rollable: Story = { args: { autoPlay: false, interactive: true, label: "Models" } };
 export const Paused: Story = { args: { autoPlay: false, initialIndex: 4 } };
 export const Controlled: Story = { args: { active: 3 } };
 
@@ -36,7 +43,7 @@ export const ControlledByApp: Story = {
     const [index, setIndex] = useState(3);
     return (
       <div className="flex flex-col items-center gap-4">
-        <ModelWheel {...args} active={index} onActiveChange={setIndex} />
+        <ModelWheel {...args} active={index} onActiveChange={setIndex} interactive label="Models" />
         <button type="button" onClick={() => setIndex((index + 1) % args.items.length)} className="rounded-md border border-line px-2 py-1 text-[0.75rem] text-fg">
           Next model
         </button>
