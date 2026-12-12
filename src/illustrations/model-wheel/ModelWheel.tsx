@@ -32,13 +32,13 @@ export interface ModelWheelProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
 }
 
 /** Offsets (still px) of rows from the centre row, and their look. */
-const Y = [0, 37.5, 67.5, 87.5];
+const Y = [0, 37.8, 68.2, 87.5];
 /** Outer rows are squashed (wider than tall) and sharp, like rows turning away on a drum. */
 const SCALE_X = [1, 0.98, 0.91, 0.92];
-const SCALE_Y = [1, 0.96, 0.77, 0.5];
-const ALPHA = [1, 0.58, 0.5, 0.22];
+const SCALE_Y = [1, 0.92, 0.64, 0.42];
+const ALPHA = [1, 0.7, 0.46, 0.17];
 /** Brand marks stay brighter than their labels. */
-const ICON_ALPHA = [1, 0.9, 0.42, 0.14];
+const ICON_ALPHA = [1, 0.8, 0.6, 0.21];
 
 /** A vertical wheel: the highlighted row sits in a pill, neighbours shrink and fade away. */
 export function ModelWheel({ items, active, defaultActive, initialIndex, autoPlay = true, interval = 2000, onActiveChange, label, className, style, ...rest }: ModelWheelProps) {
@@ -73,8 +73,8 @@ export function ModelWheel({ items, active, defaultActive, initialIndex, autoPla
           <motion.div
             key={i}
             className={cn(
-              "absolute left-1/2 top-1/2 flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-[1rem] font-medium",
-              d === 0 ? "bg-[#2c2c2f] text-fg" : "text-muted",
+              "absolute left-1/2 top-1/2 flex items-center justify-center gap-[0.625rem] whitespace-nowrap rounded-xl text-[1rem] font-medium",
+              d === 0 ? "bg-[#2c2c2f] text-[#fafafa]" : "text-muted",
             )}
             style={{ width: 108, height: 38, marginLeft: -54, marginTop: -19, x: 0 }}
             initial={false}
