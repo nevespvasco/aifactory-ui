@@ -336,7 +336,7 @@ export function Calendar({
             key={d.id}
             className={cn(
               "flex-1 text-center text-[0.65625rem] leading-4",
-              d.today ? "font-medium text-fg" : d.muted ? "text-faint" : "text-subtle",
+              d.today ? "font-medium text-fg" : d.muted ? "text-subtle" : "text-muted",
             )}
           >
             {d.label}

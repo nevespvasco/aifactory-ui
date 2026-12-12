@@ -254,7 +254,7 @@ export function AgentRecap({
                         {it.count !== undefined && (
                           <span className="rounded-[0.3125rem] bg-[#29292c] px-[0.375rem] text-[0.75rem] font-medium leading-[1.125rem] tabular-nums text-fg-soft">{it.count}</span>
                         )}
-                        <span className="shrink-0 text-[0.71875rem] tabular-nums text-faint">{it.time}</span>
+                        <span className="shrink-0 text-[0.71875rem] tabular-nums text-subtle">{it.time}</span>
                       </div>
                       <div className="mt-[0.4375rem] flex items-center justify-end gap-[0.1875rem]">
                         {isDone ? (

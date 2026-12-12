@@ -462,7 +462,7 @@ export function AgentInbox({
 
   const counts = (it: InternalItem) =>
     it.searches === undefined && it.toolCalls === undefined ? null : (
-      <span className="flex shrink-0 items-center pl-2.5 text-[0.78125rem] text-[#77777d] tabular-nums">
+      <span className="flex shrink-0 items-center pl-2.5 text-[0.78125rem] text-subtle tabular-nums">
         {it.searches !== undefined && (
           <span className="flex items-center gap-1.5" title={t.searches(it.searches)}>
             <Search aria-hidden className="size-[0.6875rem]" strokeWidth={2.25} />
@@ -555,7 +555,7 @@ export function AgentInbox({
               {
                 <div className="pr-3.5 pb-3 pl-3">
                   <div className="h-px bg-line" />
-                  {it.model && <p className="mt-3 text-[0.78125rem] leading-[1.125rem] text-[#77777d]">{it.model}</p>}
+                  {it.model && <p className="mt-3 text-[0.78125rem] leading-[1.125rem] text-subtle">{it.model}</p>}
                   {log.length > 0 && (
                     <ol aria-label={t.activity} className="mt-2">
                       {log.map((entry, i) => {
@@ -583,7 +583,7 @@ export function AgentInbox({
                             />
                             {!latest && <span aria-hidden className="absolute top-[0.875rem] bottom-[-0.25rem] left-[1.5px] w-px bg-line" />}
                             <span className={cn("min-w-0 flex-1", latest ? "text-[#b9b9be]" : "text-[#a3a3a8]")}>{entry.text}</span>
-                            <span className="shrink-0 text-[0.78125rem] text-[#77777d]">{entry.time}</span>
+                            <span className="shrink-0 text-[0.78125rem] text-subtle">{entry.time}</span>
                           </motion.li>
                         );
                       })}
@@ -633,7 +633,7 @@ export function AgentInbox({
     <div {...props} className={cn("@container w-[44.75rem] max-w-full", disabled && "opacity-60", className)}>
       <div className="flex h-8 items-center justify-between">
         <nav aria-label={t.breadcrumb} className="flex items-center pl-px text-[0.875rem]">
-          <span className="text-[#77777d]">{section}</span>
+          <span className="text-subtle">{section}</span>
           <span aria-hidden className="mx-[0.6875rem] text-[#55555a]">
             /
           </span>
@@ -675,7 +675,7 @@ export function AgentInbox({
             <section key={col.id} aria-labelledby={headingId} className="min-w-0 rounded-[0.875rem] bg-[#18181a] p-[0.1875rem]">
               <header className="relative flex h-[2.125rem] items-center justify-center">
                 <Sparkle color="#3f83d6" className="absolute top-[0.8125rem] left-[0.8125rem] size-3" />
-                <h3 id={headingId} className="text-[0.6875rem] font-medium tracking-[0.09em] text-[#77777d] uppercase">
+                <h3 id={headingId} className="text-[0.6875rem] font-medium tracking-[0.09em] text-subtle uppercase">
                   {col.label}
                 </h3>
                 <span

@@ -217,27 +217,27 @@ function TaskCard({ layoutId, task, percent, part, past, lifted, appear, reduced
   const body = (
     <>
       <div className="flex h-[1.125rem] items-center gap-1.5">
-        <span className="grid size-[1.125rem] shrink-0 place-items-center rounded-[0.3125rem] border border-line bg-[#151517] [&_svg]:size-[0.8125rem]">
+        <span className={cn("grid size-[1.125rem] shrink-0 place-items-center rounded-[0.3125rem] border border-line bg-[#151517] [&_svg]:size-[0.8125rem]", past && "opacity-50")}>
           {task.icon}
         </span>
-        <span className="min-w-0 flex-1 truncate text-[0.734375rem] font-medium leading-[1.125rem] text-fg">{task.title}</span>
+        <span className={cn("min-w-0 flex-1 truncate text-[0.734375rem] font-medium leading-[1.125rem]", past ? "text-subtle" : "text-fg")}>{task.title}</span>
         {part && (
           <span className="shrink-0 text-[0.65625rem] tabular-nums text-subtle">
             {part[0]}/{part[1]}
           </span>
         )}
       </div>
-      <p className="truncate pl-6 text-[0.671875rem] leading-[1.125rem] text-[#8a8a8c]">{desc}</p>
-      <div className="flex h-[1.125rem] items-center pl-6 text-[0.6875rem] tabular-nums text-[#b4b4b8]">
+      <p className={cn("truncate pl-6 text-[0.671875rem] leading-[1.125rem]", past ? "text-subtle" : "text-[#8a8a8c]")}>{desc}</p>
+      <div className={cn("flex h-[1.125rem] items-center pl-6 text-[0.6875rem] tabular-nums", past ? "text-subtle" : "text-[#b4b4b8]")}>
         <span className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden">
           {task.metrics?.map((m, i) => (
-            <span key={i} className="flex items-center gap-1 [&_svg]:size-[0.6875rem] [&_svg]:text-[#a4a4a8]" aria-label={m.label}>
+            <span key={i} className={cn("flex items-center gap-1 [&_svg]:size-[0.6875rem] [&_svg]:text-[#a4a4a8]", past && "[&_svg]:opacity-50")} aria-label={m.label}>
               {m.icon}
               {m.value}
             </span>
           ))}
         </span>
-        <span className="ml-2 shrink-0 rounded-[0.25rem] bg-white/[0.07] px-1 text-[0.65625rem] leading-[0.84375rem] text-[#b4b4b8]">
+        <span className={cn("ml-2 shrink-0 rounded-[0.25rem] px-1 text-[0.65625rem] leading-[0.84375rem]", past ? "bg-white/[0.035] text-subtle" : "bg-white/[0.07] text-[#b4b4b8]")}>
           {Math.round(percent)}%
         </span>
       </div>
@@ -279,7 +279,7 @@ function TaskCard({ layoutId, task, percent, part, past, lifted, appear, reduced
       ) : (
         <motion.div
           layout="position"
-          className={cn("relative flex flex-col px-1.5 pb-1 pt-[0.3125rem]", past && "opacity-50")}
+          className="relative flex flex-col px-1.5 pb-1 pt-[0.3125rem]"
         >
           {body}
         </motion.div>
@@ -628,7 +628,7 @@ interface RowProps {
 function Row({ time, si, days, placed, merging, flying, closed, capacity, nowDayIndex, nowSession, reduced, slotLabel, scheduleLabel }: RowProps) {
   return (
     <>
-      <div className="pr-[0.1875rem] pt-[0.375rem] text-right text-[0.6875rem] tabular-nums leading-4 text-[#68686c]">{time}</div>
+      <div className="pr-[0.1875rem] pt-[0.375rem] text-right text-[0.6875rem] tabular-nums leading-4 text-subtle">{time}</div>
       {days.map((d, di) => {
         const id = slotId(d.id, si);
         const past = closed.has(id);

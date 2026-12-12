@@ -424,7 +424,7 @@ export function DecisionTable({
                     key={col.key}
                     className={cn(
                       "flex items-center gap-2 text-sm text-fg-soft transition-colors duration-300",
-                      failed && "text-subtle",
+                      failed && "text-muted",
                       (active || matched) && "text-fg",
                     )}
                   >
@@ -433,7 +433,7 @@ export function DecisionTable({
                   </span>
                 );
               })}
-              <span role="cell" className={cn("flex h-full items-center border-l border-line pl-2.5 transition-opacity duration-300", failed && "opacity-50")}>
+              <span role="cell" className={cn("flex h-full items-center border-l border-line pl-2.5 transition-opacity duration-300", failed && "opacity-90")}>
                 <motion.span key={matched ? "m" : "i"} initial={matched && !reduce ? { opacity: 0 } : false} animate={{ opacity: 1 }} className="flex">
                   <Outcome rule={rule} />
                 </motion.span>

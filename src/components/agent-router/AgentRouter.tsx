@@ -237,7 +237,7 @@ const Tags = ({ tags }: { tags?: RouterTag[] }) =>
           key={t.label}
           className={cn(
             "rounded-[0.3125rem] px-[0.375rem] text-[0.6875rem] font-medium leading-[1.0625rem]",
-            t.tone === "danger" ? "bg-[#4a2224] text-[#f0625f]" : t.tone === "warning" ? "bg-[#3a2819] text-[#f0a955]" : "bg-[#29292c] text-fg-soft",
+            t.tone === "danger" ? "bg-[#4a2224] text-[#f4706d]" : t.tone === "warning" ? "bg-[#3a2819] text-[#f0a955]" : "bg-[#29292c] text-fg-soft",
           )}
         >
           {t.label}

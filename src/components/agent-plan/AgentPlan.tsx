@@ -338,7 +338,7 @@ export function AgentPlan({
                   </span>
                 )}
                 <span className="flex items-center gap-2 text-[0.75rem] leading-5 text-subtle">
-                  {s.description && <span className="truncate text-[#7d7d83]">{s.description}</span>}
+                  {s.description && <span className="truncate text-subtle">{s.description}</span>}
                   {s.tool && (
                     <code className="shrink-0 rounded-[0.3125rem] bg-[#28282b] px-[0.3125rem] font-mono text-[0.6875rem] leading-4 text-muted">{s.tool}</code>
                   )}

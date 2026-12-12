@@ -228,7 +228,7 @@ function IssueCardBody({ issue, agentStatusLabel, t }: { issue: AgentIssue; agen
         </span>
         <RefIcon aria-hidden className="ml-2.5 size-3.5 shrink-0 text-[#85858b]" strokeWidth={1.75} />
         <span className="ml-1.5 min-w-0 truncate text-[0.8125rem] font-medium tracking-[0.01em] text-[#85858b]">{issue.refLabel}</span>
-        <span className="ml-auto shrink-0 pl-3 text-[0.75rem] tracking-[-0.01em] text-[#7c7c82]">{issue.time}</span>
+        <span className="ml-auto shrink-0 pl-3 text-[0.75rem] tracking-[-0.01em] text-subtle">{issue.time}</span>
       </div>
       <h3 className="mt-2.5 truncate text-[0.875rem] leading-5 tracking-[-0.01em] font-medium text-white">{issue.title}</h3>
       <p className="mt-1 line-clamp-2 text-[0.8125rem] leading-5 tracking-[-0.012em] text-[#9d9da2]">{issue.description}</p>
@@ -251,7 +251,7 @@ function IssueCardBody({ issue, agentStatusLabel, t }: { issue: AgentIssue; agen
           </span>
         ))}
         {issue.agent && (
-          <span className="ml-auto flex shrink-0 items-center gap-2 pl-3 tracking-[-0.02em] text-[#7c7c82]">
+          <span className="ml-auto flex shrink-0 items-center gap-2 pl-3 tracking-[-0.02em] text-subtle">
             <span>
               {issue.agent.name} {issue.agent.status ?? agentStatusLabel}
             </span>
@@ -472,7 +472,7 @@ export function AgentIssueStack({
         <button type="button" aria-label={t.previous} disabled={!canPrev} onClick={() => go(index - 1)} className={pagerBtn}>
           <ChevronLeft aria-hidden className="size-4" strokeWidth={1.75} />
         </button>
-        <span aria-live="polite" className="w-[3.75rem] text-center text-[0.8125rem] text-[#7c7c82] tabular-nums">
+        <span aria-live="polite" className="w-[3.75rem] text-center text-[0.8125rem] text-subtle tabular-nums">
           <span className="sr-only">{t.issuePrefix}</span>
           {n ? index + 1 : 0} / {n}
         </span>

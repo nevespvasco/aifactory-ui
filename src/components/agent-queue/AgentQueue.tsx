@@ -493,7 +493,7 @@ export function AgentQueue({
                             <ArrowUp className="size-[0.5625rem]" strokeWidth={2.5} aria-label={t.priority} />
                           </span>
                         )}
-                        <span className={cn("relative text-[0.75rem] tabular-nums", r.finishedAt !== undefined || limited ? "text-subtle" : tone.time)}>
+                        <span className={cn("relative text-[0.75rem] tabular-nums", r.finishedAt !== undefined || limited ? "text-muted" : tone.time)}>
                           {r.finishedAt !== undefined ? (r.job.fails ? t.failed : t.done) : limited ? t.paused : t.seconds(r.elapsed)}
                         </span>
                       </span>

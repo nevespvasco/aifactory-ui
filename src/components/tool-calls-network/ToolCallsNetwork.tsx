@@ -470,7 +470,7 @@ export function ToolCallsNetwork({
                 value={t.value}
                 className="h-6 rounded-[0.4375rem] px-[0.5625rem] font-medium text-fg-soft transition-colors duration-150 ease-out-quint hover:text-fg data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg data-[state=on]:shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_1px_2px_rgb(0_0_0/0.4)]"
               >
-                {t.label} <span className="ml-0.5 font-normal text-subtle tabular-nums">{counts[t.value]}</span>
+                {t.label} <span className="ml-0.5 font-normal text-muted tabular-nums">{counts[t.value]}</span>
               </ToggleGroup.Item>
             ))}
           </ToggleGroup.Root>
@@ -632,7 +632,7 @@ export function ToolCallsNetwork({
                     >
                       {c.name}
                     </span>
-                    {c.detail && <span className="truncate text-xs text-[#7e7e84]">{c.detail}</span>}
+                    {c.detail && <span className="truncate text-xs text-subtle">{c.detail}</span>}
                     {error && c.errorLabel && (
                       <span className="shrink-0 rounded-[0.25rem] bg-danger-bg px-1 text-[0.6875rem] leading-4 font-medium text-danger">
                         {c.errorLabel}

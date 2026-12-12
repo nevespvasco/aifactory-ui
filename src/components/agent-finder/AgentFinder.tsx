@@ -279,7 +279,7 @@ function StatRows({ label, stats, format }: { label: string; stats: FinderStat[]
       <dl>
         {stats.map((s) => (
           <div key={s.label} className="flex h-[1.625rem] items-center justify-between gap-3 border-t border-line text-[0.75rem]">
-            <dt className="truncate text-[#7d7d83]">{s.label}</dt>
+            <dt className="truncate text-subtle">{s.label}</dt>
             <dd className={cn("flex shrink-0 items-center gap-1.5 tabular-nums", s.tone === "danger" ? "text-[#ff6259]" : "text-fg")}>
               {s.tone === "danger" && <span aria-hidden className="size-[0.34375rem] rounded-full bg-[#ff453a]" />}
               {format(s.value)}
@@ -431,7 +431,7 @@ export function AgentFinder({
         </button>
         <div className="ml-[0.6875rem] min-w-0 flex-1">
           <h3 className="truncate text-[0.9375rem] leading-[1.125rem] font-semibold text-fg">{title}</h3>
-          {subtitle && <p className="truncate text-[0.7rem] leading-[0.9375rem] text-[#7d7d83]">{subtitle}</p>}
+          {subtitle && <p className="truncate text-[0.7rem] leading-[0.9375rem] text-subtle">{subtitle}</p>}
         </div>
         <div role="radiogroup" aria-label={t.view} className="ml-3 flex h-7 shrink-0 items-center gap-0.5 rounded-lg bg-[#2a2a2c] p-0.5">
           {(
@@ -614,7 +614,7 @@ export function AgentFinder({
             <span className="truncate text-fg-soft">{selected.name}</span>
           </>
         )}
-        <span role="status" className="ml-auto shrink-0 pl-3 text-[#77777d]">
+        <span role="status" className="ml-auto shrink-0 pl-3 text-subtle">
           {t.itemSummary(agents.length, running, query.trim() && shown.length !== agents.length ? shown.length : undefined)}
         </span>
       </div>

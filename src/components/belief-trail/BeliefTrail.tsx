@@ -198,7 +198,7 @@ export function BeliefTrail({
         </span>
       </header>
 
-      <div className="mt-[0.875rem] flex h-[1.125rem] w-[7rem] items-center text-[0.6875rem] text-[#828284]" aria-hidden>
+      <div className="mt-[0.875rem] flex h-[1.125rem] w-[7rem] items-center text-[0.6875rem] text-subtle" aria-hidden>
         <span className="w-[1.1875rem] text-center">{axis[0]}</span>
         <span className="ml-auto w-[1.4375rem] text-center">{axis[1]}</span>
       </div>

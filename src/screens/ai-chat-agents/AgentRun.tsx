@@ -136,14 +136,15 @@ const STACK =
 
 const card = "absolute rounded-xl border bg-[#18181a] px-3 pt-2.5";
 
-function Tag({ tone, children }: { tone: "info" | "warn" | "mute"; children: ReactNode }) {
+/** `dim`: the card sits under a 60% opacity wrapper, so the muted tone is lifted to stay at 4.5:1 after the fade. */
+function Tag({ tone, dim, children }: { tone: "info" | "warn" | "mute"; dim?: boolean; children: ReactNode }) {
   return (
     <span
       className={cn(
         "ml-auto inline-flex h-[1.125rem] items-center gap-1 rounded-[0.3125rem] px-1.5 text-[0.625rem]",
         tone === "info" && "bg-info-bg text-info",
         tone === "warn" && "bg-warning-bg text-warning",
-        tone === "mute" && "bg-raised text-[#909096]",
+        tone === "mute" && (dim ? "bg-raised text-[#d4d4d7]" : "bg-raised text-[#909096]"),
       )}
     >
       {children}
@@ -242,12 +243,13 @@ export function AgentRunScreen({
       {p.agents.map((a, i) => {
         const first = i === 0;
         const mode = first ? rState : working ? "queued" : "idle";
+        const dim = mode !== "work" && mode !== "stuck" && !first;
         const steps = first ? (a.steps ?? []).slice(0, t >= T.hubspot || stuck ? 2 : working ? 1 : 0) : [];
         const done = first ? (stuck ? 1 : t >= T.hubspot ? 1 : 0) : 0;
         return (
           <div
             key={a.id}
-            className={cn(card, mode === "stuck" ? "border-[#8a6a35]" : "border-line", mode !== "work" && mode !== "stuck" && !first && "opacity-60")}
+            className={cn(card, mode === "stuck" ? "border-[#8a6a35]" : "border-line", dim && "opacity-60")}
             style={{ left: X[i]! - 111, top: 455, width: 223, height: 136 }}
           >
             <div className="flex items-center gap-1.5 text-[0.75rem] font-medium text-fg [&_svg]:size-3.5">
@@ -265,10 +267,10 @@ export function AgentRunScreen({
                   {p.needsYouLabel}
                 </Tag>
               )}
-              {mode === "queued" && <Tag tone="mute">{p.queuedLabel}</Tag>}
-              {mode === "idle" && <Tag tone="mute">{p.idleLabel}</Tag>}
+              {mode === "queued" && <Tag tone="mute" dim={dim}>{p.queuedLabel}</Tag>}
+              {mode === "idle" && <Tag tone="mute" dim={dim}>{p.idleLabel}</Tag>}
             </div>
-            <div className="mt-1.5 text-[0.65625rem] text-muted">
+            <div className={cn("mt-1.5 text-[0.65625rem]", dim ? "text-[#cdcdd0]" : "text-muted")}>
               {a.role} · {a.model}
               {first && steps.length > 0 ? ` · ${done}/${a.steps?.length ?? 0}` : ""}
             </div>
@@ -281,7 +283,7 @@ export function AgentRunScreen({
                 ))}
               </ul>
             ) : (
-              <div className="mt-3 text-[0.65625rem] text-[#909096]">{mode === "idle" ? p.nothingYet : p.waitsLabel}</div>
+              <div className={cn("mt-3 text-[0.65625rem]", dim ? "text-[#cdcdd0]" : "text-[#909096]")}>{mode === "idle" ? p.nothingYet : p.waitsLabel}</div>
             )}
           </div>
         );

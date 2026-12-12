@@ -293,7 +293,7 @@ function StatusLine({ status, time, labels }: { status: HypothesisStatus; time?:
       </span>
     );
   return (
-    <span className="flex items-center gap-[0.4375rem] text-[#6f6f75]">
+    <span className="flex items-center gap-[0.4375rem] text-subtle">
       <span aria-hidden className="size-[0.5rem] shrink-0 rounded-full border-[1.25px] border-current" />
       {labels.notChecked}
     </span>

@@ -68,7 +68,7 @@ export const Overview: Story = {
               onClick={() => setActive(t.id)}
               className={cn(
                 "h-6 rounded-[6px] px-[11px] text-[12.5px] font-medium transition-colors duration-150 ease-out-quint",
-                t.id === active ? "bg-[#444446] text-fg shadow-card" : "text-[#8f8f91] hover:text-fg",
+                t.id === active ? "bg-[#444446] text-fg shadow-card" : "text-muted hover:text-fg",
               )}
             >
               {t.tab}

@@ -594,9 +594,9 @@ export function AgentBranches({
                 const idle = tokens === null;
                 const text = idle ? "–" : `${Math.round(tokens / 1000)}k`;
                 return (
-                  <li key={a.id} className={cn("flex h-[1.375rem] items-center text-[0.71875rem] transition-opacity duration-300", idle && "opacity-45")}>
-                    <Glyph agent={a} working={isWorking(a.id)} dim={false} />
-                    <span className="ml-2.5 w-[6.875rem] shrink-0 truncate text-muted">{a.name}</span>
+                  <li key={a.id} className="flex h-[1.375rem] items-center text-[0.71875rem]">
+                    <Glyph agent={a} working={isWorking(a.id)} dim={idle} />
+                    <span className={cn("ml-2.5 w-[6.875rem] shrink-0 truncate transition-colors duration-300", idle ? "text-subtle" : "text-muted")}>{a.name}</span>
                     <span
                       role="meter"
                       aria-label={l.contextOf(a.name)}
@@ -604,7 +604,7 @@ export function AgentBranches({
                       aria-valuemax={contextWindow}
                       aria-valuenow={Math.round(tokens ?? 0)}
                       aria-valuetext={idle ? l.notStarted : l.tokensOf(text, Math.round(contextWindow / 1000))}
-                      className="h-[0.3125rem] min-w-0 flex-1 overflow-hidden rounded-full bg-[#2e2e31]"
+                      className={cn("h-[0.3125rem] min-w-0 flex-1 overflow-hidden rounded-full bg-[#2e2e31] transition-opacity duration-300", idle && "opacity-45")}
                     >
                       <span
                         className="block h-full rounded-full"
@@ -614,7 +614,7 @@ export function AgentBranches({
                         }}
                       />
                     </span>
-                    <span className="w-[2.375rem] shrink-0 text-right font-medium tabular-nums text-fg">{text}</span>
+                    <span className={cn("w-[2.375rem] shrink-0 text-right font-medium tabular-nums transition-colors duration-300", idle ? "text-subtle" : "text-fg")}>{text}</span>
                   </li>
                 );
               })}

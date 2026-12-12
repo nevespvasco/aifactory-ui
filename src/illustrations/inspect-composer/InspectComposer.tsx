@@ -103,7 +103,7 @@ export function InspectComposer({ message, mode, folder, connect, apps, highligh
         <div className="absolute" style={{ left: -120, top: 190, width: CARD }}>
           <Toolbar mode={mode} />
         </div>
-        <div className="absolute flex items-center text-[1rem] text-subtle opacity-50" style={{ left: -120, top: 246, width: CARD }}>
+        <div className="absolute flex items-center text-[1rem] text-subtle" style={{ left: -120, top: 246, width: CARD }}>
           <span className="ml-[5.625rem]">{folder}</span>
           <span className="ml-auto mr-[2.5rem]">{connect}</span>
         </div>

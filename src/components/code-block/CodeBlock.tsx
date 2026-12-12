@@ -41,7 +41,7 @@ const colors: Record<CodeTokenType, string> = {
   keyword: "text-code-keyword",
   string: "text-code-string",
   number: "text-code-number",
-  comment: "text-code-comment",
+  comment: "text-[#92929a]",
   function: "text-code-function",
   command: "text-code-function",
 };
@@ -153,7 +153,7 @@ export function CodeBlock({
                 {showLineNumbers && (
                   <span
                     aria-hidden
-                    className={cn("mr-3.5 shrink-0 select-none text-right", hl ? "text-muted" : "text-faint")}
+                    className={cn("mr-3.5 shrink-0 select-none text-right", hl ? "text-muted" : "text-subtle")}
                     style={{ width: `${Math.max(gutter, 2)}ch` }}
                   >
                     {i + 1}

@@ -192,12 +192,12 @@ export function AgentTrail({ title, agentName, agentIcon, steps, tick = true, cl
                   </span>
                 )}
                 {running && step.elapsedSeconds !== undefined && (
-                  <span className="ml-[0.4375rem] shrink-0 text-[0.75rem] text-[#676769]">
+                  <span className="ml-[0.4375rem] shrink-0 text-[0.75rem] text-subtle">
                     <Timer seconds={step.elapsedSeconds} tick={tick} />
                   </span>
                 )}
                 {step.status === "done" && step.duration && (
-                  <span className="ml-2 shrink-0 text-[0.75rem] tabular-nums text-[#676769]">{step.duration}</span>
+                  <span className="ml-2 shrink-0 text-[0.75rem] tabular-nums text-subtle">{step.duration}</span>
                 )}
                 {step.status === "approval" && (
                   <span className="ml-2 inline-flex h-5 shrink-0 items-center rounded-[0.3125rem] bg-[#3b2e26] px-[0.4375rem] text-[0.75rem] font-medium text-[#ffbb6d]">
@@ -275,7 +275,7 @@ export function AgentTrail({ title, agentName, agentIcon, steps, tick = true, cl
                             >
                               {sub.label}
                             </span>
-                            {sub.meta && <span className="ml-2 shrink-0 text-[0.6875rem] tabular-nums text-[#676769]">{sub.meta}</span>}
+                            {sub.meta && <span className="ml-2 shrink-0 text-[0.6875rem] tabular-nums text-subtle">{sub.meta}</span>}
                           </motion.li>
                         );
                       })}

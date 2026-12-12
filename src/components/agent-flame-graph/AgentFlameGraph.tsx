@@ -398,7 +398,7 @@ export function AgentFlameGraph({
               <span aria-current="page" className="truncate font-medium text-fg-soft">{zoomed.span.label ?? t.kinds[zoomed.span.kind]}</span>
             </>
           ) : (
-            <span className="ml-2.5 truncate text-xs text-faint">{hint}</span>
+            <span className="ml-2.5 truncate text-xs text-subtle">{hint}</span>
           )}
         </nav>
         <label

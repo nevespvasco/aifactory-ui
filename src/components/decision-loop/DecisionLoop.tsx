@@ -296,16 +296,16 @@ const nodeBase = "absolute overflow-hidden rounded-xl border border-line bg-[#1c
 const inner = "relative mx-1.5 rounded-[0.625rem] border border-line bg-[#242426]";
 
 const tagTone: Record<LoopTagTone, string> = {
-  info: "bg-[#1a2f42] text-[#4a86b8] [&>b]:text-[#63b4f5]",
-  violet: "bg-[#33223f] text-[#9670b5] [&>b]:text-[#c99cf0]",
-  teal: "bg-[#183236] text-[#5c9a93] [&>b]:text-[#7fd8c8]",
+  info: "bg-[#1a2f42] text-[#699bc4] [&>b]:text-[#63b4f5]",
+  violet: "bg-[#33223f] text-[#a584bf] [&>b]:text-[#c99cf0]",
+  teal: "bg-[#183236] text-[#67a19a] [&>b]:text-[#7fd8c8]",
 };
 
 const kwTone = {
-  IF: "bg-[#3c2736] text-[#c2458a]",
+  IF: "bg-[#3c2736] text-[#d379ab]",
   AND: "bg-[#3f342b] text-[#efc08b]",
   THEN: "bg-[#29402f] text-[#92d1b2]",
-  ELSE: "bg-[#363638] text-[#9b9ba0]",
+  ELSE: "bg-[#363638] text-[#a0a0a4]",
 } as const;
 
 const chip = "inline-flex h-[1.1875rem] items-center rounded-[0.3125rem] px-[0.3125rem] font-mono text-[0.71875rem] leading-none";

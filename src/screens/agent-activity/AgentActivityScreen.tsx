@@ -305,12 +305,12 @@ export function AgentActivityScreen({
                     >
                       <span className="w-[2.625rem] shrink-0 text-[0.875rem] text-[#909096]">{r.time}</span>
                       <span className="inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white text-[#18181a] [&_svg]:size-[1.375rem]">{r.icon}</span>
-                      <div className={cn("min-w-0 flex-1", r.state === "undone" && "opacity-50")}>
+                      <div className={cn("min-w-0 flex-1", r.state === "undone" && "opacity-60")}>
                         <div className={cn("truncate text-[0.875rem] text-fg", r.state === "undone" && "line-through")}>{r.title}</div>
-                        <div className="flex items-center gap-1.5 text-[0.8125rem] text-muted">
+                        <div className={cn("flex items-center gap-1.5 text-[0.8125rem]", r.state === "undone" ? "text-[#cdcdd0]" : "text-muted")}>
                           <Dot className={r.mode === "own" ? "bg-info" : "bg-warning"} />
                           {r.mode === "own" ? labels.own : labels.approved}
-                          <span className="text-[#909096]">· {r.context}</span>
+                          <span className={r.state === "undone" ? undefined : "text-[#909096]"}>· {r.context}</span>
                         </div>
                       </div>
                     </div>

@@ -148,9 +148,10 @@ export type AgentOrchestrationProps = Omit<AgentOrchestrationScreenProps, "shell
   canvasClassName?: string;
 };
 
-function StatusPill({ s, label }: { s: OrchStatus; label: string }) {
+/** `dim`: the node sits under a 60% opacity wrapper (queued), so the label tone is lifted to stay at 4.5:1 after the fade. */
+function StatusPill({ s, label, dim }: { s: OrchStatus; label: string; dim?: boolean }) {
   return (
-    <span className={cn("inline-flex h-[1.125rem] shrink-0 items-center gap-1 rounded-[0.3125rem] px-1 text-[0.625rem]", pill[s])}>
+    <span className={cn("inline-flex h-[1.125rem] shrink-0 items-center gap-1 rounded-[0.3125rem] px-1 text-[0.625rem]", pill[s], dim && s === "queued" && "text-[#cdcdd0]")}>
       {s === "done" && <Check className="size-2.5 stroke-[2.5]" />}
       {s === "running" && <span className="size-2.5 animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />}
       {s === "failed" && <AlertTriangle className="size-2.5" />}
@@ -227,7 +228,7 @@ export function AgentOrchestration({
               const live = n.status === "running" && n.liveSeconds !== undefined;
               return (
                 <div key={n.id} className={cn("absolute", n.status === "queued" && "opacity-60")} style={{ left: n.x, top: n.y }}>
-                  <span className="absolute -top-[1.3125rem] left-0 rounded-[0.25rem] bg-raised px-1.5 text-[0.5625rem] leading-4 tracking-wide text-muted">{n.tag}</span>
+                  <span className={cn("absolute -top-[1.3125rem] left-0 rounded-[0.25rem] bg-raised px-1.5 text-[0.5625rem] leading-4 tracking-wide", n.status === "queued" ? "text-[#d4d4d7]" : "text-muted")}>{n.tag}</span>
                   <article
                     className={cn("origin-top-left scale-[0.7] rounded-lg border border-line bg-[#1a1a1c] px-3 pt-2", onSelectNode && "cursor-pointer hover:border-line-strong focus-visible:outline-2")}
                     style={{ width: CARD_W / 0.7, height: CARD_H / 0.7 }}
@@ -237,14 +238,14 @@ export function AgentOrchestration({
                     <div className="flex h-6 items-center gap-2">
                       <span className="inline-flex size-6 items-center justify-center rounded-md bg-sunken [&_svg]:size-4">{n.icon}</span>
                       <span className="min-w-0 flex-1 truncate text-[0.875rem] font-medium text-fg">{n.name}</span>
-                      <StatusPill s={n.status} label={statusLabels[n.status]} />
+                      <StatusPill s={n.status} label={statusLabels[n.status]} dim={n.status === "queued"} />
                     </div>
-                    <p className="mt-[0.6875rem] truncate text-[0.8125rem] leading-4 text-muted">{n.task}</p>
-                    <div className="mt-4 flex h-6 items-center gap-2 rounded-md bg-sunken px-2 text-[0.8125rem] text-[#909096]">
+                    <p className={cn("mt-[0.6875rem] truncate text-[0.8125rem] leading-4", n.status === "queued" ? "text-[#cdcdd0]" : "text-muted")}>{n.task}</p>
+                    <div className={cn("mt-4 flex h-6 items-center gap-2 rounded-md bg-sunken px-2 text-[0.8125rem]", n.status === "queued" ? "text-[#cdcdd0]" : "text-[#909096]")}>
                       <span className="flex items-center gap-1 text-muted [&_svg]:size-3.5">{n.tools}</span>
                       <span className="min-w-0 flex-1 truncate">{n.model}</span>
                       <span className="text-fg">{n.cost}</span>
-                      {(n.time || live) && <span className="text-muted">· {live ? fmtDur(n.liveSeconds! + t) : n.time}</span>}
+                      {(n.time || live) && <span className={n.status === "queued" ? "text-[#cdcdd0]" : "text-muted"}>· {live ? fmtDur(n.liveSeconds! + t) : n.time}</span>}
                     </div>
                   </article>
                 </div>

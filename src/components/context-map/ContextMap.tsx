@@ -73,12 +73,12 @@ const defaultLabels: ContextMapLabels = {
 };
 
 const tones: Record<ContextMapKind, { box: string; label: string; sub: string }> = {
-  system: { box: "bg-[#2a2a2c] border-[#343437]", label: "text-[#c8c8cc]", sub: "text-[#77777c]" },
-  tools: { box: "bg-[#23323c] border-[#2e4753]", label: "text-[#5cc0e8]", sub: "text-[#4a8faa]" },
-  memory: { box: "bg-[#372e45] border-[#4c3f60]", label: "text-[#d9c2f5]", sub: "text-[#9582ae]" },
-  chat: { box: "bg-[#372e45] border-[#4c3f60]", label: "text-[#d9c2f5]", sub: "text-[#9582ae]" },
-  file: { box: "bg-[#23344a] border-[#2f4a69]", label: "text-[#8cc4f8]", sub: "text-[#5a8ab8]" },
-  "tool-result": { box: "bg-[#40312a] border-[#6a4a36]", label: "text-[#f5b062]", sub: "text-[#b98555]" },
+  system: { box: "bg-[#2a2a2c] border-[#343437]", label: "text-[#c8c8cc]", sub: "text-[#929296]" },
+  tools: { box: "bg-[#23323c] border-[#2e4753]", label: "text-[#5cc0e8]", sub: "text-[#67a1b8]" },
+  memory: { box: "bg-[#372e45] border-[#4c3f60]", label: "text-[#d9c2f5]", sub: "text-[#a595ba]" },
+  chat: { box: "bg-[#372e45] border-[#4c3f60]", label: "text-[#d9c2f5]", sub: "text-[#a595ba]" },
+  file: { box: "bg-[#23344a] border-[#2f4a69]", label: "text-[#8cc4f8]", sub: "text-[#79a0c5]" },
+  "tool-result": { box: "bg-[#40312a] border-[#6a4a36]", label: "text-[#f5b062]", sub: "text-[#c2956b]" },
 };
 
 const defaultKindLabels: Record<ContextMapKind, string> = {

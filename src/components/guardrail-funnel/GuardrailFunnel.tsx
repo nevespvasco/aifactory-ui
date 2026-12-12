@@ -411,7 +411,7 @@ export function GuardrailFunnel({
             <ToggleGroup.Item
               key={s.id}
               value={s.id}
-              className="-mx-2 grid h-10 grid-cols-[190px_229px_1fr] items-center @max-[30rem]:grid-cols-[8.125rem_4.375rem_1fr] rounded-lg px-2 text-left transition-colors duration-150 hover:bg-white/[0.035] data-[state=on]:bg-line"
+              className="group -mx-2 grid h-10 grid-cols-[190px_229px_1fr] items-center @max-[30rem]:grid-cols-[8.125rem_4.375rem_1fr] rounded-lg px-2 text-left transition-colors duration-150 hover:bg-white/[0.035] data-[state=on]:bg-line"
             >
               <span className="flex min-w-0 items-start gap-1">
                 <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.75]" style={{ color: s.color }}>
@@ -419,13 +419,13 @@ export function GuardrailFunnel({
                 </span>
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-[0.75rem] leading-4 text-fg">{s.label}</span>
-                  <span className="truncate text-[0.6875rem] leading-4 text-subtle">{caption(s, i)}</span>
+                  <span className="truncate text-[0.6875rem] leading-4 text-subtle group-data-[state=on]:text-muted">{caption(s, i)}</span>
                 </span>
               </span>
               <span aria-hidden />
               <span className="flex flex-col items-end">
                 <span className="text-[0.75rem] leading-4 font-medium tabular-nums text-fg">{formatValue(values[i])}</span>
-                <span className="text-[0.6875rem] leading-4 tabular-nums text-subtle">{pct(values[i])}</span>
+                <span className="text-[0.6875rem] leading-4 tabular-nums text-subtle group-data-[state=on]:text-muted">{pct(values[i])}</span>
               </span>
             </ToggleGroup.Item>
           ))}

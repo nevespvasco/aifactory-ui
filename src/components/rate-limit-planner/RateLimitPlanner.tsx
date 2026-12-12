@@ -498,7 +498,7 @@ export function RateLimitPlanner({
                 style={{
                   left: 195 + xOf(start),
                   width: run.duration * PX,
-                  color: run.running ? "#a0a0a5" : run.color,
+                  color: run.running ? "#a0a0a5" : isSelected ? `color-mix(in srgb, ${run.color} 75%, white)` : run.color,
                   borderColor: `color-mix(in srgb, ${run.running ? "#8a8a8f" : run.color} ${isSelected ? 48 : 28}%, transparent)`,
                   background: `color-mix(in srgb, ${run.running ? "#8a8a8f" : run.color} ${isSelected ? 24 : 12}%, transparent)`,
                 }}

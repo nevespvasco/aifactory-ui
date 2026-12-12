@@ -348,7 +348,7 @@ export function ApprovalCard({
                   className="inline-flex h-[2.0625rem] items-center gap-1.5 rounded-lg px-2 text-[0.8125rem] font-medium text-fg transition-[background-color,opacity,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
                 >
                   {t.deny}
-                  {shortcuts && <kbd className={cn(kbd, "bg-[#2c2c2e] font-sans text-[#919095]")}>{t.escKey}</kbd>}
+                  {shortcuts && <kbd className={cn(kbd, "bg-[#2c2c2e] font-sans text-muted")}>{t.escKey}</kbd>}
                 </button>
                 <button
                   type="button"
@@ -368,7 +368,7 @@ export function ApprovalCard({
                     </span>
                   ) : (
                     shortcuts && (
-                      <kbd className={cn(kbd, "bg-[#dbdbdb] font-sans text-[#6b6b6e]")}>
+                      <kbd className={cn(kbd, "bg-[#dbdbdb] font-sans text-[#5f5f63]")}>
                         {t.ctrlKey} <CornerDownLeft className="size-[0.5625rem]" strokeWidth={2.25} />
                       </kbd>
                     )

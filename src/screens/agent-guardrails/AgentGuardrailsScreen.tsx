@@ -274,11 +274,11 @@ export function AgentGuardrailsScreen({
             <div className="flex items-center gap-1.5 text-[0.8125rem] text-fg">
               <PixelGlyph pattern={["101", "010", "101"]} color="#2cb59a" size={13} />
               {d.approval.agent}
-              <span className="text-[#909096]">{age(d.approval.age)}</span>
+              <span className="text-muted">{age(d.approval.age)}</span>
             </div>
             <p className="mt-2 text-[0.875rem] leading-5 text-warning">
               {d.approval.before}
-              <span className="mx-0.5 rounded-[0.25rem] bg-warning/20 px-1 text-warning">{d.approval.amount}</span>
+              <span className="mx-0.5 rounded-[0.25rem] bg-warning/20 px-1 text-[#e5ba75]">{d.approval.amount}</span>
               {d.approval.after}
             </p>
             <div className="mt-2.5 flex justify-end gap-2">

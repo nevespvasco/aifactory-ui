@@ -389,7 +389,7 @@ export function DelegateBoard({
                       <div>
                         <p className="text-[0.84375rem] leading-[1.1875rem] text-fg">{a.name}</p>
                         <p className="text-[0.78125rem] leading-[1.1875rem] text-muted">
-                          {a.model} <span className="ml-1 text-subtle tabular-nums">{text.perMinute(money(a.rate))}</span>
+                          {a.model} <span className="ml-1 text-[#8f8f95] tabular-nums">{text.perMinute(money(a.rate))}</span>
                         </p>
                       </div>
                       {target ? (

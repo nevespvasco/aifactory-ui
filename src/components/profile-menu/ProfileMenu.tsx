@@ -80,7 +80,7 @@ export function ProfileMenu({ name, email, avatar, items, onSelect, setup, onNex
         </span>
         <span className="min-w-0">
           <span className="block truncate text-[0.9375rem] font-medium leading-5 text-fg">{name}</span>
-          {email && <span className="block truncate text-[0.84375rem] leading-[1.125rem] text-[#7c7c82]">{email}</span>}
+          {email && <span className="block truncate text-[0.84375rem] leading-[1.125rem] text-[#85858b]">{email}</span>}
         </span>
       </div>
 

@@ -151,9 +151,9 @@ const Spinner = ({ className }: { className?: string }) => (
   <span aria-hidden className={cn("size-3 animate-spin rounded-full border-[1.5px] border-accent/30 border-l-accent", className)} />
 );
 
-const SiteIcon = ({ children, size = 24 }: { children: ReactNode; size?: number }) => (
+const SiteIcon = ({ children, size = 24, className }: { children: ReactNode; size?: number; className?: string }) => (
   <span
-    className="grid shrink-0 place-items-center overflow-hidden bg-white text-black [&_svg]:size-full"
+    className={cn("grid shrink-0 place-items-center overflow-hidden bg-white text-black transition-opacity duration-300 [&_svg]:size-full", className)}
     style={{ width: size, height: size, borderRadius: size / 4 }}
   >
     {children}
@@ -400,7 +400,7 @@ export function DeepResearchProgress({
                 <motion.li
                   key={s.id}
                   initial={reduce ? false : { opacity: 0 }}
-                  animate={{ opacity: st === "queued" ? 0.5 : 1 }}
+                  animate={{ opacity: 1 }}
                   transition={{ duration: 0.4 }}
                   className={cn(
                     "flex items-center gap-2.5 rounded-md pr-3.5 pl-1.5 transition-colors duration-300",
@@ -408,10 +408,10 @@ export function DeepResearchProgress({
                   )}
                   style={{ height: ROW }}
                 >
-                  <SiteIcon>{s.icon}</SiteIcon>
+                  <SiteIcon className={st === "queued" ? "opacity-50" : undefined}>{s.icon}</SiteIcon>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[0.8125rem] leading-[0.9375rem] text-fg">{s.title}</span>
-                    <span className="block truncate text-xs leading-[0.9375rem] text-muted">{s.domain}</span>
+                    <span className={cn("block truncate text-[0.8125rem] leading-[0.9375rem] transition-colors duration-300", st === "queued" ? "text-muted" : "text-fg")}>{s.title}</span>
+                    <span className={cn("block truncate text-xs leading-[0.9375rem] transition-colors duration-300", st === "queued" ? "text-subtle" : "text-muted")}>{s.domain}</span>
                   </span>
                   {st === "read" && (
                     <motion.span initial={reduce ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>

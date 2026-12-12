@@ -200,7 +200,7 @@ export function ToolActivity({
             day.tick ? (
               <span
                 key={day.label}
-                className="absolute w-8 -translate-x-1/2 text-center text-[0.65625rem] leading-none tabular-nums text-faint"
+                className="absolute w-8 -translate-x-1/2 text-center text-[0.65625rem] leading-none tabular-nums text-subtle"
                 style={{ left: 19 + c * COL + 3.5, top: 116 }}
               >
                 {day.label}

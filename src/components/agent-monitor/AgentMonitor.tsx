@@ -322,7 +322,7 @@ export function AgentMonitor({
             </button>
           </>
         )}
-        <span className="ml-auto text-[0.71875rem] tabular-nums text-faint">
+        <span className="ml-auto text-[0.71875rem] tabular-nums text-subtle">
           {Math.min(steps.length, Math.max(1, current + 1))}/{steps.length}
         </span>
         <button

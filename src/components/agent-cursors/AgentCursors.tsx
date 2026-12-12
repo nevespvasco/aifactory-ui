@@ -679,7 +679,7 @@ export function AgentCursors({
             <Tabs.Trigger
               key={v}
               value={v}
-              className="h-7 rounded-lg border border-transparent bg-[#29292b] px-[0.625rem] text-[0.78125rem] font-medium text-[#8e8e94] transition-colors duration-150 ease-out-quint hover:text-fg data-[state=active]:border-line data-[state=active]:bg-[#1c1c1e] data-[state=active]:text-fg"
+              className="h-7 rounded-lg border border-transparent bg-[#29292b] px-[0.625rem] text-[0.78125rem] font-medium text-muted transition-colors duration-150 ease-out-quint hover:text-fg data-[state=active]:border-line data-[state=active]:bg-[#1c1c1e] data-[state=active]:text-fg"
             >
               {tabLabels[v]}
             </Tabs.Trigger>

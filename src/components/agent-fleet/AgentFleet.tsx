@@ -287,7 +287,7 @@ function Spend({
   compact?: boolean;
 }) {
   return (
-    <span className={cn("shrink-0 whitespace-nowrap text-[#85858a]", compact ? "text-[0.58125rem] leading-3" : "text-[0.71875rem] leading-4")}>
+    <span className={cn("shrink-0 whitespace-nowrap text-subtle", compact ? "text-[0.58125rem] leading-3" : "text-[0.71875rem] leading-4")}>
       <span className="font-medium text-fg">{money(liveCost(agent, t))}</span>
       {agent.status !== "queued" && agent.elapsedSeconds != null && (
         <> · {clock(agent.elapsedSeconds + (ticks(agent.status) ? Math.floor(t) : 0))}</>
@@ -437,7 +437,7 @@ export function AgentFleet({
 
   return (
     <div {...props} ref={fit.ref} className={className} style={{ width, ...props.style, ...fit.style }}>
-      <div className="flex h-6 items-center pl-1 text-[0.75rem] text-[#85858a]">
+      <div className="flex h-6 items-center pl-1 text-[0.75rem] text-subtle">
         {icon ?? <FleetMark />}
         <h3 className="ml-2 text-[0.8125rem] font-medium text-fg">{title}</h3>
         <p className="ml-auto flex items-center gap-[0.6875rem] whitespace-nowrap" role="status">
@@ -490,7 +490,7 @@ export function AgentFleet({
                   style={{ height: CARD_H }}
                 >
                   <CardHead agent={a} statusLabel={l.status[a.status]} compact={compact} />
-                  <span className={cn("flex items-center gap-[0.3125rem] text-[#85858a]", compact ? "mt-[0.375rem] h-3 text-[0.58125rem] leading-3" : "mt-[0.4375rem] h-4 text-[0.71875rem] leading-4")}>
+                  <span className={cn("flex items-center gap-[0.3125rem] text-subtle", compact ? "mt-[0.375rem] h-3 text-[0.58125rem] leading-3" : "mt-[0.4375rem] h-4 text-[0.71875rem] leading-4")}>
                     <Pie value={sum.progress} compact={compact} />
                     <span className="min-w-0 flex-1 truncate">{sum.label}</span>
                     <Spend agent={a} t={t} money={money} clock={formatClock} compact={compact} />
@@ -584,7 +584,7 @@ export function AgentFleet({
                         </button>
                       ) : (
                         a.tasks != null && (
-                          <span className={cn("shrink-0 text-[#85858a]", compact ? "text-[0.58125rem] leading-3" : "text-[0.71875rem] leading-4")}>
+                          <span className={cn("shrink-0 text-subtle", compact ? "text-[0.58125rem] leading-3" : "text-[0.71875rem] leading-4")}>
                             {l.tasks(a.tasks)}
                           </span>
                         )

@@ -484,7 +484,7 @@ export function AgentBoard({
                     <Swap block value={`${mine.length}-${latest.text}`}>
                       <p
                         className="truncate text-[0.71875rem] font-medium leading-[1.125rem]"
-                        style={{ color: `color-mix(in srgb, ${author?.color ?? NEUTRAL} 82%, white)` }}
+                        style={{ color: `color-mix(in srgb, ${author?.color ?? NEUTRAL} 74%, white)` }}
                       >
                         {author?.name}
                       </p>

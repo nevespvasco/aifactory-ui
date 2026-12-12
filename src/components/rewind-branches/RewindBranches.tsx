@@ -192,10 +192,10 @@ function tokensOf(a: RewindAttempt, base: number, s: number) {
 }
 
 /** 12px pixel-dot glyph; twinkles while the attempt works. */
-function Glyph({ color, working }: { color: string; working?: boolean }) {
+function Glyph({ color, working, className }: { color: string; working?: boolean; className?: string }) {
   const rows = working ? ["111", "111", "111"] : ["101", "111", "101"];
   return (
-    <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0">
+    <svg aria-hidden viewBox="0 0 12 12" className={cn("size-3 shrink-0", className)}>
       {rows.flatMap((row, r) =>
         [...row].map((c, i) =>
           c === "1" ? (
@@ -729,17 +729,16 @@ export function RewindBranches({
                   "reveal" in bar && bar.reveal != null ? liveBarPercent + (t - liveBarPercent) * bar.reveal : t;
                 const keptPct = grow(target);
                 const peakPct = grow(pct(peak));
+                // Dimming is applied to the marks only: dimming the row would push its text below 4.5:1.
+                const dim = cn("transition-opacity duration-300", !started && "opacity-40", abandoned && "opacity-60");
                 return (
-                  <li
-                    key={a.id}
-                    className={cn(
-                      "flex h-[1.375rem] items-center text-xs transition-opacity duration-300",
-                      !started && "opacity-40",
-                      abandoned && "opacity-60",
-                    )}
-                  >
-                    <Glyph color={a.color} working={playing && j === cur && (phase === "run" || phase === "branch") && started} />
-                    <span className="ml-2.5 w-[6.25rem] shrink-0 truncate text-muted">{a.name}</span>
+                  <li key={a.id} className="flex h-[1.375rem] items-center text-xs">
+                    <Glyph
+                      color={a.color}
+                      working={playing && j === cur && (phase === "run" || phase === "branch") && started}
+                      className={dim}
+                    />
+                    <span className={cn("ml-2.5 w-[6.25rem] shrink-0 truncate", started && !abandoned ? "text-muted" : "text-subtle")}>{a.name}</span>
                     <span
                       role="meter"
                       aria-label={text.contextOf(a.name)}
@@ -747,7 +746,7 @@ export function RewindBranches({
                       aria-valuemax={contextWindow}
                       aria-valuenow={Math.round(started ? kept : 0)}
                       aria-valuetext={started ? text.contextValue(k(kept), k(contextWindow)) : text.notStarted}
-                      className={cn("relative h-[0.3125rem] min-w-0 flex-1 overflow-hidden rounded-full", started ? "bg-[#343436]" : "bg-[#2b2b2d]")}
+                      className={cn("relative h-[0.3125rem] min-w-0 flex-1 overflow-hidden rounded-full", dim, started ? "bg-[#343436]" : "bg-[#2b2b2d]")}
                     >
                       {started && (
                         <>
@@ -764,7 +763,7 @@ export function RewindBranches({
                         </>
                       )}
                     </span>
-                    <span className={cn("w-[2.375rem] shrink-0 text-right tabular-nums", started ? "font-medium text-fg" : "text-subtle")}>
+                    <span className={cn("w-[2.375rem] shrink-0 text-right tabular-nums", started ? "font-medium text-fg" : "text-subtle", abandoned && "opacity-60")}>
                       {peakText}
                     </span>
                   </li>

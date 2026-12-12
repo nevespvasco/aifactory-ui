@@ -506,7 +506,7 @@ export function CollaborationStream({
                   >
                     <header className="flex items-center justify-between gap-6 text-[0.8125rem] leading-5">
                       <span className="font-medium text-fg">{author.name}</span>
-                      {!writing && it.time && <time className="text-[0.8125rem] text-subtle">{it.time}</time>}
+                      {!writing && it.time && <time className="text-[0.8125rem] text-muted">{it.time}</time>}
                     </header>
                     {it.target && <TargetChip target={it.target} agent={target} onCard={!author.self} toLabel={text.to} />}
                     {writing ? (

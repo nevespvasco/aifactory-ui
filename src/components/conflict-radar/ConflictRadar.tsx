@@ -288,7 +288,7 @@ export function ConflictRadar({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="absolute inset-0 m-0 grid place-items-center text-[0.75rem] text-[#808085]"
+              className="absolute inset-0 m-0 grid place-items-center text-[0.75rem] text-subtle"
             >
               {idleMessage ?? `Watching ${agents.length} agents for overlaps`}
             </motion.p>

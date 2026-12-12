@@ -502,7 +502,7 @@ export function ApprovalGates({
                     <span className="shrink-0 text-[0.71875rem] text-[#8b8b8d]">{d.agentName}</span>
                     <span className="ml-[0.125rem] shrink-0 text-[0.71875rem] text-[#b5b5b7]">
                       {d.decision === "approved" ? t.approved : t.rejected}
-                      <span className="text-[#6f6f75]"> · {d.time}</span>
+                      <span className="text-subtle"> · {d.time}</span>
                     </span>
                     <ChevronDown className={cn("ml-[0.125rem] size-[0.6875rem] shrink-0 text-[#6f6f75] transition-transform duration-200 ease-out-quint", open && "rotate-180")} strokeWidth={1.75} aria-hidden />
                   </button>

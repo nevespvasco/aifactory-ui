@@ -179,7 +179,7 @@ export function AgentChat(p: AgentChatProps) {
                 </span>
                 <span className="min-w-0 flex-1 group-data-[state=unchecked]:opacity-60">
                   <span className="block text-[0.875rem] leading-5 text-fg">{a.title}</span>
-                  <span className="block text-[0.8125rem] leading-[1.125rem] text-muted">{a.hint}</span>
+                  <span className="block text-[0.8125rem] leading-[1.125rem] text-muted group-data-[state=unchecked]:text-[#cdcdd0]">{a.hint}</span>
                 </span>
                 <Strength n={a.strength} />
               </RadioGroup.Item>

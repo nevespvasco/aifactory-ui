@@ -128,7 +128,7 @@ function Vanish({ children, className, onDone }: { children: string; className?:
   );
 }
 
-const delClass = "rounded-[0.25rem] bg-[#3a2523] px-[0.1875rem] text-[#c8706a] line-through decoration-[#c8706a]/80 decoration-1";
+const delClass = "rounded-[0.25rem] bg-[#3a2523] px-[0.1875rem] text-[#cd7d77] line-through decoration-[#c8706a]/80 decoration-1";
 const insClass = "rounded-[0.25rem] bg-[#1f3329] px-[0.1875rem] text-[#dbe9e0]";
 const Cap = ({ children, dark }: { children: string; dark?: boolean }) => (
   <kbd

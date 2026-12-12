@@ -90,9 +90,9 @@ const glyph: Record<TimelineStepStatus, ReactNode> = {
 };
 
 const card: Record<TimelineStepStatus, string> = {
-  pending: "border-dashed border-line bg-transparent opacity-80",
-  skipped: "border-dashed border-line bg-transparent opacity-80",
-  cancelled: "border-dashed border-line bg-transparent opacity-80",
+  pending: "border-dashed border-line bg-transparent opacity-90",
+  skipped: "border-dashed border-line bg-transparent opacity-90",
+  cancelled: "border-dashed border-line bg-transparent opacity-90",
   running: "border-info/45 bg-surface",
   waiting: "border-warning/50 bg-surface ring-2 ring-warning/10",
   succeeded: "border-line bg-surface",

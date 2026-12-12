@@ -238,10 +238,10 @@ export function SettingsModels({
                   return (
                     <li
                       key={c.id}
-                      className={"flex h-9 items-center gap-2 rounded-lg px-4 text-[0.875rem] " + (d === 0 ? "bg-sunken text-fg shadow-card" : "text-muted")}
-                      style={{ opacity: d === 0 ? 1 : d === 1 ? 0.75 : 0.35 }}
+                      className={"flex h-9 items-center gap-2 rounded-lg px-4 text-[0.875rem] " + (d === 0 ? "bg-sunken shadow-card" : "") + " text-fg"}
+                      style={{ opacity: d === 0 ? 1 : d === 1 ? 0.7 : 0.55 }}
                     >
-                      <span className="[&_svg]:size-4">{c.icon}</span>
+                      <span className={"[&_svg]:size-4" + (d === 0 ? "" : " text-muted")}>{c.icon}</span>
                       {c.label}
                     </li>
                   );

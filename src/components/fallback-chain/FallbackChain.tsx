@@ -523,7 +523,7 @@ export function FallbackChain({
                     <span className={cn("truncate text-[0.78125rem] font-medium", transition, ran ? "text-[#f2f1f5]" : "text-[#a5a4a9]")}>
                       {tg.model}
                     </span>
-                    <span className="truncate text-[0.71875rem] text-[#68676c]">{tg.provider}</span>
+                    <span className="truncate text-[0.71875rem] text-[#8b8a8f]">{tg.provider}</span>
                   </span>
                   <span className="shrink-0 text-[0.75rem] tabular-nums text-[#f2f1f5]">
                     {ran ? <Duration ms={a.elapsedMs} unitMs={text.ms} unitS={text.seconds} /> : <span className="text-[#55545a]">–</span>}

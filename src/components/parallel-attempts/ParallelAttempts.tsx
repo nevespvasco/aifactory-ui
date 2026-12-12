@@ -264,8 +264,8 @@ export function ParallelAttempts({
       <header className="mb-4 flex h-5 items-center gap-2 pr-0.5 pl-[0.21875rem] text-[0.8125rem]">
         {icon ?? <StackMark />}
         <span className="font-medium text-fg">{title}</span>
-        <span className="min-w-0 flex-1 truncate text-[#858488]">{task}</span>
-        <span className="shrink-0 text-xs text-[#858488] tabular-nums" aria-live="polite">
+        <span className="min-w-0 flex-1 truncate text-subtle">{task}</span>
+        <span className="shrink-0 text-xs text-subtle tabular-nums" aria-live="polite">
           {text.doneOf(<span className="font-medium text-fg">{done}</span>, attempts.length)}
         </span>
         <span className="ml-[0.3125rem] shrink-0 font-medium text-fg tabular-nums">{money(total)}</span>

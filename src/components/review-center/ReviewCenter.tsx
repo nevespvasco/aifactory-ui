@@ -219,7 +219,7 @@ const toneClass: Record<CodeTone, string> = {
   plain: "text-[#d7d7d9]",
   keyword: "text-[#e3849f]",
   fn: "text-[#be8dcf]",
-  comment: "text-[#7b8080]",
+  comment: "text-[#8a8f8f]",
 };
 
 const Kbd = ({ children, className }: { children: ReactNode; className?: string }) => (
@@ -312,7 +312,7 @@ function DiffView({
         <div key={f.dir + f.name} className={cn(i > 0 && "border-t border-line")}>
           <div className="flex h-9 items-center justify-between px-4 text-[0.8125rem]">
             <span className="truncate">
-              <span className="text-[#818183]">{f.dir}</span>
+              <span className="text-subtle">{f.dir}</span>
               <span className="text-fg">{f.name}</span>
             </span>
             <span className="flex gap-2 font-mono text-[0.78125rem] tabular-nums">
@@ -340,7 +340,7 @@ function DiffView({
                   >
                     {l.kind === "del" ? "-" : l.kind === "add" ? "+" : " "}
                   </span>
-                  <span className="w-[1.0625rem] shrink-0 text-right text-[#78787a]">{l.number}</span>
+                  <span className="w-[1.0625rem] shrink-0 text-right text-subtle">{l.number}</span>
                   <span className="sr-only">{l.kind === "del" ? labels.removed : l.kind === "add" ? labels.added : ""}</span>
                   <span className="pl-[1.875rem]">
                     {l.tokens.map((t, k) => (
@@ -440,13 +440,13 @@ function Detail({
               </span>
             )}
           </div>
-          <div className="text-[0.78125rem] leading-4 text-[#818183]">{item.agent.model}</div>
+          <div className="text-[0.78125rem] leading-4 text-subtle">{item.agent.model}</div>
         </div>
       </motion.div>
       <motion.h3 {...stagger(1)} className="mt-[1.1875rem] text-[0.90625rem] font-medium text-fg">
         {item.title}
       </motion.h3>
-      <motion.p {...stagger(2)} className="mt-[0.6875rem] max-w-[26.25rem] text-[0.8125rem] leading-5 text-[#818183]">
+      <motion.p {...stagger(2)} className="mt-[0.6875rem] max-w-[26.25rem] text-[0.8125rem] leading-5 text-subtle">
         <span className="font-medium text-[#a2a2a4]">{labels.why}</span> {item.why}
       </motion.p>
       <motion.div {...stagger(3)} className="mt-4">
@@ -479,7 +479,7 @@ function Detail({
         )}
       </motion.div>
       {item.links && item.links.length > 0 && (
-        <motion.div {...stagger(4)} className="mt-3 flex items-center gap-4 text-[0.78125rem] text-[#818183]">
+        <motion.div {...stagger(4)} className="mt-3 flex items-center gap-4 text-[0.78125rem] text-subtle">
           {item.links.map((l) => {
             const inner = (
               <>
@@ -819,14 +819,14 @@ export function ReviewCenter({
                             <span
                               className={cn(
                                 "text-[0.78125rem] tabular-nums",
-                                it.id === oldest?.id ? "text-[#efba88]" : "text-[#5f5f62]",
+                                it.id === oldest?.id ? "text-[#efba88]" : "text-subtle",
                               )}
                             >
                               {t.minutes(it.ageMinutes)}
                             </span>
                           )}
                         </span>
-                        <span className="block truncate text-[0.78125rem] leading-[1.125rem] text-[#88888a]">{it.kind}</span>
+                        <span className="block truncate text-[0.78125rem] leading-[1.125rem] text-[#929294]">{it.kind}</span>
                       </span>
                     </button>
                   </motion.li>
@@ -889,7 +889,7 @@ export function ReviewCenter({
                       <button
                         type="button"
                         onClick={() => setReasonOpen(false)}
-                        className="-mt-1 rounded-sm text-[0.8125rem] text-[#5f5f62] hover:text-muted"
+                        className="-mt-1 rounded-sm text-[0.8125rem] text-subtle hover:text-muted"
                       >
                         {t.escape}
                       </button>

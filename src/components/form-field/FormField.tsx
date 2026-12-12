@@ -124,7 +124,7 @@ export function FormField({
           {hasCount && (
             <span
               aria-live="polite"
-              className={cn("ml-auto text-[0.71875rem] tracking-[0.04em] tabular-nums", over ? "text-danger" : "text-faint")}
+              className={cn("ml-auto text-[0.71875rem] tracking-[0.04em] tabular-nums", over ? "text-danger" : "text-subtle")}
             >
               {count}
               {maxCount !== undefined && `/${maxCount}`}

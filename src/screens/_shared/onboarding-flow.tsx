@@ -133,6 +133,13 @@ export function FlowPrimary({ children, onClick, disabled }: { children: ReactNo
 
 const bar = "rounded-full bg-raised";
 
+/**
+ * Tone of text inside the 55% faded preview. Text tokens (`fg-soft`, `muted`) are lifted on the shell itself and the
+ * tinted badges below, so the text still reaches 4.5:1 after the fade; bars, borders and panels keep the dim.
+ */
+const FADED_INFO = "text-[#e2eefc]";
+const FADED_SUCCESS = "text-[#e5f5eb]";
+
 /** Skeleton dashboard: sidebar of grey bars + a panel; `offset` scrolls the panel content upward (native px). */
 export function PreviewShell({
   workspace,
@@ -149,7 +156,7 @@ export function PreviewShell({
 }) {
   const groups = [2, 2, 3, 2, 3, 2, 3, 2, 3];
   return (
-    <div className="relative h-full w-full opacity-[0.55]">
+    <div className="relative h-full w-full opacity-[0.55] [--color-fg-soft:#e7e7e8] [--color-muted:#dadadb]">
       <div className="absolute left-0 top-0 h-full w-[15.3125rem] border-l border-line/40 px-4">
         {workspace && (
           <div className="flex h-[3rem] items-center gap-2 text-[0.875rem] font-medium text-fg-soft">
@@ -244,12 +251,12 @@ export function PreviewAssistant({
       <div className="flex items-center gap-2 text-[0.875rem] font-medium text-fg">
         <LayoutGrid className="size-3.5 text-info" />
         {name}
-        <Badge size="sm" variant={live ? "success" : "neutral"} dot={live}>{status}</Badge>
+        <Badge size="sm" variant={live ? "success" : "neutral"} dot={live} className={live ? FADED_SUCCESS : undefined}>{status}</Badge>
       </div>
       <p className="mt-3 rounded-lg border border-line/60 bg-sunken/60 px-[1.125rem] py-3 text-[0.875rem] leading-5 text-fg-soft">{greeting}</p>
       <div className="mt-3 flex items-center gap-2 text-[0.8125rem] text-muted">
         {answersToLabel}
-        <Badge size="sm" variant="info">{answersTo}</Badge>
+        <Badge size="sm" variant="info" className={FADED_INFO}>{answersTo}</Badge>
       </div>
     </div>
   );
@@ -279,7 +286,7 @@ export function PreviewKnowledge({ source, status }: { source?: string; status?:
         <div className="flex h-[2.5625rem] items-center gap-3 border-b border-line px-6 text-[0.875rem] text-fg-soft">
           <span className="grid size-4 place-items-center rounded-[0.25rem] bg-raised text-[0.5625rem]">{source[0]?.toUpperCase()}</span>
           {source}
-          {status && <Badge size="sm" variant="info" className="ml-auto mr-24">{status}</Badge>}
+          {status && <Badge size="sm" variant="info" className={cn("ml-auto mr-24", FADED_INFO)}>{status}</Badge>}
         </div>
       )}
       {[0, 1, 2, 3, 4].map((r) => (
@@ -319,7 +326,7 @@ export function PreviewTestChat({
       </div>
       <div className="mt-3 flex items-center gap-2 pl-7 text-[0.8125rem] text-muted">
         {note}
-        {noteLink && <Badge size="sm" variant="info">{noteLink}</Badge>}
+        {noteLink && <Badge size="sm" variant="info" className={FADED_INFO}>{noteLink}</Badge>}
       </div>
     </div>
   );

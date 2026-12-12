@@ -241,7 +241,7 @@ export function AgentLoop({
             {contextIcon}
           </span>
         )}
-        {context && <span className="-ml-0.5 text-muted/80">{context}</span>}
+        {context && <span className="-ml-0.5 text-subtle">{context}</span>}
         <span className="ml-auto tabular-nums">{text.iteration(iteration)}</span>
         <span className="ml-0.5 tabular-nums" role="timer">{formatTime(now)}</span>
         <span className="ml-0.5 tabular-nums">{text.tokens(formatTokens(totalTokens))}</span>

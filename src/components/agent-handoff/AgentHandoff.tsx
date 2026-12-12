@@ -363,13 +363,13 @@ export function AgentHandoff({
           {agent.icon && <Tile className="mr-2 size-[1.625rem] rounded-[0.4375rem] [&_svg]:size-[0.9375rem]">{agent.icon}</Tile>}
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-[0.8125rem] leading-[0.9375rem] font-medium text-fg">{agent.name}</h3>
-            {agent.model && <p className="truncate text-[0.6875rem] leading-[0.9375rem] text-[#77777d]">{agent.model}</p>}
+            {agent.model && <p className="truncate text-[0.6875rem] leading-[0.9375rem] text-subtle">{agent.model}</p>}
           </div>
           {cost !== undefined && (
             <span
               className={cn(
                 "ml-2 text-[0.6875rem] tabular-nums transition-colors duration-300",
-                working ? "text-fg" : "text-[#85858b]",
+                working ? "text-fg" : "text-subtle",
               )}
             >
               {formatCost(cost)}
@@ -384,7 +384,7 @@ export function AgentHandoff({
                 onUpdate={MAIN_THREAD}
                 className={cn(
                   "flex h-[1.0625rem] items-center gap-1.5 rounded-[0.25rem] px-1.5 text-[0.65625rem] leading-none font-medium",
-                  working ? "bg-[#1b3350] text-[#4aa8f7]" : "bg-[#29292b] text-[#85858b]",
+                  working ? "bg-[#1b3350] text-[#4aa8f7]" : "bg-[#29292b] text-muted",
                 )}
               >
                 {working && <Spinner className="size-[0.5625rem]" />}
@@ -409,11 +409,11 @@ export function AgentHandoff({
                 <>
                   {run.task.icon && <Tile className="mr-[0.4375rem] size-4 rounded-[0.25rem] [&_svg]:size-[0.6875rem]">{run.task.icon}</Tile>}
                   <span className="max-w-[7.125rem] shrink-0 truncate text-[0.78125rem] font-medium text-fg">{run.task.title}</span>
-                  {run.activity && <span className="ml-2 min-w-0 flex-1 truncate text-[#77777d]">{run.activity}</span>}
+                  {run.activity && <span className="ml-2 min-w-0 flex-1 truncate text-subtle">{run.activity}</span>}
                 </>
               ) : agent.upNext ? (
                 <>
-                  <span className="mr-1.5 shrink-0 text-[#55555a]">{upNextLabel}</span>
+                  <span className="mr-1.5 shrink-0 text-subtle">{upNextLabel}</span>
                   {agent.upNext.icon && (
                     <Tile className="mr-1.5 size-4 rounded-[0.25rem] [&_svg]:size-[0.6875rem]">{agent.upNext.icon}</Tile>
                   )}
@@ -425,7 +425,7 @@ export function AgentHandoff({
                   )}
                 </>
               ) : (
-                <span className="truncate text-[#5f5f64]">{readyLabel}</span>
+                <span className="truncate text-subtle">{readyLabel}</span>
               )}
             </motion.div>
           </AnimatePresence>

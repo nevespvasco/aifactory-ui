@@ -39,7 +39,7 @@ export const Overview: Story = {
       </div>
       <div className="flex items-center gap-2 border-t border-line px-4 py-2.5 text-xs text-subtle">
         <span className="text-[#a651f0]"><Dots /></span>
-        <span><span className="text-[#a651f0]">Research agent</span> finished “Competitor pricing”</span>
+        <span><span className="text-[#a956f0]">Research agent</span> finished “Competitor pricing”</span>
         <span className="ml-auto">2m</span>
       </div>
     </div>

@@ -7,12 +7,12 @@ export type TagTone = "neutral" | "blue" | "pink" | "purple" | "yellow" | "green
 const tones: Record<TagTone, string> = {
   neutral: "bg-[#323235] text-[#c4c4c8]",
   blue: "bg-[#22385c] text-[#6eaaf5]",
-  pink: "bg-[#5b2745] text-[#f06fb0]",
+  pink: "bg-[#5b2745] text-[#f27fb9]",
   purple: "bg-[#3b2d57] text-[#b690ee]",
   yellow: "bg-[#54421a] text-[#f2c14a]",
   orange: "bg-[#573418] text-[#f2a24a]",
   green: "bg-[#1d4630] text-[#52c98b]",
-  red: "bg-[#552624] text-[#ee6e63]",
+  red: "bg-[#552624] text-[#f07d73]",
 };
 
 /** Small tinted label ("Planning", "Won"). */

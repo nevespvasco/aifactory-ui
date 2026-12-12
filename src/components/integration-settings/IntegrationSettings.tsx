@@ -177,7 +177,7 @@ export function IntegrationSettings({
                 )}
                 {f.kind === "text" && (
                   <div className={shell}>
-                    {f.prefix && <span className="mr-[0.125rem] text-faint select-none">{f.prefix}</span>}
+                    {f.prefix && <span className="mr-[0.125rem] text-subtle select-none">{f.prefix}</span>}
                     <input
                       id={id}
                       value={v}

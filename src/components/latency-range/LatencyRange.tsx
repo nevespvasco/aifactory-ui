@@ -200,7 +200,7 @@ export function LatencyRange({
               (size - 1 - i) % labelEvery === 0 ? (
                 <span
                   key={i}
-                  className="absolute top-[7.5rem] w-8 -translate-x-1/2 text-center text-[0.625rem] leading-[0.875rem] tracking-[0.04em] text-faint tabular-nums"
+                  className="absolute top-[7.5rem] w-8 -translate-x-1/2 text-center text-[0.625rem] leading-[0.875rem] tracking-[0.04em] text-subtle tabular-nums"
                   style={{ left: 6 + i * STEP + BAR / 2 - (i === size - 1 ? 4 : 0) }}
                 >
                   {b.label}

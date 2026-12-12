@@ -195,7 +195,7 @@ export function AgentTiming({
                   {hasWork && (
                     <p
                       className="mt-[1px] truncate text-[0.71875rem] leading-4 transition-colors duration-200"
-                      style={{ color: seg ? (seg.kind === "tool" ? l.color : "#b4b4b6") : "#6e6e70" }}
+                      style={{ color: seg ? (seg.kind === "tool" ? l.color : "#b4b4b6") : "var(--color-subtle)" }}
                     >
                       {seg ? seg.label : idleLabel}
                     </p>
@@ -352,7 +352,7 @@ export function AgentTiming({
             {ticks.map((s, i) => (
               <span
                 key={s}
-                className="absolute text-[0.71875rem] tabular-nums leading-[1.125rem] text-[#6c6c6e] transition-opacity duration-150"
+                className="absolute text-[0.71875rem] tabular-nums leading-[1.125rem] text-subtle transition-opacity duration-150"
                 style={{ left: x(s), transform: i === 0 ? undefined : "translateX(-50%)", opacity: Math.abs(x(s) - px) < (i === 0 ? 38 : 30) ? 0 : 1 }}
               >
                 {fmt(s)}

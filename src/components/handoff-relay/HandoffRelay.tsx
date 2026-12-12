@@ -397,7 +397,7 @@ export function HandoffRelay({
               <span
                 className={cn(
                   "mt-[0.5625rem] text-[0.8125rem] leading-[1.125rem]",
-                  reached ? "text-fg" : "text-[#7f7f81]",
+                  reached ? "text-fg" : "text-[#848486]",
                   state === "active" &&
                     live &&
                     "animate-shimmer bg-clip-text text-transparent",
@@ -409,7 +409,7 @@ export function HandoffRelay({
               <span
                 className={cn(
                   "text-[0.75rem] leading-4",
-                  reached ? "text-[#8c8c8f]" : "text-faint",
+                  reached ? "text-[#8c8c8f]" : "text-[#848486]",
                 )}
               >
                 {a.role}

@@ -97,7 +97,7 @@ const BAR = 29;
 const barTone: Record<AgentLaneTaskStatus, string> = {
   done: "bg-[#29292c] text-muted hover:bg-[#303034] hover:text-fg-soft",
   running: "bg-[#1b2f4d] text-[#5aa2f2] hover:bg-[#203759]",
-  failed: "bg-[#4a2224] text-[#ef6b5e] hover:bg-[#572729]",
+  failed: "bg-[#4a2224] text-[#f4796d] hover:bg-[#572729]",
   waiting: "bg-[#3a2819] text-[#f0a955] hover:bg-[#45301e]",
 };
 

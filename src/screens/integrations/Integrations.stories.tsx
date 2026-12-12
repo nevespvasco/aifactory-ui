@@ -63,7 +63,7 @@ const meta = {
         id: "communication",
         title: "Communication",
         items: [
-          { id: "zoom", name: "Zoom", icon: <Zoom />, tile: "#2d8cff", description: "Start meetings from any record and save the recording link." },
+          { id: "zoom", name: "Zoom", icon: <Zoom />, tile: "#1a6fe3", description: "Start meetings from any record and save the recording link." },
           { id: "discord", name: "Discord", icon: <DiscordIcon />, tile: "#5865f2", description: "Post updates to community channels when something ships." },
           { id: "intercom", name: "Intercom", icon: <IntercomIcon />, tile: "#1f8ded", description: "See conversations next to the customer and reply from one …" },
           { id: "calendly", name: "Calendly", icon: <Calendly />, tile: "#0a6cf5", description: "Log booked meetings and the answers people gave when b…" },

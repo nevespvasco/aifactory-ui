@@ -243,7 +243,7 @@ export function AgentFindings({
       <div className="flex h-12 items-center gap-2.5 border-b border-line pl-[1.125rem] pr-4 @max-[34rem]:h-auto @max-[34rem]:min-h-12 @max-[34rem]:flex-wrap @max-[34rem]:gap-y-1 @max-[34rem]:py-2">
         <span className="flex size-3.5 items-center justify-center [&_svg]:size-3.5">{icon ?? <Spark />}</span>
         <h3 className="ml-0.5 text-[0.8125rem] font-medium text-fg">{title}</h3>
-        <p className="text-muted/80 tabular-nums" aria-live="off">
+        <p className="text-subtle tabular-nums" aria-live="off">
           {t.checks(done, total)}
         </p>
         <div className="ml-auto flex items-center gap-3" role="status" aria-label={t.summary(critical, warnings)}>
@@ -328,7 +328,7 @@ export function AgentFindings({
                       <span className="shrink-0 font-mono text-[0.6875rem] text-subtle">{f.location}</span>
                     </>
                   )}
-                  <span className="ml-auto shrink-0 pl-3 text-subtle/80 tabular-nums">{formatAge(age, nowThreshold, t)}</span>
+                  <span className="ml-auto shrink-0 pl-3 text-subtle tabular-nums">{formatAge(age, nowThreshold, t)}</span>
                 </>
               );
               const row = "flex h-10 w-full items-center pl-[0.625rem] pr-[0.625rem] text-left";

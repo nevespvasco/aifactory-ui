@@ -167,7 +167,7 @@ function Hero({ active, labels }: { active: boolean; labels: DropzoneLabels }) {
           active ? "translate-x-[0.5rem] rotate-[10deg]" : "rotate-[6deg]",
         )}
       >
-        <span className="absolute inset-x-0 bottom-1.5 text-center text-[0.5rem] font-semibold text-[#a45cf0]">{labels.png}</span>
+        <span className="absolute inset-x-0 bottom-1.5 text-center text-[0.5rem] font-semibold text-[#aa67f1]">{labels.png}</span>
       </div>
       <div
         className={cn(
