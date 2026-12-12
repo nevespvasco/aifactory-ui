@@ -63,7 +63,7 @@ export function VoiceOrb({
   captions,
   labels,
   size = 156,
-  accent = "#5b8cff",
+  accent = "#6896ff",
   className,
   ...rest
 }: VoiceOrbProps) {
@@ -100,7 +100,7 @@ export function VoiceOrb({
     let ang = 0;
     let last = performance.now();
     let raf = 0;
-    const R = size * 0.476;
+    const R = size * 0.482;
     const [ar, ag, ab] = [1, 3, 5].map((k) => parseInt(accent.slice(k, k + 2), 16));
     const draw = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -149,14 +149,21 @@ export function VoiceOrb({
       }
       for (const p of list) {
         const depth = (p.z + 1) / 2;
-        const glow = m.blue * Math.min(1, Math.max(0, (Math.sin(p.x * 2.4 - p.y * 1.7 + t * 1.6 + p.k * 0.15) * 0.5 + 0.5 - 0.45) * 2.4));
+        const glow = m.blue * Math.min(1, Math.max(0, (Math.sin(p.x * 2.4 - p.y * 1.7 + t * 1.6 + p.k * 0.15) * 0.5 + 0.5 - 0.42) * 2.6));
         // Front-facing dots are uniform and bright; the far hemisphere shows as tiny dim specks between them.
         const front = Math.min(1, Math.max(0, (depth - 0.45) / 0.3));
-        const rad = (0.6 + front * 1.2 + p.k * 0.01) * (1 + glow * 0.3) * (size / 152);
-        const a = 0.28 + front * 0.6;
-        const rC = Math.round(215 + (ar - 215) * glow);
-        const gC = Math.round(215 + (ag - 215) * glow);
-        const bC = Math.round(220 + (ab - 220) * glow);
+        // The limb (dots seen edge-on) is brighter and a little bigger than the far side, so the rim reads as a ring.
+        const limb = Math.max(0, 1 - Math.abs(p.z) / 0.45);
+        // Measured on the recording: dots shrink from ~1.9 px at the centre to ~1.5 px at the limb and ~0.75 px on the far side.
+        const base = p.z < 0 ? 0.75 : p.z < 0.44 ? 0.75 + (p.z / 0.44) * 0.76 : 1.51 + (p.z - 0.44) * 0.71;
+        const rad = (base + limb * 0.5 + p.k * 0.01) * (1 + glow * 0.42) * (size / 152);
+        const a0 = Math.min(0.95, 0.4 + front * 0.5 + limb * 0.3);
+        const a = a0 + (0.97 - a0) * glow * 0.85;
+        // Colour saturates faster than size so the lit dots read as the accent, not as a tint.
+        const cg = Math.min(1, glow * 1.7);
+        const rC = Math.round(215 + (ar - 215) * cg);
+        const gC = Math.round(215 + (ag - 215) * cg);
+        const bC = Math.round(220 + (ab - 220) * cg);
         ctx.fillStyle = `rgba(${rC},${gC},${bC},${a})`;
         ctx.beginPath();
         ctx.arc(cx + p.x * R, cy + p.y * R, rad, 0, 6.2832);
