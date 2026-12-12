@@ -101,7 +101,7 @@ const defaultLabels: JudgeBracketLabels = {
   bracket: (title, task) => `${title}: ${task}`,
   done: "Done",
   matchTitle: (round, number) => `${round} ${number}`,
-  entrant: (name, score, match) => `${name}${score !== undefined ? `, ${score}` : ""}, ${match}`,
+  entrant: (name, score, match) => `${name}${score !== undefined ? ` ${score}` : ""}, ${match}`,
   advances: (winner, scores) => `${winner} advances · ${scores}`,
   wins: (winner, scores) => `${winner} wins · ${scores}`,
   comparing: (judge) => `${judge} is comparing...`,
@@ -334,7 +334,7 @@ export function JudgeBracket({
           type="button"
           onClick={() => select(s.match)}
           aria-pressed={shown === s.match}
-          aria-label={text.entrant(s.entrant.name, s.score !== undefined ? String(s.score) : undefined, matchTitle(s.match))}
+          aria-label={text.entrant(s.entrant.name, s.score !== undefined ? formatScore(s.score) : undefined, matchTitle(s.match))}
           initial={col === 0 || !animateIn ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={fade(0.05, 0.45)}
@@ -358,6 +358,8 @@ export function JudgeBracket({
               <Shimmer on={s.active}>{s.entrant.name}</Shimmer>
             </span>
           </motion.span>
+          {/* flex ignores this space; it keeps name and score apart in the text that assistive tech and axe read */}
+          {s.score !== undefined && " "}
           {s.score !== undefined && (
             <span className={cn("shrink-0 tabular-nums text-[0.78125rem]", lost ? "text-subtle" : "text-fg")}>{formatScore(s.score)}</span>
           )}
@@ -434,25 +436,27 @@ export function JudgeBracket({
           transition={fade(0, 0.2)}
           className="mt-2.5 grid grid-cols-2 gap-2 @max-[34rem]:grid-cols-1"
         >
-          {[a, b].map((e, k) =>
-            e ? (
+          {[a, b].map((e, k) => {
+            // The eliminated side is dimmed on its surface, border and icon, never on its text (keeps 4.5:1).
+            const out = e != null && shownDecided && shownWinner?.id !== e.id;
+            return e ? (
               <div
                 key={e.id}
                 className={cn(
-                  "min-w-0 rounded-lg border border-white/[0.08] bg-[#242426] px-2.5 pt-2 pb-2.5",
-                  shownDecided && shownWinner?.id !== e.id && "opacity-60",
+                  "min-w-0 rounded-lg border px-2.5 pt-2 pb-2.5 transition-colors duration-300",
+                  out ? "border-white/[0.04] bg-[#202022]" : "border-white/[0.08] bg-[#242426]",
                 )}
               >
                 <div className="flex h-5 items-center gap-[0.4375rem]">
-                  <IconTile>{e.icon}</IconTile>
-                  <span className="truncate font-medium text-fg">{e.name}</span>
+                  <IconTile dim={out}>{e.icon}</IconTile>
+                  <span className={cn("truncate font-medium", out ? "text-muted" : "text-fg")}>{e.name}</span>
                   {shownDecided && (
-                    <span className="ml-auto text-[0.75rem] tabular-nums text-muted">{results[shown]?.scores[k] !== undefined ? formatScore(results[shown].scores[k]) : undefined}</span>
+                    <span className={cn("ml-auto text-[0.75rem] tabular-nums", out ? "text-subtle" : "text-muted")}>{results[shown]?.scores[k] !== undefined ? formatScore(results[shown].scores[k]) : undefined}</span>
                   )}
                 </div>
                 {e.meta && <p className="mt-[0.1875rem] truncate text-[0.6875rem] leading-4 text-subtle">{e.meta}</p>}
                 {(e.summary || e.snippet) && (
-                  <p className="mt-1 text-[0.75rem] leading-[1.125rem] text-fg-soft">
+                  <p className={cn("mt-1 text-[0.75rem] leading-[1.125rem]", out ? "text-muted" : "text-fg-soft")}>
                     {e.summary}
                     {e.snippet && <span className="block">{e.snippet}</span>}
                   </p>
@@ -460,8 +464,8 @@ export function JudgeBracket({
               </div>
             ) : (
               <div key={k} aria-hidden className="h-[5.5rem] rounded-lg border border-dashed border-white/[0.12]" />
-            ),
-          )}
+            );
+          })}
         </motion.div>
       </div>
     </section>

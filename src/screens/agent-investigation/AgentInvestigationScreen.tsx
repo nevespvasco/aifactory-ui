@@ -356,11 +356,12 @@ export function AgentInvestigationScreen({
                   const st = status(s);
                   const ag = byId[s.agent]!;
                   return (
-                    <li key={s.id} className={cn("flex h-[2.875rem] items-center gap-2.5 border-b border-line/60 px-4 text-[0.875rem] last:border-0 @max-[34rem]/main:h-auto @max-[34rem]/main:flex-wrap @max-[34rem]/main:gap-y-0.5 @max-[34rem]/main:py-2", st === "pending" && "opacity-45")}>
-                      <PixelGlyph pattern={ag.glyph} color={ag.color} size={13} />
-                      <span className="text-fg">{s.label}</span>
-                      <span className="text-muted">{ag.name}</span>
-                      <span className="ml-auto text-[0.8125rem] text-muted">
+                    <li key={s.id} className={cn("flex h-[2.875rem] items-center gap-2.5 border-b border-line/60 px-4 text-[0.875rem] last:border-0 @max-[34rem]/main:h-auto @max-[34rem]/main:flex-wrap @max-[34rem]/main:gap-y-0.5 @max-[34rem]/main:py-2")}>
+                      {/* pending steps are dimmed on the glyph and with lighter text tones (no row opacity), so the text keeps 4.5:1 */}
+                      <PixelGlyph pattern={ag.glyph} color={ag.color} size={13} className={st === "pending" ? "opacity-45" : undefined} />
+                      <span className={st === "pending" ? "text-muted" : "text-fg"}>{s.label}</span>
+                      <span className={st === "pending" ? "text-subtle" : "text-muted"}>{ag.name}</span>
+                      <span className={cn("ml-auto text-[0.8125rem]", st === "pending" ? "text-subtle" : "text-muted")}>
                         {st === "running" && <span className="rounded-md bg-info-bg px-2 py-0.5 text-[0.75rem] text-info">{labels.running}</span>}
                         {st === "failed" && <span className="rounded-md bg-danger-bg px-2 py-0.5 text-[0.75rem] text-danger">{labels.failed}</span>}
                         {(st === "done" || st === "pending") && `${(s.end - s.start).toFixed(1)}s${s.stat ? ` · ${s.stat}` : ""}`}

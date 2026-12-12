@@ -149,7 +149,7 @@ export const Translated: Story = {
       bracket: (title, task) => `${title}: ${task}`,
       done: "Concluído",
       matchTitle: (round, number) => `${round} ${number}`,
-      entrant: (name, score, match) => `${name}${score !== undefined ? `, ${score}` : ""}, ${match}`,
+      entrant: (name, score, match) => `${name}${score !== undefined ? ` ${score}` : ""}, ${match}`,
       advances: (winner, scores) => `${winner} avança · ${scores}`,
       wins: (winner, scores) => `${winner} vence · ${scores}`,
       comparing: (judge) => `${judge} está a comparar...`,

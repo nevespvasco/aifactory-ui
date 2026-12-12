@@ -237,7 +237,7 @@ export function AgentSequence({
                   style={{
                     left: self ? x0 + 30 : (x0 + x1) / 2,
                     top: self ? ys[i] - 9 : ys[i] - 23,
-                    ...(c ? { background: `color-mix(in srgb, ${c} 20%, #1f1f21)`, color: `color-mix(in srgb, ${c} 82%, #fff)` } : null),
+                    ...(c ? { background: `color-mix(in srgb, ${c} 20%, #1f1f21)`, color: `color-mix(in srgb, ${c} 70%, #fff)` } : null),
                   }}
                 >
                   {m.label}

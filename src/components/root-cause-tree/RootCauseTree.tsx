@@ -245,7 +245,7 @@ function Title({ text, status, reduced }: { text: string; status: HypothesisStat
           key={status === "ruled-out" ? "out" : "in"}
           className={cn(
             "block truncate text-[0.8125rem] leading-5 font-medium",
-            status === "ruled-out" ? "text-[#6f6f74]" : "text-fg",
+            status === "ruled-out" ? "text-subtle" : "text-fg",
             checking && "animate-shimmer bg-clip-text text-transparent",
           )}
           style={

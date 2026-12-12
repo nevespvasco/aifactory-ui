@@ -860,7 +860,7 @@ export function AgentCursors({
                 <div className="flex h-[1.125rem] items-center gap-2">
                   <span className="grid size-3 shrink-0 place-items-center [&>svg]:size-full">{agentById(open.agentId)!.icon}</span>
                   <span className="min-w-0 flex-1 truncate text-[0.78125rem] font-medium">{agentById(open.agentId)!.name}</span>
-                  <span className="text-[0.75rem] text-[#9a9aa0]">{open.time ?? l.now}</span>
+                  <span className="text-[0.75rem] text-[#6b6b72]">{open.time ?? l.now}</span>
                 </div>
                 <p className="mt-1 min-h-[1.125rem] text-[0.78125rem] leading-[1.125rem] text-[#3a3a3f]">
                   {open.at != null && play ? open.text.slice(0, Math.max(0, Math.floor((t - open.at - 200) / 28))) : open.text}

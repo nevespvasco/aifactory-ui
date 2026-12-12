@@ -356,7 +356,7 @@ export function PromptHistory({
                       }}
                       className={cn(
                         "-mx-1.5 min-w-0 truncate rounded-md px-1.5 text-left text-[0.8125rem] leading-[1.625rem] transition-colors duration-300 hover:bg-white/[0.04]",
-                        item.superseded ? "text-[#7a7a80]" : "text-fg",
+                        item.superseded ? "text-subtle" : "text-fg",
                         item.pending &&
                           "animate-shimmer bg-[linear-gradient(90deg,#ececee_35%,#77777c_50%,#ececee_65%)] bg-[length:200%_100%] bg-clip-text text-transparent [animation-duration:1.1s]",
                       )}
@@ -370,15 +370,24 @@ export function PromptHistory({
                       </span>
                     )}
                     {item.attachment && (
-                      <span
-                        className={cn(
-                          "flex h-[1.375rem] shrink-0 items-center gap-1 rounded-md bg-[#262628] pl-[0.3125rem] pr-1.5 text-xs transition-opacity duration-300",
-                          item.superseded && "opacity-50",
-                          item.pending && "animate-pulse-soft",
-                        )}
-                      >
+                      <span className="relative flex h-[1.375rem] shrink-0 items-center gap-1 rounded-md pl-[0.3125rem] pr-1.5 text-xs">
+                        {/* the dim and the pending pulse sit on the fill and icons only, so the label keeps its contrast at every phase */}
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "absolute inset-0 rounded-md bg-[#262628] transition-opacity duration-300",
+                            item.superseded && "opacity-50",
+                            item.pending && "animate-pulse-soft",
+                          )}
+                        />
                         {item.attachment.icons && item.attachment.icons.length > 0 && (
-                          <span className="flex items-center [&>*+*]:-ml-0.5">
+                          <span
+                            className={cn(
+                              "relative flex items-center transition-opacity duration-300 [&>*+*]:-ml-0.5",
+                              item.superseded && "opacity-50",
+                              item.pending && "animate-pulse-soft",
+                            )}
+                          >
                             {item.attachment.icons.map((glyph, i) => (
                               <span key={i} className="flex size-4 items-center justify-center [&_svg]:size-4">
                                 {glyph}
@@ -386,15 +395,15 @@ export function PromptHistory({
                             ))}
                           </span>
                         )}
-                        <span className="text-fg-soft">{item.attachment.label}</span>
-                        {item.attachment.extra ? <span className="text-subtle">+{item.attachment.extra}</span> : null}
+                        <span className={cn("relative", item.superseded ? "text-subtle" : "text-fg-soft")}>{item.attachment.label}</span>
+                        {item.attachment.extra ? <span className="relative text-subtle">+{item.attachment.extra}</span> : null}
                       </span>
                     )}
                     {item.cost !== undefined && (
                       <span
                         className={cn(
                           "w-[2.625rem] shrink-0 text-right text-xs tabular-nums transition-colors duration-300",
-                          item.superseded ? "text-faint" : "text-subtle",
+                          "text-subtle",
                         )}
                       >
                         {formatCost(item.cost, locale)}

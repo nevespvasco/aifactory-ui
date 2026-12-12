@@ -313,9 +313,11 @@ export function AgentLanes({
                   ))}
                   <span className="relative ml-[0.1875rem] min-w-0 flex-1 truncate [text-overflow:clip]">{t.label}</span>
                   {t.status === "waiting" && open && (
-                    <span className="relative flex h-[1.3125rem] shrink-0 items-center gap-[0.3125rem] rounded-[0.3125rem] bg-[#2a2019] px-[0.375rem] text-[0.71875rem] text-[#f0a955] animate-pulse-soft">
-                      <TriangleAlert className="size-[0.6875rem] fill-current" strokeWidth={0} />
-                      {needsYouLabel}
+                    <span className="relative flex h-[1.3125rem] shrink-0 items-center gap-[0.3125rem] rounded-[0.3125rem] px-[0.375rem] text-[0.71875rem] text-[#f0a955]">
+                      {/* the pulse sits on the fill and icon only, so the label keeps its contrast at every phase */}
+                      <span aria-hidden className="absolute inset-0 rounded-[0.3125rem] bg-[#2a2019] animate-pulse-soft" />
+                      <TriangleAlert className="relative size-[0.6875rem] fill-current animate-pulse-soft" strokeWidth={0} />
+                      <span className="relative">{needsYouLabel}</span>
                     </span>
                   )}
                 </button>

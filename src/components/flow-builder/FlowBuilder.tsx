@@ -648,7 +648,7 @@ export function FlowBuilder({
                   taken
                     ? "bg-info-bg text-info"
                     : skipped
-                      ? "bg-[#232a33] text-[#5d7890] line-through"
+                      ? "bg-[#232a33] text-[#7f99b0] line-through"
                       : "bg-[#262628] text-muted",
                 )}
                 style={{ left: e.tx, top: e.sy + LABEL_Y }}

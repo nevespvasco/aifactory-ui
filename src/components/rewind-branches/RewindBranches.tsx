@@ -426,8 +426,8 @@ export function RewindBranches({
         ? { bg: "#3a2d31", border: "#5c464c", fg: "#dcc5c9" }
         : { bg: mix(color, 24), border: mix(color, 44), fg: mix(color, 72, "#ffffff") };
       const dimTone = bad
-        ? { bg: "#2d292a", border: "#4a4144", fg: "#8a7c7f" }
-        : { bg: mix(color, 7, "#242427"), border: mix(color, 16, "#343438"), fg: "#70757d" };
+        ? { bg: "#2d292a", border: "#4a4144", fg: "#9f9194" }
+        : { bg: mix(color, 7, "#242427"), border: mix(color, 16, "#343438"), fg: "#92989f" };
       const narrow = wpx < 18;
       const body = (t: typeof tone, clip?: string) => (
         <span

@@ -374,7 +374,7 @@ function Tile({
               {status.kind === "changed" ? (
                 <>
                   <span className="text-[#6cc48f]">+{status.added}</span>{" "}
-                  <span className="text-[#e78882]">−{status.removed}</span>
+                  <span className="text-[#f0948e]">−{status.removed}</span>
                 </>
               ) : conflict ? (
                 <span className="text-[#d9a066]">{conflictText}</span>

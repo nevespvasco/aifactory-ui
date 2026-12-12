@@ -140,13 +140,13 @@ function test(cond: DecisionCondition | undefined, v: number | string | undefine
   }
 }
 
-function ConditionText({ cond }: { cond: DecisionCondition | undefined }) {
+function ConditionText({ cond, skipped }: { cond: DecisionCondition | undefined; skipped?: boolean }) {
   if (!cond) return <span className="opacity-50">–</span>;
   if (cond.op === "in")
     return (
       <span className="flex gap-1.5">
         {cond.value.map((v) => (
-          <span key={v} className="rounded-xs bg-white/[0.08] px-[0.3125rem] text-[0.78125rem] leading-5 whitespace-nowrap">
+          <span key={v} className={cn("rounded-xs px-[0.3125rem] text-[0.78125rem] leading-5 whitespace-nowrap", skipped ? "bg-white/[0.04]" : "bg-white/[0.08]")}>
             {v}
           </span>
         ))}
@@ -181,21 +181,21 @@ function Mark({ ok, labels }: { ok: boolean; labels: DecisionTableLabels }) {
   );
 }
 
-function Outcome({ rule, className }: { rule: DecisionRule; className?: string }) {
+function Outcome({ rule, skipped, className }: { rule: DecisionRule; skipped?: boolean; className?: string }) {
   return (
     <>
-      <span className={cn("rounded-sm px-2 text-[0.8125rem] leading-6 font-medium", tones[rule.decision.tone], className)}>
+      <span className={cn("rounded-sm px-2 text-[0.8125rem] leading-6 font-medium", skipped ? "bg-raised text-subtle" : tones[rule.decision.tone], className)}>
         {rule.decision.label}
       </span>
     </>
   );
 }
 
-function NextStep({ rule }: { rule: DecisionRule }) {
+function NextStep({ rule, skipped }: { rule: DecisionRule; skipped?: boolean }) {
   return (
-    <span className="flex items-center gap-1.5 text-[0.8125rem] text-fg">
+    <span className={cn("flex items-center gap-1.5 text-[0.8125rem]", skipped ? "text-subtle" : "text-fg")}>
       {rule.next.icon && (
-        <span className="grid size-5 place-items-center overflow-hidden rounded-[0.3125rem] bg-white [&_svg]:size-3.5">
+        <span className={cn("grid size-5 place-items-center overflow-hidden rounded-[0.3125rem] bg-white [&_svg]:size-3.5", skipped && "opacity-35")}>
           {rule.next.icon}
         </span>
       )}
@@ -398,10 +398,9 @@ export function DecisionTable({
               key={r}
               aria-selected={matched || undefined}
               className={cn(
-                "relative grid h-11 items-center border-b border-line transition-[background-color,opacity] duration-300 last:border-b-0 @max-[47rem]:min-w-[45rem]",
+                "relative grid h-11 items-center border-b border-line transition-[background-color] duration-300 last:border-b-0 @max-[47rem]:min-w-[45rem]",
                 active && "bg-[#1f2a42]",
                 matched && "bg-[#263a30]",
-                skipped && "opacity-35",
               )}
               style={{ gridTemplateColumns: cols }}
             >
@@ -410,7 +409,7 @@ export function DecisionTable({
               )}
               <span
                 role="cell"
-                className={cn("pl-[0.8125rem] text-[0.8125rem] text-muted", matched && "font-medium text-success", active && "text-fg-soft")}
+                className={cn("pl-[0.8125rem] text-[0.8125rem] text-muted", skipped && "text-subtle", matched && "font-medium text-success", active && "text-fg-soft")}
               >
                 {r + 1}
               </span>
@@ -425,22 +424,23 @@ export function DecisionTable({
                     className={cn(
                       "flex items-center gap-2 text-sm text-fg-soft transition-colors duration-300",
                       failed && "text-muted",
+                      skipped && "text-subtle",
                       (active || matched) && "text-fg",
                     )}
                   >
-                    <ConditionText cond={cond} />
+                    <ConditionText cond={cond} skipped={skipped} />
                     {mark !== null && (cond || !failed) && <Mark ok={mark} labels={t} />}
                   </span>
                 );
               })}
               <span role="cell" className={cn("flex h-full items-center border-l border-line pl-2.5 transition-opacity duration-300", failed && "opacity-90")}>
                 <motion.span key={matched ? "m" : "i"} initial={matched && !reduce ? { opacity: 0 } : false} animate={{ opacity: 1 }} className="flex">
-                  <Outcome rule={rule} />
+                  <Outcome rule={rule} skipped={skipped} />
                 </motion.span>
               </span>
               <span role="cell" className={cn("transition-opacity duration-300", failed && "opacity-50")}>
                 <motion.span key={matched ? "m" : "i"} initial={matched && !reduce ? { opacity: 0 } : false} animate={{ opacity: 1 }} className="flex">
-                  <NextStep rule={rule} />
+                  <NextStep rule={rule} skipped={skipped} />
                 </motion.span>
               </span>
             </div>

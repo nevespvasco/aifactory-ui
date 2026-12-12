@@ -179,7 +179,11 @@ const BADGE: Record<FleetStatus, { className: string }> = {
   failed: { className: "bg-danger-bg text-danger" },
 };
 
-function StatusBadge({ status, label, compact }: { status: FleetStatus; label: string; compact?: boolean }) {
+/**
+ * `faded` is for cards whose whole surface is already at reduced opacity (queued sub-agents): the badge text is
+ * raised so that, once faded, it still reaches 4.5:1 against the card.
+ */
+function StatusBadge({ status, label, compact, faded }: { status: FleetStatus; label: string; compact?: boolean; faded?: boolean }) {
   const b = BADGE[status];
   const ic = compact ? "size-2" : "size-2.5";
   return (
@@ -188,6 +192,7 @@ function StatusBadge({ status, label, compact }: { status: FleetStatus; label: s
         "inline-flex shrink-0 items-center font-medium leading-none",
         compact ? "h-[0.875rem] gap-[0.1875rem] rounded-[0.25rem] px-[0.3125rem] text-[0.53125rem]" : "h-[1.125rem] gap-[0.3125rem] rounded-[0.3125rem] pl-[0.34375rem] pr-1.5 text-[0.6875rem]",
         b.className,
+        faded && status === "queued" && "text-[#d6d6da]",
       )}
     >
       {status === "running" && <Spinner compact={compact} />}
@@ -225,7 +230,7 @@ function FleetMark() {
   );
 }
 
-function CardHead({ agent, statusLabel, compact }: { agent: FleetAgent; statusLabel: string; compact?: boolean }) {
+function CardHead({ agent, statusLabel, compact, faded }: { agent: FleetAgent; statusLabel: string; compact?: boolean; faded?: boolean }) {
   return (
     <>
       <span className={cn("flex items-center", compact ? "h-6 items-start gap-[0.375rem]" : "h-[1.875rem] gap-2")}>
@@ -243,7 +248,7 @@ function CardHead({ agent, statusLabel, compact }: { agent: FleetAgent; statusLa
           <span className={cn("block truncate text-[#8a8a8f]", compact ? "text-[0.525rem] leading-[0.6875rem]" : "text-[0.71875rem] leading-[0.875rem]")}>{agent.model}</span>
         </span>
         <span className={compact ? "-mt-[1px]" : "self-start"}>
-          <StatusBadge status={agent.status} label={statusLabel} compact={compact} />
+          <StatusBadge status={agent.status} label={statusLabel} compact={compact} faded={faded} />
         </span>
       </span>
       <span className={cn("flex items-center", compact ? "mt-[0.21875rem] h-[0.875rem]" : "mt-[0.3125rem] h-[1.125rem]")}>
@@ -568,7 +573,7 @@ export function AgentFleet({
                     className={cn("absolute border border-line bg-[#1c1c1e] shadow-card", compact ? "rounded-[0.625rem] px-2 pb-2 pt-[0.4375rem]" : "rounded-xl p-[0.5625rem]")}
                     style={{ top: subTop(i), left: s.depth * INDENT, width: SUB_W, height: CARD_H }}
                   >
-                    <CardHead agent={a} statusLabel={l.status[a.status]} compact={compact} />
+                    <CardHead agent={a} statusLabel={l.status[a.status]} compact={compact} faded={a.status === "queued"} />
                     <span className={cn("flex items-center justify-between gap-2", compact ? "mt-[0.375rem] h-3" : "mt-[0.4375rem] h-4")}>
                       <Spend agent={a} t={t} money={money} clock={formatClock} compact={compact} />
                       {a.status === "needs-you" ? (

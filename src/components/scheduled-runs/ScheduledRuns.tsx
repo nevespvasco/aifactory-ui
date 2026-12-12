@@ -558,7 +558,7 @@ export function ScheduledRuns({
               {queue.length === 0 && (
                 <motion.p
                   exit={{ opacity: 0 }}
-                  className="pointer-events-none absolute inset-0 grid animate-fade-in place-items-center text-[0.71875rem] text-[#5e5e62] [animation-delay:0.15s] [animation-duration:0.4s]"
+                  className="pointer-events-none absolute inset-0 grid animate-fade-in place-items-center text-[0.71875rem] text-subtle [animation-delay:0.15s] [animation-duration:0.4s]"
                 >
                   {emptyLabel}
                 </motion.p>
