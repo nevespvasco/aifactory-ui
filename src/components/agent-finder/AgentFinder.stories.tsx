@@ -1,79 +1,166 @@
 import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { AgentFinder, type FinderAgent, type FinderStat, type FinderView } from "./AgentFinder";
+import {
+  AgentFinder,
+  type FinderAgent,
+  type FinderStat,
+  type FinderView,
+} from "./AgentFinder";
+
+const Claude = (
+  <svg
+    aria-hidden
+    viewBox="0 0 16 16"
+    width={14}
+    height={14}
+    className="shrink-0"
+    fill="none"
+    stroke="#d97757"
+    strokeWidth="1.4"
+    strokeLinecap="round"
+  >
+    <path d="M8 1.5v13M1.5 8h13M3.4 3.4l9.2 9.2M12.6 3.4l-9.2 9.2" />
+  </svg>
+);
+const OpenAI = (
+  <svg
+    aria-hidden
+    viewBox="0 0 16 16"
+    width={14}
+    height={14}
+    className="shrink-0"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.2"
+  >
+    <path d="M8 1.6l5.1 2.9v5.9L8 13.3 2.9 10.4V4.5zM8 1.6v5.9m0 0l5.1-3M8 7.5l-5.1-3M8 7.5v5.8" />
+  </svg>
+);
+const Gemini = (
+  <svg
+    aria-hidden
+    viewBox="0 0 16 16"
+    width={14}
+    height={14}
+    className="shrink-0"
+    fill="#3b6cff"
+  >
+    <path d="M8 .8c.4 3.9 3.3 6.8 7.2 7.2-3.9.4-6.8 3.3-7.2 7.2C7.6 11.3 4.7 8.4.8 8 4.7 7.6 7.6 4.7 8 .8Z" />
+  </svg>
+);
 
 const agents: FinderAgent[] = [
   {
     id: "planner",
+    caption: "2 subagents, 2 documents",
     name: "Planner",
     pattern: ["000", "111", "111"],
     status: "running",
-    progress: 0.37,
-    progressStep: 0.016,
-    detail: "Breaking the launch into tasks for the other agents",
+    progress: 0.3935,
+    progressStep: 0.01,
+    summary: "2 subagents, 2 documents",
+    subagents: 2,
+    model: "Claude Opus 5.5",
+    modelIcon: Claude,
+    tokens: 48522,
+    detail:
+      "Ship v2.4 – the invoice rounding fix, its changelog and the help article.",
     stats: [
-      { label: "Tool calls", value: 4 },
-      { label: "Failed calls", value: 0 },
-      { label: "Tokens", value: 61204, increment: 640 },
+      { label: "Tokens", value: 48522 },
+      { label: "Cost", value: "$1.43" },
+      { label: "Last active", value: "Just now" },
     ],
   },
   {
     id: "coder",
+    caption: "3 subagents, 1 document",
     name: "Coder",
     pattern: ["101", "101", "010"],
     status: "running",
-    progress: 0.49,
-    progressStep: 0.014,
-    detail: "Implementing the changes behind the release flag",
+    progress: 0.509,
+    progressStep: 0.01,
+    summary: "3 subagents, 1 document",
+    subagents: 3,
+    model: "GPT-5.5 Codex",
+    modelIcon: OpenAI,
+    tokens: 127640,
+    detail: "Round once per invoice instead of per line, with tests.",
     stats: [
-      { label: "Tool calls", value: 7 },
-      { label: "Failed calls", value: 1, tone: "danger" },
-      { label: "Tokens", value: 118340, increment: 1132 },
+      { label: "Tokens", value: 127640 },
+      { label: "Cost", value: "$2.89" },
+      { label: "Last active", value: "Just now" },
     ],
   },
   {
     id: "writer",
+    caption: "2 subagents, 1 document",
     name: "Writer",
     pattern: ["111", "000", "111"],
     status: "waiting",
-    detail: "Waiting for the plan before drafting the changelog",
+    summary: "2 subagents, 1 document, 1 failed tool call",
+    subagents: 2,
+    model: "Gemini 3 Pro",
+    modelIcon: Gemini,
+    tokens: 22650,
+    detail:
+      "The changelog entry and the help article – waiting for the two screenshots the Support Agent is taking.",
     stats: [
-      { label: "Tool calls", value: 2 },
-      { label: "Tokens", value: 38110 },
+      { label: "Tokens", value: 22650 },
+      { label: "Cost", value: "$0.340" },
+      { label: "Last active", value: "12 min ago" },
     ],
   },
   {
     id: "reviewer",
+    caption: "",
     name: "Reviewer",
     pattern: ["101", "010", "101"],
     status: "waiting",
-    detail: "Waiting for the first pull request",
+    summary: "0 subagents",
+    model: "Claude Opus 5.5",
+    modelIcon: Claude,
+    tokens: 0,
+    detail: "Review PR #482 once the tests pass.",
     stats: [
-      { label: "Tool calls", value: 1 },
-      { label: "Tokens", value: 21766 },
+      { label: "Tokens", value: 0 },
+      { label: "Cost", value: "$0.00" },
+      { label: "Last active", value: "12 min ago" },
     ],
   },
   {
     id: "release",
+    caption: "1 subagent",
     name: "Release",
     pattern: ["111", "101", "000"],
     status: "idle",
-    detail: "Runs once the review has passed",
+    summary: "1 subagent",
+    subagents: 1,
+    model: "Claude Sonnet 5.5",
+    modelIcon: Claude,
+    tokens: 0,
+    detail: "Deploy to staging, then production after sign-off.",
     stats: [
-      { label: "Tool calls", value: 0 },
-      { label: "Tokens", value: 9120 },
+      { label: "Tokens", value: 0 },
+      { label: "Cost", value: "$0.00" },
+      { label: "Last active", value: "1 h ago" },
     ],
   },
   {
     id: "support",
+    caption: "",
     name: "Support Agent",
     pattern: ["111", "111", "000"],
     status: "idle",
-    detail: "Answers customer questions after the launch",
+    summary: "0 subagents",
+    model: "Gemini 3 Flash",
+    modelIcon: Gemini,
+    tokens: 0,
+    detail: "Answer billing questions after the release.",
     stats: [
-      { label: "Tool calls", value: 1 },
-      { label: "Tokens", value: 18280 },
+      { label: "Tokens", value: 0 },
+      { label: "Cost", value: "$0.00" },
+      { label: "Last active", value: "1 h ago" },
     ],
   },
 ];
@@ -82,7 +169,8 @@ const stats: FinderStat[] = [
   { label: "Agents", value: 15 },
   { label: "Tool calls", value: 15 },
   { label: "Failed calls", value: 1, tone: "danger" },
-  { label: "Tokens", value: 266820, increment: 1772 },
+  { label: "Tokens", value: 266820, increment: 886 },
+  { label: "Cost", value: "$5.25" },
 ];
 
 const meta = {
@@ -97,7 +185,8 @@ const meta = {
     stats,
     statsLabel: "This run",
     autoPlay: true,
-    tickMs: 1500,
+    tickMs: 1600,
+    startDelayMs: 300,
     onViewChange: fn(),
     onSelect: fn(),
     onOpen: fn(),
@@ -111,7 +200,7 @@ const meta = {
   // The recording's stage is 600px tall; keep the window where the recording has it.
   decorators: [
     (Story) => (
-      <div className="flex min-h-[500px] w-full items-center justify-center">
+      <div className="flex min-h-[502px] w-full items-center justify-center">
         <Story />
       </div>
     ),
@@ -128,7 +217,9 @@ export const Overview: Story = {};
 export const Selected: Story = { args: { defaultSelectedId: "coder" } };
 
 /** List view. */
-export const ListView: Story = { args: { defaultView: "list", defaultSelectedId: "planner" } };
+export const ListView: Story = {
+  args: { defaultView: "list", defaultSelectedId: "planner" },
+};
 
 /** Static snapshot: no pulsing, progress and counters stay put. */
 export const Paused: Story = { args: { autoPlay: false } };
@@ -141,7 +232,9 @@ export const WithHistory: Story = {
   args: {
     onBack: fn(),
     onForward: fn(),
-    agents: agents.map((a) => (a.id === "release" ? { ...a, disabled: true } : a)),
+    agents: agents.map((a) =>
+      a.id === "release" ? { ...a, disabled: true } : a,
+    ),
   },
 };
 
@@ -149,11 +242,24 @@ function ControlledDemo(args: ComponentProps<typeof AgentFinder>) {
   const [view, setView] = useState<FinderView>("list");
   const [selectedId, setSelectedId] = useState<string | null>("coder");
   const [query, setQuery] = useState("");
-  return <AgentFinder {...args} view={view} onViewChange={setView} selectedId={selectedId} onSelect={setSelectedId} query={query} onQueryChange={setQuery} />;
+  return (
+    <AgentFinder
+      {...args}
+      view={view}
+      onViewChange={setView}
+      selectedId={selectedId}
+      onSelect={setSelectedId}
+      query={query}
+      onQueryChange={setQuery}
+    />
+  );
 }
 
 /** The app owns the view, the selection and the search text. */
-export const Controlled: Story = { args: { autoPlay: false }, render: (args) => <ControlledDemo {...args} /> };
+export const Controlled: Story = {
+  args: { autoPlay: false },
+  render: (args) => <ControlledDemo {...args} />,
+};
 
 /** Portuguese UI text, numbers grouped the Portuguese way. */
 export const Translated: Story = {
@@ -171,18 +277,32 @@ export const Translated: Story = {
       view: "Vista",
       icons: "Ícones",
       list: "Lista",
-      agentsOf: (title) => `Agentes de ${title}`,
+      agentsOf: (title) => title,
       noMatch: (q) => `Nenhum agente corresponde a “${q}”.`,
       name: "Nome",
       statusColumn: "Estado",
       progress: "Progresso",
-      status: (s) => ({ running: "A correr", waiting: "À espera", idle: "Inativo", done: "Concluído", failed: "Falhou" })[s],
-      agentStatus: (name, status) => `${name}${status ? `, ${status.toLowerCase()}` : ""}`,
-      details: "Detalhes",
+      status: (s) =>
+        ({
+          running: "A correr",
+          waiting: "À espera",
+          idle: "Inativo",
+          done: "Concluído",
+          failed: "Falhou",
+        })[s],
+      window: (title) => `${title} – Finder`,
+      search: (title) => `Pesquisar em ${title}`,
+      model: "Modelo",
+      tokens: "Tokens",
+      agentStatus: (name, status, summary) =>
+        `${name}${status ? `, ${status}` : ""}${summary ? `, ${summary}` : ""}`,
+      details: "Pré-visualização",
       agent: "Agente",
       thisAgent: "Este agente",
-      agentSummary: (n, running) => `${n} ${n === 1 ? "agente" : "agentes"}, ${running} a correr`,
-      itemSummary: (n, running, shown) => `${shown === undefined ? "" : `${shown} de `}${n} ${n === 1 ? "item" : "itens"}, ${running} a correr`,
+      agentSummary: (n, running) =>
+        `${n} ${n === 1 ? "agente" : "agentes"}, ${running} a correr`,
+      itemSummary: (n, running, shown) =>
+        `${shown === undefined ? "" : `${shown} de `}${n} ${n === 1 ? "item" : "itens"}, ${running} a correr`,
     },
   },
 };
