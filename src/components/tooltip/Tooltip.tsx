@@ -44,10 +44,16 @@ export interface TooltipProps {
   variant?: "inverse" | "raised";
   /** Allow the label to wrap onto several lines (up to about 18rem wide) instead of one line. */
   wrap?: boolean;
+  /** Render the bubble in a portal on `document.body` (default). Turn off to keep it inside its parent in the DOM. */
+  portal?: boolean;
   /** Extra classes for the bubble. */
   className?: string;
   /** The trigger: a single focusable element (button, link). */
   children: ReactNode;
+}
+
+function PortalIf({ enabled, children }: { enabled: boolean; children: ReactNode }) {
+  return enabled ? <TooltipPrimitive.Portal>{children}</TooltipPrimitive.Portal> : <>{children}</>;
 }
 
 /**
@@ -67,6 +73,7 @@ export function Tooltip({
   disabled,
   variant = "inverse",
   wrap,
+  portal = true,
   className,
   children,
 }: TooltipProps) {
@@ -79,26 +86,30 @@ export function Tooltip({
       delayDuration={delayDuration}
     >
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
-      <TooltipPrimitive.Portal>
+      <PortalIf enabled={portal}>
         <TooltipPrimitive.Content
           side={side}
           align={align}
           sideOffset={sideOffset}
           collisionPadding={8}
           className={cn(
-            "z-50 flex select-none items-center gap-[0.3125rem] rounded-sm px-2 text-[0.8125rem] font-medium shadow-overlay",
-            wrap ? "min-h-6 max-w-[18rem] whitespace-normal py-1.5 leading-snug" : "h-6 whitespace-nowrap leading-none",
-            variant === "raised" ? "border border-line-strong bg-raised text-fg" : "bg-solid text-solid-fg",
-            "origin-(--radix-tooltip-content-transform-origin) animate-pop-in data-[state=closed]:animate-none",
+            "z-50 flex select-none items-center gap-1.5 rounded-sm px-2 text-xs font-medium",
+            wrap ? "min-h-6 max-w-[18rem] whitespace-normal py-1.5 leading-snug" : "h-6 whitespace-nowrap leading-4",
+            variant === "raised"
+              ? "border border-line-strong bg-raised text-fg shadow-overlay"
+              : "bg-[#fafafa]/94 text-[#111113] [box-shadow:0_4px_12px_-4px_rgb(0_0_0/0.6)]",
+            "origin-(--radix-tooltip-content-transform-origin) animate-[ui-in_0.14s_var(--ease-out-quint)_both] [--in-y:-2px]",
+            "data-[side=top]:[--in-y:2px] data-[side=left]:[--in-x:2px] data-[side=right]:[--in-x:-2px] data-[side=left]:[--in-y:0px] data-[side=right]:[--in-y:0px]",
+            "data-[state=closed]:animate-none",
             className,
           )}
         >
-          {content}
+          <span>{content}</span>
           {shortcut != null && (
-            <kbd className={cn("font-sans text-[0.75rem] font-normal", variant === "raised" ? "text-muted" : "text-subtle")}>{shortcut}</kbd>
+            <kbd className={cn("font-sans text-xs font-medium", variant === "raised" ? "text-muted" : "text-black/50")}>{shortcut}</kbd>
           )}
         </TooltipPrimitive.Content>
-      </TooltipPrimitive.Portal>
+      </PortalIf>
     </TooltipPrimitive.Root>
   );
 }

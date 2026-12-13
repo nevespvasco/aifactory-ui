@@ -42,7 +42,7 @@ The story id works in `http://localhost:6006/?path=/story/<id>` and in `scripts/
 ## Forms
 
 - **Billing Schedule** (Forms) · `src/components/billing-schedule` · exports: BillingSchedule · story: `forms-billing-schedule--overview` · Editor for one phase of a billing schedule: dates, line items and totals.
-- **Checkbox** (Forms) · `src/components/checkbox` · exports: Checkbox, CheckboxGroup · story: `forms-checkbox--overview` · Checkbox with optional label, description, error and indeterminate state.
+- **Checkbox** (Forms) · `src/components/checkbox` · exports: Checkbox, CheckboxGroup · story: `forms-checkbox--overview` · Checkbox with optional label, description, error and indeterminate state. The painted box is a span; the Radix button sits over it, transparent, a little larger than the box (28x32).
 - **Color Picker** (Forms) · `src/components/color-picker` · exports: ColorPicker · story: `forms-color-picker--overview` · Colour field: a swatch-and-hex trigger that opens a popover with a saturation/brightness area, a hue slider, a hex input and preset swatches.
 - **Combobox** (Forms) · `src/components/combobox` · exports: Combobox · story: `forms-combobox--overview` · Searchable select with single or multiple choice: a text input that filters a listbox of options (with descriptions), keyboard navigation and a selected-count footer.
 - **Date Picker** (Forms) · `src/components/date-picker` · exports: DatePicker, CalendarHeader, CalendarGrid, CalendarPanel, DatePickerTrigger · story: `forms-date-picker--overview` · Single date picker: a field trigger that opens a calendar popover.
@@ -52,7 +52,7 @@ The story id works in `http://localhost:6006/?path=/story/<id>` and in `scripts/
 - **Form Field** (Forms) · `src/components/form-field` · exports: FormField, FieldInput, FieldTextarea, FieldSelect, FormCard · story: `forms-form-field--overview` · Label, helper text, error and counter wiring around a single form control.
 - **Integration Settings** (Forms) · `src/components/integration-settings` · exports: IntegrationSettings · story: `forms-integration-settings--overview` · Settings card for a connected integration: header with on/off switch and a list of field sections.
 - **Number Input** (Forms) · `src/components/number-input` · exports: NumberInput · story: `forms-number-input--playground` · Numeric field with stepper buttons, arrow and Page Up/Down keys, min/max clamping and locale-aware formatting; optional label, hint, prefix and suffix.
-- **Otp Input** (Forms) · `src/components/otp-input` · exports: OtpInput · story: `forms-otp-input--playground` · One-time-code input made of single-character cells. Supports typing, paste of a whole code, Backspace navigation, arrow keys and Home/End.
+- **Otp Input** (Forms) · `src/components/otp-input` · exports: OtpInput · story: `forms-otp-input--overview` · One-time-code input: one text field drawn as single-character cells. Typing and pasting a whole code both work; the caret always sits after the last character, so Backspace removes the last one.
 - **Rating** (Forms) · `src/components/rating` · exports: Rating · story: `forms-rating--overview` · Star rating: a radio group with hover preview, or a read-only fractional summary.
 - **Search Field** (Forms) · `src/components/search-field` · exports: SearchField · story: `forms-search-field--overview` · A compact search box: a magnifier, a clear button once there is text (Escape clears too) and an optional key hint.
 - **Secret Field** (Forms) · `src/components/secret-field` · exports: SecretField · story: `forms-secret-field--overview` · A password-style field with a show/hide toggle inside it. Give it its own label through `aria-label` or a `<label htmlFor>`.
@@ -60,11 +60,11 @@ The story id works in `http://localhost:6006/?path=/story/<id>` and in `scripts/
 - **Select** (Forms) · `src/components/select` · exports: Select · story: `forms-select--overview` · Single-choice dropdown field with label, helper text and error state.
 - **Stepper Form** (Forms) · `src/components/stepper-form` · exports: StepperForm · story: `forms-stepper-form--overview` · Multi-step form card with a segmented progress header, per-step validation and a review step.
 - **Suggest Input** (Forms) · `src/components/suggest-input` · exports: SuggestInput · story: `forms-suggest-input--overview` · A text field with a list of suggestions: any text is accepted, the list only helps. Arrow keys move, Enter picks, Escape closes.
-- **Switch** (Forms) · `src/components/switch` · exports: Switch, SwitchField, SwitchList · story: `forms-switch--overview` · Accessible on/off switch (Radix `Switch`).
+- **Switch** (Forms) · `src/components/switch` · exports: Switch, SwitchField, SwitchList · story: `forms-switch--overview` · Accessible on/off switch (Radix `Switch`). The painted track and thumb are spans; the Radix button sits over them, transparent, 6px larger than the track on every side. `className` and `style` go to the track, which…
 - **Tag Input** (Forms) · `src/components/tag-input` · exports: TagInput · story: `forms-tag-input--overview` · Multi-value text input: Enter or comma adds a tag, Backspace removes the last, pasting a list adds them all.
 - **Text Area** (Forms) · `src/components/text-area` · exports: TextArea · story: `forms-text-area--overview` · Auto-growing multi-line input with label, hint, counter and optional expand toggle.
 - **Text Field** (Forms) · `src/components/text-field` · exports: TextField · story: `forms-text-field--overview` · Single-line text input with label, hint/error, prefix and trailing actions.
-- **Time Picker** (Forms) · `src/components/time-picker` · exports: TimePicker · story: `forms-time-picker--overview` · Time-of-day picker: a field-styled trigger opening a keyboard-navigable list of times (Radix `Select`).
+- **Time Picker** (Forms) · `src/components/time-picker` · exports: TimePicker · story: `forms-time-picker--overview` · Time-of-day picker: a field with an editable time and a list of times that opens below it (combobox + listbox).
 - **Toggle Group** (Forms) · `src/components/toggle-group` · exports: ToggleGroup · story: `forms-toggle-group--overview` · A set of two-state buttons (Radix `ToggleGroup`): roving focus, arrow keys, `aria-pressed`.
 
 ## Overlays
@@ -84,7 +84,7 @@ The story id works in `http://localhost:6006/?path=/story/<id>` and in `scripts/
 
 ## Navigation
 
-- **Breadcrumb** (Navigation) · `src/components/breadcrumb` · exports: Breadcrumb · story: `navigation-breadcrumb--overview` · Path navigation that collapses long trails into an ellipsis menu and truncates the current page.
+- **Breadcrumb** (Navigation) · `src/components/breadcrumb` · exports: Breadcrumb, BreadcrumbExplorer · story: `navigation-breadcrumb--overview` · Path navigation that collapses long trails into an ellipsis menu and truncates the current page.
 - **Pagination** (Navigation) · `src/components/pagination` · exports: Pagination · story: `navigation-pagination--overview` · Table footer: rows-per-page select, range summary and numbered page buttons.
 - **Profile Menu** (Navigation) · `src/components/profile-menu` · exports: ProfileMenu · story: `navigation-profile-menu--overview` · Account card: identity header, menu rows and an onboarding progress footer.
 - **Setup Guide** (Navigation) · `src/components/setup-guide` · exports: SetupGuide · story: `navigation-setup-guide--overview` · Onboarding checklist: overall progress, collapsible sections and checkable steps.
@@ -155,7 +155,7 @@ The story id works in `http://localhost:6006/?path=/story/<id>` and in `scripts/
 - **Run Controls** (AI) · `src/components/run-controls` · exports: RunControls · story: `ai-run-controls--overview` · Live run panel: the streaming reply, stop/steer/queue controls and the composer toolbar.
 - **Smart Recommendation** (AI) · `src/components/smart-recommendation` · exports: SmartRecommendation · story: `ai-smart-recommendation--overview` · An AI suggestion card: what to do and why, how confident the signal is, and accept / alternative actions.
 - **Source Map** (AI) · `src/components/source-map` · exports: SourceMap · story: `ai-source-map--overview` · Extraction map: an input document whose passages are linked to the typed output fields an extractor fills one by one, so each value shows where it was read from.
-- **Thinking Loader** (AI) · `src/components/thinking-loader` · exports: ThinkingLoader · story: `ai-thinking-loader--playground` · Compact "assistant is working" pill: a spinner and a shimmering status label that types out each new step.
+- **Thinking Loader** (AI) · `src/components/thinking-loader` · exports: ThinkingLoader · story: `ai-thinking-loader--playground` · Compact "assistant is working" pill: a spinner and a status label that swaps in with each new step.
 - **Thinking State** (AI) · `src/components/thinking-state` · exports: ThinkingState · story: `ai-thinking-state--overview` · Live view of an assistant's reasoning: a ticking "Thinking" header, the sources a search pulled in, and a timeline of steps.
 - **Tool Call Card** (AI) · `src/components/tool-call-card` · exports: ToolCallCard, ToolSpinner, ToolCallGroup · story: `ai-tool-call-card--overview` · One tool call: status row that expands to the error, arguments and result.
 - **Voice Session** (AI) · `src/components/voice-session` · exports: VoiceSession · story: `ai-voice-session--overview` · Live voice-agent session: rolling transcript, scrolling dual waveform and a voice-to-voice latency breakdown, replayed from timed segments.

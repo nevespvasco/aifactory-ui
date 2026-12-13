@@ -1,13 +1,13 @@
-import {
-  Fragment,
-  useCallback,
-  useId,
-  useRef,
-  useState,
-  type ClipboardEvent,
-  type KeyboardEvent,
-} from "react";
+import { Fragment, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
+
+export interface OtpInputLabels {
+  /** Accessible name of the field; receives the number of cells. */
+  code?: (length: number) => string;
+  /** Announced while `verifying` is on. */
+  verifying?: string;
+}
 
 export interface OtpInputProps {
   /** Number of characters. */
@@ -26,24 +26,32 @@ export interface OtpInputProps {
   type?: "numeric" | "alphanumeric";
   /** Error styling (red cells). */
   invalid?: boolean;
-  /** Shows a sheen sweeping over the cells while the code is being checked. */
+  /** Dims the cells and announces `labels.verifying` while the code is being checked. */
   verifying?: boolean;
   /** Blocks interaction. */
   disabled?: boolean;
-  /** Focuses the first empty cell on mount. */
+  /** Focuses the field on mount. */
   autoFocus?: boolean;
-  /** Accessible label for the group. */
+  /** Accessible label of the field (defaults to `labels.code`). */
   "aria-label"?: string;
+  /** Translatable text. */
+  labels?: OtpInputLabels;
   /** Extra classes for the root. */
   className?: string;
 }
 
-const accepts = (type: "numeric" | "alphanumeric") =>
-  type === "numeric" ? /[0-9]/ : /[a-zA-Z0-9]/;
+const accepts = (type: "numeric" | "alphanumeric") => (type === "numeric" ? /[0-9]/ : /[a-zA-Z0-9]/);
+
+const defaultLabels: Required<OtpInputLabels> = {
+  code: (length) => `Verification code, ${length} digits`,
+  verifying: "Verifying code",
+};
+
+const idle = "bg-fill-faint [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1)]";
 
 /**
- * One-time-code input made of single-character cells. Supports typing, paste of a whole code,
- * Backspace navigation, arrow keys and Home/End.
+ * One-time-code input: one text field drawn as single-character cells. Typing and pasting a whole code
+ * both work; the caret always sits after the last character, so Backspace removes the last one.
  */
 export function OtpInput({
   length = 6,
@@ -57,150 +65,82 @@ export function OtpInput({
   verifying,
   disabled,
   autoFocus,
-  "aria-label": ariaLabel = "Verification code",
+  "aria-label": ariaLabel,
+  labels,
   className,
 }: OtpInputProps) {
-  const [inner, setInner] = useState(defaultValue.slice(0, length));
-  const value = (valueProp ?? inner).slice(0, length);
-  const refs = useRef<(HTMLInputElement | null)[]>([]);
-  const [focused, setFocused] = useState<number | null>(null);
-  const id = useId();
+  const text = { ...defaultLabels, ...labels };
   const ok = accepts(type);
-
-  const focusCell = (i: number) => {
-    const el = refs.current[Math.max(0, Math.min(length - 1, i))];
-    el?.focus();
-    el?.select();
-  };
-
-  const commit = useCallback(
-    (next: string) => {
-      if (next === value) return;
-      if (valueProp === undefined) setInner(next);
+  const [value, setValue] = useControllableState({
+    value: valueProp === undefined ? undefined : valueProp.slice(0, length),
+    defaultValue: defaultValue.slice(0, length),
+    onChange: (next: string) => {
       onValueChange?.(next);
-      if (next.length === length && !next.includes(" ")) onComplete?.(next);
+      if (next.length === length) onComplete?.(next);
     },
-    [value, valueProp, onValueChange, onComplete, length],
-  );
+  });
+  const [focused, setFocused] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const active = Math.min(value.length, length - 1);
 
-  // cells are stored in a padded string so a hole is representable
   const cells = Array.from({ length }, (_, i) => value[i] ?? "");
-  const toStr = (arr: string[]) => arr.map((c) => c || " ").join("").trimEnd();
-  const set = (arr: string[]) => commit(toStr(arr));
-
-  const insert = (start: number, chars: string) => {
-    const clean = [...chars].filter((c) => ok.test(c));
-    if (!clean.length) return;
-    const arr = [...cells];
-    let i = start;
-    for (const c of clean) {
-      if (i >= length) break;
-      arr[i++] = c;
-    }
-    set(arr);
-    focusCell(Math.min(i, length - 1));
-  };
-
-  const onKeyDown = (i: number, e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace") {
-      e.preventDefault();
-      const arr = [...cells];
-      if (arr[i]) {
-        arr[i] = "";
-        set(arr);
-      } else if (i > 0) {
-        arr[i - 1] = "";
-        set(arr);
-        focusCell(i - 1);
-      }
-    } else if (e.key === "Delete") {
-      e.preventDefault();
-      const arr = [...cells];
-      arr[i] = "";
-      set(arr);
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      focusCell(i - 1);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      focusCell(i + 1);
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      focusCell(0);
-    } else if (e.key === "End") {
-      e.preventDefault();
-      focusCell(length - 1);
-    } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
-      e.preventDefault();
-      insert(i, e.key);
-    }
-  };
-
-  const onPaste = (i: number, e: ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    const text = e.clipboardData.getData("text");
-    // a full code pasted anywhere replaces everything
-    const clean = [...text].filter((c) => ok.test(c)).join("");
-    if (clean.length >= length) insert(0, clean);
-    else insert(i, clean);
-  };
-
-  const firstEmpty = Math.max(0, cells.findIndex((c) => !c));
 
   return (
-    <div
-      role="group"
-      aria-label={ariaLabel}
-      aria-invalid={invalid || undefined}
-      data-invalid={invalid || undefined}
-      className={cn("inline-flex items-center gap-1.5", className)}
-    >
+    <div className={cn("relative inline-flex items-center gap-2", className)} data-invalid={invalid || undefined}>
       {cells.map((ch, i) => (
         <Fragment key={i}>
-          <input
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            id={`${id}-${i}`}
-            value={ch}
-            // eslint-disable-next-line jsx-a11y/no-autofocus
-            autoFocus={autoFocus && i === firstEmpty}
-            disabled={disabled}
-            inputMode={type === "numeric" ? "numeric" : "text"}
-            autoComplete={i === 0 ? "one-time-code" : "off"}
-            aria-label={`Digit ${i + 1} of ${length}`}
-            maxLength={1}
-            tabIndex={i === firstEmpty || focused === i ? 0 : -1}
-            onChange={(e) => {
-              // Fallback for input methods whose keydown reports no usable key (mobile/IME keyboards).
-              const v = e.target.value;
-              if (!v) {
-                const arr = [...cells];
-                arr[i] = "";
-                set(arr);
-              } else insert(i, v);
-            }}
-            onKeyDown={(e) => onKeyDown(i, e)}
-            onPaste={(e) => onPaste(i, e)}
-            onFocus={(e) => {
-              setFocused(i);
-              e.currentTarget.select();
-            }}
-            onBlur={() => setFocused(null)}
+          <span
+            aria-hidden
             className={cn(
-              "relative h-11 w-[2.625rem] rounded-lg border bg-surface text-center text-[1.125rem] font-normal text-fg caret-transparent outline-none",
-              "transition-[background-color,border-color,color,box-shadow] duration-150 ease-out-quint",
-              "border-line hover:border-line-strong disabled:pointer-events-none disabled:opacity-45",
-              "focus:border-accent focus:bg-sunken focus:shadow-[0_0_0_2px_var(--color-accent-soft)]",
-              invalid && "border-transparent bg-danger-bg text-danger hover:border-transparent focus:border-danger-line",
-              verifying && "animate-pulse",
+              "relative grid h-11 w-10 place-items-center rounded-md text-[15px] leading-6 font-medium tabular-nums transition-[background-color,box-shadow,color,opacity] duration-[220ms]",
+              verifying ? cn(idle, "text-fg-soft") : "ring-card bg-surface text-fg",
+              focused && !verifying && i === active && "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.3)]",
+              invalid && "bg-danger-bg text-danger [box-shadow:none]",
+              disabled && "opacity-45",
             )}
-          />
+          >
+            {ch && (
+              <span
+                key={`${ch}${i}`}
+                className="animate-[ui-in_0.28s_var(--ease-out-quint)_both] [--in-blur:3px] [--in-scale:0.7] [--in-y:4px]"
+              >
+                {ch}
+              </span>
+            )}
+            {focused && i === active && !ch && (
+              <span className="absolute h-[18px] w-px animate-[ui-pulse_1.1s_ease-in-out_infinite] bg-white/90 [--pulse-min:0]" />
+            )}
+          </span>
           {separatorAfter.includes(i + 1) && i < length - 1 && (
-            <span aria-hidden className="w-[0.5625rem] select-none text-center text-faint">–</span>
+            <span aria-hidden className="h-px w-2 rounded-[1px] bg-white/30" />
           )}
         </Fragment>
       ))}
+      <input
+        ref={input}
+        value={value}
+        // eslint-disable-next-line jsx-a11y/no-autofocus
+        autoFocus={autoFocus}
+        disabled={disabled}
+        inputMode={type === "numeric" ? "numeric" : "text"}
+        autoComplete="one-time-code"
+        aria-label={ariaLabel ?? text.code(length)}
+        aria-invalid={invalid || undefined}
+        spellCheck={false}
+        onChange={(e) => setValue([...e.target.value].filter((c) => ok.test(c)).join("").slice(0, length))}
+        onSelect={(e) => {
+          const el = e.currentTarget;
+          if (el.selectionStart !== value.length || el.selectionEnd !== value.length) el.setSelectionRange(value.length, value.length);
+        }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        className="absolute inset-0 size-full cursor-text bg-transparent text-transparent caret-transparent outline-none selection:bg-transparent disabled:cursor-default"
+      />
+      {verifying && (
+        <span role="status" className="sr-only -top-0.5 left-1/2 text-[13px] text-fg">
+          {text.verifying}
+        </span>
+      )}
     </div>
   );
 }
