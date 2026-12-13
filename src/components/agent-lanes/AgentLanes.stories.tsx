@@ -41,7 +41,7 @@ const lanes: AgentLane[] = [
     name: "Reviewer",
     model: "GPT-6 Sol",
     status: "idle",
-    icon: <OpenAIGlyph size={16} />,
+    icon: <OpenAIGlyph size={15} />,
     tasks: [
       { id: "pr", label: "PR #482 billing", start: 29.2, end: 19.2, status: "done", icons: [<GitHubGlyph color="#9b9ba0" />, <LinearGlyph />] },
     ],
@@ -65,12 +65,12 @@ const meta = {
   tags: ["autodocs"],
   args: {
     title: "Agents",
-    icon: <Sparkles className="size-3 fill-[#2f6fed] text-[#2f6fed]" strokeWidth={1.5} />,
+    icon: <Sparkles className="fill-[#0060e2]/77 text-[#0060e2]/77" strokeWidth={1.5} />,
     lanes,
     windowMinutes: 30,
     tickMinutes: 5,
     autoPlay: true,
-    minutesPerSecond: 0.44,
+    minutesPerSecond: 0.485,
     onTaskSelect: fn(),
     onRangeClick: fn(),
   },
