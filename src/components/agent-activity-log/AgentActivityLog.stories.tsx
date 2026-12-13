@@ -12,11 +12,11 @@ const agents: ActivityAgent[] = [
 const FileIcon = () => <File strokeWidth={1.75} />;
 
 const events: ActivityEvent[] = [
-  { id: "e1", agentId: "builder", group: "Plan", action: "read the brief in", target: { icon: <SlackIcon />, label: "#pricing-launch", kind: "Read:" }, time: "9:12 AM" },
-  { id: "e2", agentId: "builder", group: "Plan", action: "pulled the frames from", target: { icon: <FigmaIcon />, label: "Pricing / Desktop", kind: "Tool:" }, time: "9:13 AM" },
-  { id: "e3", agentId: "builder", group: "Plan", action: "handed checkout and copy to two sub-agents", time: "9:14 AM", spawns: ["checkout", "copy"] },
+  { id: "e1", agentId: "builder", group: "Plan", action: "read the brief in", target: { icon: <SlackIcon />, label: "#pricing-launch", kind: "Read:", href: "#pricing-launch" }, time: "9:12 AM" },
+  { id: "e2", agentId: "builder", group: "Plan", action: "pulled the frames from", target: { icon: <FigmaIcon />, label: "Pricing / Desktop", kind: "Tool:", href: "#pricing-desktop" }, time: "9:13 AM" },
+  { id: "e3", agentId: "builder", group: "Plan", action: "handed checkout and copy to two sub-agents", kind: "Tool:", time: "9:14 AM", spawns: ["checkout", "copy"] },
   { id: "e4", agentId: "checkout", group: "Build", action: "set up the plans in", target: { icon: <StripeIcon />, label: "Pro · Team", kind: "Tool:" }, time: "9:15 AM" },
-  { id: "e5", agentId: "copy", group: "Build", action: "drafted the plan copy in", target: { icon: <NotionIcon />, label: "Pricing copy", kind: "Tool:" }, time: "9:15 AM" },
+  { id: "e5", agentId: "copy", group: "Build", action: "drafted the plan copy in", target: { icon: <NotionIcon />, label: "Pricing copy", kind: "Edit:", href: "#pricing-copy" }, time: "9:15 AM" },
   { id: "e6", agentId: "builder", group: "Build", action: "created", target: { icon: <FileIcon />, label: "PricingTable.tsx", kind: "Edit:" }, detail: "+184", time: "9:17 AM" },
   { id: "e7", agentId: "checkout", group: "Build", action: "added Stripe checkout to", target: { icon: <FileIcon />, label: "checkout.ts", kind: "Edit:" }, detail: "+62 −8", time: "9:18 AM" },
   {
@@ -45,7 +45,8 @@ const meta = {
     events,
     autoPlay: false,
     initialCount: 4,
-    interval: 1150,
+    interval: 1400,
+    firstDelay: 700,
     workingLabel: "Working",
     maxHeight: 433,
   },

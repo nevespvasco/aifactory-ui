@@ -4,13 +4,13 @@ import { Timer } from "lucide-react";
 import { AgentTimeSplit, type TimeSplitSegment } from "./AgentTimeSplit";
 
 const segments: TimeSplitSegment[] = [
-  { id: "working", label: "Working", color: "#339aff", minutes: 24 * 60 + 28 },
-  { id: "tools", label: "Tool calls", color: "#b77cf4", minutes: 6 * 60 + 12 },
-  { id: "waiting", label: "Waiting on you", color: "#f65aad", minutes: 10 * 60 + 41 },
-  { id: "idle", label: "Idle", color: "#edc339", minutes: 3 * 60 + 39 },
+  { id: "working", label: "Working", color: "#2f9bff", minutes: 24 * 60 + 28 },
+  { id: "tools", label: "Tool calls", color: "#b77cf5", minutes: 6 * 60 + 12 },
+  { id: "waiting", label: "Waiting on you", color: "#f45cae", minutes: 10 * 60 + 41 },
+  { id: "idle", label: "Idle", color: "#f0c23a", minutes: 3 * 60 + 39 },
 ];
 
-const live = { intervalMs: 1500, increments: { working: 7, tools: 3 } };
+const live = { intervalMs: 1400, increments: { working: 7, tools: 3 } };
 
 const meta = {
   title: "Agents/Agent Time Split",
