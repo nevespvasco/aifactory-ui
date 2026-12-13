@@ -78,13 +78,21 @@ export interface ColorPickerLabels {
 }
 
 const defaultLabels: ColorPickerLabels = {
-  chooseColour: "Choose colour",
+  chooseColour: "Agent color",
   saturationBrightness: "Saturation and brightness",
   saturationBrightnessValue: (s, v) => `Saturation ${s}%, brightness ${v}%`,
   hue: "Hue",
-  hexColour: "Hex colour",
-  presetColours: "Preset colours",
+  hexColour: "Hex color",
+  presetColours: "Presets",
 };
+
+/** A quick-pick swatch with a name for assistive tech. */
+export interface ColorPreset {
+  /** `#RRGGBB`. */
+  value: string;
+  /** Accessible name of the swatch (the hex value when omitted). */
+  label?: string;
+}
 
 export interface ColorPickerProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "value" | "defaultValue" | "onChange" | "children" | "aria-label"> {
@@ -94,8 +102,8 @@ export interface ColorPickerProps
   defaultValue?: string;
   /** Called with an uppercase `#RRGGBB` string whenever the colour changes. */
   onValueChange?: (hex: string) => void;
-  /** Quick-pick swatches shown under the hex field. */
-  presets?: string[];
+  /** Quick-pick swatches shown under the hex field: hex strings or `{ value, label }`. */
+  presets?: (string | ColorPreset)[];
   /** Controlled open state of the popover. */
   open?: boolean;
   /** Initial open state when uncontrolled. */
@@ -114,7 +122,9 @@ export interface ColorPickerProps
   trigger?: ReactNode;
 }
 
-const GRADIENT_THUMB = "pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.35),0_1px_3px_rgb(0_0_0/0.5)]";
+const THUMB =
+  "pointer-events-none absolute rounded-[50%] [box-shadow:0_0_0_2px_#fff,0_0_0_2.5px_rgb(0_0_0/0.18),0_1px_4px_1px_rgb(0_0_0/0.24)]";
+const solid = (c: string) => `linear-gradient(${c},${c})`;
 
 function useDrag(onMove: (x: number, y: number) => void) {
   const dragging = useRef(false);
@@ -221,17 +231,17 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
           ref={ref}
           type="button"
           disabled={disabled}
-          aria-label={trigger ? ariaLabel : `${ariaLabel} ${hex}`}
+          aria-label={trigger ? ariaLabel : `${ariaLabel}: ${hex}`}
           className={cn(
-            "inline-flex h-7 items-center gap-2 rounded-lg border border-line bg-surface px-2 font-mono text-xs text-fg",
-            "transition-colors duration-150 ease-out-quint hover:bg-raised disabled:pointer-events-none disabled:opacity-45",
+            "inline-flex h-7 items-center gap-1.5 rounded-[6px] bg-canvas pl-1.5 pr-2.5 font-[ui-monospace,SFMono-Regular,Menlo,monospace] text-xs font-medium text-white",
+            "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.24),0_1px_2px_0_rgb(0_0_0/0.4)] disabled:pointer-events-none disabled:opacity-45",
             className,
           )}
         >
           {trigger ?? (
             <>
-              <span aria-hidden className="size-4 rounded-[0.3125rem]" style={{ background: hex }} />
-              {hex}
+              <span aria-hidden className="size-4 rounded-[4px] ring-inset" style={{ backgroundImage: solid(hex) }} />
+              <span className="leading-[14px]">{hex}</span>
             </>
           )}
         </button>
@@ -239,10 +249,11 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
       <Popover.Portal>
         <Popover.Content
           align={align}
-          sideOffset={4}
+          sideOffset={6}
           collisionPadding={8}
+          aria-label={ariaLabel}
           onOpenAutoFocus={(e) => e.preventDefault()}
-          className="z-50 w-[16rem] rounded-xl border border-line bg-surface p-[0.6875rem] shadow-overlay outline-none data-[state=open]:animate-pop-in"
+          className="z-50 flex w-[16rem] flex-col gap-3 rounded-xl bg-[#1b1b1e] p-3 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_12px_32px_-8px_rgb(0_0_0/0.6)] outline-none data-[state=open]:animate-[ui-pop_0.22s_cubic-bezier(0.22,1,0.36,1)_both] [--pop-from:0.96] [--pop-y:-3.84px]"
         >
           <div
             role="slider"
@@ -254,13 +265,13 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
             aria-valuetext={t.saturationBrightnessValue(Math.round(hsv.s * 100), Math.round(hsv.v * 100))}
             onKeyDown={areaKey}
             {...area}
-            className="relative h-[9.1875rem] w-full cursor-crosshair touch-none rounded-md"
+            className="relative h-[9.25rem] w-full shrink-0 cursor-crosshair touch-none rounded-[6px] ring-inset"
             style={{
               backgroundColor: pure,
               backgroundImage: "linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)",
             }}
           >
-            <span className={GRADIENT_THUMB} style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%` }} />
+            <span className={cn(THUMB, "size-3 -translate-x-1/2 -translate-y-1/2")} style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, background: hex }} />
           </div>
 
           <div
@@ -272,26 +283,19 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
             aria-valuenow={Math.round(hsv.h)}
             onKeyDown={hueKey}
             {...hue}
-            className="relative mt-2.5 h-4 w-full cursor-pointer touch-none"
+            className="relative h-2.5 w-full shrink-0 cursor-pointer touch-none rounded-full ring-inset"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right,#f00 0%,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00 100%)",
+            }}
           >
-            <span
-              aria-hidden
-              className="absolute inset-x-0 top-1/2 h-2.5 -translate-y-1/2 rounded-full"
-              style={{
-                background:
-                  "linear-gradient(to right,#f00 0%,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00 100%)",
-              }}
-            />
-            <span
-              className={cn(GRADIENT_THUMB, "top-1/2")}
-              style={{ left: `${(hsv.h / 360) * 100}%`, background: pure }}
-            />
+            <span className={cn(THUMB, "top-1/2 size-3.5 -translate-y-1/2")} style={{ left: `calc((100% - 12px) * ${hsv.h / 360})`, background: pure }} />
           </div>
 
-          <div className="mt-2 flex items-center gap-2">
-            <span aria-hidden className="size-7 shrink-0 rounded-md" style={{ background: hex }} />
-            <label className="flex h-7 min-w-0 flex-1 items-center rounded-lg border border-line bg-sunken px-2 font-mono text-xs focus-within:border-line-strong">
-              <span aria-hidden className="text-subtle">#</span>
+          <div className="flex items-center gap-2">
+            <span aria-hidden className="size-7 shrink-0 rounded-[6px] ring-inset" style={{ backgroundImage: solid(hex) }} />
+            <label className="flex h-7 min-w-0 flex-1 items-center gap-0.5 rounded-[6px] bg-canvas px-2 font-[ui-monospace,SFMono-Regular,Menlo,monospace] text-xs ring-card-strong transition-shadow hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.24),0_1px_2px_0_rgb(0_0_0/0.4)] focus-within:[box-shadow:0_0_0_1px_rgb(255_255_255/0.34),0_1px_2px_0_rgb(0_0_0/0.4)]">
+              <span aria-hidden className="leading-[14px] text-muted">#</span>
               <input
                 aria-label={t.hexColour}
                 spellCheck={false}
@@ -303,14 +307,16 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
                   if (e.key === "Enter") submitDraft();
                   if (e.key === "Escape") setDraft(null);
                 }}
-                className="ml-px w-full min-w-0 bg-transparent uppercase text-fg outline-none"
+                className="h-full w-full min-w-0 bg-transparent uppercase text-white outline-none"
               />
             </label>
           </div>
 
           {presets.length > 0 && (
-            <div role="radiogroup" aria-label={t.presetColours} className="mt-[0.4375rem] flex items-center gap-0.5 py-1">
-              {presets.map((p) => {
+            <div role="radiogroup" aria-label={t.presetColours} className="flex items-center gap-2 p-0.5">
+              {presets.map((preset) => {
+                const p = typeof preset === "string" ? preset : preset.value;
+                const name = typeof preset === "string" ? p : (preset.label ?? p);
                 const selected = normalizeHex(p) === hex;
                 return (
                   <button
@@ -318,16 +324,16 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
                     type="button"
                     role="radio"
                     aria-checked={selected}
-                    aria-label={p}
+                    aria-label={name}
                     onClick={() => commit(hexToHsv(p))}
-                    className={cn(
-                      "grid size-[1.625rem] place-items-center rounded-full border-2 border-transparent transition-[border-color,transform] duration-150 ease-out-quint active:scale-90",
-                      selected && "border-[color:var(--ring)]",
-                    )}
-                    style={{ "--ring": `${p}B3` } as React.CSSProperties}
-                  >
-                    <span className={cn("rounded-full transition-[width,height]", "size-5")} style={{ background: p }} />
-                  </button>
+                    className="size-5 shrink-0 rounded-full [transition:transform_0.14s_cubic-bezier(0.22,1,0.36,1),box-shadow_0.14s_ease] hover:[transform:scale(1.1)]"
+                    style={{
+                      backgroundImage: solid(p),
+                      boxShadow: selected
+                        ? `inset 0 0 0 0.5px rgb(255 255 255 / 0.14), 0 0 0 2px #1b1b1e, 0 0 0 3.5px ${p}`
+                        : "inset 0 0 0 0.5px rgb(255 255 255 / 0.14), 0 0 0 0 #1b1b1e, 0 0 0 0 transparent",
+                    }}
+                  />
                 );
               })}
             </div>

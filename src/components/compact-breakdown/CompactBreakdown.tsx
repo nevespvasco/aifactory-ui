@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type HTMLAttributes } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { ToggleGroup } from "radix-ui";
@@ -37,9 +37,21 @@ export interface CompactBreakdownLabels {
   total: string;
   /** Footer prefix (the `footerLabel` prop wins when set). */
   largest: string;
+  /** Screen-reader summary. Placeholders: `{label}`, `{total}`, `{direction}`, `{delta}`. */
+  summary: string;
+  /** Screen-reader summary when the range has no delta. Placeholders: `{label}`, `{total}`. */
+  summaryPlain: string;
 }
 
-const defaultLabels: CompactBreakdownLabels = { range: "Range", down: "down", up: "up", total: "Total", largest: "Largest" };
+const defaultLabels: CompactBreakdownLabels = {
+  range: "Period",
+  down: "down",
+  up: "up",
+  total: "Total",
+  largest: "Largest",
+  summary: "{label}: {total}, {direction} {delta}% against the previous period",
+  summaryPlain: "{label}: {total}",
+};
 
 export interface CompactBreakdownProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   /** Card title. */
@@ -102,6 +114,17 @@ function useTweenedValues(target: Record<string, number>, duration: number, anim
   return current;
 }
 
+/** Position and size of the selected button, for the sliding indicator. */
+function useIndicator(selected: string | undefined, count: number) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = rootRef.current?.querySelector<HTMLElement>('[data-state="on"]');
+    if (el) setBox({ x: el.offsetLeft, w: el.offsetWidth });
+  }, [selected, count]);
+  return { rootRef, box };
+}
+
 /** Compact card: a total, a stacked share bar and a ranked list, switchable between ranges. */
 export function CompactBreakdown({
   title,
@@ -117,7 +140,7 @@ export function CompactBreakdown({
   locale = "en",
   labels: labelOverrides,
   footerLabel,
-  duration = 1000,
+  duration = 880,
   disabled,
   className,
   ...rest
@@ -136,13 +159,21 @@ export function CompactBreakdown({
   const total = items.reduce((s, it) => s + (values[it.id] ?? 0), 0);
   const sorted = [...items].sort((a, b) => (range.values[b.id] ?? 0) - (range.values[a.id] ?? 0));
   const down = (range.delta ?? 0) < 0;
+  const { rootRef, box } = useIndicator(range.id, ranges.length);
+  const totalText = formatValue(items.reduce((s, it) => s + (range.values[it.id] ?? 0), 0));
+  const summary = (range.delta === undefined ? t.summaryPlain : t.summary)
+    .replace("{label}", totalLabel ?? t.total)
+    .replace("{total}", totalText)
+    .replace("{direction}", down ? t.down : t.up)
+    .replace("{delta}", Math.abs(range.delta ?? 0).toFixed(1));
 
   return (
-    <section {...rest} className={cn("w-[22.5rem] max-w-full rounded-xl border border-line bg-[#1c1c1e]", className)}>
+    <section {...rest} className={cn("w-[22.5rem] max-w-full rounded-[10px] bg-surface ring-card", className)}>
       <div className="px-4 pb-[0.625rem] pt-4">
         <header className="flex h-7 items-center justify-between">
-          <h3 className="m-0 text-[0.875rem] font-medium text-fg">{title}</h3>
+          <h3 className="m-0 text-[0.9375rem] font-medium leading-tight text-white">{title}</h3>
           <ToggleGroup.Root
+            ref={rootRef}
             type="single"
             value={selected}
             disabled={disabled}
@@ -151,15 +182,22 @@ export function CompactBreakdown({
               if (!v) return;
               setSelected(v);
             }}
-            className="flex gap-1"
+            className="relative flex gap-1"
           >
+            {box && (
+              <span
+                aria-hidden
+                className="absolute left-0 top-0 h-full rounded-[6px] bg-fill transition-[transform,width] duration-200 ease-[cubic-bezier(0.25,0.9,0.3,1)]"
+                style={{ width: box.w, transform: `translateX(${box.x}px)` }}
+              />
+            )}
             {ranges.map((r) => (
               <ToggleGroup.Item
                 key={r.id}
                 value={r.id}
                 className={cn(
-                  "h-7 rounded-md border border-line px-[0.5625rem] text-[0.8125rem] text-muted transition-colors",
-                  "hover:bg-raised hover:text-fg data-[state=on]:bg-[#2e2e30] data-[state=on]:text-fg",
+                  "relative h-7 rounded-[6px] px-2.5 text-[0.8125rem] font-medium text-fg-soft ring-inset-soft transition-[background-color,color] duration-90",
+                  "data-[state=off]:hover:bg-white/4 data-[state=on]:text-fg",
                   "disabled:pointer-events-none disabled:opacity-45",
                 )}
               >
@@ -169,28 +207,32 @@ export function CompactBreakdown({
           </ToggleGroup.Root>
         </header>
 
-        <div className="mt-[0.875rem] flex items-center gap-2">
-          <span className="text-[1.5625rem] font-semibold leading-8 tracking-[-0.01em] text-fg tabular-nums">{formatValue(total)}</span>
+        <div className="mt-[0.9375rem] flex items-center gap-2">
+          <span className="text-[1.5rem] font-medium leading-[29px] tracking-[-0.5px] text-white tabular-nums">{totalText}</span>
           {range.delta !== undefined && (
             <span
+              key={range.id}
+              aria-hidden
               className={cn(
-                "inline-flex h-5 items-center gap-0.5 rounded-sm px-[0.3125rem] text-[0.75rem] font-medium tabular-nums transition-colors duration-300",
-                down ? "bg-[#3a2325] text-[#f0706b]" : "bg-[#27362e] text-[#6fcf97]",
+                "inline-flex h-5 animate-[ui-pop_0.38s_cubic-bezier(0.22,1,0.36,1)_both] items-center gap-0.5 rounded-[5px] pl-1 pr-1.5 text-[0.75rem] font-medium tabular-nums [--pop-from:0.85]",
+                down ? "bg-[#ff6b5f]/14 text-[#ff6b5f]" : "bg-[#7dcf9f]/14 text-[#5fc88a]",
               )}
             >
-              {down ? <ArrowDown aria-hidden className="size-3" strokeWidth={2} /> : <ArrowUp aria-hidden className="size-3" strokeWidth={2} />}
-              <span className="sr-only">{down ? t.down : t.up}</span>
+              {down ? <ArrowDown className="size-3" strokeWidth={2} /> : <ArrowUp className="size-3" strokeWidth={2} />}
               {Math.abs(range.delta).toFixed(1)}%
             </span>
           )}
         </div>
-        <p className="m-0 text-[0.75rem] leading-4 text-subtle">{totalLabel ?? t.total}</p>
+        <p className="m-0 mt-0.5 animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] text-[0.75rem] leading-4 text-muted [--in-blur:2px]">
+          {totalLabel ?? t.total}
+        </p>
+        <p className="sr-only text-[13px]">{summary}</p>
 
-        <div className="mt-[1rem] flex h-[0.375rem] gap-[0.125rem]" role="img" aria-label={sorted.map((it) => `${it.label} ${Math.round(((range.values[it.id] ?? 0) / (Object.values(range.values).reduce((a, b) => a + b, 0) || 1)) * 100)}%`).join(", ")}>
-          {items.map((it) => (
+        <div aria-hidden className="mt-4 flex h-[0.375rem] gap-[0.125rem]">
+          {items.map((it, i) => (
             <span
               key={it.id}
-              className="h-full min-w-[0.125rem] rounded-full"
+              className={cn("h-full min-w-[0.125rem]", i === 0 ? "rounded-[3px]" : "rounded-[1.5px]")}
               style={{ background: it.color, flexGrow: Math.max(values[it.id] ?? 0, 0.0001), flexBasis: 0 }}
             />
           ))}
@@ -203,20 +245,22 @@ export function CompactBreakdown({
               <motion.li
                 key={it.id}
                 layout={reduce ? false : "position"}
-                transition={{ type: "spring", stiffness: 260, damping: 30 }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
                 className="flex h-8 items-center text-[0.8125rem]"
               >
                 <span aria-hidden className="mr-[0.625rem] size-2 rounded-[0.125rem]" style={{ background: it.color }} />
-                <span className="flex-1 truncate text-[#dcdcde]">{it.label}</span>
+                <span className="flex-1 truncate text-fg">{it.label}</span>
                 <span className="font-medium text-fg tabular-nums">{formatValue(v)}</span>
-                <span className="w-[2.75rem] text-right text-[0.75rem] text-subtle tabular-nums">{total ? Math.round((v / total) * 100) : 0}%</span>
+                <span className="w-[2.75rem] text-right text-[0.75rem] text-muted tabular-nums">{total ? Math.round((v / total) * 100) : 0}%</span>
               </motion.li>
             );
           })}
         </ul>
       </div>
-      <footer className="flex h-10 items-center border-t border-line px-4 text-[0.75rem] text-subtle">
-        {footerLabel ?? t.largest}:&nbsp;<span className="font-medium text-fg">{sorted[0]?.label}</span>
+      <footer className="flex h-10 items-center border-t border-white/8 px-4 text-[0.75rem] text-muted">
+        <span key={range.id} className="animate-[ui-in_0.32s_cubic-bezier(0.22,1,0.36,1)_both] [--in-blur:2px]">
+          {footerLabel ?? t.largest}:&nbsp;<b className="font-medium text-fg">{sorted[0]?.label}</b>
+        </span>
       </footer>
     </section>
   );
