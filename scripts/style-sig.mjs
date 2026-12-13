@@ -31,7 +31,7 @@ if (cmd === "compare") {
 }
 
 const SB = process.env.SB ?? "http://localhost:6006";
-const CHROME = process.env.CHROME ?? "/home/velhotexd/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell";
+import { CHROME } from "./chrome-path.mjs";
 const out = rest[0];
 const args = rest.slice(1);
 const conc = Number((args.find((a) => a.startsWith("--conc=")) ?? "--conc=4").slice(7));

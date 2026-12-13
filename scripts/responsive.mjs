@@ -16,7 +16,7 @@ const args = process.argv.slice(2);
 const opt = (name, def) => (args.find((a) => a.startsWith(`--${name}=`)) ?? `--${name}=${def}`).split("=").slice(1).join("=");
 const flag = (name) => args.includes(`--${name}`);
 const SB = process.env.SB ?? "http://localhost:6006";
-const CHROME = process.env.CHROME ?? "/home/velhotexd/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell";
+import { CHROME } from "./chrome-path.mjs";
 const widths = opt("widths", "375,768,1280,1920").split(",").map(Number);
 const conc = Number(opt("conc", 4));
 const outFile = opt("out", ".refs/responsive.csv");

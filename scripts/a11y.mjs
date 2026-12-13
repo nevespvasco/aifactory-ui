@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const SB = "http://localhost:6006";
-const CHROME = "/home/velhotexd/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell";
+import { CHROME } from "./chrome-path.mjs";
 const args = process.argv.slice(2);
 const conc = Number((args.find((a) => a.startsWith("--conc=")) ?? "--conc=4").slice(7));
 const settle = Number((args.find((a) => a.startsWith("--settle=")) ?? "--settle=1500").slice(9));
