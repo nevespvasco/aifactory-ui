@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, FileText, RotateCw, Upload, X } from "lucide-react";
+import { Check, RotateCw } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export type DropzoneFileStatus = "uploading" | "done" | "error";
@@ -115,69 +115,90 @@ export interface DropzoneProps extends Omit<HTMLAttributes<HTMLDivElement>, "onD
   disabled?: boolean;
 }
 
-const EXT_COLORS: Record<string, string> = {
-  pdf: "#e5604f",
-  png: "#a45cf0",
-  jpg: "#a45cf0",
-  jpeg: "#a45cf0",
-  gif: "#a45cf0",
-  webp: "#a45cf0",
-  xlsx: "#3fae6a",
-  xls: "#3fae6a",
-  csv: "#3fae6a",
-  mp4: "#e8b93a",
-  mov: "#e8b93a",
-};
-
-const extOf = (name: string) => name.split(".").pop()?.toLowerCase() ?? "";
-
 /** Formats bytes as MB with one decimal. */
 export const formatMB = (bytes: number) => (bytes / 1_000_000).toFixed(1);
 
-function FileGlyph({ name }: { name: string }) {
-  const color = EXT_COLORS[extOf(name)] ?? "#9b9ba0";
+function FileGlyph() {
   return (
-    <span
+    <svg
       aria-hidden
-      className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-[0.25rem] [&_svg]:size-2.5 [&_svg]:stroke-[2]"
-      style={{ color, background: `color-mix(in srgb, ${color} 22%, transparent)` }}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-4 shrink-0 text-fg"
     >
-      <FileText />
-    </span>
+      <path d="M4.5 1.75h4.75L13 5.5v8a.75.75 0 0 1-.75.75h-7.75a.75.75 0 0 1-.75-.75v-11a.75.75 0 0 1 .75-.75Z" />
+      <path d="M9 1.75V5.5h4" />
+      <path d="M5.5 9.25h5M5.5 11.5h3" />
+    </svg>
   );
 }
 
-function Hero({ active, labels }: { active: boolean; labels: DropzoneLabels }) {
-  const tile = "absolute bottom-0 h-[2.125rem] w-[1.75rem] rounded-[0.375rem] border border-line-strong bg-canvas";
+function PageTile() {
   return (
-    <div aria-hidden className="relative h-[3rem] w-[4rem]">
-      <div
+    <svg
+      aria-hidden
+      width="30"
+      height="36"
+      viewBox="0 0 30 36"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="text-white/16"
+    >
+      <path
+        d="M4 .5h14.5L29.5 11.5V32a3.5 3.5 0 0 1-3.5 3.5H4A3.5 3.5 0 0 1 .5 32V4A3.5 3.5 0 0 1 4 .5Z"
+        className="fill-canvas"
+      />
+      <path d="M18.5.5V8a3.5 3.5 0 0 0 3.5 3.5h7.5" />
+      <path d="M7 20h16M7 26h10" />
+    </svg>
+  );
+}
+
+function Hero({ active }: { active: boolean }) {
+  const side = "absolute inset-0 grid place-items-center transition-transform duration-[420ms] ease-out-quint";
+  return (
+    <div aria-hidden className="relative h-[42px] w-[38px]">
+      <span
         className={cn(
-          tile,
-          "left-[0.3125rem] origin-bottom-right transition-transform duration-300 ease-spring",
-          active ? "-translate-x-[0.5rem] -rotate-[10deg]" : "-rotate-[6deg]",
+          side,
+          active ? "[transform:translate(-22.75px,0.66px)_rotate(-14deg)]" : "[transform:translate(-12px,2px)_rotate(-10deg)]",
         )}
       >
-        <span className="absolute inset-x-0 bottom-1.5 text-center text-[0.5rem] font-semibold text-[#e5604f]">{labels.pdf}</span>
-      </div>
-      <div
+        <PageTile />
+      </span>
+      <span
         className={cn(
-          tile,
-          "right-[0.3125rem] origin-bottom-left transition-transform duration-300 ease-spring",
-          active ? "translate-x-[0.5rem] rotate-[10deg]" : "rotate-[6deg]",
+          side,
+          active ? "[transform:translate(22.75px,0.66px)_rotate(14deg)]" : "[transform:translate(12px,2px)_rotate(10deg)]",
         )}
       >
-        <span className="absolute inset-x-0 bottom-1.5 text-center text-[0.5rem] font-semibold text-[#aa67f1]">{labels.png}</span>
-      </div>
-      <div
+        <PageTile />
+      </span>
+      <span
         className={cn(
-          "absolute bottom-0 left-1/2 grid h-[2.625rem] w-[2.125rem] -translate-x-1/2 place-items-center rounded-[0.4375rem] border bg-surface shadow-card",
-          "transition-[transform,border-color,color] duration-300 ease-spring",
-          active ? "-translate-y-[0.375rem] border-line-strong text-[#4a9de0]" : "border-line-strong text-fg-soft",
+          "absolute left-1 top-[2.5px] grid h-9 w-[30px] place-items-center rounded-[6px] bg-surface ring-card transition-transform duration-[420ms] ease-out-quint",
+          active ? "[transform:translateY(-6.03px)_scale(1.0336)]" : "[transform:translateY(-2px)]",
         )}
       >
-        <Upload className="size-[0.9375rem] stroke-[1.5]" />
-      </div>
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={cn("size-4 transition-colors duration-[160ms]", active ? "text-[#4fb0fe]" : "text-white/50")}
+        >
+          <path d="M8 10.5V2.5M5 5.25 8 2.25l3 3M2.5 10v2.25a1.25 1.25 0 0 0 1.25 1.25h8.5a1.25 1.25 0 0 0 1.25-1.25V10" />
+        </svg>
+      </span>
     </div>
   );
 }
@@ -210,8 +231,10 @@ export function Dropzone({
   const [over, setOver] = useState(false);
   const [count, setCount] = useState(1);
   const descId = useId();
+  const swapped = useRef(false);
   const active = (dragging ?? over) && !disabled;
   const shownCount = dragging ? dragCount : count;
+  if (active) swapped.current = true;
 
   const hasFile = (e: DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
   const onEnter = (e: DragEvent) => {
@@ -244,12 +267,22 @@ export function Dropzone({
   const upTotal = uploading.reduce((s, f) => s + f.size, 0);
   const done = files.filter((f) => f.status === "done").length;
 
+  const failed = files.filter((f) => f.status === "error" && f.error);
+  const iconBtn =
+    "grid size-7 place-items-center rounded-md text-white/50 transition-colors hover:bg-fill hover:text-fg [&_svg]:size-4";
+
   return (
     <div
-      className={cn("w-[32.5rem] max-w-full overflow-hidden rounded-xl border border-line bg-sunken", className)}
+      className={cn("w-[520px] max-w-full relative overflow-hidden rounded-[10px] bg-surface ring-card", className)}
       {...props}
     >
-      <div className="p-2">
+      <span
+        role="status"
+        className="pointer-events-none absolute left-0 top-0.5 whitespace-nowrap text-[13px] leading-4 opacity-0"
+      >
+        {failed.map((f) => `${f.name}: ${f.error}`).join(". ")}
+      </span>
+      <div className="px-2 pb-1 pt-2">
         <div
           role="button"
           tabIndex={disabled ? -1 : 0}
@@ -268,24 +301,33 @@ export function Dropzone({
           onDrop={onDropFiles}
           data-dragging={active || undefined}
           className={cn(
-            "flex h-[8.625rem] cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed text-center",
-            "transition-[background-color,border-color] duration-200 ease-out-quint",
-            active ? "border-[#3b8fd6] bg-[#1e2733]" : "border-line-strong hover:bg-surface/60",
+            "flex h-[138px] cursor-pointer flex-col items-center justify-start gap-[8.5px] pt-[29.5px] rounded-[10px] border border-dashed text-center",
+            "transition-[background-color,border-color] duration-[160ms] ease",
+            active ? "border-[#4fb0fe]/70 bg-[#4fb0fe]/10" : "border-white/16 bg-surface",
             disabled && "pointer-events-none opacity-45",
           )}
         >
-          <Hero active={active} labels={t} />
-          <div className="flex flex-col items-center gap-0.5" id={descId}>
-            <p className={cn("text-[0.875rem] font-medium leading-5", active ? "text-fg" : "text-fg-soft")}>
+          <Hero active={active} />
+          <div className="flex flex-col items-center" id={descId}>
+            <p className="text-[13px] font-medium leading-5 text-fg">
               {active ? (
-                (releaseText ?? t.release)(shownCount)
+                <span key="release" className="inline-block animate-[ui-in_0.26s_var(--ease-out-quint)_both] [--in-y:3px]">
+                  {(releaseText ?? t.release)(shownCount)}
+                </span>
               ) : (
-                <>
-                  {prompt ?? t.prompt} <span className="text-[#4a9de0]">{browseLabel ?? t.browse}</span>
-                </>
+                <span
+                  key="idle"
+                  className={cn(
+                    "inline-block animate-[ui-in_0.26s_var(--ease-out-quint)_both] [--in-y:3px]",
+                    !swapped.current && "[animation-delay:300ms]",
+                  )}
+                >
+                  <span className="whitespace-pre">{prompt ?? t.prompt} </span>
+                  <span className="text-[#4fb0fe]">{browseLabel ?? t.browse}</span>
+                </span>
               )}
             </p>
-            {description && <p className="text-[0.8125rem] leading-4 text-muted">{description}</p>}
+            {description && <p className="text-xs leading-[15px] text-muted">{description}</p>}
           </div>
           <input
             ref={inputRef}
@@ -305,84 +347,96 @@ export function Dropzone({
       </div>
 
       {files.length === 0 ? (
-        <p className="border-t border-line px-[1.0625rem] py-3 text-[0.8125rem] text-subtle">{emptyText ?? t.empty}</p>
+        <p className="border-t border-white/8 px-4 py-3 text-[13px] text-subtle">{emptyText ?? t.empty}</p>
       ) : (
-        <ul aria-label={t.files} className="px-2">
+        <ul aria-label={t.files} className="px-2 pb-1">
           <AnimatePresence initial={false}>
             {files.map((f) => {
               const pct = f.size ? Math.min(100, ((f.uploaded ?? 0) / f.size) * 100) : 0;
               const showBar = f.status === "uploading" || (f.status === "error" && (f.uploaded ?? 0) > 0);
+              const isError = f.status === "error";
               return (
                 <motion.li
                   key={f.id}
                   layout={!reduce}
-                  initial={reduce ? false : { height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
+                  initial={reduce ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
                   exit={reduce ? undefined : { height: 0, opacity: 0 }}
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden border-t border-line first:border-t-0"
+                  transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden border-t border-white/8 first:border-t-0"
                 >
-                  <div className="flex items-start gap-2.5 px-[0.5625rem] py-[0.5625rem]">
-                    <FileGlyph name={f.name} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 text-[0.875rem] font-medium leading-[1.125rem] text-fg">
-                        <span className="truncate">{f.name}</span>
-                        {f.status === "done" && (
-                          <span
-                            role="img"
-                            aria-label={t.uploaded}
-                            className="grid size-3 shrink-0 place-items-center rounded-full bg-success text-canvas [&_svg]:size-2 [&_svg]:stroke-[3.5]"
+                  <div className="flex items-center gap-2.5 pl-2">
+                    <div className="flex min-w-0 flex-1 items-start gap-2.5 pb-2 pt-2.5">
+                      <FileGlyph />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 text-[13px] font-medium leading-4 text-fg">
+                          <span className="truncate">{f.name}</span>
+                          {f.status === "done" && (
+                            <span
+                              role="img"
+                              aria-label={t.uploaded}
+                              className="grid size-3 shrink-0 place-items-center rounded-full bg-success text-canvas [&_svg]:size-2 [&_svg]:stroke-[3.5]"
+                            >
+                              <Check />
+                            </span>
+                          )}
+                        </div>
+                        <p
+                          className={cn(
+                            "mt-0.5 text-xs leading-4 tabular-nums",
+                            isError ? "text-[#ff6b5f]" : "text-muted",
+                            f.status === "uploading" && "animate-[ui-in_0.24s_var(--ease-out-quint)_both] [--in-y:3px]",
+                          )}
+                        >
+                          {isError
+                            ? (f.error ?? t.uploadFailed)
+                            : f.status === "done"
+                              ? t.fileSize(formatSize(f.size))
+                              : t.fileProgress(formatSize(f.uploaded ?? 0), formatSize(f.size))}
+                          {f.status === "uploading" && f.hint && (
+                            <>
+                              <span className="mx-[5px] text-faint">·</span>
+                              {f.hint}
+                            </>
+                          )}
+                        </p>
+                        {showBar && (
+                          <div
+                            role="progressbar"
+                            aria-label={t.uploadOf(f.name)}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={Math.round(pct)}
+                            className="mb-0.5 mt-1.5 h-0.5 overflow-hidden rounded-[1px] bg-fill"
                           >
-                            <Check />
-                          </span>
+                            <span
+                              className={cn(
+                                "block h-full transition-[width] duration-300 ease-out",
+                                isError ? "bg-[#ff6b5f]" : "bg-[#4fb0fe]",
+                              )}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
                         )}
                       </div>
-                      <p
-                        className={cn("text-[0.8125rem] leading-4", f.error || f.status === "error" ? "text-danger-strong" : "text-muted")}
-                      >
-                        {f.status === "error"
-                          ? (f.error ?? t.uploadFailed)
-                          : f.status === "done"
-                            ? t.fileSize(formatSize(f.size))
-                            : `${t.fileProgress(formatSize(f.uploaded ?? 0), formatSize(f.size))}${f.hint ? ` · ${f.hint}` : ""}`}
-                      </p>
-                      {showBar && (
-                        <div
-                          role="progressbar"
-                          aria-label={t.uploadOf(f.name)}
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                          aria-valuenow={Math.round(pct)}
-                          className="mt-1.5 h-[0.1875rem] overflow-hidden rounded-full bg-line-strong"
-                        >
-                          <div
-                            className={cn(
-                              "h-full rounded-full transition-[width] duration-300 ease-out",
-                              f.status === "error" ? "bg-danger-strong" : "bg-[#3b9eed]",
-                            )}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      )}
                     </div>
-                    <div className="flex shrink-0 items-center gap-1 self-start">
-                      {f.status === "error" && onRetry && (f.uploaded ?? 0) > 0 && (
-                        <button
-                          type="button"
-                          aria-label={t.retry(f.name)}
-                          onClick={() => onRetry(f.id, f)}
-                          className="grid size-6 place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg [&_svg]:size-3.5 [&_svg]:stroke-[1.5]"
-                        >
-                          <RotateCw />
+                    <div className="flex shrink-0 items-center">
+                      {isError && onRetry && (f.uploaded ?? 0) > 0 && (
+                        <button type="button" aria-label={t.retry(f.name)} onClick={() => onRetry(f.id, f)} className={iconBtn}>
+                          <RotateCw className="stroke-[1.5]" />
                         </button>
                       )}
-                      <button
-                        type="button"
-                        aria-label={t.remove(f.name)}
-                        onClick={() => onRemove?.(f.id, f)}
-                        className="grid size-6 place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg [&_svg]:size-3.5 [&_svg]:stroke-[1.5]"
-                      >
-                        <X />
+                      <button type="button" aria-label={t.remove(f.name)} onClick={() => onRemove?.(f.id, f)} className={iconBtn}>
+                        <svg
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.4"
+                          strokeLinecap="round"
+                          aria-hidden
+                        >
+                          <path d="M4 4l8 8M12 4l-8 8" />
+                        </svg>
                       </button>
                     </div>
                   </div>
@@ -396,17 +450,16 @@ export function Dropzone({
       {files.length > 0 && (
         <p
           aria-live="polite"
-          className="border-t border-line px-[1.0625rem] py-3.5 text-[0.8125rem] text-muted"
+          className="flex gap-[5px] border-t border-white/8 px-4 py-3.5 text-xs leading-[15px] tabular-nums text-fg-soft"
         >
           {uploading.length > 0 ? (
             <>
-              {t.uploadingOf(uploading.length, files.length)} <span className="mx-1.5 text-faint">·</span>
-              {t.bytesOf(formatSize(upBytes), formatSize(upTotal))}
+              <span>{t.uploadingOf(uploading.length, files.length)}</span>
+              <span className="text-faint">·</span>
+              <span>{t.bytesOf(formatSize(upBytes), formatSize(upTotal))}</span>
             </>
           ) : (
-            <>
-              {t.doneOf(done, files.length)}
-            </>
+            <span>{t.doneOf(done, files.length)}</span>
           )}
         </p>
       )}
