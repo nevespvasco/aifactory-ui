@@ -4,13 +4,10 @@ import { fn } from "storybook/test";
 import { PromptHistory, type PromptHistoryDemoStep, type PromptHistoryItem } from "./PromptHistory";
 
 /** 3x3 dot-matrix glyph; `mask` picks which of the nine cells are lit. */
-const Dots = ({ color, mask }: { color: string; mask: string }) => (
-  <svg viewBox="0 0 12 12" fill={color}>
-    {mask.split("").map((cell, i) =>
-      cell === "1" ? <rect key={i} x={(i % 3) * 4.5} y={Math.floor(i / 3) * 4.5} width="3" height="3" rx="0.5" /> : null,
-    )}
-  </svg>
-);
+const dots = (color: string, mask: string) => ({
+  color,
+  pixels: mask.split("").flatMap((cell, i) => (cell === "1" ? [[i % 3, Math.floor(i / 3)] as [number, number]] : [])),
+});
 
 /* Simplified stand-ins for third-party file-type marks. */
 const Folder = () => (
@@ -33,7 +30,7 @@ const Design = () => (
   <svg viewBox="0 0 16 16">
     <circle cx="6" cy="4" r="2.5" fill="#f2613f" />
     <circle cx="10" cy="4" r="2.5" fill="#ff7b6b" />
-    <circle cx="6" cy="8.5" r="2.5" fill="#a55cf6" />
+    <circle cx="6" cy="8.5" r="2.5" fill="#a651f0" />
     <circle cx="10" cy="8.5" r="2.5" fill="#3fb6f5" />
     <circle cx="6" cy="13" r="2.5" fill="#35c47c" />
   </svg>
@@ -43,42 +40,42 @@ const items: PromptHistoryItem[] = [
   {
     id: "draft",
     text: "Draft a launch email for our new pricing",
-    glyph: <Dots color="#5b8def" mask="101111000" />,
-    attachment: { icons: [<Folder />, <Word />, <Sheet />], label: "Pricing launch", extra: 2 },
+    ...dots("color-mix(in srgb, #4d8dff 85%, transparent)", "101111000"),
+    attachment: { icons: [<Folder />, <Word />, <Sheet />], label: "Pricing launch", extra: 2, files: ["Pricing launch", "launch-email.docx", "pricing-2027.xlsx"] },
     cost: 0.04,
   },
   {
     id: "shorter",
     text: "Make it shorter",
-    glyph: <Dots color="#a55cf6" mask="010111010" />,
-    attachment: { icons: [<Word />], label: "launch-email.docx" },
+    ...dots("#a651f0", "010111010"),
+    attachment: { icons: [<Word />], label: "launch-email.docx", files: ["launch-email.docx"] },
     cost: 0.02,
   },
   {
     id: "free-tier",
     text: "Add a line about the free tier",
-    glyph: <Dots color="#2fb5a0" mask="111111000" />,
-    attachment: { icons: [<Word />, <Sheet />], label: "launch-email.docx", extra: 1 },
+    ...dots("#13b3a0", "111111000"),
+    attachment: { icons: [<Word />, <Sheet />], label: "launch-email.docx", extra: 1, files: ["launch-email.docx", "pricing-2027.xlsx"] },
     cost: 0.02,
   },
 ];
 
 const playful = {
   id: "playful",
-  glyph: <Dots color="#f08a3c" mask="000101111" />,
-  attachment: { icons: [<Word />, <Design />], label: "launch-email.docx", extra: 1 },
+  ...dots("#f28a2e", "000101111"),
+  attachment: { icons: [<Word />, <Design />], label: "launch-email.docx", extra: 1, files: ["launch-email.docx", "Email header.fig"] },
   cost: 0.03,
 };
 
 const demo: PromptHistoryDemoStep[] = [
-  { at: 150, type: "edit", id: "shorter", text: "Make it more playful", result: playful },
+  { at: 34, type: "edit", id: "shorter", text: "Make it more playful", result: playful },
   {
     at: 3050,
     type: "append",
     item: {
       id: "words",
       text: "Keep it under 80 words",
-      glyph: <Dots color="#d6408f" mask="000111111" />,
+      ...dots("#d6408f", "000111111"),
       attachment: { icons: [<Word />], label: "launch-email.docx" },
       cost: 0.02,
       version: 2,
@@ -106,7 +103,7 @@ const meta = {
     subtitle: "Launch email",
     icon: <BranchIcon />,
     items,
-    typingInterval: 42,
+    typingInterval: 32,
     onEditSubmit: fn(),
   },
   argTypes: { icon: { control: false }, items: { control: false }, demo: { control: false } },
@@ -137,7 +134,7 @@ export const Forked: Story = {
       {
         id: "words",
         text: "Keep it under 80 words",
-        glyph: <Dots color="#d6408f" mask="000111111" />,
+        ...dots("#d6408f", "000111111"),
         attachment: { icons: [<Word />], label: "launch-email.docx" },
         cost: 0.02,
         version: 2,
@@ -164,9 +161,12 @@ export const Translated: Story = {
     formatCost: (cost, locale) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(cost),
     labels: {
       editPrompt: "Editar prompt",
-      editField: (text) => `Editar prompt: ${text}`,
+      editField: () => "Editar o prompt",
       promptCount: (n) => `${n} ${n === 1 ? "prompt" : "prompts"}`,
       versionCount: (n) => `${n} versões`,
     },
   },
 };
+
+/** Clicking a prompt of the faded branch opens that version: its prompts light up and the newer ones fade. */
+export const EarlierVersion: Story = { args: { ...Forked.args, defaultActiveVersion: 1 } };

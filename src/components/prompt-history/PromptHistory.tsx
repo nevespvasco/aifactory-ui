@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
-import { ArrowUp } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
+import { ArrowUp, Pencil } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -12,6 +12,8 @@ export interface PromptHistoryAttachment {
   label: string;
   /** Number of further attachments, rendered as "+n". */
   extra?: number;
+  /** Names of every attached file, for the accessible name of the prompt button. Defaults to `label`. */
+  files?: string[];
 }
 
 export interface PromptHistoryItem {
@@ -19,8 +21,12 @@ export interface PromptHistoryItem {
   id: string;
   /** Prompt text. */
   text: string;
-  /** Small coloured glyph before the text (12px). */
+  /** Small coloured glyph before the text (12px). Ignored when `pixels` is set. */
   glyph?: ReactNode;
+  /** Lit cells (column, row) of a 3×3 pixel grid drawn in `color` before the text; the pixels twinkle while the prompt is pending. */
+  pixels?: [number, number][];
+  /** Colour of the pixel grid (any CSS colour). */
+  color?: string;
   /** Context attached to the prompt. */
   attachment?: PromptHistoryAttachment;
   /** Cost of the run in currency units. */
@@ -67,13 +73,17 @@ export interface PromptHistoryLabels {
   promptCount: (count: number) => string;
   /** Summary count of versions, e.g. "2 versions". */
   versionCount: (count: number) => string;
+  /** Accessible name of a prompt button, e.g. "Make it shorter, 1 file: launch-email.docx – open". */
+  promptButton: (text: string, info: { version: number; files: string[]; superseded: boolean; pending: boolean }) => string;
 }
 
 const defaultLabels: PromptHistoryLabels = {
   editPrompt: "Edit prompt",
-  editField: (text) => `Edit prompt: ${text}`,
+  editField: () => "Edit the prompt",
   promptCount: (n) => `${n} prompt${n === 1 ? "" : "s"}`,
   versionCount: (n) => `${n} versions`,
+  promptButton: (text, { version, files, superseded, pending }) =>
+    `${text}${version > 1 ? `, version ${version}` : ""}${pending ? ", Writer is answering" : ""}${files.length ? `, ${files.length} file${files.length === 1 ? "" : "s"}: ${files.join(", ")}` : ""}${superseded ? ", a version you left" : ""} – open`,
 };
 
 export interface PromptHistoryProps extends HTMLAttributes<HTMLElement> {
@@ -102,92 +112,135 @@ export interface PromptHistoryProps extends HTMLAttributes<HTMLElement> {
   demo?: PromptHistoryDemoStep[];
   /** Milliseconds per typed character in the demo. */
   typingInterval?: number;
+  /** How long a prompt created by an edit keeps shimmering as pending, in ms (uncontrolled lists only). */
+  pendingDuration?: number;
   /** Accessible label of the submit button in the editor. */
   submitLabel?: string;
+  /** Version shown as the live branch; the prompts of the other branch fade. Omit (or `null`) for the newest version. */
+  activeVersion?: number | null;
+  defaultActiveVersion?: number | null;
+  /** Called when a prompt of the other branch is clicked: its version, or `null` for the newest. */
+  onActiveVersionChange?: (version: number | null) => void;
 }
 
 const ROW = 30;
 const LANE = 14;
-const BLUE = "#1d8ff2";
-const BLUE_HEAD = "#49a8ff";
+const X0 = 22;
+const BLUE = "#0190fe";
+const BLUE_HEAD = "#4fb0fe";
+const CELLS: [number, number][] = [0, 1, 2].flatMap((y) => [0, 1, 2].map((x) => [x, y] as [number, number]));
+const EASE = "cubic-bezier(0.32,0.72,0.24,1)";
 
 function fork(items: PromptHistoryItem[], id: string, text: string, result?: Partial<PromptHistoryItem>) {
   const index = items.findIndex((item) => item.id === id);
-  if (index < 0) return items;
+  if (index < 0) return { list: items, id: undefined };
   const source = items[index]!;
   const version = Math.max(1, ...items.map((item) => item.version ?? 1)) + 1;
   const next = items.map((item, i) => (i >= index && !item.superseded ? { ...item, superseded: true } : item));
+  const created = result?.id ?? `${id}-v${version}`;
   next.push({
     glyph: source.glyph,
+    pixels: source.pixels,
+    color: source.color,
     attachment: source.attachment,
     cost: source.cost,
     ...result,
-    id: result?.id ?? `${id}-v${version}`,
+    id: created,
     text,
     version,
   });
-  return next;
+  return { list: next, id: created };
 }
 
-function Timeline({ items }: { items: PromptHistoryItem[] }) {
+function Timeline({ items, dim }: { items: PromptHistoryItem[]; dim: boolean[] }) {
   const forked = items.some((item) => item.superseded);
+  const x1 = X0 + LANE;
   const y = (i: number) => i * ROW + ROW / 2;
-  const x0 = 5;
-  const x1 = x0 + LANE;
-  const active = items.map((item, i) => ({ item, i })).filter(({ item }) => !item.superseded);
-  const old = items.map((item, i) => ({ item, i })).filter(({ item }) => item.superseded);
-  const firstOld = old[0]?.i ?? Infinity;
-  const root = active.filter(({ i }) => i < firstOld);
-  const branch = active.filter(({ i }) => i > firstOld);
-  const parent = root[root.length - 1];
-  const head = active[active.length - 1];
+  // Lane of each prompt: the trunk of the first version, or the branch an edit forked.
+  const onBranch = (item: PromptHistoryItem) => forked && !item.superseded && (item.version ?? 1) > 1;
+  const trunk = items.map((item, i) => ({ item, i })).filter(({ item }) => !onBranch(item));
+  const branch = items.map((item, i) => ({ item, i })).filter(({ item }) => onBranch(item));
+  const parent = [...trunk].reverse().find(({ item }) => !item.superseded);
+  const tail = trunk.filter(({ item }) => item.superseded);
+  const viewingBranch = branch.length > 0 && !dim[branch[0]!.i];
+  const live = items.map((_, i) => i).filter((i) => !dim[i]);
+  const head = live[live.length - 1];
+  const grey = "rgb(255 255 255 / 0.16)";
 
-  let blue = "";
-  if (root.length > 1) blue += `M${x0} ${y(root[0]!.i)}V${y(parent!.i)}`;
+  const segments: string[] = [];
+  if (!forked) for (let i = 0; i < items.length - 1; i++) segments.push(`M${X0} ${y(i)}V${y(i + 1)}`);
+  const trunkRoot = parent && trunk.some(({ i }) => i < parent.i) ? `M${X0} ${y(trunk[0]!.i)}V${y(parent.i)}` : "";
+  const tailPath = tail.length ? `M${X0} ${parent ? y(parent.i) : y(tail[0]!.i)}V${y(tail[tail.length - 1]!.i)}` : "";
+  let branchPath = "";
   if (branch.length > 0) {
-    const from = parent ? y(parent.i) : y(firstOld) - ROW / 2;
-    blue += `M${parent ? x0 : x1} ${from}`;
-    if (parent) blue += `C${x0} ${from + 12} ${x1} ${from + 8} ${x1} ${from + 24}`;
-    blue += `V${y(branch[branch.length - 1]!.i)}`;
+    const from = parent ? y(parent.i) : y(branch[0]!.i) - ROW / 2;
+    branchPath = `M${parent ? X0 : x1} ${from}`;
+    if (parent) branchPath += `C${X0} ${from + 12} ${x1} ${from + 8} ${x1} ${from + 24}`;
+    branchPath += `V${y(branch[branch.length - 1]!.i)}`;
   }
+  const draw = "animate-[ui-draw_0.26s_cubic-bezier(0.32,0.72,0.24,1)_both] transition-[stroke] duration-[240ms]";
+  const line = (d: string, on: boolean, key: string, extra?: string) =>
+    d ? (
+      <path
+        key={key + d + on}
+        d={d}
+        pathLength={1}
+        strokeDasharray={1}
+        stroke={on ? BLUE : grey}
+        strokeWidth={on ? 1.5 : 1.25}
+        strokeLinecap="round"
+        className={extra ?? draw}
+      />
+    ) : null;
 
   return (
-    <svg
-      aria-hidden
-      width={x1 + 6}
-      height={items.length * ROW}
-      className="pointer-events-none absolute left-0 top-0 overflow-visible"
-    >
-      {old.length > 0 && (
-        <path
-          d={`M${x0} ${parent ? y(parent.i) : y(old[0]!.i)}V${y(old[old.length - 1]!.i)}`}
-          fill="none"
-          stroke="#4a4a4e"
-          strokeWidth="1.25"
-          className="animate-fade-in"
-        />
-      )}
-      {blue && <path key={blue} d={blue} fill="none" stroke={BLUE} strokeWidth="1.5" strokeLinecap="round" className="animate-fade-in" />}
-      {old.map(({ item, i }) => (
-        <circle key={item.id} cx={x0} cy={y(i)} r="3.25" fill="#1c1c1e" stroke="#4a4a4e" strokeWidth="1.25" />
-      ))}
-      {active.map(({ item, i }) => {
-        const isHead = item.id === head?.item.id;
-        const lane = forked && i > firstOld ? x1 : x0;
+    <svg aria-hidden width={50} height={items.length * ROW} className="pointer-events-none absolute left-0 top-0 overflow-visible text-white/62" fill="none">
+      {segments.map((d, i) => line(d, true, `s${i}`))}
+      {line(trunkRoot, true, "root")}
+      {line(tailPath, !viewingBranch, "tail")}
+      {line(branchPath, viewingBranch, "branch", "animate-[ui-draw_0.46s_cubic-bezier(0.32,0.72,0.24,1)_both]")}
+      {items.map((item, i) => {
+        const off = dim[i];
+        const isHead = forked && !off && i === head;
         return (
           <circle
             key={item.id}
-            cx={lane}
+            cx={onBranch(item) ? x1 : X0}
             cy={y(i)}
-            r={isHead && items.length > 1 ? 3.75 : 2.5}
-            fill={isHead && items.length > 1 ? BLUE_HEAD : BLUE}
-            className="transition-[r,cx] duration-300"
+            r={isHead ? 4.5 : 3.5}
+            fill={off ? "#1c1c1f" : isHead ? BLUE_HEAD : BLUE}
+            stroke={off ? grey : "#1c1c1f"}
+            strokeWidth={off ? 1.25 : 0}
+            className="origin-center animate-[ui-prompt-history-pop_0.2s_cubic-bezier(0.32,0.72,0.24,1)_both] [transform-box:fill-box] [transition:r_0.24s_cubic-bezier(0.32,0.72,0.24,1),fill_0.24s_ease,stroke_0.24s_ease,cx_0.3s_ease]"
           />
         );
       })}
     </svg>
   );
 }
+
+function Pixels({ cells, color, twinkle }: { cells: [number, number][]; color?: string; twinkle: boolean }) {
+  return (
+    <span aria-hidden className="grid size-3 grid-cols-[3px_3px_3px] grid-rows-[3px_3px_3px] gap-[1.5px]">
+      {CELLS.map(([cx, cy]) =>
+        cells.some(([x, yy]) => x === cx && yy === cy) ? (
+          <i
+            key={`${cx}${cy}`}
+            className={cn("size-[3px] rounded-[1px]", twinkle && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]")}
+            style={{ background: color, animationDelay: `${(cx + cy) * 0.12}s` }}
+          />
+        ) : (
+          <i key={`${cx}${cy}`} />
+        ),
+      )}
+    </span>
+  );
+}
+
+const splitExt = (label: string): [string, string] => {
+  const m = label.match(/^(.+?)(\.[A-Za-z0-9]{1,5})$/);
+  return m ? [m[1]!, m[2]!] : [label, ""];
+};
 
 /** Prompt timeline for a thread: edit any prompt to fork a new version; older turns stay on a faded branch. */
 export function PromptHistory({
@@ -202,17 +255,25 @@ export function PromptHistory({
   onEditSubmit,
   demo,
   typingInterval = 42,
-  submitLabel = "Submit edit",
+  pendingDuration = 2400,
+  activeVersion: activeVersionProp,
+  defaultActiveVersion = null,
+  onActiveVersionChange,
+  submitLabel = "Send as a new version",
   className,
   ...rest
 }: PromptHistoryProps) {
   const t = { ...defaultLabels, ...labelOverrides };
+  const headingId = useId();
   const itemsControlled = onItemsChange !== undefined;
   const [list, setList] = useControllableState({ value: itemsControlled ? items : undefined, defaultValue: items, onChange: onItemsChange });
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const scripted = useRef(false);
+  const editingRef = useRef<string | null>(null);
+  editingRef.current = editing;
+  const [viewed, setViewed] = useControllableState<number | null>({ value: activeVersionProp, defaultValue: defaultActiveVersion, onChange: onActiveVersionChange });
 
   useEffect(() => {
     if (!itemsControlled) setList(items);
@@ -224,9 +285,16 @@ export function PromptHistory({
 
   const submit = (id: string, text: string, result?: Partial<PromptHistoryItem>, silent?: boolean) => {
     const value = text.trim();
-    setEditing(null);
+    setEditing((current) => (silent && current !== id ? current : null));
     if (!value) return;
-    setList((prev) => fork(prev, id, value, result));
+    let created: string | undefined;
+    setList((prev) => {
+      const out = fork(prev, id, value, result);
+      created = out.id;
+      return !itemsControlled && out.id ? out.list.map((item) => (item.id === out.id ? { ...item, pending: true } : item)) : out.list;
+    });
+    if (!itemsControlled)
+      window.setTimeout(() => setList((prev) => prev.map((item) => (item.id === created ? { ...item, pending: false } : item))), pendingDuration);
     // The scripted demo only reports state; it never calls the action callbacks.
     if (!silent) onEditSubmit?.(id, value);
   };
@@ -243,14 +311,16 @@ export function PromptHistory({
         );
       } else {
         later(step.at, () => {
+          if (editingRef.current && !scripted.current) return;
           scripted.current = true;
           setDraft("");
           setEditing(step.id);
         });
         const start = step.at + 250;
-        for (let n = 1; n <= step.text.length; n++) later(start + n * typingInterval, () => setDraft(step.text.slice(0, n)));
+        for (let n = 1; n <= step.text.length; n++) later(start + n * typingInterval, () => editingRef.current === step.id && scripted.current && setDraft(step.text.slice(0, n)));
         if (step.submit !== false)
           later(start + step.text.length * typingInterval + 280, () => {
+            if (editingRef.current !== step.id || !scripted.current) return;
             scripted.current = false;
             submit(step.id, step.text, step.result, true);
           });
@@ -260,65 +330,120 @@ export function PromptHistory({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [demo, typingInterval, itemsControlled]);
 
-  const summary = useMemo(() => {
-    const versions = Math.max(1, ...list.map((item) => item.version ?? 1));
-    const total = list.reduce((sum, item) => sum + (item.cost ?? 0), 0);
-    return [
-      t.promptCount(list.length),
-      versions > 1 ? t.versionCount(versions) : null,
-      list.some((item) => item.cost !== undefined) ? formatCost(total, locale) : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [list, formatCost, locale, t.promptCount, t.versionCount]);
-
+  const versions = Math.max(1, ...list.map((item) => item.version ?? 1));
+  const total = list.reduce((sum, item) => sum + (item.cost ?? 0), 0);
+  const hasCost = list.some((item) => item.cost !== undefined);
+  const newest = versions;
+  const shown = viewed === null || viewed === undefined || viewed >= newest ? newest : viewed;
   const forked = list.some((item) => item.superseded);
+  const dim = list.map((item) => (shown >= newest ? !!item.superseded : (item.version ?? 1) > shown));
 
   return (
     <section
       {...rest}
-      aria-label={title}
-      className={cn("w-[36.25rem] max-w-full rounded-[0.875rem] border border-line bg-[#1c1c1e] pb-2.5 pl-[0.9375rem] pr-3 pt-[0.375rem] shadow-card", className)}
+      aria-labelledby={headingId}
+      className={cn("w-[36.25rem] max-w-full rounded-xl bg-card pt-3.5 ring-card", className)}
+      style={{ borderRadius: 12, ...rest.style }}
     >
-      <header className="flex h-[1.875rem] items-center gap-2">
-        {icon && <span className="flex size-3.5 items-center justify-center text-subtle [&_svg]:size-3.5">{icon}</span>}
-        <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
-        {subtitle && <span className="text-[0.8125rem] text-muted">{subtitle}</span>}
-        <span className="ml-auto pr-1 text-xs tabular-nums text-muted" aria-live="polite">
-          {summary}
+      <style href="ui-prompt-history-motion" precedence="default">
+        {`@keyframes ui-prompt-history-rise{from{opacity:0;transform:translateY(4px)}}@keyframes ui-prompt-history-blur-in{from{opacity:0;filter:blur(4px)}}@keyframes ui-prompt-history-pop{from{opacity:0;transform:scale(.4)}}`}
+      </style>
+      <header className="flex h-4 items-center gap-2 px-3.5">
+        {icon && <span className="flex size-4 items-center justify-center text-subtle [&_svg]:size-4">{icon}</span>}
+        <h3 id={headingId} className="text-[13px] font-medium text-white">{title}</h3>
+        {subtitle && <span className="text-[13px] text-subtle">{subtitle}</span>}
+        <span className="ml-auto mr-0.5 text-[12px] tabular-nums text-subtle" aria-live="polite">
+          {t.promptCount(list.length)}
+          {versions > 1 && <span> · {t.versionCount(versions)}</span>}
+          {hasCost && ` · ${formatCost(total, locale)}`}
         </span>
       </header>
 
-      <div className="relative ml-0.5">
-        <Timeline items={list} />
-        <ol
-          className="transition-[padding] duration-300 ease-out-quint"
-          style={{ paddingLeft: forked ? 24 + LANE : 24 }}
-        >
+      <div className="relative mt-2">
+        <Timeline items={list} dim={dim} />
+        <ol className="pb-2.5 transition-[height] duration-[240ms] ease-grow" style={{ height: list.length * ROW + 10 }}>
           {list.map((item, index) => {
             const isEditing = editing === item.id;
-            const startsVersion =
-              (item.version ?? 1) > 1 && !list.slice(0, index).some((other) => other.version === item.version);
+            const startsVersion = (item.version ?? 1) > 1 && !list.slice(0, index).some((other) => other.version === item.version);
+            const files = item.attachment?.files ?? (item.attachment ? [item.attachment.label] : []);
+            const [name, ext] = item.attachment ? splitExt(item.attachment.label) : ["", ""];
             return (
               <li
                 key={item.id}
-                className="flex animate-slide-up items-center gap-2"
-                style={{ height: ROW }}
+                className="group/row relative flex animate-[ui-prompt-history-rise_0.22s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center pr-3.5 transition-[padding-left] duration-[260ms] ease-grow"
+                style={{ height: ROW, paddingLeft: forked ? 52 : 52 - LANE }}
               >
-                {item.glyph && (
-                  <span
-                    className={cn(
-                      "flex size-3 shrink-0 items-center justify-center transition-opacity duration-300 [&_svg]:size-3",
-                      item.superseded && "opacity-45",
-                    )}
-                  >
-                    {item.glyph}
-                  </span>
-                )}
-                {isEditing ? (
+                <>
+                    <span className={cn("flex size-4 shrink-0 items-center justify-center transition-opacity duration-[240ms] [&_svg]:size-3", dim[index] && "opacity-50 group-focus-within/row:opacity-85")}>
+                      {item.pixels ? <Pixels cells={item.pixels} color={item.color} twinkle={!!item.pending} /> : item.glyph}
+                    </span>
+                    <button
+                      type="button"
+                      title={t.editPrompt}
+                      aria-label={t.promptButton(item.text, { version: item.version ?? 1, files, superseded: dim[index], pending: !!item.pending })}
+                      onClick={() => {
+                        if (dim[index]) {
+                          setViewed(shown >= newest ? (item.version ?? 1) : null);
+                          return;
+                        }
+                        scripted.current = false;
+                        setDraft(item.text);
+                        setEditing(item.id);
+                      }}
+                      className={cn(
+                        "group/prompt ml-0.5 flex h-[26px] min-w-0 items-center gap-1.5 rounded-md px-1.5 text-left text-[13px] font-medium leading-[26px] text-white/90 transition-colors duration-150 hover:bg-white/6 focus:bg-white/6",
+                        dim[index] && "opacity-50 hover:opacity-[0.85] focus:opacity-[0.85]",
+                        isEditing && "opacity-0",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "truncate",
+                          item.pending &&
+                            "animate-[ui-shine_0.9s_linear_infinite] bg-[linear-gradient(90deg,#ececee_35%,#77777c_50%,#ececee_65%)] bg-[length:200%_100%] bg-clip-text text-card [-webkit-text-fill-color:transparent]",
+                        )}
+                      >
+                        {item.text}
+                      </span>
+                      <span aria-hidden className="flex size-3 shrink-0 items-center justify-center opacity-0 transition-[opacity,transform] duration-150 [transform:translateX(-2px)] group-hover/prompt:opacity-100 group-hover/prompt:[transform:none] group-focus/prompt:opacity-100 group-focus/prompt:[transform:none]">
+                        <Pencil className="size-3" />
+                      </span>
+                    </button>
+                    <span className={cn("ml-auto flex shrink-0 items-center transition-opacity duration-[240ms]", dim[index] && "opacity-50 group-focus-within/row:opacity-85", isEditing && "opacity-0")}>
+                      {startsVersion && (
+                        <span className="mr-1.5 animate-[ui-prompt-history-blur-in_0.32s_cubic-bezier(0.32,0.72,0.24,1)_0.16s_both] rounded-[5px] bg-white/7 px-1.5 text-[11px] font-medium leading-[18px] tabular-nums text-white/62">
+                          v{item.version}
+                        </span>
+                      )}
+                      {item.attachment && (
+                        <span
+                          className={cn(
+                            "flex h-[22px] items-center gap-[5px] rounded-[6px] bg-[#2a2a2c] pl-[3px] pr-[7px] text-[12px] font-medium text-white/62 animate-[ui-prompt-history-blur-in_0.32s_cubic-bezier(0.32,0.72,0.24,1)_both]",
+                            item.pending &&
+                              "bg-[linear-gradient(100deg,transparent_40%,rgb(255_255_255/0.1)_50%,transparent_60%)] bg-[length:250%_100%] [animation:ui-prompt-history-blur-in_0.32s_cubic-bezier(0.32,0.72,0.24,1)_both,ui-shine_0.32s_cubic-bezier(0.32,0.72,0.24,1)_both]",
+                          )}
+                        >
+                          {item.attachment.icons && item.attachment.icons.length > 0 && (
+                            <span className="flex items-center gap-0.5">
+                              {item.attachment.icons.map((glyph, i) => (
+                                <span key={i} className="flex size-3.5 items-center justify-center [&_svg]:size-3.5">
+                                  {glyph}
+                                </span>
+                              ))}
+                            </span>
+                          )}
+                          <span className="flex">
+                            <span>{name}</span>
+                            {ext && <span>{ext}</span>}
+                          </span>
+                          {item.attachment.extra ? <span className="text-white/28">+{item.attachment.extra}</span> : null}
+                        </span>
+                      )}
+                      {item.cost !== undefined && <span className="ml-[11px] text-[12px] tabular-nums text-white/28">{formatCost(item.cost, locale)}</span>}
+                    </span>
+                  {isEditing && (
                   <form
-                    className="-ml-1.5 -mr-0.5 flex h-[1.625rem] min-w-0 flex-1 animate-fade-in items-center rounded-md bg-[#262628] pl-1.5 pr-[0.1875rem]"
+                    className={cn("absolute right-2.5 top-0.5 flex h-[26px] animate-[ui-prompt-history-blur-in_0.2s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center rounded-[7px] bg-[#262628] pl-1.5 pr-[3px] shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.12)]", scripted.current ? "left-14" : "left-[70px]")}
                     onSubmit={(event: FormEvent) => {
                       event.preventDefault();
                       submit(item.id, draft);
@@ -333,84 +458,19 @@ export function PromptHistory({
                       onKeyDown={(event) => {
                         if (event.key === "Escape") setEditing(null);
                       }}
-                      className="h-full min-w-0 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle"
+                      className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-subtle"
                     />
                     <button
                       type="submit"
                       aria-label={submitLabel}
-                      disabled={!draft.trim()}
-                      className="flex size-5 items-center justify-center rounded-[0.3125rem] bg-white text-black transition-[transform,opacity] hover:bg-[#e9e9e9] active:scale-90 disabled:opacity-60"
+                      disabled={!draft.trim() || draft.trim() === item.text}
+                      className="flex size-5 items-center justify-center rounded-[5px] bg-white text-black transition-[transform,opacity] duration-150 hover:bg-[#e9e9e9] active:scale-90 disabled:opacity-20"
                     >
                       <ArrowUp aria-hidden className="size-3 stroke-[2.75]" />
                     </button>
                   </form>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      title={t.editPrompt}
-                      onClick={() => {
-                        scripted.current = false;
-                        setDraft(item.text);
-                        setEditing(item.id);
-                      }}
-                      className={cn(
-                        "-mx-1.5 min-w-0 truncate rounded-md px-1.5 text-left text-[0.8125rem] leading-[1.625rem] transition-colors duration-300 hover:bg-white/[0.04]",
-                        item.superseded ? "text-subtle" : "text-fg",
-                        item.pending &&
-                          "animate-shimmer bg-[linear-gradient(90deg,#ececee_35%,#77777c_50%,#ececee_65%)] bg-[length:200%_100%] bg-clip-text text-transparent [animation-duration:1.1s]",
-                      )}
-                    >
-                      {item.text}
-                    </button>
-                    <span className="flex-1" />
-                    {startsVersion && (
-                      <span className="animate-pop-in rounded-[0.3125rem] bg-[#262628] px-1.5 text-xs leading-[1.125rem] text-muted">
-                        v{item.version}
-                      </span>
-                    )}
-                    {item.attachment && (
-                      <span className="relative flex h-[1.375rem] shrink-0 items-center gap-1 rounded-md pl-[0.3125rem] pr-1.5 text-xs">
-                        {/* the dim and the pending pulse sit on the fill and icons only, so the label keeps its contrast at every phase */}
-                        <span
-                          aria-hidden
-                          className={cn(
-                            "absolute inset-0 rounded-md bg-[#262628] transition-opacity duration-300",
-                            item.superseded && "opacity-50",
-                            item.pending && "animate-pulse-soft",
-                          )}
-                        />
-                        {item.attachment.icons && item.attachment.icons.length > 0 && (
-                          <span
-                            className={cn(
-                              "relative flex items-center transition-opacity duration-300 [&>*+*]:-ml-0.5",
-                              item.superseded && "opacity-50",
-                              item.pending && "animate-pulse-soft",
-                            )}
-                          >
-                            {item.attachment.icons.map((glyph, i) => (
-                              <span key={i} className="flex size-4 items-center justify-center [&_svg]:size-4">
-                                {glyph}
-                              </span>
-                            ))}
-                          </span>
-                        )}
-                        <span className={cn("relative", item.superseded ? "text-subtle" : "text-fg-soft")}>{item.attachment.label}</span>
-                        {item.attachment.extra ? <span className="relative text-subtle">+{item.attachment.extra}</span> : null}
-                      </span>
-                    )}
-                    {item.cost !== undefined && (
-                      <span
-                        className={cn(
-                          "w-[2.625rem] shrink-0 text-right text-xs tabular-nums transition-colors duration-300",
-                          "text-subtle",
-                        )}
-                      >
-                        {formatCost(item.cost, locale)}
-                      </span>
-                    )}
-                  </>
-                )}
+                  )}
+                </>
               </li>
             );
           })}
