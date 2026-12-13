@@ -1,36 +1,38 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { Code, Megaphone, Package, Pencil } from "lucide-react";
+import { Code, Ellipsis, Package, Pencil, Rocket } from "lucide-react";
 import { Select, type SelectOption, type SelectOptionGroup } from "./Select";
 
 const roles: SelectOption[] = [
   { value: "design", label: "Design", icon: <Pencil /> },
   { value: "engineering", label: "Engineering", icon: <Code /> },
   { value: "product", label: "Product", icon: <Package /> },
-  { value: "marketing", label: "Marketing", icon: <Megaphone /> },
+  { value: "founder", label: "Founder", icon: <Rocket /> },
+  { value: "other", label: "Something else", icon: <Ellipsis /> },
 ];
 const models: SelectOption[] = [
-  { value: "auto", label: "Auto", hint: "Recommended" },
-  { value: "fast", label: "Fast" },
-  { value: "balanced", label: "Balanced" },
-  { value: "thorough", label: "Thorough", hint: "Slower" },
+  { value: "auto", label: "Auto", description: "Picks the model for each message" },
+  { value: "opus", label: "Claude Opus 5.5", description: "Best for hard, long questions" },
+  { value: "sonnet", label: "Claude Sonnet 5.5", description: "Fast and strong for most work" },
+  { value: "haiku", label: "Claude Haiku 5.5", description: "Quickest, for short answers" },
+  { value: "custom", label: "Your own model", description: "Add an endpoint in Models first", disabled: true },
 ];
-const zones: SelectOptionGroup[] = [
-  {
-    label: "Europe",
-    options: [
-      { value: "Europe/Lisbon", label: "Lisbon", hint: "UTC+0" },
-      { value: "Europe/Berlin", label: "Berlin", hint: "UTC+1" },
-    ],
-  },
-  {
-    label: "Americas",
-    options: [
-      { value: "America/New_York", label: "New York", hint: "UTC-5" },
-      { value: "America/Los_Angeles", label: "Los Angeles", hint: "UTC-8" },
-    ],
-  },
+const zones: SelectOption[] = [
+  { value: "America/Los_Angeles", label: "Pacific Time – Los Angeles" },
+  { value: "America/Denver", label: "Mountain Time – Denver" },
+  { value: "America/Chicago", label: "Central Time – Chicago" },
+  { value: "America/New_York", label: "Eastern Time – New York" },
+  { value: "America/Sao_Paulo", label: "Brasília Time – São Paulo" },
+  { value: "Europe/London", label: "Greenwich Time – London" },
+  { value: "Europe/Berlin", label: "Central European Time – Berlin" },
+  { value: "Europe/Warsaw", label: "Central European Time – Warsaw" },
+  { value: "Europe/Athens", label: "Eastern European Time – Athens" },
+  { value: "Asia/Dubai", label: "Gulf Time – Dubai" },
+];
+const groupedZones: SelectOptionGroup[] = [
+  { label: "Europe", options: zones.filter((z) => z.value.startsWith("Europe")) },
+  { label: "Americas", options: zones.filter((z) => z.value.startsWith("America")) },
 ];
 
 const meta = {
@@ -48,11 +50,14 @@ const meta = {
   },
   argTypes: { options: { control: false }, error: { control: "text" }, description: { control: "text" } },
   decorators: [
-    (Story) => (
-      <div className="w-[364px] rounded-xl border border-line bg-sunken p-5 shadow-card">
+    (Story, { name }) =>
+      name === "Overview" ? (
         <Story />
-      </div>
-    ),
+      ) : (
+        <div className="w-[360px] rounded-[10px] bg-sunken p-5 ring-card">
+          <Story />
+        </div>
+      ),
   ],
 } satisfies Meta<typeof Select>;
 
@@ -78,9 +83,21 @@ function SettingsForm() {
 }
 
 /** Mirrors the reference recording (`videos/components/select-dark.mp4`). */
-export const Overview: Story = { render: () => <SettingsForm /> };
+export const Overview: Story = {
+  parameters: { stage: "screen" },
+  render: () => (
+    <div className="flex min-h-[558px] w-full items-start justify-center pt-[71px]">
+      <div className="w-[360px] rounded-[10px] bg-sunken p-5 ring-card">
+        <SettingsForm />
+      </div>
+    </div>
+  ),
+};
 
 export const WithIcon: Story = {};
+export const Grouped: Story = {
+  args: { label: "Time zone", options: groupedZones, defaultValue: undefined, placeholder: "Choose a time zone", description: undefined },
+};
 export const Placeholder: Story = {
   args: { label: "Time zone", options: zones, defaultValue: undefined, placeholder: "Choose a time zone", description: undefined },
 };

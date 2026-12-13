@@ -19,8 +19,9 @@ const meta = {
     acceptLabel: "Accept incremental sync",
     alternativesLabel: "Alternatives",
     alternatives: [
-      { id: "full", label: "Full sync", description: "Re-copy every row. About 46 minutes." },
-      { id: "skip", label: "Skip tonight", description: "Keep yesterday's snapshot." },
+      { id: "incremental", label: "Incremental sync", recommended: true, signalStrength: 3, signalTone: "success" },
+      { id: "full", label: "Full refresh", signalStrength: 1, signalTone: "warning" },
+      { id: "skip", label: "Skip tonight", signalStrength: 1, signalTone: "muted" },
     ],
     defaultOpen: true,
     disabled: false,
@@ -44,13 +45,14 @@ export const Overview: Story = {};
 
 export const Collapsed: Story = { args: { defaultOpen: false } };
 export const WeakSignal: Story = { args: { signalLabel: "Weak signal", signalStrength: 1 } };
+export const Accepted: Story = { args: { defaultAccepted: true } };
 export const Disabled: Story = { args: { disabled: true } };
 
 /** The app owns the expanded state and the chosen alternative. */
 export const Controlled: Story = {
   render: (args) => {
     const [open, setOpen] = useState(true);
-    const [selected, setSelected] = useState("full");
+    const [selected, setSelected] = useState("incremental");
     return (
       <SmartRecommendation {...args} open={open} onOpenChange={setOpen} selectedAlternative={selected} onSelectAlternative={setSelected} />
     );
@@ -69,6 +71,6 @@ export const Translated: Story = {
     signalLabel: "Sinal forte",
     acceptLabel: "Aceitar sincronização incremental",
     alternativesLabel: undefined,
-    labels: { alternatives: "Alternativas" },
+    labels: { alternatives: "Alternativas", recommended: "Recomendado", accepted: "aceite", undo: "Anular" },
   },
 };

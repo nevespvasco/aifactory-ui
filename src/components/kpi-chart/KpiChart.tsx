@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 
 export interface KpiSeries {
@@ -24,8 +24,12 @@ export interface KpiChartProps {
   trend?: "up" | "down" | "neutral";
   /** Lines to plot. */
   series: KpiSeries[];
-  /** Label per x position (used in the tooltip and for ticks). */
+  /** Label per x position (used for ticks and, unless `tooltipLabels` is set, in the tooltip). */
   labels: string[];
+  /** Longer label per x position shown as the tooltip heading. Defaults to `labels`. */
+  tooltipLabels?: string[];
+  /** Accessible name of the plot. Defaults to "<title> chart – use the arrow keys to read the values per day". */
+  ariaLabel?: string;
   /** Indices of `labels` rendered as x-axis ticks. Defaults to first, middle and last. */
   xTicks?: number[];
   /** Y-axis tick values, ascending. The first and last define the domain. */
@@ -37,16 +41,15 @@ export interface KpiChartProps {
   /** Draw the lines in on mount (the recording shows them already drawn). */
   animate?: boolean;
   /**
-   * Plot width in px (the SVG viewBox width; the card is 34px wider for its padding), or `"full"` to fill the
-   * parent and track its width. Defaults to 408 (card 442px).
+   * Plot width in px (the card is 62px wider for its padding and the y axis), or `"full"` to fill the
+   * parent and track its width. Defaults to 378 (card 440px).
    */
   width?: number | "full";
   className?: string;
 }
 
-const DEFAULT_W = 408;
-const H = 160;
-const PLOT_BASE = { left: 30, top: 8, bottom: 132 };
+const DEFAULT_W = 378;
+const H = 124;
 
 /** KPI card with a headline number and a multi-series line chart. */
 export function KpiChart({
@@ -56,6 +59,8 @@ export function KpiChart({
   trend = "up",
   series,
   labels,
+  tooltipLabels,
+  ariaLabel,
   xTicks,
   yTicks,
   formatValue = (v) => String(v),
@@ -66,23 +71,33 @@ export function KpiChart({
 }: KpiChartProps) {
   const reduce = useReducedMotion();
   const uid = useId();
+  const plotRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [active, setActive] = useState<number | null>(null);
+  const [shown, setShown] = useState(0);
   const [measured, setMeasured] = useState(DEFAULT_W);
   useEffect(() => {
-    const el = svgRef.current;
+    const el = plotRef.current;
     if (width !== "full" || !el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => setMeasured(Math.max(120, Math.round(el.getBoundingClientRect().width))));
     ro.observe(el);
     return () => ro.disconnect();
   }, [width]);
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!animate || reduce || !el || typeof el.animate !== "function") return;
+    const a = el.animate(
+      [{ clipPath: "inset(-10% 100% -10% 0px)" }, { clipPath: "inset(-10% -2% -10% 0px)" }],
+      { duration: 1100, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" },
+    );
+    return () => a.cancel();
+  }, [animate, reduce]);
   const W = width === "full" ? measured : width;
-  const PLOT = { ...PLOT_BASE, right: W };
   const n = labels.length;
   const min = yTicks[0] ?? 0;
   const max = yTicks[yTicks.length - 1] ?? 1;
-  const x = (i: number) => PLOT.left + (n > 1 ? (i / (n - 1)) * (PLOT.right - PLOT.left) : 0);
-  const y = (v: number) => PLOT.bottom - ((v - min) / (max - min || 1)) * (PLOT.bottom - PLOT.top);
+  const x = (i: number) => (n > 1 ? (i / (n - 1)) * W : 0);
+  const y = (v: number) => H - ((v - min) / (max - min || 1)) * H;
   const ticks = xTicks ?? [0, Math.floor((n - 1) / 2), n - 1];
 
   const paths = useMemo(
@@ -91,36 +106,41 @@ export function KpiChart({
     [series, n, min, max, W],
   );
 
-  const onMove = (e: PointerEvent<SVGSVGElement>) => {
-    const r = svgRef.current?.getBoundingClientRect();
-    if (!r) return;
-    const px = ((e.clientX - r.left) / r.width) * W;
-    const i = Math.round(((px - PLOT.left) / (PLOT.right - PLOT.left)) * (n - 1));
-    setActive(Math.max(0, Math.min(n - 1, i)));
+  const show = (i: number | null) => {
+    setActive(i);
+    if (i !== null) setShown(i);
   };
-  const onKey = (e: KeyboardEvent<SVGSVGElement>) => {
-    if (e.key === "ArrowRight") setActive((a) => Math.min(n - 1, (a ?? -1) + 1));
-    else if (e.key === "ArrowLeft") setActive((a) => Math.max(0, (a ?? n) - 1));
-    else if (e.key === "Escape") setActive(null);
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    if (!r.width) return;
+    show(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left) / r.width) * (n - 1)))));
+  };
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowRight") show(Math.min(n - 1, (active ?? -1) + 1));
+    else if (e.key === "ArrowLeft") show(Math.max(0, (active ?? n) - 1));
+    else if (e.key === "Escape") show(null);
     else return;
     e.preventDefault();
   };
 
-  const tipLeft = active !== null ? x(active) : 0;
-  const flip = active !== null && active > (n - 1) / 2;
+  const flip = x(shown) + 14 + 160 > W && x(shown) - 14 - 160 >= 0;
+  const sorted = [...series].sort((a, b) => (b.values[shown] ?? 0) - (a.values[shown] ?? 0));
+  const fixed = width !== "full";
 
   return (
-    <section style={width === "full" || width === DEFAULT_W ? undefined : { width: width + 34, maxWidth: "100%" }}
-      className={cn(width === "full" ? "w-full" : width === DEFAULT_W && "w-[27.625rem] max-w-full", "rounded-xl border border-line bg-surface shadow-card", className)}>
-      <div className="px-4 pt-[1.0625rem] pb-[0.5rem]">
-        <h3 className="text-[0.90625rem] leading-[1.125rem] font-medium text-fg">{title}</h3>
-        <div className="mt-[0.5rem] flex items-center gap-2">
-          <span className="text-[1.5rem] leading-8 font-medium tracking-[-0.01em] text-fg">{value}</span>
+    <section
+      style={fixed ? { width: width + 62, maxWidth: "100%" } : undefined}
+      className={cn("rounded-[10px] bg-surface ring-card", !fixed && "w-full", className)}
+    >
+      <div className="px-4 pt-3.5 pb-3">
+        <h3 className="text-[15px] leading-6 font-medium text-white">{title}</h3>
+        <div className="mt-1.5 flex items-center gap-2">
+          <span className="text-[24px] leading-8 font-medium tracking-[-0.5px] text-white tabular-nums">{value}</span>
           {delta && (
             <span
               className={cn(
-                "rounded-md px-[0.375rem] text-[0.75rem] leading-5 font-medium",
-                trend === "up" && "bg-success-bg text-success",
+                "rounded-[5px] px-1.5 text-[12px] leading-5 font-medium tabular-nums",
+                trend === "up" && "bg-[#7dcf9f]/14 text-[#5fc88a]",
                 trend === "down" && "bg-danger-bg text-danger",
                 trend === "neutral" && "bg-raised text-muted",
               )}
@@ -129,85 +149,89 @@ export function KpiChart({
             </span>
           )}
         </div>
-        <div className="relative mt-[0.8125rem]">
-          <svg
-            ref={svgRef}
-            viewBox={`0 0 ${W} ${H}`}
-            className="block w-full touch-none overflow-visible rounded-sm"
-            role="img"
+        <div ref={plotRef} className="relative mt-5 ml-[30px]">
+          {yTicks.map((t) => (
+            <span
+              key={t}
+              className="absolute right-full mr-2.5 -translate-y-1/2 text-[11px] leading-4 text-muted"
+              style={{ top: y(t) }}
+            >
+              {formatValue(t)}
+            </span>
+          ))}
+          <div
+            role="group"
             tabIndex={0}
-            aria-label={`${title}: ${series.length} series over ${labels[0]} to ${labels[n - 1]}. Use arrow keys to inspect values.`}
+            aria-label={ariaLabel ?? `${title} chart – use the arrow keys to read the values per day`}
+            aria-describedby={active !== null ? `${uid}-tip` : undefined}
+            className="relative h-[124px] touch-none outline-none"
             onPointerMove={onMove}
-            onPointerLeave={() => setActive(null)}
+            onPointerDown={onMove}
+            onPointerLeave={() => show(null)}
             onKeyDown={onKey}
-            onBlur={() => setActive(null)}
+            onBlur={() => show(null)}
           >
             {yTicks.map((t) => (
-              <g key={t}>
-                <line x1={PLOT.left} x2={PLOT.right} y1={y(t)} y2={y(t)} stroke="rgb(255 255 255 / 0.06)" strokeWidth={1} />
-                <text x={0} y={y(t) + 4} className="fill-subtle text-[0.71875rem]">
-                  {formatValue(t)}
-                </text>
-              </g>
+              <span key={t} className="absolute inset-x-0 border-t border-white/8" style={{ top: y(t) }} />
             ))}
-            {ticks.map((i) => (
-              <text
-                key={i}
-                x={x(i)}
-                y={H - 8}
-                textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"}
-                className="fill-subtle text-[0.6875rem]"
-              >
-                {labels[i]}
-              </text>
-            ))}
-            {active !== null && (
-              <line x1={x(active)} x2={x(active)} y1={PLOT.top} y2={PLOT.bottom} stroke="rgb(255 255 255 / 0.16)" strokeWidth={1} />
-            )}
-            {paths.map((d, i) => (
-              <motion.path
-                key={series[i]!.id}
-                d={d}
-                fill="none"
-                stroke={series[i]!.color}
-                strokeWidth={1.5}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                initial={animate && !reduce ? { pathLength: 0, opacity: 0 } : false}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{ duration: 0.7, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
-              />
-            ))}
-            {active !== null &&
-              series.map((s) => (
-                <circle key={s.id} cx={x(active)} cy={y(s.values[active] ?? 0)} r={3} fill={s.color} stroke="var(--color-surface)" strokeWidth={1.5} />
+            <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full overflow-visible text-fg" aria-hidden>
+              {paths.map((d, i) => (
+                <path key={series[i]!.id} d={d} fill="none" stroke={series[i]!.color} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
               ))}
-          </svg>
-          {active !== null && (
+            </svg>
+            <div className={cn("pointer-events-none absolute inset-0 transition-opacity", active === null && "opacity-0")}>
+              <span
+                className="absolute -top-1 h-[128px] w-px before:absolute before:inset-0 before:bg-white/14 transition-[left] duration-90 ease-out"
+                style={{ left: x(shown) - 0.5 }}
+              />
+              {series.map((s) => (
+                <span
+                  key={s.id}
+                  className="absolute size-2 rounded-[50%] transition-[left,top] duration-90 ease-out"
+                  style={{ boxShadow: "0 0 0 2px var(--color-surface)", left: x(shown) - 4, top: y(s.values[shown] ?? 0) - 4, background: s.color }}
+                />
+              ))}
+            </div>
             <div
               id={`${uid}-tip`}
               role="status"
-              className="pointer-events-none absolute top-1 z-10 min-w-[8.25rem] rounded-md border border-line-strong bg-overlay px-2.5 py-2 text-[0.75rem] shadow-overlay"
+              className={cn(
+                "pointer-events-none absolute -top-2 z-10 w-max min-w-40 rounded-[10px] bg-raised px-2.5 pt-1.5 pb-2 shadow-[0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)]",
+                "[transition:left_0.09s_ease-out,opacity_0.14s_ease,transform_0.18s_cubic-bezier(0.22,1,0.36,1)]",
+                flip ? "origin-top-right" : "origin-top-left",
+                active === null && "opacity-0",
+              )}
               style={{
-                left: `${(tipLeft / W) * 100}%`,
-                transform: flip ? "translateX(calc(-100% - 10px))" : "translateX(10px)",
+                left: x(shown),
+                transform: `${flip ? "translateX(calc(-100% - 14px))" : "translateX(14px)"} scale(${active === null ? 0.98 : 1})`,
               }}
             >
-              <p className="mb-1 text-muted">{labels[active]}</p>
-              {[...series]
-                .sort((a, b) => (b.values[active] ?? 0) - (a.values[active] ?? 0))
-                .map((s) => (
-                  <p key={s.id} className="flex items-center gap-1.5 leading-[1.125rem] text-fg">
-                    <span className="size-1.5 rounded-full" style={{ background: s.color }} />
-                    <span className="text-fg-soft">{s.label}</span>
-                    <span className="ml-auto pl-3 tabular-nums">{formatValue(s.values[active] ?? 0)}</span>
-                  </p>
+              <p className="text-[13px] leading-5 font-medium text-white">{tooltipLabels?.[shown] ?? labels[shown]}</p>
+              <ul className="mt-1 border-t border-white/8 pt-1">
+                {sorted.map((s) => (
+                  <li key={s.id} className="flex items-center gap-2 text-[12px] leading-5">
+                    <span className="size-2 rounded-[2px]" style={{ background: s.color }} />
+                    <span className="flex-1 text-fg-soft">{s.label}</span>
+                    <span className="pl-4 text-right text-fg tabular-nums">{formatValue(s.values[shown] ?? 0)}</span>
+                  </li>
                 ))}
+              </ul>
             </div>
-          )}
+          </div>
+          <div className="relative mt-2 h-4">
+            {ticks.map((i) => (
+              <span
+                key={i}
+                className={cn("absolute top-0 text-[11px] leading-4 whitespace-nowrap text-muted", i !== 0 && i !== n - 1 && "-translate-x-1/2")}
+                style={i === 0 ? { left: 0 } : i === n - 1 ? { right: 0 } : { left: x(i) }}
+              >
+                {labels[i]}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
-      {footer && <footer className="flex h-[2.3125rem] items-center border-t border-line px-4 text-[0.75rem] text-muted">{footer}</footer>}
+      {footer && <footer className="border-t border-white/8 px-4 py-2.5 text-[12px] leading-4 text-muted">{footer}</footer>}
     </section>
   );
 }
