@@ -65,19 +65,21 @@ export function ProgressTracker({
   const total = steps.length;
   const nextOpen = steps.find((s) => !done[s.id] && !s.disabled)?.id;
 
-  const set = (id: string, value: boolean) => {
+  const [touched, setTouched] = useState(false);
+  const set = (id: string, value: boolean, byUser = false) => {
+    if (byUser) setTouched(true);
     setDone((prev) => ({ ...prev, [id]: value }));
     setPulse((p) => p + 1);
     onStepChange?.(id, value);
   };
 
   useEffect(() => {
-    if (!autoPlay || !nextOpen) return;
+    if (!autoPlay || touched || !nextOpen) return;
     const first = pulse === 0 ? (autoPlayDelay ?? interval) : interval;
     const timer = window.setTimeout(() => set(nextOpen, true), first);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoPlay, nextOpen, interval, autoPlayDelay]);
+  }, [autoPlay, touched, nextOpen, interval, autoPlayDelay]);
 
   useEffect(() => {
     if (total > 0 && count === total) onComplete?.();
@@ -85,115 +87,127 @@ export function ProgressTracker({
   }, [count, total]);
 
   return (
-    <div
-      className={cn(
-        "w-[23.8125rem] max-w-full rounded-[11px] bg-surface px-[18px] pb-1.5 pt-[18.5px] ring-card",
-        "animate-[ui-in_0.52s_var(--ease-out-quint)_both] [--in-y:8px]",
-        className,
-      )}
-    >
-      <div className="flex items-center justify-between">
-        <h3 className="text-[17px] font-medium leading-5 text-white">
-          {title}
-        </h3>
-        <span
-          className="text-[13.5px] leading-4 tabular-nums text-muted"
-          aria-live="polite"
+    <>
+      <style href="ui-progress-tracker-pop" precedence="default">
+        {
+          "@keyframes ui-progressc-pop{from{transform:scale(0.9)}to{transform:none}}@keyframes ui-progressc-roll{from{opacity:0;transform:translateY(9.601px)}to{opacity:1;transform:none}}"
+        }
+      </style>
+      <div
+        className={cn(
+          "w-[23.8125rem] max-w-full rounded-[11px] bg-surface px-[18px] pb-[6.8px] pt-[18.5px] ring-card",
+          "animate-[ui-in_0.52s_var(--ease-out-quint)_both] [--in-y:8px]",
+          className,
+        )}
+      >
+        <div className="flex items-center justify-between">
+          <h3 className="text-[16.8px] font-medium leading-5 text-white">
+            {title}
+          </h3>
+          <span
+            className="relative top-px text-[13.44px] leading-4 tabular-nums text-muted"
+            aria-live="polite"
+          >
+            <span
+              key={count}
+              className="inline-block animate-[ui-progressc-roll_0.56s_cubic-bezier(0.22,1,0.36,1)] text-fg leading-[18px]"
+            >
+              {count}
+            </span>
+            /{total}
+          </span>
+        </div>
+
+        <div
+          role="progressbar"
+          aria-label={title}
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={count}
+          aria-valuetext={l.progress(count, total)}
+          className="relative mt-[15px] h-[4.5px] overflow-hidden rounded-[2px] bg-fill"
         >
           <span
-            key={count}
-            className="inline-block animate-[ui-in_0.56s_var(--ease-out-quint)_both] text-fg leading-[18px] [--in-y:9.6px]"
-          >
-            {count}
-          </span>
-          /{total}
-        </span>
-      </div>
+            className="absolute inset-0 origin-left rounded-[1px] bg-[#4fb0fe] transition-transform duration-1100 ease-out-quint"
+            style={{ transform: `scaleX(${total ? count / total : 0})` }}
+          />
+          <span
+            key={pulse}
+            aria-hidden
+            className="absolute inset-y-0 left-0 animate-[ui-shine_1.4s_ease-out_both,ui-out_1.4s_ease-out_both] bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.5),transparent)] bg-[length:40%_100%] bg-no-repeat [--out-blur:0px]"
+            style={{ width: `${total ? (count / total) * 100 : 0}%` }}
+          />
+        </div>
 
-      <div
-        role="progressbar"
-        aria-label={title}
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={count}
-        aria-valuetext={l.progress(count, total)}
-        className="relative mt-[15px] h-[4.5px] overflow-hidden rounded-[2px] bg-fill"
-      >
-        <span
-          className="absolute inset-0 origin-left rounded-[1px] bg-[#4fb0fe] transition-transform duration-1100 ease-out-quint"
-          style={{ transform: `scaleX(${total ? count / total : 0})` }}
-        />
-        <span
-          key={pulse}
-          aria-hidden
-          className="absolute inset-y-0 left-0 animate-[ui-shine_1.4s_ease-out_both,ui-out_1.4s_ease-out_both] bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.5),transparent)] bg-[length:40%_100%] bg-no-repeat [--out-blur:0px]"
-          style={{ width: `${total ? (count / total) * 100 : 0}%` }}
-        />
-      </div>
-
-      <ul className="mt-[9px]">
-        {steps.map((step, index) => {
-          const checked = !!done[step.id];
-          return (
-            <li
-              key={step.id}
-              className="animate-[ui-in_0.64s_var(--ease-out-quint)_both] [--in-blur:3px] [--in-y:8px]"
-              style={{ animationDelay: `${180 + index * 90}ms` }}
-            >
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={checked}
-                disabled={step.disabled}
-                onClick={() => set(step.id, !checked)}
-                className="group -mx-[11px] flex h-9 w-[calc(100%+22px)] items-center gap-[11px] rounded-lg px-[11px] text-left text-[14.5px] transition-colors duration-90 ease-[ease-out] hover:bg-white/4 disabled:pointer-events-none disabled:opacity-45"
+        <ul className="mt-[9px]">
+          {steps.map((step, index) => {
+            const checked = !!done[step.id];
+            return (
+              <li
+                key={step.id}
+                className="animate-[ui-in_0.64s_var(--ease-out-quint)_both] [--in-blur:3px] [--in-y:8px]"
+                style={{ animationDelay: `${180 + index * 90}ms` }}
               >
-                <span
-                  className={cn(
-                    "flex size-[18px] shrink-0 items-center justify-center rounded-full [transition:transform_0.62s_var(--ease-out-quint),background-color_0.22s_var(--ease-out-quint),box-shadow_0.22s_var(--ease-out-quint)]",
-                    checked
-                      ? "bg-[#4fb0fe] [box-shadow:inset_0_0_0_1px_rgb(0_0_0/0)] group-hover:scale-[1.06]"
-                      : "[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.24)] group-hover:scale-[0.94] group-hover:bg-[#4fb0fe]/30 group-hover:[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.17)]",
-                  )}
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={checked}
+                  disabled={step.disabled}
+                  onClick={() => set(step.id, !checked, true)}
+                  className="group -mx-[11px] flex h-[35.84px] w-[calc(100%+22.5px)] items-center gap-[11px] rounded-lg px-[11px] text-left text-[14.56px] transition-colors duration-90 ease-[ease-out] hover:bg-white/4 disabled:pointer-events-none disabled:opacity-45"
                 >
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2.4}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="size-[13.5px] text-white/90"
+                  <span
+                    className={cn(
+                      "flex size-[18px] shrink-0 items-center justify-center rounded-[56px] [transition:background-color_0.22s_var(--ease-out-quint),box-shadow_0.22s_var(--ease-out-quint)]",
+                      checked
+                        ? "animate-[ui-progressc-pop_0.56s_cubic-bezier(0.22,1,0.36,1)] bg-[#4fb0fe] [box-shadow:inset_0_0_0_1px_rgb(0_0_0/0)]"
+                        : "[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.24)]",
+                    )}
                   >
-                    <path
-                      d="M6.5 12.5l3.8 3.8L17.5 8"
-                      pathLength={1}
-                      strokeDasharray={1}
-                      strokeDashoffset={checked ? 0 : 1}
+                    <svg
+                      aria-hidden
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2.4}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="size-[13.5px] text-white/90"
                       style={{
+                        strokeDashoffset: checked ? 0 : 1,
                         transition: checked
                           ? "stroke-dashoffset 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.16s"
                           : "stroke-dashoffset 0.12s ease-in",
                       }}
-                    />
-                  </svg>
-                </span>
-                <span
-                  className={cn(
-                    "inline-block bg-[linear-gradient(rgb(255_255_255/0.3),rgb(255_255_255/0.3))] bg-[position:0_55%] bg-no-repeat leading-[18px] transition-[color,background-size] duration-300 ease-[ease]",
-                    checked
-                      ? "bg-size-[100%_1px] text-muted"
-                      : "bg-size-[0%_1px] text-fg",
-                  )}
-                >
-                  {step.label}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+                    >
+                      <path
+                        d="M6.5 12.5l3.8 3.8L17.5 8"
+                        pathLength={1}
+                        strokeDasharray={1}
+                      />
+                    </svg>
+                  </span>
+                  <span
+                    className={cn(
+                      "flex-1 transition-colors duration-300 ease-[ease]",
+                      checked ? "text-muted" : "text-fg",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "inline-block bg-[linear-gradient(rgb(255_255_255/0.3),rgb(255_255_255/0.3))] bg-[position:0_55%] bg-no-repeat leading-[18px] transition-[background-size] duration-300 ease-[ease]",
+                        checked ? "bg-size-[100%_1px]" : "bg-size-[0%_1px]",
+                      )}
+                    >
+                      {step.label}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </>
   );
 }

@@ -21,7 +21,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/progress-tracker-dark.mp4`): a step completes every 2.2s. */
-export const Overview: Story = { args: { autoPlay: true, autoPlayDelay: 2500 } };
+export const Overview: Story = { args: { autoPlay: true, autoPlayDelay: 2200 } };
 
 export const Static: Story = {};
 

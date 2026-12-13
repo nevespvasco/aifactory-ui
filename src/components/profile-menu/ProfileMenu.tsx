@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -71,11 +65,6 @@ export function ProfileMenu({
   className,
 }: ProfileMenuProps) {
   const menuLabel = labels?.menu ?? "Account";
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setMounted(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
   const listRef = useRef<HTMLDivElement>(null);
   const ratio = setup
     ? Math.min(1, Math.max(0, setup.completed / Math.max(1, setup.total)))
@@ -107,7 +96,7 @@ export function ProfileMenu({
         className,
       )}
     >
-      <div className="flex items-start gap-[11px] px-[14px] pb-[18px] pt-[16px]">
+      <div className="flex items-start gap-[11px] px-[14px] pb-[18.5px] pt-[16px]">
         <span className="flex size-[37px] shrink-0 items-center justify-center overflow-hidden rounded-full text-[#4fb0fe]">
           {avatar ?? (
             <svg aria-hidden viewBox="0 0 37 37" className="size-[37px]">
@@ -126,12 +115,12 @@ export function ProfileMenu({
             </svg>
           )}
         </span>
-        <span className="min-w-0 pt-px">
-          <span className="mb-1 block truncate text-[15px] font-medium leading-[18px] text-white">
+        <span className="min-w-0">
+          <span className="mb-1 block truncate text-[14.95px] font-medium leading-[18px] text-white">
             {name}
           </span>
           {email && (
-            <span className="block truncate text-[14px] leading-4 text-muted">
+            <span className="block truncate text-[13.8px] leading-4 text-muted">
               {email}
             </span>
           )}
@@ -154,19 +143,19 @@ export function ProfileMenu({
               disabled={item.disabled}
               onClick={() => onSelect?.(item.id)}
               className={cn(
-                "group flex h-[36.75px] w-full items-center gap-[11px] rounded-lg pr-2 pl-[9.5px] text-left text-[15px] text-fg",
-                "transition-colors duration-60 hover:bg-fill focus:bg-fill focus:duration-140",
+                "group flex h-[36.75px] w-full items-center gap-[11px] rounded-lg pr-[9px] pl-[9.5px] text-left text-[14.95px] text-fg",
+                "transition-colors duration-60 hover:bg-fill focus-visible:bg-fill focus-visible:duration-140",
                 "disabled:pointer-events-none disabled:opacity-45",
               )}
             >
               {item.icon && (
-                <span className="flex size-[18.5px] shrink-0 items-center justify-center text-muted transition-colors duration-140 ease-[ease] group-hover:text-fg group-focus:text-fg [&_svg]:size-[18.5px] [&_svg]:stroke-[1.5]">
+                <span className="flex size-[18.5px] shrink-0 items-center justify-center text-muted transition-colors duration-140 ease-[ease] group-hover:text-fg group-focus-visible:text-fg [&_svg]:size-[18.5px] [&_svg]:stroke-[1.5]">
                   {item.icon}
                 </span>
               )}
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
               {item.badge && (
-                <span className="rounded-[6px] bg-[#ff6b5f]/14 px-[7px] py-[1.5px] text-[12.5px] font-medium leading-[15px] text-[#ff8a7a]">
+                <span className="rounded-[6px] bg-[#ff6b5f]/14 px-[7px] py-[1.5px] text-[12.65px] font-medium leading-[15px] text-[#ff8a7a]">
                   {item.badge}
                 </span>
               )}
@@ -176,31 +165,31 @@ export function ProfileMenu({
       </div>
 
       {setup && (
-        <div className="mt-[4.5px] border-t border-white/8 px-[14px] pb-[6.5px] pt-[13.5px]">
-          <div className="flex items-center justify-between text-[14px] leading-4">
+        <div className="mt-[4.5px] border-t border-white/8 pl-[14px] pr-[13.5px] pb-[7px] pt-[12.5px]">
+          <div className="flex items-center justify-between text-[13.8px] leading-4">
             <span className="font-medium text-fg-soft">{setup.label}</span>
             <span className="tabular-nums text-muted">
               {setup.completed}/{setup.total}
             </span>
           </div>
-          <div
+          <span
             role="progressbar"
             aria-label={setup.label}
             aria-valuemin={0}
             aria-valuemax={setup.total}
             aria-valuenow={setup.completed}
-            className="mt-[11px] h-[4.5px] overflow-hidden rounded-[2.5px] bg-white/10"
+            className="mt-[11px] block h-[4.5px] overflow-hidden rounded-[2.5px] bg-white/10"
           >
-            <div
-              className="h-full origin-left rounded-[1.5px] bg-[#4fb0fe] transition-[scale] duration-900 delay-150 ease-out-quint"
-              style={{ scale: `${mounted ? ratio : 0} 1` }}
+            <span
+              className="block h-full origin-left rounded-[1.5px] bg-[#4fb0fe] transition-[scale] duration-900 delay-150 ease-out-quint"
+              style={{ scale: `${ratio} 1` }}
             />
-          </div>
+          </span>
           {setup.nextLabel && (
             <button
               type="button"
               onClick={onNextStep}
-              className="group -mx-[9.5px] mt-[6.5px] flex h-8 w-[calc(100%+19px)] items-center gap-1 rounded-lg px-[9.5px] text-left text-[15px] transition-colors duration-140 hover:bg-white/4"
+              className="group -ml-[9.5px] -mr-[9px] mt-[7px] flex h-8 w-[calc(100%+18.5px)] items-center gap-1 rounded-lg pl-[9.5px] pr-[9px] text-left text-[14.95px] transition-colors duration-140 hover:bg-white/4"
             >
               {setup.nextPrefix && (
                 <span className="text-muted">{setup.nextPrefix}</span>
