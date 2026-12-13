@@ -69,24 +69,24 @@ const phases: ReasoningPhase[] = [
 ];
 
 const steps: ReasoningStep[] = [
-  { phase: "search", duration: 1.8 },
-  { phase: "search", duration: 1.5 },
-  { phase: "analyze", duration: 2.2 },
-  { phase: "code", duration: 1.6 },
-  { phase: "test", duration: 0.75 },
+  { phase: "search", duration: 1.8, label: "Searched the docs for rate limits" },
+  { phase: "search", duration: 1.5, label: "Searched GitHub issues for 429 errors" },
+  { phase: "analyze", duration: 2.2, label: "Compared the limits across three plans" },
+  { phase: "code", duration: 1.6, label: "Wrote a retry helper with backoff" },
+  { phase: "test", duration: 0.75, label: "Ran the retry tests" },
 ];
 
 const agents: ReasoningAgent[] = [
-  { id: "claude", name: "Claude Opus 5.5", icon: <Burst />, activity: "Researching", phases: ["search"], signal: 2 },
-  { id: "grok", name: "Grok 5", icon: <Slash />, activity: "Analyzing", phases: ["analyze"], signal: 3 },
-  { id: "gpt", name: "GPT-5.5", icon: <Knot />, activity: "Solving", phases: ["code", "test"], signal: 4 },
+  { id: "claude", name: "Claude Opus 5.5", icon: <Burst />, activity: "Researching", phases: ["search"], signal: 2, vendor: "Anthropic", tokens: "18.2k tokens", cost: "$0.12", reason: "Picked for reading long documentation" },
+  { id: "grok", name: "Grok 5", icon: <Slash />, activity: "Analyzing", phases: ["analyze"], signal: 3, vendor: "xAI", tokens: "10.8k tokens", cost: "$0.03", reason: "Picked for comparing numbers across sources" },
+  { id: "gpt", name: "GPT-5.5", icon: <Knot />, activity: "Solving", phases: ["code", "test"], signal: 4, vendor: "OpenAI", tokens: "28.0k tokens", cost: "$0.09", reason: "Picked for writing and running code" },
 ];
 
 const sources: ReasoningSource[] = [
-  { id: "github", name: "GitHub", icon: <GitHubIcon /> },
-  { id: "notion", name: "Notion", icon: <NotionIcon /> },
-  { id: "linear", name: "Linear", icon: <LinearIcon /> },
-  { id: "figma", name: "Figma", icon: <FigmaIcon /> },
+  { id: "github", name: "GitHub", icon: <GitHubIcon />, detail: "11 issues · 3 PRs" },
+  { id: "notion", name: "Notion", icon: <NotionIcon />, detail: "API limits" },
+  { id: "linear", name: "Linear", icon: <LinearIcon />, detail: "6 tickets" },
+  { id: "figma", name: "Figma", icon: <FigmaIcon />, detail: "Rate limit banner" },
 ];
 
 const meta = {
@@ -100,7 +100,8 @@ const meta = {
     agents,
     sources,
     sourcesLabel: "Searched 24 sources",
-    scale: 10.95,
+    sourcesMore: "+20 more",
+    scale: 10.83,
     autoPlay: true,
     startAt: 0,
     speed: 1,
@@ -121,7 +122,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/reasoning-summary-dark.mp4`). */
-export const Overview: Story = { args: { startAt: 2.1 } };
+export const Overview: Story = {
+  args: { startAt: 1.85, pauseOnInteract: true },
+  render: (args) => (
+    <div className="flex w-full flex-1 items-start justify-center pt-[71px]">
+      <ReasoningSummary {...args} />
+    </div>
+  ),
+};
 
 /** Early in the run: only the first phase has started, later models are queued. */
 export const Searching: Story = { args: { autoPlay: false, elapsed: 2.3 } };
@@ -149,12 +157,19 @@ export const Translated: Story = {
     elapsed: 2.3,
     title: "Raciocínio",
     sourcesLabel: "Pesquisou 24 fontes",
+    sourcesMore: "+20 mais",
+    defaultOpenAgent: "grok",
     labels: {
-      timeline: (title) => `Cronologia de ${title}`,
-      signal: (level) => `Sinal ${level} de 4`,
+      summary: (title) => `Resumo de ${title}`,
+      timeline: (title, phases) => `Cronologia de ${title}: ${phases}`,
+      phaseTime: (label, time) => `${label} ${time}`,
+      signal: (level) => `esforço ${["baixo", "médio", "alto", "máximo"][level - 1]}`,
       queued: "Em fila",
+      models: "Modelos",
+      agent: ({ name, activity, time, effort }) => `${name}, ${activity}, ${time}, ${effort}`,
+      stepCount: (n) => `${n} ${n === 1 ? "passo" : "passos"}`,
       sources: "Fontes",
-      showSources: "Mostrar fontes",
+      steps: "Passos",
     },
   },
 };

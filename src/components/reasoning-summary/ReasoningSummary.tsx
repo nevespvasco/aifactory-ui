@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { List } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type ReasoningTone = "red" | "yellow" | "green" | "blue";
 
-/** Bar colour, icon tile tint and icon colour per tone (sampled from the recording). */
+/** Literal class names per tone so Tailwind can see them. */
 const tones: Record<ReasoningTone, { bar: string; tile: string; icon: string }> = {
-  red: { bar: "#ed4439", tile: "#301a19", icon: "#ec4a3f" },
-  yellow: { bar: "#e5b101", tile: "#322d1d", icon: "#e0ad12" },
-  green: { bar: "#60c78c", tile: "#242f28", icon: "#5fc78b" },
-  blue: { bar: "#3aa5fd", tile: "#172a30", icon: "#3aa5fd" },
+  red: { bar: "bg-[#f04438]", tile: "bg-[#f04438]/12", icon: "text-[#f04438]" },
+  yellow: { bar: "bg-[#e8b000]", tile: "bg-[#e8b000]/12", icon: "text-[#e8b000]" },
+  green: { bar: "bg-[#60c78c]", tile: "bg-[#60c78c]/12", icon: "text-[#60c78c]" },
+  blue: { bar: "bg-[#4d8dff]", tile: "bg-[#4d8dff]/12", icon: "text-[#4d8dff]" },
 };
 
 export interface ReasoningPhase {
@@ -29,6 +29,8 @@ export interface ReasoningStep {
   phase: string;
   /** Step length in seconds. */
   duration: number;
+  /** Text of the step in the steps list (e.g. "Searched the docs for rate limits"). Defaults to the phase label. */
+  label?: string;
 }
 
 export interface ReasoningAgent {
@@ -42,8 +44,16 @@ export interface ReasoningAgent {
   activity: string;
   /** Phase ids whose time is attributed to this agent. */
   phases: string[];
-  /** Confidence shown as signal bars, 0-4. */
+  /** Confidence / effort shown as signal bars, 0-4. */
   signal: number;
+  /** Vendor shown in the detail line when the agent is opened (e.g. "xAI"). */
+  vendor?: string;
+  /** Token usage shown in the detail line (e.g. "10.8k tokens"). */
+  tokens?: string;
+  /** Cost shown in the detail line (e.g. "$0.03"). */
+  cost?: string;
+  /** Why this model was picked; shown under the detail line. */
+  reason?: string;
 }
 
 export interface ReasoningSource {
@@ -53,27 +63,51 @@ export interface ReasoningSource {
   name: string;
   /** Source logo. */
   icon: ReactNode;
+  /** What was found there, shown at the right of the source in the sources list (e.g. "6 tickets"). */
+  detail?: string;
 }
+
+export type ReasoningPanel = "steps" | "sources";
 
 /** Every piece of UI text that has no dedicated prop, so the summary can be translated. */
 export interface ReasoningSummaryLabels {
-  /** Accessible name of the timeline bar, given the title. */
-  timeline: (title: string) => string;
-  /** Accessible name of an agent's confidence signal. */
+  /** Accessible name of the whole summary, given the title. */
+  summary: (title: string) => string;
+  /** Accessible name of the timeline bar, given the title and the phases so far ("Search 3.3s, Analyze 1.1s"). */
+  timeline: (title: string, phases: string) => string;
+  /** Joins a phase label and its time inside the timeline name. */
+  phaseTime: (label: string, time: string) => string;
+  /** Effort of an agent for its signal bars (1-4), part of the agent button's name. */
   signal: (level: number) => string;
   /** Accessible name of the signal of an agent that has not started. */
   queued: string;
+  /** Accessible name of the models list. */
+  models: string;
+  /** Accessible name of an agent's button. */
+  agent: (agent: { name: string; activity: string; time: string; effort: string }) => string;
+  /** Step count in an opened agent's detail line. */
+  stepCount: (count: number) => string;
   /** Accessible name of the sources list. */
   sources: string;
-  /** Accessible name of the button that opens the sources. */
+  /** Accessible name of the button that opens the steps list. */
+  steps: string;
+  /** Kept for compatibility: the footer button is now named `steps`. */
   showSources: string;
 }
 
+const EFFORT = ["low", "medium", "high", "max"];
+
 const defaultLabels: ReasoningSummaryLabels = {
-  timeline: (title) => `${title} timeline`,
-  signal: (level) => `Signal ${level} of 4`,
+  summary: (title) => `${title} summary`,
+  timeline: (_title, phases) => phases,
+  phaseTime: (label, time) => `${label} ${time}`,
+  signal: (level) => `${EFFORT[Math.max(0, Math.min(3, level - 1))]} effort`,
   queued: "Queued",
+  models: "Models",
+  agent: ({ name, activity, time, effort }) => `${name}, ${activity}, ${time}, ${effort}`,
+  stepCount: (n) => `${n} ${n === 1 ? "step" : "steps"}`,
   sources: "Sources",
+  steps: "Steps",
   showSources: "Show sources",
 };
 
@@ -90,6 +124,8 @@ export interface ReasoningSummaryProps extends HTMLAttributes<HTMLElement> {
   sources: ReasoningSource[];
   /** Footer text (e.g. "Searched 24 sources"). */
   sourcesLabel: string;
+  /** Last line of the sources list (e.g. "+20 more"). */
+  sourcesMore?: string;
   /** Seconds represented by the full bar width. Defaults to the total step time × 1.4. */
   scale?: number;
   /** Controlled elapsed time in seconds. When set, the internal clock is disabled. */
@@ -100,8 +136,24 @@ export interface ReasoningSummaryProps extends HTMLAttributes<HTMLElement> {
   startAt?: number;
   /** Playback speed multiplier for the internal clock. */
   speed?: number;
-  /** Called when the sources list button is pressed. */
+  /** Pause the internal clock while the pointer is over the summary or focus is inside it, so the details can be read. */
+  pauseOnInteract?: boolean;
+  /** Id of the agent whose detail is open (controlled); `null` closes all. */
+  openAgent?: string | null;
+  /** Agent open on mount (uncontrolled). */
+  defaultOpenAgent?: string | null;
+  /** Called when an agent opens or closes. */
+  onOpenAgentChange?: (id: string | null) => void;
+  /** Open list below the footer (controlled): the steps or the sources; `null` closes it. */
+  panel?: ReasoningPanel | null;
+  /** List open on mount (uncontrolled). */
+  defaultPanel?: ReasoningPanel | null;
+  /** Called when the list opens or closes. */
+  onPanelChange?: (panel: ReasoningPanel | null) => void;
+  /** Called when the sources button is pressed. */
   onSourcesClick?: () => void;
+  /** Called when a phase in the grid is pressed. */
+  onPhaseClick?: (phase: ReasoningPhase) => void;
   /** Called once the timeline has finished. */
   onComplete?: () => void;
   /** Override any UI text that has no dedicated prop. */
@@ -110,65 +162,103 @@ export interface ReasoningSummaryProps extends HTMLAttributes<HTMLElement> {
 
 const fmt = (s: number) => `${(Math.floor(s * 10 + 1e-6) / 10).toFixed(1)}s`;
 
-function useClock(enabled: boolean, start: number, end: number, speed: number, onDone?: () => void) {
+function useClock(enabled: boolean, paused: boolean, start: number, end: number, speed: number, onDone?: () => void) {
   const [t, setT] = useState(start);
+  const cur = useRef(start);
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
-    if (!enabled) return;
+    cur.current = start;
+    setT(start);
+  }, [start]);
+  useEffect(() => {
+    if (!enabled || paused) return;
     let raf = 0;
+    const base = cur.current;
     const t0 = performance.now();
     const tick = (now: number) => {
-      const next = Math.min(end, start + ((now - t0) / 1000) * speed);
+      const next = Math.min(end, base + ((now - t0) / 1000) * speed);
+      cur.current = next;
       setT(next);
       if (next < end) raf = requestAnimationFrame(tick);
       else done.current?.();
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [enabled, start, end, speed]);
+  }, [enabled, paused, end, speed]);
   return t;
 }
 
+const SHINE =
+  "[background-image:linear-gradient(90deg,rgba(255,255,255,0.62)_0px,rgba(255,255,255,0.62)_calc(50%-24px),#fff_50%,rgba(255,255,255,0.62)_calc(50%+24px),rgba(255,255,255,0.62)_100%)] [background-size:200%_100%] bg-clip-text [-webkit-text-fill-color:transparent] animate-[ui-shine_2s_linear_infinite] motion-reduce:animate-none";
+
 /** Animated 3×3 dot grid shown next to the title while reasoning. */
 function DotGrid({ active }: { active: boolean }) {
-  const delays = [0, 0.5, 1.1, 0.8, 0.2, 1.3, 0.4, 1.0, 0.6];
   return (
-    <span aria-hidden className="grid size-3 shrink-0 grid-cols-3 gap-[1.5px]">
-      {delays.map((d, i) => (
-        <span
+    <span aria-hidden className="grid size-4 shrink-0 place-items-center">
+      <span className="grid size-3 grid-cols-3 gap-[1.5px]">
+        {Array.from({ length: 9 }, (_, i) => (
+          <i
+            key={i}
+            className={cn(
+              "size-[3px] rounded-[1px] bg-[#4d8dff]/85",
+              active && "animate-[ui-pixel_1.2s_ease-in-out_both_infinite] motion-reduce:animate-none",
+            )}
+            style={active ? { animationDelay: `${((i % 3) + Math.floor(i / 3)) * 0.12}s` } : undefined}
+          />
+        ))}
+      </span>
+    </span>
+  );
+}
+
+function Signal({ level, tone, queued }: { level: number; tone: string; queued: boolean }) {
+  return (
+    <span aria-hidden className="flex h-[9px] items-end gap-[1.5px]">
+      {[4.5, 6, 7.5, 9].map((h, i) => (
+        <i
           key={i}
-          className={cn("rounded-[0.5px] bg-[#5a82d6]", active && "animate-pulse-soft")}
-          style={active ? { animationDelay: `${d}s`, animationDuration: "1.2s" } : undefined}
+          className={cn("w-[2.5px] rounded-[1px]", i < level ? (queued ? "bg-[#4d8dff]/85" : tone) : "bg-white/14")}
+          style={{ height: h }}
         />
       ))}
     </span>
   );
 }
 
-function Signal({ level, color }: { level: number; color: string }) {
-  return (
-    <span aria-hidden className="flex h-[0.5625rem] items-end gap-[1.5px]">
-      {[3, 5, 7, 9].map((h, i) => (
-        <span
-          key={i}
-          className="w-[0.15625rem] rounded-[1px] transition-colors duration-300"
-          style={{ height: h, backgroundColor: i < level ? color : "#3a393c" }}
-        />
-      ))}
-    </span>
-  );
-}
-
-const Tile = ({ children, className, style }: { children: ReactNode; className?: string; style?: React.CSSProperties }) => (
-  <span
-    aria-hidden
-    className={cn("grid shrink-0 place-items-center [&_svg]:shrink-0", className)}
-    style={style}
-  >
+const Tile = ({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) => (
+  <span aria-hidden className={cn("grid shrink-0 place-items-center [&_svg]:shrink-0", className)} style={style}>
     {children}
   </span>
 );
+
+/** Height-animated disclosure: the content is mounted only while open and while it collapses, unless `keepMounted`. */
+function Collapse({ open, keepMounted, children }: { open: boolean; keepMounted?: boolean; children: ReactNode }) {
+  const [present, setPresent] = useState(open);
+  const [shown, setShown] = useState(open);
+  useEffect(() => {
+    if (open) {
+      setPresent(true);
+      const raf = requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
+      return () => cancelAnimationFrame(raf);
+    }
+    setShown(false);
+    const id = setTimeout(() => setPresent(false), 320);
+    return () => clearTimeout(id);
+  }, [open]);
+  if (!present && !keepMounted) return null;
+  return (
+    <div
+      className={cn(
+        "grid transition-[grid-template-rows] duration-[320ms] ease-grow",
+        shown ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+      )}
+      inert={!open || undefined}
+    >
+      <div className="min-h-0 overflow-hidden">{children}</div>
+    </div>
+  );
+}
 
 /** Live summary of a multi-model reasoning run: phase timeline bar, per-phase timings, agents and sources. */
 export function ReasoningSummary({
@@ -178,194 +268,285 @@ export function ReasoningSummary({
   agents,
   sources,
   sourcesLabel,
+  sourcesMore,
   scale,
   elapsed,
   autoPlay = true,
   startAt = 0,
   speed = 1,
+  pauseOnInteract = false,
+  openAgent: openAgentProp,
+  defaultOpenAgent = null,
+  onOpenAgentChange,
+  panel: panelProp,
+  defaultPanel = null,
+  onPanelChange,
   onSourcesClick,
+  onPhaseClick,
   onComplete,
   labels: labelOverrides,
   className,
   ...rest
 }: ReasoningSummaryProps) {
   const labels = { ...defaultLabels, ...labelOverrides };
-  const reduce = useReducedMotion();
   const total = useMemo(() => steps.reduce((a, s) => a + s.duration, 0), [steps]);
-  const clock = useClock(elapsed === undefined && autoPlay, Math.min(startAt, total), total, speed, onComplete);
+  const [hovered, setHovered] = useState(false);
+  const [focusedWithin, setFocusedWithin] = useState(false);
+  const clock = useClock(
+    elapsed === undefined && autoPlay,
+    pauseOnInteract && (hovered || focusedWithin),
+    Math.min(startAt, total),
+    total,
+    speed,
+    onComplete,
+  );
   const t = Math.max(0, Math.min(total, elapsed ?? (autoPlay ? clock : total)));
   const running = t < total;
   const fullScale = scale ?? total * 1.4;
   const phaseById = useMemo(() => new Map(phases.map((p) => [p.id, p])), [phases]);
+  const [openAgent, setOpenAgent] = useControllableState<string | null>({
+    value: openAgentProp,
+    defaultValue: defaultOpenAgent,
+    onChange: onOpenAgentChange,
+  });
+  const [panel, setPanel] = useControllableState<ReasoningPanel | null>({
+    value: panelProp,
+    defaultValue: defaultPanel,
+    onChange: onPanelChange,
+  });
+  const [hoverAgent, setHoverAgent] = useState<string | null>(null);
+  const focusId = hoverAgent ?? openAgent;
+  const focused = agents.find((a) => a.id === focusId);
+  const seen = useRef<Set<number> | null>(null);
 
-  // Per-step progress
   let acc = 0;
-  const segs = steps.map((s) => {
+  const segs = steps.map((s, index) => {
     const start = acc;
     acc += s.duration;
     const done = Math.max(0, Math.min(s.duration, t - start));
-    return { ...s, start, done, active: t >= start && t < start + s.duration };
+    return { ...s, index, start, done, active: t + 1e-6 >= start && t + 1e-6 < start + s.duration, started: t + 1e-6 >= start };
   });
-  const started = segs.filter((s) => t > s.start || (s.start === 0 && t >= 0));
+  const started = segs.filter((s) => s.started);
+  if (seen.current === null) seen.current = new Set(started.map((s) => s.index));
   const phaseTime = new Map<string, number>();
-  for (const s of segs) if (t > s.start || s.start === 0) phaseTime.set(s.phase, (phaseTime.get(s.phase) ?? 0) + s.done);
+  for (const s of started) phaseTime.set(s.phase, (phaseTime.get(s.phase) ?? 0) + s.done);
   const visiblePhases = phases.filter((p) => phaseTime.has(p.id));
-  const rows: ReasoningPhase[][] = [];
-  for (let i = 0; i < visiblePhases.length; i += 2) rows.push(visiblePhases.slice(i, i + 2));
+  const dimPhase = (id: string) => !!focused && !focused.phases.includes(id);
+  const agentOf = (phase: string) => agents.find((a) => a.phases.includes(phase));
+  const timeline = labels.timeline(
+    title,
+    visiblePhases.map((p) => labels.phaseTime(p.label, fmt(phaseTime.get(p.id) ?? 0))).join(", "),
+  );
 
   return (
     <section
       {...rest}
-      aria-label={title}
-      className={cn("@container w-full max-w-[26.3125rem] rounded-xl border border-line bg-surface text-[0.8125rem]", className)}
+      onPointerEnter={(e) => {
+        rest.onPointerEnter?.(e);
+        setHovered(true);
+      }}
+      onPointerLeave={(e) => {
+        rest.onPointerLeave?.(e);
+        setHovered(false);
+      }}
+      onFocus={(e) => {
+        rest.onFocus?.(e);
+        setFocusedWithin(true);
+      }}
+      onBlur={(e) => {
+        rest.onBlur?.(e);
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocusedWithin(false);
+      }}
+      aria-label={labels.summary(title)}
+      className={cn(
+        "@container w-full max-w-[420px] overflow-hidden rounded-xl bg-surface text-[13px] leading-4 tabular-nums ring-card-soft",
+        className,
+      )}
     >
-      <div className="px-4 pb-[1.125rem] pt-[0.875rem]">
-        <div className="flex h-5 items-center gap-2">
-          <DotGrid active={running && !reduce} />
-          <span
-            className={cn("text-muted", running && !reduce && "animate-shimmer bg-clip-text text-transparent")}
-            style={
-              running && !reduce
-                ? {
-                    backgroundImage:
-                      "linear-gradient(90deg, #9b9ba0 0%, #9b9ba0 35%, #ececee 50%, #9b9ba0 65%, #9b9ba0 100%)",
-                    backgroundSize: "200% 100%",
-                  }
-                : undefined
-            }
-          >
-            {title}
-          </span>
-          <span className="ml-auto font-medium tabular-nums text-fg" aria-live="off">
+      <style href="ui-reasoning-summary-grow" precedence="default">
+        {"@keyframes ui-reasoning-summary-grow{from{clip-path:inset(0 100% 0 0 round 2px)}to{clip-path:none}}"}
+      </style>
+      <div className="px-4 pb-3.5 pt-4">
+        <div className="flex h-4 items-center gap-1.5">
+          <DotGrid active={running} />
+          <span className={cn("text-white/62", running && SHINE)}>{title}</span>
+          <span className="ml-auto font-medium text-white" aria-live="off">
             {fmt(t)}
           </span>
         </div>
 
-        <div
-          role="progressbar"
-          aria-label={labels.timeline(title)}
-          aria-valuemin={0}
-          aria-valuemax={Math.round(total * 10) / 10}
-          aria-valuenow={Math.round(t * 10) / 10}
-          className="mt-3 flex h-1.5 gap-0.5"
-        >
-          {started.map((s, i) => {
-            const c = tones[phaseById.get(s.phase)?.tone ?? "blue"].bar;
-            const active = s.active && !reduce;
+        <div role="img" aria-label={timeline} className="mt-3.5 flex h-[7px] gap-0.5">
+          {started.map((s) => {
+            const tone = tones[phaseById.get(s.phase)?.tone ?? "blue"].bar;
+            const fresh = !seen.current!.has(s.index);
             return (
               <span
-                key={i}
-                className="relative h-full shrink-0 overflow-hidden rounded-[0.125rem]"
-                style={{
-                  width: `calc(${(s.done / fullScale) * 100}% - 2px)`,
-                  minWidth: 3,
-                  backgroundColor: c,
-                  backgroundImage: active
-                    ? `linear-gradient(90deg, ${c} 0%, color-mix(in srgb, ${c} 55%, white) 65%, color-mix(in srgb, ${c} 75%, white) 100%)`
-                    : undefined,
-                }}
-              >
-                {active && (
-                  // Soft highlight sweeping left to right across the growing segment.
-                  <motion.span
-                    aria-hidden
-                    className="absolute inset-y-0 left-0 w-2/5"
-                    style={{ backgroundImage: "linear-gradient(90deg, transparent, rgb(255 255 255 / 0.32), transparent)" }}
-                    initial={{ x: "-100%" }}
-                    animate={{ x: "250%" }}
-                    transition={{ duration: 1.3, ease: "linear", repeat: Infinity }}
-                  />
+                key={s.index}
+                className={cn(
+                  "h-full shrink-0 rounded-[2px] transition-opacity duration-200",
+                  tone,
+                  dimPhase(s.phase) && "opacity-30",
+                  fresh &&
+                    "animate-[ui-reasoning-summary-grow_0.7s_var(--ease-grow)_both] motion-reduce:animate-none",
                 )}
-              </span>
+                style={{ width: `calc(${(s.done / fullScale) * 100}% - 2px)` }}
+              />
             );
           })}
-          <span className="h-full min-w-0 flex-1 rounded-[0.125rem] bg-[#29282a]" />
+          <span className="h-full min-w-0 flex-1 rounded-[2px] bg-white/6" />
         </div>
 
-        <div className="mt-[1.0625rem] flex flex-col gap-2">
-          <AnimatePresence initial={false}>
-            {rows.map((row, ri) => (
-              <motion.div
-                key={ri}
-                initial={reduce ? false : { height: 0, opacity: 0 }}
-                animate={{ height: 20, opacity: 1 }}
-                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                className="grid grid-cols-2 gap-x-4"
-              >
-                {row.map((p) => {
-                  const tone = tones[p.tone];
-                  return (
-                    <motion.div
-                      key={p.id}
-                      initial={reduce ? false : { opacity: 0, y: 3 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                      className="flex h-5 min-w-0 items-center gap-2"
-                    >
-                      <Tile
-                        className="size-5 rounded-[0.3125rem] [&_svg]:size-3 [&_svg]:stroke-[1.75]"
-                        style={{ backgroundColor: tone.tile, color: tone.icon }}
-                      >
-                        {p.icon}
-                      </Tile>
-                      <span className="truncate text-muted">{p.label}</span>
-                      <span className="ml-auto tabular-nums text-fg-soft">{fmt(phaseTime.get(p.id) ?? 0)}</span>
-                    </motion.div>
-                  );
-                })}
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
+        <ul className="-mx-2 mt-3 grid grid-cols-2">
+          {visiblePhases.map((p) => {
+            const tone = tones[p.tone];
+            return (
+              <li key={p.id} className="animate-[ui-in_0.36s_var(--ease-grow)_both] [--in-y:4px]">
+                <button
+                  type="button"
+                  onClick={() => onPhaseClick?.(p)}
+                  className={cn(
+                    "flex h-7 w-full items-center gap-2 px-2 text-left transition-opacity duration-200",
+                    dimPhase(p.id) && "opacity-30",
+                  )}
+                >
+                  <Tile className={cn("size-5 rounded-[5px] [&_svg]:size-[13px] [&_svg]:stroke-[1.75]", tone.tile, tone.icon)}>
+                    {p.icon}
+                  </Tile>
+                  <span className="truncate text-white/62">{p.label}</span>
+                  <span className="ml-auto text-fg">{fmt(phaseTime.get(p.id) ?? 0)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
-      <ul className="flex flex-col gap-2.5 border-t border-line px-4 py-[0.8125rem]">
+      <ul aria-label={labels.models} className="border-t border-white/8 p-2">
         {agents.map((a) => {
           const time = a.phases.reduce((sum, id) => sum + (phaseTime.get(id) ?? 0), 0);
-          const startedAgent = a.phases.some((id) => phaseTime.has(id));
-          const firstTone = phaseById.get(a.phases.find((id) => phaseTime.has(id)) ?? a.phases[0])?.tone ?? "blue";
+          const startedPhases = a.phases.filter((id) => phaseTime.has(id));
+          const startedAgent = startedPhases.length > 0;
+          const firstTone = phaseById.get(startedPhases[0] ?? a.phases[0])?.tone ?? "blue";
+          const live = segs.some((s) => s.active && a.phases.includes(s.phase));
+          const open = openAgent === a.id;
+          const stepCount = segs.filter((s) => s.started && a.phases.includes(s.phase)).length;
+          const meta = [a.vendor, labels.stepCount(stepCount), a.tokens, a.cost].filter(Boolean);
           return (
-            <li key={a.id} className="flex h-[1.375rem] items-center gap-2">
-              <Tile className="size-[1.375rem] rounded-md border border-line bg-surface shadow-card [&_svg]:size-3.5">
-                {a.icon}
-              </Tile>
-              <span className="truncate font-medium text-fg">{a.name}</span>
-              <span className="ml-0.5" role="img" aria-label={startedAgent ? labels.signal(a.signal) : labels.queued}>
-                <Signal level={startedAgent ? a.signal : 4} color={startedAgent ? tones[firstTone].bar : "#4f7fe0"} />
-              </span>
-              <span className="ml-auto text-muted">{a.activity}</span>
-              <span className="w-[1.875rem] text-right font-medium tabular-nums text-fg">{fmt(time)}</span>
+            <li
+              key={a.id}
+              className={cn("transition-opacity duration-200", focused && focused.id !== a.id && "opacity-40")}
+            >
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-label={labels.agent({ name: a.name, activity: a.activity, time: fmt(time), effort: labels.signal(a.signal) })}
+                onClick={() => setOpenAgent(open ? null : a.id)}
+                onMouseEnter={() => setHoverAgent(a.id)}
+                onMouseLeave={() => setHoverAgent(null)}
+                onFocus={() => setHoverAgent(a.id)}
+                onBlur={() => setHoverAgent(null)}
+                className="flex h-8 w-full items-center px-2 text-left"
+              >
+                <Tile className="mr-2 size-[22px] rounded-[6px] bg-surface ring-card-soft [&_svg]:size-[13px]">{a.icon}</Tile>
+                <span className="truncate font-medium text-white">{a.name}</span>
+                <span className="ml-2.5">
+                  <Signal level={a.signal} tone={tones[firstTone].bar} queued={!startedAgent} />
+                </span>
+                <span className={cn("ml-auto truncate", live ? cn("text-white/62", SHINE) : "text-white/62")}>
+                  {a.activity}
+                </span>
+                <span className="ml-1.5 font-medium text-white">{fmt(time)}</span>
+              </button>
+              <Collapse open={open}>
+                <div className="pl-[38px] pr-2">
+                  {stepCount > 0 && <div className={cn("mt-0.5 h-[3px] rounded-full", tones[firstTone].bar)} />}
+                  <div className={cn("flex h-5 items-center gap-1.5 text-white/62", stepCount > 0 ? "mt-[5px]" : "mt-[0.5px]")}>
+                    {meta.map((m, i) => (
+                      <span key={i} className="flex items-center gap-1.5">
+                        {i > 0 && <span aria-hidden>·</span>}
+                        {m}
+                      </span>
+                    ))}
+                  </div>
+                  {a.reason && <p className="mt-1 h-5 text-white/46">{a.reason}</p>}
+                  <div className="h-[7px]" />
+                </div>
+              </Collapse>
             </li>
           );
         })}
       </ul>
 
-      <div className="flex items-center gap-2 border-t border-line px-4 py-[0.8125rem]">
-        <ul className="flex shrink-0 items-center" aria-label={labels.sources}>
-          {sources.map((s, i) => (
-            <li
-              key={s.id}
-              title={s.name}
-              className={cn(
-                "grid size-[1.375rem] place-items-center rounded-md border border-line bg-surface [&_svg]:size-3.5",
-                i > 0 && "-ml-1",
-              )}
-            >
-              {s.icon}
-              <span className="sr-only">{s.name}</span>
-            </li>
-          ))}
-        </ul>
-        <span className="ml-1 truncate text-muted">{sourcesLabel}</span>
+      <div className="flex items-center justify-between border-t border-white/8 p-2.5">
         <button
           type="button"
-          onClick={onSourcesClick}
-          aria-label={labels.showSources}
-          className="ml-auto grid size-6 place-items-center rounded-sm text-muted transition-colors hover:bg-raised hover:text-fg disabled:opacity-45 [&_svg]:size-4 [&_svg]:stroke-[1.5]"
+          aria-expanded={panel === "sources"}
+          onClick={() => {
+            setPanel(panel === "sources" ? null : "sources");
+            onSourcesClick?.();
+          }}
+          className="flex h-[30px] items-center gap-2 pl-1.5 pr-2 text-left"
+        >
+          <span aria-hidden className="flex shrink-0 items-center">
+            {sources.map((s, i) => (
+              <Tile key={s.id} className={cn("size-[22px] rounded-[6px] bg-surface ring-card-soft [&_svg]:size-3", i > 0 && "-ml-1")}>
+                {s.icon}
+              </Tile>
+            ))}
+          </span>
+          <span className={cn("truncate", panel === "sources" ? "text-fg" : "text-white/62")}>{sourcesLabel}</span>
+        </button>
+        <button
+          type="button"
+          aria-label={labels.steps}
+          aria-expanded={panel === "steps"}
+          onClick={() => setPanel(panel === "steps" ? null : "steps")}
+          className={cn(
+            "grid size-7 shrink-0 place-items-center rounded-[6px] text-white/62 [&_svg]:size-4 [&_svg]:stroke-[1.5]",
+            panel === "steps" && "bg-white/6",
+          )}
         >
           <List />
         </button>
       </div>
+
+      <Collapse open={panel === "steps"} keepMounted>
+        <ul className="border-t border-white/8 px-2 pb-[11px] pt-[3px]">
+          {started.map((s) => {
+            const phase = phaseById.get(s.phase);
+            const tone = tones[phase?.tone ?? "blue"];
+            const agent = agentOf(s.phase);
+            const finished = t + 1e-6 >= s.start + s.duration;
+            return (
+              <li key={s.index} className="flex h-8 items-center gap-2 px-2 text-xs">
+                <Tile className={cn("size-5 rounded-[5px] [&_svg]:size-[13px] [&_svg]:stroke-[1.75]", tone.tile, tone.icon)}>
+                  {phase?.icon}
+                </Tile>
+                <span className={cn("truncate", s.active ? cn("text-fg", SHINE) : "text-fg")}>
+                  {s.label ?? phase?.label}
+                </span>
+                <span aria-hidden className="ml-auto grid size-3.5 shrink-0 place-items-center [&_svg]:size-3.5">
+                  {agent?.icon}
+                </span>
+                <span className={cn("w-9 text-right leading-5", finished ? "text-white/46" : "text-fg")}>{fmt(s.done)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </Collapse>
+
+      <Collapse open={panel === "sources"}>
+        <ul aria-label={labels.sources} className="border-t border-white/8 px-2 pb-[11px] pt-[3px]">
+          {sources.map((s) => (
+            <li key={s.id} className="flex h-8 items-center gap-2 px-2 text-xs">
+              <Tile className="size-[22px] rounded-[6px] bg-surface ring-card-soft [&_svg]:size-3">{s.icon}</Tile>
+              <span className="truncate text-fg">{s.name}</span>
+              {s.detail && <span className="ml-auto truncate text-white/46">{s.detail}</span>}
+            </li>
+          ))}
+          {sourcesMore && <li className="flex h-8 items-center px-2 text-xs text-white/46">{sourcesMore}</li>}
+        </ul>
+      </Collapse>
     </section>
   );
 }
