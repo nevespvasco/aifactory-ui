@@ -1,6 +1,5 @@
 import { forwardRef, useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { Popover } from "radix-ui";
-import { motion } from "motion/react";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -402,10 +401,11 @@ function DatePickerCalendar({ selected, today, weekStartsOn, locale, labels, min
         </button>
       </div>
       <div role="grid" onKeyDown={onKeyDown}>
+        <style href="ui-date-picker-pick" precedence="default">{"@keyframes ui-dpkc-pick{from{transform:scale(0.82)}to{transform:none}}"}</style>
         <div role="row" className="grid grid-cols-7">
           {shortDays.map((l, i) => (
             <span key={l} role="columnheader" aria-label={longDays.format(new Date(2023, 0, 1 + ((i + weekStartsOn) % 7)))} className="flex h-6 items-center justify-center">
-              <abbr className="text-[0.625rem] font-medium tracking-[0.5px] text-white/46 no-underline">{l.slice(0, 2)}</abbr>
+              <abbr className="text-[0.625rem] font-medium tracking-[0.5px] text-white/46 uppercase no-underline">{l.slice(0, 2)}</abbr>
             </span>
           ))}
         </div>
@@ -423,11 +423,8 @@ function DatePickerCalendar({ selected, today, weekStartsOn, locale, labels, min
                 const isToday = isSameDay(date, now);
                 return (
                   <span key={date.getTime()} role="gridcell" aria-selected={sel || undefined} className="flex size-8 items-center justify-center">
-                    <motion.button
+                    <button
                       type="button"
-                      initial={sel ? { scale: 0.82 } : false}
-                      animate={{ scale: 1 }}
-                      transition={{ duration: 0.38, ease: [0.34, 1.56, 0.64, 1] }}
                       tabIndex={isSameDay(date, focused) ? 0 : -1}
                       disabled={disabled}
                       aria-label={ariaFmt.format(date)}
@@ -436,7 +433,7 @@ function DatePickerCalendar({ selected, today, weekStartsOn, locale, labels, min
                       className={cn(
                         "size-7 rounded-[6px] text-[0.8125rem] tabular-nums outline-none transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:pointer-events-none",
                         sel
-                          ? "bg-solid font-medium text-[#111113]"
+                          ? "animate-[ui-dpkc-pick_0.38s_cubic-bezier(0.34,1.56,0.64,1)] bg-solid font-medium text-[#111113]"
                           : cn(
                               !disabled && "hover:bg-white/8",
                               isToday ? "font-medium text-[#4fb0fe]" : disabled ? "text-white/28" : outside ? "text-white/46" : "text-white/90",
@@ -444,7 +441,7 @@ function DatePickerCalendar({ selected, today, weekStartsOn, locale, labels, min
                       )}
                     >
                       {date.getDate()}
-                    </motion.button>
+                    </button>
                   </span>
                 );
               })}
@@ -550,8 +547,8 @@ export const DatePickerTrigger = forwardRef<
       type="button"
       className={cn(
         "group flex h-8 w-full items-center gap-2 rounded-[7px] bg-surface pr-2 pl-2.5 text-left text-[0.8125rem] ring-card-strong " +
-          "transition-shadow hover:shadow-[0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_0_rgb(0_0_0/0.4)] " +
-          "data-[state=open]:shadow-[0_0_0_1px_rgb(255_255_255/0.3),0_1px_2px_0_rgb(0_0_0/0.4)] disabled:pointer-events-none disabled:opacity-45",
+          "transition-shadow hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_0_rgb(0_0_0/0.4)] " +
+          "data-[state=open]:[box-shadow:0_0_0_1px_rgb(255_255_255/0.3),0_1px_2px_0_rgb(0_0_0/0.4)] disabled:pointer-events-none disabled:opacity-45",
         className,
       )}
       {...props}

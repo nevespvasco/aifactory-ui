@@ -1,5 +1,4 @@
 import { useEffect, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
-import { motion } from "motion/react";
 import { cn } from "@/lib/cn";
 
 // api-audit-ignore format the default `locale` is the original "en-US" so the look does not change; apps pass `locale` or `formatCount`.
@@ -65,15 +64,17 @@ function RollingCount({ text, animateIn }: { text: string; animateIn?: boolean }
   const roll = !first || !!animateIn;
   const chars = [...text];
   return (
-    <span className="flex pr-[3.5px] pl-[7.5px]">
-      {chars.map((ch, i) => {
-        const fromRight = chars.length - 1 - i;
-        return (
-          <span key={`${fromRight}-${ch}`} className={cn("block py-[3px]", roll && "animate-[ui-in_0.4s_cubic-bezier(0.85,0,0.15,1)_both] [--in-y:14px]")}>
-            {ch}
-          </span>
-        );
-      })}
+    <span className="flex">
+      <span className="flex pr-[3.5px] pl-[7.5px]">
+        {chars.map((ch, i) => {
+          const fromRight = chars.length - 1 - i;
+          return (
+            <span key={`${fromRight}-${ch}`} className={cn("block py-[3px]", roll && "animate-[ui-in_0.4s_cubic-bezier(0.85,0,0.15,1)_both] [--in-y:14px]")}>
+              {ch}
+            </span>
+          );
+        })}
+      </span>
     </span>
   );
 }
@@ -96,6 +97,7 @@ export function ReactionBar({
 
   return (
     <div {...props} role="group" aria-label={props["aria-label"] ?? t.reactions} className={cn("flex items-center gap-[5px]", className)}>
+      <style href="ui-reaction-bar-pop" precedence="default">{"@keyframes ui-rbc-pop{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}"}</style>
       {items.map((item) => {
         const on = !!active[item.id];
         const count = item.count === undefined ? undefined : item.count + (item.toggle && on && !item.active ? 1 : 0) - (item.toggle && !on && item.active ? 1 : 0);
@@ -118,25 +120,23 @@ export function ReactionBar({
             }}
             style={tint}
             className={cn(
-              "group flex h-[36.5px] items-center rounded-lg text-[17px] font-medium text-white/62 tabular-nums ring-inset-soft",
+              "group flex h-[36.5px] items-center rounded-md text-[16.9px] font-medium text-white/62 tabular-nums ring-inset-soft",
               "[transition:color_0.16s_ease,background-color_0.09s_ease,box-shadow_0.16s_ease]",
               "hover:bg-white/4 hover:text-white/90 disabled:pointer-events-none disabled:opacity-45",
-              "data-[on]:bg-[color-mix(in_srgb,var(--rb-bg)_14%,transparent)] data-[on]:text-(--rb-fg) data-[on]:shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--rb-bg)_40%,transparent)]",
+              "data-[on]:bg-[rgb(from_var(--rb-bg)_r_g_b/14%)] data-[on]:text-(--rb-fg) data-[on]:[box-shadow:inset_0_0_0_0.5px_rgb(from_var(--rb-bg)_r_g_b/40%)]",
               shown ? "pr-[9.5px] pl-[10.5px]" : "pr-2.5 pl-[10.5px]",
             )}
           >
-            <motion.span
+            <span
               key={String(on)}
-              initial={on && item.toggle ? { scale: 1 } : false}
-              animate={{ scale: on && item.toggle ? [1, 1.25, 1] : 1 }}
-              transition={{ duration: 0.32, ease: [0.65, 0, 0.35, 1] }}
               className={cn(
                 "flex size-[21px] items-center justify-center text-white/46 transition-colors duration-160 group-hover:text-white/90 group-data-[on]:text-(--rb-fg) [&_svg]:size-[21px] [&_svg]:stroke-[1.5]",
+                on && item.toggle && "animate-[ui-rbc-pop_0.32s_cubic-bezier(0.65,0,0.35,1)]",
                 on && item.fillWhenActive && "[&_svg]:fill-current",
               )}
             >
               {item.icon}
-            </motion.span>
+            </span>
             {shown && <RollingCount text={formatCount(count)} animateIn={animateIn} />}
           </button>
         );

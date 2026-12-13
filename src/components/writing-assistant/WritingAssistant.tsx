@@ -91,7 +91,7 @@ const defaultLabels: WritingAssistantLabels = {
 
 const css = `
 @keyframes wa-wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
-@keyframes wa-ring{from{box-shadow:0 0 0 0 rgb(77 141 255/.24)}to{box-shadow:0 0 0 8px rgb(77 141 255/0)}}
+@keyframes wa-ring{0%{opacity:0;box-shadow:0 0 0 0 rgb(77 141 255/.3)}1%{opacity:1}100%{opacity:1;box-shadow:0 0 0 7px rgb(77 141 255/0)}}
 @keyframes wa-a{0%,100%{transform:none}40%{transform:translate(128px,-11px) scale(1.22)}75%{transform:translate(-60px,20px) scale(.9)}}
 @keyframes wa-b{0%,100%{transform:none}35%{transform:translate(-92px,10px) scale(.89)}70%{transform:translate(60px,-20px) scale(1.1)}}
 @keyframes wa-c{0%,100%{transform:none}45%{transform:translate(-76px,-19px) scale(1.185)}80%{transform:translate(50px,20px) scale(.92)}}
@@ -262,7 +262,7 @@ export function WritingAssistant({
                 listening ? "bg-[#4d8dff]/14 text-[#4fb0fe]" : "text-white/50 hover:bg-white/4 hover:text-white/90",
               )}
             >
-              <span className={cn("relative grid size-7 place-items-center rounded-md transition-colors duration-160", listening && "animate-[wa-ring_1.6s_ease-out_infinite]")}>
+              <span key={String(listening)} className={cn("relative grid size-7 place-items-center rounded-md transition-colors duration-160", listening && "animate-[wa-ring_1.6s_ease-out_infinite]")}>
                 {listening ? (
                   <span aria-hidden className="flex h-3 items-center gap-0.5">
                     {[0, -0.35, -0.7].map((d, i) => (

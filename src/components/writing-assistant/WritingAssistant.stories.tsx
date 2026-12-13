@@ -34,9 +34,9 @@ type Story = StoryObj<typeof meta>;
 
 const replies: Record<string, string[]> = {
   "Polish my email": ["I fixed two typos, split the long second paragraph and moved your main ask to", "the top."],
-  "Make it shorter": ["Here's a tighter version: “Thanks for the quick turnaround – the new draft reads", "much better.”"],
+  "Make it shorter": ["Here's a tighter version: “Thanks for the quick turnaround – the new draft", "reads much better.”"],
   "Fix the tone": ["I softened the opening and swapped the direct ask for a question, so it sounds", "friendlier."],
-  "Draft a reply": ["Hi Sam, thanks for the update! Thursday works for me – I'll bring the revised", "numbers."],
+  "Draft a reply": ["Hi Sam, thanks for the update! Thursday works for me – I'll bring the", "revised numbers."],
 };
 
 /** Mirrors the reference recording (`videos/components/writing-assistant-dark.mp4`): a chip sends a prompt and a canned answer follows. */
@@ -54,7 +54,7 @@ export const Overview: Story = {
       timer.current = setTimeout(() => {
         setMessages((m) => [...m, { id: `a${m.length}`, role: "assistant", content: tail ? <>{head} <span>{tail}</span></> : head }]);
         timer.current = setTimeout(() => setBusy(false), 1500);
-      }, 717);
+      }, 700);
     };
     return (
       <WritingAssistant
