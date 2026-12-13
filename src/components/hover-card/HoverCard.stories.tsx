@@ -1,26 +1,32 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
+import { cn } from "@/lib/cn";
 import { HoverCard } from "./HoverCard";
 
-/** Dot-matrix agent mark; lit cells twinkle. */
-const DotGlyph = ({ rows, size = 2.5 }: { rows: string[]; size?: number }) => (
-  <span aria-hidden className="inline-grid gap-[1.5px]" style={{ gridTemplateColumns: `repeat(${rows[0]!.length}, ${size}px)` }}>
+/** Dot-matrix agent mark; lit cells pulse in a diagonal wave. */
+const DotGlyph = ({ rows, still }: { rows: string[]; still?: boolean }) => (
+  <span aria-hidden className="inline-grid grid-cols-[repeat(3,3px)] gap-[1.5px]">
     {rows.flatMap((r, y) =>
-      [...r].map((c, x) => (
-        <span
-          key={`${x}-${y}`}
-          className={c === "1" ? "animate-pulse-soft rounded-[0.5px] bg-accent" : ""}
-          style={{ width: size, height: size, animationDelay: `${((x * 7 + y * 13) % 10) * -0.16}s` }}
-        />
-      )),
+      [...r].map((c, x) =>
+        c === "1" ? (
+          <i
+            key={`${x}-${y}`}
+            className={cn("size-[3px] rounded-[1px] bg-[#4d8dff]/85", !still && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]")}
+            style={still ? undefined : { animationDelay: `${(x + y) * 0.12}s` }}
+          />
+        ) : (
+          <i key={`${x}-${y}`} className="size-[3px]" />
+        ),
+      ),
     )}
   </span>
 );
 
-const scout = ["0010", "0110", "1110", "1110"];
-const ledger = ["111", "111", "110"];
-const code = "font-mono text-[12px] text-fg underline decoration-white/30 decoration-dotted decoration-1 underline-offset-[4px]";
+const scout = ["010", "111", "111"];
+const ledger = ["111", "111", "101"];
+const code = "font-[ui-monospace,SFMono-Regular,Menlo,monospace] text-[12px] leading-none font-normal text-fg";
+const linkLine = "underline decoration-white/30 decoration-dotted decoration-1 underline-offset-4 transition-[text-decoration-color] duration-[120ms] hover:decoration-white/60";
 
 const meta = {
   title: "Overlays/Hover Card",
@@ -47,30 +53,36 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const Row = ({ glyph, time, children }: { glyph: string[]; time: string; children: React.ReactNode }) => (
-  <li className="flex gap-[12px] py-[12px] text-[13px] leading-5 text-fg-soft">
-    <span className="flex h-5 w-[13px] shrink-0 items-center justify-center">
-      <DotGlyph rows={glyph} />
+  <li className="flex gap-2.5 py-3 text-[13px] leading-[21px] text-fg-soft">
+    <span className="flex h-[21px] w-4 shrink-0 items-center justify-center">
+      <DotGlyph rows={glyph} still={glyph === ledger} />
     </span>
     <p className="min-w-0 flex-1">{children}</p>
-    <time className="shrink-0 pl-6 text-[12px] text-subtle">{time}</time>
+    <time className="shrink-0 pt-[2.5px] text-[12px] leading-[15px] text-faint tabular-nums">{time}</time>
   </li>
+);
+
+const Link = ({ children }: { children: React.ReactNode }) => (
+  <a href="#" onClick={(e) => e.preventDefault()} className={`${code} ${linkLine}`}>
+    {children}
+  </a>
 );
 
 /** Mirrors the reference recording (`videos/components/hover-card-dark.mp4`): the card is held open over the feed. */
 export const Overview: Story = {
   render: (args) => (
     <div className="h-[392px] max-w-full">
-      <section className="w-[422px] max-w-full rounded-xl border border-line bg-sunken px-4 pt-[15px] pb-[5px] shadow-card">
-        <h3 className="mb-[9px] text-[10px] font-medium tracking-[0.07em] text-muted uppercase">Activity</h3>
+      <section aria-label="Activity" className="w-[420px] max-w-full rounded-[10px] bg-sunken px-4 pt-[18px] pb-[6.5px] ring-card">
+        <h3 className="mb-[14.5px] text-[10px] leading-3 font-medium tracking-[0.5px] text-muted uppercase">Activity</h3>
         <ul>
           <Row glyph={scout} time="2m">
-            <HoverCard {...args} defaultOpen /> opened a fix for <code className={code}>export.ts</code>
+            <HoverCard {...args} defaultOpen /> opened a fix for <Link>export.ts</Link>
           </Row>
           <Row glyph={ledger} time="14m">
             <HoverCard
               {...args}
               children="Ledger"
-              avatar={<DotGlyph rows={ledger} />}
+              avatar={<DotGlyph rows={ledger} still />}
               title="Ledger"
               subtitle="Finance agent · claude-haiku-4.5"
               description="Matches invoices against payouts and flags anything that does not add up."
@@ -78,11 +90,11 @@ export const Overview: Story = {
                 { label: "Status", value: "Idle" },
                 { label: "This week", value: "18 runs · $3.10" },
               ]}
-            />{" "}
-            reconciled 212 invoices and posted the totals to <code className={code}>billing-reconcile-weekly</code>
+            />{" finished the weekly report "}
+            <Link>cost-report-w45.csv</Link>
           </Row>
           <Row glyph={scout} time="1h">
-            <HoverCard {...args} /> closed three duplicate issues
+            <HoverCard {...args} /> is drafting replies to 14 support tickets
           </Row>
         </ul>
       </section>

@@ -82,6 +82,7 @@ export const Translated: Story = {
       activeFilters: "Filtros ativos",
       removeFilter: (label) => `Remover ${label}`,
       filterCount: (n) => `${n} ${n === 1 ? "filtro" : "filtros"}`,
+      moreFilters: (n, names) => `Mais ${n}: ${names.join(", ")}`,
       toNavigate: "para navegar",
       toSelect: "para selecionar",
     },
