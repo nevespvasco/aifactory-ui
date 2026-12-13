@@ -22,7 +22,7 @@ export interface ThinkingLoaderProps {
 }
 
 const SPOKES = 8;
-const LEAVE_MS = 500;
+const LEAVE_MS = 425;
 
 function Spinner({ animate }: { animate: boolean }) {
   return (
@@ -73,7 +73,7 @@ export function ThinkingLoader({
   }, [index]);
 
   useLayoutEffect(() => {
-    if (labelRef.current) setWidth(labelRef.current.getBoundingClientRect().width);
+    if (labelRef.current) setWidth(Math.ceil(labelRef.current.getBoundingClientRect().width));
   }, [label]);
 
   useEffect(() => {
@@ -107,7 +107,7 @@ export function ThinkingLoader({
     >
       <Spinner animate={!reduce} />
       <span
-        className="relative block h-5 transition-[width] duration-[460ms] ease-out-quint motion-reduce:transition-none"
+        className="relative block h-5 tracking-[-0.039px] transition-[width] duration-[460ms] ease-out-quint motion-reduce:transition-none"
         style={{ width }}
       >
         {leaving && !reduce && (
