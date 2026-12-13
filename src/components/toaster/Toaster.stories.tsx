@@ -8,7 +8,7 @@ const meta = {
   title: "Overlays/Toaster",
   component: Toaster,
   tags: ["autodocs"],
-  args: { duration: 4000, visibleToasts: 3, hotkey: "F8", position: "inline", showProgress: true, onDismiss: fn() },
+  args: { duration: 9000, visibleToasts: 3, hotkey: "F8", position: "inline", showProgress: true, onDismiss: fn() },
   argTypes: {
     position: { control: "select", options: ["inline", "top-center", "top-right", "bottom-center", "bottom-right"] },
     store: { control: false },
@@ -25,7 +25,7 @@ function ActionButton({ icon, children, onClick }: { icon: ReactNode; children: 
     <button
       type="button"
       onClick={onClick}
-      className="flex h-8 items-center gap-2.5 rounded-md border border-line bg-surface px-2.5 text-left text-[13px] font-medium text-fg transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.98] [&_svg]:size-3.5 [&_svg]:stroke-[1.5] [&_svg]:text-muted"
+      className="flex h-[31px] items-center gap-[7px] rounded-[6.5px] bg-surface pl-[6.5px] pr-2 text-left text-[14.5px] font-medium tracking-[-0.1px] text-white ring-card transition-shadow hover:ring-card-strong [&_svg]:size-[17.5px] [&_svg]:stroke-[1.5] [&_svg]:text-muted"
     >
       {icon}
       {children}
@@ -33,7 +33,9 @@ function ActionButton({ icon, children, onClick }: { icon: ReactNode; children: 
   );
 }
 
-/** `autoPlay` presses Save draft, Delete file and Upload report in the recording's order and rhythm. */
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** `autoPlay` runs Save draft, Delete file and Upload report on the recording's schedule. */
 function Demo({ autoPlay, ...props }: React.ComponentProps<typeof Toaster> & { autoPlay?: boolean }) {
   const store = useMemo(() => createToastStore(), []);
   const { toast } = store;
@@ -44,53 +46,58 @@ function Demo({ autoPlay, ...props }: React.ComponentProps<typeof Toaster> & { a
         toast("File moved to trash", {
           description: "Budget-2027.xlsx",
           icon: <Trash2 />,
-          action: { label: "Undo", onClick: onUndo },
+          action: {
+            label: "Undo",
+            onClick: () => {
+              onUndo();
+              toast.success("File restored", { description: "Budget-2027.xlsx is back in Reports" });
+            },
+          },
         }),
       upload: () =>
-        toast.promise(new Promise((resolve) => setTimeout(resolve, 2400)), {
-          loading: { title: "Uploading report...", description: "Q3-Board-Report.pdf · 4.2 MB" },
+        toast.promise(wait(12000), {
+          loading: { title: "Uploading report…", description: "Q3-Board-Report.pdf · 4.2 MB" },
           success: { title: "Report uploaded", description: "Shared with 4 people in Finance" },
           error: { title: "Upload failed", description: "Check your connection and try again" },
         }),
-      sync: () => toast.error("Sync failed", { description: "Finance drive is not reachable" }),
+      sync: () =>
+        toast.promise(wait(1800), {
+          loading: { title: "Syncing with Google Drive…" },
+          success: { title: "Everything is in sync" },
+          error: { title: "Sync failed", description: "Finance drive is not reachable" },
+        }),
     }),
     [toast],
   );
 
   useEffect(() => {
     if (!autoPlay) return;
-    const timers = [
-      setTimeout(actions.save, 100),
-      setTimeout(actions.remove, 700),
-      setTimeout(actions.upload, 1900),
-    ];
+    const timers = [setTimeout(actions.save, 500), setTimeout(actions.remove, 1300), setTimeout(actions.upload, 2100)];
     return () => timers.forEach(clearTimeout);
   }, [autoPlay, actions]);
 
   return (
-    <div className="flex h-[424px] w-[356px] flex-col gap-0">
-      <div className="rounded-xl border border-line bg-[#1c1c1e] p-3 shadow-card">
-        <div className="flex items-center gap-3">
-          <span className="flex size-9 items-center justify-center rounded-md border border-line bg-surface text-muted">
-            <FileText className="size-3.5 stroke-[1.5]" />
+    <div className="flex h-[462px] w-[356.5px] flex-col pt-[7.5px]">
+      <div className="rounded-[11px] bg-surface px-[13px] pb-[12.5px] pt-[13.5px] ring-card">
+        <div className="flex items-center gap-[11px]">
+          <span className="flex size-[35px] items-center justify-center rounded-[6.5px] bg-surface text-muted ring-card">
+            <FileText className="size-[17.5px] stroke-[1.5]" />
           </span>
           <div>
-            <p className="text-[13px] font-medium leading-5 text-fg">Q3 Board Report</p>
-            <p className="text-[13px] leading-5 text-subtle">Finance · edited 2 min ago</p>
+            <p className="text-[14.5px] font-medium leading-[22px] tracking-[-0.1px] text-white">Q3 Board Report</p>
+            <p className="text-[13px] leading-[17.5px] tracking-[0.1px] text-subtle">Finance · edited 2 min ago</p>
           </div>
         </div>
-        <div className="mt-[11px] grid grid-cols-2 gap-2">
+        <div className="mt-[13px] grid grid-cols-2 gap-x-[9px] gap-y-[9px]">
           <ActionButton icon={<Save />} onClick={actions.save}>Save draft</ActionButton>
           <ActionButton icon={<Trash2 />} onClick={actions.remove}>Delete file</ActionButton>
           <ActionButton icon={<Upload />} onClick={actions.upload}>Upload report</ActionButton>
           <ActionButton icon={<RefreshCw />} onClick={actions.sync}>Sync</ActionButton>
         </div>
       </div>
-      <p className="pb-[15px] pt-2.5 text-center text-[13px] leading-[18px] text-subtle">
+      <p className="mb-[13px] pt-[11px] text-center text-[13px] leading-[17.5px] tracking-[0.1px] text-subtle">
         Press{" "}
-        <kbd className="mx-0.5 inline-flex h-[18px] items-center rounded-[5px] border border-line bg-sunken px-1 font-sans text-[12px] font-medium text-fg-soft">
-          F8
-        </kbd>{" "}
+        <kbd className="inline-block h-[17.5px] rounded-[4.5px] bg-surface px-[5.5px] align-top font-sans text-xs font-normal leading-[17.5px] text-fg ring-card">F8</kbd>{" "}
         to jump to notifications
       </p>
       <Toaster {...props} store={store} />

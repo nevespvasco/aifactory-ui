@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 export interface SeparatorProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Direction of the rule. Vertical separators stretch to the height of their flex parent. */
   orientation?: "horizontal" | "vertical";
-  /** Purely visual separators are hidden from assistive tech (default). Set `false` for a semantic `role="separator"`. */
+  /** Purely visual separators are hidden from assistive tech (default). Set `false` for a semantic `role="separator"`. A captioned rule is always announced as a separator. */
   decorative?: boolean;
   /** Optional caption rendered in the middle of a horizontal rule ("Today", "Earlier"). */
   label?: ReactNode;
@@ -20,20 +20,21 @@ export const Separator = forwardRef<HTMLDivElement, SeparatorProps>(function Sep
   { orientation = "horizontal", decorative = true, label, labelAlign = "center", tone = "default", className, ...props },
   ref,
 ) {
-  const line = tone === "strong" ? "bg-line-strong" : "bg-line";
+  const line = tone === "strong" ? "border-white/14" : "border-white/8";
 
   if (label != null && orientation === "horizontal") {
     return (
       <div
         ref={ref}
-        role={decorative ? "presentation" : "separator"}
-        aria-orientation={decorative ? undefined : "horizontal"}
-        className={cn("flex w-full items-center gap-2.5 text-[0.75rem] leading-4 text-subtle", className)}
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label={typeof label === "string" ? label : undefined}
+        className={cn("flex h-5 w-full items-start gap-2.5 text-xs leading-[15px] text-subtle", className)}
         {...props}
       >
-        {labelAlign !== "start" && <span aria-hidden className={cn("h-px flex-1", line)} />}
+        {labelAlign !== "start" && <span aria-hidden className={cn("mt-[7px] h-px flex-1 border-t", line)} />}
         <span className="shrink-0">{label}</span>
-        {labelAlign !== "end" && <span aria-hidden className={cn("h-px flex-1", line)} />}
+        {labelAlign !== "end" && <span aria-hidden className={cn("mt-[7px] h-px flex-1 border-t", line)} />}
       </div>
     );
   }
@@ -43,7 +44,7 @@ export const Separator = forwardRef<HTMLDivElement, SeparatorProps>(function Sep
       ref={ref}
       orientation={orientation}
       decorative={decorative}
-      className={cn("shrink-0", line, orientation === "horizontal" ? "h-px w-full" : "w-px self-stretch", className)}
+      className={cn("shrink-0", line, orientation === "horizontal" ? "h-px w-full border-t" : "w-px self-stretch border-l", className)}
       {...props}
     />
   );

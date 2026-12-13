@@ -42,10 +42,10 @@ const stats = ["12 runs", "1 failed", "41 min"];
 /** Mirrors the reference recording (`videos/components/separator-dark.mp4`). */
 export const Overview: Story = {
   render: (args) => (
-    <section className="w-[400px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
+    <section aria-label="Run history" className="w-[400px] max-w-full overflow-hidden rounded-[10px] bg-sunken ring-card">
       <header className="flex h-12 items-center justify-between px-4">
-        <h3 className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Run history</h3>
-        <div className="flex h-4 items-center gap-2 text-[13px] text-subtle">
+        <h3 className="text-[10px] font-medium uppercase tracking-[0.5px] text-fg-soft">Run history</h3>
+        <div className="flex h-4 items-center gap-2 text-xs tabular-nums text-subtle">
           {stats.map((s, i) => (
             <span key={s} className="contents">
               {i > 0 && <Separator {...args} label={undefined} orientation="vertical" />}
@@ -55,15 +55,15 @@ export const Overview: Story = {
         </div>
       </header>
       <Separator {...args} label={undefined} orientation="horizontal" />
-      <div className="px-4 pb-[6px] pt-[9px]">
+      <div className="pb-1.5 pt-2.5">
         {groups.map((g, gi) => (
           <div key={g.label} className={gi > 0 ? "mt-[10px]" : undefined}>
-            <Separator {...args} orientation="horizontal" label={g.label} />
-            <ul className="mt-1">
+            <Separator {...args} orientation="horizontal" label={g.label} className="px-4" />
+            <ul>
               {g.runs.map((r) => (
-                <li key={r.name} className="flex h-10 items-center justify-between">
+                <li key={r.name} className="flex h-10 items-center justify-between px-4">
                   <span className="text-[13px] text-fg">{r.name}</span>
-                  <span className="text-[13px] text-subtle">{r.meta}</span>
+                  <span className="text-xs tabular-nums text-subtle">{r.meta}</span>
                 </li>
               ))}
             </ul>

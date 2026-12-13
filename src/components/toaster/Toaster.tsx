@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -7,8 +8,8 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, CircleAlert, Info, TriangleAlert, X } from "lucide-react";
+import { useReducedMotion } from "motion/react";
+import { CircleAlert, Info, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export type ToastType = "default" | "success" | "warning" | "error" | "info" | "loading";
@@ -135,11 +136,11 @@ export const toast = defaultStore.toast;
 export interface ToasterLabels {
   /** Accessible name of a toast's dismiss button. */
   dismiss: string;
-  /** Accessible name of the spinner on loading toasts. */
+  /** Name of the loading state; the live region announces the toast text itself. */
   loading: string;
 }
 
-const defaultLabels: ToasterLabels = { dismiss: "Dismiss", loading: "Loading" };
+const defaultLabels: ToasterLabels = { dismiss: "Dismiss notification", loading: "Loading" };
 
 export interface ToasterProps extends Omit<HTMLAttributes<HTMLOListElement>, "children"> {
   /** Queue to render. Defaults to the shared one behind `toast`. */
@@ -162,8 +163,10 @@ export interface ToasterProps extends Omit<HTMLAttributes<HTMLOListElement>, "ch
   onDismiss?: (id: string, toast: ToastData) => void;
 }
 
-const OFFSET = 13;
-const SCALE = 0.048;
+const OFFSET = 11;
+const GAP = 11.5;
+const SCALE = 0.05;
+const QUINT = "cubic-bezier(0.22,1,0.36,1)";
 
 const positions: Record<NonNullable<ToasterProps["position"]>, string> = {
   inline: "relative",
@@ -173,10 +176,15 @@ const positions: Record<NonNullable<ToasterProps["position"]>, string> = {
   "bottom-right": "fixed bottom-4 right-4 z-50",
 };
 
+interface Shown {
+  data: ToastData;
+  leaving: boolean;
+}
+
 /** Renders the toast stack: newest in front, older ones peeking out below; timers pause on hover and focus. */
 export function Toaster({
   store = defaultStore,
-  duration = 4000,
+  duration = 9000,
   visibleToasts = 3,
   hotkey = "F8",
   position = "inline",
@@ -193,12 +201,37 @@ export function Toaster({
   const reduce = useReducedMotion();
   const regionRef = useRef<HTMLOListElement>(null);
   const [paused, setPaused] = useState(false);
-  const [frontHeight, setFrontHeight] = useState(60);
+  const [heights, setHeights] = useState<Record<string, number>>({});
+  const reportHeight = useCallback((id: string, h: number) => setHeights((prev) => (prev[id] === h ? prev : { ...prev, [id]: h })), []);
+  const [shown, setShown] = useState<Shown[]>(() => toasts.map((data) => ({ data, leaving: false })));
+  const scheduled = useRef(new Set<string>());
+
+  useLayoutEffect(() => {
+    setShown((prev) => {
+      const ids = new Set(toasts.map((d) => d.id));
+      const ghosts = prev.filter((s) => !ids.has(s.data.id)).map((s) => ({ ...s, leaving: true }));
+      return [...toasts.map((data) => ({ data, leaving: false })), ...ghosts];
+    });
+  }, [toasts]);
+
+  useEffect(() => {
+    const timers: number[] = [];
+    shown.forEach((s) => {
+      if (!s.leaving || scheduled.current.has(s.data.id)) return;
+      scheduled.current.add(s.data.id);
+      timers.push(
+        window.setTimeout(() => {
+          scheduled.current.delete(s.data.id);
+          setShown((prev) => prev.filter((x) => !(x.leaving && x.data.id === s.data.id)));
+        }, 460),
+      );
+    });
+  }, [shown]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== hotkey) return;
-      const first = regionRef.current?.querySelector<HTMLElement>("[data-toast]");
+      const first = regionRef.current?.querySelector<HTMLElement>("[data-toast]:not([data-leaving])");
       if (first) {
         e.preventDefault();
         first.focus();
@@ -208,65 +241,116 @@ export function Toaster({
     return () => window.removeEventListener("keydown", onKey);
   }, [hotkey]);
 
-  const shown = toasts.slice(0, visibleToasts + 1);
+  const active = shown.filter((s) => !s.leaving);
+  const leaving = shown.filter((s) => s.leaving);
+  const expanded = paused;
+  const frontHeight = (active[0] && heights[active[0].data.id]) || 60;
   const depth = Math.min(Math.max(toasts.length - 1, 0), visibleToasts - 1);
+  const listed = expanded ? active : active.slice(0, visibleToasts + 1);
+  const offsets: number[] = [];
+  let running = 0;
+  listed.forEach((item) => {
+    offsets.push(running);
+    running += (heights[item.data.id] || frontHeight) + GAP;
+  });
+  const expandedHeight = Math.max(0, running - GAP);
+  const [announced, setAnnounced] = useState<ToastData | undefined>(toasts[0]);
+  const newest = toasts[0];
+  useEffect(() => {
+    const timer = window.setTimeout(() => setAnnounced(newest), newest ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [newest, newest?.rev]);
+  const announce = announced ? (
+    <>
+      {announced.title}
+      {announced.description}
+    </>
+  ) : null;
 
   return (
-    <ol
-      ref={regionRef}
-      aria-label={`${label} (${hotkey})`}
-      tabIndex={-1}
-      {...rest}
-      onPointerEnter={(e) => {
-        rest.onPointerEnter?.(e);
-        setPaused(true);
-      }}
-      onPointerLeave={(e) => {
-        rest.onPointerLeave?.(e);
-        setPaused(false);
-      }}
-      onFocus={(e) => {
-        rest.onFocus?.(e);
-        setPaused(true);
-      }}
-      onBlur={(e) => {
-        rest.onBlur?.(e);
-        setPaused(false);
-      }}
-      className={cn("w-[22.25rem] max-w-full", positions[position], className)}
-      style={{ ...style, height: toasts.length ? frontHeight + depth * OFFSET : 0, transition: "height 300ms cubic-bezier(0.22,1,0.36,1)" }}
-    >
-      <AnimatePresence initial>
-        {shown.map((item, i) => (
+    <section aria-label={`${label} (${hotkey})`} className={cn("w-[22.25rem] max-w-full", positions[position], className)} style={style}>
+      <ol
+        ref={regionRef}
+        tabIndex={-1}
+        {...rest}
+        onPointerEnter={(e) => {
+          rest.onPointerEnter?.(e);
+          setPaused(true);
+        }}
+        onPointerLeave={(e) => {
+          rest.onPointerLeave?.(e);
+          setPaused(false);
+        }}
+        onFocus={(e) => {
+          rest.onFocus?.(e);
+          setPaused(true);
+        }}
+        onBlur={(e) => {
+          rest.onBlur?.(e);
+          setPaused(false);
+        }}
+        className="relative"
+        style={{ height: toasts.length ? (expanded ? expandedHeight : frontHeight + depth * OFFSET) : 0, transition: reduce ? undefined : `height 0.44s ${QUINT}` }}
+      >
+        {listed.map((item, i) => (
           <ToastItem
-            key={item.id}
-            data={item}
+            key={item.data.id}
+            data={item.data}
             index={i}
-            hidden={i >= visibleToasts}
+            hidden={!expanded && i >= visibleToasts}
+            expanded={expanded}
+            offset={offsets[i]}
             frontHeight={frontHeight}
-            onHeight={i === 0 ? setFrontHeight : undefined}
+            onHeight={reportHeight}
             paused={paused}
-            duration={item.duration ?? duration}
+            duration={item.data.duration ?? duration}
             showProgress={showProgress}
             reduce={!!reduce}
             labels={t}
             onDismiss={() => {
-              onDismiss?.(item.id, item);
-              store.toast.dismiss(item.id);
+              onDismiss?.(item.data.id, item.data);
+              store.toast.dismiss(item.data.id);
             }}
           />
         ))}
-      </AnimatePresence>
-    </ol>
+        {leaving.map((item) => (
+          <ToastItem
+            key={item.data.id}
+            data={item.data}
+            index={0}
+            leaving
+            hidden={false}
+            expanded={false}
+            offset={0}
+            frontHeight={frontHeight}
+            paused={paused}
+            duration={item.data.duration ?? duration}
+            showProgress={false}
+            reduce={!!reduce}
+            labels={t}
+            onDismiss={() => {}}
+          />
+        ))}
+      </ol>
+      <div role="status" aria-live="polite" aria-atomic className="sr-only !m-0 text-[14.5px] leading-[22px] tracking-[-0.1px] text-fg-soft">
+        {announced && announced.type !== "error" ? announce : null}
+      </div>
+      <div role="alert" aria-atomic className="sr-only">
+        {announced && announced.type === "error" ? announce : null}
+      </div>
+    </section>
   );
 }
 
 interface ToastItemProps {
   data: ToastData;
   index: number;
+  leaving?: boolean;
   hidden: boolean;
+  expanded: boolean;
+  offset: number;
   frontHeight: number;
-  onHeight?: (h: number) => void;
+  onHeight?: (id: string, h: number) => void;
   paused: boolean;
   duration: number;
   showProgress: boolean;
@@ -275,80 +359,85 @@ interface ToastItemProps {
   onDismiss: () => void;
 }
 
-function ToastItem({ data, index, hidden, frontHeight, onHeight, paused, duration, showProgress, reduce, labels, onDismiss }: ToastItemProps) {
-  const ref = useRef<HTMLLIElement>(null);
+function ToastItem({ data, index, leaving = false, hidden, expanded, offset, frontHeight, onHeight, paused, duration, showProgress, reduce, labels, onDismiss }: ToastItemProps) {
   const contentRef = useRef<HTMLDivElement>(null);
-  const front = index === 0;
+  const [mounted, setMounted] = useState(false);
+  const entered = mounted || reduce;
+  const front = index === 0 && !leaving;
   const timed = data.type !== "loading" && Number.isFinite(duration);
   const remaining = useRef(duration);
   const dismissRef = useRef(onDismiss);
   dismissRef.current = onDismiss;
 
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   useLayoutEffect(() => {
     const el = contentRef.current;
     if (!el || !onHeight) return;
-    const measure = () => onHeight(el.offsetHeight);
+    const measure = () => onHeight(data.id, el.offsetHeight);
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [onHeight, data.rev]);
+  }, [onHeight, data.id, data.rev]);
 
   useEffect(() => {
     remaining.current = duration;
   }, [data.rev, duration]);
 
   useEffect(() => {
-    if (!timed || paused || !front) return;
+    if (!timed || paused || leaving) return;
     const started = performance.now();
     const timer = window.setTimeout(() => dismissRef.current(), remaining.current);
     return () => {
       clearTimeout(timer);
       remaining.current = Math.max(0, remaining.current - (performance.now() - started));
     };
-  }, [timed, paused, front, data.rev]);
+  }, [timed, paused, leaving, data.rev]);
 
-  const spring = reduce ? { duration: 0 } : ({ type: "spring", stiffness: 380, damping: 34, mass: 0.9 } as const);
+  let transform = expanded ? `translateY(${offset}px)` : `translateY(${index * OFFSET}px) scale(${1 - index * SCALE})`;
+  if (leaving) transform = "translateY(-10px) scale(0.96)";
+  else if (!entered) transform = "translateY(-64px)";
+  const visible = entered && !leaving && !hidden;
 
   return (
-    <motion.li
-      ref={ref}
+    <li
       data-toast
-      aria-live={data.type === "error" ? "assertive" : "polite"}
-      aria-atomic
-      aria-hidden={front ? undefined : true}
-      tabIndex={front ? 0 : -1}
+      data-leaving={leaving ? "" : undefined}
+      inert={leaving || undefined}
+      tabIndex={leaving ? undefined : 0}
       onKeyDown={(e) => {
         if (e.key === "Escape") onDismiss();
       }}
-      initial={reduce ? { opacity: 0 } : { opacity: 0, y: -18, scale: 0.97 }}
-      animate={{
-        opacity: hidden ? 0 : 1,
-        y: index * OFFSET,
-        scale: 1 - index * SCALE,
+      style={{
+        zIndex: 10 - index,
+        height: front || leaving || expanded ? undefined : frontHeight,
+        transformOrigin: "50% 100%",
+        boxShadow: "0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 2px 0 rgb(0 0 0 / 0.4), 0 12px 28px -10px rgb(0 0 0 / 0.6)",
+        transform,
+        opacity: visible ? 1 : 0,
+        transition: reduce ? "none" : `transform 0.44s ${QUINT}, opacity 0.32s ease`,
       }}
-      exit={reduce ? { opacity: 0 } : { opacity: 0, y: index * OFFSET + 8, scale: 1 - index * SCALE - 0.03, transition: { duration: 0.2 } }}
-      transition={spring}
-      style={{ zIndex: 10 - index, height: front ? undefined : frontHeight, transformOrigin: "50% 100%" }}
       className={cn(
-        "group absolute inset-x-0 top-0 overflow-hidden rounded-xl border border-line bg-surface shadow-[0_8px_24px_-6px_rgb(0_0_0/0.55),0_1px_2px_rgb(0_0_0/0.3)] outline-none",
-        "focus-visible:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-        hidden && "pointer-events-none",
+        "group absolute inset-x-0 top-0 rounded-[11px] bg-surface outline-none",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+        (hidden || leaving) && "pointer-events-none",
       )}
     >
       <div
         ref={contentRef}
-        className={cn("flex items-start gap-3 pb-4 pl-[0.8125rem] pr-[0.6875rem] pt-[0.6875rem] transition-opacity duration-200", front ? "opacity-100" : "opacity-0")}
+        className={cn("flex items-start gap-[9px] pb-[13px] pl-[13px] pr-[15.5px] pt-[13.5px] transition-opacity duration-[260ms] ease-[ease]", front || leaving || expanded ? "opacity-100" : "opacity-0")}
       >
-        <span className="flex h-5 w-4 shrink-0 items-center justify-center">
-          <ToastIcon data={data} labels={labels} />
-        </span>
+        <ToastIcon data={data} labels={labels} />
         <div className="min-w-0 flex-1">
-          <p key={`t${data.rev}`} className={cn("text-[0.875rem] font-medium leading-5 text-fg", data.rev > 0 && "animate-fade-in")}>
+          <p key={`t${data.rev}`} className={cn("text-[14.5px] font-medium leading-[22px] tracking-[-0.1px] text-white", data.rev > 0 && "animate-fade-in")}>
             {data.title}
           </p>
           {data.description ? (
-            <p key={`d${data.rev}`} className={cn("text-[0.875rem] leading-5 text-muted", data.rev > 0 && "animate-fade-in")}>
+            <p key={`d${data.rev}`} className={cn("text-[14.5px] leading-[22px] tracking-[-0.1px] text-fg-soft", data.rev > 0 && "animate-fade-in")}>
               {data.description}
             </p>
           ) : null}
@@ -361,27 +450,27 @@ function ToastItem({ data, index, hidden, frontHeight, onHeight, paused, duratio
               data.action?.onClick();
               onDismiss();
             }}
-            className="mt-1 inline-flex h-8 shrink-0 items-center rounded-md bg-raised px-3 text-[0.875rem] font-medium text-fg transition-[background-color,transform] duration-150 ease-out-quint hover:bg-hover active:scale-[0.97]"
+            className="-mr-[2.5px] mt-[5.5px] inline-flex h-[31px] shrink-0 items-center rounded-[6.5px] bg-white/6 px-[11px] text-[14.5px] font-medium tracking-[-0.1px] text-white transition-colors hover:bg-white/10"
           >
             {data.action.label}
           </button>
-        ) : (
-          <button
-            type="button"
-            aria-label={labels.dismiss}
-            tabIndex={front ? 0 : -1}
-            onClick={onDismiss}
-            className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-subtle opacity-0 transition-[opacity,color,background-color] hover:bg-raised hover:text-fg focus-visible:opacity-100 group-hover:opacity-100"
-          >
-            <X className="size-3.5 stroke-[1.75]" />
-          </button>
-        )}
+        ) : null}
       </div>
-      {showProgress && timed && front ? (
+      {!leaving && (front || expanded) ? (
+        <button
+          type="button"
+          aria-label={labels.dismiss}
+          onClick={onDismiss}
+          className="absolute -left-2 -top-[7px] flex size-[22px] items-center justify-center rounded-[55px] bg-surface text-muted opacity-0 ring-card [transition:opacity_0.16s_ease,transform_0.2s_cubic-bezier(0.22,1,0.36,1),box-shadow_0.16s_ease,color_0.16s_ease] [transform:scale(0.8)] hover:text-white hover:ring-card-strong focus-visible:opacity-100 group-hover:opacity-100 group-hover:[transform:scale(1)] group-focus-within:opacity-100 group-focus-within:[transform:scale(1)]"
+        >
+          <X className="size-[18px] stroke-[1.5]" />
+        </button>
+      ) : null}
+      {showProgress && timed && !leaving ? (
         <span
           key={data.rev}
           aria-hidden
-          className="absolute inset-x-3 bottom-0 h-px origin-left bg-white/[0.12]"
+          className={cn("absolute inset-x-[13px] bottom-0 h-px origin-left bg-white/12 transition-opacity duration-[260ms] ease-[ease]", !front && !expanded && "opacity-0")}
           style={{
             animation: `toast-progress ${duration}ms linear forwards`,
             animationPlayState: paused ? "paused" : "running",
@@ -389,32 +478,60 @@ function ToastItem({ data, index, hidden, frontHeight, onHeight, paused, duratio
         />
       ) : null}
       <style>{"@keyframes toast-progress{from{transform:scaleX(1)}to{transform:scaleX(0)}}"}</style>
-    </motion.li>
+    </li>
   );
 }
 
 function ToastIcon({ data, labels }: { data: ToastData; labels: ToasterLabels }) {
-  if (data.icon) return <span className="flex text-muted [&_svg]:size-3.5 [&_svg]:stroke-[1.5]">{data.icon}</span>;
+  void labels;
+  const box = "mt-[2.25px] flex size-[17.5px] shrink-0 items-center justify-center text-muted";
+  if (data.icon) return <span className={cn(box, "[&_svg]:size-[17.5px] [&_svg]:stroke-[1.5]")}>{data.icon}</span>;
   switch (data.type) {
     case "loading":
       return (
-        <svg viewBox="0 0 14 14" className="size-3.5 animate-[spin_0.9s_linear_infinite] text-muted" fill="none" aria-label={labels.loading}>
-          <path d="M7 1.25A5.75 5.75 0 0 0 1.25 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <svg aria-hidden viewBox="0 0 18 18" className={cn(box, "fill-none")}>
+          <g className="origin-center animate-[spin_0.76s_linear_infinite] [transform-box:fill-box]">
+            <circle cx="9" cy="9" r="6.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="9.8 29.5" />
+          </g>
         </svg>
       );
     case "success":
-      return (
-        <span className="flex size-3.5 animate-pop-in items-center justify-center rounded-full border border-success/45 bg-success-bg text-success">
-          <Check className="size-2 stroke-[3]" />
-        </span>
-      );
+      return <SuccessIcon />;
     case "warning":
-      return <TriangleAlert className="size-3.5 animate-pop-in stroke-[1.75] text-warning" />;
+      return <TriangleAlert className="mt-[2.25px] size-[17.5px] shrink-0 animate-pop-in stroke-[1.75] text-warning" />;
     case "error":
-      return <CircleAlert className="size-3.5 animate-pop-in stroke-[1.75] text-danger" />;
+      return <CircleAlert className="mt-[2.25px] size-[17.5px] shrink-0 animate-pop-in stroke-[1.75] text-danger" />;
     case "info":
-      return <Info className="size-3.5 stroke-[1.75] text-info" />;
+      return <Info className="mt-[2.25px] size-[17.5px] shrink-0 stroke-[1.75] text-info" />;
     default:
       return null;
   }
+}
+
+function SuccessIcon() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setOn(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 16 16"
+      className="mt-[3px] size-4 shrink-0 [transition:transform_0.46s_cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none"
+      style={{ transform: on ? "scale(1)" : "scale(0.82)" }}
+      fill="none"
+    >
+      <circle cx="8" cy="8" r="6.75" className="fill-success-bg stroke-success/45" strokeWidth="1" />
+      <path
+        d="M5.25 8.25l2 2 3.5-3.75"
+        pathLength={1}
+        strokeDasharray={1}
+        className="animate-[ui-draw_0.34s_cubic-bezier(0.22,1,0.36,1)_0.16s_both] stroke-success"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
