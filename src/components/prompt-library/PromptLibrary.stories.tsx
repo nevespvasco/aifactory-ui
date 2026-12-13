@@ -10,7 +10,11 @@ const templates: PromptLibraryTemplate[] = [
     tag: "Notes",
     tone: "blue",
     body: "Summarize the meeting below for {audience} in under {length}. Lead with the decisions, then list open questions about {topic}.",
-    fields: { length: { defaultValue: "150 words" } },
+    fields: {
+      audience: { description: "Who reads the notes" },
+      length: { defaultValue: "150 words", description: "How long it may be" },
+      topic: { description: "What the open questions concern" },
+    },
   },
   {
     id: "release",
@@ -18,41 +22,71 @@ const templates: PromptLibraryTemplate[] = [
     tag: "Product",
     tone: "purple",
     body: "Write release notes for {product} {version} for {audience}. Keep the tone {tone} and group the changes into New, Improved and Fixed.",
-    fields: { tone: { defaultValue: "friendly" } },
+    fields: {
+      product: { description: "Name of the product" },
+      version: { description: "Version number, e.g. 2.4" },
+      audience: { description: "Who reads the notes" },
+      tone: { defaultValue: "friendly", description: "How it should sound" },
+    },
   },
   {
     id: "error",
     title: "Explain an error",
     tag: "Debug",
     tone: "yellow",
-    body: "Explain this {language} error in plain words, then suggest a fix: {error}",
+    body: "Explain this {language} error in plain words: {error}. Say what most likely caused it and suggest a fix that works with {framework}.",
+    fields: {
+      language: { description: "Programming language" },
+      error: { description: "The error message" },
+      framework: { description: "Framework or library in use" },
+    },
   },
   {
     id: "email",
     title: "Draft a cold email",
     tag: "Sales",
     tone: "green",
-    body: "Draft a cold email to {role} at {company} about {offer}. Keep it under {length}.",
-    fields: { length: { defaultValue: "90 words" } },
+    body: "Draft a short cold email to {name}, {role} at {company}. Open with {hook} and ask for a 15-minute call. No more than {length}.",
+    fields: {
+      name: { description: "Who it is addressed to" },
+      role: { description: "Their job title" },
+      company: { description: "Where they work" },
+      hook: { description: "What the first line mentions" },
+      length: { defaultValue: "120 words", description: "How long it may be" },
+    },
   },
 ];
 
 const demo: PromptLibraryDemoStep[] = [
-  { at: 800, type: "select", id: "release" },
-  { at: 3050, type: "fill", field: "product", text: "Relay", interval: 110 },
-  { at: 3950, type: "fill", field: "version", text: "2.4", interval: 180 },
-  { at: 4750, type: "fill", field: "audience", text: "existing customers", interval: 75 },
+  { at: 4600, type: "fill", field: "product", text: "Relay", interval: 110 },
+  { at: 5500, type: "fill", field: "version", text: "2.4", interval: 180 },
+  {
+    at: 6300,
+    type: "fill",
+    field: "audience",
+    text: "existing customers",
+    interval: 75,
+  },
 ];
 
 const meta = {
   title: "AI/Prompt Library",
   component: PromptLibrary,
   tags: ["autodocs"],
-  args: { title: "Prompts", templates, onCopy: fn(), onUse: fn(), onSelect: fn(), onSelectedIdChange: fn(), onQueryChange: fn(), onValuesChange: fn() },
+  args: {
+    title: "Prompts",
+    templates,
+    onCopy: fn(),
+    onUse: fn(),
+    onSelect: fn(),
+    onSelectedIdChange: fn(),
+    onQueryChange: fn(),
+    onValuesChange: fn(),
+  },
   argTypes: { templates: { control: false }, demo: { control: false } },
   decorators: [
     (Story) => (
-      <div className="flex min-h-[382px] w-full max-w-[38.75rem] items-start">
+      <div className="flex min-h-[380px] w-full max-w-[38.75rem] items-start">
         <Story />
       </div>
     ),
@@ -63,7 +97,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/prompt-library-dark.mp4`): selects a template and types into its fields. */
-export const Overview: Story = { args: { demo } };
+export const Overview: Story = { args: { demo, defaultSelectedId: "release" } };
 
 export const Default: Story = {};
 
@@ -77,10 +111,13 @@ export const Ready: Story = {
         ? {
             ...t,
             fields: {
-              product: { defaultValue: "Relay" },
-              version: { defaultValue: "2.4" },
-              audience: { defaultValue: "existing customers" },
-              tone: { defaultValue: "friendly" },
+              ...t.fields,
+              product: { ...t.fields?.product, defaultValue: "Relay" },
+              version: { ...t.fields?.version, defaultValue: "2.4" },
+              audience: {
+                ...t.fields?.audience,
+                defaultValue: "existing customers",
+              },
             },
           }
         : t,
@@ -118,6 +155,9 @@ export const Translated: Story = {
     copyLabel: "Copiar",
     copiedLabel: "Copiado",
     useLabel: "Usar prompt",
+    copyAriaLabel: "Copiar prompt",
+    listLabel: "Modelos",
+    remainingLabel: (remaining) => `Preencha mais ${remaining}`,
     filledLabel: (filled, total) => `${filled} de ${total} preenchidos`,
     tokensLabel: (tokens) => `~${tokens} tokens`,
   },

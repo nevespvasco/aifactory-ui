@@ -64,7 +64,7 @@ const defaultLabels: FlowBuilderLabels = {
   stepCount: (n) => `${n} steps`,
   done: (p, s) => `${p} passed${s ? `, ${s} skipped` : ""}`,
   addStep: (t) => `Add a step after ${t}`,
-  canvas: "Flow steps",
+  canvas: "Workflow steps",
 };
 
 export interface FlowBuilderProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
@@ -213,30 +213,31 @@ const LINE_DIM = "#3a4c5e";
 type Phase = "idle" | "running" | "done" | "stopped";
 
 function StatusBadge({ status, kind, labels }: { status: FlowStepStatus; kind?: string; labels: FlowBuilderLabels }) {
-  const base = "mt-0.5 inline-flex h-[1.125rem] shrink-0 items-center gap-[0.1875rem] rounded-[0.25rem] px-[0.3125rem] text-[0.6875rem] leading-none";
+  const base =
+    "absolute right-2.5 top-2.5 inline-flex h-[18px] items-center gap-1 rounded-[4px] px-1.5 text-[11px] font-medium leading-[18px]";
   if (status === "running")
     return (
       <span className={cn(base, "bg-info-bg text-info")}>
-        <LoaderCircle aria-hidden className="size-[0.625rem] animate-spin" strokeWidth={2.25} />
+        <LoaderCircle aria-hidden className="size-[11px] animate-spin" strokeWidth={2.25} />
         {labels.running}
       </span>
     );
   if (status === "passed")
     return (
-      <span className={cn(base, "bg-success-bg text-success")}>
-        <Check aria-hidden className="size-[0.625rem]" strokeWidth={2.25} />
+      <span className={cn(base, "bg-[#46c878]/14 text-[#6fd398]")}>
+        <Check aria-hidden className="size-[11px]" strokeWidth={2.25} />
         {labels.passed}
       </span>
     );
-  if (status === "skipped") return <span className={cn(base, "bg-[#2a2a2d] text-subtle")}>{labels.skipped}</span>;
+  if (status === "skipped") return <span className={cn(base, "bg-white/7 text-subtle")}>{labels.skipped}</span>;
   if (status === "stopped") return <span className={cn(base, "bg-warning-bg text-warning")}>{labels.stopped}</span>;
-  return kind ? <span className={cn(base, "bg-[#2b2b2e] text-muted")}>{kind}</span> : null;
+  return kind ? <span className={cn(base, "bg-white/7 text-fg-soft")}>{kind}</span> : null;
 }
 
 const tileTones: Record<FlowIconTone, string> = {
-  solid: "bg-[#ececee] text-[#2a2a2d]",
-  dark: "bg-[#0e0e0f] text-fg ring-1 ring-inset ring-line",
-  subtle: "bg-[#212124] text-fg-soft ring-1 ring-inset ring-line",
+  solid: "bg-white/90 text-[#161618]",
+  dark: "bg-[#0e0e0f] text-fg ring-inset-soft",
+  subtle: "bg-surface text-fg ring-card-soft",
 };
 
 function StepCard({
@@ -267,61 +268,58 @@ function StepCard({
       type="button"
       onClick={onClick}
       aria-description={status !== "idle" ? labels[status] : undefined}
-      className={cn(
-        "relative isolate flex h-[5.75rem] w-64 flex-col overflow-hidden rounded-[0.625rem] border px-2.5 pt-[0.4375rem] text-left shadow-[0_1px_2px_rgb(0_0_0/0.35)]",
-        "transition-[background-color,border-color] duration-300 ease-out-quint",
-        running
-          ? "border-line bg-[#1c1c1e]"
-          : skipped
-            ? "border-line bg-transparent"
-            : "border-line bg-[#1c1c1e] hover:bg-[#222224]",
-      )}
+      className="relative isolate block h-[92px] w-64 overflow-hidden rounded-[8px] text-left"
     >
-      <div className="relative z-10 flex w-full flex-col">
-        <div className="flex items-start gap-1">
-          <span
-            aria-hidden
-            className={cn(
-              "mr-1 mt-1 grid size-6 shrink-0 place-items-center rounded-[0.375rem] transition-[background-color,opacity] duration-300 [&_svg]:size-3.5 [&_svg]:stroke-[1.75]",
-              tileTones[running && (step.iconTone ?? "subtle") === "subtle" ? "dark" : (step.iconTone ?? "subtle")],
-              fade,
-            )}
-          >
-            {step.icon}
-          </span>
-          <div className={cn("min-w-0 flex-1", fade)}>
-            <div className="truncate text-[0.8125rem] font-medium leading-[1.125rem] text-fg">{step.title}</div>
-            {step.subtitle && <div className="truncate text-[0.6875rem] leading-[0.875rem] tracking-[-0.02em] text-muted">{step.subtitle}</div>}
-          </div>
-          <StatusBadge status={status} kind={step.kind} labels={labels} />
-        </div>
-        {step.description && (
-          <p className={cn("mt-1 truncate text-[0.75rem] leading-[1.125rem] text-fg-soft", fade)}>{step.description}</p>
+      <span
+        className={cn(
+          "absolute inset-0 overflow-hidden rounded-[8px] transition-[background-color,box-shadow] duration-300 ease-out-quint",
+          skipped ? "bg-transparent ring-card-soft" : "bg-surface ring-card-soft hover:bg-[#222224]",
         )}
-        <div className={cn("mt-1 flex h-4 items-center gap-1.5", fade)}>
-          <div className="relative h-[0.1875rem] flex-1 overflow-hidden rounded-full bg-[#29292c]">
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "absolute left-2.5 top-[13px] grid size-6 place-items-center rounded-[7px] transition-[background-color,opacity] duration-300 [&_svg]:size-3.5 [&_svg]:stroke-[1.75]",
+            tileTones[running && (step.iconTone ?? "subtle") === "subtle" ? "dark" : (step.iconTone ?? "subtle")],
+            fade,
+          )}
+        >
+          {step.icon}
+        </span>
+        <span className={cn("absolute left-[42px] right-[88px] top-2.5 block", fade)}>
+          <span className="block truncate text-[13px] font-medium leading-4 text-white">{step.title}</span>
+          {step.subtitle && <span className="block truncate text-[11px] leading-[14px] text-muted">{step.subtitle}</span>}
+        </span>
+        <StatusBadge status={status} kind={step.kind} labels={labels} />
+        {step.description && (
+          <span className={cn("absolute left-2.5 right-2.5 top-[45px] block truncate text-[12px] leading-[18px] text-fg-soft", fade)}>
+            {step.description}
+          </span>
+        )}
+        <span className={cn("absolute left-2.5 right-2.5 top-[67.5px] flex h-4 items-center gap-2", fade)}>
+          <span className="relative h-[3px] flex-1 overflow-hidden rounded-[2px] bg-white/7">
             {(status === "passed" || status === "stopped") && (
-              <motion.div
-                className="absolute inset-y-0 left-0 rounded-full bg-[#4a86b5]"
+              <motion.i
+                className="absolute inset-y-0 left-0 rounded-[2px] bg-[#4fb0fe]/55"
                 initial={{ width: status === "passed" ? "40%" : "0%" }}
                 animate={{ width: status === "passed" ? "100%" : "35%" }}
                 transition={{ duration: reduced ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
               />
             )}
             {running && (
-              <motion.div
-                className="absolute inset-y-0 w-[45%] rounded-full bg-[linear-gradient(90deg,transparent,#5fa3dc_55%,#7cc0f2_75%,transparent)]"
+              <motion.i
+                className="absolute inset-y-0 w-[45%] rounded-[2px] bg-[linear-gradient(90deg,transparent,#5fa3dc_55%,#7cc0f2_75%,transparent)]"
                 initial={{ left: "-45%" }}
                 animate={reduced ? { left: "20%" } : { left: ["-45%", "100%"] }}
                 transition={reduced ? { duration: 0 } : { duration: 1.1, ease: "easeInOut", repeat: Infinity }}
               />
             )}
-          </div>
-          <span className="w-6 shrink-0 text-right text-[0.6875rem] tabular-nums leading-4 text-muted">
+          </span>
+          <span className="min-w-[22px] shrink-0 whitespace-nowrap text-right text-[11px] tabular-nums leading-[14px] text-muted">
             {shown === null ? "–" : `${(Math.floor(shown / 100) / 10).toFixed(1)}s`}
           </span>
-        </div>
-      </div>
+        </span>
+      </span>
       <AnimatePresence>
         {running && !reduced && (
           <motion.span
@@ -366,7 +364,7 @@ export function FlowBuilder({
   autoRun = false,
   autoRunDelay = 1200,
   stepGap = 120,
-  canvasHeight = 418,
+  canvasHeight = 420,
   labels: labelOverrides,
   onRun,
   onStop,
@@ -502,7 +500,7 @@ export function FlowBuilder({
   const current = plan.order[index];
   const passedCount = Object.values(statuses).filter((s) => s === "passed").length;
   const skippedCount = Object.values(statuses).filter((s) => s === "skipped").length;
-  const editing = phase === "idle";
+  const editing = phase !== "done";
 
   const edgeTone = (id: string) => {
     const s = statusOf(id);
@@ -512,22 +510,21 @@ export function FlowBuilder({
 
   const stems = new Map<string, { x: number; y: number; tone: string }>();
   edges.forEach((e) => {
-    if (e.branch)
-      stems.set(e.sourceId, { x: e.sx, y: e.sy, tone: statusOf(e.sourceId) === "passed" ? "active" : "idle" });
+    if (e.branch) stems.set(e.sourceId, { x: e.sx, y: e.sy, tone: statusOf(e.sourceId) === "passed" ? "active" : "idle" });
   });
 
   return (
-    <div className={cn("@container flex h-[34rem] w-[38.75rem] max-w-full flex-col pt-7", className)} {...props}>
+    <div className={cn("@container flex w-[38.75rem] max-w-full flex-col pt-7", className)} {...props}>
       <div className="flex h-7 items-center justify-between">
         <div className="flex min-w-0 items-baseline gap-2">
-          <h3 className="truncate text-[0.8125rem] font-medium text-fg">{title}</h3>
-          <span className="shrink-0 text-[0.75rem] text-muted">{labels.stepCount(total)}</span>
+          <h3 className="truncate text-[13px] font-medium text-white">{title}</h3>
+          <span className="shrink-0 text-xs tabular-nums text-muted">{labels.stepCount(total)}</span>
         </div>
         {phase === "running" ? (
           <button
             type="button"
             onClick={stop}
-            className="inline-flex h-7 items-center gap-2 rounded-md bg-surface px-2.5 text-[0.8125rem] font-medium text-fg transition-colors duration-200 ease-out-quint hover:bg-raised"
+            className="inline-flex h-7 items-center gap-2 rounded-[6px] bg-surface px-2.5 text-[12.5px] font-medium text-white ring-card-soft transition-colors duration-[160ms] hover:bg-raised"
           >
             <span aria-hidden className="size-2 rounded-[0.125rem] bg-fg" />
             {labels.stop}
@@ -536,10 +533,10 @@ export function FlowBuilder({
           <button
             type="button"
             onClick={start}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-solid px-2.5 text-[0.8125rem] font-medium text-solid-fg transition-colors duration-200 ease-out-quint hover:bg-solid-hover active:scale-[0.97] disabled:opacity-45"
+            className="inline-flex h-7 items-center gap-1.5 rounded-[6px] bg-solid pl-2 pr-2.5 text-[12.5px] font-medium text-solid-fg transition-colors duration-[160ms] hover:bg-solid-hover active:scale-[0.97] disabled:opacity-45"
             disabled={!plan.order.length}
           >
-            <Play aria-hidden className="size-3" strokeWidth={2} />
+            <Play aria-hidden className="size-[13px]" strokeWidth={2} />
             {labels.run}
           </button>
         )}
@@ -548,9 +545,9 @@ export function FlowBuilder({
       <div
         ref={viewport}
         tabIndex={0}
-        role="region"
+        role="group"
         aria-label={labels.canvas}
-        className="relative mt-1 overflow-y-auto overflow-x-hidden rounded-md @max-[38rem]:overflow-x-auto [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,black_22px,black_calc(100%-4px),transparent)] [&::-webkit-scrollbar]:hidden"
+        className="relative mt-1.5 overflow-y-auto overflow-x-hidden @max-[38rem]:overflow-x-auto [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,black_22px,black_calc(100%-4px),transparent)] [&::-webkit-scrollbar]:hidden"
         style={{ height: canvasHeight }}
       >
         <div className="relative mx-auto" style={{ width, height }}>
@@ -616,23 +613,22 @@ export function FlowBuilder({
             </div>
           ))}
 
-          <svg aria-hidden className="pointer-events-none absolute inset-0 overflow-visible" width={width} height={height}>
-            {nodes.map((n) => {
-              const s = statusOf(n.step.id);
-              const c = s === "passed" ? LINE_ACTIVE : s === "skipped" ? LINE_DIM : LINE_IDLE;
-              return (
-                <circle
-                  key={`port-${n.step.id}`}
-                  cx={n.x}
-                  cy={n.y + CARD_H}
-                  r={3.25}
-                  fill="var(--color-canvas)"
-                  stroke={c}
-                  strokeWidth={1.5}
-                />
-              );
-            })}
-          </svg>
+          {nodes.map((n) => {
+            const st = statusOf(n.step.id);
+            return (
+              <i
+                key={`port-${n.step.id}`}
+                aria-hidden
+                className={cn(
+                  "pointer-events-none absolute size-[7px] rounded-[50%] bg-surface",
+                  st === "skipped"
+                    ? "[box-shadow:inset_0_0_0_1.5px_rgb(79_176_254/0.2)]"
+                    : "[box-shadow:inset_0_0_0_1.5px_rgb(79_176_254/0.55)]",
+                )}
+                style={{ left: n.x - 3.5, top: n.y + CARD_H - 3.5 }}
+              />
+            );
+          })}
 
           {edges.map((e) => {
             if (!e.branch) return null;
@@ -645,11 +641,7 @@ export function FlowBuilder({
                 key={`label-${e.id}`}
                 className={cn(
                   "absolute flex h-[1.125rem] -translate-x-1/2 -translate-y-1/2 items-center whitespace-nowrap rounded-[0.375rem] px-[0.4375rem] text-[0.6875rem] transition-colors duration-300",
-                  taken
-                    ? "bg-info-bg text-info"
-                    : skipped
-                      ? "bg-[#232a33] text-[#7f99b0] line-through"
-                      : "bg-[#262628] text-muted",
+                  taken ? "bg-info-bg text-info" : skipped ? "bg-[#232a33] text-[#7f99b0] line-through" : "bg-[#262628] text-muted",
                 )}
                 style={{ left: e.tx, top: e.sy + LABEL_Y }}
               >
@@ -674,10 +666,10 @@ export function FlowBuilder({
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute grid size-[1.125rem] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[#29292c] text-muted transition-colors hover:bg-hover hover:text-fg"
+                    className="absolute grid size-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-[50%] bg-surface text-white/46 ring-card-soft transition-colors hover:bg-raised hover:text-fg"
                     style={{ left: e.tx, top: midY }}
                   >
-                    <Plus aria-hidden className="size-2.5" strokeWidth={1.75} />
+                    <Plus aria-hidden className="size-3" strokeWidth={1.75} />
                   </motion.button>
                 );
               })}
@@ -685,9 +677,9 @@ export function FlowBuilder({
         </div>
       </div>
 
-      <div className="mt-[0.9375rem] flex h-[1.125rem] items-center gap-2 text-[0.75rem]" aria-live="polite">
-        {phase === "idle" && hint && <span className="text-muted">{hint}</span>}
-        {phase === "running" && current && (
+      <footer role="status" className="mt-1 flex h-8 items-start gap-2 pt-2 text-xs" aria-live="polite">
+        {(phase === "idle" || (phase === "running" && hint)) && hint && <span className="tabular-nums-none text-muted">{hint}</span>}
+        {phase === "running" && !hint && current && (
           <>
             <span className="inline-flex h-[1.125rem] items-center rounded-[0.25rem] bg-info-bg px-1.5 text-[0.6875rem] text-info">
               {labels.running}
@@ -711,7 +703,7 @@ export function FlowBuilder({
             {current && <span className="truncate text-muted">{current.title}</span>}
           </>
         )}
-      </div>
+      </footer>
     </div>
   );
 }

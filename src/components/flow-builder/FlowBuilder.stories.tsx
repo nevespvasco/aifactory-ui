@@ -5,13 +5,18 @@ import { FlowBuilder, type FlowStep } from "./FlowBuilder";
 
 /** Claude-style dot mark for agent steps. */
 const AgentDots = () => (
-  <svg viewBox="0 0 14 14" fill="#5b8def" stroke="none" aria-hidden>
-    {[2.5, 7, 11.5].flatMap((y) =>
-      [2.5, 7, 11.5].map((x) => (
-        <circle key={`${x}-${y}`} cx={x} cy={y} r={1.45} opacity={(x === 7) !== (y === 7) ? 0.35 : 1} />
-      )),
-    )}
-  </svg>
+  <span aria-hidden className="relative block size-6">
+    {[
+      [6, 6],
+      [11, 6],
+      [15, 6],
+      [11, 11],
+      [6, 15],
+      [15, 15],
+    ].map(([x, y]) => (
+      <i key={`${x}-${y}`} className="absolute size-[3px] rounded-[1px] bg-[#4d8dff]/85" style={{ left: x, top: y }} />
+    ))}
+  </span>
 );
 
 const steps: FlowStep[] = [
@@ -135,7 +140,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/flow-builder-dark.mp4`): a test run starts by itself. */
-export const Overview: Story = { args: { autoRun: true } };
+export const Overview: Story = { args: { autoRun: true, autoRunDelay: 1580 } };
 
 /** Editing state: `+` on every line, step types as badges. */
 export const Editing: Story = {};
