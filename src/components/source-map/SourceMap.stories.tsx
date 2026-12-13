@@ -3,7 +3,7 @@ import { fn } from "storybook/test";
 import { SourceMap, type SourceMapDocument, type SourceMapField } from "./SourceMap";
 
 const GmailIcon = () => (
-  <svg viewBox="52 42 88 66" className="h-[11px] w-[14px]" aria-hidden>
+  <svg viewBox="52 42 88 66" aria-hidden>
     <path fill="#4285f4" d="M58 108h14V74L52 59v43c0 3.32 2.69 6 6 6" />
     <path fill="#34a853" d="M120 108h14c3.32 0 6-2.69 6-6V59l-20 15" />
     <path fill="#fbbc04" d="M120 48v26l20-15v-8c0-7.42-8.47-11.65-14.4-7.2" />
@@ -24,9 +24,8 @@ const document: SourceMapDocument = {
   subject: "Invoice INV-20418 – November retainer",
   meta: "billing@northwind.example · Nov 30",
   paragraphs: [
-    ["Hi team,"],
     [
-      "please find attached ",
+      "Hi team,\n\nplease find attached ",
       { text: "invoice INV-20418", field: "invoice_no" },
       " for the November retainer. The total due is ",
       { text: "$4,280.00", field: "amount" },
@@ -34,19 +33,19 @@ const document: SourceMapDocument = {
       { text: "December 15, 2026", field: "due_date" },
       " by bank transfer to the account ",
       { text: "ending in 7731", field: "account_last4" },
-      ".",
+      ".\n\nThanks,\nMara Lindqvist – ",
+      { text: "Northwind Studio", field: "vendor" },
     ],
-    ["Thanks,\nMara Lindqvist – ", { text: "Northwind Studio", field: "vendor" }],
   ],
 };
 
 const fields: SourceMapField[] = [
   { id: "vendor", name: "vendor", type: "string", value: "Northwind Studio", origin: "input", tone: "blue" },
-  { id: "invoice_no", name: "invoice_no", type: "string", value: "INV-20418", mono: true, origin: "input", tone: "purple" },
-  { id: "amount", name: "amount", type: "number", value: "4280.00", mono: true, origin: "input", tone: "teal" },
-  { id: "due_date", name: "due_date", type: "date", value: "2026-12-15", mono: true, origin: "input", tone: "orange" },
-  { id: "account_last4", name: "account_last4", type: "string", value: "7731", mono: true, origin: "input", tone: "pink" },
-  { id: "vendor_id", name: "vendor_id", type: "string", value: "V-1182", mono: true, origin: "external", originLabel: "Books", originIcon: <BooksIcon /> },
+  { id: "invoice_no", name: "invoice_no", type: "string", value: "INV-20418", origin: "input", tone: "purple" },
+  { id: "amount", name: "amount", type: "number", value: "4280.00", origin: "input", tone: "teal" },
+  { id: "due_date", name: "due_date", type: "date", value: "2026-12-15", origin: "input", tone: "orange" },
+  { id: "account_last4", name: "account_last4", type: "string", value: "7731", origin: "input", tone: "pink" },
+  { id: "vendor_id", name: "vendor_id", type: "string", value: "V-1182", origin: "external", originLabel: "Books", originIcon: <BooksIcon /> },
   { id: "po_number", name: "po_number", type: "string", origin: "missing", originLabel: "Not in input" },
 ];
 
@@ -62,7 +61,6 @@ const meta = {
     autoPlay: true,
     startDelayMs: 900,
     stepMs: 600,
-    readingLabel: "Reading...",
     onPausedChange: fn(),
   },
   argTypes: {

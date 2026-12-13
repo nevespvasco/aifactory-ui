@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type HTMLAttributes, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 import { useFitScale } from "@/lib/use-fit-scale";
@@ -36,8 +36,20 @@ export interface JudgeBracketLabels {
   done: string;
   /** Name of a match in the first two rounds, e.g. "Semifinal 2". The final uses the round label alone. */
   matchTitle: (round: string, number: number) => string;
-  /** Accessible name of a bracket card; `score` is formatted and only given once the match is decided. */
+  /** Accessible name of a bracket card; `score` is formatted and only given once the match is decided. Cards are part of their match button, so the bracket no longer applies it. */
   entrant: (name: string, score: string | undefined, match: string) => string;
+  /** Accessible name of the bracket group: "8 attempts, judged by Claude Opus". */
+  group: (count: number, judge: string) => string;
+  /** Accessible name of a match button; `top` / `bottom` are the entrant names once known, `note` says what the judge is doing or decided. */
+  match: (title: string, top: string | undefined, bottom: string | undefined, note: string | undefined) => string;
+  /** Note of the match being judged, appended to its button name. */
+  beingJudged: string;
+  /** Name of an entrant slot that is not filled yet. */
+  toBeDecided: string;
+  /** Accessible name of the comparison panel. */
+  panel: string;
+  /** Accessible name of an entrant's answer in the panel. */
+  answer: (name: string) => string;
   /** Panel status of a decided match that is not the final; `scores` is e.g. "9.1 – 7.4". */
   advances: (winner: string, scores: string) => string;
   /** Panel status of the decided final. */
@@ -104,7 +116,13 @@ const defaultLabels: JudgeBracketLabels = {
   entrant: (name, score, match) => `${name}${score !== undefined ? ` ${score}` : ""}, ${match}`,
   advances: (winner, scores) => `${winner} advances · ${scores}`,
   wins: (winner, scores) => `${winner} wins · ${scores}`,
-  comparing: (judge) => `${judge} is comparing...`,
+  comparing: (judge) => `${judge} is comparing…`,
+  group: (count, judge) => `${count} attempts, judged by ${judge}`,
+  match: (title, top, bottom, note) => `${title}: ${top ?? "to be decided"} against ${bottom ?? "to be decided"}${note ? `, ${note}` : ""}`,
+  beingJudged: "being judged",
+  toBeDecided: "to be decided",
+  panel: "Match",
+  answer: (name) => `Answer of ${name}`,
   progress: (round, decided, total) => (
     <>
       {round} · {decided}/{total}
@@ -135,7 +153,7 @@ function connector(x: number, y1: number, y2: number) {
 }
 
 const JudgeMark = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden className="text-muted">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden className="text-white/45">
     <path d="M2 3.5h2.5v9H2M4.5 8h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     <circle cx="11.5" cy="8" r="2.3" fill="currentColor" />
   </svg>
@@ -144,7 +162,7 @@ const JudgeMark = () => (
 const IconTile = ({ children, dim }: { children?: ReactNode; dim?: boolean }) => (
   <span
     className={cn(
-      "flex size-[1.125rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-white/[0.06] bg-[#151517] transition-opacity duration-300",
+      "flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-card ring-card transition-opacity duration-300 [&_svg]:size-[11px]",
       dim && "opacity-55",
     )}
   >
@@ -152,25 +170,7 @@ const IconTile = ({ children, dim }: { children?: ReactNode; dim?: boolean }) =>
   </span>
 );
 
-function Shimmer({ children, on }: { children: string; on: boolean }) {
-  const reduce = useReducedMotion();
-  if (!on || reduce) return <>{children}</>;
-  return (
-    <motion.span
-      className="bg-clip-text text-transparent"
-      style={{
-        backgroundImage:
-          "linear-gradient(90deg, var(--color-muted) 0%, var(--color-muted) 35%, var(--color-fg) 50%, var(--color-muted) 65%, var(--color-muted) 100%)",
-        backgroundSize: "300% 100%",
-      }}
-      initial={{ backgroundPosition: "100% 0" }}
-      animate={{ backgroundPosition: "0% 0" }}
-      transition={{ duration: 1.1, ease: "linear", repeat: Infinity, repeatDelay: 0.1 }}
-    >
-      {children}
-    </motion.span>
-  );
-}
+const shineKeyframes = "@keyframes ui-judge-bracket-shine{from{background-position:0% 0}to{background-position:120% 0}}";
 
 /**
  * Single-elimination bracket where a judge model compares 8 candidate solutions pair by pair. Winners
@@ -191,7 +191,7 @@ export function JudgeBracket({
   defaultSelectedMatch = null,
   onSelectedMatchChange,
   autoPlay = true,
-  startDelay = 1600,
+  startDelay = 1800,
   matchDuration = 1820,
   roundLabels = ["Quarterfinal", "Semifinal", "Final"],
   idleLabel = "Not judged yet",
@@ -289,12 +289,10 @@ export function JudgeBracket({
     return { entrant, match, side, score: isDecided ? r?.scores[side] : undefined, won, active: match === activeMatch };
   };
 
-  const fade = (delay = 0, duration = 0.3) =>
-    reduce ? { duration: 0 } : { duration, delay, ease: [0.22, 1, 0.36, 1] as const };
-
   const cards: ReactNode[] = [];
   const paths: ReactNode[] = [];
   const counts = [8, 4, 2];
+  const raised = "[box-shadow:0_0_0_0.5px_rgba(255,255,255,0.16),0_2px_6px_-2px_rgba(0,0,0,0.5)]";
   for (let col = 0; col < 3; col++) {
     for (let i = 0; i < counts[col]; i++) {
       const s = slot(col, i);
@@ -315,57 +313,78 @@ export function JudgeBracket({
           />,
         );
       }
-      const style = { left: x, top: y - CARD_H / 2, width: CARD_W, height: CARD_H };
-      if (!s.entrant) {
-        cards.push(
-          <div
-            key={`c${col}-${i}`}
-            aria-hidden
-            className="absolute rounded-lg border border-dashed border-white/[0.14] bg-white/[0.012]"
-            style={style}
-          />,
-        );
-        continue;
-      }
-      const lost = s.won === false;
-      cards.push(
-        <motion.button
-          key={`c${col}-${i}-${s.entrant.id}`}
-          type="button"
-          onClick={() => select(s.match)}
-          aria-pressed={shown === s.match}
-          aria-label={text.entrant(s.entrant.name, s.score !== undefined ? formatScore(s.score) : undefined, matchTitle(s.match))}
-          initial={col === 0 || !animateIn ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={fade(0.05, 0.45)}
-          className={cn(
-            "absolute flex items-center gap-[0.4375rem] rounded-lg border bg-surface pr-2.5 pl-2.5 text-left text-[0.78125rem]",
-            "transition-[border-color,background-color] duration-200 hover:border-white/[0.16] hover:bg-[#1f1f21]",
-            s.active ? "border-white/[0.13]" : "border-white/[0.08]",
-            shown === s.match && status !== "idle" && !s.active && "border-white/[0.13]",
-          )}
-          style={style}
-        >
-          <motion.span
-            key={s.won === undefined ? "open" : "closed"}
-            initial={col === 0 && s.won !== undefined && animateIn ? { opacity: 0 } : false}
-            animate={{ opacity: 1 }}
-            transition={fade(0.22, 0.35)}
-            className="flex min-w-0 flex-1 items-center gap-[0.4375rem]"
-          >
-            <IconTile dim={lost}>{s.entrant.icon}</IconTile>
-            <span className={cn("truncate transition-colors duration-300", lost ? "text-muted" : "text-fg")}>
-              <Shimmer on={s.active}>{s.entrant.name}</Shimmer>
-            </span>
-          </motion.span>
-          {/* flex ignores this space; it keeps name and score apart in the text that assistive tech and axe read */}
-          {s.score !== undefined && " "}
-          {s.score !== undefined && (
-            <span className={cn("shrink-0 tabular-nums text-[0.78125rem]", lost ? "text-subtle" : "text-fg")}>{formatScore(s.score)}</span>
-          )}
-        </motion.button>,
-      );
     }
+  }
+
+  const matchBox = (m: number) => {
+    const col = roundOf(m);
+    const first = col === 0 ? m * 2 : col === 1 ? (m - 4) * 2 : 0;
+    const top = slotY(col, first) - CARD_H / 2;
+    const gap = slotY(col, first + 1) - slotY(col, first);
+    return { col, first, top, gap };
+  };
+
+  for (let m = 0; m < TOTAL; m++) {
+    const { col, first, top, gap } = matchBox(m);
+    const [pa, pb] = bracket.players[m];
+    const isDecided = m < decided;
+    const win = bracket.winners[m];
+    const note = m === activeMatch ? text.beingJudged : isDecided && win ? (m === TOTAL - 1 ? text.wins : text.advances)(win.name, results[m]?.scores.map(formatScore).join(" – ") ?? "") : undefined;
+    const marked = m === activeMatch || (shown === m && status !== "idle");
+    cards.push(
+      <button
+        key={`m${m}`}
+        type="button"
+        onClick={() => select(m)}
+        aria-pressed={shown === m}
+        aria-label={text.match(matchTitle(m), pa?.name, pb?.name, note)}
+        className={cn("absolute block text-left transition-opacity duration-200", selected !== null && selected !== m && "opacity-50")}
+        style={{ left: COL_X[col], top, width: CARD_W, height: gap + CARD_H }}
+      >
+        {[0, 1].map((side) => {
+          const s = slot(col, first + side);
+          const style = { top: side * gap, height: CARD_H };
+          if (!s.entrant) {
+            return (
+              <span key={side} className="absolute inset-x-0 rounded-[10px] border border-white/14 bg-white/2" style={style} />
+            );
+          }
+          const lost = s.won === false;
+          return (
+            <span
+              key={`${side}-${s.entrant.id}`}
+              className={cn(
+                "absolute inset-x-0 flex items-center gap-[0.4375rem] rounded-[10px] bg-card pr-[9px] pl-2.5 text-[12.5px]",
+                "transition-shadow duration-300",
+                marked ? raised : "ring-card",
+                col > 0 && animateIn && "animate-[ui-fade_0.45s_cubic-bezier(0.22,1,0.36,1)_0.05s_both]",
+              )}
+              style={style}
+            >
+              <IconTile dim={lost}>{s.entrant.icon}</IconTile>
+              <span
+                className={cn(
+                  "min-w-0 flex-1 truncate bg-clip-text text-[12.5px] leading-[18px] font-medium transition-colors duration-300",
+                  s.active && !reduce
+                    ? "animate-[ui-judge-bracket-shine_0.9s_linear_infinite] bg-[linear-gradient(90deg,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0.95)_50%,rgba(255,255,255,0.45)_100%)] bg-[length:200%_100%] text-transparent"
+                    : lost
+                      ? "text-muted"
+                      : "text-fg",
+                )}
+              >
+                {s.entrant.name}
+              </span>
+              {s.score !== undefined && (
+                <>
+                  {" "}
+                  <span className={cn("shrink-0 text-[12.5px] tabular-nums", lost ? "text-subtle" : "text-fg")}>{formatScore(s.score)}</span>
+                </>
+              )}
+            </span>
+          );
+        })}
+      </button>,
+    );
   }
 
   const [a, b] = bracket.players[shown] ?? [];
@@ -377,97 +396,82 @@ export function JudgeBracket({
       : status === "judging" && shown === decided
         ? text.comparing(judge)
         : idleLabel;
+  const activeRound = roundOf(live);
 
   return (
     <section {...props} aria-label={text.bracket(title, task)} className={cn("@container flex w-[42.5rem] max-w-full flex-col text-[0.8125rem]", className)}>
-      <header className="flex h-5 items-center gap-2">
+      <style href="ui-judge-bracket-shine" precedence="default">{shineKeyframes}</style>
+      <header className="flex h-5 items-center gap-2 px-0.5">
         <JudgeMark />
-        <span className="font-medium text-fg">{title}</span>
-        <span className="min-w-0 flex-1 truncate text-muted">{task}</span>
-        {status !== "idle" && (
-          <motion.span
-            initial={reduce ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={fade(0, 0.12)}
-            className={cn(
-              "mr-[0.3125rem] flex h-[1.125rem] items-center gap-1 rounded-[0.25rem] px-1.5 text-[0.75rem]",
-              status === "done" ? "bg-success-bg text-success" : "bg-[#0f3561] text-[#80b0ee]",
-            )}
-          >
-            {status === "judging" && (
-              <span aria-hidden className="size-[0.5625rem] animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />
-            )}
-            {status === "done" ? text.done : judgingLabel}
-          </motion.span>
-        )}
-        <span className="shrink-0 text-muted" aria-live="polite">
+        <span className="text-[13px] leading-4 font-medium text-white">{title}</span>
+        <span className="min-w-0 flex-1 truncate text-[13px] leading-4 text-white/45">{task}</span>
+        <span
+          className={cn(
+            "mr-[1.4375rem] flex h-[18px] items-center gap-[3.5px] rounded-[4px] pr-1.5 pl-[3.5px] text-[11px] leading-[14px] font-medium transition-opacity duration-200",
+            status === "idle" && "opacity-0",
+            status === "done" ? "bg-success-bg text-success" : "bg-[#0077ff]/23 text-[#70b8ff]",
+          )}
+        >
+          {status !== "done" && (
+            <svg aria-hidden viewBox="0 0 11 11" fill="none" className="size-[11px] animate-[spin_0.9s_linear_infinite] motion-reduce:animate-none">
+              <circle cx="5.5" cy="5.5" r="4.25" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1.5" />
+              <path d="M9.75 5.5A4.25 4.25 0 0 0 5.5 1.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          )}
+          {status === "done" ? text.done : judgingLabel}
+        </span>
+        <span className="shrink-0 text-[12px] leading-[15px] text-white/45 tabular-nums" aria-live="polite">
           {text.progress(roundLabels[roundOf(live)], decided, TOTAL)}
         </span>
       </header>
 
-      <div className="mt-2 grid h-4 items-center text-[0.625rem] tracking-[0.06em] text-subtle uppercase" style={{ gridTemplateColumns: `${COL_X[1]}px ${COL_X[2] - COL_X[1]}px 1fr`, ...fitStyle }}>
-        {roundLabels.map((l) => (
-          <span key={l}>{l}</span>
+      <div className="mt-[9px] grid h-4 items-center text-[10px] font-medium tracking-[0.5px] uppercase" style={{ gridTemplateColumns: `${COL_X[1]}px ${COL_X[2] - COL_X[1]}px 1fr`, ...fitStyle }}>
+        {roundLabels.map((l, r) => (
+          <span key={l} className={r === activeRound ? "text-white/45" : "text-white/28"}>
+            {l}
+          </span>
         ))}
       </div>
 
-      <div ref={fit.ref} className="relative mt-2 h-[24rem] w-full" style={fitStyle}>
+      <div ref={fit.ref} role="group" aria-label={text.group(entrants.length, judge)} className="relative mt-[9px] h-[24rem] w-full" style={fitStyle}>
         <svg className="pointer-events-none absolute inset-0 overflow-visible" width="100%" height="384" aria-hidden>
           {paths}
         </svg>
         {cards}
       </div>
 
-      <div className="mt-[1.0625rem] rounded-xl border border-white/[0.07] bg-surface px-3.5 pt-3 pb-3.5">
-        <motion.div
-          key={`h${shown}-${panelStatus}`}
-          initial={reduce ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={fade(0, 0.2)}
-          className="flex h-5 items-center justify-between gap-4"
-        >
-          <span className="font-medium text-fg">{matchTitle(shown)}</span>
-          <span className="truncate text-[0.78125rem] text-muted">{panelStatus}</span>
-        </motion.div>
-        <motion.div
-          key={`b${shown}-${a?.id ?? ""}-${b?.id ?? ""}`}
-          initial={reduce ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={fade(0, 0.2)}
-          className="mt-2.5 grid grid-cols-2 gap-2 @max-[34rem]:grid-cols-1"
-        >
+      <section aria-label={text.panel} className={cn("mt-[18px] rounded-xl bg-card px-3.5 pt-3.5 pb-3 ring-card", !reduce && "animate-[ui-fade_0.22s_ease_both]")}>
+        <div className="flex h-4 items-center justify-between gap-4">
+          <span className="text-[13px] leading-4 font-medium text-white">{matchTitle(shown)}</span>
+          <span className="truncate text-[12px] leading-[15px] text-white/45">{panelStatus}</span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 @max-[34rem]:grid-cols-1">
           {[a, b].map((e, k) => {
-            // The eliminated side is dimmed on its surface, border and icon, never on its text (keeps 4.5:1).
+            // The eliminated side is dimmed on its surface and icon, never on its text (keeps 4.5:1).
             const out = e != null && shownDecided && shownWinner?.id !== e.id;
             return e ? (
-              <div
-                key={e.id}
-                className={cn(
-                  "min-w-0 rounded-lg border px-2.5 pt-2 pb-2.5 transition-colors duration-300",
-                  out ? "border-white/[0.04] bg-[#202022]" : "border-white/[0.08] bg-[#242426]",
-                )}
-              >
-                <div className="flex h-5 items-center gap-[0.4375rem]">
+              <div key={e.id} className={cn("h-[133px] min-w-0 rounded-[9px] bg-white/4 px-2.5 pt-[9px] transition-opacity duration-300 ring-inset-soft", out && "bg-white/3")}>
+                <div className="flex h-[18px] items-center gap-[0.4375rem]">
                   <IconTile dim={out}>{e.icon}</IconTile>
-                  <span className={cn("truncate font-medium", out ? "text-muted" : "text-fg")}>{e.name}</span>
+                  <span className={cn("truncate text-[12.5px] leading-[15px] font-medium", out ? "text-muted" : "text-fg")}>{e.name}</span>
                   {shownDecided && (
-                    <span className={cn("ml-auto text-[0.75rem] tabular-nums", out ? "text-subtle" : "text-muted")}>{results[shown]?.scores[k] !== undefined ? formatScore(results[shown].scores[k]) : undefined}</span>
+                    <span className={cn("ml-auto text-[12px] tabular-nums", out ? "text-subtle" : "text-muted")}>{results[shown]?.scores[k] !== undefined ? formatScore(results[shown].scores[k]) : undefined}</span>
                   )}
                 </div>
-                {e.meta && <p className="mt-[0.1875rem] truncate text-[0.6875rem] leading-4 text-subtle">{e.meta}</p>}
+                {e.meta && <p className="mt-[5px] truncate text-[11px] leading-3.5 text-white/28 tabular-nums">{e.meta}</p>}
                 {(e.summary || e.snippet) && (
-                  <p className={cn("mt-1 text-[0.75rem] leading-[1.125rem]", out ? "text-muted" : "text-fg-soft")}>
+                  <p role="group" aria-label={text.answer(e.name)} className={cn("mt-[5px] text-[12px] leading-[1.45]", out ? "text-muted" : "text-fg-soft")}>
                     {e.summary}
-                    {e.snippet && <span className="block">{e.snippet}</span>}
+                    {e.snippet && <> {e.snippet}</>}
                   </p>
                 )}
               </div>
             ) : (
-              <div key={k} aria-hidden className="h-[5.5rem] rounded-lg border border-dashed border-white/[0.12]" />
+              <div key={k} aria-hidden className="h-[133px] rounded-[9px] border border-dashed border-white/12" />
             );
           })}
-        </motion.div>
-      </div>
+        </div>
+      </section>
     </section>
   );
 }

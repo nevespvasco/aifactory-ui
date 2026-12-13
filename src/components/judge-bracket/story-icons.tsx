@@ -12,34 +12,42 @@ const Svg = ({ size = 12, children, ...p }: P & { children: ReactNode }) => (
 );
 
 export const ClaudeGlyph = (p: P) => (
-  <Svg {...p}>
-    <g stroke="#d97757" strokeWidth="1.6" strokeLinecap="round">
-      {[0, 30, 60, 90, 120, 150].map((a) => (
-        <line key={a} x1="8" y1="1.4" x2="8" y2="14.6" transform={`rotate(${a} 8 8)`} />
-      ))}
-    </g>
+  <Svg className="text-white/62" {...p}>
+    <path
+      d="M8 1.4v13.2M2.3 4.7l11.4 6.6M2.3 11.3l11.4-6.6"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+    />
   </Svg>
 );
 
 export const OpenAIGlyph = (p: P) => (
-  <Svg {...p}>
-    <g stroke="#ececee" strokeWidth="1" fill="none">
-      {[0, 60, 120, 180, 240, 300].map((a) => (
-        <path key={a} d="M8 1.8c2 0 3.5 1.4 3.5 3.2v3.6L8 10.7" transform={`rotate(${a} 8 8)`} strokeLinecap="round" />
-      ))}
-    </g>
+  <Svg className="text-white" {...p}>
+    <path
+      d="M8 1.8c2 0 3.5 1.4 3.5 3.2v3.6L8 10.7M8 14.2c-2 0-3.5-1.4-3.5-3.2V7.4L8 5.3M13.2 5l-3.1 1.8M2.8 11l3.1-1.8"
+      stroke="currentColor"
+      strokeWidth="1"
+      fill="none"
+      strokeLinecap="round"
+    />
   </Svg>
 );
 
 export const GeminiGlyph = (p: P) => (
-  <Svg {...p}>
-    <path d="M8 1c.5 3.9 3.1 6.5 7 7-3.9.5-6.5 3.1-7 7-.5-3.9-3.1-6.5-7-7 3.9-.5 6.5-3.1 7-7Z" fill="#3b82f6" />
+  <Svg className="text-white/62" {...p}>
+    <path d="M8 1c.2 2 .8 3.2 1.4 4.2L8 8Z" fill="currentColor" />
+    <path d="M15 8c-2 .2-3.200.8-4.200 1.400L8 8Z" fill="currentColor" />
+    <path d="M8 15c-.2-2-.8-3.200-1.400-4.200L8 8Z" fill="currentColor" />
+    <path d="M1 8c2-.2 3.200-.8 4.200-1.400L8 8Z" fill="currentColor" />
+    <path d="M9.400 5.200C10.800 6.400 12.800 7.600 15 8L8 8Z" fill="currentColor" opacity="0.7" />
+    <path d="M6.600 10.800C5.200 9.600 3.200 8.400 1 8L8 8Z" fill="currentColor" opacity="0.7" />
   </Svg>
 );
 
 export const GrokGlyph = (p: P) => (
-  <Svg {...p}>
-    <g stroke="#ececee" strokeWidth="1.4" strokeLinecap="round">
+  <Svg className="text-white" {...p}>
+    <g stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
       <path d="M12.2 5.6A4.8 4.8 0 1 1 9.8 3.4" />
       <path d="M3.2 13.6 13.4 2.6" />
     </g>

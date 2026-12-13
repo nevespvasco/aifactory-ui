@@ -55,14 +55,14 @@ const entrants: JudgeEntrant[] = [
     id: "button-debounce",
     name: "Button debounce",
     icon: <GeminiGlyph />,
-    meta: "Gemini · +6 −1 · 1 file · 40/42 tests",
+    meta: "Gemini · +6 −0 · 1 file · 40/42 tests",
     summary: "Disables the pay button for two seconds after a click, so a double click sends one request.",
   },
   {
     id: "refund-later",
     name: "Refund later",
     icon: <GrokGlyph />,
-    meta: "Grok · +38 −0 · 3 files · 42/42 tests",
+    meta: "Grok · +38 −0 · 2 files · 42/42 tests",
     summary: "Lets duplicates through and refunds the second charge from a nightly job.",
   },
 ];
@@ -152,7 +152,13 @@ export const Translated: Story = {
       entrant: (name, score, match) => `${name}${score !== undefined ? ` ${score}` : ""}, ${match}`,
       advances: (winner, scores) => `${winner} avança · ${scores}`,
       wins: (winner, scores) => `${winner} vence · ${scores}`,
-      comparing: (judge) => `${judge} está a comparar...`,
+      comparing: (judge) => `${judge} está a comparar…`,
+      group: (count, judge) => `${count} tentativas, avaliadas por ${judge}`,
+      match: (title, top, bottom, note) => `${title}: ${top ?? "por decidir"} contra ${bottom ?? "por decidir"}${note ? `, ${note}` : ""}`,
+      beingJudged: "a ser avaliada",
+      toBeDecided: "por decidir",
+      panel: "Jogo",
+      answer: (name) => `Resposta de ${name}`,
       progress: (round, decided, total) => (
         <>
           {round} · {decided}/{total}
