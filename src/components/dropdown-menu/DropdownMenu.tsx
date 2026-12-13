@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { DropdownMenu as Radix } from "radix-ui";
-import { Check, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export interface DropdownMenuItem {
@@ -11,7 +10,7 @@ export interface DropdownMenuItem {
   label: string;
   /** Leading icon (16px). */
   icon?: ReactNode;
-  /** Keyboard hint at the right edge, e.g. "⌘R" (text, or your own key caps). */
+  /** Keyboard hint at the right edge, e.g. "⌘O" (text, or your own key caps). */
   shortcut?: ReactNode;
   /** A second, quieter line under the label for choices that are not self-explanatory. */
   description?: ReactNode;
@@ -23,6 +22,17 @@ export interface DropdownMenuItem {
   items?: DropdownMenuEntry[];
   /** Called when this item is chosen. */
   onSelect?: () => void;
+}
+
+export interface DropdownMenuSeparator {
+  type: "separator";
+  id?: string;
+}
+
+export interface DropdownMenuLabel {
+  type: "label";
+  id?: string;
+  label: string;
 }
 
 export interface DropdownMenuCheckboxItem {
@@ -37,22 +47,19 @@ export interface DropdownMenuCheckboxItem {
   onCheckedChange?: (checked: boolean) => void;
 }
 
-export interface DropdownMenuSeparator {
-  type: "separator";
-  id?: string;
-}
-
-export interface DropdownMenuLabel {
-  type: "label";
-  id?: string;
+export interface DropdownMenuRadioItem {
+  type: "radio";
+  id: string;
   label: string;
+  icon?: ReactNode;
+  /** Whether this is the current choice of its group (controlled by the parent). */
+  checked: boolean;
+  disabled?: boolean;
+  /** Called when this choice is picked. */
+  onSelect?: () => void;
 }
 
-export type DropdownMenuEntry =
-  | DropdownMenuItem
-  | DropdownMenuCheckboxItem
-  | DropdownMenuSeparator
-  | DropdownMenuLabel;
+export type DropdownMenuEntry = DropdownMenuItem | DropdownMenuCheckboxItem | DropdownMenuRadioItem | DropdownMenuSeparator | DropdownMenuLabel;
 
 export interface DropdownMenuProps {
   /** Menu entries, top to bottom. */
@@ -81,45 +88,91 @@ export interface DropdownMenuProps {
   header?: ReactNode;
   /** Class for the menu surface. */
   contentClassName?: string;
+  /** Translatable text. */
+  labels?: { menu?: string };
+}
+
+function Keyframes() {
+  return (
+    <>
+      <style href="ui-dmc-in" precedence="default">
+        {"@keyframes ui-dmc-in{from{opacity:0;transform:scale(0.96) translateY(-4px)}to{opacity:1;transform:none}}"}
+      </style>
+      <style href="ui-dmc-in-side" precedence="default">
+        {"@keyframes ui-dmc-in-side{from{opacity:0;transform:scale(0.98)}to{opacity:1;transform:none}}"}
+      </style>
+      <style href="ui-dmc-draw" precedence="default">
+        {"@keyframes ui-dmc-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}"}
+      </style>
+    </>
+  );
 }
 
 const surface =
-  "z-50 min-w-[10.5rem] rounded-xl border border-line-strong bg-overlay p-[0.21875rem] shadow-overlay " +
-  "origin-[var(--radix-dropdown-menu-content-transform-origin)] data-[state=open]:animate-pop-in";
+  "min-w-[10.5rem] rounded-xl bg-surface p-1 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_12px_32px_-8px_rgb(0_0_0/0.6)] outline-none";
+
+const contentAnim =
+  surface + " z-50 outline-none origin-[var(--radix-dropdown-menu-content-transform-origin)] data-[state=open]:animate-[ui-dmc-in_0.22s_cubic-bezier(0.22,1,0.36,1)_both]";
+const subAnim =
+  surface + " z-50 outline-none origin-[var(--radix-dropdown-menu-content-transform-origin)] data-[state=open]:animate-[ui-dmc-in-side_0.16s_cubic-bezier(0.22,1,0.36,1)_both]";
 
 const itemClass =
-  "relative flex h-[2.0625rem] cursor-default select-none items-center gap-[0.5625rem] rounded-lg pl-[0.625rem] pr-[0.6875rem] text-[0.8125rem] text-muted outline-none " +
-  "transition-colors duration-100 data-[highlighted]:bg-hover data-[highlighted]:text-fg data-[state=open]:bg-hover " +
-  "data-[disabled]:pointer-events-none data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.6]";
+  "group relative flex h-8 shrink-0 cursor-default select-none items-center gap-[9.5px] rounded-[8px] pl-[10.5px] pr-2.5 text-[13px] text-fg-soft outline-none " +
+  "transition-colors duration-120 data-[highlighted]:text-fg data-[state=open]:text-fg data-[state=checked]:font-medium data-[state=checked]:text-fg " +
+  "data-[disabled]:pointer-events-none data-[disabled]:opacity-40";
 
-const dangerClass = "text-danger data-[highlighted]:bg-danger-bg data-[highlighted]:text-danger-strong";
+const iconClass =
+  "grid size-[15px] shrink-0 place-items-center text-subtle transition-colors duration-120 group-data-[highlighted]:text-fg group-data-[state=open]:text-fg group-data-[state=checked]:text-fg [&_svg]:size-[15px] [&_svg]:shrink-0 [&_svg]:stroke-[1.6]";
+
+const dangerClass = "text-[#ff6b5f] data-[highlighted]:text-[#ff6b5f]";
+
+function MenuList({ label, children }: { label?: string; children: ReactNode }) {
+  return (
+    <div role="menu" aria-label={label} className="flex flex-col gap-px">
+      {children}
+    </div>
+  );
+}
+
+function CheckMark() {
+  return (
+    <span aria-hidden className="grid size-3.5 shrink-0 place-items-center">
+      <Radix.ItemIndicator>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="size-3.5 text-fg">
+          <path d="M20 6 9 17l-5-5" pathLength={1} className="[stroke-dasharray:1] animate-[ui-dmc-draw_0.28s_cubic-bezier(0.22,1,0.36,1)_0.04s_both]" />
+        </svg>
+      </Radix.ItemIndicator>
+    </span>
+  );
+}
 
 function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (id: string) => void }) {
   return (
     <>
       {items.map((entry, i) => {
         if (entry.type === "separator") {
-          return <Radix.Separator key={entry.id ?? `sep-${i}`} className="mx-[0.40625rem] my-[0.28125rem] h-px bg-line-strong" />;
+          return <Radix.Separator key={entry.id ?? `sep-${i}`} className="mx-1.5 my-1 h-px shrink-0 bg-fill" />;
         }
         if (entry.type === "label") {
           return (
-            <Radix.Label key={entry.id ?? `label-${i}`} className="px-[0.625rem] pb-1 pt-2 text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-subtle">
+            <Radix.Label key={entry.id ?? `label-${i}`} className="px-2.5 pb-[5px] pt-1.5 text-xs font-medium leading-[15px] text-white/28">
               {entry.label}
             </Radix.Label>
           );
         }
-        const danger = entry.type !== "checkbox" && entry.danger;
-        const description = entry.type === "checkbox" ? undefined : entry.description;
+        const plain = entry.type === "checkbox" || entry.type === "radio";
+        const danger = !plain && entry.danger;
+        const description = plain ? undefined : entry.description;
         const inner = (
           <>
             {entry.icon !== undefined && (
-              <span aria-hidden className={cn("grid size-4 place-items-center", !danger && "text-subtle")}>
+              <span aria-hidden className={cn(iconClass, danger && "text-[#ff6b5f] group-data-[highlighted]:text-[#ff6b5f]")}>
                 {entry.icon}
               </span>
             )}
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate">{entry.label}</span>
-              {description && <span className="truncate text-[0.75rem] text-subtle">{description}</span>}
+              {description && <span className="truncate text-xs text-subtle">{description}</span>}
             </span>
           </>
         );
@@ -129,19 +182,33 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
               key={entry.id}
               checked={entry.checked}
               disabled={entry.disabled}
-              className={cn(itemClass, "data-[state=checked]:text-fg")}
+              className={itemClass}
               onCheckedChange={(c) => {
                 entry.onCheckedChange?.(c);
                 onSelect?.(entry.id);
               }}
             >
               {inner}
-              <span aria-hidden className="grid size-4 place-items-center">
-                <Radix.ItemIndicator>
-                  <Check className="!size-[0.875rem] text-fg" />
-                </Radix.ItemIndicator>
-              </span>
+              <CheckMark />
             </Radix.CheckboxItem>
+          );
+        }
+        if (entry.type === "radio") {
+          return (
+            <Radix.RadioGroup key={entry.id} value={entry.checked ? entry.id : ""} className="contents">
+              <Radix.RadioItem
+                value={entry.id}
+                disabled={entry.disabled}
+                className={itemClass}
+                onSelect={() => {
+                  entry.onSelect?.();
+                  onSelect?.(entry.id);
+                }}
+              >
+                {inner}
+                <CheckMark />
+              </Radix.RadioItem>
+            </Radix.RadioGroup>
           );
         }
         if (entry.items?.length) {
@@ -149,11 +216,20 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
             <Radix.Sub key={entry.id}>
               <Radix.SubTrigger disabled={entry.disabled} className={cn(itemClass, danger && dangerClass)}>
                 {inner}
-                <ChevronRight aria-hidden className="!size-[0.875rem] text-subtle" />
+                <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="size-3.5 shrink-0 text-white/28">
+                  <path
+                    d="m9 18 6-6-6-6"
+                    pathLength={1}
+                    className="[stroke-dasharray:1]"
+                  />
+                </svg>
               </Radix.SubTrigger>
               <Radix.Portal>
-                <Radix.SubContent sideOffset={6} alignOffset={-4} className={surface}>
-                  <Entries items={entry.items} onSelect={onSelect} />
+                <Radix.SubContent role="presentation" sideOffset={8} alignOffset={-4} className={subAnim}>
+                  <Keyframes />
+                  <MenuList label={entry.label}>
+                    <Entries items={entry.items} onSelect={onSelect} />
+                  </MenuList>
                 </Radix.SubContent>
               </Radix.Portal>
             </Radix.Sub>
@@ -170,7 +246,7 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
             }}
           >
             {inner}
-            {entry.shortcut && <span className="pl-4 text-[0.75rem] tracking-[0.04em] text-subtle">{entry.shortcut}</span>}
+            {entry.shortcut && <kbd className="ml-auto pl-4 font-sans text-xs tracking-[0.48px] text-white/28">{entry.shortcut}</kbd>}
           </Radix.Item>
         );
       })}
@@ -178,7 +254,7 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
   );
 }
 
-/** Button-triggered menu with icons, shortcuts, separators, checkbox items, submenus and a destructive style. */
+/** Button-triggered menu with icons, shortcuts, separators, checkbox and radio items, submenus and a destructive style. */
 export function DropdownMenu({
   items,
   children,
@@ -189,10 +265,11 @@ export function DropdownMenu({
   modal = true,
   side = "bottom",
   align = "end",
-  sideOffset = 5,
+  sideOffset = 6,
   disabled,
   header,
   contentClassName,
+  labels,
 }: DropdownMenuProps) {
   return (
     <Radix.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} modal={modal}>
@@ -201,14 +278,18 @@ export function DropdownMenu({
       </Radix.Trigger>
       <Radix.Portal>
         <Radix.Content
+          role="presentation"
           side={side}
           align={align}
           sideOffset={sideOffset}
           collisionPadding={8}
-          className={cn(surface, contentClassName)}
+          className={cn(contentAnim, contentClassName)}
         >
+          <Keyframes />
           {header}
-          <Entries items={items} onSelect={onSelect} />
+          <MenuList label={labels?.menu}>
+            <Entries items={items} onSelect={onSelect} />
+          </MenuList>
         </Radix.Content>
       </Radix.Portal>
     </Radix.Root>

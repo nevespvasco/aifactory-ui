@@ -1,10 +1,28 @@
 import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { Bell, ChevronDown, Copy, Ellipsis, FolderClosed, Link, Goal, Repeat2, Trash2 } from "lucide-react";
+import { Archive, ArrowDownAZ, Atom, Bell, Bot, ChevronDown, CircleDollarSign, Clock, Copy, Ellipsis, FlaskConical, FolderClosed, Link, Goal, Repeat2, Timer, Trash2 } from "lucide-react";
 import { DropdownMenu, type DropdownMenuEntry } from "./DropdownMenu";
 
-function runItems(notify: boolean, setNotify: (v: boolean) => void): DropdownMenuEntry[] {
+const folders = ["Evals", "Agents", "Experiments", "Archive"];
+const folderIcons: Record<string, ReactNode> = { Evals: <FlaskConical />, Agents: <Bot />, Experiments: <Atom />, Archive: <Archive /> };
+
+interface Run { id: string; name: string; at: string; secs: number; cost: number; time: string; folder: string; icon: ReactNode; notify: boolean }
+const initialRuns: Run[] = [
+  { id: "evals", name: "Nightly evals", at: "14:02", secs: 392, cost: 1.84, time: "6m 32s", folder: "Evals", icon: <Goal />, notify: true },
+  { id: "docs", name: "Docs sync", at: "13:50", secs: 125, cost: 0.31, time: "2m 05s", folder: "Agents", icon: <FolderClosed />, notify: false },
+  { id: "notes", name: "Release notes", at: "11:12", secs: 708, cost: 3.2, time: "11m 48s", folder: "Agents", icon: <FolderClosed />, notify: false },
+];
+
+type SortKey = "newest" | "longest" | "expensive" | "name";
+const sortOptions: { id: SortKey; label: string; icon: ReactNode }[] = [
+  { id: "newest", label: "Newest", icon: <Clock /> },
+  { id: "longest", label: "Longest", icon: <Timer /> },
+  { id: "expensive", label: "Most expensive", icon: <CircleDollarSign /> },
+  { id: "name", label: "Name", icon: <ArrowDownAZ /> },
+];
+
+function runItems(run: Run, setNotify: (v: boolean) => void, moveTo: (folder: string) => void): DropdownMenuEntry[] {
   return [
     { id: "rerun", label: "Rerun", icon: <Repeat2 />, shortcut: "⌘R" },
     { id: "duplicate", label: "Duplicate", icon: <Copy />, shortcut: "⌘D" },
@@ -14,66 +32,97 @@ function runItems(notify: boolean, setNotify: (v: boolean) => void): DropdownMen
       id: "move",
       label: "Move to",
       icon: <FolderClosed />,
-      items: [
-        { id: "move-agents", label: "Agents" },
-        { id: "move-evals", label: "Evals" },
-      ],
+      items: folders.map((f) => ({ type: "radio" as const, id: `move-${f.toLowerCase()}`, label: f, icon: folderIcons[f], checked: f === run.folder, onSelect: () => moveTo(f) })),
     },
-    { type: "checkbox", id: "notify", label: "Notify when done", icon: <Bell />, checked: notify, onCheckedChange: setNotify },
+    { type: "checkbox", id: "notify", label: "Notify when done", icon: <Bell />, checked: run.notify, onCheckedChange: setNotify },
     { type: "separator", id: "s2" },
     { id: "delete", label: "Delete run", icon: <Trash2 />, danger: true },
   ];
 }
 
-const runs: { id: string; name: string; meta: string; icon: ReactNode }[] = [
-  { id: "evals", name: "Nightly evals", meta: "Today 14:02 · 6m 32s · $1.84", icon: <Goal /> },
-  { id: "docs", name: "Docs sync", meta: "Today 13:50 · 2m 05s · $0.41", icon: <FolderClosed /> },
-  { id: "notes", name: "Release notes", meta: "Today 11:12 · 11m 48s · $2.97", icon: <FolderClosed /> },
-];
-
-const sortItems: DropdownMenuEntry[] = [
+const basicItems: DropdownMenuEntry[] = [
   { id: "newest", label: "Newest" },
   { id: "oldest", label: "Oldest" },
   { id: "cost", label: "Cost" },
 ];
 
+const HINT = "Open a run's menu – ⋯ or ↓ on it";
+
+function compare(key: SortKey, a: Run, b: Run) {
+  if (key === "longest") return b.secs - a.secs;
+  if (key === "expensive") return b.cost - a.cost;
+  if (key === "name") return a.name.localeCompare(b.name);
+  return b.at.localeCompare(a.at);
+}
+
 function RunsDemo({ defaultOpen, modal, onSelect }: { defaultOpen?: boolean; modal?: boolean; onSelect?: (id: string) => void }) {
-  const [notify, setNotify] = useState(true);
+  const [runs, setRuns] = useState(initialRuns);
+  const [sort, setSort] = useState<SortKey>("newest");
+  const [status, setStatus] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(defaultOpen ? initialRuns[0].id : null);
+  const patch = (id: string, change: Partial<Run>) => setRuns((rs) => rs.map((r) => (r.id === id ? { ...r, ...change } : r)));
+  const sorted = [...runs].sort((a, b) => compare(sort, a, b));
+  const handle = (run: Run) => (id: string) => {
+    onSelect?.(id);
+    if (id === "rerun") setStatus(`Rerun queued for ${run.name}`);
+    if (id === "duplicate") setStatus(`${run.name} duplicated`);
+    if (id === "copy-link") setStatus("Link copied");
+    if (id === "delete") setRuns((rs) => rs.filter((r) => r.id !== run.id));
+  };
+  const sortLabel = sortOptions.find((o) => o.id === sort)?.label;
   return (
-    <div className="w-[400px] max-w-full pb-[140px]"><div className="rounded-xl border border-line bg-[#18181a]">
-      <div className="flex h-11 items-center justify-between px-4 pt-0.5">
-        <span className="text-[11px] font-medium tracking-[0.06em] text-muted">RUNS</span>
-        <DropdownMenu items={sortItems} onSelect={onSelect}>
-          <button type="button" className="flex items-center gap-1 rounded-md text-[13px] text-muted outline-none focus-visible:ring-2 focus-visible:ring-line-strong">
-            Sort: <span className="font-medium text-fg">Newest</span>
-            <ChevronDown className="size-3.5 text-subtle" />
-          </button>
-        </DropdownMenu>
-      </div>
-      <ul className="m-0 list-none p-0">
-        {runs.map((r, i) => (
-          <li key={r.id} className="flex h-14 items-center gap-3 border-t border-line pl-4 pr-[9px]">
-            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#222224] text-muted [&_svg]:size-[15px] [&_svg]:stroke-[1.6]">{r.icon}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-medium leading-[18px] text-fg">{r.name}</span>
-              <span className="block truncate text-[12.5px] leading-[18px] text-muted">{r.meta}</span>
-            </span>
-            <DropdownMenu items={runItems(notify, setNotify)} onSelect={onSelect} defaultOpen={defaultOpen && i === 0} modal={modal}>
-              <button
-                type="button"
-                aria-label={`Actions for ${r.name}`}
-                className="grid size-[27px] place-items-center rounded-md text-fg-soft transition-colors hover:bg-[#2a2a2d] data-[state=open]:bg-[#2a2a2d]"
+    <div className="w-[400px] max-w-full pb-[140px]">
+      <section aria-label="Runs" className="rounded-[10px] bg-[#141416] ring-card">
+        <div className="flex h-11 items-center justify-between px-4 pt-1">
+          <h3 className="m-0 text-[10px] font-medium uppercase tracking-[0.5px] text-muted">Runs</h3>
+          <DropdownMenu
+            items={sortOptions.map((o) => ({ type: "radio" as const, id: o.id, label: o.label, icon: o.icon, checked: o.id === sort, onSelect: () => setSort(o.id) }))}
+            header={<div className="px-2.5 pb-[5px] pt-1.5 text-xs font-medium leading-[15px] text-white/28">Sort by</div>}
+            sideOffset={4}
+          >
+            <button
+              type="button"
+              className="-mr-2 flex h-7 items-center gap-1 rounded-[6px] px-2 text-[13px] font-medium text-fg outline-none hover:bg-white/7 data-[state=open]:bg-white/7"
+            >
+              <span className="font-normal text-muted">Sort:</span> {sortLabel}
+              <ChevronDown aria-hidden className="size-[13px] text-muted" />
+            </button>
+          </DropdownMenu>
+        </div>
+        <ul className="m-0 list-none p-0">
+          {sorted.map((r) => (
+            <li key={r.id} className="flex h-14 items-center gap-3 pl-4 pr-2 shadow-[inset_0_0.5px_0_0_rgb(255_255_255/0.08)]">
+              <span className="grid size-7 shrink-0 place-items-center rounded-[7px] bg-white/6 text-white/60 [&_svg]:size-[15px] [&_svg]:stroke-[1.6]">{r.icon}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-medium leading-5 text-white">{r.name}</span>
+                <span className="block truncate text-xs leading-4 tabular-nums text-muted">
+                  Today {r.at} · {r.time} · ${r.cost.toFixed(2)}
+                </span>
+              </span>
+              <DropdownMenu
+                items={runItems(r, (v) => patch(r.id, { notify: v }), (folder) => {
+                  patch(r.id, { folder });
+                  setStatus(`${r.name} moved to ${folder}`);
+                })}
+                onSelect={handle(r)}
+                open={openId === r.id}
+                onOpenChange={(o) => setOpenId((cur) => (o ? r.id : cur === r.id ? null : cur))}
+                modal={modal}
               >
-                <Ellipsis className="size-4" />
-              </button>
-            </DropdownMenu>
-          </li>
-        ))}
-      </ul>
-      <p className="m-0 flex h-10 items-center border-t border-line px-4 text-[12.5px] text-subtle">
-        Open a run's menu – ⋯ or ↓ on it
-      </p>
-    </div></div>
+                <button
+                  type="button"
+                  aria-label={`Actions for ${r.name}`}
+                  className="grid size-7 place-items-center rounded-[6px] text-muted outline-none data-[state=open]:bg-white/7 data-[state=open]:text-fg"
+                >
+                  <Ellipsis className="size-4" />
+                </button>
+              </DropdownMenu>
+            </li>
+          ))}
+        </ul>
+        <p className="m-0 h-10 truncate px-4 text-xs leading-10 text-muted shadow-[inset_0_0.5px_0_0_rgb(255_255_255/0.08)]">{status ?? HINT}</p>
+      </section>
+    </div>
   );
 }
 
@@ -81,7 +130,7 @@ const meta = {
   title: "Overlays/Dropdown Menu",
   component: DropdownMenu,
   tags: ["autodocs"],
-  args: { items: runItems(true, () => {}), onSelect: fn(), onOpenChange: fn(), children: null },
+  args: { items: runItems(initialRuns[0], () => {}, () => {}), onSelect: fn(), onOpenChange: fn(), children: null },
   argTypes: {
     children: { control: false },
     items: { control: false },
@@ -106,7 +155,7 @@ export const Closed: Story = {
 
 export const Basic: Story = {
   args: {
-    items: sortItems,
+    items: basicItems,
     children: (
       <button type="button" className="h-8 rounded-md bg-surface px-3 text-[13px] text-fg shadow-button hover:bg-raised">
         Open menu
@@ -118,6 +167,6 @@ export const Basic: Story = {
 export const DisabledItems: Story = {
   args: {
     ...Basic.args,
-    items: sortItems.map((i) => (i.id === "oldest" ? { ...i, disabled: true } : i)),
+    items: basicItems.map((i) => (i.id === "oldest" ? { ...i, disabled: true } : i)),
   },
 };

@@ -1,91 +1,128 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { Copy, Download, Eye, FileCode2, FileText, FolderClosed, Image, Link, Pin, Sheet, Trash2, Upload, FolderPlus } from "lucide-react";
+import { Archive, Atom, Bot, FlaskConical, Copy, Download, Eye, FileCode2, FileText, FolderClosed, Image, Link, Pin, Sheet, Trash2, Upload, FolderPlus } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { ContextMenu, type ContextMenuEntry } from "./ContextMenu";
 
-const fileItems: ContextMenuEntry[] = [
-  { id: "open", label: "Open", icon: <Eye />, shortcut: "⌘O" },
-  { id: "download", label: "Download", icon: <Download /> },
-  { id: "copy-link", label: "Copy link", icon: <Link />, shortcut: "⌘L" },
-  { id: "duplicate", label: "Duplicate", icon: <Copy />, shortcut: "⌘D" },
-  { type: "separator" },
-  {
-    id: "move",
-    label: "Move to",
-    icon: <FolderClosed />,
-    items: [
-      { id: "move-agents", label: "Agents", icon: <FolderClosed /> },
-      { id: "move-evals", label: "Evals", icon: <FolderClosed /> },
-      { id: "move-experiments", label: "Experiments", icon: <FolderClosed /> },
-    ],
-  },
-  { id: "pin", label: "Pin to top", icon: <Pin /> },
-  { type: "separator" },
-  { id: "delete", label: "Delete file", icon: <Trash2 />, danger: true },
-];
+const folders = ["Evals", "Agents", "Experiments", "Archive"];
+const folderIcons: Record<string, ReactNode> = { Evals: <FlaskConical />, Agents: <Bot />, Experiments: <Atom />, Archive: <Archive /> };
+
+function fileMenu(file: DemoFile, setPinned: (v: boolean) => void, moveTo: (folder: string) => void): ContextMenuEntry[] {
+  return [
+    { id: "open", label: "Open", icon: <Eye />, shortcut: "⌘O" },
+    { id: "download", label: "Download", icon: <Download /> },
+    { id: "copy-link", label: "Copy link", icon: <Link />, shortcut: "⌘L" },
+    { id: "duplicate", label: "Duplicate", icon: <Copy />, shortcut: "⌘D" },
+    { type: "separator", id: "s1" },
+    {
+      id: "move",
+      label: "Move to",
+      icon: <FolderClosed />,
+      items: folders.map((f) => ({ type: "radio" as const, id: `move-${f.toLowerCase()}`, label: f, icon: folderIcons[f], checked: f === file.folder, onSelect: () => moveTo(f) })),
+    },
+    { type: "checkbox", id: "pin", label: "Pin to top", icon: <Pin />, checked: !!file.pinned, onCheckedChange: setPinned },
+    { type: "separator", id: "s2" },
+    { id: "delete", label: "Delete file", icon: <Trash2 />, danger: true },
+  ];
+}
+
+const fileItems: ContextMenuEntry[] = fileMenu({ id: "", name: "", folder: "", size: "", age: "", icon: null }, () => {}, () => {});
 
 const spaceItems: ContextMenuEntry[] = [
   { id: "upload", label: "Upload file", icon: <Upload />, shortcut: "⌘U" },
   { id: "new-folder", label: "New folder", icon: <FolderPlus /> },
 ];
 
-interface DemoFile { id: string; name: string; meta: string; icon: ReactNode; pinned?: boolean }
-const files: DemoFile[] = [
-  { id: "pdf", name: "Support tickets – weekly summary.pdf", meta: "Agents · 412 KB · 1h ago", icon: <FileText className="text-[#f0934a]" />, pinned: true },
-  { id: "ts", name: "export.ts", meta: "Agents · 3 KB · 2m ago", icon: <FileCode2 className="text-[#3f8fe8]" /> },
-  { id: "csv", name: "cost-report-w45.csv", meta: "Evals · 48 KB · 14m ago", icon: <Sheet className="text-[#5fc98a]" /> },
-  { id: "png", name: "latency-by-model.png", meta: "Experiments · 96 KB · 3h ago", icon: <Image className="text-[#a86bf0]" /> },
+interface DemoFile { id: string; name: string; folder: string; size: string; age: string; icon: ReactNode; pinned?: boolean }
+const initialFiles: DemoFile[] = [
+  { id: "pdf", name: "Support tickets – weekly summary.pdf", folder: "Agents", size: "412 KB", age: "1h ago", icon: <FileText className="text-[#f28a2e]" />, pinned: true },
+  { id: "ts", name: "export.ts", folder: "Agents", size: "3 KB", age: "2m ago", icon: <FileCode2 className="text-[#0190fe]" /> },
+  { id: "csv", name: "cost-report-w45.csv", folder: "Evals", size: "48 KB", age: "14m ago", icon: <Sheet className="text-[#5fc88a]" /> },
+  { id: "png", name: "latency-by-model.png", folder: "Experiments", size: "96 KB", age: "Yesterday", icon: <Image className="text-[#a651f0]" /> },
 ];
+
+const HINT = "Right-click a file or the space below – or Shift F10 on a file";
+
+const idMessages: Record<string, (name: string) => string> = {
+  open: (n) => `Opened ${n}`,
+  download: (n) => `Downloading ${n}`,
+  "copy-link": () => "Link copied",
+  duplicate: (n) => `${n} duplicated`,
+  delete: (n) => `${n} deleted`,
+  upload: () => "Choose a file to upload",
+  "new-folder": () => "New folder created",
+};
 
 /** Story scaffold from the recording: a file list whose rows and empty space open context menus. */
 function FilesDemo({ openOn, modal, onSelect }: { openOn?: string; modal?: boolean; onSelect?: (id: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [files, setFiles] = useState(initialFiles);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const patch = (id: string, change: Partial<DemoFile>) => setFiles((fs) => fs.map((f) => (f.id === id ? { ...f, ...change } : f)));
   useEffect(() => {
     if (!openOn) return;
     const row = ref.current?.querySelector<HTMLElement>(`[data-file="${openOn}"]`);
     if (!row) return;
     const r = row.getBoundingClientRect();
     const t = setTimeout(
-      () => row.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 158, clientY: r.top + 32 })),
+      () => row.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 159, clientY: r.top + 32 })),
       50,
     );
     return () => clearTimeout(t);
   }, [openOn]);
+  const handle = (file: DemoFile | null) => (id: string) => {
+    onSelect?.(id);
+    const msg = idMessages[id];
+    if (msg) setStatus(msg(file?.name ?? ""));
+    if (id === "delete" && file) setFiles((fs) => fs.filter((f) => f.id !== file.id));
+  };
   return (
-    <ContextMenu items={spaceItems} onSelect={onSelect} modal={modal}>
-      <div ref={ref} className="w-[400px] max-w-full rounded-xl border border-line bg-[#18181a]">
-        <p className="m-0 flex h-12 items-center gap-1.5 px-4 text-[11px] font-medium tracking-[0.03em] text-muted">
-          FILES <span className="text-[12px] font-normal text-subtle">{files.length}</span>
-        </p>
-        <ul className="m-0 -mt-[3px] list-none p-0 px-2 pb-[49px]">
+    <ContextMenu items={spaceItems} onSelect={handle(null)} modal={modal}>
+      <section ref={ref} aria-label="Run files" className="w-[400px] max-w-full rounded-[10px] bg-[#141416] ring-card">
+        <div className="flex h-12 items-center gap-2 px-4">
+          <h3 className="m-0 text-[10px] font-medium uppercase tracking-[0.5px] text-muted">Files</h3>
+          <span className="text-xs tabular-nums text-white/28">{files.length}</span>
+        </div>
+        <ul className="m-0 -mt-1 flex list-none flex-col gap-0.5 p-0 px-2 pb-[50px]">
           {files.map((f) => (
             <li key={f.id}>
-              <ContextMenu items={fileItems} onSelect={onSelect} modal={modal}>
+              <ContextMenu
+                items={fileMenu(f, (v) => patch(f.id, { pinned: v }), (folder) => {
+                  patch(f.id, { folder });
+                  setStatus(`${f.name} moved to ${folder}`);
+                })}
+                onSelect={handle(f)}
+                onOpenChange={(open) => open && setSelected(f.id)}
+                modal={modal}
+              >
                 <button
                   type="button"
                   data-file={f.id}
-                  className="mb-0.5 flex h-[52px] w-full items-center gap-3 rounded-[10px] px-2 text-left transition-colors hover:bg-[#232325] data-[state=open]:bg-[#232325]"
+                  onClick={() => setSelected(f.id)}
+                  className={cn(
+                    "flex h-[52px] w-full items-center gap-3 rounded-[8px] px-2 text-left transition-colors duration-120 hover:bg-white/3 data-[state=open]:bg-white/7",
+                    selected === f.id && "bg-white/7 hover:bg-white/7",
+                  )}
                 >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#222224] [&_svg]:size-[15px] [&_svg]:stroke-[1.75]">{f.icon}</span>
-                  <span className="min-w-0">
-                    <span className="flex items-center gap-1.5 text-[13px] font-medium leading-[18px] text-fg">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-white/6 [&_svg]:size-4 [&_svg]:stroke-[1.6]">{f.icon}</span>
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="flex items-center gap-1.5 text-[13px] font-medium leading-4 text-white">
                       <span className="truncate">{f.name}</span>
-                      {f.pinned && <Pin aria-label="Pinned" className="size-3 shrink-0 text-subtle" />}
+                      {f.pinned && <Pin aria-label="Pinned" className="size-3 shrink-0 text-muted" />}
                     </span>
-                    <span className="block truncate text-[12.5px] leading-[18px] text-muted">{f.meta}</span>
+                    <span className="block truncate text-xs leading-[15px] tabular-nums text-muted">
+                      {f.folder} · {f.size} · {f.age}
+                    </span>
                   </span>
                 </button>
               </ContextMenu>
             </li>
           ))}
         </ul>
-        {/* Footer copy: only the start ("Right-click a file or the spa…") and the last letter are visible in the recording;
-            the middle is hidden by the menu, so the wording here is a width-matched stand-in, not the original text. */}
-        <p className="m-0 flex h-10 items-center border-t border-line px-4 text-[12.5px] text-subtle"><span className="truncate">
-          Right-click a file or the space below to upload new files</span>
-        </p>
-      </div>
+        <p className="m-0 h-10 truncate px-4 text-xs leading-10 text-muted shadow-[inset_0_0.5px_0_0_rgb(255_255_255/0.08)]">{status ?? HINT}</p>
+      </section>
     </ContextMenu>
   );
 }
@@ -125,6 +162,6 @@ export const Basic: Story = {
 export const DisabledItems: Story = {
   args: {
     ...Basic.args,
-    items: fileItems.map((i) => (i.type === undefined && (i.id === "download" || i.id === "pin") ? { ...i, disabled: true } : i)),
+    items: fileItems.map((i) => ((i.type === undefined || i.type === "checkbox") && (i.id === "download" || i.id === "pin") ? { ...i, disabled: true } : i)),
   },
 };
