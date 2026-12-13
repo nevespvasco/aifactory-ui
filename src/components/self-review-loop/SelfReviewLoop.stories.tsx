@@ -20,6 +20,7 @@ const meta = {
     autoPlay: true,
     loop: true,
     holdMs: 2400,
+    startDelayMs: 1700,
     slots: 5,
     onComplete: fn(),
   },

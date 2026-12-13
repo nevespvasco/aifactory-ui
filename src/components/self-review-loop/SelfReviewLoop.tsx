@@ -61,6 +61,8 @@ export interface SelfReviewLoopProps extends Omit<HTMLAttributes<HTMLElement>, "
   holdMs?: number;
   /** Duration of the writing / reviewing / revising phases in ms. */
   phaseMs?: { writing: number; reviewing: number; revising: number };
+  /** Delay before the demo starts its first lap; the finished state shows meanwhile. */
+  startDelayMs?: number;
   /** Number of rows reserved in the log (unused rows render as placeholders). */
   slots?: number;
   /** Called once each time the last round finishes, with whether it passed. */
@@ -81,8 +83,8 @@ const defaultLabels: SelfReviewLoopLabels = {
   noScore: "–",
 };
 
-const BLUE = "#4d82e6";
-const VIOLET = "#8d5cf0";
+const BLUE = "#4d8dff";
+const VIOLET = "#8b5cf6";
 const GREEN = "#43d17c";
 const C = 100; // dial centre
 const R0 = 88.5; // outer ring radius
@@ -119,19 +121,19 @@ function Comet({ head, from, r, color }: { head: number; from: number; r: number
   );
 }
 
+const MARK_CELLS: Record<0 | 1, number[]> = { 0: [1, 1, 1, 0, 0, 0, 1, 1, 1], 1: [0, 0, 0, 1, 0, 1, 1, 1, 1] };
+
 function PixelMark({ color, live, dim, variant }: { color: string; live: boolean; dim: boolean; variant: 0 | 1 }) {
-  // 3x2 marks: writer = two full rows, critic = stepped
-  const cells = variant === 0 ? [1, 1, 1, 1, 1, 1] : [1, 0, 1, 1, 1, 1];
   return (
     <span aria-hidden className={cn("grid grid-cols-3 gap-[1.5px] transition-opacity duration-300", dim && "opacity-45")}>
-      {cells.map((on, i) => (
+      {MARK_CELLS[variant].map((on, i) => (
         <span
           key={i}
-          className={cn("size-[0.1875rem] rounded-[0.5px]", live && on && "animate-pulse-soft")}
+          className={cn("size-[3px] rounded-[0.5px]", on && live && "animate-[ui-pixel_1.2s_ease-in-out_infinite]")}
           style={{
             background: on ? color : "transparent",
-            animationDelay: live ? `${-((i * 5) % 6) * 0.2}s` : undefined,
-            animationDuration: "1.1s",
+            opacity: on && variant === 0 ? 0.85 : undefined,
+            animationDelay: live ? `${((i % 3) + Math.floor(i / 3)) * 0.12}s` : undefined,
           }}
         />
       ))}
@@ -142,7 +144,7 @@ function PixelMark({ color, live, dim, variant }: { color: string; live: boolean
 function ScoreGlyph({ value, color, spinning }: { value: number; color: string; spinning?: boolean }) {
   const c = 2 * Math.PI * 5;
   return (
-    <svg viewBox="0 0 14 14" className={cn("size-3.5 shrink-0", spinning && "animate-spin")} aria-hidden>
+    <svg viewBox="0 0 14 14" className={cn("size-[15px] shrink-0", spinning && "animate-[spin_0.9s_linear_infinite]")} aria-hidden>
       <circle cx="7" cy="7" r="5" fill="none" stroke="rgb(255 255 255 / 0.12)" strokeWidth="1.600" />
       <circle
         cx="7"
@@ -159,7 +161,10 @@ function ScoreGlyph({ value, color, spinning }: { value: number; color: string; 
   );
 }
 
-const SKELETON = [188, 206, 251, 187, 218];
+const SKELETON = [206, 251, 187, 219, 188];
+const SHIMMER =
+  "animate-[ui-shine_1.1s_linear_infinite] bg-[linear-gradient(90deg,rgb(255_255_255/0.45),rgb(255_255_255/0.9)_50%,rgb(255_255_255/0.45))] bg-[length:300%_100%] bg-clip-text text-transparent";
+const ROW_IN = "animate-[ui-in_0.3s_cubic-bezier(0.32,0.72,0.24,1)_both] [--in-y:3px] [--in-blur:4px]";
 const PHASES: ReviewPhase[] = ["writing", "reviewing", "revising"];
 
 /** Writer/critic loop drawn as laps around a dial: each lap adds a ring, a critique and a score until the draft passes. */
@@ -173,6 +178,7 @@ export function SelfReviewLoop({
   autoPlay = false,
   loop = false,
   holdMs = 2400,
+  startDelayMs = 0,
   phaseMs = { writing: 1750, reviewing: 1150, revising: 1500 },
   slots = 5,
   onComplete,
@@ -186,7 +192,7 @@ export function SelfReviewLoop({
   const lap = phaseMs.writing + phaseMs.reviewing + phaseMs.revising;
   const total = lap * rounds.length;
   const playing = autoPlay && !reduced && rounds.length > 0;
-  const [t, setT] = useState(playing ? 0 : total);
+  const [t, setT] = useState(playing && startDelayMs <= 0 ? 0 : total);
 
   useEffect(() => {
     if (!playing) {
@@ -195,7 +201,10 @@ export function SelfReviewLoop({
     }
     let start = performance.now();
     let fired = false;
-    const timer = setInterval(() => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const begin = () => {
+      start = performance.now();
+      timer = setInterval(() => {
       let e = performance.now() - start;
       if (e >= total && !fired) {
         fired = true;
@@ -208,10 +217,19 @@ export function SelfReviewLoop({
       }
       setT(Math.min(e, total));
       if (e >= total && !loop) clearInterval(timer);
-    }, 16);
-    return () => clearInterval(timer);
+      }, 16);
+    };
+    let delay: ReturnType<typeof setTimeout> | undefined;
+    if (startDelayMs > 0) {
+      setT(total);
+      delay = setTimeout(begin, startDelayMs);
+    } else begin();
+    return () => {
+      clearInterval(timer);
+      clearTimeout(delay);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, total, loop, holdMs]);
+  }, [playing, total, loop, holdMs, startDelayMs]);
 
   const finished = t >= total;
   const ri = finished ? rounds.length - 1 : Math.floor(t / lap);
@@ -255,19 +273,19 @@ export function SelfReviewLoop({
   return (
     <section
       {...props}
-      className={cn("@container w-[37.5rem] max-w-full rounded-[0.875rem] border border-line bg-[#1b1b1d] text-[0.8125rem] shadow-card", className)}
+      className={cn("@container w-[37.5rem] max-w-full rounded-xl bg-card text-[0.8125rem] ring-card", className)}
       aria-label={typeof title === "string" ? title : undefined}
     >
       <header className="flex h-12 items-center gap-2 px-4">
-        <h3 className="m-0 font-semibold text-fg">{title}</h3>
+        <h3 className="m-0 font-medium text-white">{title}</h3>
         {subject != null && <span className="flex-1 truncate text-muted">{subject}</span>}
-        <span role="status" className={cn("text-[0.75rem] tabular-nums", passed ? "text-[#43d17c]" : "text-subtle")}>
+        <span role="status" className={cn("text-[0.75rem] leading-6 tabular-nums", passed ? "text-[#43d17c]" : finished ? "text-subtle" : SHIMMER)}>
           {statusText}
         </span>
       </header>
-      <div className="flex gap-[1.625rem] pb-[1.4375rem] pl-[0.875rem] pr-4 pt-0 @max-[34rem]:flex-col @max-[34rem]:gap-4">
+      <div className="flex gap-6 pb-4 pl-4 pr-4 pt-px @max-[34rem]:flex-col @max-[34rem]:gap-4">
         {/* dial */}
-        <div className="relative size-[12.1875rem] shrink-0 @max-[34rem]:mx-auto">
+        <div className="relative size-49 shrink-0 @max-[34rem]:mx-auto">
           <svg viewBox="0 0 200 200" className="size-full" aria-hidden>
             <defs>
               <radialGradient id={`${uid}plate`} cx="50%" cy="40%" r="60%">
@@ -326,46 +344,44 @@ export function SelfReviewLoop({
               style={{ transition: "fill 400ms, stroke 400ms" }}
             />
           </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center pt-[0.1875rem]">
+          <div className="absolute inset-0 flex flex-col items-center justify-center pb-0.5">
             <span
               className={cn(
-                "text-[1.375rem] font-medium leading-[1.5rem] tabular-nums transition-colors duration-300",
-                passed ? "text-[#43d17c]" : "text-fg",
+                "text-[1.375rem] font-medium leading-[26px] tracking-[-0.5px] tabular-nums transition-colors duration-300",
+                passed ? "text-[#43d17c]" : "text-white",
               )}
             >
               {display ?? text.noScore}
             </span>
-            <span className={cn("text-[0.625rem] leading-3 transition-colors duration-300", passed ? "text-[#43d17c]" : "text-subtle")}>
+            <span className={cn("text-[9.5px] leading-[11px] transition-colors duration-300", passed ? "text-[#43d17c]" : "text-subtle")}>
               {passed ? text.passed : text.pass(passScore)}
             </span>
           </div>
         </div>
         {/* log */}
-        <div className="mt-[0.375rem] h-[11.5625rem] min-w-0 flex-1 rounded-xl @max-[34rem]:mt-0 @max-[34rem]:flex-none bg-[#232325] px-[0.21875rem] pt-[0.3125rem]">
-          <div className="flex h-[1.3125rem] items-center gap-[1.125rem] pl-[0.625rem] text-[0.75rem] font-medium text-fg">
-            <span className="flex items-center gap-[0.4375rem]">
-              {writer.icon ?? <PixelMark color={BLUE} live={writerLive} dim={criticLive} variant={0} />}
+        <div className="mt-[5px] h-[186px] min-w-0 flex-1 rounded-xl bg-white/4 p-1 @max-[34rem]:mt-0 @max-[34rem]:flex-none">
+          <div className="flex h-6 items-center gap-4 pl-[10px] text-[0.75rem] font-medium text-fg">
+            <span className="flex items-center gap-[7px]">
+              {writer.icon ?? <PixelMark color={BLUE} live={writerLive} dim={false} variant={0} />}
               {writer.name}
             </span>
-            <span className="flex items-center gap-[0.4375rem]">
-              {critic.icon ?? <PixelMark color={VIOLET} live={criticLive} dim={writerLive} variant={1} />}
+            <span className="flex items-center gap-[7px]">
+              {critic.icon ?? <PixelMark color={VIOLET} live={criticLive} dim={false} variant={1} />}
               {critic.name}
             </span>
           </div>
-          <ol className="m-0 mt-[1.5px] list-none p-0" aria-live="polite">
+          <ol className="m-0 flex list-none flex-col gap-px p-0" aria-live="polite">
             {Array.from({ length: Math.max(slots, rowCount) }, (_, i) => {
               if (i < scored) {
                 const r = rounds[i];
                 const delta = i > 0 ? r.score - rounds[i - 1].score : null;
-                const isLast = i === rowCount - 1;
-                const win = passed && i === rounds.length - 1;
+                                const win = passed && i === rounds.length - 1;
                 return (
                   <li
                     key={i}
                     className={cn(
-                      "flex h-[1.9375rem] items-center gap-2 rounded-lg border pl-[0.5625rem] pr-[0.5625rem] transition-colors duration-300",
-                      isLast ? "border-line bg-[#1a1a1c]" : "border-transparent",
-                      i === scored - 1 && !finished && "animate-fade-in",
+                      "flex h-[30px] items-center gap-2 rounded-[8px] bg-card pl-[9px] pr-[9px] ring-card",
+                      ROW_IN,
                     )}
                   >
                     <ScoreGlyph value={r.score / 100} color={win ? GREEN : VIOLET} />
@@ -384,15 +400,15 @@ export function SelfReviewLoop({
               }
               if (i === scored && activeRow) {
                 return (
-                  <li key={i} className="flex h-[1.9375rem] items-center gap-2 rounded-lg border border-line bg-[#1a1a1c] pl-[0.5625rem] pr-[0.5625rem] text-subtle">
+                  <li key={i} className={cn("flex h-[30px] items-center gap-2 rounded-[8px] bg-card pl-[9px] pr-[9px] ring-card", ROW_IN)}>
                     <ScoreGlyph value={0.3} color={phase === "writing" ? BLUE : VIOLET} spinning />
-                    {activeRow}
+                    <span className={cn("truncate", SHIMMER)}>{activeRow}</span>
                   </li>
                 );
               }
               return (
-                <li key={i} aria-hidden className="flex h-[1.9375rem] items-center pl-[2.0625rem]">
-                  <span className="h-[0.3125rem] rounded-full bg-white/[0.07]" style={{ width: SKELETON[i % SKELETON.length] }} />
+                <li key={i} aria-hidden className="flex h-[30px] items-center pl-[33px]">
+                  <span className="h-[7px] rounded-[4px] bg-white/9" style={{ width: SKELETON[(i - 1 + SKELETON.length) % SKELETON.length] }} />
                 </li>
               );
             })}

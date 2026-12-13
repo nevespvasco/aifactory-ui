@@ -17,11 +17,11 @@ const sections: SetupGuideSection[] = [
     id: "billing",
     title: "Set up billing",
     items: [
-      { id: "plan", label: "Pick a plan" },
+      { id: "plan", label: "Choose a plan" },
       { id: "card", label: "Add a payment method" },
     ],
   },
-  { id: "verify", title: "Verify your account", items: [{ id: "email", label: "Confirm your email", done: true }] },
+  { id: "verify", title: "Verify your account", items: [{ id: "email", label: "Confirm your email address", done: true }] },
 ];
 
 const meta = {
@@ -85,6 +85,6 @@ export const Translated: Story = {
   args: {
     title: "Guia de configuração",
     editLabel: undefined,
-    labels: { edit: "Editar", minimize: "Minimizar", close: "Fechar", setupProgress: "Progresso da configuração" },
+    labels: { edit: "Editar", minimize: "Minimizar", expand: "Expandir", close: "Fechar", setupProgress: "Progresso da configuração" },
   },
 };

@@ -29,13 +29,22 @@ const meta = {
     onValuesChange: fn(),
     onAction: fn(),
     fields: [
-      { kind: "action", id: "api-key", label: "API key", text: "Generate a new API key", icon: <KeyRound className="fill-current" /> },
+      {
+        kind: "action",
+        id: "api-key",
+        label: "API key",
+        text: "Generate a new API key",
+        icon: <KeyRound className="fill-current" />,
+        result: "sk_live_7b95881326d38f562aa60bc9",
+        resultHint: "Copy it now – it is shown in full only once.",
+      },
       {
         kind: "text",
         id: "site",
         label: "Site address",
         prefix: "https://",
-        defaultValue: "lumen-studio.com",
+        placeholder: "yourstore.com",
+        defaultValue: "yourstore.com",
         hint: "Your store's primary domain from Settings › Domains",
         validate: (v: string) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(v),
       },
@@ -45,11 +54,21 @@ const meta = {
         label: "Time zone",
         defaultValue: "berlin",
         icon: <Clock />,
+        searchPlaceholder: "Search time zones",
         options: [
+          { value: "los-angeles", label: "(GMT −08:00) Los Angeles" },
+          { value: "new-york", label: "(GMT −05:00) New York" },
+          { value: "sao-paulo", label: "(GMT −03:00) São Paulo" },
           { value: "london", label: "(GMT +00:00) London" },
           { value: "berlin", label: "(GMT +01:00) Berlin" },
+          { value: "amsterdam", label: "(GMT +01:00) Amsterdam" },
+          { value: "warsaw", label: "(GMT +01:00) Warsaw" },
+          { value: "athens", label: "(GMT +02:00) Athens" },
           { value: "helsinki", label: "(GMT +02:00) Helsinki" },
-          { value: "new-york", label: "(GMT −05:00) New York" },
+          { value: "dubai", label: "(GMT +04:00) Dubai" },
+          { value: "mumbai", label: "(GMT +05:30) Mumbai" },
+          { value: "singapore", label: "(GMT +08:00) Singapore" },
+          { value: "tokyo", label: "(GMT +09:00) Tokyo" },
         ],
       },
     ],
@@ -68,7 +87,7 @@ export const Disabled: Story = { args: { defaultEnabled: false } };
 export const Controlled: Story = {
   render: (args) => {
     const [enabled, setEnabled] = useState(true);
-    const [values, setValues] = useState<Record<string, string>>({ site: "lumen-studio.com", tz: "berlin" });
+    const [values, setValues] = useState<Record<string, string>>({ site: "yourstore.com", tz: "berlin" });
     return <IntegrationSettings {...args} defaultEnabled={undefined} enabled={enabled} onEnabledChange={setEnabled} values={values} onValuesChange={setValues} />;
   },
 };
@@ -78,7 +97,7 @@ export const Translated: Story = {
   args: {
     name: "Loja Shopify",
     description: "Ligada a 4 de março de 2026 às 09:12",
-    labels: { enable: (name) => `Ativar ${name}`, valid: "Válido", invalid: "Inválido" },
+    labels: { enable: (name) => `Ativar ${name}`, settings: (name) => `Definições de ${name}`, valid: "Válido", invalid: "Inválido" },
     fields: [
       { kind: "action", id: "api-key", label: "Chave de API", text: "Gerar uma nova chave de API", icon: <KeyRound className="fill-current" /> },
       {
