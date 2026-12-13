@@ -13,6 +13,11 @@ const meta = {
     subtitle: "Northwind Logistics",
     amount: "$8,900",
     recipient: { name: "Jonas Weber", email: "jonas@northwind.io" },
+    recipients: [
+      { name: "Jonas Weber", email: "jonas@northwind.io" },
+      { name: "Lena Hart", email: "lena@northwind.io" },
+      { name: "Finance team", email: "billing@northwind.io" },
+    ],
     attachment: { name: "Renewal-quote.pdf" },
     body: [
       "Hi Jonas, a heads-up that your Growth plan renews on October 9 for $8,900 a year. If you'd like to add seats or switch to monthly billing, you can review the quote here: ",
@@ -20,8 +25,19 @@ const meta = {
     ],
     styles: [
       { value: "friendly", label: "Friendly" },
-      { value: "short", label: "Short" },
-      { value: "formal", label: "Formal" },
+      {
+        value: "short",
+        label: "Short",
+        body: ["Hi Jonas, your Growth plan renews on October 9 ($8,900/year). Quote for changes: ", { text: "Review quote", href: "#" }],
+      },
+      {
+        value: "formal",
+        label: "Formal",
+        body: [
+          "Dear Jonas Weber, this is a reminder that your Growth subscription is scheduled to renew on October 9 for $8,900 per year. Quote for changes: ",
+          { text: "Review quote", href: "#" },
+        ],
+      },
     ],
     defaultValue: "friendly",
     hint: "⌘ Enter to send",
@@ -33,6 +49,9 @@ const meta = {
     onEdit: fn(),
     onRemoveAttachment: fn(),
     onRecipientClick: fn(),
+    onRecipientChange: fn(),
+    onStateChange: fn(),
+    onUndo: fn(),
   },
   argTypes: {
     badge: { control: "object" },

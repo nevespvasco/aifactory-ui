@@ -1,6 +1,17 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type FormHTMLAttributes, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Button } from "@/components/button";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type CSSProperties,
+  type FormHTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { useReducedMotion } from "motion/react";
+import { ChevronLeft, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -19,6 +30,10 @@ export interface StepperField {
   type?: "text" | "email" | "number";
   /** Step cannot be continued while this is empty. */
   required?: boolean;
+  /** Shows the `labels.optional` tag on the right of the label. */
+  optional?: boolean;
+  /** Several values: Enter or a comma turns the typed text into a chip. The value is the chips joined with commas. */
+  multiple?: boolean;
   /** Mirror another field as a URL slug until the user edits this one by hand. */
   slugOf?: string;
   /** Choices; renders a radio list instead of a text input. */
@@ -63,6 +78,16 @@ export interface StepperFormLabels {
   finish: string;
   /** Shown instead of the card body when `steps` is empty. */
   noSteps: string;
+  /** Hidden text after the label of the current step. */
+  current: string;
+  /** Hidden text after the label of a finished step. */
+  done: string;
+  /** Tag of an optional field. */
+  optional: string;
+  /** Prefix of the accessible name of a chip's remove button. */
+  remove: string;
+  /** Announced when the step changes. `{n}`, `{total}` and `{label}` are replaced. */
+  stepStatus: string;
 }
 
 const defaultLabels: StepperFormLabels = {
@@ -72,9 +97,17 @@ const defaultLabels: StepperFormLabels = {
   back: "Back",
   finish: "Finish",
   noSteps: "No steps",
+  current: "(current)",
+  done: "(done)",
+  optional: "Optional",
+  remove: "Remove",
+  stepStatus: "Step {n} of {total}: {label}",
 };
 
-export interface StepperFormProps extends Omit<FormHTMLAttributes<HTMLFormElement>, "onSubmit" | "children"> {
+export interface StepperFormProps extends Omit<
+  FormHTMLAttributes<HTMLFormElement>,
+  "onSubmit" | "children"
+> {
   /** Steps, in order. */
   steps: StepperStep[];
   /** Field values keyed by field name (controlled). */
@@ -93,6 +126,8 @@ export interface StepperFormProps extends Omit<FormHTMLAttributes<HTMLFormElemen
   backLabel?: string;
   /** Label of the forward button on the last step. Defaults to `labels.finish`. */
   submitLabel?: string;
+  /** Plays the entrance of the step bar numbers on mount. */
+  animateIn?: boolean;
   /** Override any UI text. */
   labels?: Partial<StepperFormLabels>;
   /** Called whenever the visible step changes. */
@@ -123,6 +158,7 @@ export function StepperForm({
   backLabel,
   submitLabel,
   labels,
+  animateIn = false,
   onStepChange,
   onValuesChange,
   onSubmit,
@@ -133,22 +169,70 @@ export function StepperForm({
   const t = { ...defaultLabels, ...labels };
   const reduce = useReducedMotion();
   const lastIndex = Math.max(0, steps.length - 1);
-  const [rawIndex, setIndex] = useControllableState({ value: stepProp, defaultValue: Math.min(defaultStep, lastIndex), onChange: onStepChange });
+  const [rawIndex, setIndex] = useControllableState({
+    value: stepProp,
+    defaultValue: Math.min(defaultStep, lastIndex),
+    onChange: onStepChange,
+  });
   const index = Math.min(Math.max(0, rawIndex), lastIndex);
   const [dir, setDir] = useState(1);
-  const [values, setValues] = useControllableState<Record<string, string>>({ value: valuesProp, defaultValue: defaultValues ?? {}, onChange: onValuesChange });
+  const leavingKey = useRef(0);
+  const [announce, setAnnounce] = useState(false);
+  const [leaving, setLeaving] = useState<{
+    step: StepperStep;
+    dir: number;
+    key: number;
+  } | null>(null);
+  const [values, setValues] = useControllableState<Record<string, string>>({
+    value: valuesProp,
+    defaultValue: defaultValues ?? {},
+    onChange: onValuesChange,
+  });
   const touched = useRef<Set<string>>(new Set());
   const allFields = steps.flatMap((s) => s.fields ?? []);
   const step = steps[index];
+  const [shown, setShown] = useState({ step, index });
+  if (step && shown.step && shown.step.id !== step.id) {
+    const to = index > shown.index ? 1 : -1;
+    setDir(to);
+    setAnnounce(true);
+    setLeaving({ step: shown.step, dir: to, key: leavingKey.current++ });
+    setShown({ step, index });
+  } else if (shown.index !== index) {
+    setShown({ step: shown.step, index });
+  }
+  useEffect(() => {
+    if (!announce) return;
+    bodyRef.current
+      ?.querySelector<HTMLElement>("input")
+      ?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step?.id]);
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setLeaving(null), 300);
+    return () => clearTimeout(timer);
+  }, [leaving]);
   const last = index === steps.length - 1;
   const valuesControlled = valuesProp !== undefined;
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    setHeight(el.offsetHeight);
+    const ro = new ResizeObserver(() => setHeight(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [index, steps.length]);
 
   const update = (name: string, v: string, byUser = true) => {
     if (byUser) touched.current.add(name);
     setValues((prev) => {
       const next = { ...prev, [name]: v };
       for (const f of allFields) {
-        if (f.slugOf === name && !touched.current.has(f.name)) next[f.name] = slugify(v);
+        if (f.slugOf === name && !touched.current.has(f.name))
+          next[f.name] = slugify(v);
       }
       return next;
     });
@@ -166,7 +250,8 @@ export function StepperForm({
     let timer = window.setTimeout(function type() {
       i += 1;
       updateRef.current(autoType.field, autoType.text.slice(0, i), false);
-      if (i < autoType.text.length) timer = window.setTimeout(type, autoType.charDelay ?? 80);
+      if (i < autoType.text.length)
+        timer = window.setTimeout(type, autoType.charDelay ?? 80);
     }, autoType.startDelay ?? 700);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -174,13 +259,12 @@ export function StepperForm({
 
   const go = (to: number) => {
     if (to < 0 || to >= steps.length || to === index) return;
-    setDir(to > index ? 1 : -1);
     setIndex(to);
   };
 
-  const valid = (step?.fields ?? []).every((f) => !f.required || (values[f.name] ?? "").trim() !== "");
-  const reachable = (i: number) => i <= index || steps.slice(0, i).every((s) => (s.fields ?? []).every((f) => !f.required || (values[f.name] ?? "").trim()));
-
+  const valid = (step?.fields ?? []).every(
+    (f) => !f.required || (values[f.name] ?? "").trim() !== "",
+  );
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
@@ -188,14 +272,80 @@ export function StepperForm({
     else go(index + 1);
   };
 
-  const card = "w-[30rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface shadow-card";
+  const card =
+    "w-[30rem] max-w-full overflow-hidden rounded-[10px] bg-surface ring-card";
   if (!step) {
     return (
-      <form {...rest} onSubmit={(e) => e.preventDefault()} className={cn(card, className)}>
+      <form
+        {...rest}
+        onSubmit={(e) => e.preventDefault()}
+        className={cn(card, className)}
+      >
         <p className="px-5 py-4 text-[0.8125rem] text-subtle">{t.noSteps}</p>
       </form>
     );
   }
+
+  const renderBody = (st: StepperStep, live: boolean) => (
+    <>
+      <h2
+        id={live ? `${uid}-title` : undefined}
+        className="text-[0.9375rem] font-medium leading-5 text-white"
+      >
+        {st.title}
+      </h2>
+      {st.description ? (
+        <p className="mt-1 text-[0.8125rem] leading-4 text-fg-soft">
+          {st.description}
+        </p>
+      ) : null}
+
+      {st.fields?.length ? (
+        <div className="mt-[18px] flex flex-col gap-4">
+          {st.fields.map((f) => (
+            <Field
+              key={f.name}
+              id={`${uid}-${live ? "" : "x-"}${f.name}`}
+              field={f}
+              labels={t}
+              value={values[f.name] ?? ""}
+              onChange={(v) => update(f.name, v)}
+            />
+          ))}
+        </div>
+      ) : (
+        <dl className="mt-[18px] divide-y divide-white/8 rounded-[8px] bg-fill-soft px-3 ring-card-soft">
+          {allFields.map((f) => (
+            <div
+              key={f.name}
+              className="flex items-baseline justify-between gap-4 py-2 text-[0.8125rem]"
+            >
+              <dt className="text-muted">{f.label}</dt>
+              <dd className="truncate text-white">
+                {values[f.name] ? (
+                  <>
+                    {f.prefix ? (
+                      <span className="text-muted">{f.prefix}</span>
+                    ) : null}
+                    {f.options?.find((o) => o.value === values[f.name])
+                      ?.label ?? values[f.name]}
+                  </>
+                ) : (
+                  <span className="text-muted">{t.notSet}</span>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </>
+  );
+
+  const stepNumber = cn(
+    "inline-block w-3 text-[0.625rem] font-medium leading-4 tracking-normal tabular-nums transition-colors duration-200",
+    animateIn &&
+      "animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:3px] [--in-blur:2px]",
+  );
 
   return (
     <form
@@ -204,106 +354,178 @@ export function StepperForm({
       aria-labelledby={`${uid}-title`}
       className={cn(card, className)}
     >
-      <ol className="flex gap-2 px-5 pt-4" aria-label={t.steps}>
+      {announce ? (
+        <div className="sr-only !m-0 text-[0.8125rem]" aria-live="polite">
+          {t.stepStatus
+            .replace("{n}", String(index + 1))
+            .replace("{total}", String(steps.length))
+            .replace("{label}", step.label)}
+        </div>
+      ) : null}
+      <ol className="-mb-0.5 flex gap-2 px-5 pt-4" aria-label={t.steps}>
         {steps.map((s, i) => {
           const state = i === index ? "current" : i < index ? "done" : "todo";
-          return (
-            <li key={s.id} className="min-w-0 flex-1">
-              <button
-                type="button"
-                aria-current={state === "current" ? "step" : undefined}
-                disabled={!reachable(i)}
-                onClick={() => go(i)}
-                className="group block w-full rounded-xs text-left disabled:cursor-default"
+          const inner = (
+            <>
+              <span
+                className={cn(
+                  "relative block h-0.5 overflow-hidden rounded-[1px] bg-fill",
+                  "after:absolute after:inset-0 after:origin-left after:bg-[#4fb0fe] after:transition-transform after:duration-300 after:ease-out-quint",
+                  state === "todo" ? "after:scale-x-0" : "after:scale-x-100",
+                )}
+              />
+              <span
+                className={cn(
+                  "mt-1.5 flex items-center gap-1.5 text-[0.625rem] font-medium uppercase leading-4 tracking-[0.05em]",
+                  state === "current"
+                    ? "text-white"
+                    : state === "done"
+                      ? "text-fg-soft"
+                      : "text-muted",
+                )}
               >
-                <span className="relative block h-0.5 overflow-hidden rounded-full bg-[#2c2c2f]">
+                {state === "done" ? (
+                  <svg
+                    viewBox="0 0 12 12"
+                    className="size-3 shrink-0"
+                    fill="none"
+                    aria-hidden
+                  >
+                    <path
+                      d="M3 6.5l2.5 2.5L10 4"
+                      pathLength={1}
+                      stroke="#4fb0fe"
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="[stroke-dasharray:1] animate-[ui-draw_0.36s_cubic-bezier(0.22,1,0.36,1)_0.08s_both]"
+                    />
+                  </svg>
+                ) : (
                   <span
                     className={cn(
-                      "absolute inset-0 origin-left rounded-full bg-[#4c9ef5] transition-transform duration-300 ease-out-quint",
-                      state === "todo" ? "scale-x-0" : "scale-x-100",
-                      state === "done" && "opacity-60",
+                      stepNumber,
+                      state === "current" ? "text-[#4fb0fe]" : "text-faint",
                     )}
-                  />
+                  >
+                    {i + 1}
+                  </span>
+                )}
+                <span className="truncate transition-colors duration-200">
+                  {s.label}
                 </span>
-                <span
-                  className={cn(
-                    "mt-2 flex items-center gap-2.5 text-[0.625rem] font-medium uppercase leading-4 tracking-[0.08em] transition-colors duration-200",
-                    state === "current" ? "text-fg" : "text-subtle group-enabled:group-hover:text-muted",
-                  )}
+                {state !== "todo" ? (
+                  <span className="sr-only !m-0 text-[0.8125rem] font-normal normal-case tracking-normal text-white/90">
+                    {state === "current" ? t.current : t.done}
+                  </span>
+                ) : null}
+              </span>
+            </>
+          );
+          return (
+            <li
+              key={s.id}
+              className="min-w-0 flex-1"
+              aria-current={state === "current" ? "step" : undefined}
+            >
+              {state === "done" ? (
+                <button
+                  type="button"
+                  onClick={() => go(i)}
+                  className="-mx-1 -mt-1 -mb-0.5 block w-[calc(100%+0.5rem)] cursor-pointer rounded-[6px] px-1 pb-0.5 pt-1 text-left focus-visible:outline-2 focus-visible:outline-accent"
                 >
-                  <span className={cn("tabular-nums", state === "current" && "text-[#4c9ef5]")}>{i + 1}</span>
-                  <span className="truncate">{s.label}</span>
-                </span>
-              </button>
+                  {inner}
+                </button>
+              ) : (
+                <div>{inner}</div>
+              )}
             </li>
           );
         })}
       </ol>
 
-      <div className="relative">
-        <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-          <motion.div
-            key={step.id}
-            custom={dir}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, x: dir * 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, x: dir * -16 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="px-5 pb-[1.125rem] pt-5"
+      <div
+        className="relative overflow-hidden transition-[height] duration-300 ease-out-quint motion-reduce:transition-none"
+        style={{ height: height ?? undefined }}
+      >
+        {leaving ? (
+          <div
+            key={leaving.key}
+            aria-hidden
+            inert
+            className="pointer-events-none absolute inset-x-0 top-0 px-5 pb-[21px] pt-[22px] animate-[ui-out_0.3s_cubic-bezier(0.22,1,0.36,1)_both] [--out-blur:0px]"
+            style={{ "--out-x": `${leaving.dir * -24}px` } as CSSProperties}
           >
-            <h2 id={`${uid}-title`} className="text-[0.9375rem] font-medium leading-5 text-fg">
-              {step.title}
-            </h2>
-            {step.description ? <p className="mt-1 text-[0.8125rem] leading-5 text-muted">{step.description}</p> : null}
-
-            {step.fields?.length ? (
-              <div className="mt-4 flex flex-col gap-3.5">
-                {step.fields.map((f) => (
-                  <Field key={f.name} id={`${uid}-${f.name}`} field={f} value={values[f.name] ?? ""} onChange={(v) => update(f.name, v)} />
-                ))}
-              </div>
-            ) : (
-              <dl className="mt-3.5 divide-y divide-line rounded-md border border-line bg-[#18181a] px-3">
-                {allFields.map((f) => (
-                  <div key={f.name} className="flex items-baseline justify-between gap-4 py-2 text-[0.8125rem]">
-                    <dt className="text-muted">{f.label}</dt>
-                    <dd className="truncate text-fg">
-                      {values[f.name] ? (
-                        <>
-                          {f.prefix ? <span className="text-subtle">{f.prefix}</span> : null}
-                          {f.options?.find((o) => o.value === values[f.name])?.label ?? values[f.name]}
-                        </>
-                      ) : (
-                        <span className="text-subtle">{t.notSet}</span>
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-          </motion.div>
-        </AnimatePresence>
+            {renderBody(leaving.step, false)}
+          </div>
+        ) : null}
+        <div
+          key={step.id}
+          ref={bodyRef}
+          className={cn(
+            "px-5 pb-[21px] pt-[22px]",
+            announce &&
+              !reduce &&
+              "animate-[ui-in_0.36s_cubic-bezier(0.22,1,0.36,1)_both]",
+          )}
+          style={
+            { "--in-x": `${dir * 24}px`, "--in-y": "0px" } as CSSProperties
+          }
+        >
+          {renderBody(step, true)}
+        </div>
       </div>
 
-      <footer className="flex items-center justify-between gap-2 border-t border-line px-3 py-2.5">
-        {index > 0 ? (
-          <Button type="button" variant="ghost" size="sm" className="text-[0.8125rem]" onClick={() => go(index - 1)}>
-            {backLabel ?? t.back}
-          </Button>
-        ) : (
-          <span />
-        )}
-        <Button type="submit" variant="primary" size="sm" disabled={!valid} className="text-[0.8125rem]">
-          {last ? (submitLabel ?? t.finish) : (continueLabel ?? t.continue)}
-        </Button>
+      <footer className="bg-surface">
+        <div className="flex items-center justify-between gap-2 border-t border-white/8 px-3 py-2.5">
+          {index > 0 ? (
+            <button
+              type="button"
+              onClick={() => go(index - 1)}
+              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[6px] bg-surface pl-2 pr-3 text-[0.8125rem] font-medium text-white ring-card transition-colors animate-[ui-fade_0.2s_ease_both] hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <ChevronLeft className="size-4" aria-hidden />
+              {backLabel ?? t.back}
+            </button>
+          ) : (
+            <span />
+          )}
+          <button
+            type="submit"
+            disabled={!valid}
+            className="inline-flex h-7 cursor-pointer items-center rounded-[6px] bg-white/90 px-2.5 text-[0.8125rem] font-medium text-[#111113] [transition:background-color_100ms_ease,opacity_200ms_ease] hover:bg-white/80 disabled:cursor-default disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <span>
+              {last ? (submitLabel ?? t.finish) : (continueLabel ?? t.continue)}
+            </span>
+          </button>
+        </div>
       </footer>
     </form>
   );
 }
 
-function Field({ id, field, value, onChange }: { id: string; field: StepperField; value: string; onChange: (v: string) => void }) {
+const ringField =
+  "rounded-[8px] bg-surface ring-card transition-shadow duration-[120ms] hover:shadow-[0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)] focus-within:shadow-[0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)]";
+
+function Field({
+  id,
+  field,
+  labels: t,
+  value,
+  onChange,
+}: {
+  id: string;
+  field: StepperField;
+  labels: StepperFormLabels;
+  value: string;
+  onChange: (v: string) => void;
+}) {
   const label: ReactNode = (
-    <span className="mb-1.5 block pl-0.5 text-xs font-medium leading-4 text-fg-soft">{field.label}</span>
+    <span className="mb-[7px] flex items-baseline justify-between text-xs leading-[15px]">
+      <span className="pl-0.5 font-medium text-fg-soft">{field.label}</span>
+      {field.optional ? <span className="text-muted">{t.optional}</span> : null}
+    </span>
   );
   if (field.options) {
     return (
@@ -314,9 +536,11 @@ function Field({ id, field, value, onChange }: { id: string; field: StepperField
             <label
               key={o.value}
               className={cn(
-                "flex cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-1.5 text-[0.8125rem] transition-colors",
+                "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[0.8125rem] transition-shadow",
                 "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
-                value === o.value ? "border-line-strong bg-raised text-fg" : "border-line bg-[#18181a] text-fg-soft hover:border-line-strong",
+                value === o.value
+                  ? "bg-fill text-white ring-card-strong"
+                  : "bg-surface text-fg-soft ring-card hover:ring-card-strong",
               )}
             >
               <input
@@ -327,11 +551,18 @@ function Field({ id, field, value, onChange }: { id: string; field: StepperField
                 onChange={() => onChange(o.value)}
                 className="peer sr-only"
               />
-              <span className="flex size-3.5 shrink-0 items-center justify-center rounded-full border border-line-strong peer-checked:border-[#4c9ef5]">
-                <span className={cn("size-1.5 rounded-full bg-[#4c9ef5] transition-transform", value === o.value ? "scale-100" : "scale-0")} />
+              <span className="flex size-3.5 shrink-0 items-center justify-center rounded-full ring-inset peer-checked:shadow-[inset_0_0_0_0.5px_#4fb0fe]">
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full bg-[#4fb0fe] transition-transform",
+                    value === o.value ? "scale-100" : "scale-0",
+                  )}
+                />
               </span>
               <span className="flex-1">{o.label}</span>
-              {o.description ? <span className="text-xs text-subtle">{o.description}</span> : null}
+              {o.description ? (
+                <span className="text-xs text-muted">{o.description}</span>
+              ) : null}
             </label>
           ))}
         </div>
@@ -341,30 +572,121 @@ function Field({ id, field, value, onChange }: { id: string; field: StepperField
   return (
     <div>
       <label htmlFor={id}>{label}</label>
-      <div
-        className={cn(
-          "flex h-8 items-center rounded-md border border-line bg-[#18181a] px-2.5 text-[0.8125rem] transition-[border-color,box-shadow] duration-150 ease-out-quint",
-          "hover:border-line-strong focus-within:border-line-strong focus-within:shadow-[0_0_0_3px_rgb(255_255_255/0.05)]",
-        )}
-      >
-        {field.prefix ? <span className="select-none text-subtle">{field.prefix}</span> : null}
-        <input
+      {field.multiple ? (
+        <ChipsInput
           id={id}
-          type={field.type ?? "text"}
+          field={field}
+          labels={t}
           value={value}
-          required={field.required}
-          placeholder={field.placeholder}
-          aria-describedby={field.hint ? `${id}-hint` : undefined}
-          autoComplete="off"
-          onChange={(e) => onChange(e.target.value)}
-          className="h-full min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-faint"
+          onChange={onChange}
         />
-      </div>
+      ) : (
+        <div
+          className={cn("flex h-8 items-center text-[0.8125rem]", ringField)}
+        >
+          {field.prefix ? (
+            <span className="select-none pl-2.5 text-muted">
+              {field.prefix}
+            </span>
+          ) : null}
+          <input
+            id={id}
+            type={field.type ?? "text"}
+            value={value}
+            required={field.required}
+            placeholder={field.placeholder}
+            aria-describedby={field.hint ? `${id}-hint` : undefined}
+            autoComplete="off"
+            onChange={(e) => onChange(e.target.value)}
+            className={cn(
+              "h-full min-w-0 flex-1 bg-transparent pr-2.5 text-white outline-none placeholder:text-faint",
+              field.prefix ? "pl-0" : "pl-2.5",
+            )}
+          />
+        </div>
+      )}
       {field.hint ? (
-        <p id={`${id}-hint`} className="mt-1.5 pl-0.5 text-xs leading-4 text-subtle">
+        <p
+          id={`${id}-hint`}
+          className="mt-1.5 pl-0.5 text-xs leading-[15px] text-muted"
+        >
           {field.hint}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+const splitList = (v: string) =>
+  v
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+function ChipsInput({
+  id,
+  field,
+  labels: t,
+  value,
+  onChange,
+}: {
+  id: string;
+  field: StepperField;
+  labels: StepperFormLabels;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [draft, setDraft] = useState("");
+  const items = splitList(value);
+  const commit = (text: string) => {
+    const next = splitList(text).filter((x) => !items.includes(x));
+    if (next.length) onChange([...items, ...next].join(","));
+    setDraft("");
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" || e.key === ",") {
+      if (draft.trim() === "" && e.key === "Enter") return;
+      e.preventDefault();
+      commit(draft);
+    } else if (e.key === "Backspace" && draft === "" && items.length) {
+      onChange(items.slice(0, -1).join(","));
+    }
+  };
+  return (
+    <div
+      className={cn(
+        "flex min-h-8 flex-wrap items-center gap-1 px-1.5 py-[3px] text-[0.8125rem]",
+        ringField,
+      )}
+    >
+      {items.map((item) => (
+        <span
+          key={item}
+          className="inline-flex h-[22px] items-center gap-1 rounded-md bg-fill pl-2 pr-1 text-xs text-white"
+        >
+          {item}
+          <button
+            type="button"
+            aria-label={`${t.remove} ${item}`}
+            onClick={() => onChange(items.filter((x) => x !== item).join(","))}
+            className="inline-flex size-4 cursor-pointer items-center justify-center rounded-sm text-muted transition-colors hover:text-white"
+          >
+            <X className="size-3" aria-hidden />
+          </button>
+        </span>
+      ))}
+      <input
+        id={id}
+        type={field.type ?? "text"}
+        value={draft}
+        placeholder={items.length ? undefined : field.placeholder}
+        aria-describedby={field.hint ? `${id}-hint` : undefined}
+        autoComplete="off"
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={onKeyDown}
+        onBlur={() => draft.trim() && commit(draft)}
+        className="h-[26px] min-w-24 flex-1 bg-transparent px-1 text-white outline-none placeholder:text-faint"
+      />
     </div>
   );
 }

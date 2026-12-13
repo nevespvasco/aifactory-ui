@@ -1,4 +1,4 @@
-import { forwardRef, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useId, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { RadioGroup } from "radix-ui";
 import { cn } from "@/lib/cn";
 
@@ -23,9 +23,9 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       ref={ref}
       data-selected={selected || undefined}
       className={cn(
-        "rounded-xl border border-line bg-surface p-4 text-fg transition-[background-color,border-color] duration-150 ease-out-quint",
+        "rounded-[10px] bg-surface p-4 text-fg ring-card transition-[background-color,box-shadow]",
         interactive && "cursor-pointer hover:bg-hover",
-        selected && "border-line-strong bg-raised",
+        selected && "bg-raised ring-card-strong",
         className,
       )}
       {...props}
@@ -48,15 +48,15 @@ export function CardHeader({ icon, title, description, action, className, ...pro
   return (
     <div className={cn("flex items-start gap-3", className)} {...props}>
       {icon && (
-        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-raised text-fg-soft [&_svg]:size-[1.125rem]">
+        <span className="grid size-10 shrink-0 place-items-center rounded-[8px] bg-white/6 text-fg-soft [&_svg]:size-[1.125rem]">
           {icon}
         </span>
       )}
-      <div className="min-w-0 flex-1 pt-px">
-        <h3 className="truncate text-[0.8125rem] font-medium leading-[1.1875rem] text-fg">{title}</h3>
-        {description && <p className="mt-[0.1875rem] truncate text-[0.8125rem] leading-[1.1875rem] text-muted">{description}</p>}
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate text-[0.8125rem] font-medium leading-5 text-white">{title}</h3>
+        {description && <p className="mt-0.5 truncate text-[0.8125rem] leading-5 text-fg-soft">{description}</p>}
       </div>
-      {action && <div className="-mr-1 -mt-0.5 shrink-0">{action}</div>}
+      {action && <div className="-mr-1.5 -mt-1 shrink-0">{action}</div>}
     </div>
   );
 }
@@ -76,14 +76,14 @@ export interface CardStatsProps extends HTMLAttributes<HTMLDListElement> {
 export function CardStats({ items, className, style, ...props }: CardStatsProps) {
   return (
     <dl
-      className={cn("mt-2.5 grid gap-2", className)}
+      className={cn("mt-3 grid gap-3", className)}
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, ...style }}
       {...props}
     >
       {items.map((s) => (
         <div key={s.label} className="min-w-0">
-          <dt className="truncate text-[0.75rem] leading-4 text-muted">{s.label}</dt>
-          <dd className="mt-1 truncate text-[0.90625rem] leading-5 text-fg tabular-nums">{s.value}</dd>
+          <dt className="truncate text-[0.75rem] leading-4 text-subtle">{s.label}</dt>
+          <dd className="mt-0.5 truncate text-[0.9375rem] leading-5 text-fg tabular-nums">{s.value}</dd>
         </div>
       ))}
     </dl>
@@ -97,8 +97,8 @@ export interface CardFooterProps extends HTMLAttributes<HTMLDivElement> {
 
 export function CardFooter({ action, className, children, ...props }: CardFooterProps) {
   return (
-    <div className={cn("mt-3 flex min-h-7 items-center justify-between gap-3", className)} {...props}>
-      <p className="min-w-0 truncate text-[0.75rem] leading-4 text-muted">{children}</p>
+    <div className={cn("mt-3.5 flex min-h-7 items-center justify-between gap-3", className)} {...props}>
+      <p className="min-w-0 truncate text-[0.75rem] leading-4 text-fg-soft">{children}</p>
       {action}
     </div>
   );
@@ -133,29 +133,41 @@ export interface CardOptionGroupProps {
 
 /** Radio group of selectable cards. */
 export function CardOptionGroup({ label, options, value, defaultValue, onValueChange, disabled, className }: CardOptionGroupProps) {
+  const uid = useId();
   return (
-    <div className={className}>
-      {label && <p className="mb-2 text-[0.625rem] font-medium uppercase leading-4 tracking-[0.05em] text-muted">{label}</p>}
+    <div className={cn("flex flex-wrap gap-x-2", className)}>
+      {label && <p className="mb-2 w-full text-[0.625rem] font-medium uppercase leading-4 tracking-[0.05em] text-fg-soft">{label}</p>}
       <RadioGroup.Root
+        asChild
         aria-label={label}
         value={value}
         defaultValue={defaultValue}
         onValueChange={onValueChange}
         disabled={disabled}
         orientation="horizontal"
-        className="flex gap-2"
       >
-        {options.map((o) => (
-          <RadioGroup.Item
-            key={o.value}
-            value={o.value}
-            disabled={o.disabled}
-            className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-4 pb-[0.9375rem] pt-[0.9375rem] text-left transition-[background-color,border-color,transform] duration-200 ease-out-quint hover:bg-hover active:scale-[0.985] disabled:pointer-events-none disabled:opacity-45 data-[state=checked]:border-line-strong data-[state=checked]:bg-raised"
-          >
-            <span className="block truncate text-[0.8125rem] font-medium leading-[1.1875rem] text-fg">{o.title}</span>
-            {o.description && <span className="mt-[0.1875rem] block truncate text-[0.8125rem] leading-[1.1875rem] text-muted">{o.description}</span>}
-          </RadioGroup.Item>
-        ))}
+        <ul className="contents">
+          {options.map((o) => (
+            <li
+              key={o.value}
+              className="relative min-w-0 flex-1 basis-0 rounded-[10px] bg-surface p-4 text-left ring-card transition-[background-color,box-shadow] duration-[160ms] hover:ring-card-strong has-[[data-state=checked]]:bg-raised has-[[data-state=checked]]:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_rgb(0_0_0/0.4)] has-[:disabled]:opacity-45"
+            >
+              <RadioGroup.Item
+                value={o.value}
+                disabled={o.disabled}
+                aria-describedby={o.description ? `${uid}-${o.value}` : undefined}
+                className="block max-w-full truncate text-left text-[0.8125rem] font-medium leading-5 text-white after:absolute after:inset-0 after:rounded-[10px] after:content-['']"
+              >
+                {o.title}
+              </RadioGroup.Item>
+              {o.description && (
+                <p id={`${uid}-${o.value}`} className="mt-0.5 truncate text-[0.8125rem] leading-5 text-fg-soft">
+                  {o.description}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
       </RadioGroup.Root>
     </div>
   );
@@ -174,22 +186,17 @@ export interface PulseGlyphProps {
 const H = [true, false, true, true, true, true, true, false, true];
 
 /** Animated dot-matrix activity glyph used as a "running" icon. */
-export function PulseGlyph({ color = "#4f7fe0", paused, pattern = H, className }: PulseGlyphProps) {
+export function PulseGlyph({ color = "rgb(77 141 255 / 0.85)", paused, pattern = H, className }: PulseGlyphProps) {
   return (
     <span aria-hidden className={cn("grid grid-cols-3 gap-[1.5px]", className)}>
-      <style>{"@keyframes card-pulse-dot{0%,100%{opacity:1}50%{opacity:.14}}"}</style>
       {pattern.map((on, i) => (
-        <span
+        <i
           key={i}
-          className="size-[0.1875rem] rounded-[0.5px]"
+          className={cn("size-[3px] rounded-[1px]", on && !paused && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]")}
           style={
             {
               background: on ? color : "transparent",
-              animationName: on && !paused ? "card-pulse-dot" : undefined,
-              animationDuration: on && !paused ? "1.4s" : undefined,
-              animationTimingFunction: on && !paused ? "ease-in-out" : undefined,
-              animationIterationCount: on && !paused ? "infinite" : undefined,
-              animationDelay: `${-(((i % 3) * 0.17 + Math.floor(i / 3) * 0.29) % 1.4)}s`,
+              animationDelay: on && !paused ? `${((i % 3) + Math.floor(i / 3)) * 0.12}s` : undefined,
             } as CSSProperties
           }
         />

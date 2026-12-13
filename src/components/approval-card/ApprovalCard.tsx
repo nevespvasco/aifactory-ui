@@ -1,7 +1,17 @@
-import { useCallback, useEffect, useId, useRef, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
-import { Checkbox } from "radix-ui";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, CornerDownLeft, X } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { useReducedMotion } from "motion/react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -38,6 +48,8 @@ export interface ApprovalCardLabels {
   escKey: string;
   /** Modifier name in the keyboard hint on the approve button. */
   ctrlKey: string;
+  /** Enter key glyph after the modifier in the keyboard hint on the approve button. */
+  enterKey: string;
   /** Accessible name of the spinner while approving. */
   approving: string;
   /** Receipt word after approval. */
@@ -48,7 +60,10 @@ export interface ApprovalCardLabels {
   justNow: string;
 }
 
-export interface ApprovalCardProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+export interface ApprovalCardProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  "title"
+> {
   /** Action the agent wants to take. */
   title: string;
   /** One-line context under the title. */
@@ -92,9 +107,9 @@ export interface ApprovalCardProps extends Omit<HTMLAttributes<HTMLDivElement>, 
 }
 
 const riskStyles: Record<ApprovalRisk, string> = {
-  low: "bg-[#1c2e22] text-[#7fcf9b]",
-  medium: "bg-[#312e1f] text-[#efcd6b]",
-  high: "bg-[#3a2220] text-[#f59a8e]",
+  low: "bg-[#7fcf9b]/12 text-[#7fcf9b]",
+  medium: "bg-[#e6c24d]/12 text-[#e6c24d]",
+  high: "bg-[#f59a8e]/12 text-[#f59a8e]",
 };
 
 const defaultLabels: ApprovalCardLabels = {
@@ -105,15 +120,29 @@ const defaultLabels: ApprovalCardLabels = {
   deny: "Deny",
   approve: "Approve",
   escKey: "Esc",
-  ctrlKey: "Ctrl",
+  ctrlKey: "⌘",
+  enterKey: "↵",
   approving: "Approving",
   approved: "Approved",
   denied: "Denied",
   justNow: "just now",
 };
-const palette = ["#452b58", "#293e53", "#543928", "#254b32", "#4a2a3a", "#2c4a4d"];
+const palette = [
+  "#442b5a",
+  "#283f53",
+  "#503c26",
+  "#254d37",
+  "#4a2a3a",
+  "#2c4a4d",
+];
 
-const kbd = "inline-flex h-5 items-center gap-1 rounded-[0.3125rem] px-[0.3125rem] text-[0.6875rem] font-medium leading-none";
+const ease = "cubic-bezier(0.22,1,0.36,1)";
+const kbd =
+  "inline-flex h-5 items-center rounded-[6px] px-[5px] font-sans text-[0.6875rem] font-medium leading-none";
+const focusRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+type Shown = { resolved: boolean; status: ApprovalStatus };
 
 /** Human-in-the-loop approval request that collapses into a receipt once resolved. */
 export function ApprovalCard({
@@ -143,10 +172,19 @@ export function ApprovalCard({
   const id = useId();
   const reduced = useReducedMotion();
   const t = { ...defaultLabels, ...labelOverrides };
-  const alwaysAllowLabel = alwaysAllowLabelProp === undefined ? t.alwaysAllow : alwaysAllowLabelProp;
+  const alwaysAllowLabel =
+    alwaysAllowLabelProp === undefined ? t.alwaysAllow : alwaysAllowLabelProp;
   const resolvedTime = resolvedTimeProp ?? t.justNow;
-  const [status, setStatusState] = useControllableState<ApprovalStatus>({ value: statusProp, defaultValue: defaultStatus, onChange: onStatusChange });
-  const [alwaysAllow, setAlwaysAllow] = useControllableState({ value: alwaysAllowProp, defaultValue: defaultAlwaysAllow, onChange: onAlwaysAllowChange });
+  const [status, setStatusState] = useControllableState<ApprovalStatus>({
+    value: statusProp,
+    defaultValue: defaultStatus,
+    onChange: onStatusChange,
+  });
+  const [alwaysAllow, setAlwaysAllow] = useControllableState({
+    value: alwaysAllowProp,
+    defaultValue: defaultAlwaysAllow,
+    onChange: onAlwaysAllowChange,
+  });
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -198,187 +236,302 @@ export function ApprovalCard({
   };
 
   const resolved = status === "approved" || status === "denied";
-  const fade = reduced
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
-    : {
-        initial: { opacity: 0, filter: "blur(6px)", y: -3 },
-        animate: { opacity: 1, filter: "blur(0px)", y: 0 },
-        exit: { opacity: 0, filter: "blur(6px)", y: -3 },
-      };
+  const [shown, setShown] = useState<Shown>({ resolved, status });
+  const [leaving, setLeaving] = useState<(Shown & { key: number }) | null>(
+    null,
+  );
+  const [changed, setChanged] = useState(false);
+  const leavingKey = useRef(0);
+  if (shown.resolved !== resolved || (resolved && shown.status !== status)) {
+    setLeaving({ ...shown, key: leavingKey.current++ });
+    setChanged(true);
+    setShown({ resolved, status });
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setLeaving(null), 320);
+    return () => clearTimeout(timer);
+  }, [leaving]);
 
-  return (
-    <div {...rest} className={cn("w-[26.1875rem] max-w-full", className)} aria-live="polite">
-      <AnimatePresence mode="wait" initial={false}>
-        {resolved ? (
-          <motion.div
-            key="resolved"
-            {...fade}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="flex h-[2.9375rem] items-center gap-[0.625rem] rounded-[0.875rem] border border-line bg-[#19191b] pl-[0.8125rem] pr-[0.8125rem] shadow-card"
-          >
-            <motion.span
-              initial={reduced ? false : { scale: 0.4, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.08, duration: 0.3, ease: [0.34, 1.36, 0.64, 1] }}
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    setHeight(el.offsetHeight);
+    const ro = new ResizeObserver(() => setHeight(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [resolved]);
+
+  const receipt = (st: ApprovalStatus) => (
+    <div role="status">
+      <span className="sr-only !m-0">{`${st === "approved" ? t.approved : t.denied}: ${title}`}</span>
+      <div className="flex h-12 items-center gap-2.5 rounded-2xl bg-[#19191b] px-3.5 [box-shadow:inset_0_0_0_1px_#2a2a2e]">
+        <span
+          className={cn(
+            "flex size-[1.375rem] shrink-0 items-center justify-center rounded-[50%]",
+            changed &&
+              !reduced &&
+              "animate-[ui-pop_0.46s_cubic-bezier(0.22,1,0.36,1)_0.14s_both] [--pop-from:0.5]",
+            st === "approved"
+              ? "bg-[#22362b] text-[#6fcf97]"
+              : "bg-[#29292b] text-[#a1a1a1]",
+          )}
+        >
+          <svg viewBox="0 0 12 12" className="size-3" fill="none" aria-hidden>
+            <path
+              d={st === "approved" ? "M4 6l2 2 3-5" : "M4 3l5 5M9 3l-5 5"}
+              pathLength={1}
+              stroke="currentColor"
+              strokeWidth={1.75}
+              strokeLinecap="round"
+              strokeLinejoin="round"
               className={cn(
-                "flex size-[1.375rem] shrink-0 items-center justify-center rounded-full",
-                status === "approved" ? "bg-[#22362b] text-[#6fcf97]" : "bg-[#3a2220] text-[#f59a8e]",
+                "[stroke-dasharray:1]",
+                changed &&
+                  !reduced &&
+                  "animate-[ui-draw_0.42s_cubic-bezier(0.22,1,0.36,1)_0.3s_both]",
+              )}
+            />
+          </svg>
+        </span>
+        <span className="min-w-0 flex-1 truncate text-[0.84375rem] font-medium text-[#ededed]">
+          {title}
+        </span>
+        <span className="shrink-0 text-[0.8125rem] text-[#8b8b92]">
+          <span>{st === "approved" ? t.approved : t.denied}</span>
+          <span>{` · ${resolvedTime}`}</span>
+        </span>
+      </div>
+    </div>
+  );
+
+  const pending = (live: boolean) => (
+    <div
+      role={live ? "group" : undefined}
+      aria-labelledby={live ? `${id}-title` : undefined}
+      aria-busy={live ? busy || undefined : undefined}
+      onKeyDown={live ? onKeyDown : undefined}
+    >
+      <div className="rounded-2xl bg-[#19191b] p-4 [box-shadow:inset_0_0_0_1px_#2a2a2e]">
+        <div className="flex items-start gap-3">
+          {icon && (
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-[9px] text-[#ededed] [box-shadow:inset_0_0_0_1px_#2a2a2e] [&_svg]:size-4 [&_svg]:stroke-[1.5]">
+              {icon}
+            </span>
+          )}
+          <div className="min-w-0 flex-1 pt-0.5">
+            <h3
+              id={live ? `${id}-title` : undefined}
+              className="truncate text-[0.875rem] font-[550] leading-[17px] tracking-[-0.01em] text-[#ededed]"
+            >
+              {title}
+            </h3>
+            {description && (
+              <p className="mt-1 truncate text-[0.8125rem] leading-4 text-[#a1a1a1]">
+                {description}
+              </p>
+            )}
+          </div>
+          {risk && (
+            <span
+              className={cn(
+                "mt-px inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-[6px] pl-[7px] pr-2.5 text-xs font-medium",
+                riskStyles[risk],
               )}
             >
-              {status === "approved" ? (
-                <Check className="size-3" strokeWidth={2.5} />
-              ) : (
-                <X className="size-3" strokeWidth={2.5} />
-              )}
-            </motion.span>
-            <span className="min-w-0 flex-1 truncate text-[0.875rem] font-medium text-fg">{title}</span>
-            <span className="shrink-0 text-[0.8125rem] text-[#919095]">
-              {status === "approved" ? t.approved : t.denied} · {resolvedTime}
+              {t.risk[risk]}
+              <span>{t.riskSuffix}</span>
             </span>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="pending"
-            {...fade}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-            role="group"
-            aria-labelledby={`${id}-title`}
-            aria-busy={busy || undefined}
-            onKeyDown={onKeyDown}
-            className="rounded-[0.875rem] border border-line bg-[#19191b] p-[0.9375rem] shadow-card"
-          >
-            <div className="flex items-start gap-3">
-              {icon && (
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line-strong text-fg [&_svg]:size-[0.875rem] [&_svg]:stroke-[1.75]">
-                  {icon}
-                </span>
-              )}
-              <div className="min-w-0 flex-1 pt-px">
-                <p id={`${id}-title`} className="truncate text-[0.875rem] font-medium leading-5 text-fg">
-                  {title}
-                </p>
-                {description && <p className="truncate text-[0.8125rem] leading-5 text-[#aeaeb0]">{description}</p>}
-              </div>
-              {risk && (
-                <span
-                  className={cn(
-                    "mt-px inline-flex h-[1.375rem] shrink-0 items-center gap-[0.5625rem] rounded-[0.375rem] px-[0.4375rem] text-[0.78125rem]",
-                    riskStyles[risk],
-                  )}
-                >
-                  <span className="font-medium">{t.risk[risk]}</span>
-                  <span>{t.riskSuffix}</span>
-                </span>
-              )}
-            </div>
+          )}
+        </div>
 
-            {(recipients.length > 0 || details.length > 0) && (
-              <div className="mt-[0.875rem] border-t border-line pt-[0.75rem]">
-                {recipients.length > 0 && (
-                  <div className="flex h-[1.625rem] items-center">
-                    <span className="flex shrink-0 items-center" aria-hidden>
-                      {recipients.map((r, i) => (
-                        <span
-                          key={r.name}
-                          className={cn(
-                            "flex size-[1.375rem] items-center justify-center rounded-full text-[0.65625rem] font-semibold text-[#ececee] shadow-[0_0_0_2px_#19191b]",
-                            i > 0 && "-ml-1",
-                          )}
-                          style={{ background: r.color ?? palette[i % palette.length] }}
-                        >
-                          {r.name.charAt(0).toUpperCase()}
-                        </span>
-                      ))}
+        {(recipients.length > 0 || details.length > 0) && (
+          <div className="mt-[15px] border-t border-[#2a2a2e] pb-0.5 pt-3.5">
+            {recipients.length > 0 && (
+              <div className="flex h-[23px] items-center">
+                <span className="ml-px flex shrink-0 items-center" aria-hidden>
+                  {recipients.map((r, i) => (
+                    <span
+                      key={r.name}
+                      className={cn(
+                        "flex size-[1.375rem] items-center justify-center rounded-[50%] text-[0.65625rem] font-semibold text-[#ededed] [box-shadow:0_0_0_2px_#1f1f22]",
+                        i > 0 && "-ml-1",
+                      )}
+                      style={{
+                        background: r.color ?? palette[i % palette.length],
+                      }}
+                    >
+                      {r.name.charAt(0).toUpperCase()}
                     </span>
-                    <span className="ml-[0.6875rem] truncate text-[0.8125rem] text-fg">{recipients.map((r) => r.name).join(", ")}</span>
-                    {moreRecipients > 0 && (
-                      <span className="ml-[0.4375rem] shrink-0 text-[0.8125rem] text-[#848486]">{t.moreRecipients(moreRecipients)}</span>
-                    )}
-                  </div>
-                )}
-                {details.length > 0 && (
-                  <dl className={cn("grid grid-cols-[62px_1fr] gap-y-[0.3125rem] text-[0.8125rem] leading-5", recipients.length > 0 && "mt-[0.8125rem]")}>
-                    {details.map((d) => (
-                      <div key={d.label} className="contents">
-                        <dt className="text-[#939297]">{d.label}</dt>
-                        <dd className="min-w-0 truncate text-fg">{d.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                  ))}
+                </span>
+                <span className="ml-3 truncate text-[0.8125rem] text-[#ededed]">
+                  {recipients.map((r) => r.name).join(", ")}
+                </span>
+                {moreRecipients > 0 && (
+                  <span className="ml-1.5 shrink-0 text-[0.8125rem] text-[#7c7c7c]">
+                    {t.moreRecipients(moreRecipients)}
+                  </span>
                 )}
               </div>
             )}
+            {details.length > 0 && (
+              <dl
+                className={cn(
+                  "grid grid-cols-[62px_1fr] gap-y-[8.5px] text-[0.8125rem] leading-4",
+                  recipients.length > 0 && "mt-4",
+                )}
+              >
+                {details.map((d) => (
+                  <div key={d.label} className="contents">
+                    <dt className="text-[#8b8b92]">{d.label}</dt>
+                    <dd className="min-w-0 truncate text-[#ededed]">
+                      {d.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+        )}
 
-            <div
+        <div className="mt-4 flex flex-wrap items-center gap-y-2.5 border-t border-[#2a2a2e] pt-3.5">
+          {alwaysAllowLabel !== null && (
+            <label
               className={cn(
-                "mt-[0.9375rem] flex border-t border-line pt-[0.9375rem]",
-                busy ? "h-[3.0625rem] flex-row items-center justify-between pt-[0.9375rem]" : "flex-col",
+                "flex shrink-0 items-center gap-2 whitespace-nowrap text-[0.8125rem] text-[#a1a1a1] transition-opacity",
+                locked ? "opacity-45" : "cursor-pointer",
               )}
             >
-              {alwaysAllowLabel !== null && (
-                <label
-                  htmlFor={`${id}-always`}
-                  className={cn(
-                    "group flex h-[1.125rem] w-fit items-center gap-2 text-[0.8125rem] text-[#ababad] transition-opacity",
-                    locked ? "opacity-45" : "cursor-pointer hover:text-fg",
-                  )}
-                >
-                  <Checkbox.Root
-                    id={`${id}-always`}
-                    checked={alwaysAllow}
-                    disabled={locked}
-                    onCheckedChange={(v) => setAlwaysAllow(v === true)}
-                    className={cn(
-                      "flex size-4 shrink-0 items-center justify-center rounded-[0.25rem] border border-[#48484a] transition-colors duration-150 ease-out-quint",
-                      "group-hover:border-[#6a6a6e] data-[state=checked]:border-solid data-[state=checked]:bg-solid data-[state=checked]:text-solid-fg",
-                    )}
-                  >
-                    <Checkbox.Indicator>
-                      <Check className="size-3" strokeWidth={3} />
-                    </Checkbox.Indicator>
-                  </Checkbox.Root>
-                  {alwaysAllowLabel}
-                </label>
-              )}
-              <div className={cn("flex items-center justify-end gap-2", !busy && alwaysAllowLabel !== null && "mt-[0.4375rem]", "ml-auto")}>
-                <button
-                  type="button"
+              <span className="relative flex size-4 shrink-0">
+                <input
+                  type="checkbox"
+                  id={live ? `${id}-always` : undefined}
+                  checked={alwaysAllow}
                   disabled={locked}
-                  onClick={deny}
-                  className="inline-flex h-[2.0625rem] items-center gap-1.5 rounded-lg px-2 text-[0.8125rem] font-medium text-fg transition-[background-color,opacity,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
-                >
-                  {t.deny}
-                  {shortcuts && <kbd className={cn(kbd, "bg-[#2c2c2e] font-sans text-muted")}>{t.escKey}</kbd>}
-                </button>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  aria-disabled={busy || undefined}
-                  onClick={approve}
-                  className="inline-flex h-[2.0625rem] items-center gap-1.5 rounded-[0.625rem] bg-solid pl-2.5 pr-2 text-[0.8125rem] font-medium text-solid-fg shadow-button transition-[background-color,transform] duration-150 ease-out-quint hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
-                >
-                  {t.approve}
-                  {busy ? (
-                    <span className="flex h-5 w-[1.375rem] items-center justify-center">
-                      <span
-                        role="status"
-                        aria-label={t.approving}
-                        className="size-[0.8125rem] animate-spin rounded-full border-[1.75px] border-current border-l-transparent"
-                      />
-                    </span>
-                  ) : (
-                    shortcuts && (
-                      <kbd className={cn(kbd, "bg-[#dbdbdb] font-sans text-[#5f5f63]")}>
-                        {t.ctrlKey} <CornerDownLeft className="size-[0.5625rem]" strokeWidth={2.25} />
-                      </kbd>
-                    )
+                  onChange={(e) => setAlwaysAllow(e.target.checked)}
+                  className={cn(
+                    "peer size-4 shrink-0 cursor-[inherit] appearance-none rounded-[5px] bg-[#19191b] transition-[background-color,box-shadow] duration-[160ms]",
+                    "[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.2)] hover:[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.32)]",
+                    "checked:bg-[#ededed] checked:[box-shadow:inset_0_0_0_1px_#ededed]",
+                    focusRing,
                   )}
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                />
+                <Check
+                  className={cn(
+                    "pointer-events-none absolute inset-0 size-4 p-[2px] text-[#19191b] [transition:opacity_160ms_ease,transform_260ms_cubic-bezier(0.22,1,0.36,1)]",
+                    alwaysAllow
+                      ? "scale-100 opacity-100"
+                      : "scale-[0.6] opacity-0",
+                  )}
+                  strokeWidth={3}
+                  aria-hidden
+                />
+              </span>
+              <span>{alwaysAllowLabel}</span>
+            </label>
+          )}
+          <div className="ml-auto flex items-center gap-1">
+            <button
+              type="button"
+              disabled={locked}
+              onClick={deny}
+              className={cn(
+                "inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-[10px] pl-3 pr-2 text-[0.8125rem] font-medium text-[#ededed] transition-colors duration-[160ms] hover:bg-[#222225] disabled:pointer-events-none disabled:opacity-45",
+                focusRing,
+              )}
+            >
+              {t.deny}
+              {shortcuts && (
+                <kbd className={cn(kbd, "bg-white/7 text-[#8b8b92]")}>
+                  {t.escKey}
+                </kbd>
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={disabled}
+              aria-disabled={busy || undefined}
+              onClick={approve}
+              className={cn(
+                "inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-[10px] bg-[#ededed] pl-3 pr-2 text-[0.8125rem] font-medium text-[#19191b] transition-colors duration-[160ms] [box-shadow:0_1px_2px_rgb(0_0_0/0.12)] hover:bg-white disabled:pointer-events-none disabled:opacity-45",
+                focusRing,
+              )}
+            >
+              {t.approve}
+              {busy ? (
+                <span className="relative flex h-3.5 w-[31.5px] items-center justify-center">
+                  <svg
+                    role="status"
+                    aria-label={t.approving}
+                    viewBox="0 0 24 25"
+                    fill="none"
+                    className="absolute left-2.5 top-[-4.5px] h-[25px] w-6 animate-[spin_0.8s_linear_infinite]"
+                  >
+                    <circle
+                      cx="12"
+                      cy="12.5"
+                      r="6"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeDasharray="28 10"
+                    />
+                  </svg>
+                </span>
+              ) : (
+                shortcuts && (
+                  <kbd
+                    className={cn(kbd, "bg-black/8 text-[#19191b]/60")}
+                  >{`${t.ctrlKey}${t.enterKey}`}</kbd>
+                )
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const content = (st: Shown, live: boolean) =>
+    st.resolved ? receipt(st.status) : pending(live);
+
+  return (
+    <div
+      {...rest}
+      className={cn("w-[26.25rem] max-w-full tracking-[-0.005em]", className)}
+      aria-live="polite"
+    >
+      <div
+        className="relative transition-[height] duration-[520ms] ease-out-quint motion-reduce:transition-none"
+        style={{ height: height ?? undefined }}
+      >
+        {leaving ? (
+          <div
+            key={leaving.key}
+            aria-hidden
+            inert
+            className="pointer-events-none absolute inset-x-0 top-0 animate-[ui-out_0.3s_cubic-bezier(0.22,1,0.36,1)_both] [--out-blur:2px] [--out-scale:0.985] [--out-y:-6px]"
+            style={{ transformOrigin: "50% 0" } as CSSProperties}
+          >
+            {content(leaving, false)}
+          </div>
+        ) : null}
+        <div
+          key={resolved ? "resolved" : "pending"}
+          ref={bodyRef}
+          className={cn(
+            changed &&
+              !reduced &&
+              "animate-[ui-in_0.42s_cubic-bezier(0.22,1,0.36,1)_0.12s_both] [--in-blur:2px] [--in-y:4px]",
+          )}
+          style={{ transformOrigin: "50% 0" } as CSSProperties}
+        >
+          {content(shown, true)}
+        </div>
+      </div>
     </div>
   );
 }

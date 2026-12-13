@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { Ellipsis } from "lucide-react";
-import { Button } from "@/components/button";
 import { Card, CardFooter, CardHeader, CardOptionGroup, CardStats, PulseGlyph } from "./Card";
 
 const meta = {
@@ -25,13 +24,13 @@ const replyOptions = [
   { value: "send", title: "Send for me", description: "Asks before refunds" },
 ];
 
-const Menu = () => (
+const Menu = ({ label = "More for Support triage" }: { label?: string }) => (
   <button
     type="button"
-    aria-label="More"
-    className="grid size-6 place-items-center rounded-sm text-subtle transition-colors hover:bg-raised hover:text-fg"
+    aria-label={label}
+    className="grid size-7 place-items-center rounded-[6px] text-subtle transition-[color,background-color] hover:bg-fill-soft hover:text-fg"
   >
-    <Ellipsis className="size-3.5" />
+    <Ellipsis className="size-4" />
   </button>
 );
 
@@ -39,7 +38,7 @@ const Menu = () => (
 export const Overview: Story = {
   render: (args) => (
     <div className="w-[400px] max-w-full">
-      <Card {...args}>
+      <Card as="section" aria-label="Support triage" {...args}>
         <CardHeader
           icon={<PulseGlyph />}
           title="Support triage"
@@ -49,9 +48,13 @@ export const Overview: Story = {
         <CardStats items={stats} />
         <CardFooter
           action={
-            <Button size="sm" className="bg-raised text-[13px] shadow-none hover:bg-hover" onClick={fn()}>
+            <button
+              type="button"
+              onClick={fn()}
+              className="h-7 rounded-[6px] bg-raised px-2.5 text-[13px] font-medium text-fg ring-card transition-[box-shadow,background-color] hover:ring-card-strong"
+            >
               Open
-            </Button>
+            </button>
           }
         >
           Running · started 2 min ago

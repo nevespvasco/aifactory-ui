@@ -11,7 +11,12 @@ const steps: StepperStep[] = [
     title: "Name your workspace",
     description: "This is where your team's projects live.",
     fields: [
-      { name: "name", label: "Workspace name", placeholder: "Acme Inc.", required: true },
+      {
+        name: "name",
+        label: "Workspace name",
+        placeholder: "Acme Inc.",
+        required: true,
+      },
       {
         name: "url",
         label: "Workspace URL",
@@ -26,9 +31,19 @@ const steps: StepperStep[] = [
   {
     id: "team",
     label: "Team",
-    title: "Invite your team",
-    description: "You can add more people later.",
-    fields: [{ name: "invite", label: "Email address", type: "email", placeholder: "maya@northwind.example" }],
+    title: "Invite your teammates",
+    description: "They'll get an email with a link to join.",
+    fields: [
+      {
+        name: "invite",
+        label: "Email addresses",
+        type: "email",
+        placeholder: "name@company.com",
+        hint: "Press Enter or comma to add",
+        optional: true,
+        multiple: true,
+      },
+    ],
   },
   {
     id: "plan",
@@ -47,7 +62,12 @@ const steps: StepperStep[] = [
       },
     ],
   },
-  { id: "review", label: "Review", title: "Review and create", description: "Check the details before you continue." },
+  {
+    id: "review",
+    label: "Review",
+    title: "Review and create",
+    description: "Check the details before you continue.",
+  },
 ];
 
 const meta = {
@@ -69,23 +89,56 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/stepper-form-dark.mp4`): the name is typed in, the URL follows. */
 export const Overview: Story = {
-  args: { autoType: { field: "name", text: "Northwind Studio", startDelay: 700, charDelay: 80 } },
+  args: {
+    animateIn: true,
+    autoType: {
+      field: "name",
+      text: "Northwind Studio",
+      startDelay: 700,
+      charDelay: 80,
+    },
+  },
 };
 
 export const Empty: Story = {};
 export const PlanStep: Story = {
-  args: { defaultStep: 2, defaultValues: { name: "Northwind Studio", url: "northwind-studio", plan: "team" } },
+  args: {
+    defaultStep: 2,
+    defaultValues: {
+      name: "Northwind Studio",
+      url: "northwind-studio",
+      plan: "team",
+    },
+  },
 };
 export const ReviewStep: Story = {
-  args: { defaultStep: 3, defaultValues: { name: "Northwind Studio", url: "northwind-studio", plan: "team" } },
+  args: {
+    defaultStep: 3,
+    defaultValues: {
+      name: "Northwind Studio",
+      url: "northwind-studio",
+      plan: "team",
+    },
+  },
 };
 
 /** The app owns the values and the visible step. */
 export const Controlled: Story = {
   render: (args) => {
-    const [values, setValues] = useState<Record<string, string>>({ name: "Northwind Studio", url: "northwind-studio" });
+    const [values, setValues] = useState<Record<string, string>>({
+      name: "Northwind Studio",
+      url: "northwind-studio",
+    });
     const [step, setStep] = useState(0);
-    return <StepperForm {...args} values={values} onValuesChange={setValues} step={step} onStepChange={setStep} />;
+    return (
+      <StepperForm
+        {...args}
+        values={values}
+        onValuesChange={setValues}
+        step={step}
+        onStepChange={setStep}
+      />
+    );
   },
 };
 
@@ -95,6 +148,17 @@ export const Translated: Story = {
     submitLabel: undefined,
     defaultStep: 3,
     defaultValues: { name: "Northwind Studio", url: "northwind-studio" },
-    labels: { steps: "Passos", notSet: "Por definir", continue: "Continuar", back: "Voltar", finish: "Criar espaço de trabalho" },
+    labels: {
+      steps: "Passos",
+      notSet: "Por definir",
+      continue: "Continuar",
+      back: "Voltar",
+      finish: "Criar espaço de trabalho",
+      current: "(atual)",
+      done: "(concluído)",
+      optional: "Opcional",
+      remove: "Remover",
+      stepStatus: "Passo {n} de {total}: {label}",
+    },
   },
 };

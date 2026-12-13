@@ -6,36 +6,41 @@ import { BeliefTrail, type BeliefStep } from "./BeliefTrail";
 import { DriveIcon, GitHubIcon, JiraIcon, NotionIcon, SlackIcon } from "../autonomy-dial/brandIcons";
 
 const aiAct: BeliefStep[] = [
-  { id: "overview", title: "AI Act overview", icon: <NotionIcon />, delta: 18 },
-  { id: "legal", title: "#legal – are support bots minimal risk?", icon: <SlackIcon />, delta: -13 },
-  { id: "qa", title: "Commission Q&A on the AI Act.pdf", icon: <DriveIcon />, delta: 16 },
-  { id: "repo", title: "support-bot · model setup", icon: <GitHubIcon />, delta: -7 },
-  { id: "memo", title: "Law firm memo on customer-facing bots", icon: <DriveIcon />, delta: 18 },
-  { id: "ticket", title: "LEGAL-112 · Chatbot risk review", icon: <JiraIcon />, delta: 6 },
+  { id: "overview", title: "AI Act overview", icon: <NotionIcon />, delta: 18, summary: "Chatbots must tell people they talk to an AI" },
+  { id: "legal", title: "#legal – are support bots minimal risk?", icon: <SlackIcon />, delta: -13, summary: "Legal reads support bots as limited risk" },
+  { id: "qa", title: "Commission Q&A on the AI Act.pdf", icon: <DriveIcon />, delta: 16, summary: "Transparency duties apply to customer-facing bots" },
+  { id: "repo", title: "support-bot · model setup", icon: <GitHubIcon />, delta: -7, summary: "The bot only answers from the help centre" },
+  { id: "memo", title: "Law firm memo on customer-facing bots", icon: <DriveIcon />, delta: 18, summary: "Disclosure is required from August" },
+  { id: "ticket", title: "LEGAL-112 · Chatbot risk review", icon: <JiraIcon />, delta: 6, summary: "Risk review is still open" },
 ];
 
-/** Only the first tab is in the recording; the other two are illustrative data for the tab switch. */
+/** Only the first source of each tab is in the recording; the rest is illustrative data for the tab switch. */
 const trails = [
   { id: "ai-act", tab: "AI Act", question: "Does the AI Act apply to our support chatbot?", steps: aiAct },
   {
     id: "soc2",
     tab: "SOC 2 claim",
-    question: "Can we say we are SOC 2 compliant on the site?",
+    question: "Can our pricing page say we have SOC 2?",
     steps: [
-      { id: "report", title: "SOC 2 Type I report.pdf", icon: <DriveIcon />, delta: 14 },
-      { id: "sec", title: "#security – Type II window ends in March", icon: <SlackIcon />, delta: -22 },
-      { id: "policy", title: "Marketing claims policy", icon: <NotionIcon />, delta: -11 },
-      { id: "sec-88", title: "SEC-88 · Auditor wording guidance", icon: <JiraIcon />, delta: -9 },
+      { id: "sales", title: "#sales – “we're SOC 2, right?”", icon: <SlackIcon />, delta: 9, summary: "Sales already says it on calls" },
+      { id: "report", title: "SOC 2 Type I report.pdf", icon: <DriveIcon />, delta: 14, summary: "A Type I report exists" },
+      { id: "sec", title: "#security – Type II window ends in March", icon: <SlackIcon />, delta: -22, summary: "Type II is not finished yet" },
+      { id: "policy", title: "Marketing claims policy", icon: <NotionIcon />, delta: -11, summary: "Claims need a finished audit" },
+      { id: "sec-88", title: "SEC-88 · Auditor wording guidance", icon: <JiraIcon />, delta: -9, summary: "Auditors ask for exact wording" },
+      { id: "pr", title: "web · pricing page copy", icon: <GitHubIcon />, delta: -4, summary: "The copy says compliant, not in progress" },
     ] satisfies BeliefStep[],
   },
   {
     id: "launch",
     tab: "Launch date",
-    question: "Will the pricing page ship by Friday?",
+    question: "Should we move the launch to March?",
     steps: [
-      { id: "plan", title: "Launch plan – pricing page", icon: <NotionIcon />, delta: 12 },
-      { id: "prs", title: "web · 3 open pull requests", icon: <GitHubIcon />, delta: -8 },
-      { id: "standup", title: "#launch – checkout is unblocked", icon: <SlackIcon />, delta: 15 },
+      { id: "plan", title: "Launch plan Q1", icon: <NotionIcon />, delta: 12, summary: "The plan has two weeks of buffer" },
+      { id: "prs", title: "web · 3 open pull requests", icon: <GitHubIcon />, delta: 8, summary: "Three changes are still in review" },
+      { id: "standup", title: "#launch – checkout is blocked", icon: <SlackIcon />, delta: 15, summary: "Checkout waits on payments" },
+      { id: "qa", title: "QA sign-off.pdf", icon: <DriveIcon />, delta: 6, summary: "QA needs another week" },
+      { id: "launch-9", title: "LAUNCH-9 · Press embargo", icon: <JiraIcon />, delta: -10, summary: "Press is booked for February" },
+      { id: "retro", title: "Retro notes", icon: <NotionIcon />, delta: -5, summary: "Past launches slipped when rushed" },
     ] satisfies BeliefStep[],
   },
 ];
@@ -44,7 +49,7 @@ const meta = {
   title: "Agents/Belief Trail",
   component: BeliefTrail,
   tags: ["autodocs"],
-  args: { question: trails[0]!.question, steps: aiAct, start: 50, autoPlay: false, onConclude: fn() },
+  args: { question: trails[0]!.question, steps: aiAct, agent: "Researcher", start: 50, autoPlay: false, onConclude: fn() },
 } satisfies Meta<typeof BeliefTrail>;
 
 export default meta;
@@ -55,27 +60,34 @@ export const Overview: Story = {
   args: { autoPlay: true },
   render: function Render(args) {
     const [active, setActive] = useState(trails[0]!.id);
+    const [run, setRun] = useState({ n: 0, sameTab: false });
     const trail = trails.find((t) => t.id === active)!;
     return (
       <div className="flex max-w-full flex-col items-center gap-5">
-        <div role="tablist" aria-label="Question" className="flex h-7 items-center rounded-md bg-[#2a2a2c] p-[2px]">
+        <div role="group" aria-label="Research" className="flex h-7 items-center gap-0.5 rounded-[8px] bg-white/6 p-0.5">
           {trails.map((t) => (
             <button
               key={t.id}
               type="button"
-              role="tab"
-              aria-selected={t.id === active}
-              onClick={() => setActive(t.id)}
+              aria-pressed={t.id === active}
+              onClick={() => (setActive(t.id), setRun((r) => ({ n: r.n + 1, sameTab: t.id === active })))}
               className={cn(
-                "h-6 rounded-[6px] px-[11px] text-[12.5px] font-medium transition-colors duration-150 ease-out-quint",
-                t.id === active ? "bg-[#444446] text-fg shadow-card" : "text-muted hover:text-fg",
+                "h-6 rounded-[6px] px-3 text-[12px] font-medium",
+                t.id === active ? "bg-white/12 text-fg" : "text-white/50 hover:text-fg",
               )}
             >
               {t.tab}
             </button>
           ))}
         </div>
-        <BeliefTrail key={trail.id} {...args} question={trail.question} steps={trail.steps} />
+        <BeliefTrail
+          key={`${trail.id}-${run.n}`}
+          {...args}
+          entrance={run.n === 0}
+          timing={{ waitMs: run.n === 0 ? 800 : 0, readMs: 800, settleMs: run.sameTab ? 100 : 800 }}
+          question={trail.question}
+          steps={trail.steps}
+        />
       </div>
     );
   },
@@ -101,6 +113,7 @@ export const Translated: Story = {
       read: "leu",
       concluded: "concluiu",
       delta: (d) => `${d >= 0 ? "mais" : "menos"} ${Math.abs(d)} pontos`,
+      after: (percent, side, summary) => `, agora ${percent}% ${side}.${summary ? ` ${summary}` : ""}`,
     },
   },
 };

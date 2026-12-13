@@ -1,8 +1,8 @@
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { ToggleGroup } from "radix-ui";
-import { motion, useReducedMotion } from "motion/react";
-import { ChevronDown, Paperclip, Pencil, X } from "lucide-react";
-import { Button } from "@/components/button";
+import { useEffect, useRef, useState } from "react";
+import { DropdownMenu } from "radix-ui";
+import { Check, ChevronDown, LoaderCircle, Paperclip, Pencil, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -35,6 +35,8 @@ export interface EmailDraftStyle {
   value: string;
   /** Visible label. */
   label: string;
+  /** Body shown while this tone is selected. Falls back to the draft's `body`. */
+  body?: EmailDraftSegment[];
 }
 
 /** Every fixed UI text. Entries left out fall back to `toLabel`, `discardLabel`, `sendLabel`, `editLabel`, `removeAttachmentLabel` and then English. */
@@ -51,7 +53,25 @@ export interface EmailDraftLabels {
   discard: string;
   /** Send button. */
   send: string;
+  /** Verb of the button that puts a removed attachment back ("Attach <file>"). */
+  attach?: string;
+  /** Accessible name of the recipient menu. */
+  recipient?: string;
+  /** Notice after discarding. */
+  discarded?: string;
+  /** Notice before the recipient name after sending. */
+  sentTo?: string;
+  /** Word between the recipient and the attachment name in the sent notice. */
+  withFile?: string;
+  /** Undo button in the notices. */
+  undo?: string;
+  /** Status shown after discarding. */
+  discardedStatus?: string;
+  /** Status shown after sending. */
+  sentStatus?: string;
 }
+
+export type EmailDraftState = "draft" | "discarded" | "sent";
 
 export interface EmailDraftProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Record identifier shown as the title. */
@@ -100,25 +120,39 @@ export interface EmailDraftProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
   onEdit?: () => void;
   /** Called when the attachment is removed. */
   onRemoveAttachment?: () => void;
+  /** Called when a removed attachment is put back. */
+  onRestoreAttachment?: () => void;
   /** Called when the recipient chip is pressed. */
   onRecipientClick?: () => void;
+  /** Other people the draft can go to. Providing it turns the recipient chip into a menu. */
+  recipients?: EmailDraftRecipient[];
+  /** Called with the person picked from the menu. */
+  onRecipientChange?: (recipient: EmailDraftRecipient) => void;
+  /** Where the draft is: `draft`, `discarded` or `sent` (controlled). */
+  state?: EmailDraftState;
+  /** Initial state when uncontrolled. */
+  defaultState?: EmailDraftState;
+  /** Called when the state changes. */
+  onStateChange?: (state: EmailDraftState) => void;
+  /** Called when a discard or send is undone. */
+  onUndo?: () => void;
   /** Override any UI text; wins over the individual `...Label` props. */
   labels?: Partial<EmailDraftLabels>;
 }
 
 const tones: Record<EmailDraftTone, string> = {
-  warning: "bg-[#3b3321] text-[#dcc874]",
-  success: "bg-success-bg text-success",
+  warning: "bg-[#e6c24d]/14 text-[#e6c24d]",
+  success: "bg-[#7dcf9f]/14 text-[#5fc88a]",
   info: "bg-info-bg text-info",
   danger: "bg-danger-bg text-danger",
-  neutral: "bg-raised text-fg-soft",
+  neutral: "bg-fill text-fg-soft",
 };
 
 function Badge({ badge, className }: { badge: EmailDraftBadge; className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-md px-2 text-[0.78125rem] leading-none",
+        "inline-flex h-[21.5px] items-center whitespace-nowrap rounded-[5.5px] px-[6.5px] text-[13px] font-medium leading-4",
         tones[badge.tone ?? "neutral"],
         className,
       )}
@@ -128,7 +162,27 @@ function Badge({ badge, className }: { badge: EmailDraftBadge; className?: strin
   );
 }
 
-const rise = { initial: { opacity: 0 }, animate: { opacity: 1 } };
+const chipClass =
+  "group/chip flex h-[30.5px] items-center gap-[7px] rounded-[6.5px] pl-[10.5px] pr-[5.5px] text-[14px] leading-[17px] ring-inset-soft transition-[background-color] duration-[160ms] hover:bg-white/4 data-[state=open]:bg-white/4";
+
+function RecipientLabel({ who, open }: { who: EmailDraftRecipient; open?: boolean }) {
+  return (
+    <>
+      <span className="font-medium text-fg">{who.name}</span>
+      <span className="text-muted">{who.email}</span>
+      <ChevronDown
+        className={cn(
+          "ml-[1px] size-[17.5px] p-[2px] text-white/50 transition-transform duration-[220ms] ease-out-quint",
+          open && "group-data-[state=open]/chip:rotate-180",
+        )}
+        strokeWidth={1.5}
+      />
+    </>
+  );
+}
+
+const ghost =
+  "rounded-[6.5px] text-white/50 transition-[color,background-color] duration-[160ms] hover:bg-white/4 hover:text-fg";
 
 /** Email draft written by an agent: record header, recipient chip, optional attachment and body, a tone picker, and Discard / Send actions. */
 export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function EmailDraft(
@@ -150,13 +204,20 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
     status,
     discardLabel = "Discard",
     sendLabel = "Send email",
-    editLabel = "Edit draft",
-    removeAttachmentLabel = "Remove attachment",
+    editLabel = "Edit text",
+    removeAttachmentLabel,
     onDiscard,
     onSend,
     onEdit,
     onRemoveAttachment,
+    onRestoreAttachment,
     onRecipientClick,
+    recipients,
+    onRecipientChange,
+    state: stateProp,
+    defaultState = "draft",
+    onStateChange,
+    onUndo,
     onKeyDown,
     labels,
     className,
@@ -164,14 +225,20 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
   },
   ref,
 ) {
-  const reduce = useReducedMotion();
   const t: EmailDraftLabels = {
     to: toLabel,
     tone: "Tone",
     edit: editLabel,
-    removeAttachment: removeAttachmentLabel,
+    removeAttachment: removeAttachmentLabel ?? `Remove ${attachment?.name ?? "attachment"}`,
     discard: discardLabel,
     send: sendLabel,
+    recipient: "Recipient",
+    discarded: "Draft discarded",
+    sentTo: "Sent to",
+    withFile: "with",
+    undo: "Undo",
+    discardedStatus: "Discarded",
+    sentStatus: "Sent",
     ...labels,
   };
   const [current, setCurrent] = useControllableState<string>({
@@ -179,121 +246,247 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
     defaultValue: defaultValue ?? styles[0]?.value ?? "",
     onChange: onValueChange,
   });
-  const fade = (delay: number) =>
-    reduce
-      ? {}
-      : { ...rise, transition: { duration: 0.35, delay, ease: [0.22, 1, 0.36, 1] as const } };
+  const [removed, setRemoved] = useState(false);
+  const [pickedEmail, setPickedEmail] = useState<string | null>(null);
+  const [state, setState] = useControllableState<EmailDraftState>({ value: stateProp, defaultValue: defaultState, onChange: onStateChange });
+  const [sending, setSending] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const send = () => {
+    if (sending) return;
+    onSend?.();
+    setSending(true);
+    timer.current = setTimeout(() => {
+      setSending(false);
+      setState("sent");
+    }, 900);
+  };
+  const undo = () => {
+    clearTimeout(timer.current);
+    setSending(false);
+    setState("draft");
+    onUndo?.();
+  };
+  const open = state === "draft";
+  const who = recipients?.find((r) => r.email === pickedEmail) ?? recipient;
+  const segments = styles.find((s) => s.value === current)?.body ?? body;
 
   return (
     <div
       ref={ref}
       className={cn(
-        "@container w-[32.5rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface text-[0.9375rem] text-fg",
+        "@container w-[32.5rem] max-w-full overflow-hidden rounded-[11px] bg-surface text-[0.9375rem] text-fg ring-card",
         className,
       )}
       onKeyDown={(e) => {
         onKeyDown?.(e);
-        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) onSend?.();
+        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send();
       }}
       {...props}
     >
-      <div className="flex items-start justify-between gap-4 px-4 pb-[0.5625rem] pt-3.5">
+      <div className="flex items-start justify-between gap-4 px-[17.5px] pb-[14px] pt-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h3 className="text-base font-medium leading-6">{title}</h3>
-            {badge && <Badge badge={badge} />}
+          <div className="flex items-center gap-[7.5px]">
+            <h3 className="text-[16.5px] font-medium leading-5 text-white">{title}</h3>
+            {badge && <Badge badge={badge} className="relative -top-px" />}
           </div>
-          {subtitle && <p className="mt-0.5 text-[0.8125rem] leading-5 text-muted">{subtitle}</p>}
+          {subtitle && <p className="mt-[3px] text-[13px] leading-4 text-fg-soft">{subtitle}</p>}
         </div>
-        {amount && <span className="pt-0.5 text-base font-medium leading-6">{amount}</span>}
+        {amount && <span className="text-[16.5px] font-medium leading-5 text-white">{amount}</span>}
       </div>
 
-      <div className="flex h-[3.4375rem] items-center gap-3 whitespace-nowrap border-t border-line px-4 @max-[30rem]:h-auto @max-[30rem]:flex-wrap @max-[30rem]:gap-y-1 @max-[30rem]:py-2">
-        <span className="text-[0.875rem] text-subtle">{t.to}</span>
-        <button
-          type="button"
-          onClick={onRecipientClick}
-          className="flex h-[2.125rem] items-center gap-1.5 rounded-lg border border-transparent px-3 text-[0.84375rem] transition-colors duration-150 ease-out-quint hover:bg-raised"
-        >
-          <span className="font-medium">{recipient.name}</span>
-          <span className="text-muted">{recipient.email}</span>
-          <ChevronDown className="size-3.5 text-muted" strokeWidth={1.5} />
-        </button>
-        {attachment && (
-          <div className="ml-auto flex items-center gap-1.5 text-[0.84375rem] text-fg-soft @max-[30rem]:ml-0">
-            <Paperclip className="size-4 text-muted" strokeWidth={1.5} />
-            <span>{attachment.name}</span>
+      <div className="grid [transition:grid-template-rows_360ms_cubic-bezier(0.22,1,0.36,1)] data-[open=false]:grid-rows-[0fr] data-[open=true]:grid-rows-[1fr]" data-open={open}>
+      <div className="overflow-hidden" inert={!open}>
+      <div className="animate-[ui-in_0.32s_cubic-bezier(0.22,1,0.36,1)_both]">
+        <div className="flex items-center gap-[8.5px] whitespace-nowrap px-[17.5px] pb-[11px] pt-[11.5px] relative before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-fill @max-[30rem]:flex-wrap @max-[30rem]:gap-y-1">
+          <span className="text-[14px] leading-[17px] text-muted">{t.to}</span>
+          {recipients ? (
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <button type="button" className={chipClass}>
+                  <RecipientLabel who={who} open />
+                </button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="start"
+                  alignOffset={3}
+                  sideOffset={6.5}
+                  aria-label={t.recipient}
+                  className="z-50 flex w-[282px] flex-col gap-[2px] rounded-[11px] bg-surface p-[4.5px] text-[14px] animate-[ui-in_0.2s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:-4px] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)]"
+                >
+                  {recipients.map((r) => (
+                    <DropdownMenu.Item
+                      key={r.email}
+                      onSelect={() => {
+                        setPickedEmail(r.email);
+                        onRecipientChange?.(r);
+                      }}
+                      className="flex h-[52px] cursor-default items-center gap-[13.5px] rounded-[9px] px-[10px] outline-none transition-[background-color] duration-[160ms] data-[highlighted]:bg-white/4"
+                    >
+                      <span aria-hidden className="grid size-[26px] shrink-0 place-items-center rounded-[6.5px] bg-fill text-[11px] font-medium tracking-[0.5px] text-fg-soft">
+                        {r.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()}
+                      </span>
+                      <span className="flex min-w-0 flex-col gap-[2px]">
+                        <span className="truncate text-[14px] leading-[17px] text-fg">{r.name}</span>
+                        <span className="truncate text-[13px] leading-4 text-muted">{r.email}</span>
+                      </span>
+                      {r.email === who.email && <Check aria-hidden className="ml-auto size-[17.5px] shrink-0 text-white/50" strokeWidth={1.5} />}
+                    </DropdownMenu.Item>
+                  ))}
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          ) : (
+            <button type="button" onClick={onRecipientClick} className={chipClass}>
+              <RecipientLabel who={who} />
+            </button>
+          )}
+          {attachment && !removed && (
+            <div className="ml-auto flex items-center @max-[30rem]:ml-0">
+              <Paperclip className="size-[17.5px] text-white/50" strokeWidth={1.5} />
+              <span className="ml-[6.5px] text-[14px] leading-[17px] text-fg-soft">{attachment.name}</span>
+              <button
+                type="button"
+                aria-label={t.removeAttachment}
+                onClick={() => {
+                  setRemoved(true);
+                  onRemoveAttachment?.();
+                }}
+                className={cn("-mr-[4.5px] ml-[4.5px] grid size-[26px] place-items-center", ghost)}
+              >
+                <X className="size-[15px]" strokeWidth={1.5} />
+              </button>
+            </div>
+          )}
+          {attachment && removed && (
             <button
               type="button"
-              aria-label={t.removeAttachment}
-              onClick={onRemoveAttachment}
-              className="grid size-5 place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg"
+              onClick={() => {
+                setRemoved(false);
+                onRestoreAttachment?.();
+              }}
+              className={cn(
+                "ml-auto flex h-[30.5px] animate-[ui-fade_0.22s_ease_both] items-center gap-[6.5px] px-[11px] text-[14px] font-medium leading-[17px] text-fg-soft @max-[30rem]:ml-0",
+                ghost,
+              )}
             >
-              <X className="size-3.5" strokeWidth={1.5} />
+              <Paperclip className="size-[17.5px]" strokeWidth={1.5} />
+              {`${t.attach ?? "Attach"} ${attachment.name}`}
             </button>
-          </div>
-        )}
+          )}
+        </div>
+
+        <div className="pl-[11px] pr-[10.5px] pt-2.5 relative before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-fill">
+          <p
+            key={current}
+            className="animate-[ui-fade_0.28s_ease_both] rounded-[6.5px] p-[6.5px] text-[14px] leading-[21.5px] text-fg transition-[background-color] duration-[160ms] hover:bg-white/4"
+          >
+            {segments.map((seg, i) =>
+              typeof seg === "string" ? (
+                <span key={i}>{seg}</span>
+              ) : (
+                <a key={i} href={seg.href ?? "#"} className="font-medium text-white underline decoration-white/40 underline-offset-4">
+                  {seg.text}
+                </a>
+              ),
+            )}
+          </p>
+        </div>
+
+        <div className="flex items-center px-[17.5px] pb-[15px] pt-[10.5px] @max-[30rem]:flex-wrap @max-[30rem]:gap-y-2">
+          <ToggleGroup.Root
+            type="single"
+            value={current}
+            onValueChange={(v) => {
+              if (!v) return;
+              setCurrent(v);
+            }}
+            aria-label={t.tone}
+            className="flex items-center gap-1 @max-[30rem]:flex-wrap"
+          >
+            {styles.map((s) => (
+              <ToggleGroup.Item
+                key={s.value}
+                value={s.value}
+                className="h-[30.5px] rounded-[6.5px] px-[11px] text-[14px] font-medium leading-[17px] text-fg-soft ring-inset-soft transition-[color,background-color] duration-[160ms] hover:bg-white/4 hover:text-fg data-[state=on]:bg-fill data-[state=on]:text-fg data-[state=on]:hover:bg-fill"
+              >
+                {s.label}
+              </ToggleGroup.Item>
+            ))}
+            <button type="button" aria-label={t.edit} onClick={onEdit} className={cn("ml-[5px] grid size-[30.5px] place-items-center", ghost)}>
+              <Pencil className="size-[17.5px] p-[2px]" strokeWidth={1.5} />
+            </button>
+          </ToggleGroup.Root>
+          {hint && <span className="-mr-[4.5px] ml-auto text-[13px] leading-4 text-faint">{hint}</span>}
+        </div>
+      </div>
+      </div>
       </div>
 
-      <motion.p
-        {...fade(0)}
-        className="border-t border-line px-4 py-3 text-[0.875rem] leading-[1.375rem] text-fg-soft"
+      <div
+        aria-hidden={open}
+        inert={open}
+        className="grid [transition:grid-template-rows_360ms_cubic-bezier(0.22,1,0.36,1)] data-[open=false]:grid-rows-[1fr] data-[open=true]:grid-rows-[0fr]"
+        data-open={open}
       >
-        {body.map((seg, i) =>
-          typeof seg === "string" ? (
-            <span key={i}>{seg}</span>
+        <div className="overflow-hidden">
+          {!open && (
+            <div role="status" className="flex h-[56.5px] animate-[ui-fade_0.26s_ease_both] items-center gap-[10.5px] px-[17.5px] text-[14px] leading-[17px] text-fg-soft">
+              <span aria-hidden className={cn("grid size-[26px] shrink-0 place-items-center rounded-[6.5px]", state === "sent" ? "bg-[#7dcf9f]/14 text-[#5fc88a]" : "bg-fill text-fg-soft")}>
+                {state === "sent" ? <Check className="size-[15px]" strokeWidth={2} /> : <Trash2 className="size-[15px]" strokeWidth={1.5} />}
+              </span>
+              <span className="min-w-0 flex-1">
+                {state === "sent" ? (
+                  <>
+                    {t.sentTo} <strong className="font-medium text-white">{who.name}</strong>
+                    {attachment && !removed ? ` ${t.withFile} ${attachment.name}` : ""}
+                  </>
+                ) : (
+                  t.discarded
+                )}
+              </span>
+              <button type="button" onClick={undo} className={cn(ghost, "h-[30.5px] px-[6.5px] font-medium text-fg")}>
+                {t.undo}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className={cn("flex items-center justify-between border-t border-fill py-[10.75px] pl-[17.5px] pr-[10.5px] @max-[30rem]:flex-wrap @max-[30rem]:gap-y-2", !open && "min-h-[52px]")}>
+        <div className="flex items-center gap-[8.5px]">
+          {agent && <span className="text-[14px] leading-[17px] text-fg">{agent}</span>}
+          {state === "draft" ? (
+            status && <Badge badge={status} className="animate-[ui-fade_0.26s_ease_both]" />
           ) : (
-            <a
-              key={i}
-              href={seg.href ?? "#"}
-              className="font-medium text-fg underline decoration-fg/40 underline-offset-4 transition-colors hover:decoration-fg"
-            >
-              {seg.text}
-            </a>
-          ),
-        )}
-      </motion.p>
-
-      <motion.div {...fade(0.08)} className="flex items-center gap-2 px-4 pb-[0.6875rem] pt-[0.3125rem] @max-[30rem]:flex-wrap">
-        <ToggleGroup.Root
-          type="single"
-          value={current}
-          onValueChange={(v) => {
-            if (!v) return;
-            setCurrent(v);
-          }}
-          aria-label={t.tone}
-          className="flex items-center gap-2 @max-[30rem]:flex-wrap"
-        >
-          {styles.map((s) => (
-            <ToggleGroup.Item
-              key={s.value}
-              value={s.value}
-              className="h-[1.875rem] rounded-lg border border-transparent px-3 text-[0.875rem] text-muted transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg data-[state=on]:border-line-strong data-[state=on]:bg-[#2b2b2d] data-[state=on]:text-fg"
-            >
-              {s.label}
-            </ToggleGroup.Item>
-          ))}
-        </ToggleGroup.Root>
-        <Button variant="ghost" size="sm" iconOnly aria-label={t.edit} onClick={onEdit} className="size-[1.875rem]">
-          <Pencil className="!size-4 text-subtle" />
-        </Button>
-        {hint && <span className="ml-auto text-[0.8125rem] text-subtle">{hint}</span>}
-      </motion.div>
-
-      <div className="flex h-14 items-center justify-between border-t border-line pl-4 pr-[0.625rem] @max-[30rem]:h-auto @max-[30rem]:flex-wrap @max-[30rem]:gap-y-2 @max-[30rem]:py-2">
-        <div className="flex items-center gap-2 text-[0.875rem]">
-          {agent && <span className="text-fg-soft">{agent}</span>}
-          {status && <Badge badge={status} />}
+            <Badge key={state} badge={{ label: state === "sent" ? t.sentStatus! : t.discardedStatus!, tone: state === "sent" ? "success" : "neutral" }} className="animate-[ui-fade_0.26s_ease_both]" />
+          )}
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" className="border border-line text-fg" onClick={onDiscard}>
+        {open && (
+        <div className="flex items-center gap-[9px]">
+          <button
+            type="button"
+            disabled={sending}
+            onClick={() => {
+              setState("discarded");
+              onDiscard?.();
+            }}
+            className="h-[30.5px] disabled:pointer-events-none disabled:opacity-50 rounded-[6.5px] bg-surface px-[10.75px] text-[14px] font-medium leading-[17px] text-white ring-card transition-[background-color,box-shadow] duration-[160ms] hover:ring-card-strong"
+          >
             {t.discard}
-          </Button>
-          <Button variant="primary" onClick={onSend}>
+          </button>
+          <button
+            type="button"
+            disabled={sending}
+            onClick={send}
+            className="flex h-[30.5px] items-center gap-[6.5px] rounded-[6.5px] bg-white/92 px-[11px] disabled:pointer-events-none disabled:opacity-50 text-[14px] font-medium leading-[17px] text-[#161618] transition-[background-color] duration-[160ms] hover:bg-white"
+          >
+            {sending && <LoaderCircle aria-hidden className="size-3.5 animate-[spin_0.7s_linear_infinite]" strokeWidth={2} />}
             {t.send}
-          </Button>
+          </button>
         </div>
+        )}
       </div>
     </div>
   );

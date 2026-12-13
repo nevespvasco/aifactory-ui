@@ -13,7 +13,12 @@ const meta = {
     description: "October product update · Newsletter",
     icon: <Mail />,
     risk: "medium",
-    recipients: [{ name: "Mia" }, { name: "Jonas" }, { name: "Sara" }, { name: "Alex" }],
+    recipients: [
+      { name: "Mia" },
+      { name: "Jonas" },
+      { name: "Sara" },
+      { name: "Alex" },
+    ],
     moreRecipients: 38,
     details: [
       { label: "Subject", value: "What's new in October" },
@@ -26,7 +31,10 @@ const meta = {
   },
   argTypes: {
     risk: { control: "inline-radio", options: ["low", "medium", "high"] },
-    status: { control: "inline-radio", options: [undefined, "pending", "approving", "approved", "denied"] },
+    status: {
+      control: "inline-radio",
+      options: [undefined, "pending", "approving", "approved", "denied"],
+    },
     icon: { control: false },
   },
 } satisfies Meta<typeof ApprovalCard>;
@@ -44,19 +52,39 @@ export const Overview: Story = {
   args: {
     onApprove: fn(() => wait(700)),
   },
-  render: (args) => (
-    <div className="flex h-[322px] w-[419px] max-w-full flex-col gap-[15px]">
-      <div className="flex items-center gap-[10px]">
-        <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#eeeeee] text-[#1f1f21]">
-          <Sparkle className="size-[10px] fill-current" strokeWidth={0} />
-        </span>
-        <p className="rounded-full bg-[#252527] px-[13px] py-2 text-[14px] leading-5 text-fg">
-          I drafted the October newsletter. Ready to send?
-        </p>
+  render: function Render(args) {
+    const [status, setStatus] = useState<ApprovalStatus>("pending");
+    const resolved = status === "approved" || status === "denied";
+    return (
+      <div className="-mt-1 flex h-[298px] w-[420px] max-w-full flex-col gap-[14.5px]">
+        <div className="flex items-start gap-2.5">
+          <span className="mt-[3px] flex size-[26px] shrink-0 items-center justify-center rounded-[50%] bg-[#ededed] text-[#161618]">
+            <Sparkle className="size-[13px] fill-current" strokeWidth={0} />
+          </span>
+          <p className="rounded-[6px_18px_18px_18px] bg-[#262628] px-[13px] py-[9px] text-[14px] leading-[18px] text-[#ededed]">
+            I drafted the October newsletter. Ready to send?
+          </p>
+        </div>
+        <ApprovalCard
+          {...args}
+          status={status}
+          onStatusChange={(next) => {
+            setStatus(next);
+            args.onStatusChange?.(next);
+          }}
+        />
+        {resolved ? (
+          <button
+            type="button"
+            onClick={() => setStatus("pending")}
+            className="-mt-0.5 h-7 self-center rounded-md px-2 text-[12.5px] text-[#7c7c7c] transition-colors hover:text-[#ededed]"
+          >
+            Replay
+          </button>
+        ) : null}
       </div>
-      <ApprovalCard {...args} />
-    </div>
-  ),
+    );
+  },
 };
 
 export const Approving: Story = { args: { status: "approving" } };
@@ -114,7 +142,8 @@ export const Translated: Story = {
       deny: "Recusar",
       approve: "Aprovar",
       escKey: "Esc",
-      ctrlKey: "Ctrl",
+      ctrlKey: "Ctrl ",
+      enterKey: "↵",
       approving: "A aprovar",
       approved: "Aprovado",
       denied: "Recusado",

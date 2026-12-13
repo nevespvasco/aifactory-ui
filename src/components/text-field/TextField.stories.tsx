@@ -7,11 +7,18 @@ const meta = {
   title: "Forms/Text Field",
   component: TextField,
   tags: ["autodocs"],
-  args: { label: "Workspace name", defaultValue: "Maya Labs", onValueChange: fn(), onCopy_: fn() },
-  argTypes: { type: { control: "inline-radio", options: ["text", "email", "password"] } },
+  args: {
+    label: "Workspace name",
+    defaultValue: "Maya Labs",
+    onValueChange: fn(),
+    onCopy_: fn(),
+  },
+  argTypes: {
+    type: { control: "inline-radio", options: ["text", "email", "password"] },
+  },
   decorators: [
     (Story) => (
-      <div className="w-[364px] rounded-xl border border-line bg-sunken p-5 shadow-card">
+      <div className="w-[360px] rounded-[10px] bg-sunken p-5 pb-[22px] ring-card">
         <Story />
       </div>
     ),
@@ -24,8 +31,9 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/components/text-field-dark.mp4`). */
 export const Overview: Story = {
   render: (args) => (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-[18px]">
       <TextField
+        animateIn
         label="Workspace name"
         defaultValue="Maya Labs"
         clearable
@@ -34,6 +42,7 @@ export const Overview: Story = {
         onValueChange={args.onValueChange}
       />
       <TextField
+        animateIn
         label="Workspace URL"
         prefix="acme.app/"
         defaultValue="maya-labs"
@@ -41,6 +50,7 @@ export const Overview: Story = {
         onValueChange={args.onValueChange}
       />
       <TextField
+        animateIn
         label="Billing email"
         optional
         type="email"
@@ -49,6 +59,7 @@ export const Overview: Story = {
         onValueChange={args.onValueChange}
       />
       <TextField
+        animateIn
         label="Password"
         type="password"
         revealable
@@ -56,6 +67,7 @@ export const Overview: Story = {
         onValueChange={args.onValueChange}
       />
       <TextField
+        animateIn
         label="API key"
         mono
         readOnly
@@ -67,18 +79,41 @@ export const Overview: Story = {
   ),
 };
 
-export const Clearable: Story = { args: { clearable: true, maxLength: 32, showCount: true } };
+export const Clearable: Story = {
+  args: { clearable: true, maxLength: 32, showCount: true },
+};
 export const WithPrefix: Story = {
-  args: { label: "Workspace URL", prefix: "acme.app/", defaultValue: "maya-labs", hint: "Lowercase letters, numbers and dashes." },
+  args: {
+    label: "Workspace URL",
+    prefix: "acme.app/",
+    defaultValue: "maya-labs",
+    hint: "Lowercase letters, numbers and dashes.",
+  },
 };
 export const Invalid: Story = {
-  args: { label: "Billing email", optional: true, defaultValue: "maya@acme", error: "Enter a full email, like maya@acme.com" },
+  args: {
+    label: "Billing email",
+    optional: true,
+    defaultValue: "maya@acme",
+    error: "Enter a full email, like maya@acme.com",
+  },
 };
 export const Password: Story = {
-  args: { label: "Password", type: "password", revealable: true, defaultValue: "correct-horse-42" },
+  args: {
+    label: "Password",
+    type: "password",
+    revealable: true,
+    defaultValue: "correct-horse-42",
+  },
 };
 export const Copyable: Story = {
-  args: { label: "API key", mono: true, readOnly: true, copyable: true, defaultValue: "aui_demo_4f9a2c71e8b3" },
+  args: {
+    label: "API key",
+    mono: true,
+    readOnly: true,
+    copyable: true,
+    defaultValue: "aui_demo_4f9a2c71e8b3",
+  },
 };
 export const Disabled: Story = { args: { disabled: true } };
 
@@ -89,8 +124,19 @@ export const Controlled: Story = {
     const [value, setValue] = useState("Maya Labs");
     return (
       <div className="flex flex-col gap-3">
-        <TextField {...args} value={value} onValueChange={(v) => { setValue(v); args.onValueChange?.(v); }} />
-        <button type="button" className="self-start rounded-md bg-[#2a2a2c] px-3 py-1 text-[13px] text-fg" onClick={() => setValue("Maya Labs")}>
+        <TextField
+          {...args}
+          value={value}
+          onValueChange={(v) => {
+            setValue(v);
+            args.onValueChange?.(v);
+          }}
+        />
+        <button
+          type="button"
+          className="self-start rounded-md bg-[#2a2a2c] px-3 py-1 text-[13px] text-fg"
+          onClick={() => setValue("Maya Labs")}
+        >
           Reset
         </button>
       </div>

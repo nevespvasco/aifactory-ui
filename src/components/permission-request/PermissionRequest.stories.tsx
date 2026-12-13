@@ -44,7 +44,7 @@ const pushArgs: PermissionRequestProps = {
       label: "src/checkout/cart.ts",
       meta: (
         <>
-          <span className="text-success">+12</span> <span className="text-danger-strong">−4</span>
+          <span className="text-[#5fc88a]">+12</span> <span className="text-[#ff8a7a]">−4</span>
         </>
       ),
     },
@@ -54,7 +54,7 @@ const pushArgs: PermissionRequestProps = {
       label: "tests/checkout.spec.ts",
       meta: (
         <>
-          <span className="text-success">+31</span> <span className="text-danger-strong">−2</span>
+          <span className="text-[#5fc88a]">+31</span> <span className="text-[#ff8a7a]">−2</span>
         </>
       ),
     },
@@ -65,7 +65,7 @@ const pushArgs: PermissionRequestProps = {
     { value: "hour", label: "1 hour", allowLabel: "Allow for 1 hour" },
     { value: "always", label: "Always", allowLabel: "Always allow" },
   ],
-  defaultScope: "hour",
+  defaultScope: "once",
   onAllow: fn(),
   onDeny: fn(),
   onScopeChange: fn(),
@@ -102,7 +102,26 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Playground: Story = {};
+/** Plays the reference demo: "Just once" is selected, then "1 hour" is picked. */
+export const Playground: Story = {
+  render: function PlaygroundStory(args) {
+    const [scope, setScope] = useState(args.defaultScope ?? "once");
+    useEffect(() => {
+      const t = setTimeout(() => setScope("hour"), 1480);
+      return () => clearTimeout(t);
+    }, []);
+    return (
+      <PermissionRequest
+        {...args}
+        scope={scope}
+        onScopeChange={(v) => {
+          args.onScopeChange?.(v);
+          setScope(v);
+        }}
+      />
+    );
+  },
+};
 
 /** Mirrors the reference recording: allow for 1 hour, grant countdown, then a second request. */
 export const Overview: Story = {

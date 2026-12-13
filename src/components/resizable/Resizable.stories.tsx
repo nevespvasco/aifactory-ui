@@ -23,9 +23,9 @@ const log: LogLine[] = [
 ];
 
 const Label = ({ children, right }: { children: string; right?: string }) => (
-  <div className="flex items-center justify-between px-[14px] pb-2 pt-2 text-[11px] font-medium uppercase tracking-[0.05em] text-[#a8a8aa]">
+  <div className="flex items-center justify-between px-[14px] pb-3 pt-3 text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-fg-soft">
     <span>{children}</span>
-    {right && <span>{right}</span>}
+    {right && <span className="text-[12px] font-normal normal-case leading-3 tracking-normal tabular-nums text-muted">{right}</span>}
   </div>
 );
 
@@ -33,18 +33,20 @@ const Dot = ({ status }: { status: Run["status"] }) =>
   status === "running" ? (
     <span
       aria-hidden
-      className="size-2.5 animate-spin rounded-full"
-      style={{ border: "1.5px solid #2b3d66", borderTopColor: "#5b8def" }}
+      className="size-[11px] animate-spin rounded-full border border-[#4d8dff]/90 [animation-duration:0.9s]"
     />
   ) : status === "failed" ? (
-    <span aria-hidden className="size-2.5 rounded-full" style={{ border: "1.5px solid #e5645a" }} />
+    <span aria-hidden className="size-2.5 rounded-[50%] border border-[#ff6369]" />
   ) : (
-    <span aria-hidden className="size-2.5 rounded-full bg-[#6f6f75]" />
+    <span aria-hidden className="size-2.5 rounded-[50%] border border-white/30 bg-white/30" />
   );
 
 function Demo({ onLayout, direction }: { onLayout?: (s: number[]) => void; direction?: "horizontal" | "vertical" }) {
   return (
-    <div className="h-[342px] w-[581px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
+    <section
+      aria-label="Agent workspace"
+      className="h-[340px] w-[580px] max-w-full overflow-hidden rounded-[10px] bg-sunken ring-card"
+    >
       <Resizable direction={direction} onLayout={onLayout}>
         <ResizablePanel defaultSize={34} minSize={20} maxSize={60}>
           <Label right="5">Runs</Label>
@@ -52,37 +54,37 @@ function Demo({ onLayout, direction }: { onLayout?: (s: number[]) => void; direc
             {runs.map((r, i) => (
               <li
                 key={r.title}
-                className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 ${i === 0 ? "bg-[#222224]" : ""}`}
+                className={`flex items-center gap-2.5 rounded-[6px] px-2 pb-[7px] pt-2 ${i === 0 ? "bg-white/6" : ""}`}
               >
-                <span className="flex w-2.5 justify-center">
+                <span className="flex w-2.5 items-center justify-center">
                   <Dot status={r.status} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[13px] leading-[20px] text-fg">{r.title}</span>
-                  <span className="block text-[12px] leading-[16px] text-[#8a8a8c]">{r.meta}</span>
+                  <span className="block truncate text-[13px] leading-4 text-fg">{r.title}</span>
+                  <span className="mt-0.5 block text-[12px] leading-[15px] text-muted">{r.meta}</span>
                 </span>
               </li>
             ))}
           </ul>
         </ResizablePanel>
-        <ResizableHandle withGrip aria-label="Resize runs list" />
+        <ResizableHandle withGrip aria-label="Resize the runs list" />
         <ResizablePanel>
           <Resizable direction="vertical">
             <ResizablePanel defaultSize={62} minSize={25}>
               <Label>Output</Label>
               <div className="pl-[14px] pr-[15px]">
-                <h3 className="text-[13px] font-medium leading-[20px] text-fg">{runs[0]!.title}</h3>
-                <p className="mt-1 text-[13px] leading-[20px] text-[#aeaeb0]">{output}</p>
+                <h3 className="text-[13px] font-medium leading-[20px] text-white">{runs[0]!.title}</h3>
+                <p className="mt-1 text-[13px] leading-[20px] text-fg-soft">{output}</p>
               </div>
             </ResizablePanel>
-            <ResizableHandle aria-label="Resize output and log" />
+            <ResizableHandle aria-label="Resize the log" />
             <ResizablePanel>
               <Label>Log</Label>
-              <ul className="space-y-0 px-[14px] font-mono text-[12px] leading-[20px]">
+              <ul className="space-y-0 px-[14px] font-mono text-[11.5px] leading-[20px]">
                 {log.map((l) => (
-                  <li key={l.time} className="flex gap-2 whitespace-nowrap">
-                    <span className="text-subtle">{l.time}</span>
-                    <span className="truncate text-[#aaaaac]">{l.text}</span>
+                  <li key={l.time} className="flex gap-2.5 whitespace-nowrap">
+                    <span className="text-white/36">{l.time}</span>
+                    <span className="truncate text-fg-soft">{l.text}</span>
                   </li>
                 ))}
               </ul>
@@ -90,7 +92,7 @@ function Demo({ onLayout, direction }: { onLayout?: (s: number[]) => void; direc
           </Resizable>
         </ResizablePanel>
       </Resizable>
-    </div>
+    </section>
   );
 }
 

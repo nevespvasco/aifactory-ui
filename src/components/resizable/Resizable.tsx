@@ -265,9 +265,10 @@ export const ResizableHandle = forwardRef<HTMLDivElement, ResizableHandleProps>(
       onPointerCancel={end}
       onKeyDown={onKeyDown}
       className={cn(
-        "group/handle relative z-10 shrink-0 touch-none select-none bg-line outline-none transition-colors",
-        "hover:bg-line-strong data-[dragging]:bg-accent focus-visible:bg-accent",
-        horizontal ? "w-px cursor-col-resize" : "h-px cursor-row-resize",
+        "group/handle relative z-10 shrink-0 touch-none select-none border-solid border-white/8 outline-none",
+        "transition-[border-color] duration-150 ease-[ease]",
+        "hover:border-white/30 hover:[transition-delay:120ms] focus-visible:border-white/30 data-[dragging]:border-white/30",
+        horizontal ? "w-px cursor-col-resize border-l" : "h-px cursor-row-resize border-t",
         disabled && "pointer-events-none opacity-45",
         className,
       )}
@@ -279,9 +280,9 @@ export const ResizableHandle = forwardRef<HTMLDivElement, ResizableHandleProps>(
         <span
           aria-hidden
           className={cn(
-            "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-line-strong bg-raised",
-            "transition-colors group-hover/handle:bg-hover group-data-[dragging]/handle:bg-hover",
-            horizontal ? "h-[1.5625rem] w-[0.4375rem]" : "h-[0.4375rem] w-[1.5625rem]",
+            "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[999px] bg-[#1f1f22]",
+            "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.06)]",
+            horizontal ? "h-6 w-1.5" : "h-1.5 w-6",
           )}
         />
       )}

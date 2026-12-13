@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export interface BeliefStep {
@@ -10,6 +10,8 @@ export interface BeliefStep {
   icon?: ReactNode;
   /** How many points the source moved the belief towards "yes" (negative: towards "no"). */
   delta: number;
+  /** What the agent took from the source; read out after the new belief, e.g. "Chatbots must tell people they talk to an AI". */
+  summary?: string;
 }
 
 export type BeliefTrailStatus = "waiting" | "reading" | "done";
@@ -28,6 +30,8 @@ export interface BeliefTrailLabels {
   concluded: string;
   /** Accessible name of a source's delta, e.g. "plus 18 points". `delta` is signed. */
   delta: (delta: number) => string;
+  /** Spoken after a source that was read: the new belief and the summary, e.g. ", now 68% yes. Chatbots must tell…". */
+  after: (percent: number, side: string, summary?: string) => string;
 }
 
 export interface BeliefTrailProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -39,6 +43,8 @@ export interface BeliefTrailProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   steps: BeliefStep[];
   /** Belief in "yes" before any source, 0–100. */
   start?: number;
+  /** Name of the agent reading the sources; spoken before each source, e.g. "Researcher". */
+  agent?: string;
   /** Left / right axis labels. */
   axis?: [no: string, yes: string];
   /** Number of sources already read (controlled). Ignored while `autoPlay` runs. */
@@ -47,7 +53,9 @@ export interface BeliefTrailProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   reading?: boolean;
   /** Plays the trail from "waiting" to the conclusion on mount. */
   autoPlay?: boolean;
-  /** Auto-play pacing in milliseconds: before the first source, while reading one, and after each one. */
+  /** With `autoPlay`, animates the placeholder rows in when the trail mounts. Turn it off when the trail restarts in place, e.g. after a tab switch. Defaults to `true`. */
+  entrance?: boolean;
+  /** Auto-play pacing in milliseconds: before the header starts counting, between the header naming a source and the row reading it, and while the row reads. */
   timing?: { waitMs: number; readMs: number; settleMs: number };
   /** Called when auto-play reaches the conclusion. */
   onConclude?: (belief: number) => void;
@@ -62,22 +70,32 @@ const defaultLabels: BeliefTrailLabels = {
   read: "read",
   concluded: "concluded",
   delta: (d) => `${d >= 0 ? "plus" : "minus"} ${Math.abs(d)} points`,
+  after: (percent, side, summary) => `, now ${percent}% ${side}.${summary ? ` ${summary}` : ""}`,
 };
 
 const W = 112; // chart width
 const ROW = 36;
-const UP = "#4786f7";
+const UP = "#4d8dff";
 const DOWN = "#e753a7";
 const x = (belief: number) => W / 2 + (Math.min(100, Math.max(0, belief)) - 50) * 0.94;
-const skeleton = [50, 39, 57, 36, 45, 53, 27];
-const defaultTiming = { waitMs: 900, readMs: 800, settleMs: 800 };
+const skeleton = [46.3, 67.6, 42.5, 54, 63.7, 32.8];
+const bar = (i: number) => skeleton[(i + skeleton.length - 1) % skeleton.length]!;
+const defaultTiming = { waitMs: 800, readMs: 800, settleMs: 800 };
 
 function Glyph({ busy }: { busy?: boolean }) {
   return (
-    <span aria-hidden className={cn("grid shrink-0 grid-cols-3 gap-[1.5px]", busy && "animate-pulse-soft")}>
-      {Array.from({ length: 9 }, (_, i) => (
-        <span key={i} className="size-[0.1875rem] rounded-[0.5px]" style={{ background: busy && i % 2 === 1 ? "#2b3f6b" : "#4a74d4" }} />
-      ))}
+    <span aria-hidden className="grid shrink-0 grid-cols-3 gap-[1.5px]">
+      {Array.from({ length: 9 }, (_, i) =>
+        i === 7 ? (
+          <span key={i} />
+        ) : (
+          <span
+            key={i}
+            className={cn("size-[3px] rounded-[0.5px] bg-[#4d8dff]/85", busy && "animate-pixel motion-reduce:animate-none")}
+            style={busy ? { animationDelay: `${((i % 3) + Math.floor(i / 3)) * 0.12}s` } : undefined}
+          />
+        ),
+      )}
     </span>
   );
 }
@@ -86,15 +104,15 @@ function Pie({ value }: { value: number }) {
   const r = 2.4;
   const c = 2 * Math.PI * r;
   return (
-    <svg viewBox="0 0 12 12" className="size-3" aria-hidden>
-      <circle cx="6" cy="6" r="5" fill="none" stroke="#89898b" strokeWidth="1.2" />
+    <svg viewBox="0 0 12 12" className="size-3 text-subtle" aria-hidden>
+      <circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" strokeWidth="1.2" />
       {value > 0 && (
         <circle
           cx="6"
           cy="6"
           r={r}
           fill="none"
-          stroke="#89898b"
+          stroke="currentColor"
           strokeWidth={r * 2}
           strokeDasharray={`${c * value} ${c}`}
           transform="rotate(-90 6 6)"
@@ -112,9 +130,11 @@ export function BeliefTrail({
   steps,
   start = 50,
   axis = ["No", "Yes"],
+  agent,
   readCount: readCountProp,
   reading: readingProp = false,
   autoPlay = false,
+  entrance = true,
   timing = defaultTiming,
   onConclude,
   labels: labelOverrides,
@@ -122,22 +142,23 @@ export function BeliefTrail({
   ...props
 }: BeliefTrailProps) {
   const text = { ...defaultLabels, ...labelOverrides };
-  const id = useId();
   const n = steps.length;
-  const [auto, setAuto] = useState({ count: 0, reading: false, concluded: false });
+  const [auto, setAuto] = useState({ count: 0, reading: false, headed: autoPlay && timing.waitMs === 0, concluded: false });
 
   useEffect(() => {
     if (!autoPlay) return;
-    setAuto({ count: 0, reading: false, concluded: false });
+    setAuto({ count: 0, reading: false, headed: timing.waitMs === 0, concluded: false });
     const timers: ReturnType<typeof setTimeout>[] = [];
+    const at = (ms: number, next: typeof auto) => timers.push(setTimeout(() => setAuto(next), ms));
     let t = timing.waitMs;
     for (let i = 0; i < n; i++) {
-      timers.push(setTimeout(() => setAuto({ count: i, reading: true, concluded: false }), t));
-      t += timing.readMs;
-      timers.push(setTimeout(() => setAuto({ count: i + 1, reading: false, concluded: false }), t));
+      at(t, { count: i, reading: false, headed: true, concluded: false });
       t += timing.settleMs;
+      at(t, { count: i, reading: true, headed: true, concluded: false });
+      t += timing.readMs;
+      at(t, { count: i + 1, reading: false, headed: i + 1 < n, concluded: false });
     }
-    timers.push(setTimeout(() => setAuto({ count: n, reading: false, concluded: true }), n === 0 ? timing.waitMs : t - timing.settleMs / 2));
+    at(n === 0 ? timing.waitMs : t + timing.settleMs / 2, { count: n, reading: false, headed: false, concluded: true });
     return () => timers.forEach(clearTimeout);
   }, [autoPlay, n, timing.waitMs, timing.readMs, timing.settleMs]);
 
@@ -170,35 +191,47 @@ export function BeliefTrail({
     return `M${xp} ${y0}L${xp} ${y0 + 5}C${xp} ${y0 + 14} ${xn} ${y0 + 9} ${xn} ${y0 + 18}L${xn} ${cy(i)}`;
   };
 
+  const statusText = concluded
+    ? verdict
+    : (autoPlay ? auto.headed : count > 0 || reading)
+      ? text.progress(Math.min(n, count + 1), n)
+      : text.waiting;
   const badge = "inline-flex h-[1.1875rem] items-center rounded-[0.3125rem] bg-[#20243d] px-[0.4375rem] text-[0.75rem] font-medium tabular-nums text-[#73a1ef]";
-  const draw = { strokeDasharray: 1, animation: "belief-trail-draw 0.55s cubic-bezier(0.22,1,0.36,1) both" } as const;
+  const IN = "animate-[ui-in_0.24s_var(--ease-grow)_both] [--in-y:4px] [--in-blur:4px] motion-reduce:animate-none";
+  const POP = "animate-[ui-pop_0.14s_var(--ease-grow)_0.22s_both] [--pop-from:0.3] motion-reduce:animate-none";
+  const center = { transformBox: "fill-box", transformOrigin: "center" } as const;
 
   return (
     <section
       {...props}
-      aria-labelledby={`${id}-label`}
-      className={cn("w-[38.75rem] max-w-full rounded-[0.875rem] border border-line bg-[#1b1b1d] px-4 pb-[0.75rem] pt-[0.875rem] shadow-card", className)}
+      aria-label={label}
+      className={cn("w-[38.75rem] max-w-full rounded-xl bg-card px-4 pb-3 pt-3 ring-card", className)}
     >
       <style>{
-        "@keyframes belief-trail-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}" +
-        "@keyframes belief-trail-in{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:blur(0)}}"
+        "@keyframes belief-trail-rung{from{opacity:0;transform:scaleX(0)}}" +
+        "@keyframes belief-trail-flow{to{stroke-dashoffset:-4.5}}"
       }</style>
-      <header className="flex h-5 items-center gap-2">
-        <h3 id={`${id}-label`} className="shrink-0 text-[0.8125rem] font-medium text-fg">{label}</h3>
-        <p className="min-w-0 flex-1 truncate text-[0.8125rem] text-[#89898b]">{question}</p>
-        <span role="status" className="flex shrink-0 items-center">
+      <header className="flex h-6 items-center gap-2">
+        <h3 className="shrink-0 text-[0.8125rem] font-medium leading-6 text-white">{label}</h3>
+        <p className="min-w-0 flex-1 truncate text-[0.8125rem] leading-6 text-subtle">{question}</p>
+        <span role="status" className="relative flex shrink-0 items-center">
+          <span className="sr-only text-[12px] text-subtle">{statusText}</span>
           {concluded ? (
-            <span key="verdict" className={cn(badge, "animate-pop-in")}>{verdict}</span>
+            <span key="verdict" aria-hidden className={cn(badge, autoPlay && IN)}>{verdict}</span>
           ) : (
-            <span className="flex items-center gap-[0.4375rem] text-[0.75rem] tabular-nums text-[#89898b]">
+            <span
+              key={autoPlay ? `${auto.headed}-${count}` : "progress"}
+              aria-hidden
+              className={cn("flex h-5 items-center gap-1.5 text-[0.75rem] tabular-nums text-subtle", autoPlay && count > 0 && IN)}
+            >
               <Pie value={n ? count / n : 0} />
-              {count === 0 && !reading ? text.waiting : text.progress(Math.min(n, count + (reading ? 1 : 0)), n)}
+              {statusText}
             </span>
           )}
         </span>
       </header>
 
-      <div className="mt-[0.875rem] flex h-[1.125rem] w-[7rem] items-center text-[0.6875rem] text-subtle" aria-hidden>
+      <div className="mt-3 flex h-[1.125rem] w-[7rem] items-center text-[0.6875rem] text-subtle" aria-hidden>
         <span className="w-[1.1875rem] text-center">{axis[0]}</span>
         <span className="ml-auto w-[1.4375rem] text-center">{axis[1]}</span>
       </div>
@@ -208,82 +241,118 @@ export function BeliefTrail({
           <line x1={W / 2} x2={W / 2} y1="0" y2={cy(rows - 1)} stroke="#363638" strokeWidth="1" />
           {steps.map((s, i) =>
             i < count || (i === count && reading) ? (
-              <line key={`g-${s.id}`} x1="0" x2={W} y1={cy(i)} y2={cy(i)} stroke="#303032" strokeWidth="1" strokeDasharray="1.5 3" />
+              <line
+                key={`g-${s.id}`}
+                x1="0"
+                x2={W}
+                y1={cy(i)}
+                y2={cy(i)}
+                stroke="#303032"
+                strokeWidth="1"
+                strokeDasharray="1.5 3"
+                style={autoPlay ? { ...center, transformOrigin: "left", animation: "belief-trail-rung 0.3s var(--ease-grow) 0.22s both" } : undefined}
+                className="motion-reduce:!animate-none"
+              />
             ) : null,
           )}
           {steps.slice(0, count).map((s, i) => (
             <g key={s.id}>
-              <path d={segment(i)} pathLength={1} stroke={s.delta >= 0 ? UP : DOWN} strokeWidth="1.3" strokeLinecap="round" style={autoPlay ? draw : undefined} />
-              <circle cx={px(i)} cy={cy(i)} r="2.4" fill={s.delta >= 0 ? UP : DOWN} stroke="#1b1b1d" strokeWidth="1" style={autoPlay ? { animation: "belief-trail-in 0.3s 0.3s both" } : undefined} />
+              <path d={segment(i)} pathLength={1} stroke={s.delta >= 0 ? UP : DOWN} strokeWidth="1.3" strokeLinecap="round" style={{ strokeDasharray: 1 }} className={autoPlay ? "animate-[ui-draw_0.26s_ease-out_both] motion-reduce:animate-none" : undefined} />
+              <g className={autoPlay ? POP : undefined} style={center}>
+                <circle cx={px(i)} cy={cy(i)} r="2.4" fill={s.delta >= 0 ? UP : DOWN} stroke="#1b1b1d" strokeWidth="1" />
+              </g>
             </g>
           ))}
           {reading && count < n && (
-            <g style={{ animation: "belief-trail-in 0.3s both" }}>
-              <line x1={px(count - 1)} x2={px(count - 1)} y1={count === 0 ? 0 : cy(count - 1)} y2={cy(count)} stroke={UP} strokeWidth="1.25" strokeDasharray="2 2.5" />
-              <circle cx={px(count - 1)} cy={cy(count)} r="2.4" fill={UP} stroke="#1b1b1d" strokeWidth="1" />
-              <circle cx={px(count - 1)} cy={cy(count)} r="4.5" stroke={UP} strokeWidth="1" className="animate-pulse-soft" opacity=".6" />
+            <g>
+              <line
+                x1={px(count - 1)}
+                x2={px(count - 1)}
+                y1={count === 0 ? 0 : cy(count - 1)}
+                y2={cy(count)}
+                stroke={UP}
+                strokeWidth="1.25"
+                strokeDasharray="2 2.5"
+                style={{ animation: "belief-trail-flow 0.9s linear infinite" }}
+                className="motion-reduce:!animate-none"
+              />
+              <g className={POP} style={center}>
+                <circle cx={px(count - 1)} cy={cy(count)} r="2.4" fill={UP} stroke="#1b1b1d" strokeWidth="1" />
+                <circle cx={px(count - 1)} cy={cy(count)} r="3" fill={UP} style={center} className="animate-[ui-ping_1.4s_ease-out_infinite] motion-reduce:animate-none" />
+              </g>
             </g>
           )}
           {concluded && n > 0 && (
             <g>
-              <path d={`M${px(n - 1)} ${cy(n - 1)}L${px(n - 1)} ${cy(n)}`} pathLength={1} stroke={UP} strokeWidth="1.3" strokeLinecap="round" style={autoPlay ? draw : undefined} />
-              <circle cx={px(n - 1)} cy={cy(n)} r="2" fill={UP} style={autoPlay ? { animation: "belief-trail-in 0.3s 0.3s both" } : undefined} />
+              <path d={`M${px(n - 1)} ${cy(n - 1)}L${px(n - 1)} ${cy(n)}`} pathLength={1} stroke={UP} strokeWidth="1.3" strokeLinecap="round" style={{ strokeDasharray: 1 }} className={autoPlay ? "animate-[ui-draw_0.26s_ease-out_both] motion-reduce:animate-none" : undefined} />
+              <g className={autoPlay ? POP : undefined} style={center}>
+                <circle cx={px(n - 1)} cy={cy(n)} r="2" fill={UP} />
+              </g>
             </g>
           )}
         </svg>
 
-        <ol className="pl-[8rem]">
+        <ol className="pl-[7.5rem]">
           {steps.map((s, i) => {
             const isRead = i < count;
             const isReading = i === count && reading;
             if (!isRead && !isReading) {
               return (
-                <li key={s.id} aria-hidden className="flex h-9 items-center">
-                  <span
-                    className="h-[0.1875rem] animate-shimmer rounded-full motion-reduce:animate-none"
-                    style={{
-                      width: `${skeleton[i % skeleton.length]}%`,
-                      backgroundImage: "linear-gradient(90deg,#29292b 30%,#3a3a3d 50%,#29292b 70%)",
-                      backgroundSize: "200% 100%",
-                      animationDelay: `${i * -0.17}s`,
-                    }}
-                  />
+                <li key={`${s.id}-wait`} aria-hidden className={cn("flex h-9 items-center pl-2", autoPlay && entrance && IN)}>
+                  <span className="-ml-0.5 h-[7px] rounded-[4px] bg-white/6" style={{ width: `${bar(i)}%` }} />
                 </li>
               );
             }
             return (
-              <li key={s.id} className="flex h-9 items-center" style={autoPlay ? { animation: "belief-trail-in 0.35s ease-out both" } : undefined}>
+              <li
+                key={s.id}
+                className={cn(
+                  "flex h-9 items-center pl-2",
+                  isReading
+                    ? cn(
+                        "[mask-image:linear-gradient(90deg,#000_40%,rgb(0_0_0/0.55)_50%,#000_60%)] [mask-size:250%_100%] motion-reduce:animate-none",
+                        autoPlay
+                          ? "animate-[ui-in_0.24s_var(--ease-grow)_both,ui-sweep_0.7s_cubic-bezier(0.4,0,0.6,1)_0.04s_infinite] [--in-y:4px] [--in-blur:4px]"
+                          : "animate-[ui-sweep_0.7s_cubic-bezier(0.4,0,0.6,1)_0.04s_infinite]",
+                      )
+                    : autoPlay && IN,
+                )}
+              >
+                {agent && <span className="sr-only text-[13px] text-fg-soft">{agent}</span>}
                 <Glyph busy={isReading} />
-                <span className={cn("ml-2 shrink-0 text-[0.8125rem]", isReading ? "text-[#89898b]" : "text-[#a9a9ab]")}>{isReading ? text.isReading : text.read}</span>
-                <span className="ml-[0.375rem] inline-flex h-[1.375rem] min-w-0 items-center gap-[0.4375rem] rounded-[0.375rem] bg-[#262628] pl-[0.3125rem] pr-[0.4375rem] text-[0.78125rem] text-fg">
+                <span className="ml-2 shrink-0 text-[0.8125rem] text-fg-soft">{isReading ? text.isReading : text.read}</span>
+                <span className="ml-1.5 inline-flex h-[1.375rem] min-w-0 items-center gap-1.5 rounded-[0.375rem] bg-white/7 pl-[0.3125rem] pr-[0.4375rem] text-[0.78125rem] text-fg">
                   {s.icon && <span className="flex shrink-0 text-[0.875rem] [&_svg]:size-[0.875rem]" aria-hidden>{s.icon}</span>}
                   <span className="truncate">{s.title}</span>
                 </span>
                 {isRead && (
-                  <span
-                    className="ml-auto shrink-0 pl-3 pr-[0.375rem] text-[0.78125rem] tabular-nums"
-                    style={{ color: s.delta >= 0 ? "#4f86ea" : "#dd5f9c", animation: autoPlay ? "belief-trail-in 0.3s both" : undefined }}
-                    aria-label={text.delta(s.delta)}
-                  >
-                    {s.delta >= 0 ? "+" : "−"}
-                    {Math.abs(s.delta)}
-                  </span>
+                  <>
+                    <span className="sr-only text-[13px] text-fg-soft">
+                      {text.after(Math.round(beliefs[i]! >= 50 ? beliefs[i]! : 100 - beliefs[i]!), beliefs[i]! >= 50 ? axis[1].toLowerCase() : axis[0].toLowerCase(), s.summary)}
+                    </span>
+                    <span
+                      className="ml-auto shrink-0 pl-3 pr-1.5 text-[0.75rem] tabular-nums"
+                      style={{ color: s.delta >= 0 ? UP : "#dd5f9c" }}
+                      aria-label={text.delta(s.delta)}
+                    >
+                      {s.delta >= 0 ? "+" : "−"}
+                      {Math.abs(s.delta)}
+                    </span>
+                  </>
                 )}
               </li>
             );
           })}
           {concluded ? (
-            <li className="flex h-9 items-center" style={autoPlay ? { animation: "belief-trail-in 0.35s ease-out both" } : undefined}>
+            <li className={cn("flex h-9 items-center pl-2", autoPlay && IN)}>
+              {agent && <span className="sr-only text-[13px] text-fg-soft">{agent}</span>}
               <Glyph />
-              <span className="ml-2 text-[0.8125rem] text-[#a9a9ab]">{text.concluded}</span>
-              <span className={cn(badge, "ml-[0.375rem] h-[1.375rem] rounded-[0.375rem] text-[0.8125rem] text-[#7a9ff7]")}>{verdict}</span>
+              <span className="ml-2 text-[0.8125rem] text-fg-soft">{text.concluded}</span>
+              <span className={cn(badge, "ml-1.5 h-[1.375rem] rounded-[0.375rem] text-[0.8125rem] text-[#7a9ff7]")}>{verdict}</span>
             </li>
           ) : (
-            <li aria-hidden className="flex h-9 items-center">
-              <span
-                className="h-[0.1875rem] animate-shimmer rounded-full motion-reduce:animate-none"
-                style={{ width: `${skeleton[n % skeleton.length]}%`, backgroundImage: "linear-gradient(90deg,#29292b 30%,#3a3a3d 50%,#29292b 70%)", backgroundSize: "200% 100%" }}
-              />
+            <li aria-hidden className={cn("flex h-9 items-center pl-2", autoPlay && entrance && IN)}>
+              <span className="-ml-0.5 h-[7px] rounded-[4px] bg-white/6" style={{ width: `${bar(n)}%` }} />
             </li>
           )}
         </ol>
