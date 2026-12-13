@@ -1,5 +1,4 @@
-import { useEffect, useState, type CSSProperties, type HTMLAttributes } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export interface MeteringChartStat {
@@ -16,9 +15,19 @@ export interface MeteringChartTick {
   label: string;
 }
 
+/** One line of a bar's breakdown in its tooltip. */
+export interface MeteringChartShare {
+  /** Source name. */
+  label: string;
+  /** Mark shown before the name. Omit for a neutral dot. */
+  icon?: ReactNode;
+  /** Share of the bar's value, 0 to 100. */
+  share: number;
+}
+
 /** Every piece of UI text the chart builds itself (the badge, period and total captions have their own props). */
 export interface MeteringChartLabels {
-  /** Accessible name of the chart image. */
+  /** Accessible name of the chart: how to read the values. */
   chart: (title: string, periods: number) => string;
 }
 
@@ -39,7 +48,7 @@ export interface MeteringChartProps extends Omit<HTMLAttributes<HTMLElement>, "t
   locale?: string;
   /** ISO 4217 currency code of the default total (defaults to US dollars). */
   currency?: string;
-  /** Formats a bar's value in its hover tooltip. Defaults to a whole number in `locale`. */
+  /** Formats a bar's value in its tooltip. Defaults to a whole number in `locale`. */
   formatValue?: (value: number) => string;
   /** Override any UI text. */
   labels?: Partial<MeteringChartLabels>;
@@ -47,6 +56,16 @@ export interface MeteringChartProps extends Omit<HTMLAttributes<HTMLElement>, "t
   stats?: MeteringChartStat[];
   /** One value per bar. The last bar is the current, still-filling period. */
   data: number[];
+  /** Date caption of each bar, shown in its tooltip. */
+  dates?: string[];
+  /** Breakdown shown in a bar's tooltip. Return nothing to show the value alone. */
+  breakdown?: (index: number, value: number) => MeteringChartShare[] | undefined;
+  /** Index of the bar whose tooltip is open (controlled). `null` closes it. */
+  activeIndex?: number | null;
+  /** Initial open tooltip when uncontrolled. */
+  defaultActiveIndex?: number | null;
+  /** Called when the pointer or the arrow keys move to another bar, or leave the chart (`null`). */
+  onActiveIndexChange?: (index: number | null) => void;
   /** Upper bound of the y axis. */
   max: number;
   /** Y axis ticks, lowest first. */
@@ -59,6 +78,8 @@ export interface MeteringChartProps extends Omit<HTMLAttributes<HTMLElement>, "t
   tickMs?: number;
   /** Range of units added to the last bar per update. */
   liveStep?: [number, number];
+  /** Exact units added by each update, in turn (repeats). Overrides `liveStep`. */
+  liveSteps?: number[];
   /** Amount added to `volume` per unit. */
   unitPrice?: number;
   /** Called with the new value of the live bar on every update. */
@@ -68,11 +89,16 @@ export interface MeteringChartProps extends Omit<HTMLAttributes<HTMLElement>, "t
 // api-audit-ignore format the default locale is a single named constant, kept so the chart renders as before
 const DEFAULT_LOCALE = "en-US";
 
-const defaultLabels: MeteringChartLabels = { chart: (title, n) => `${title}: ${n} periods` };
+const defaultLabels: MeteringChartLabels = { chart: (title) => `${title} per day – use the arrow keys to read the values` };
 
 const PLOT_H = 168;
-const PITCH = 21.5;
-const BAR_W = 11;
+const TIP_W = 212;
+const TIP_GAP = 14;
+const TRACK_W = 36;
+const FIRST_TICK_MS = 242;
+const COUNT_RATE = 0.47;
+const COUNT_STEP_MS = 48;
+const FIRST_STEP_MS = 60;
 
 const STOPS: [number, [number, number, number]][] = [
   [0, [108, 190, 214]],
@@ -108,34 +134,80 @@ export function MeteringChart({
   labels: labelOverrides,
   stats = [],
   data,
+  dates,
+  breakdown,
+  activeIndex: activeProp,
+  defaultActiveIndex = null,
+  onActiveIndexChange,
   max,
   yTicks,
   xTicks = [],
   live = true,
-  tickMs = 300,
+  tickMs = 900,
   liveStep = [50, 110],
+  liveSteps,
   unitPrice = 0.7,
   onTick,
   className,
   ...rest
 }: MeteringChartProps) {
   const l = { ...defaultLabels, ...labelOverrides };
-  const reduce = useReducedMotion();
   const [added, setAdded] = useState(0);
-  const [hover, setHover] = useState<number | null>(null);
+  const [activeState, setActiveState] = useState<number | null>(defaultActiveIndex);
+  const controlled = activeProp !== undefined;
+  const active = controlled ? activeProp : activeState;
+  const [pos, setPos] = useState({ x: 0, y: PLOT_H / 2 });
+  const [shown, setShown] = useState<number | null>(active);
+  const plotRef = useRef<HTMLDivElement>(null);
   const last = data.length - 1;
+  const stepsRef = useRef({ liveStep, liveSteps, max, last, base: data[last] });
+  stepsRef.current = { liveStep, liveSteps, max, last, base: data[last] };
+
+  const setActive = (i: number | null) => {
+    if (!controlled) setActiveState(i);
+    onActiveIndexChange?.(i);
+  };
+  if (active !== null && active !== shown) setShown(active);
 
   useEffect(() => {
     if (!live) return;
-    const id = setInterval(() => {
-      setAdded((a) => {
-        const room = max * 0.98 - (data[last] + a);
-        if (room <= 0) return a;
-        return a + Math.min(room, liveStep[0] + Math.random() * (liveStep[1] - liveStep[0]));
-      });
-    }, tickMs);
-    return () => clearInterval(id);
-  }, [live, tickMs, liveStep, max, data, last]);
+    let goal = 0;
+    let cur = 0;
+    let n = 0;
+    let step: ReturnType<typeof setTimeout> | undefined;
+    const tick = () => {
+      const s = stepsRef.current;
+      const room = s.max * 0.98 - (s.base + goal);
+      if (room <= 0) return;
+      const raw = s.liveSteps?.length ? s.liveSteps[n % s.liveSteps.length] : s.liveStep[0] + Math.random() * (s.liveStep[1] - s.liveStep[0]);
+      n++;
+      const d = Math.min(room, raw);
+      const from = cur;
+      goal += d;
+      const to = goal;
+      const span = (to - from) / COUNT_RATE;
+      let j = 0;
+      clearTimeout(step);
+      const advance = () => {
+        j++;
+        const k = Math.min(1, (j === 1 ? 0.0001 : FIRST_STEP_MS + (j - 2) * COUNT_STEP_MS) / span);
+        cur = from + (to - from) * k;
+        setAdded(cur);
+        if (k < 1) step = setTimeout(advance, j === 1 ? FIRST_STEP_MS : COUNT_STEP_MS);
+      };
+      advance();
+    };
+    let every: ReturnType<typeof setInterval> | undefined;
+    const first = setTimeout(() => {
+      tick();
+      every = setInterval(tick, tickMs);
+    }, FIRST_TICK_MS);
+    return () => {
+      clearTimeout(first);
+      clearInterval(every);
+      clearTimeout(step);
+    };
+  }, [live, tickMs]);
 
   useEffect(() => {
     if (added) onTick?.(data[last] + added);
@@ -143,97 +215,164 @@ export function MeteringChart({
   }, [added]);
 
   const values = data.map((v, i) => (i === last ? v + added : v));
-  const plotW = (data.length - 1) * PITCH + BAR_W;
+  const slot = (i: number) => (i + 0.5) / data.length;
+
+  const place = (x: number, y: number) => {
+    const w = plotRef.current?.clientWidth ?? 0;
+    setPos({ x: x + TIP_GAP + TIP_W > w ? x - TIP_GAP - TIP_W : x + TIP_GAP, y });
+  };
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const i = Math.min(last, Math.max(0, Math.floor((x / r.width) * data.length)));
+    place(x, Math.min(PLOT_H - 68, Math.max(68, e.clientY - r.top)));
+    if (i !== active) setActive(i);
+  };
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (e.key === "Escape") return setActive(null);
+    if (!dir) return;
+    e.preventDefault();
+    const i = active === null ? (dir > 0 ? 0 : last) : Math.min(last, Math.max(0, active + dir));
+    const w = plotRef.current?.clientWidth ?? 0;
+    place(slot(i) * w, PLOT_H / 2);
+    setActive(i);
+  };
+
+  const tipIndex = shown ?? 0;
+  const rows = breakdown?.(tipIndex, values[tipIndex]);
+  const open = active !== null;
 
   return (
-    <section {...rest} className={cn("@container w-[32.5rem] max-w-full rounded-xl border border-line bg-surface p-4 shadow-card", className)} aria-label={title}>
-      <header className="flex h-[1.3125rem] items-center @max-[30rem]:h-auto @max-[30rem]:flex-wrap @max-[30rem]:gap-y-1">
-        <h3 className="text-[0.9375rem] font-medium text-fg">{title}</h3>
+    <section {...rest} className={cn("@container w-[32.5rem] max-w-full rounded-[10px] bg-surface tabular-nums px-4 pb-3 pt-[14px] ring-card", className)} aria-label={title}>
+      <header className="flex items-start @max-[30rem]:flex-wrap">
+        <h3 className="h-6 text-[0.9375rem] font-medium leading-6 text-white">{title}</h3>
         {live && (
-          <span className="ml-[0.625rem] flex h-5 items-center gap-[0.375rem] rounded-[0.3125rem] bg-[#3a2031] px-[0.4375rem] text-[0.78125rem] font-medium text-[#e668a4]">
-            <svg aria-hidden viewBox="0 0 12 12" className="size-3 animate-spin-slow">
+          <span className="ml-2.5 mt-0.5 flex h-5 items-center gap-[5.5px] rounded-[5px] bg-[#ee3e9e]/[0.18] pl-[5px] pr-1.5 text-xs text-[#f472b6]">
+            <svg aria-hidden viewBox="0 0 12 12" className="size-[13.5px] animate-[spin_0.9s_linear_infinite]">
               <circle cx="6" cy="6" r="4.25" fill="none" stroke="currentColor" strokeOpacity=".3" strokeWidth="1.5" />
               <path d="M6 1.75A4.25 4.25 0 0 1 10.25 6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
             {liveLabel}
           </span>
         )}
-        {range && <span className="ml-auto text-[0.78125rem] text-subtle">{range}</span>}
+        {range && <span className="ml-auto mt-0.5 text-xs leading-5 text-muted">{range}</span>}
       </header>
 
-      <dl className="mt-[0.625rem] flex h-[1.3125rem] items-baseline gap-5 text-[0.8125rem] @max-[30rem]:h-auto @max-[30rem]:flex-wrap @max-[30rem]:gap-x-4 @max-[30rem]:gap-y-1">
-        <div className="flex items-baseline gap-[0.4375rem]">
-          <dt className="text-muted">{volumeLabel}</dt>
-          <dd className="text-[0.9375rem] font-medium tabular-nums text-fg" aria-live="off">
+      <div className="mt-1.5 flex h-6 items-baseline gap-5 text-[0.8125rem] leading-6 text-fg @max-[30rem]:h-auto @max-[30rem]:flex-wrap @max-[30rem]:gap-x-4">
+        <div className="relative flex gap-1.5">
+          <span className="absolute size-px overflow-hidden whitespace-nowrap">{formatVolume(volume + added * unitPrice)}</span>
+          <span className="text-fg-soft">{volumeLabel}</span>
+          <b aria-hidden className="text-[0.9375rem] font-medium">
             {formatVolume(volume + added * unitPrice)}
-          </dd>
+          </b>
         </div>
         {stats.map((s) => (
-          <div key={s.label} className="flex items-baseline gap-[0.4375rem]">
-            <dt className="text-muted">{s.label}</dt>
-            <dd className="text-[0.9375rem] font-medium text-fg">{s.value}</dd>
+          <div key={s.label} className="relative flex gap-1.5">
+            <span className="absolute size-px overflow-hidden whitespace-nowrap">{s.value}</span>
+            <span className="text-fg-soft">{s.label}</span>
+            <b aria-hidden className="text-[0.9375rem] font-medium">
+              {s.value}
+            </b>
           </div>
         ))}
-      </dl>
+      </div>
 
-      <div className="relative mt-[1.5625rem]" style={{ height: PLOT_H + 22 }} role="img" aria-label={l.chart(title, data.length)}>
+      <div className="relative ml-9 mt-6" style={{ height: PLOT_H }}>
         {yTicks.map((t) => {
           const y = PLOT_H - (t.value / max) * PLOT_H;
           return (
-            <div key={t.value} className="absolute inset-x-0 flex items-center" style={{ top: y - 8, height: 16 }}>
-              <span className="w-[1.375rem] text-right text-xs tabular-nums text-subtle">{t.label}</span>
-              <span className="ml-[0.90625rem] h-px flex-1 border-t border-dashed border-line" />
-            </div>
+            <span key={t.value}>
+              <span className="absolute inset-x-0 border-t border-dashed border-white/14" style={{ top: y }} />
+              <span className="absolute right-full mr-3 w-6 text-right text-[0.6875rem] leading-4 text-muted" style={{ top: y - 8 }}>
+                {t.label}
+              </span>
+            </span>
           );
         })}
-        <div className="absolute bottom-[1.375rem] left-[2.5625rem] top-0 @max-[30rem]:right-0 @max-[30rem]:w-auto!" style={{ width: plotW, "--n": data.length } as CSSProperties} onMouseLeave={() => setHover(null)}>
+        <div
+          ref={plotRef}
+          role="group"
+          tabIndex={0}
+          aria-label={l.chart(title, data.length)}
+          className="absolute inset-0 flex outline-none"
+          onPointerMove={onMove}
+          onPointerLeave={() => setActive(null)}
+          onKeyDown={onKey}
+          onBlur={() => setActive(null)}
+        >
           {values.map((v, i) => {
             const isLive = i === last;
             const rgb = barColor(i / Math.max(1, last - 1));
-            const h = Math.max(2, (Math.min(v, max) / max) * PLOT_H);
             return (
-              <div
-                key={i}
-                className="absolute bottom-0 flex items-end justify-center @max-[30rem]:left-[calc(var(--i)*100%/var(--n))]! @max-[30rem]:w-[calc(100%/var(--n))]!"
-                style={{ left: i * PITCH - (PITCH - BAR_W) / 2, width: PITCH, height: PLOT_H, "--i": i } as CSSProperties}
-                onMouseEnter={() => setHover(i)}
-              >
-                {hover === i && (
-                  <span
-                    className="pointer-events-none absolute z-10 -translate-y-1.5 whitespace-nowrap rounded-md border border-line bg-overlay px-1.5 py-0.5 text-[0.71875rem] tabular-nums text-fg shadow-overlay"
-                    style={{ bottom: h }}
-                  >
-                    {formatValue(v)}
-                  </span>
-                )}
-                <motion.span
-                  className="block origin-bottom rounded-[0.1875rem] transition-[height,filter] duration-300 ease-out @max-[30rem]:w-[70%]!"
+              <div key={i} className="flex flex-1 items-end justify-center">
+                <span
+                  className={cn(
+                    "block w-[11px] origin-bottom rounded-[3.5px] transition-[height,opacity] duration-[0.18s] ease-[ease] animate-[ui-grow-y_0.9s_var(--ease-out-quint)_both] motion-reduce:animate-none @max-[30rem]:w-[70%]",
+                    isLive && "[transition:height_0.6s_var(--ease-out-quint),opacity_0.18s_ease]",
+                    open && active !== i && "opacity-30",
+                  )}
                   style={{
-                    width: BAR_W,
-                    height: h,
-                    filter: hover === i ? "brightness(1.2)" : undefined,
+                    height: Math.max(2, (Math.min(v, max) / max) * PLOT_H),
+                    animationDelay: `${i * 0.028}s`,
                     background: isLive
-                      ? "linear-gradient(180deg,#5a5cf0,#5350d6)"
+                      ? "linear-gradient(180deg,#5e5cff,#5e5cff 0%,rgb(94 92 255 / 0.7))"
                       : `linear-gradient(180deg,rgb(${rgb}) 0%,rgb(${rgb} / 0.72) 45%,rgb(${rgb} / 0.3) 100%)`,
                   }}
-                  initial={reduce ? false : { scaleY: 0 }}
-                  animate={{ scaleY: 1 }}
-                  transition={{ duration: 0.7, delay: i * 0.025, ease: [0.22, 1, 0.36, 1] }}
                 />
               </div>
             );
           })}
-          {xTicks.map((t) => (
-            <span
-              key={t.index}
-              className="absolute top-[calc(100%+10px)] w-20 -translate-x-1/2 text-center text-xs text-subtle @max-[30rem]:left-[calc((var(--i)+0.5)*100%/var(--n))]! @max-[30rem]:w-10"
-              style={{ left: t.index * PITCH + BAR_W / 2, "--i": t.index } as CSSProperties}
-            >
-              {t.label}
-            </span>
-          ))}
+          <div
+            role="status"
+            aria-live="polite"
+            className={cn(
+              "pointer-events-none absolute z-10 w-[212px] rounded-[8px] bg-[#ededed] px-2.5 pb-2 pt-[7px] text-[0.6875rem] leading-4 text-[#111]",
+              "[transition:left_0.14s_var(--ease-out-quint),top_0.14s_var(--ease-out-quint),opacity_0.14s_ease,transform_0.18s_var(--ease-out-quint)]",
+              open ? "opacity-100 [transform:none]" : "opacity-0 [transform:translateY(3px)]",
+            )}
+            style={{ left: pos.x, top: pos.y - 68 }}
+          >
+            {open && (
+              <>
+                <div className="flex gap-1.5">
+                  <b className="font-medium">{formatValue(values[tipIndex])}</b>
+                  {dates?.[tipIndex] && <span className="text-[#5c5c5c]">{dates[tipIndex]}</span>}
+                </div>
+                {rows && rows.length > 0 && (
+                  <div className="mt-1.5 flex flex-col gap-[3px] border-t border-[#d5d5d5] pt-1.5">
+                    {rows.map((r) => (
+                      <div key={r.label} className="flex items-center gap-2">
+                        <span className="flex h-4 w-3.5 items-center justify-center [&>svg]:size-3">
+                          {r.icon ?? <i className="size-[5px] rounded-[50%] bg-[#959595]" />}
+                        </span>
+                        <span className="w-[88px] text-[#4f4f4f]">{r.label}</span>
+                        <span className="h-1 rounded-[2px] bg-[#d5d5d5]" style={{ width: TRACK_W }}>
+                          <span
+                            className="block h-1 rounded-[2px] bg-[#dccff1] transition-[width] duration-[0.3s] ease-out-quint"
+                            style={{ width: (r.share / 100) * TRACK_W }}
+                          />
+                        </span>
+                        <span className="w-[30px] text-right font-medium">{Math.round(r.share)}%</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
+        {xTicks.map((t) => (
+          <span
+            key={t.index}
+            className="absolute top-[calc(100%+10px)] -translate-x-1/2 whitespace-nowrap text-[0.6875rem] leading-4 text-muted"
+            style={{ left: `${slot(t.index) * 100}%` } as CSSProperties}
+          >
+            {t.label}
+          </span>
+        ))}
       </div>
+      <div className="h-[26px]" aria-hidden />
     </section>
   );
 }

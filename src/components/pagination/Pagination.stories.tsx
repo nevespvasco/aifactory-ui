@@ -21,31 +21,56 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const runs = [
-  { id: "#4821", title: "Summarise Q3 support tickets", agent: "Research bot", duration: "18s" },
-  { id: "#4820", title: "Translate the onboarding emails", agent: "Ops helper", duration: "55s" },
-  { id: "#4819", title: "Tag new tickets by product area", agent: "Release notes", duration: "1m 32s" },
-  { id: "#4818", title: "Clean up stale feature flags", agent: "Support triage", duration: "2m 09s" },
-  { id: "#4817", title: "Review the pricing page copy", agent: "Research bot", duration: "2m 46s" },
-  { id: "#4816", title: "Triage failing nightly evals", agent: "Ops helper", duration: "3m 23s" },
+const titles = [
+  "Summarise Q3 support tickets",
+  "Translate the onboarding emails",
+  "Tag new tickets by product area",
+  "Clean up stale feature flags",
+  "Review the pricing page copy",
+  "Triage failing nightly evals",
+  "Check invoices against contracts",
+  "Weekly competitor digest",
+  "Answer the security questionnaire",
+  "Draft release notes for v2.14",
+  "Reconcile the churn dashboard",
+  "Archive resolved incident threads",
 ];
+const agents = ["Research bot", "Ops helper", "Release notes", "Support triage"];
+
+function secs(n: number) {
+  const s = n % 60;
+  const m = Math.floor(n / 60);
+  return m ? `${m}m ${String(s).padStart(2, "0")}s` : `${s}s`;
+}
+
+function runAt(i: number, r: number) {
+  const start = (18 + 37 * (i - r)) % 290;
+  const d = start + 37 * r;
+  return {
+    id: `#${4821 - i}`,
+    title: titles[i % titles.length],
+    agent: agents[i % agents.length],
+    duration: secs(d >= 300 ? d - 290 : d),
+  };
+}
 
 function Card(args: React.ComponentProps<typeof Pagination>) {
   const [page, setPage] = useState(args.page);
   const [size, setSize] = useState(args.pageSize);
+  const rows = Array.from({ length: 6 }, (_, r) => runAt((page - 1) * size + r, r));
   return (
-    <div className="w-[640px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
-      <div className="flex h-11 items-center gap-1.5 border-b border-line px-4 text-[11px]">
-        <span className="font-medium uppercase tracking-wide text-muted">Runs</span>
-        <span className="text-subtle">{args.total.toLocaleString("en-US")}</span>
-      </div>
-      <ul className="py-1">
-        {runs.map((r) => (
+    <section aria-label="Runs" className="w-[640px] max-w-full overflow-hidden rounded-[10px] bg-[#141416] ring-card">
+      <header className="flex h-11 items-center gap-1.5 px-4 shadow-[inset_0_-0.5px_0_0_rgba(255,255,255,0.08)]">
+        <span className="text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-fg-soft">Runs</span>
+        <span className="text-[10px] font-medium leading-3 tabular-nums text-white/28">{args.total.toLocaleString("en-US")}</span>
+      </header>
+      <ul key={`${page}-${size}`} className="animate-[ui-in_0.22s_cubic-bezier(0.22,1,0.36,1)_both] py-1 [--in-y:0px]">
+        {rows.map((r) => (
           <li key={r.id} className="flex h-9 items-center gap-3 px-4 text-[13px]">
-            <span className="w-[44px] text-subtle">{r.id}</span>
+            <span className="w-11 tabular-nums text-subtle">{r.id}</span>
             <span className="flex-1 truncate text-fg">{r.title}</span>
-            <span className="w-[96px] text-[13px] text-subtle">{r.agent}</span>
-            <span className="w-14 text-right text-[13px] text-subtle">{r.duration}</span>
+            <span className="w-[104px] truncate text-xs text-subtle">{r.agent}</span>
+            <span className="w-[52px] text-right text-xs tabular-nums text-subtle">{r.duration}</span>
           </li>
         ))}
       </ul>
@@ -53,7 +78,7 @@ function Card(args: React.ComponentProps<typeof Pagination>) {
         {...args}
         page={page}
         pageSize={size}
-        className="border-t border-line"
+        className="shadow-[inset_0_0.5px_0_0_rgba(255,255,255,0.08)]"
         onPageChange={(p) => {
           setPage(p);
           args.onPageChange?.(p);
@@ -64,7 +89,7 @@ function Card(args: React.ComponentProps<typeof Pagination>) {
           args.onPageSizeChange?.(s);
         }}
       />
-    </div>
+    </section>
   );
 }
 

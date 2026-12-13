@@ -1,6 +1,25 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { MeteringChart } from "./MeteringChart";
+import { GitHubIcon, LinearIcon, NotionIcon, SlackIcon } from "@/components/autonomy-dial/brandIcons";
+import { MeteringChart, type MeteringChartShare } from "./MeteringChart";
+
+const SHARES = [
+  [33, 23, 22, 11, 11],
+  [40, 20, 18, 12, 10],
+  [28, 26, 24, 12, 10],
+  [36, 22, 20, 12, 10],
+];
+const SOURCES = [
+  { label: "GitHub", icon: <GitHubIcon /> },
+  { label: "Slack", icon: <SlackIcon /> },
+  { label: "Notion", icon: <NotionIcon /> },
+  { label: "Linear", icon: <LinearIcon /> },
+  { label: "Other" },
+];
+const breakdown = (i: number): MeteringChartShare[] => {
+  const shares = i === 10 ? SHARES[0] : SHARES[i % SHARES.length];
+  return SOURCES.map((s, k) => ({ ...s, share: shares[k] }));
+};
 
 const meta = {
   title: "Charts/Metering Chart",
@@ -11,9 +30,12 @@ const meta = {
     liveLabel: "Real-time",
     range: "Sep 1 – Sep 21",
     volumeLabel: "Total volume",
-    volume: 51340,
+    volume: 51234,
+    liveSteps: [298, 244, 181],
     stats: [{ label: "Total events", value: "37k" }],
-    data: [1875, 2290, 2866, 2866, 3228, 2290, 2545, 2705, 2705, 1875, 1085, 3228, 2987, 1728, 2545, 2545, 1875, 2196, 2638, 3107, 40],
+    data: [1875, 2290, 2866, 2866, 3228, 2290, 2545, 2705, 2705, 1875, 1080, 3228, 2987, 1728, 2545, 2545, 1875, 2196, 2638, 3107, 40],
+    dates: Array.from({ length: 21 }, (_, i) => `Sep ${i + 1}`),
+    breakdown,
     max: 4500,
     yTicks: [
       { value: 0, label: "0" },

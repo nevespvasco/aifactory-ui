@@ -1,15 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fn } from "storybook/test";
 import { Sparkles } from "lucide-react";
 import { AutonomyDial, type AutonomyAction, type AutonomyMode } from "./AutonomyDial";
 import { DriveIcon, GmailIcon, HubSpotIcon, NotionIcon, StripeIcon } from "./brandIcons";
 
 const actions: AutonomyAction[] = [
-  { id: "read", label: "Read files and docs", icon: <NotionIcon />, risk: "safe", lockable: false },
-  { id: "draft", label: "Draft emails", icon: <GmailIcon />, risk: "safe", lockable: false },
-  { id: "crm", label: "Update CRM records", icon: <HubSpotIcon />, risk: "risky", lockable: false },
-  { id: "send", label: "Send emails", icon: <GmailIcon />, risk: "risky", lockable: false },
+  { id: "read", label: "Read files and docs", icon: <NotionIcon />, risk: "safe" },
+  { id: "draft", label: "Draft emails", icon: <GmailIcon />, risk: "safe" },
+  { id: "crm", label: "Update CRM records", icon: <HubSpotIcon />, risk: "risky" },
+  { id: "send", label: "Send emails", icon: <GmailIcon />, risk: "risky" },
   { id: "delete", label: "Delete files", icon: <DriveIcon />, risk: "destructive" },
   { id: "spend", label: "Spend money", icon: <StripeIcon />, risk: "destructive" },
 ];
@@ -42,7 +42,27 @@ type Story = StoryObj<typeof meta>;
  * Mirrors the reference recording (`videos/components/autonomy-dial-dark.mp4`):
  * choose "Full auto" to move rows up, then lock "Delete files" to send it back.
  */
-export const Overview: Story = {};
+export const Overview: Story = {
+  render: (args) => {
+    const [mode, setMode] = useState<AutonomyMode>("risky");
+    const demo = useRef<ReturnType<typeof setTimeout>>(undefined);
+    useEffect(() => {
+      demo.current = setTimeout(() => setMode("auto"), 2000);
+      return () => clearTimeout(demo.current);
+    }, []);
+    return (
+      <AutonomyDial
+        {...args}
+        mode={mode}
+        onModeChange={(m) => {
+          clearTimeout(demo.current);
+          setMode(m);
+          args.onModeChange?.(m);
+        }}
+      />
+    );
+  },
+};
 
 export const FullAuto: Story = { args: { defaultMode: "auto" } };
 export const FullAutoWithLocks: Story = { args: { defaultMode: "auto", defaultLockedIds: ["spend", "delete"] } };
@@ -72,6 +92,10 @@ export const Translated: Story = {
     askLabel: "Pergunta primeiro",
     labels: {
       autonomyLevel: "Nível de autonomia",
+      hint: { ask: "Nada acontece sem o seu OK", risky: "As ações seguras correm, as arriscadas esperam por si", auto: "Tudo corre, exceto o que bloqueou" },
+      summary: (mode, auto, ask) => `${mode}: ${auto} sozinhas, ${ask} perguntam primeiro`,
+      emptyAuto: "Cada ação espera por si",
+      emptyAsk: "Nada espera por si",
       risk: { risky: "Arriscado", destructive: "Destrutivo" },
       row: (action, risk, group, locked) => `${action}${risk ? `, ${risk.toLowerCase()}` : ""}: ${group.toLowerCase()}${locked ? ", bloqueado" : ""}`,
       unlock: (action) => `Desbloquear ${action}`,

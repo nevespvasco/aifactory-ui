@@ -65,7 +65,7 @@ export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, "chil
 }
 
 const defaultLabels: PaginationLabels = {
-  pagination: "Pagination",
+  pagination: "",
   rowsPerPage: "Rows per page",
   of: "of",
   previousPage: "Previous page",
@@ -74,8 +74,10 @@ const defaultLabels: PaginationLabels = {
 };
 
 const pageBtn =
-  "inline-flex h-7 w-8 items-center justify-center rounded-md px-1 text-[0.8125rem] tabular-nums " +
-  "transition-colors duration-150 ease-out-quint disabled:pointer-events-none disabled:opacity-45";
+  "inline-flex h-7 min-w-[30.5px] items-center justify-center rounded-[6px] px-[7px] text-[0.8125rem] tabular-nums " +
+  "transition-[color,background-color] duration-[120ms] ease aria-disabled:opacity-40 " +
+  "hover:bg-white/6 hover:text-fg aria-disabled:hover:bg-transparent aria-disabled:hover:text-subtle disabled:pointer-events-none disabled:opacity-40";
+const arrowBtn = cn(pageBtn, "min-w-7 px-0 text-subtle");
 
 /** Table footer: rows-per-page select, range summary and numbered page buttons. */
 export function Pagination({
@@ -105,7 +107,7 @@ export function Pagination({
   const options = pageSizeOptions.includes(pageSize) ? pageSizeOptions : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
 
   return (
-    <nav {...rest} aria-label={rest["aria-label"] ?? t.pagination} className={cn("flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 py-2 pl-4 pr-2.5 text-[0.8125rem] text-muted", className)}>
+    <nav {...rest} aria-label={rest["aria-label"] ?? (t.pagination || undefined)} className={cn("flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 py-2 pl-4 pr-3 text-[0.8125rem] text-subtle", className)}>
       {pageSizeOptions.length > 0 && (
         <label className="flex items-center gap-2">
           <span>{pageSizeLabel ?? t.rowsPerPage}</span>
@@ -114,7 +116,7 @@ export function Pagination({
               value={pageSize}
               disabled={disabled}
               onChange={(e) => onPageSizeChange?.(Number(e.target.value))}
-              className="h-7 w-[3.875rem] cursor-pointer appearance-none rounded-md border border-line-strong bg-sunken pl-2.5 pr-6 text-[0.8125rem] text-fg transition-colors hover:bg-surface disabled:opacity-45"
+              className="h-7 w-[3.875rem] cursor-pointer appearance-none rounded-[6px] bg-[#1b1b1e] pl-2.5 pr-6 text-[0.8125rem] text-fg ring-card transition-shadow hover:shadow-[0_0_0_0.5px_rgba(255,255,255,0.1),0_0_0_0.5px_rgba(255,255,255,0.16)] disabled:opacity-45"
             >
               {options.map((o) => (
                 <option key={o} value={o} className="bg-overlay">
@@ -122,20 +124,21 @@ export function Pagination({
                 </option>
               ))}
             </select>
-            <ChevronDown aria-hidden className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-subtle" />
+            <ChevronDown aria-hidden className="pointer-events-none absolute right-2 top-1/2 size-3 -translate-y-1/2 text-subtle" />
           </span>
         </label>
       )}
-      <span aria-live="polite" className="tabular-nums">
+      <span aria-live="polite" className="tabular-nums text-fg-soft">
         {fmt(from)}–{fmt(to)} <span className="text-subtle">{t.of}</span> {fmt(total)}
       </span>
-      <div className="ml-auto flex items-center">
+      <div className="ml-auto flex items-center gap-0.5">
         <button
           type="button"
           aria-label={t.previousPage}
-          disabled={disabled || current <= 1}
+          disabled={disabled}
+          aria-disabled={current <= 1 || undefined}
           onClick={() => go(current - 1)}
-          className={cn(pageBtn, "text-subtle hover:bg-raised hover:text-fg")}
+          className={arrowBtn}
         >
           <ChevronLeft className="size-3.5" />
         </button>
@@ -148,12 +151,12 @@ export function Pagination({
               aria-label={t.page(it)}
               aria-current={it === current ? "page" : undefined}
               onClick={() => go(it)}
-              className={cn(pageBtn, it === current ? "bg-raised text-fg" : "text-muted hover:bg-raised hover:text-fg")}
+              className={cn(pageBtn, it === current ? "bg-white/9 font-medium text-fg hover:bg-white/9" : "text-fg-soft")}
             >
               {it}
             </button>
           ) : (
-            <span key={it} aria-hidden className="inline-flex h-7 min-w-5 items-center justify-center text-[0.8125rem] text-subtle">
+            <span key={it} aria-hidden className="inline-flex h-7 min-w-5 items-center text-[0.8125rem] text-white/28">
               …
             </span>
           ),
@@ -161,9 +164,10 @@ export function Pagination({
         <button
           type="button"
           aria-label={t.nextPage}
-          disabled={disabled || current >= pageCount}
+          disabled={disabled}
+          aria-disabled={current >= pageCount || undefined}
           onClick={() => go(current + 1)}
-          className={cn(pageBtn, "text-subtle hover:bg-raised hover:text-fg")}
+          className={arrowBtn}
         >
           <ChevronRight className="size-3.5" />
         </button>

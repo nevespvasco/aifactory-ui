@@ -4,11 +4,11 @@ import { AgentTrail, type TrailStep } from "./AgentTrail";
 import { ClaudeIcon, GitHubIcon, LinearIcon, NotionIcon, VercelIcon } from "../autonomy-dial/brandIcons";
 
 const editing: TrailStep[] = [
-  { id: "read", label: "Read the bug report", icon: <LinearIcon />, status: "done", duration: "8s" },
-  { id: "repro", label: "Reproduce the crash", icon: <VercelIcon />, status: "done", duration: "34s" },
+  { id: "read", label: "Read the bug report", tool: "Linear", icon: <LinearIcon />, status: "done", duration: "8s" },
+  { id: "repro", label: "Reproduce the crash", tool: "Vercel", icon: <VercelIcon />, status: "done", duration: "34s" },
   {
     id: "patch",
-    label: "Patch the checkout form",
+    label: "Patch the checkout form", tool: "GitHub",
     icon: <GitHubIcon />,
     status: "running",
     activity: "Editing",
@@ -18,8 +18,8 @@ const editing: TrailStep[] = [
       { id: "guard", label: "Added a guard and 2 tests", meta: "+18 −3" },
     ],
   },
-  { id: "note", label: "Write the release note", icon: <NotionIcon />, status: "pending" },
-  { id: "pr", label: "Open a pull request", icon: <GitHubIcon />, status: "approval", badge: "Approval" },
+  { id: "note", label: "Write the release note", tool: "Notion", icon: <NotionIcon />, status: "pending" },
+  { id: "pr", label: "Open a pull request", tool: "GitHub", icon: <GitHubIcon />, status: "approval", badge: "Approval" },
 ];
 
 const testing: TrailStep[] = editing.map((s) =>
