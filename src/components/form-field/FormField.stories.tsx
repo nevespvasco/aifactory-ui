@@ -21,10 +21,10 @@ function OverviewForm() {
   const limit = 100;
   return (
     <FormCard>
-      <FormField label="Agent name" required count={name.length} maxCount={40}>
+      <FormField animateIn label="Agent name" required count={name.length} maxCount={40}>
         <FieldInput value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
       </FormField>
-      <FormField label="Model" hint="Opus thinks longer and costs more.">
+      <FormField animateIn label="Model" hint="Opus thinks longer and costs more.">
         <FieldSelect defaultValue="sonnet">
           <option value="haiku">Claude Haiku</option>
           <option value="sonnet">Claude Sonnet</option>
@@ -32,13 +32,14 @@ function OverviewForm() {
         </FieldSelect>
       </FormField>
       <FormField
+        animateIn
         label="Budget per run"
         hint="In US dollars."
         error={Number(budget) > limit ? `Your plan allows up to $${limit} per run.` : undefined}
       >
         <FieldInput inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value)} />
       </FormField>
-      <FormField label="Brief" optionalLabel="Optional" count={brief.length} maxCount={280}>
+      <FormField animateIn label="Brief" optionalLabel="Optional" count={brief.length} maxCount={280}>
         <FieldTextarea value={brief} maxLength={280} onChange={(e) => setBrief(e.target.value)} />
       </FormField>
     </FormCard>

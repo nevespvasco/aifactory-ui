@@ -2,15 +2,15 @@ import {
   cloneElement,
   forwardRef,
   isValidElement,
+  useEffect,
   useId,
+  useState,
   type InputHTMLAttributes,
   type ReactElement,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export interface FormFieldProps {
@@ -28,6 +28,8 @@ export interface FormFieldProps {
   count?: number;
   /** Maximum for the counter. */
   maxCount?: number;
+  /** Plays the entrance of the helper and error text on mount (a message that appears later always animates). */
+  animateIn?: boolean;
   /** Dims the field and disables the control. */
   disabled?: boolean;
   /** Explicit control id. Generated when omitted. */
@@ -45,6 +47,8 @@ type ControlAria = {
   "aria-describedby"?: string;
 };
 
+const msg = "animate-[ui-in_0.26s_var(--ease-out-quint)_backwards] [--in-y:-3px] [--in-blur:2px]";
+
 /** Label, helper text, error and counter wiring around a single form control. */
 export function FormField({
   label,
@@ -55,13 +59,16 @@ export function FormField({
   count,
   maxCount,
   disabled,
+  animateIn,
   id: idProp,
   children,
   className,
 }: FormFieldProps) {
   const auto = useId();
   const id = idProp ?? `field-${auto}`;
-  const reduce = useReducedMotion();
+  const [settled, setSettled] = useState(false);
+  useEffect(() => setSettled(true), []);
+  const play = animateIn || settled;
   const msgId = `${id}-msg`;
   const hasMsg = Boolean(error || hint);
   const hasCount = count !== undefined;
@@ -79,53 +86,33 @@ export function FormField({
 
   return (
     <div className={cn("flex flex-col", disabled && "opacity-50", className)} data-invalid={error ? "" : undefined}>
-      <label htmlFor={id} className="mb-[0.375rem] flex items-baseline gap-[0.4375rem] text-[0.8125rem] leading-5 font-medium text-fg">
+      <label htmlFor={id} className="mb-2 flex items-baseline gap-1.5 text-[13px] leading-4 font-medium text-[#ececec]">
         <span>
           {label}
           {required && (
-            <span aria-hidden className="ml-[0.125rem] font-normal text-faint">
+            <span aria-hidden className="ml-0.5 font-normal text-[#808081]">
               *
             </span>
           )}
         </span>
-        {optionalLabel && <span className="text-[0.75rem] font-normal text-subtle">{optionalLabel}</span>}
+        {optionalLabel && <span className="text-xs font-normal leading-[15px] text-[#808081]">{optionalLabel}</span>}
       </label>
       {control}
       {(hasMsg || hasCount) && (
-        <div className="mt-[0.3125rem] flex items-start gap-3 text-[0.75rem] leading-4">
-          <AnimatePresence mode="wait" initial={false}>
-            {error ? (
-              <motion.p
-                key="error"
-                id={msgId}
-                role="alert"
-                initial={reduce ? false : { opacity: 0, y: -3 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                className="text-danger"
-              >
-                {error}
-              </motion.p>
-            ) : hint ? (
-              <motion.p
-                key="hint"
-                id={msgId}
-                initial={reduce ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="text-subtle"
-              >
-                {hint}
-              </motion.p>
-            ) : null}
-          </AnimatePresence>
+        <div className="mt-1.5 flex items-start gap-3 text-xs leading-[15px]">
+          {error ? (
+            <p key="error" id={msgId} role="alert" className={cn("text-[#ff8a7a]", play && msg)}>
+              {error}
+            </p>
+          ) : hint ? (
+            <p key="hint" id={msgId} className={cn("text-[#808081]", play && msg)}>
+              {hint}
+            </p>
+          ) : (
+            <p aria-hidden className={cn("flex-1", play && msg)} />
+          )}
           {hasCount && (
-            <span
-              aria-live="polite"
-              className={cn("ml-auto text-[0.71875rem] tracking-[0.04em] tabular-nums", over ? "text-danger" : "text-subtle")}
-            >
+            <span aria-live="polite" className={cn("ml-auto tabular-nums", over ? "text-[#ff8a7a]" : "text-[#5b5b5c]")}>
               {count}
               {maxCount !== undefined && `/${maxCount}`}
             </span>
@@ -137,11 +124,10 @@ export function FormField({
 }
 
 const control =
-  "w-full rounded-md border border-line bg-surface px-[0.5625rem] text-[0.8125rem] text-fg placeholder:text-subtle " +
-  "transition-[border-color,box-shadow,background-color] duration-150 ease-out-quint outline-none " +
-  "hover:border-line-strong focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-accent)_22%,transparent)] " +
-  "aria-[invalid=true]:border-danger-line aria-[invalid=true]:hover:border-danger-strong " +
-  "aria-[invalid=true]:focus-visible:border-danger-strong aria-[invalid=true]:focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-danger-strong)_20%,transparent)] " +
+  "w-full rounded-[7px] bg-[#1c1c1e] px-[9px] text-[13px] text-[#e8e8e9] placeholder:text-subtle outline-none " +
+  "[box-shadow:0_0_0_var(--rw,0.5px)_var(--rc,rgb(255_255_255/0.14)),0_1px_2px_rgb(0_0_0/0.4)] [transition:box-shadow_0.14s_ease] " +
+  "hover:[--rc:rgb(255_255_255/0.2)] focus-visible:[--rc:rgb(255_255_255/0.3)] focus-visible:[--rw:1px] " +
+  "aria-[invalid=true]:[--rc:rgb(255_107_95/0.5)] aria-[invalid=true]:[--rw:1px] " +
   "disabled:cursor-not-allowed";
 
 /** Single-line text control styled for `FormField`. */
@@ -149,32 +135,39 @@ export const FieldInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLI
   { className, ...props },
   ref,
 ) {
-  return <input ref={ref} className={cn(control, "h-[2.0625rem]", className)} {...props} />;
+  return <input ref={ref} className={cn(control, "h-8", className)} {...props} />;
 });
 
 /** Multi-line text control styled for `FormField`. */
 export const FieldTextarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
   function FieldTextarea({ className, rows = 2, ...props }, ref) {
-    return <textarea ref={ref} rows={rows} className={cn(control, "block resize-none py-[0.375rem] leading-5", className)} {...props} />;
+    return <textarea ref={ref} rows={rows} className={cn(control, "block resize-none py-1.5 leading-5", className)} {...props} />;
   },
 );
 
 export interface FieldSelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
-  /** Class for the element that wraps the select and its chevron. */
+  /** Class for the element that wraps the select. */
   wrapperClassName?: string;
 }
 
+const chevron =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8e8f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")";
+
 /** Native select styled for `FormField`. */
 export const FieldSelect = forwardRef<HTMLSelectElement, FieldSelectProps>(function FieldSelect(
-  { className, wrapperClassName, children, ...props },
+  { className, wrapperClassName, children, style, ...props },
   ref,
 ) {
   return (
-    <div className={cn("relative", wrapperClassName)}>
-      <select ref={ref} className={cn(control, "h-[2.0625rem] cursor-pointer appearance-none pr-8", className)} {...props}>
+    <div className={wrapperClassName}>
+      <select
+        ref={ref}
+        style={{ backgroundImage: chevron, backgroundRepeat: "no-repeat", backgroundPosition: "right 11px center", backgroundSize: "12px", ...style }}
+        className={cn(control, "h-8 cursor-pointer appearance-none pr-8", className)}
+        {...props}
+      >
         {children}
       </select>
-      <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-[0.6875rem] size-3 -translate-y-1/2 stroke-[1.75] text-faint opacity-60" />
     </div>
   );
 });
@@ -187,7 +180,7 @@ export interface FormCardProps {
 /** Sunken card that stacks fields with the recording's spacing. */
 export function FormCard({ children, className }: FormCardProps) {
   return (
-    <div className={cn("flex w-[22.625rem] flex-col gap-4 rounded-xl border border-line bg-sunken px-5 pt-[1.1875rem] pb-5 shadow-card", className)}>
+    <div className={cn("flex w-[360px] flex-col gap-[19px] rounded-[10px] bg-[#141416] px-5 pb-[21px] pt-[22px] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)]", className)}>
       {children}
     </div>
   );

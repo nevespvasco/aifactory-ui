@@ -19,14 +19,14 @@ const meta = {
     maxLength: 2000,
     showCount: true,
     expandable: true,
-    minRows: 2,
+    minRows: 7,
     onValueChange: fn(),
     onExpandedChange: fn(),
     onSubmit_: fn(),
   },
   decorators: [
     (Story) => (
-      <div className="w-[404px] max-w-full rounded-xl border border-line bg-sunken p-5 shadow-card">
+      <div className="w-[400px] max-w-full rounded-[10px] bg-[#141416] px-5 pb-[21px] pt-[22px] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)]">
         <Story />
       </div>
     ),
@@ -39,13 +39,14 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/components/text-area-dark.mp4`). */
 export const Overview: Story = {
   render: (args) => (
-    <div className="flex flex-col gap-4">
-      <TextArea {...args} />
+    <div className="flex flex-col gap-[21px]">
+      <TextArea {...args} animateIn />
       <TextArea
         label="Note for the reviewer"
         optional
         placeholder="What should they look at first?"
         hint="⌘ Enter to send"
+        animateIn
         onValueChange={args.onValueChange}
         onSubmit_={args.onSubmit_}
       />

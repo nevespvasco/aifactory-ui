@@ -4,10 +4,11 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
+  useEffect,
   type ReactNode,
   type TextareaHTMLAttributes,
 } from "react";
-import { Maximize2, Minimize2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -21,7 +22,7 @@ export interface TextAreaLabels {
   collapse: string;
 }
 
-const defaultLabels: TextAreaLabels = { optional: "Optional", expand: "Expand", collapse: "Collapse" };
+const defaultLabels: TextAreaLabels = { optional: "Optional", expand: "More room", collapse: "Less room" };
 
 export interface TextAreaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "defaultValue"> {
   /** Field label, rendered above the textarea. */
@@ -62,12 +63,15 @@ export interface TextAreaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
   locale?: string;
   /** Formats a number of the `current/max` counter. Defaults to `Intl.NumberFormat` with `locale`. */
   formatCount?: (value: number) => string;
+  /** Plays the entrance of the hint, counter and expand icon on mount (changes of state always animate). */
+  animateIn?: boolean;
   /** Override any UI text. */
   labels?: Partial<TextAreaLabels>;
   /** Class for the outer wrapper. */
   className?: string;
 }
 
+const msg = "animate-[ui-in_0.26s_var(--ease-out-quint)_backwards] [--in-y:-3px] [--in-blur:2px]";
 const LINE = 20;
 const PAD = 14; // 6px top + 6px bottom + 2px border
 // api-audit-ignore format the default locale is a single named constant, kept so the counter renders as before
@@ -97,6 +101,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
     onSubmit_,
     locale = DEFAULT_LOCALE,
     formatCount,
+    animateIn,
     labels: labelOverrides,
     className,
     id,
@@ -121,9 +126,12 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
     const el = innerRef.current;
     if (!el) return;
     el.style.height = "0px";
-    el.style.height = `${Math.min(max, Math.max(min, el.scrollHeight + 2))}px`;
+    el.style.height = `${Math.min(max, Math.max(min, el.scrollHeight))}px`;
   }, [current, min, max]);
 
+  const [settled, setSettled] = useState(false);
+  useEffect(() => setSettled(true), []);
+  const play = animateIn || settled;
   const describedBy = error ? `${areaId}-error` : hint ? `${areaId}-hint` : undefined;
   const over = maxLength !== undefined && current.length > maxLength;
 
@@ -131,14 +139,22 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
     <div className={cn("flex w-full flex-col", className)}>
       <label
         htmlFor={areaId}
-        className={cn(hideLabel ? "sr-only" : "mb-1.5 flex items-baseline gap-1.5 text-[0.8125rem] font-medium leading-5 text-fg")}
+        className={cn(hideLabel ? "sr-only" : "mb-2 flex items-baseline gap-1.5 text-[13px] font-medium leading-4 text-[#ececec]")}
       >
         {label}
         {optional ? (
-          <span className="text-xs font-normal text-subtle">{typeof optional === "string" ? optional : text.optional}</span>
+          <span className="text-xs font-normal leading-[15px] text-[#808081]">{typeof optional === "string" ? optional : text.optional}</span>
         ) : null}
       </label>
-      <div className="relative">
+      <div
+        className={cn(
+          "relative rounded-[8px] bg-[#1c1c1e] [box-shadow:0_0_0_var(--rw)_var(--rc),0_1px_2px_rgb(0_0_0/0.4)] [--rw:0.5px] [transition:box-shadow_0.14s_ease]",
+          error
+            ? "[--rc:var(--color-danger-line)] focus-within:[--rc:var(--color-danger-strong)] focus-within:[--rw:1px]"
+            : "[--rc:rgb(255_255_255/0.14)] hover:[--rc:rgb(255_255_255/0.2)] focus-within:[--rc:rgb(255_255_255/0.3)] focus-within:[--rw:1px]",
+          disabled && "opacity-50",
+        )}
+      >
         <textarea
           ref={(node) => {
             innerRef.current = node;
@@ -163,12 +179,9 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
             }
           }}
           className={cn(
-            "block w-full resize-none rounded-md border bg-surface px-2.5 py-1.5 text-[0.8125rem] leading-5 text-fg outline-none",
-            "transition-[border-color,box-shadow,height] duration-200 ease-out-quint placeholder:text-faint",
-            "focus:border-line-strong focus:shadow-[0_0_0_3px_rgb(255_255_255/0.05)]",
-            "disabled:opacity-50",
+            "block w-full resize-none rounded-[8px] bg-transparent px-2.5 py-[7px] text-[13px] leading-5 text-[#e8e8e9] outline-none",
+            "[transition:height_0.3s_var(--ease-out-quint)] placeholder:text-faint",
             expandable && "pr-9",
-            error ? "border-danger-line focus:border-danger-strong" : "border-line hover:border-line-strong",
           )}
           {...props}
         />
@@ -181,27 +194,34 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
             onClick={() => {
               setExpanded(!expanded);
             }}
-            className="absolute right-1.5 top-1.5 inline-flex size-6 items-center justify-center rounded-sm text-subtle transition-colors hover:bg-raised hover:text-fg disabled:pointer-events-none"
+            className="absolute right-1 top-1 inline-flex size-[26px] items-center justify-center rounded-md text-white/50 transition-colors duration-[140ms] ease-[ease] hover:bg-white/7 hover:text-white/90 disabled:pointer-events-none"
           >
-            {expanded ? <Minimize2 className="size-3.5 stroke-[1.5]" /> : <Maximize2 className="size-3.5 stroke-[1.5]" />}
+            <span
+              key={expanded ? "less" : "more"}
+              className={cn("inline-flex", play && "animate-[ui-in_0.28s_var(--ease-out-quint)_backwards] [--in-y:0px] [--in-scale:0.6] [--in-blur:2px]")}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden>
+                <path d={expanded ? "M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" : "M15 3h6v6M21 3l-7 7M3 21l7-7M9 21H3v-6"} />
+              </svg>
+            </span>
           </button>
         ) : null}
       </div>
       {error || hint || (showCount && maxLength) ? (
-        <div className="mt-1 flex items-start justify-between gap-3 text-xs leading-[1.125rem]">
+        <div className="mt-1.5 flex items-start justify-between gap-3 text-xs leading-[15px]">
           {error ? (
-            <p id={`${areaId}-error`} role="alert" className="animate-fade-in text-[#e5776e]">
+            <p id={`${areaId}-error`} role="alert" className={cn("text-[#e5776e]", play && msg)}>
               {error}
             </p>
           ) : hint ? (
-            <p id={`${areaId}-hint`} className="text-subtle">
+            <p id={`${areaId}-hint`} className={cn("text-[#808081]", play && msg)}>
               {hint}
             </p>
           ) : (
             <span />
           )}
           {showCount && maxLength ? (
-            <span className={cn("shrink-0 tabular-nums tracking-wide", over ? "text-[#e5776e]" : "text-subtle")} aria-live="polite">
+            <span className={cn("shrink-0 tabular-nums", over ? "text-[#e5776e]" : "text-[#5b5b5c]")} aria-live="polite">
               {count(current.length)}/{count(maxLength)}
             </span>
           ) : null}
