@@ -1,9 +1,20 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type AwayTaskStatus = "needs-you" | "failed" | "done";
+
+export interface AwayTaskResolution {
+  /** Detail line once the action went through. */
+  detail: string;
+  /** Status after the action. Defaults to `done`. */
+  status?: AwayTaskStatus;
+  /** Action label after the action. Defaults to the status' own action. */
+  actionLabel?: string;
+  /** Spinner time in the button before the result is applied, in milliseconds. */
+  delayMs?: number;
+}
 
 export interface AwayTask {
   /** Stable id. */
@@ -16,6 +27,8 @@ export interface AwayTask {
   status: AwayTaskStatus;
   /** Overrides the default action label (Decide / Retry / Open). */
   actionLabel?: string;
+  /** What the card shows once the row's action ran (an answered question, a retried job). Rows without one only call `onAction`. */
+  resolution?: AwayTaskResolution;
 }
 
 export interface AwayTaskUpdate {
@@ -25,6 +38,21 @@ export interface AwayTaskUpdate {
   taskId: string;
   /** Fields to overwrite. */
   patch: Partial<Omit<AwayTask, "id">>;
+}
+
+export interface AwaySummaryLabels {
+  needsYouOne: string;
+  needsYouMany: string;
+  failed: string;
+  done: string;
+  decide: string;
+  retry: string;
+  open: string;
+  showLess: string;
+  /** "Show 3 more". */
+  showMore: (count: number) => string;
+  /** Screen-reader announcement after a row changed: "Ingest pipeline: done. 1 needs you". */
+  announce: (title: string, needsYou: string) => string;
 }
 
 export interface AwaySummaryProps {
@@ -50,84 +78,81 @@ export interface AwaySummaryProps {
   dismissLabel?: string;
   /** Scripted task changes applied after mount, e.g. an agent that keeps resolving work while the card is open. */
   updates?: AwayTaskUpdate[];
+  /** Translatable copy. */
+  labels?: Partial<AwaySummaryLabels>;
   className?: string;
 }
 
-const statusMeta: Record<AwayTaskStatus, { color: string; action: string; one: string; many: string; a11y: string }> = {
-  "needs-you": { color: "#e9bf53", action: "Decide", one: "needs you", many: "need you", a11y: "Needs you" },
-  failed: { color: "#f2655a", action: "Retry", one: "failed", many: "failed", a11y: "Failed" },
-  done: { color: "#4aa8f5", action: "Open", one: "done", many: "done", a11y: "Done" },
+const defaultLabels: AwaySummaryLabels = {
+  needsYouOne: "needs you",
+  needsYouMany: "need you",
+  failed: "failed",
+  done: "done",
+  decide: "Decide",
+  retry: "Retry",
+  open: "Open",
+  showLess: "Show less",
+  showMore: (n) => `Show ${n} more`,
+  announce: (title, needsYou) => `${title}: done. ${needsYou}`,
 };
+
+const colors: Record<AwayTaskStatus, string> = { "needs-you": "#e6c24d", failed: "#ff6b5f", done: "#4fb0fe" };
 const order: AwayTaskStatus[] = ["needs-you", "failed", "done"];
-const ease = [0.22, 1, 0.36, 1] as const;
 
-function StatusIcon({ status }: { status: AwayTaskStatus }) {
-  const reduced = useReducedMotion();
-  const color = statusMeta[status].color;
-  return (
-    <span className="relative flex size-3 shrink-0" role="img" aria-label={statusMeta[status].a11y}>
-      <AnimatePresence initial={false}>
-        <motion.svg
-          key={status}
-          viewBox="0 0 12 12"
-          className="absolute inset-0 size-3"
-          initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.5 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.5 }}
-          transition={{ duration: 0.3, ease }}
-        >
-          {status === "needs-you" && (
-            <>
-              <circle cx="6" cy="6" r="5.1" fill="none" stroke={color} strokeWidth="1.5" />
-              <circle cx="6" cy="6" r="2" fill={color} />
-            </>
-          )}
-          {status === "failed" && (
-            <>
-              <circle cx="6" cy="6" r="6" fill={color} />
-              <path d="M6 3.2v3.3" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
-              <circle cx="6" cy="8.7" r=".85" fill="#fff" />
-            </>
-          )}
-          {status === "done" && (
-            <>
-              <circle cx="6" cy="6" r="6" fill={color} />
-              <motion.path
-                d="M3.6 6.2 5.3 7.9 8.5 4.5"
-                fill="none"
-                stroke="#fff"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                initial={reduced ? false : { pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 0.3, delay: 0.12, ease: "easeOut" }}
-              />
-            </>
-          )}
-        </motion.svg>
-      </AnimatePresence>
-    </span>
-  );
-}
+const keyframes = `@keyframes ui-awc-tick{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ui-awc-pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+@keyframes ui-awc-fade{from{opacity:0}to{opacity:1}}
+@keyframes ui-awc-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes ui-awc-breathe{from{opacity:.35;transform:scale(1)}to{opacity:0;transform:scale(1.6)}}
+@keyframes ui-awc-spin{to{transform:rotate(360deg)}}`;
 
-/** Re-mounts its content with a short blur-in whenever `id` changes. */
-function Swap({ id, children, className }: { id: string; children: React.ReactNode; className?: string }) {
-  const reduced = useReducedMotion();
-  const first = useRef(true);
-  useEffect(() => {
-    first.current = false;
-  }, []);
+function StatusIcon({ status, label }: { status: AwayTaskStatus; label: string }) {
+  const color = colors[status];
   return (
-    <motion.span
-      key={id}
-      className={cn("inline-block", className)}
-      initial={first.current ? false : reduced ? { opacity: 0 } : { opacity: 0, filter: "blur(4px)" }}
-      animate={{ opacity: 1, filter: "blur(0px)" }}
-      transition={{ duration: 0.3, ease: "easeOut" }}
+    <span
+      key={status}
+      className="relative mt-[9px] flex size-[14px] shrink-0 animate-[ui-awc-pop_0.36s_cubic-bezier(0.32,0.72,0.24,1)_both]"
     >
-      {children}
-    </motion.span>
+      <span className="sr-only left-[7.5px] top-[9.5px] text-[13px] font-normal leading-4 text-fg-soft">{label}:</span>
+      {status === "needs-you" && (
+        <span
+          aria-hidden
+          className="absolute -inset-[1.5px] animate-[ui-awc-breathe_2.4s_ease-out_infinite] rounded-[50%]"
+          style={{ background: color }}
+        />
+      )}
+      <svg viewBox="0 0 14 14" className="relative size-[14px] overflow-visible" aria-hidden>
+        {status === "needs-you" && (
+          <>
+            <circle cx="7" cy="7" r="5.5" fill="none" stroke={color} strokeWidth="1.25" />
+            <circle cx="7" cy="7" r="2.25" fill={color} />
+          </>
+        )}
+        {status === "failed" && (
+          <>
+            <circle cx="7" cy="7" r="7" fill={color} />
+            <path d="M7 3.8v3.7" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
+            <circle cx="7" cy="10.2" r=".9" fill="#fff" />
+          </>
+        )}
+        {status === "done" && (
+          <>
+            <circle cx="7" cy="7" r="7" fill={color} />
+            <path
+              d="M4.5 7.2 6.2 9 10 5"
+              pathLength={1}
+              fill="none"
+              stroke="#fff"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray={1}
+              className="animate-[ui-awc-draw_0.36s_ease-out_0.12s_both]"
+            />
+          </>
+        )}
+      </svg>
+    </span>
   );
 }
 
@@ -144,64 +169,96 @@ export function AwaySummary({
   onDismiss,
   dismissLabel = "Got it",
   updates,
+  labels: labelsProp,
   className,
 }: AwaySummaryProps) {
   const id = useId();
-  const reduced = useReducedMotion();
+  const labels = { ...defaultLabels, ...labelsProp };
   const [patches, setPatches] = useState<Record<string, Partial<AwayTask>>>({});
-  const [expandedInner, setExpandedInner] = useState(defaultExpanded);
-  const expanded = expandedProp ?? expandedInner;
+  const [pending, setPending] = useState<Record<string, boolean>>({});
+  const [announcement, setAnnouncement] = useState("");
+  const [expanded, setExpanded] = useControllableState({
+    value: expandedProp,
+    defaultValue: defaultExpanded,
+    onChange: onExpandedChange,
+  });
+  const touched = announcement !== "" || Object.keys(patches).length > 0;
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
     setPatches({});
     if (!updates?.length) return;
-    const timers = updates.map((u) =>
+    const list = updates.map((u) =>
       setTimeout(() => setPatches((p) => ({ ...p, [u.taskId]: { ...p[u.taskId], ...u.patch } })), u.afterMs),
     );
-    return () => timers.forEach(clearTimeout);
+    return () => list.forEach(clearTimeout);
   }, [updates]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const tasks = useMemo(() => tasksProp.map((t) => ({ ...t, ...patches[t.id] })), [tasksProp, patches]);
   const counts = order.map((s) => [s, tasks.filter((t) => t.status === s).length] as const).filter(([, n]) => n > 0);
   const head = tasks.slice(0, visibleCount);
   const rest = tasks.slice(visibleCount);
+  const statusText = (s: AwayTaskStatus, n = 2) =>
+    s === "needs-you" ? (n === 1 ? labels.needsYouOne : labels.needsYouMany) : s === "failed" ? labels.failed : labels.done;
+  const actionOf = (s: AwayTaskStatus) => (s === "needs-you" ? labels.decide : s === "failed" ? labels.retry : labels.open);
 
-  const toggle = () => {
-    setExpandedInner(!expanded);
-    onExpandedChange?.(!expanded);
+  const run = (t: AwayTask) => {
+    onAction?.(t);
+    const r = t.resolution;
+    if (!r || t.status === "done" || pending[t.id]) return;
+    const apply = () => {
+      setPending((p) => ({ ...p, [t.id]: false }));
+      setPatches((p) => ({
+        ...p,
+        [t.id]: { ...p[t.id], status: r.status ?? "done", detail: r.detail, actionLabel: r.actionLabel },
+      }));
+      const left = tasks.filter((x) => x.id !== t.id && x.status === "needs-you").length;
+      setAnnouncement(labels.announce(t.title, `${left} ${left === 1 ? labels.needsYouOne : labels.needsYouMany}`));
+    };
+    if (r.delayMs) {
+      setPending((p) => ({ ...p, [t.id]: true }));
+      timers.current.push(setTimeout(apply, r.delayMs));
+    } else apply();
   };
 
-  const row = (t: AwayTask, i: number) => {
-    const meta = statusMeta[t.status];
-    const label = t.actionLabel ?? meta.action;
+  const row = (t: AwayTask) => {
+    const label = t.actionLabel ?? actionOf(t.status);
     const primary = t.status === "needs-you";
+    const busy = !!pending[t.id];
     return (
-      <li key={t.id} className="flex h-12 items-center gap-[0.6875rem] pl-[0.875rem] pr-[0.6875rem]">
-        <span className="-mt-[1.125rem] flex">
-          <StatusIcon status={t.status} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[0.8125rem] font-medium leading-[1.125rem] text-fg">{t.title}</p>
-          <p
-            className="animate-fade-in truncate text-[0.75rem] leading-[1.125rem] text-[#8e8e90]"
-            style={{ animationDuration: "0.4s", animationDelay: `${150 + i * 50}ms` }}
+      <li
+        key={t.id}
+        className="flex h-12 items-start gap-[10px] rounded-[8px] pl-[10px] pr-2 transition-colors hover:bg-white/4"
+      >
+        <StatusIcon status={t.status} label={statusText(t.status, 1)} />
+        <div className="mt-2 flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate text-[13px] font-medium leading-4 text-fg">{t.title}</span>
+          <span
+            key={t.detail}
+            className="block truncate text-[12px] leading-[15px] text-white/45 animate-[ui-awc-fade_0.32s_ease_both]"
           >
-            <Swap id={t.detail}>{t.detail}</Swap>
-          </p>
+            {t.detail}
+          </span>
         </div>
         <button
           type="button"
-          onClick={() => onAction?.(t)}
+          onClick={() => run(t)}
           aria-label={`${label}: ${t.title}`}
+          aria-busy={busy || undefined}
           className={cn(
-            "inline-flex h-[1.625rem] min-w-[3.75rem] leading-none shrink-0 items-center justify-center rounded-md px-[0.625rem] text-[0.75rem] font-medium",
-            "transition-[background-color,color,border-color,box-shadow,transform] duration-200 ease-out-quint active:scale-[0.97]",
-            primary
-              ? "border border-line bg-[#1c1c1e] text-fg shadow-button hover:bg-raised"
-              : "border border-transparent text-[#b5b5b7] hover:bg-raised hover:text-fg",
+            "inline-flex h-[26px] shrink-0 items-center justify-center self-center rounded-[6px] px-[10px] text-[12px] font-medium leading-[15px] transition-[background-color,color,box-shadow]",
+            primary ? "ring-card min-w-[60px] bg-card text-fg hover:bg-[#333336]" : "min-w-[56px] text-fg-soft hover:bg-white/6 hover:text-fg",
           )}
         >
-          <Swap id={label}>{label}</Swap>
+          {busy ? (
+            <svg viewBox="0 0 12 12" className="size-3 animate-[ui-awc-pop_0.36s_cubic-bezier(0.32,0.72,0.24,1)_both,ui-awc-spin_0.7s_linear_infinite]" aria-hidden>
+              <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" strokeOpacity=".25" strokeWidth="1.5" />
+              <path d="M6 1.5a4.5 4.5 0 0 1 4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <span>{label}</span>
+          )}
         </button>
       </li>
     );
@@ -210,59 +267,75 @@ export function AwaySummary({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className={cn("w-[37.5rem] max-w-full overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}
+      className={cn("ring-card relative w-[600px] max-w-full overflow-hidden rounded-xl bg-card", className)}
     >
-      <header className="flex h-[2.4375rem] items-center justify-between gap-4 border-b border-line pl-[0.875rem] pr-[0.875rem]">
-        <h3 id={`${id}-title`} className="truncate text-[0.8125rem] font-medium text-fg">
+      <style href="ui-awc-keyframes" precedence="default">
+        {keyframes}
+      </style>
+      <span role="status" className="sr-only text-[13px] font-normal leading-4 text-fg-soft" style={{ margin: 0 }}>
+        {announcement}
+      </span>
+      <header className="relative flex h-10 items-center justify-between gap-4 px-[14px] after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-white/8">
+        <h3 id={`${id}-title`} className="text-[13px] font-medium leading-4 text-white">
           {title}
-          {duration && <span className="font-normal text-[#8e8e90]"> · {duration}</span>}
+          {duration && (
+            <span className="font-normal tabular-nums text-white/45">
+              <span aria-hidden className="whitespace-pre">
+                {" · "}
+              </span>
+              <span className="sr-only" style={{ margin: 0 }}>
+                ,
+              </span>
+              {duration}
+            </span>
+          )}
         </h3>
-        <ul className="flex shrink-0 items-center text-[0.75rem] text-[#8e8e90]" aria-live="polite">
+        <div className="flex shrink-0 items-center gap-[6px] pt-[3px] text-[12px] leading-[15px] text-white/45" aria-live="polite">
           {counts.map(([s, n], i) => (
-            <li key={s} className="flex items-center">
-              {i > 0 && <span aria-hidden className="mx-[0.4375rem] text-[#5a5a5e]">·</span>}
-              <span aria-hidden className="mr-[0.5625rem] size-[0.3125rem] rounded-full" style={{ background: statusMeta[s].color }} />
-              <Swap id={`${s}-${n}`} className="tabular-nums">
-                {n} {n === 1 ? statusMeta[s].one : statusMeta[s].many}
-              </Swap>
-            </li>
+            <span key={s} className="flex items-center gap-[6px]">
+              {i > 0 && (
+                <span aria-hidden className="text-white/28">
+                  ·
+                </span>
+              )}
+              <span aria-hidden className="size-[6px] rounded-[50%]" style={{ background: colors[s] }} />
+              <span key={n} className={cn("tabular-nums", !touched && "animate-[ui-awc-tick_0.32s_cubic-bezier(0.32,0.72,0.24,1)_both]")}>
+                {n} {statusText(s, n)}
+              </span>
+            </span>
           ))}
-        </ul>
+        </div>
       </header>
 
-      <ul className="pb-[0.1875rem] pt-[0.3125rem]">
-        {head.map(row)}
-        <AnimatePresence initial={false}>
-          {expanded && rest.length > 0 && (
-            <motion.li
-              key="rest"
-              className="overflow-hidden"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: reduced ? 0 : 0.3, ease }}
-            >
-              <ul id={`${id}-rest`}>{rest.map((t, i) => row(t, i))}</ul>
-            </motion.li>
-          )}
-        </AnimatePresence>
-      </ul>
+      <div className="p-1">
+        <ul>{head.map(row)}</ul>
+        {rest.length > 0 && (
+          <div
+            inert={!expanded}
+            className={cn(
+              "grid transition-[grid-template-rows,opacity] duration-[380ms,260ms] ease-[cubic-bezier(0.32,0.72,0.24,1),ease]",
+              expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+            )}
+          >
+            <ul id={`${id}-rest`} className="min-h-0 overflow-hidden">
+              {rest.map(row)}
+            </ul>
+          </div>
+        )}
+      </div>
 
       {(rest.length > 0 || onDismiss) && (
-        <footer className="flex h-[2.375rem] items-center justify-between border-t border-line pl-[0.375rem] pr-[0.4375rem]">
+        <footer className="flex h-[39px] items-center justify-between border-t border-white/8 pl-1.5 pr-2">
           {rest.length > 0 ? (
             <button
               type="button"
               aria-expanded={expanded}
               aria-controls={`${id}-rest`}
-              onClick={toggle}
-              className="inline-flex h-[1.625rem] items-center gap-[0.375rem] rounded-md px-2 text-[0.75rem] font-medium text-[#b5b5b7] transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg"
+              onClick={() => setExpanded(!expanded)}
+              className="inline-flex h-7 items-center gap-1 pb-[3px] rounded-[6px] px-2 text-[12px] font-medium leading-[15px] text-fg-soft transition-colors hover:bg-fill-soft hover:text-fg"
             >
-              {expanded ? "Show less" : `Show ${rest.length} more`}
-              <ChevronDown
-                className={cn("size-3 text-[#77777b] transition-transform duration-200 ease-out-quint", expanded && "rotate-180")}
-                strokeWidth={1.75}
-              />
+              {expanded ? labels.showLess : labels.showMore(rest.length)}
+              <ChevronDown className={cn("size-3 text-white/28", expanded && "rotate-180")} strokeWidth={1.75} />
             </button>
           ) : (
             <span />
@@ -271,9 +344,9 @@ export function AwaySummary({
             <button
               type="button"
               onClick={onDismiss}
-              className="inline-flex h-[1.625rem] items-center gap-[0.5625rem] rounded-md px-2 text-[0.75rem] font-medium text-[#b5b5b7] transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg"
+              className="inline-flex h-7 items-center gap-1.5 pb-[3px] rounded-[6px] px-2 text-[12px] font-medium leading-[15px] text-fg-soft transition-colors hover:bg-fill-soft hover:text-fg"
             >
-              <Check className="size-3 text-[#8e8e90]" strokeWidth={1.75} />
+              <Check className="size-[14px] text-white/45" strokeWidth={1.75} />
               {dismissLabel}
             </button>
           )}

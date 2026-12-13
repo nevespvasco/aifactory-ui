@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { FileText, Grip, ScrollText, Search, Settings, Wrench } from "lucide-react";
+import { FileText, ScrollText, Search, Settings, Wrench } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -80,13 +80,13 @@ export interface ContextCompactionProps extends Omit<HTMLAttributes<HTMLElement>
 }
 
 export const contextKindColor: Record<ContextItemKind, string> = {
-  system: "#77777b",
-  definitions: "#e6bd4c",
-  you: "#f06aa6",
-  agent: "#4da3f5",
-  tool: "#4dc4b0",
+  system: "rgb(255 255 255 / 0.4)",
+  definitions: "#e6c24d",
+  you: "#f06db5",
+  agent: "#4fb0fe",
+  tool: "#4fc3b4",
   file: "#b98af0",
-  summary: "#74cf9a",
+  summary: "#7dcf9f",
 };
 
 const defaultLabels: ContextCompactionLabels = {
@@ -111,47 +111,26 @@ export function formatTokens(n: number) {
   return s + "K";
 }
 
-function AgentDots() {
+function DotGrid({ cells, className }: { cells: number[]; className: string }) {
   return (
-    <svg viewBox="0 0 16 16" fill="currentColor">
-      {[[8, 2.6], [4.2, 6], [11.8, 6], [3, 10], [13, 10], [3, 13.4], [13, 13.4]].map(([x, y], i) => (
-        <rect key={i} x={x - 1.2} y={y - 1.2} width="2.4" height="2.4" rx="0.6" />
+    <span className="grid grid-cols-3 gap-[1.5px]">
+      {Array.from({ length: 9 }, (_, i) => (
+        <i key={i} className={cn("size-[3px] rounded-[1px]", cells.includes(i) && className)} />
       ))}
-    </svg>
+    </span>
   );
 }
 
 function KindIcon({ kind }: { kind: ContextItemKind }) {
   switch (kind) {
-    case "system": return <Settings className="text-subtle" />;
-    case "definitions": return <Wrench className="text-[#e6bd4c]" />;
-    case "you": return <Grip className="text-fg" />;
-    case "agent": return <span className="text-[#4da3f5]"><AgentDots /></span>;
-    case "tool": return <Search className="text-[#4dc4b0]" />;
-    case "file": return <FileText className="text-subtle" />;
-    case "summary": return <ScrollText className="text-[#74cf9a]" />;
+    case "system": return <Settings className="text-white/40" />;
+    case "definitions": return <Wrench className="text-[#e6c24d]" />;
+    case "you": return <DotGrid cells={[0, 1, 2, 3, 4, 5, 6, 7, 8]} className="bg-fg" />;
+    case "agent": return <DotGrid cells={[1, 3, 5, 6, 8]} className="bg-[#4fb0fe]" />;
+    case "tool": return <Search className="text-[#4fc3b4]" />;
+    case "file": return <FileText className="text-white/45" />;
+    case "summary": return <ScrollText className="text-[#7dcf9f]" />;
   }
-}
-
-function useTween(target: number, animate: boolean, duration = 450) {
-  const [v, setV] = useState(target);
-  const ref = useRef(target);
-  useEffect(() => {
-    if (!animate) { ref.current = target; setV(target); return; }
-    const from = ref.current;
-    const start = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / duration);
-      const cur = from + (target - from) * (1 - Math.pow(1 - p, 3));
-      ref.current = cur;
-      setV(cur);
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, animate, duration]);
-  return v;
 }
 
 /** Context-window meter: what fills the window, how much is left, and when it compacts. */
@@ -201,10 +180,9 @@ export function ContextCompaction({
     compacted && summary
       ? [...live.filter((i) => pinned(i.kind)), { id: "__summary", kind: "summary", label: summary.label, tokens: summary.tokens }]
       : live;
-  const canCompact = !compacted && live.some((i) => !pinned(i.kind));
 
   const total = current.reduce((s, i) => s + i.tokens, 0);
-  const tweened = useTween(total, !reduce);
+  const tweened = total;
 
   useEffect(() => {
     const el = listRef.current;
@@ -213,15 +191,24 @@ export function ContextCompaction({
   }, [current.length, reduce]);
 
   return (
-    <section {...rest} className={cn("@container w-[28.75rem] max-w-full rounded-xl border border-line bg-[#1c1c1e] px-4 pb-[0.625rem] pt-[0.9375rem]", className)}>
+    <section
+      {...rest}
+      className={cn("@container ring-card-soft relative w-[28.75rem] max-w-full rounded-[10px] bg-[#1c1c1e] px-4 pb-1.5 pt-[14px]", className)}
+    >
+      <style href="ui-cpxc-keyframes" precedence="default">
+        {"@keyframes ui-cpxc-grow{from{width:0}}@keyframes ui-cpxc-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}"}
+      </style>
+      <span role="status" className="sr-only left-0 top-0" style={{ margin: 0 }} />
       <header className="flex h-5 items-center gap-2">
-        <h3 className="m-0 truncate text-[0.8125rem] font-medium text-fg">{title}</h3>
-        {model && <span className="inline-flex h-5 shrink-0 items-center rounded-sm bg-[#29292b] px-1.5 text-[0.75rem] text-muted">{model}</span>}
-        <span className="ml-auto text-[0.75rem] font-medium text-[#d0d0d4] tabular-nums">{Math.round((tweened / limit) * 100)}%</span>
+        <h3 className="m-0 truncate text-[13px] font-medium leading-4 text-white">{title}</h3>
+        {model && (
+          <span className="inline-flex h-5 shrink-0 items-center rounded-[6px] bg-white/6 px-1.5 text-[12px] font-medium text-fg-soft">{model}</span>
+        )}
+        <span className="ml-auto text-[12px] font-medium leading-[15px] text-fg tabular-nums">{Math.round((tweened / limit) * 100)}%</span>
       </header>
 
       <div
-        className="relative mt-4"
+        className="relative mt-3 flex h-4 items-center"
         role="meter"
         aria-label={t.contextUsed}
         aria-valuemin={0}
@@ -229,28 +216,25 @@ export function ContextCompaction({
         aria-valuenow={Math.round(total)}
         aria-valuetext={t.usageText(formatTokens(total), formatTokens(limit))}
       >
-        <div className="flex h-[0.4375rem] gap-px overflow-hidden rounded-full bg-[#2a2a2c]">
+        <div className="flex h-2 w-full gap-px overflow-hidden rounded-[3px] bg-white/6">
           {current.map((it) => (
             <span
               key={it.id}
-              className="h-full shrink-0 animate-[cc-grow_0.45s_var(--ease-out-quint)_both] motion-reduce:animate-none"
-              style={{ background: contextKindColor[it.kind], width: `${(it.tokens / limit) * 100}%`, minWidth: 1 }}
+              className="h-full shrink-0 animate-[ui-cpxc-grow_0.7s_cubic-bezier(0.32,0.72,0.24,1)_both]"
+              style={{ background: contextKindColor[it.kind], width: `${(it.tokens / limit) * 100}%` }}
             />
           ))}
         </div>
-        <style>{"@keyframes cc-grow{from{max-width:0}to{max-width:100%}}"}</style>
         {compactAt !== undefined && (
           <span
             aria-hidden
-            className="absolute -top-1 h-4 border-l border-dashed border-[#e2a24c]"
+            className="absolute top-0 h-4 border-l border-dashed border-[#e2a24c]"
             style={{ left: `${(compactAt / limit) * 100}%` }}
           />
         )}
       </div>
-      <div className="mt-[0.625rem] flex h-4 items-center justify-between text-[0.75rem] text-subtle tabular-nums">
-        <span>
-          {t.usage(<span className="font-semibold text-fg">{formatTokens(tweened)}</span>, formatTokens(limit))}
-        </span>
+      <div className="mt-1 flex h-[15px] items-center justify-between text-[12px] leading-[15px] text-muted tabular-nums">
+        <span>{t.usage(<b className="font-medium text-fg">{formatTokens(tweened)}</b>, formatTokens(limit))}</span>
         <span>
           {t.left(formatTokens(Math.max(limit - tweened, 0)), compactAt !== undefined ? formatTokens(compactAt) : undefined)}
         </span>
@@ -260,47 +244,46 @@ export function ContextCompaction({
         ref={listRef}
         tabIndex={0}
         aria-label={t.contextItems}
-        className="m-0 mt-[0.625rem] list-none overflow-y-auto rounded-sm p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mx-2 m-0 mt-[11px] list-none overflow-y-auto p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{ height: visibleRows * 32 }}
       >
         <AnimatePresence initial={false}>
           {current.map((it) => (
             <motion.li
               key={it.id}
-              initial={reduce ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={false}
               exit={reduce ? undefined : { opacity: 0, height: 0 }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="flex h-8 items-center gap-2 overflow-hidden text-[0.8125rem]"
+              className="flex h-8 animate-[ui-cpxc-in_0.32s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center gap-2 overflow-hidden px-2 text-[13px]"
             >
-              <span aria-hidden className="grid size-4 shrink-0 place-items-center [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.6]">
+              <span aria-hidden className="grid size-4 shrink-0 place-items-center [&_svg]:size-4 [&_svg]:stroke-[1.6]">
                 {it.icon ?? <KindIcon kind={it.kind} />}
               </span>
-              <span className={cn("truncate", pinned(it.kind) ? "text-muted" : "text-[#d6d6d9]")}>{it.label}</span>
-              {it.trailing && <span className="ml-2 flex shrink-0 items-center gap-1 text-[0.75rem] text-subtle">{it.trailing}</span>}
-              <span className="ml-auto pl-3 text-[0.75rem] text-subtle tabular-nums">{formatTokens(it.tokens)}</span>
+              <span className={cn("truncate", pinned(it.kind) ? "text-fg-soft" : "text-fg")}>{it.label}</span>
+              {it.trailing && <span className="flex shrink-0 items-center gap-1 text-[12px] font-medium text-muted">{it.trailing}</span>}
+              <span className="ml-auto pl-3 text-[12px] text-muted tabular-nums">{formatTokens(it.tokens)}</span>
             </motion.li>
           ))}
         </AnimatePresence>
       </ul>
 
-      <footer className="mt-[0.375rem] flex items-center justify-between border-t border-line pt-2 @max-[26rem]:flex-wrap @max-[26rem]:gap-y-2">
-        <ul className="m-0 flex list-none gap-[0.9375rem] p-0 pl-[0.1875rem] text-[0.75rem] text-subtle @max-[26rem]:flex-wrap @max-[26rem]:gap-y-1">
+      <footer className="mt-1.5 flex items-center justify-between border-t border-white/8 pb-1 pt-2 @max-[26rem]:flex-wrap @max-[26rem]:gap-y-2">
+        <ul className="m-0 flex list-none gap-[0.9375rem] p-0 pl-[3px] text-[12px] leading-[15px] text-muted @max-[26rem]:flex-wrap @max-[26rem]:gap-y-1">
           {legend.map((l) => (
-            <li key={l.kind} className="flex items-center gap-[0.3125rem]">
-              <span aria-hidden className="size-2 rounded-[0.125rem]" style={{ background: contextKindColor[l.kind] }} />
+            <li key={l.kind} className="flex items-center gap-[5px]">
+              <span aria-hidden className="size-2 rounded-[2px]" style={{ background: contextKindColor[l.kind] }} />
               {l.label}
             </li>
           ))}
         </ul>
         <button
           type="button"
-          disabled={!canCompact}
+          disabled={compacted}
           onClick={() => {
             setCompacted(true);
             onCompact?.();
           }}
-          className="h-7 rounded-md border border-line px-[0.625rem] text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+          className="ring-card-soft h-7 rounded-[6px] bg-[#1c1c1e] px-[10px] text-[13px] font-medium text-white transition-colors duration-[160ms] hover:bg-white/6 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
         >
           {compactLabel}
         </button>
