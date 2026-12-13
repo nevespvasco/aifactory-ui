@@ -1,6 +1,6 @@
 import { Fragment, type MouseEvent, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
-import { CornerDownRight, Ellipsis } from "lucide-react";
+import { CornerDownRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export interface BreadcrumbItem {
@@ -33,13 +33,15 @@ export interface BreadcrumbProps {
   onNavigate?: (item: BreadcrumbItem, event: MouseEvent | Event) => void;
   /** Accessible label of the ellipsis button; a function receives the number of collapsed items. */
   moreLabel?: string | ((count: number) => string);
+  /** Accessible label of the ellipsis menu. */
+  menuLabel?: string;
   /** Accessible label of the `<nav>` landmark. */
   "aria-label"?: string;
   className?: string;
 }
 
 const linkClass =
-  "inline-flex h-5 min-w-0 shrink-0 items-center gap-1.5 rounded-sm text-[0.8125rem] leading-4 text-white/45 [&_svg]:transition-colors [&_svg]:duration-[120ms] " +
+  "inline-flex h-5 min-w-0 shrink-0 items-center gap-1.5 rounded-sm text-[0.8125rem] leading-4 text-white/45 " +
   "transition-colors duration-[120ms] hover:text-white/90 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
 
 /** Path navigation that collapses long trails into an ellipsis menu and truncates the current page. */
@@ -50,6 +52,7 @@ export function Breadcrumb({
   separator = "/",
   onNavigate,
   moreLabel = (count) => `Show ${count} more crumbs`,
+  menuLabel = "More crumbs",
   className,
   "aria-label": ariaLabel = "Breadcrumb",
 }: BreadcrumbProps) {
@@ -61,7 +64,7 @@ export function Breadcrumb({
   const current = items[items.length - 1];
 
   const Sep = () => (
-    <li role="presentation" className="shrink-0 select-none text-[0.8125rem] leading-4 text-white/[0.28]">
+    <li role="presentation" className="-ml-[0.5px] shrink-0 select-none text-[0.8125rem] leading-4 text-white/[0.28]">
       {separator}
     </li>
   );
@@ -70,12 +73,12 @@ export function Breadcrumb({
     <li key={item.id ?? item.label} className="flex shrink-0 items-center">
       {item.href ? (
         <a href={item.href} className={linkClass} onClick={(e) => onNavigate?.(item, e)}>
-          {item.icon}
+          {item.icon && <span className="flex size-3.5 shrink-0 items-center justify-center">{item.icon}</span>}
           <span>{item.label}</span>
         </a>
       ) : (
         <button type="button" className={linkClass} onClick={(e) => onNavigate?.(item, e)}>
-          {item.icon}
+          {item.icon && <span className="flex size-3.5 shrink-0 items-center justify-center">{item.icon}</span>}
           <span>{item.label}</span>
         </button>
       )}
@@ -100,17 +103,20 @@ export function Breadcrumb({
                 <DropdownMenu.Trigger
                   aria-label={typeof moreLabel === "function" ? moreLabel(hidden.length) : moreLabel}
                   className={cn(
-                    "inline-flex h-5 w-6 items-center justify-center rounded-[0.25rem] text-white/45 [&_svg]:transition-colors [&_svg]:duration-[120ms]",
+                    "inline-flex h-5 w-6 items-center justify-center rounded-[0.25rem] text-white/45",
                     "transition-colors duration-[120ms] hover:bg-white/6 hover:text-white/90 data-[state=open]:bg-white/6 data-[state=open]:text-white/90",
                   )}
                 >
-                  <Ellipsis className="size-4" strokeWidth={2} />
+                  <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" className="size-4">
+                    <path d="M4 8h.01M8 8h.01M12 8h.01" />
+                  </svg>
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
                   <DropdownMenu.Content
                     align="start"
+                    aria-label={menuLabel}
                     sideOffset={6}
-                    alignOffset={-4}
+                    alignOffset={-4.5}
                     ref={(el) => {
                       if (el) requestAnimationFrame(() => el.querySelector<HTMLElement>("[role=menuitem]")?.focus());
                     }}
@@ -119,25 +125,28 @@ export function Breadcrumb({
                     {hidden.map((item, depth) => (
                       <DropdownMenu.Item
                         key={item.id ?? item.label}
-                        asChild={!!item.href}
-                        onSelect={(e) => onNavigate?.(item, e)}
-                        className={cn(
-                          "flex h-8 cursor-default select-none items-center gap-[9px] rounded-[0.5rem] px-2 text-[0.8125rem] text-white/62 outline-none",
-                          "transition-colors duration-[120ms] data-[highlighted]:bg-white/6 data-[highlighted]:text-white/90 [&_svg]:size-[0.9375rem] [&_svg]:shrink-0 [&_svg]:stroke-[1.5] [&_svg]:text-white/45",
-                        )}
-                        style={{ paddingLeft: 11 + depth * 12 }}
+                        asChild
                       >
-                        {item.href ? (
-                          <a href={item.href}>
-                            <CornerDownRight aria-hidden />
-                            {item.label}
-                          </a>
-                        ) : (
-                          <>
-                            <CornerDownRight aria-hidden />
-                            {item.label}
-                          </>
-                        )}
+                        {(() => {
+                          const cls = cn(
+                            "flex h-8 w-full cursor-default select-none items-center gap-[9px] rounded-[0.5rem] pr-2 text-left text-[0.8125rem] text-white/62 outline-none",
+                            "transition-colors duration-[120ms] data-[highlighted]:bg-white/6 data-[highlighted]:text-white/90",
+                          );
+                          const style = { paddingLeft: 10 + depth * 12 };
+                          const inner = (
+                            <>
+                              <span className="flex size-4 shrink-0 items-center justify-center text-white/45 [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.5]">
+                                <CornerDownRight aria-hidden />
+                              </span>
+                              <span>{item.label}</span>
+                            </>
+                          );
+                          return item.href ? (
+                            <a href={item.href} className={cls} style={style} onClick={(e) => onNavigate?.(item, e)}>{inner}</a>
+                          ) : (
+                            <button type="button" className={cls} style={style} onClick={(e) => onNavigate?.(item, e)}>{inner}</button>
+                          );
+                        })()}
                       </DropdownMenu.Item>
                     ))}
                   </DropdownMenu.Content>

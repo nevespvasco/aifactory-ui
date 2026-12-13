@@ -122,7 +122,7 @@ export function AgentCheckpoints({
         <CheckpointsGlyph />
         <h3 className="text-[0.8125rem] font-medium leading-4 text-white">{title}</h3>
         {subtitle && <p className="min-w-0 flex-1 truncate text-[0.8125rem] leading-4 text-white/45">{subtitle}</p>}
-        <p role="status" aria-live="polite" className="ml-auto shrink-0 text-xs tabular-nums leading-[0.9375rem] text-white/45">
+        <p role="status" aria-live="polite" className="ml-auto mr-[1.5px] shrink-0 text-xs tabular-nums leading-[0.9375rem] text-white/45">
           {count} {count === 1 ? "checkpoint" : "checkpoints"}
           {last?.cost ? ` · ${last.cost}` : ""}
         </p>
@@ -219,7 +219,7 @@ export function AgentCheckpoints({
                   {c.files != null && (
                     <span className="mr-[1.3125rem] flex shrink-0 items-center gap-1 text-xs leading-[0.9375rem] text-white/[0.28]">
                       <Folder aria-hidden className="size-3 fill-white/45 text-white/45" strokeWidth={0} />
-                      <span>
+                      <span className="tabular-nums">
                         {c.files} {c.files === 1 ? "file" : "files"}
                       </span>
                     </span>

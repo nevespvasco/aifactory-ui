@@ -26,7 +26,7 @@ const meta = {
         leadingIcon={<Plus />}
         onClick={fn()}
         animateOnMount
-        className="h-6 gap-1 rounded-[6px] pl-[7.5px] pr-[9px] text-xs [&_svg]:size-3.5"
+        className="h-6 gap-1 rounded-[6px] pl-[8.5px] pr-2 text-xs [&_svg]:size-3.5"
       >
         New schedule
       </Button>
@@ -47,7 +47,7 @@ export const Playground: Story = {
   render: (args) => (
     <div className="w-[440px] max-w-full">
       <h3 className="mb-[7px] px-0.5 text-[10px] leading-[22px] font-medium uppercase tracking-[0.5px] text-white/62">
-        Schedules <span className="ml-1.5 text-white/[0.28]">0</span>
+        Schedules<span className="ml-1.5 text-white/[0.28]">0</span>
       </h3>
       <EmptyState {...args} className="h-[264px]" />
       <aside aria-label="Run details" className="ring-card mt-3 overflow-hidden rounded-[0.625rem] bg-[#141416]">

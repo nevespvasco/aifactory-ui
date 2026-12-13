@@ -22,6 +22,8 @@ export interface BreadcrumbExplorerLabels {
   region: string;
   /** Accessible name of the ellipsis button. */
   more: (count: number) => string;
+  /** Accessible name of the collapsed-crumbs menu. */
+  menu: string;
 }
 
 export interface BreadcrumbExplorerProps {
@@ -43,6 +45,7 @@ export interface BreadcrumbExplorerProps {
 const DEFAULT_LABELS: BreadcrumbExplorerLabels = {
   region: "Workspace",
   more: (count) => `Show ${count} more crumbs`,
+  menu: "More crumbs",
 };
 
 function resolve(root: BreadcrumbNode, path: string[]): BreadcrumbNode[] {
@@ -81,18 +84,19 @@ export function BreadcrumbExplorer({
   return (
     <section
       aria-label={l.region}
-      className={cn("ring-card w-[28.75rem] max-w-full overflow-hidden rounded-[0.625rem] bg-[#141416]", className)}
+      className={cn("ring-card grid w-[28.75rem] max-w-full rounded-[0.625rem] bg-[#141416]", className)}
     >
-      <header className="flex h-12 items-center px-4 shadow-[inset_0_-0.5px_0_0_rgb(255_255_255/0.08)]">
+      <header className="flex h-12 min-w-0 items-center px-4 shadow-[inset_0_-0.5px_0_0_rgb(255_255_255/0.08)]">
         <Breadcrumb
           items={items}
           maxItems={maxItems}
           itemsAfterCollapse={2}
           moreLabel={l.more}
+          menuLabel={l.menu}
           onNavigate={(item) => open(items.findIndex((i) => i.id === item.id))}
         />
       </header>
-      <div key={current.id} className="h-[8.5rem] animate-[ui-in_0.24s_var(--ease-out-quint)_both] overflow-hidden [--in-y:3px]">
+      <div key={current.id} className="h-[8.5rem] animate-[ui-in_0.24s_var(--ease-out-quint)_both] [--in-y:3px]">
         {current.children ? (
           <ul className="flex flex-col gap-0.5 px-1.5 py-1.5">
             {current.children.map((child) => (
@@ -106,7 +110,7 @@ export function BreadcrumbExplorer({
                     {child.icon ?? <Folder aria-hidden />}
                   </span>
                   <span className="min-w-0 flex-1 truncate">{child.label}</span>
-                  {child.meta && <span className="shrink-0 text-xs text-white/45">{child.meta}</span>}
+                  {child.meta && <span className="shrink-0 text-xs tabular-nums text-white/45">{child.meta}</span>}
                   <ChevronRight aria-hidden className="size-3.5 stroke-[1.5] text-white/30" />
                 </button>
               </li>
@@ -119,7 +123,7 @@ export function BreadcrumbExplorer({
             </span>
             <div className="min-w-0">
               <p className="text-[0.8125rem] leading-5 text-white/90">{current.label}</p>
-              {current.meta && <p className="mt-0.5 text-xs leading-[0.9375rem] text-white/45">{current.meta}</p>}
+              {current.meta && <p className="mt-0.5 text-xs tabular-nums leading-[0.9375rem] text-white/45">{current.meta}</p>}
             </div>
           </div>
         )}
