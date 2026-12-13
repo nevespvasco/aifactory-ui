@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { TimePicker } from "./TimePicker";
@@ -19,7 +19,7 @@ const meta = {
   argTypes: { hourCycle: { control: "inline-radio", options: [12, 24] } },
   decorators: [
     (Story) => (
-      <div className="w-[300px] rounded-xl border border-line bg-sunken p-5 shadow-card">
+      <div className="w-[300px] rounded-[10px] bg-sunken p-5 ring-card">
         <Story />
       </div>
     ),
@@ -29,21 +29,38 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the reference recording (`videos/components/time-picker-dark.mp4`). */
+/** Mirrors the reference recording: the first time moves from 9:00 to 9:30 after 800 ms and the second list starts there. */
 export const Overview: Story = {
-  render: (args) => (
-    <div className="flex flex-col gap-5">
-      <TimePicker {...args} />
-      <TimePicker
-        label="Don't start after"
-        optional
-        clearable
-        placeholder="Any time"
-        hint="A run that would start later waits for the next day."
-        onValueChange={args.onValueChange}
-      />
-    </div>
-  ),
+  render: function Render(args) {
+    const [runAt, setRunAt] = useState<string | null>("09:00");
+    useEffect(() => {
+      const t = setTimeout(() => setRunAt("09:30"), 800);
+      return () => clearTimeout(t);
+    }, []);
+    return (
+      <div className="flex flex-col gap-4.5">
+        <TimePicker
+          {...args}
+          step={15}
+          placeholder="9:00 AM"
+          value={runAt}
+          onValueChange={(v) => {
+            setRunAt(v);
+            args.onValueChange?.(v);
+          }}
+        />
+        <TimePicker
+          label="Don't start after"
+          optional
+          placeholder="Any time"
+          min={runAt ?? "00:00"}
+          defaultValue={null}
+          hint="A run that would start later waits for the next day."
+          onValueChange={args.onValueChange}
+        />
+      </div>
+    );
+  },
 };
 
 export const WithValue: Story = {};
@@ -91,6 +108,6 @@ export const Translated: Story = {
     optional: true,
     placeholder: "Escolha uma hora",
     hint: "Todos os dias úteis.",
-    labels: { optional: "Opcional", am: "da manhã", pm: "da tarde" },
+    labels: { optional: "Opcional", am: "da manhã", pm: "da tarde", showTimes: "Mostrar horas", hideTimes: "Ocultar horas" },
   },
 };

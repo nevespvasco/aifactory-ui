@@ -11,10 +11,14 @@ const meta = {
     source: { name: "Postgres", detail: "prod-eu-1" },
     destination: { name: "Supabase", detail: "eu-central-1" },
     progress: 0,
-    etaSeconds: 14 * 60,
+    progressSeconds: 490,
+    etaSeconds: 13 * 60 + 37,
     etaLabel: "ETA",
     autoPlay: true,
-    timeScale: 52,
+    timeScale: 25,
+    tickMs: 200,
+    startDelay: 925,
+    actor: "Migrator",
     openLabel: "Open",
     onOpen: fn(),
     onComplete: fn(),
@@ -29,7 +33,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the reference recording (`videos/components/run-transit-dark.mp4`): the ETA counts down as the rail fills. */
+/** Mirrors the reference recording (`videos/components/run-transit-dark.mp4`): the ETA counts down in 5 s steps every 200 ms as the rail fills. */
 export const Overview: Story = {};
 
 export const Static: Story = { args: { autoPlay: false, progress: 0.28, etaSeconds: 9 * 60 + 49 } };
