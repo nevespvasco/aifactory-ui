@@ -7,8 +7,8 @@ const durationOptions: BillingOption[] = [
   { value: "milestone", label: "Milestone" },
   { value: "1m", label: "1 month" },
   { value: "3m", label: "3 months" },
+  { value: "6m", label: "6 months" },
   { value: "12m", label: "12 months" },
-  { value: "forever", label: "Until cancelled" },
 ];
 const repeatOptions: BillingOption[] = [
   { value: "once", label: "Once", unit: "once" },
@@ -42,6 +42,10 @@ const meta = {
     onStartDateChange: fn(),
     onDurationChange: fn(),
     onProductChange: fn(),
+    demo: true,
+    onRemoveProduct: fn(),
+    onPriceChange: fn(),
+    onPhaseNameChange: fn(),
     onAddProduct: fn(),
     onAddDiscount: fn(),
     onAddMinimum: fn(),
@@ -65,6 +69,14 @@ export const Overview: Story = {
         products={items}
         onStartDateChange={(d) => { setStartDate(d); args.onStartDateChange?.(d); }}
         onDurationChange={(d) => { setDuration(d); args.onDurationChange?.(d); }}
+        onRemoveProduct={(id, p) => {
+          setItems((list) => list.filter((x) => x.id !== id));
+          args.onRemoveProduct?.(id, p);
+        }}
+        onPriceChange={(id, price, p) => {
+          setItems((list) => list.map((x) => (x.id === id ? { ...x, price } : x)));
+          args.onPriceChange?.(id, price, p);
+        }}
         onProductChange={(id, patch) => {
           setItems((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p)));
           args.onProductChange?.(id, patch);
@@ -114,12 +126,16 @@ export const Translated: Story = {
     ],
     onRemoveProduct: fn(),
     labels: {
+      phaseName: "Nome da fase",
+      billingLines: "Linhas de faturação",
+      priceOf: (product) => `Preço de ${product}`,
+      noProducts: "Ainda sem produtos – adicione um abaixo",
       to: "até",
       name: "Nome",
       repeats: "Repete",
       price: "Preço",
       repeatsOf: (product, option) => `${product} repete: ${option}`,
-      timingOf: (product, option) => `${product}: ${option}`,
+      timingOf: (product, option) => `${product} faturado: ${option}`,
       removeProduct: (product) => `Remover ${product}`,
       addProduct: "Adicionar produto",
       addDiscount: "Adicionar desconto",

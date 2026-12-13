@@ -1,7 +1,8 @@
-import { useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import { ArrowRight, BadgePercent, Calendar, Check, ChevronDown, Plus, Repeat2, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface BillingOption<T extends string = string> {
   /** Stored value. */
@@ -31,6 +32,14 @@ export interface BillingScheduleLabels {
   startDate: string;
   /** Default label of the duration field (overridden by `durationLabel`). */
   duration: string;
+  /** Accessible name of the phase name field. */
+  phaseName: string;
+  /** Accessible name of the table of line items. */
+  billingLines: string;
+  /** Accessible name of a product's price field. */
+  priceOf: (product: string) => string;
+  /** Shown when there are no line items. */
+  noProducts: string;
   /** Accessible name of the arrow between the start date and the duration. */
   to: string;
   /** Column heading of the product name. */
@@ -57,6 +66,8 @@ export interface BillingScheduleProps extends Omit<HTMLAttributes<HTMLElement>, 
   title: string;
   /** Name of the phase being edited. */
   phaseName: string;
+  /** Called with the new name while it is edited. Without it the field keeps its own text. */
+  onPhaseNameChange?: (name: string) => void;
   /** Start date as `YYYY-MM-DD`. */
   startDate: string;
   /** Called with the new ISO date. */
@@ -79,6 +90,8 @@ export interface BillingScheduleProps extends Omit<HTMLAttributes<HTMLElement>, 
   timingOptions: BillingOption[];
   /** Called when a product's cadence or timing changes. */
   onProductChange?: (id: string, patch: Partial<Pick<BillingProduct, "repeats" | "timing">>, product: BillingProduct) => void;
+  /** Called with the new price when a price field is committed (blur or Enter). */
+  onPriceChange?: (id: string, price: number, product: BillingProduct) => void;
   /** Called from the row's remove button. Omit to hide the button. */
   onRemoveProduct?: (id: string, product: BillingProduct) => void;
   /** "Add product" button. */
@@ -99,15 +112,17 @@ export interface BillingScheduleProps extends Omit<HTMLAttributes<HTMLElement>, 
   formatMoney?: (amount: number) => string;
   /** Override any UI text. */
   labels?: Partial<BillingScheduleLabels>;
+  /** Plays the entrance of the recording: the line items slide in and the duration fades in. */
+  demo?: boolean;
   /** Disables every control. */
   disabled?: boolean;
 }
 
 const menuContent =
-  "z-50 min-w-[var(--radix-dropdown-menu-trigger-width)] animate-pop-in rounded-lg border border-line bg-overlay p-1 shadow-overlay";
+  "z-50 animate-[ui-in_0.2s_cubic-bezier(0.22,1,0.36,1)_both] origin-[var(--radix-dropdown-menu-content-transform-origin)] rounded-[10px] bg-surface p-1 shadow-[0_0_0_0.5px_rgb(255_255_255/0.1),var(--shadow-overlay)] [--in-scale:0.97] [--in-y:-3.88px] [zoom:1.08] motion-reduce:animate-none";
 const menuItem =
-  "relative flex h-7 cursor-default select-none items-center justify-between gap-4 rounded-sm px-2 text-[0.8125rem] text-fg-soft outline-none " +
-  "data-[highlighted]:bg-hover data-[highlighted]:text-fg";
+  "relative flex h-[28.8px] cursor-default select-none items-center justify-between gap-4 rounded-[6px] px-[7px] text-[13px] text-white/90 outline-none " +
+  "data-[highlighted]:bg-white/6";
 
 function OptionMenu({
   value,
@@ -115,24 +130,33 @@ function OptionMenu({
   onChange,
   children,
   align = "start",
+  wide = false,
+  alignOffset = 0,
 }: {
   value: string;
   options: BillingOption[];
   onChange?: (value: string) => void;
   children: ReactNode;
   align?: "start" | "end";
+  wide?: boolean;
+  alignOffset?: number;
 }) {
   return (
     <DropdownMenu.Root>
       {children}
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align={align} sideOffset={4} className={menuContent}>
+        <DropdownMenu.Content
+          align={align}
+          alignOffset={alignOffset}
+          sideOffset={6.5}
+          className={cn(menuContent, wide ? "w-[180px]" : "w-[calc(var(--radix-dropdown-menu-trigger-width)/1.08)]")}
+        >
           <DropdownMenu.RadioGroup value={value} onValueChange={onChange}>
             {options.map((o) => (
               <DropdownMenu.RadioItem key={o.value} value={o.value} className={menuItem}>
                 {o.label}
                 <DropdownMenu.ItemIndicator>
-                  <Check className="size-3.5" strokeWidth={1.75} />
+                  <Check className="size-4 text-[#4d8dff]" strokeWidth={1.5} />
                 </DropdownMenu.ItemIndicator>
               </DropdownMenu.RadioItem>
             ))}
@@ -143,19 +167,22 @@ function OptionMenu({
   );
 }
 
-const field =
-  "flex h-[2.1875rem] w-full items-center justify-between rounded-md border border-[#2d2d2f] bg-surface px-[0.6875rem] text-[0.875rem] text-fg shadow-card " +
-  "transition-colors duration-150 ease-out-quint hover:border-[#3a3a3d] hover:bg-[#202022] disabled:pointer-events-none disabled:opacity-45 " +
-  "data-[state=open]:border-[#3a3a3d] [&_svg]:size-[0.875rem] [&_svg]:text-[#8f8f91] [&_svg]:stroke-[1.5]";
+const ringHover = "ring-card transition-shadow hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.18),0_1px_2px_0_rgb(0_0_0/0.4)]! data-[state=open]:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.18),0_1px_2px_0_rgb(0_0_0/0.4)]!";
 
-const inlineTrigger =
-  "inline-flex items-center gap-1 rounded-sm text-[#b1b1b3] transition-colors duration-150 ease-out-quint hover:text-fg " +
-  "data-[state=open]:text-fg disabled:pointer-events-none disabled:opacity-45";
+const field =
+  "flex h-8 w-full items-center justify-between rounded-[8px] bg-surface pl-2.5 pr-2 text-[13px] text-white/90 disabled:pointer-events-none disabled:opacity-45 " +
+  ringHover +
+  " [&_svg]:size-4 [&_svg]:text-white/50";
 
 const actionButton =
-  "inline-flex h-[1.9375rem] items-center gap-2 rounded-md border border-[#2a2a2c] bg-surface px-[0.6875rem] text-[0.875rem] font-medium text-fg shadow-button " +
-  "transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97] " +
-  "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[0.875rem] [&_svg]:text-[#8f8f91] [&_svg]:stroke-[1.5]";
+  "inline-flex h-7 items-center gap-[5.5px] rounded-[6px] bg-surface pl-2 pr-2.5 text-[13px] font-medium text-white active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 " +
+  ringHover +
+  " [&_svg]:size-4 [&_svg]:text-white/50";
+
+const hoverBg =
+  "[transition:background-color_0.12s_ease] hover:bg-white/8 data-[state=open]:bg-white/8 disabled:pointer-events-none disabled:opacity-45";
+const hoverFill =
+  "[transition:background-color_0.12s_ease,color_0.12s_ease] hover:bg-white/8 hover:text-white/90 data-[state=open]:bg-white/8 data-[state=open]:text-white/90 disabled:pointer-events-none disabled:opacity-45";
 
 /** Stacked-bars glyph used by "Add minimum". */
 function MinimumIcon() {
@@ -169,12 +196,16 @@ function MinimumIcon() {
 const defaultLabels: BillingScheduleLabels = {
   startDate: "Start date",
   duration: "Duration",
+  phaseName: "Phase name",
+  billingLines: "Billing lines",
+  priceOf: (product) => `${product} price`,
+  noProducts: "No products yet – add one below.",
   to: "to",
   name: "Name",
   repeats: "Repeats",
   price: "Price",
   repeatsOf: (product, option) => `${product} repeats: ${option}`,
-  timingOf: (product, option) => `${product}: ${option}`,
+  timingOf: (product, option) => `${product} billed: ${option.replace(/^billed\s+/i, "").toLowerCase()}`,
   removeProduct: (product) => `Remove ${product}`,
   addProduct: "Add product",
   addDiscount: "Add discount",
@@ -183,10 +214,58 @@ const defaultLabels: BillingScheduleLabels = {
   phaseTotal: "Phase total",
 };
 
+function PriceInput({
+  value,
+  label,
+  locale,
+  disabled,
+  onCommit,
+}: {
+  value: number;
+  label: string;
+  locale?: string;
+  disabled?: boolean;
+  onCommit?: (price: number) => void;
+}) {
+  const format = (n: number) => new Intl.NumberFormat(locale ?? "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  const [text, setText] = useState(format(value));
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    if (!editing) setText(format(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, editing, locale]);
+  const commit = () => {
+    setEditing(false);
+    const n = Number.parseFloat(text.replace(/[^0-9.-]/g, ""));
+    if (Number.isFinite(n) && n !== value) onCommit?.(n);
+    else setText(format(value));
+  };
+  return (
+    <input
+      aria-label={label}
+      disabled={disabled}
+      inputMode="decimal"
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onFocus={(e) => {
+        setEditing(true);
+        setText(String(value));
+        e.target.select();
+      }}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+      }}
+      className="h-6 rounded-[4px] bg-transparent px-[1.6px] text-[13px] font-medium text-white/90 outline-none [field-sizing:content] [transition:background-color_0.12s_ease,box-shadow_0.12s_ease] hover:bg-white/8 focus:bg-surface focus:shadow-[0_0_0_0.5px_rgb(255_255_255/0.18)] disabled:opacity-45"
+    />
+  );
+}
+
 /** Editor for one phase of a billing schedule: dates, line items and totals. */
 export function BillingSchedule({
   title,
   phaseName,
+  onPhaseNameChange,
   startDate,
   onStartDateChange,
   startDateLabel,
@@ -198,6 +277,7 @@ export function BillingSchedule({
   repeatOptions,
   timingOptions,
   onProductChange,
+  onPriceChange,
   onRemoveProduct,
   onAddProduct,
   onAddDiscount,
@@ -208,6 +288,7 @@ export function BillingSchedule({
   locale,
   formatMoney,
   labels,
+  demo = false,
   disabled,
   className,
   ...rest
@@ -216,11 +297,22 @@ export function BillingSchedule({
   const t = { ...defaultLabels, ...labels };
   const dateRef = useRef<HTMLInputElement>(null);
   const [dateFocused, setDateFocused] = useState(false);
+  const [name, setName] = useControllableState<string>({
+    value: onPhaseNameChange ? phaseName : undefined,
+    defaultValue: phaseName,
+    onChange: onPhaseNameChange,
+  });
+  const initialIds = useRef(new Set(products.map((p) => p.id)));
 
   // api-audit-ignore format the two literals are the fallback locales used when `locale` is not passed (keeps the original output)
   const money =
     formatMoney ??
     ((n: number) => new Intl.NumberFormat(locale ?? "en-US", { style: "currency", currency, minimumFractionDigits: 2 }).format(n));
+  const symbol = (() => {
+    const parts = new Intl.NumberFormat(locale ?? "en-US", { style: "currency", currency }).formatToParts(1234.5);
+    const at = parts.findIndex((p) => p.type === "currency");
+    return { text: parts[at]?.value ?? "", after: at > parts.findIndex((p) => p.type === "integer") };
+  })();
   const parsed = new Date(`${startDate}T00:00:00`);
   const dateText = Number.isNaN(parsed.getTime())
     ? startDate
@@ -238,39 +330,48 @@ export function BillingSchedule({
     }
   };
 
+  const grid = "grid grid-cols-[170.5px_126px_minmax(0,1fr)] gap-x-3 pl-3.5 pr-2.5";
+  const enter = "animate-[ui-in_0.32s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:-4px] motion-reduce:animate-none";
+
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className={cn("@container w-[37.9375rem] max-w-full overflow-x-auto rounded-xl border border-line bg-surface shadow-card", className)}
+      className={cn("@container w-[560px] max-w-full overflow-x-auto rounded-[10px] bg-surface text-[13px] text-white ring-card [zoom:1.08]", className)}
       {...rest}
     >
-      <div className="px-[0.9375rem] pb-[0.9375rem] pt-[1.125rem]">
-        <h3 id={`${id}-title`} className="text-[1rem] font-medium leading-[1.375rem] text-fg">
+      <div className="px-3.5 pt-4">
+        <h3 id={`${id}-title`} className="text-[15px] font-medium leading-[18.5px] text-white">
           {title}
         </h3>
-        <p className="mt-[0.1875rem] flex items-center text-[0.875rem] leading-[1.375rem] text-[#b5b5b7] @max-[37rem]:flex-wrap">
-          <span className="font-medium text-fg">{phaseName}</span>
-          <span aria-hidden className="ml-3 mr-2 text-[#6f6f75]">·</span>
-          {dateText}
-          <ArrowRight aria-label={t.to} className="mx-2 size-3 text-[#6f6f75]" strokeWidth={1.5} />
-          {durationText}
-        </p>
+        <div className="mt-[5.5px] flex items-center gap-1.5 text-[13px] leading-4 text-fg-soft @max-[37rem]:flex-wrap">
+          <input
+            aria-label={t.phaseName}
+            value={name}
+            disabled={disabled}
+            onChange={(e) => setName(e.target.value)}
+            className="-ml-1 h-5 rounded-[4px] bg-transparent px-1 text-[13px] font-medium text-white outline-none [field-sizing:content] [transition:background-color_0.12s_ease,box-shadow_0.12s_ease] hover:bg-white/4 focus:bg-surface focus:shadow-[0_0_0_0.5px_rgb(255_255_255/0.18)] disabled:opacity-45"
+          />
+          <span aria-hidden className="text-faint">·</span>
+          <span>{dateText}</span>
+          <ArrowRight aria-label={t.to} className="size-3.5 text-faint" strokeWidth={1.5} />
+          <span key={durationText} className={cn(demo && "animate-[ui-fade_0.26s_ease_both] motion-reduce:animate-none")}>{durationText}</span>
+        </div>
 
-        <div className="mt-[0.6875rem] grid grid-cols-2 gap-[0.6875rem]">
+        <div className="mt-3 grid grid-cols-2 gap-x-2.5">
           <div>
-            <label htmlFor={`${id}-date`} className="block text-[0.8125rem] leading-5 text-[#b6b6b8]">
+            <label htmlFor={`${id}-date`} className="block text-[12px] leading-[15px] text-fg-soft">
               {startDateLabel ?? t.startDate}
             </label>
-            <div className="relative mt-[0.3125rem]">
+            <div className="relative mt-[7px]">
               <button
                 type="button"
                 id={`${id}-date`}
                 disabled={disabled}
                 onClick={openPicker}
-                className={cn(field, dateFocused && "border-[#3a3a3d]")}
+                className={cn(field, dateFocused && "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.18),0_1px_2px_0_rgb(0_0_0/0.4)]!")}
               >
                 <span className="tabular-nums">{dateText}</span>
-                <Calendar />
+                <Calendar strokeWidth={1.5} />
               </button>
               <input
                 ref={dateRef}
@@ -287,14 +388,14 @@ export function BillingSchedule({
             </div>
           </div>
           <div>
-            <label htmlFor={`${id}-duration`} className="block text-[0.8125rem] leading-5 text-[#b6b6b8]">
+            <label htmlFor={`${id}-duration`} className="block text-[12px] leading-[15px] text-fg-soft">
               {durationLabel ?? t.duration}
             </label>
-            <div className="mt-[0.3125rem]">
+            <div className="mt-[7px]">
               <OptionMenu value={duration} options={durationOptions} onChange={onDurationChange}>
-                <DropdownMenu.Trigger id={`${id}-duration`} disabled={disabled} className={field}>
-                  {durationText}
-                  <ChevronDown />
+                <DropdownMenu.Trigger id={`${id}-duration`} disabled={disabled} className={cn(field, "group/trigger")}>
+                  <span>{durationText}</span>
+                  <ChevronDown strokeWidth={1.5} className="transition-transform duration-[220ms] ease-out-quint group-data-[state=open]/trigger:[transform:rotate(180deg)]" />
                 </DropdownMenu.Trigger>
               </OptionMenu>
             </div>
@@ -302,90 +403,88 @@ export function BillingSchedule({
         </div>
       </div>
 
-      <table className="w-full table-fixed border-collapse @max-[37rem]:min-w-[36rem]">
-        <thead>
-          <tr className="h-[2.1875rem] border-y border-line text-left text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-[#8f8f91]">
-            <th scope="col" className="w-[13.25rem] pl-[0.9375rem] font-medium">{t.name}</th>
-            <th scope="col" className="font-medium">{t.repeats}</th>
-            <th scope="col" className="w-[14.375rem] pr-[3.125rem] text-right font-medium">{t.price}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {products.map((p) => {
-            const repeat = repeatOptions.find((o) => o.value === p.repeats);
-            const timing = timingOptions.find((o) => o.value === p.timing);
-            return (
-              <tr key={p.id} className="group h-[4.0625rem] border-b border-line">
-                <th scope="row" className="truncate pl-[0.9375rem] text-left text-[0.875rem] font-medium text-fg">
-                  {p.name}
-                </th>
-                <td>
-                  <OptionMenu
-                    value={p.repeats}
-                    options={repeatOptions}
-                    onChange={(v) => onProductChange?.(p.id, { repeats: v }, p)}
+      <div role="table" aria-label={t.billingLines} className="mt-3.5 overflow-hidden border-y border-white/8 @max-[37rem]:min-w-[34rem]">
+        <div role="row" className={cn(grid, "h-[33px] items-center text-[10px] font-medium uppercase tracking-[0.05em] text-muted")}>
+          <span role="columnheader">{t.name}</span>
+          <span role="columnheader">{t.repeats}</span>
+          <span role="columnheader" className="pr-[36.5px] text-right">{t.price}</span>
+        </div>
+        {products.length === 0 && (
+          <div role="row" className="flex h-[49px] items-center px-3.5 text-[13px] text-muted">
+            {t.noProducts}
+          </div>
+        )}
+        {products.map((p) => {
+          const repeat = repeatOptions.find((o) => o.value === p.repeats);
+          const timing = timingOptions.find((o) => o.value === p.timing);
+          return (
+            <div
+              key={p.id}
+              role="row"
+              className={cn(grid, "group/row h-[61.5px] items-center [transition:background-color_0.12s_ease] has-[[data-state=open]]:bg-white/4 hover:bg-white/4", (demo || !initialIds.current.has(p.id)) && enter)}
+            >
+              <span role="rowheader" className="block h-5 truncate">
+                <span className="text-[13px] font-medium leading-5 text-white/90">{p.name}</span>
+              </span>
+              <span role="cell">
+                <OptionMenu wide alignOffset={7} value={p.repeats} options={repeatOptions} onChange={(v) => onProductChange?.(p.id, { repeats: v }, p)}>
+                  <DropdownMenu.Trigger
+                    disabled={disabled}
+                    aria-label={t.repeatsOf(p.name, repeat?.label ?? p.repeats)}
+                    className={cn(hoverFill, "group/rep -ml-1.5 inline-flex h-6 items-center gap-1 rounded-[6px] pl-1.5 pr-1 text-[13px] text-fg-soft")}
                   >
+                    <span className="inline-flex items-center gap-1">
+                      <Repeat2 className="size-3.5 text-white/50" strokeWidth={1.5} />
+                      {repeat?.label ?? p.repeats}
+                    </span>
+                    <ChevronDown className="size-3 text-white/50 transition-transform duration-[220ms] ease-out-quint group-data-[state=open]/rep:[transform:rotate(180deg)]" strokeWidth={1.5} />
+                  </DropdownMenu.Trigger>
+                </OptionMenu>
+              </span>
+              <span role="cell" className="flex items-start justify-end gap-[2.3px]">
+                <span className="flex flex-col items-end gap-px">
+                  <span className="flex h-7 items-center pr-1">
+                    {!symbol.after && <span className="text-[13px] font-medium tabular-nums text-white/90">{symbol.text}</span>}
+                    <PriceInput value={p.price} label={t.priceOf(p.name)} locale={locale} disabled={disabled} onCommit={(n) => onPriceChange?.(p.id, n, p)} />
+                    {symbol.after && <span className="text-[13px] font-medium tabular-nums text-white/90">{symbol.text}</span>}
+                    <span className="ml-[3.5px] text-[12px] text-muted">/ {repeat?.unit ?? repeat?.label.toLowerCase()}</span>
+                  </span>
+                  <OptionMenu wide align="end" value={p.timing} options={timingOptions} onChange={(v) => onProductChange?.(p.id, { timing: v }, p)}>
                     <DropdownMenu.Trigger
                       disabled={disabled}
-                      aria-label={t.repeatsOf(p.name, repeat?.label ?? p.repeats)}
-                      className={cn(inlineTrigger, "h-7 gap-1.5 text-[0.875rem]")}
+                      aria-label={t.timingOf(p.name, timing?.label ?? p.timing)}
+                      className={cn(hoverBg, "group/timing inline-flex h-5 items-center gap-1 rounded-[6px] pl-1 pr-[2px] text-[12px] text-muted")}
                     >
-                      <Repeat2 className="size-[0.875rem] text-[#8f8f91]" strokeWidth={1.5} />
-                      {repeat?.label ?? p.repeats}
-                      <ChevronDown className="size-[0.6875rem] text-[#8f8f91]" strokeWidth={1.75} />
+                      <span>{timing?.label ?? p.timing}</span>
+                      <ChevronDown className="size-3 text-white/50 transition-transform duration-[220ms] ease-out-quint group-data-[state=open]/timing:[transform:rotate(180deg)]" strokeWidth={1.5} />
                     </DropdownMenu.Trigger>
                   </OptionMenu>
-                </td>
-                <td className="pr-[0.9375rem]">
-                  <div className="flex items-center justify-end gap-1">
-                    <div className="flex flex-col items-end gap-[0.375rem] pr-[2rem] pt-[0.25rem]">
-                      <p className="text-[0.875rem] leading-5 text-fg">
-                        <span className="font-medium tabular-nums">{money(p.price)}</span>
-                        <span className="ml-1.5 text-[0.8125rem] text-[#909092]">/ {repeat?.unit ?? repeat?.label.toLowerCase()}</span>
-                      </p>
-                      <OptionMenu
-                        align="end"
-                        value={p.timing}
-                        options={timingOptions}
-                        onChange={(v) => onProductChange?.(p.id, { timing: v }, p)}
-                      >
-                        <DropdownMenu.Trigger
-                          disabled={disabled}
-                          aria-label={t.timingOf(p.name, timing?.label ?? p.timing)}
-                          className={cn(inlineTrigger, "-mr-[1px] gap-2 text-[0.8125rem] leading-5 text-[#939395]")}
-                        >
-                          {timing?.label ?? p.timing}
-                          <ChevronDown className="size-[0.6875rem]" strokeWidth={1.75} />
-                        </DropdownMenu.Trigger>
-                      </OptionMenu>
-                    </div>
-                    {onRemoveProduct && (
-                      <button
-                        type="button"
-                        disabled={disabled}
-                        aria-label={t.removeProduct(p.name)}
-                        onClick={() => onRemoveProduct(p.id, p)}
-                        className="absolute -ml-7 inline-flex size-6 translate-x-[calc(100%+4px)] items-center justify-center rounded-sm text-[#8f8f91] opacity-0 transition-[opacity,color,background-color] hover:bg-raised hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 disabled:pointer-events-none"
-                      >
-                        <Trash2 className="size-[0.875rem]" strokeWidth={1.5} />
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                </span>
+                {onRemoveProduct && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-label={t.removeProduct(p.name)}
+                    onClick={() => onRemoveProduct(p.id, p)}
+                    className="grid size-7 place-items-center rounded-[6px] text-white/50 opacity-0 [transition:opacity_0.12s_ease,color_0.12s_ease,background-color_0.12s_ease] hover:bg-white/4 hover:text-white/90 focus-visible:opacity-100 group-hover/row:opacity-100 group-has-[[data-state=open]]/row:opacity-100 disabled:pointer-events-none"
+                  >
+                    <Trash2 className="size-3.5" strokeWidth={1.5} />
+                  </button>
+                )}
+              </span>
+            </div>
+          );
+        })}
+      </div>
 
-      <div className="flex h-[3.4375rem] items-center gap-2 border-b border-line px-[0.9375rem] @max-[37rem]:h-auto @max-[37rem]:flex-wrap @max-[37rem]:py-2">
+      <div className="mt-2.5 flex items-center gap-2 px-3.5">
         <button type="button" disabled={disabled} onClick={onAddProduct} className={actionButton}>
-          <Plus />
-          {t.addProduct}
+          <Plus strokeWidth={1.5} />
+          <span>{t.addProduct}</span>
         </button>
         <span className="flex-1" />
         <button type="button" disabled={disabled} onClick={onAddDiscount} className={actionButton}>
-          <BadgePercent />
+          <BadgePercent strokeWidth={1.5} />
           {t.addDiscount}
         </button>
         <button type="button" disabled={disabled} onClick={onAddMinimum} className={actionButton}>
@@ -394,14 +493,14 @@ export function BillingSchedule({
         </button>
       </div>
 
-      <dl className="flex h-[3rem] items-center justify-between px-[0.9375rem] @max-[37rem]:h-auto @max-[37rem]:flex-wrap @max-[37rem]:gap-x-4 @max-[37rem]:py-3">
-        <div className="flex items-baseline gap-[0.5625rem]">
-          <dt className="text-[0.8125rem] text-[#8f8f91]">{t.firstInvoice}</dt>
-          <dd className="text-[1.0625rem] font-medium tabular-nums text-fg">{money(firstInvoice ?? sum)}</dd>
+      <dl className="m-0 mt-3 flex h-[45px] items-center justify-between border-t border-white/8 px-3.5 @max-[37rem]:h-auto @max-[37rem]:flex-wrap @max-[37rem]:gap-x-4 @max-[37rem]:py-3">
+        <div className="flex items-center gap-2">
+          <dt className="text-[12px] text-muted">{t.firstInvoice}</dt>
+          <dd className="m-0 text-[15px] font-medium tabular-nums text-white">{money(firstInvoice ?? sum)}</dd>
         </div>
-        <div className="flex items-baseline gap-[0.5625rem]">
-          <dt className="text-[0.8125rem] text-[#8f8f91]">{t.phaseTotal}</dt>
-          <dd className="text-[1.0625rem] font-medium tabular-nums text-fg">{money(phaseTotal ?? sum)}</dd>
+        <div className="flex items-center gap-2">
+          <dt className="text-[12px] text-muted">{t.phaseTotal}</dt>
+          <dd className="m-0 text-[15px] font-medium tabular-nums text-white">{money(phaseTotal ?? sum)}</dd>
         </div>
       </dl>
     </section>

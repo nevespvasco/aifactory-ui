@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, Check, Copy, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+
+const EASE_CSS = [0.25, 0.1, 0.25, 1] as const;
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -41,12 +43,14 @@ export interface CitedSegment {
 
 /** Every piece of UI text, so the answer can be translated. */
 export interface CitedAnswerLabels {
+  /** Accessible name of the whole answer card. */
+  answer: string;
   /** Accessible name of the source chips list. */
   sources: string;
-  /** Accessible name of a citation marker. */
-  source: (position: number, name: string) => string;
+  /** Accessible name of a citation marker and of a source chip. */
+  source: (position: number, name: string, title: string) => string;
   /** Accessible name of the open source panel. */
-  sourcePanel: (name: string, title: string) => string;
+  sourcePanel: (name: string, title: string, position: number) => string;
   /** Accessible name of the panel's close button. */
   closeSource: string;
   /** Link / button that opens the original. */
@@ -74,6 +78,8 @@ export interface CitedAnswerProps extends Omit<HTMLAttributes<HTMLElement>, "chi
   defaultSelected?: string | null;
   /** Fired when a source is opened or closed. */
   onSelectedChange?: (id: string | null) => void;
+  /** Plays the self-running demo of the recording: after 0.7 s the first citation is traced, as if hovered. */
+  demo?: boolean;
   /** Label of the follow-up action. Hidden when omitted. */
   followUpLabel?: string;
   /** Fired by the follow-up action. */
@@ -87,14 +93,15 @@ export interface CitedAnswerProps extends Omit<HTMLAttributes<HTMLElement>, "chi
 }
 
 const defaultLabels: CitedAnswerLabels = {
+  answer: "Answer with sources",
   sources: "Sources",
-  source: (position, name) => `Source ${position}: ${name}`,
-  sourcePanel: (name, title) => `${name}: ${title}`,
+  source: (position, name, title) => `Source ${position}: ${name} – ${title}`,
+  sourcePanel: (name, title, position) => `Source ${position}: ${name}`,
   closeSource: "Close source",
   openSource: "Open source",
   copyQuote: "Copy quote",
   copied: "Copied",
-  quoteFrom: "Quote from ",
+  quoteFrom: "",
   backed: (backed, total) => (
     <>
       {backed} of {total} sentences backed by a source
@@ -103,8 +110,8 @@ const defaultLabels: CitedAnswerLabels = {
 };
 
 const tileTones = {
-  neutral: "bg-[#333336] text-fg-soft",
-  green: "bg-[#22382d] text-success",
+  neutral: "bg-fill text-fg-soft",
+  green: "bg-[#7dcf9f]/16 text-[#7dcf9f]",
   blue: "bg-info-bg text-info",
   amber: "bg-warning-bg text-warning",
 };
@@ -114,7 +121,7 @@ function Favicon({ source, className }: { source: CitedSource; className?: strin
     <span
       aria-hidden
       className={cn(
-        "grid size-[0.875rem] shrink-0 place-items-center overflow-hidden rounded-[0.25rem] text-[0.53125rem] font-semibold leading-none [&_svg]:size-full",
+        "grid size-[0.875rem] shrink-0 place-items-center overflow-hidden rounded-[4px] text-[9.5px] font-medium leading-none [&_svg]:size-full",
         tileTones[source.tone ?? "neutral"],
         className,
       )}
@@ -124,7 +131,11 @@ function Favicon({ source, className }: { source: CitedSource; className?: strin
   );
 }
 
-const HL = "bg-[#27324d] text-fg";
+const SWAP_IN = "animate-[ui-in_0.32s_ease_both] [--in-blur:2px] [--in-y:0px] motion-reduce:animate-none";
+const SWAP_OUT = "animate-[ui-out_0.22s_ease_both] [--out-blur:2px] motion-reduce:animate-none";
+const HL = "bg-[#4d8dff]/14 text-white";
+const PANEL_HL = "bg-[#4d8dff]/24 text-white/90";
+const ACTION = "flex h-7 items-center gap-1.5 rounded-[6px] pl-2 pr-[11px] text-[13px] font-medium transition-colors active:scale-[0.97]";
 
 /** Answer whose sentences link to numbered sources, with an inline quote panel. */
 export function CitedAnswer({
@@ -134,6 +145,7 @@ export function CitedAnswer({
   selected,
   defaultSelected = null,
   onSelectedChange,
+  demo = false,
   followUpLabel,
   onFollowUp,
   onCopyQuote,
@@ -145,12 +157,12 @@ export function CitedAnswer({
   const reduce = useReducedMotion();
   const t = { ...defaultLabels, ...labelOverrides };
   const [open, setOpen] = useControllableState<string | null>({ value: selected, defaultValue: defaultSelected, onChange: onSelectedChange });
-  const [hover, setHover] = useState<string | null>(null);
+  const [hover, setHover] = useState<{ id: string; at: string | null } | null>(null);
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const active = hover ?? open;
+  const active = hover?.id ?? open;
   const num = (id: string) => sources.findIndex((s) => s.id === id) + 1;
   const byId = (id: string | null) => sources.find((s) => s.id === id);
   const openSource = byId(open);
@@ -161,15 +173,33 @@ export function CitedAnswer({
     setCopied(false);
   };
   const toggle = (id: string) => select(open === id ? null : id);
-  const hoverProps = (id: string) => ({
-    onMouseEnter: () => setHover(id),
+  const touched = useRef(false);
+  const hoverProps = (id: string, at: string | null) => ({
+    onMouseEnter: () => {
+      touched.current = true;
+      setHover({ id, at });
+    },
     onMouseLeave: () => setHover(null),
-    onFocus: () => setHover(id),
+    onFocus: () => {
+      touched.current = true;
+      setHover({ id, at });
+    },
     onBlur: () => setHover(null),
   });
 
   const all = paragraphs.flat();
   const backed = all.filter((s) => s.sources?.length).length;
+
+  useEffect(() => {
+    if (!demo) return;
+    const first = paragraphs.flatMap((p, pi) => p.map((seg, si) => ({ seg, at: `${pi}.${si}` }))).find((x) => x.seg.sources?.length);
+    if (!first) return;
+    const id = setTimeout(() => {
+      if (!touched.current) setHover({ id: first.seg.sources![0], at: first.at });
+    }, 700);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demo]);
 
   const copy = (s: CitedSource) => {
     const text = (s.quote ?? []).map((q) => q.text).join("");
@@ -180,192 +210,217 @@ export function CitedAnswer({
     timer.current = setTimeout(() => setCopied(false), 1600);
   };
 
+  const footKey = activeSource?.id ?? "none";
+  const foot = activeSource ? (
+    <>
+      {open === activeSource.id && !hover ? t.quoteFrom : null}
+      <b className="font-medium text-white/90">{activeSource.name}</b> <span className="text-faint">·</span> {activeSource.title}
+    </>
+  ) : (
+    t.backed(<span className="font-medium text-white/90">{backed}</span>, all.length)
+  );
+  const last = useRef<{ key: string; node: ReactNode }>({ key: footKey, node: foot });
+  const ghostTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [ghost, setGhost] = useState<{ key: string; node: ReactNode } | null>(null);
+  useEffect(() => {
+    if (last.current.key !== footKey) {
+      setGhost(last.current);
+      clearTimeout(ghostTimer.current);
+      ghostTimer.current = setTimeout(() => setGhost(null), 220);
+      last.current = { key: footKey, node: foot };
+    } else last.current.node = foot;
+  });
+  useEffect(() => () => clearTimeout(ghostTimer.current), []);
+
+  const summaryParts = summary ? summary.split(" · ") : [];
+
   return (
-    <motion.article
-      {...rest}
-      initial={reduce ? false : { opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className={cn("w-full max-w-[27.5rem] rounded-xl border border-line bg-[#1c1c1e] text-fg", className)}
-    >
-      <div className="px-[1.1875rem] pb-[1.0625rem] pt-[0.875rem]">
-        <header className="flex items-center gap-2">
-          <span className="flex">
+    <article role="group" aria-label={t.answer} {...rest} className={cn("w-full tabular-nums max-w-[27.5rem] rounded-[10px] bg-surface text-fg ring-card", className)}>
+      <div className="px-5 pb-4 pt-4">
+        <header className="flex h-[15px] items-center">
+          <span className="mr-[9px] ml-px flex">
             {sources.map((s, i) => (
-              <Favicon key={s.id} source={s} className={cn("ring-[1.5px] ring-[#1c1c1e]", i > 0 && "-ml-[0.1875rem]")} />
+              <Favicon key={s.id} source={s} className={cn("[box-shadow:0_0_0_1.5px_#1c1c1e]", i > 0 && "-ml-0.5")} />
             ))}
           </span>
-          {summary && <p className="text-[0.78125rem] leading-5 text-muted">{summary}</p>}
+          {summaryParts.map((part, i) => (
+            <span key={i} className="text-[12px] leading-[15px] text-muted">
+              {i > 0 && <span className="whitespace-pre text-faint">{" · "}</span>}
+              {part}
+            </span>
+          ))}
         </header>
 
-        <div className="mt-[0.6875rem] max-w-[24.625rem] space-y-[0.6875rem] text-[0.8125rem] leading-[1.375rem] text-[#d6d6da]">
+        <div className="mt-[13px] max-w-[25rem] space-y-2.5 text-[13px] normal-nums leading-[22px] text-white/90">
           {paragraphs.map((p, pi) => (
             <p key={pi}>
               {p.map((seg, si) => {
-                const on = !!active && !!seg.sources?.includes(active);
+                const at = `${pi}.${si}`;
+                const on = hover?.at ? hover.at === at : !!active && !!seg.sources?.includes(active);
+                const words = seg.text.lastIndexOf(" ");
+                const head = words < 0 ? "" : seg.text.slice(0, words + 1);
+                const tail = words < 0 ? seg.text : seg.text.slice(words + 1);
                 return (
-                  <span key={si}>
-                    <span className={cn("rounded-[0.25rem] box-decoration-clone py-[0.15625rem] transition-colors duration-200", on && HL)}>
-                      {seg.text}
-                    </span>
-                    {seg.sources?.map((id) => {
-                      const mine = active === id;
-                      return (
-                        <span key={id} className={cn("rounded-[0.25rem] py-[0.15625rem] pl-[0.25rem] transition-colors duration-200", on && HL)}>
-                          <button
-                            type="button"
-                            aria-label={t.source(num(id), byId(id)?.name ?? "")}
-                            aria-expanded={open === id}
-                            onClick={() => toggle(id)}
-                            {...hoverProps(id)}
-                            className={cn(
-                              "inline-grid h-[0.9375rem] min-w-[0.9375rem] -translate-y-px place-items-center rounded-[0.25rem] px-[0.1875rem] align-middle text-[0.625rem] font-medium leading-none tabular-nums transition-[background-color,color,opacity] duration-200",
-                              mine ? "bg-[#3d4f7c] text-fg" : "bg-[#2c2c2f] text-muted hover:text-fg",
-                              active && !mine && "opacity-45",
-                            )}
-                          >
-                            {num(id)}
-                          </button>
-                        </span>
-                      );
-                    })}{" "}
-                  </span>
+                  <Fragment key={si}>
+                    <span className={cn("-mx-0.5 rounded-[4px] px-0.5 py-0.5 box-decoration-clone transition-[color,background-color] duration-200", on && HL)}>
+                      {seg.sources?.length ? head : seg.text}
+                      <span className="whitespace-nowrap">
+                        {seg.sources?.length ? tail : null}
+                        {seg.sources?.map((id) => {
+                          const mine = hover?.at ? (hover.at === at && hover.id === id) || open === id : active === id;
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              aria-label={t.source(num(id), byId(id)?.name ?? "", byId(id)?.title ?? "")}
+                              aria-expanded={open === id}
+                              onClick={() => toggle(id)}
+                              {...hoverProps(id, at)}
+                              className={cn(
+                                "ml-[3px] inline-flex size-4 items-center justify-center rounded-[4px] align-text-top tabular-nums text-[10px] font-medium leading-none ring-inset-soft [transition:opacity_0.2s_ease,color_0.16s_ease,background-color_0.16s_ease]",
+                                mine ? "bg-white/14 text-white/90" : "bg-fill text-fg-soft",
+                                active && !mine && "opacity-50",
+                              )}
+                            >
+                              {num(id)}
+                            </button>
+                          );
+                        })}
+                      </span>
+                    </span>{" "}
+                  </Fragment>
                 );
               })}
             </p>
           ))}
         </div>
 
-        <ul aria-label={t.sources} className="mt-[1.0625rem] flex flex-wrap gap-1">
+        <div role="list" aria-label={t.sources} className="mt-4 flex max-w-[25rem] flex-wrap gap-1">
           {sources.map((s) => {
             const mine = active === s.id;
+            const picked = open === s.id;
             return (
-              <li key={s.id}>
+              <span role="listitem" key={s.id}>
                 <button
                   type="button"
+                  aria-label={t.source(num(s.id), s.name, s.title)}
                   aria-expanded={open === s.id}
                   onClick={() => toggle(s.id)}
-                  {...hoverProps(s.id)}
+                  {...hoverProps(s.id, null)}
                   className={cn(
-                    "flex h-[1.6875rem] items-center gap-[0.4375rem] rounded-md border px-[0.375rem] text-[0.75rem] font-medium transition-[background-color,border-color,color,opacity] duration-200 active:scale-[0.98]",
-                    mine ? "border-line-strong bg-raised text-fg" : "border-line text-fg-soft hover:bg-white/[0.03]",
-                    active && !mine && "opacity-55",
+                    "flex h-7 items-center gap-[0.4375rem] rounded-[6px] pl-[0.4375rem] pr-2 text-[0.75rem] font-medium ring-inset-soft [transition:opacity_0.2s_ease,color_0.14s_ease,background-color_0.14s_ease] active:scale-[0.98]",
+                    mine ? cn(picked ? "bg-white/8" : "bg-white/4", "text-white/90") : "text-fg-soft",
+                    active && !mine && "opacity-50",
                   )}
                 >
                   <Favicon source={s} />
-                  {s.name}
-                  <span className="-ml-0.5 font-normal text-subtle tabular-nums">{num(s.id)}</span>
+                  <span>{s.name}</span>
+                  <span className="-ml-0.5 text-[11px] font-normal text-faint">{num(s.id)}</span>
                 </button>
-              </li>
+              </span>
             );
           })}
-        </ul>
+        </div>
 
         <AnimatePresence initial={false}>
           {openSource && (
             <motion.div
-              key={openSource.id}
-              initial={reduce ? false : { height: 0, opacity: 0, filter: "blur(4px)" }}
-              animate={{ height: "auto", opacity: 1, filter: "blur(0px)" }}
-              exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0, filter: "blur(4px)" }}
-              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-              className="overflow-hidden"
+              key="panel"
+              role="region"
+              aria-label={t.sourcePanel(openSource.name, openSource.title, num(openSource.id))}
+              initial={reduce ? false : { height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1, transition: { height: { duration: 0.38, ease: [0.22, 1, 0.36, 1] }, opacity: { duration: 0.32, delay: 0.08, ease: EASE_CSS } } }}
+              exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } }}
+              className="overflow-clip [overflow-clip-margin:3px]"
             >
-              <section aria-label={t.sourcePanel(openSource.name, openSource.title)} className="mt-3 rounded-lg border border-line bg-[#1b1b1d] p-3 pb-[0.6875rem]">
-                <div className="flex items-center gap-2">
-                  <Favicon source={openSource} />
-                  <p className="min-w-0 flex-1 truncate text-[0.78125rem] leading-5 text-muted">
-                    {openSource.domain ?? openSource.name}
-                    {openSource.date && <span className="text-subtle"> · {openSource.date}</span>}
+              <div className="pt-3"><section key={openSource.id} className="animate-[ui-in_0.32s_ease_both] rounded-[8px] bg-surface p-3 normal-nums ring-card [--in-blur:2px] [--in-y:0px] motion-reduce:animate-none">
+                <div className="flex h-4 items-center gap-2">
+                  <Favicon source={openSource} className="size-4" />
+                  <p className="min-w-0 flex-1 truncate text-[12px] leading-[15px] text-fg-soft">
+                    <span>{openSource.domain ?? openSource.name}</span>
+                    {openSource.date && (
+                      <>
+                        <span className="whitespace-pre text-faint">{" · "}</span>
+                        <span className="text-muted">{openSource.date}</span>
+                      </>
+                    )}
                   </p>
-                  <span className="grid h-[0.9375rem] min-w-[0.9375rem] place-items-center rounded-[0.25rem] bg-[#2c2c2f] px-[0.1875rem] text-[0.625rem] font-medium text-fg-soft">
-                    {num(openSource.id)}
-                  </span>
+                  <span className="grid size-4 place-items-center rounded-[4px] bg-fill text-[10px] tabular-nums font-medium leading-none text-fg-soft ring-inset-soft">{num(openSource.id)}</span>
                   <button
                     type="button"
                     aria-label={t.closeSource}
                     onClick={() => select(null)}
-                    className="-mr-1 grid size-6 place-items-center rounded-sm text-muted transition-colors hover:bg-raised hover:text-fg"
+                    className="-mr-1.5 grid size-6 place-items-center text-white/50 transition-colors hover:text-white"
                   >
-                    <X className="size-3.5" strokeWidth={1.75} />
+                    <X className="size-4" strokeWidth={1.5} />
                   </button>
                 </div>
-                <h4 className="mt-[0.3125rem] text-[0.8125rem] font-medium leading-5 text-fg">{openSource.title}</h4>
+                <h4 className="mt-2.5 text-[13px] font-medium leading-5 text-white">{openSource.title}</h4>
                 {openSource.quote && (
-                  <blockquote className="m-0 mt-2.5 border-l-2 border-white/10 pl-[0.625rem] text-[0.75rem] leading-5 text-muted">
+                  <blockquote className="m-0 mt-2 border-l-2 border-white/10 pl-2.5 pr-1 text-[12px] leading-5 text-fg-soft">
                     {openSource.quote.map((q, i) =>
                       q.highlight ? (
-                        <mark key={i} className={cn("rounded-[0.25rem] box-decoration-clone px-[0.125rem] py-[0.125rem]", HL)}>
+                        <mark key={i} className={cn("rounded-[3px] box-decoration-clone", PANEL_HL)}>
                           {q.text}
                         </mark>
                       ) : (
-                        <span key={i}>{q.text}</span>
+                        <Fragment key={i}>{q.text}</Fragment>
                       ),
                     )}
                   </blockquote>
                 )}
-                <div className="mt-3 flex items-center gap-1.5">
+                <div className="mt-3 flex items-center gap-2">
                   {openSource.href ? (
-                    <a
-                      href={openSource.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex h-7 items-center gap-2 rounded-md border border-line px-2.5 text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised"
-                    >
-                      <ArrowUpRight className="size-3.5 text-muted" strokeWidth={1.75} />
+                    <a href={openSource.href} target="_blank" rel="noreferrer" className={cn(ACTION, "bg-surface text-white ring-card hover:bg-[#232326]")}>
+                      <ArrowUpRight className="size-4 text-white/50" strokeWidth={1.5} />
                       {t.openSource}
                     </a>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => onOpenSource?.(openSource)}
-                      className="flex h-7 items-center gap-2 rounded-md border border-line px-2.5 text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97]"
-                    >
-                      <ArrowUpRight className="size-3.5 text-muted" strokeWidth={1.75} />
+                    <button type="button" onClick={() => onOpenSource?.(openSource)} className={cn(ACTION, "bg-surface text-white ring-card hover:bg-[#232326]")}>
+                      <ArrowUpRight className="size-4 text-white/50" strokeWidth={1.5} />
                       {t.openSource}
                     </button>
                   )}
                   {openSource.quote && (
-                    <button
-                      type="button"
-                      onClick={() => copy(openSource)}
-                      className="flex h-7 items-center gap-2 rounded-md px-2.5 text-[0.8125rem] font-medium text-muted transition-colors hover:bg-raised hover:text-fg active:scale-[0.97]"
-                    >
-                      {copied ? <Check className="size-3.5 text-success" strokeWidth={2} /> : <Copy className="size-3.5" strokeWidth={1.75} />}
-                      <span aria-live="polite">{copied ? t.copied : t.copyQuote}</span>
+                    <button type="button" aria-label={copied ? t.copied : t.copyQuote} onClick={() => copy(openSource)} className={cn(ACTION, "text-fg-soft hover:bg-fill-soft hover:text-white")}>
+                      <span key={String(copied)} className="grid animate-[ui-in_0.28s_ease_both] place-items-center [--in-blur:2px] [--in-y:0px]">
+                        {copied ? <Check className="size-4 text-success" strokeWidth={1.5} /> : <Copy className="size-4 text-white/50" strokeWidth={1.5} />}
+                      </span>
+                      <span aria-live="polite" className="leading-5">{copied ? t.copied : t.copyQuote}</span>
                     </button>
                   )}
                 </div>
-              </section>
+              </section></div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      <footer className="flex h-[2.5625rem] items-center justify-between gap-3 border-t border-line pl-[1.1875rem] pr-2">
-        <p key={activeSource?.id ?? "none"} className="min-w-0 animate-fade-in truncate text-[0.71875rem] text-subtle">
-          {activeSource ? (
-            <>
-              {open === activeSource.id && !hover ? t.quoteFrom : null}
-              <span className="font-medium text-fg-soft">{activeSource.name}</span> · {activeSource.title}
-            </>
-          ) : (
-            <>
-              {t.backed(<span className="font-medium text-fg-soft">{backed}</span>, all.length)}
-            </>
+      <footer className="flex h-11 items-center justify-between gap-3 border-t border-line pl-5 pr-2">
+        <div className="relative min-w-0 flex-1 text-[12px] leading-[15px] text-muted">
+          {ghost && (
+            <p key={`out-${ghost.key}`} aria-hidden className={cn("absolute inset-x-0 top-0 truncate", SWAP_OUT)}>
+              {ghost.node}
+            </p>
           )}
-        </p>
+          <p key={footKey} className={cn("truncate", SWAP_IN)}>
+            {foot}
+          </p>
+        </div>
         {followUpLabel && (
           <button
             type="button"
             onClick={onFollowUp}
-            className="group flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[0.78125rem] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97]"
+            className="group flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] bg-surface pl-2.5 pr-2 text-[13px] font-medium text-white ring-card transition-colors hover:bg-[#232326] active:scale-[0.97]"
           >
-            {followUpLabel}
-            <ArrowRight className="size-3.5 text-muted transition-transform duration-200 ease-out-quint group-hover:translate-x-0.5" strokeWidth={1.75} />
+            <span>{followUpLabel}</span>
+            <ArrowRight
+              className="size-4 text-white/50 [transition:transform_0.22s_cubic-bezier(0.22,1,0.36,1),color_0.14s_ease] group-hover:[transform:translateX(2px)] group-hover:text-fg"
+              strokeWidth={1.5}
+            />
           </button>
         )}
       </footer>
-    </motion.article>
+    </article>
   );
 }
