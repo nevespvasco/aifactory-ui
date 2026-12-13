@@ -21,6 +21,8 @@ export interface TimingLane {
   name: string;
   /** Any CSS colour; used for the waveform and the glyph. */
   color: string;
+  /** Opacity of the lit glyph dots. */
+  glyphOpacity?: number;
   /** Custom mark instead of the default dot glyph. */
   icon?: ReactNode;
   /** Activity, in time order and without overlaps. A lane without segments (e.g. "You") only anchors hand-offs. */
@@ -34,7 +36,28 @@ export interface TimingHandoff {
   to: string;
   /** When, in seconds. */
   at: number;
+  /** What was handed over, shown in the hand-off tooltip. */
+  task?: string;
 }
+
+export interface AgentTimingLabels {
+  /** Singular and plural "tool call" counter text. */
+  toolCall: string;
+  toolCalls: string;
+  elapsed: (time: string) => string;
+  diagram: (time: string) => string;
+  handoff: (from: string, to: string, task: string, time: string) => string;
+  handedOver: (time: string) => string;
+}
+
+const defaultLabels: AgentTimingLabels = {
+  toolCall: "tool call",
+  toolCalls: "tool calls",
+  elapsed: (time) => `Elapsed ${time}`,
+  diagram: (time) => `Timing diagram at ${time}`,
+  handoff: (from, to, task, time) => `${from} handed “${task}” to ${to} at ${time}`,
+  handedOver: (time) => `Handed over at ${time}`,
+};
 
 export interface AgentTimingProps {
   /** Task title. */
@@ -61,6 +84,8 @@ export interface AgentTimingProps {
   idleLabel?: string;
   /** Shown before anything has happened. */
   emptyLabel?: string;
+  /** Texts of the component (translatable). */
+  labels?: Partial<AgentTimingLabels>;
   className?: string;
 }
 
@@ -71,6 +96,8 @@ const LEVEL = { think: 22, tool: 39 } as const;
 const R = 5;
 const IDLE_GAP = 2;
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const fmtNear = (s: number) => fmt(Math.round(s));
+const lighter = (c: string) => `color-mix(in srgb, color-mix(in srgb, ${c}, white 30%), transparent 11%)`;
 
 /** Orthogonal polyline → path with rounded corners. */
 function roundedPath(points: [number, number][], r: number) {
@@ -93,19 +120,25 @@ function roundedPath(points: [number, number][], r: number) {
   return `${d}L${last[0]} ${last[1]}`;
 }
 
-function Glyph({ color, active, seed }: { color: string; active: boolean; seed: number }) {
-  // Nine dots; which ones are lit differs per lane so agents are told apart at a glance.
-  const patterns = [0b111111111, 0b000111101, 0b101010010, 0b111111111, 0b101010101, 0b110110011];
+function Glyph({ color, opacity, pulse, paused, seed }: { color: string; opacity: number; pulse: boolean; paused: boolean; seed: number }) {
+  // Nine cells; which ones are lit differs per lane so agents are told apart at a glance.
+  const patterns = [0b111111111, 0b000111101, 0b101101010, 0b111111111, 0b101010101, 0b111010111];
   const bits = patterns[seed % patterns.length]!;
   return (
-    <span aria-hidden className={cn("grid shrink-0 grid-cols-3 gap-[1.5px] transition-opacity duration-300", !active && "opacity-80")}>
-      {Array.from({ length: 9 }, (_, i) => (
-        <span
-          key={i}
-          className="size-[0.25rem] rounded-[1px]"
-          style={{ background: color, opacity: (bits >> (8 - i)) & 1 ? 1 : 0.22 }}
-        />
-      ))}
+    <span aria-hidden className="grid shrink-0 grid-cols-3 gap-[1.5px]">
+      {Array.from({ length: 9 }, (_, i) => {
+        const lit = (bits >> (8 - i)) & 1;
+        if (!lit) return <span key={i} className="size-[3px]" />;
+        const row = Math.floor(i / 3);
+        const col = i % 3;
+        return (
+          <i
+            key={i}
+            className={cn("size-[3px] rounded-[1px] transition-opacity duration-200", pulse && !paused && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]")}
+            style={{ background: `color-mix(in srgb, ${color}, transparent ${Math.round((1 - opacity) * 100)}%)`, animationDelay: pulse && !paused ? `${(row + col) * 0.12}s` : undefined }}
+          />
+        );
+      })}
     </span>
   );
 }
@@ -124,8 +157,12 @@ export function AgentTiming({
   onTimeChange,
   idleLabel = "Idle",
   emptyLabel = "Nothing happened yet",
+  labels,
   className,
 }: AgentTimingProps) {
+  const L = { ...defaultLabels, ...labels };
+  const [pinned, setPinned] = useState<number | null>(null);
+  const [hot, setHot] = useState<number | null>(null);
   const uid = useId().replace(/:/g, "");
   // Design width of the chart row = the card's content box at its own width (45rem minus the 1px borders).
   const fit = useFitScale<HTMLDivElement>(718);
@@ -143,16 +180,15 @@ export function AgentTiming({
       return;
     }
     const from = timeProp ?? 0;
-    let raf = 0;
     const t0 = performance.now();
-    const step = (now: number) => {
-      const t = Math.min(stopAt, from + ((now - t0) / 1000) * speed);
+    const step = () => {
+      const t = Math.min(stopAt, from + ((performance.now() - t0) / 1000) * speed);
       setAuto(t);
       cb.current?.(t);
-      if (t < stopAt) raf = requestAnimationFrame(step);
+      if (t >= stopAt) window.clearInterval(id);
     };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
+    const id = window.setInterval(step, 16);
+    return () => window.clearInterval(id);
   }, [autoPlay, speed, stopAt, timeProp, reduced]);
 
   const t = autoPlay ? auto : Math.min(duration, timeProp ?? lastEnd);
@@ -165,19 +201,36 @@ export function AgentTiming({
   const toolCalls = lanes.filter((l) => current(l)?.kind === "tool").length;
   const ticks = Array.from({ length: Math.floor(duration / tickEvery) + 1 }, (_, i) => i * tickEvery);
 
+  const shown = pinned ?? hot;
+  const handoffAt = (i: number) => {
+    const h = handoffs[i]!;
+    return { h, a: laneIndex(h.from), b: laneIndex(h.to) };
+  };
+  const tipPos = (() => {
+    if (shown == null) return null;
+    const { h, a, b } = handoffAt(shown);
+    if (a < 0 || b < 0) return null;
+    return { left: x(h.at) + 2.5, top: base(Math.max(a, b)) + 8 };
+  })();
+  const tipHandoff = shown != null ? handoffs[shown] : undefined;
+  const nearTick = (s: number, i: number) => Math.abs(x(s) - px) < (i === 0 ? 38 : 30);
+
   return (
     <section
       aria-labelledby={`${uid}-title`}
-      className={cn("w-[45rem] max-w-full rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}
+      className={cn("w-[45rem] max-w-full rounded-[10px] bg-surface ring-card-soft", className)}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setPinned(null);
+      }}
     >
       <header className="flex h-[2.625rem] items-center px-4 pt-[0.375rem]">
-        <h3 id={`${uid}-title`} className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-fg">{title}</h3>
+        <h3 id={`${uid}-title`} className="min-w-0 flex-1 truncate text-[13px] font-medium text-white">{title}</h3>
         {toolCalls > 0 && (
-          <p className="mr-[0.875rem] animate-fade-in text-[0.75rem] text-[#8e8e90]">
-            <span className="font-medium text-fg">{toolCalls}</span> tool {toolCalls === 1 ? "call" : "calls"}
+          <p className="mr-[18.5px] text-[12px] tabular-nums text-white/46">
+            <b className="font-medium text-white/90">{toolCalls}</b> {toolCalls === 1 ? L.toolCall : L.toolCalls}
           </p>
         )}
-        <p className="text-[0.8125rem] font-medium tabular-nums text-fg" aria-label={`Elapsed ${fmt(t)}`}>{fmt(t)}</p>
+        <p className="text-[12px] font-medium tabular-nums text-white/90" aria-label={L.elapsed(fmtNear(t))}>{fmtNear(t)}</p>
       </header>
 
       <div ref={fit.ref} className="relative flex pl-4 pr-[1.125rem]" style={fit.style}>
@@ -185,17 +238,18 @@ export function AgentTiming({
           {lanes.map((l, i) => {
             const seg = current(l);
             const hasWork = (l.segments?.length ?? 0) > 0;
+            const target = shown != null && handoffAt(shown).b === i;
             return (
               <li key={l.id} className="flex items-start gap-[0.625rem]" style={{ height: i === 0 ? FIRST_LANE : LANE, paddingTop: (i === 0 ? FIRST_LANE : LANE) - 36 }}>
-                <span className="mt-[1px] flex w-[0.9375rem] shrink-0 justify-center">
-                  {l.icon ?? <Glyph color={l.color} active={!!seg} seed={i} />}
+                <span className="mt-[2px] flex w-[0.9375rem] shrink-0 justify-start pl-[3px]">
+                  {l.icon ?? <Glyph color={l.color} opacity={l.glyphOpacity ?? 0.85} pulse={!!seg} paused={pinned != null && target} seed={i} />}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-[0.8125rem] font-medium leading-4 text-fg">{l.name}</p>
+                  <p className="truncate text-[12.5px] font-medium leading-4 text-white/90">{l.name}</p>
                   {hasWork && (
                     <p
-                      className="mt-[1px] truncate text-[0.71875rem] leading-4 transition-colors duration-200"
-                      style={{ color: seg ? (seg.kind === "tool" ? l.color : "#b4b4b6") : "var(--color-subtle)" }}
+                      className={cn("mt-[1px] truncate text-[11.5px] leading-4 transition-colors duration-200", !seg && "text-white/32", seg && seg.kind !== "tool" && "text-white/62")}
+                      style={seg && seg.kind === "tool" ? { color: lighter(l.color) } : undefined}
                     >
                       {seg ? seg.label : idleLabel}
                     </p>
@@ -207,12 +261,19 @@ export function AgentTiming({
         </ul>
 
         <div className="relative" style={{ width: CHART_W, height: height + 48 }}>
+          {ticks.slice(1).map((s) => (
+            <span key={s} aria-hidden className="absolute top-0 w-px bg-white/5" style={{ left: x(s) - 0.5, height: height + 16 }} />
+          ))}
+          {lanes.map((l, i) => (
+            <span key={l.id} aria-hidden className="absolute left-0 h-px bg-white/12" style={{ top: base(i) - 0.5, width: CHART_W }} />
+          ))}
+
           <svg
             role="img"
-            aria-label={`Timing diagram at ${fmt(t)}`}
+            aria-label={L.diagram(fmtNear(t))}
             width={CHART_W}
-            height={height + 8}
-            viewBox={`0 0 ${CHART_W} ${height + 8}`}
+            height={height + 12}
+            viewBox={`0 0 ${CHART_W} ${height + 12}`}
             fill="none"
             className="absolute left-0 top-0 overflow-visible"
           >
@@ -227,27 +288,6 @@ export function AgentTiming({
                 </linearGradient>
               ))}
             </defs>
-
-            {ticks.slice(1).map((s) => (
-              <line key={s} x1={x(s)} x2={x(s)} y1="0" y2={height} stroke="#262628" strokeWidth="1" />
-            ))}
-            {lanes.map((l, i) => (
-              <line key={l.id} x1="0" x2={CHART_W} y1={base(i)} y2={base(i)} stroke="#343338" strokeWidth="1" />
-            ))}
-
-            {handoffs.map((h) => {
-              if (t <= h.at) return null;
-              const a = laneIndex(h.from);
-              const b = laneIndex(h.to);
-              if (a < 0 || b < 0) return null;
-              const color = lanes[a]!.segments?.length ? lanes[a]!.color : "#e6e6e8";
-              return (
-                <g key={`${h.from}-${h.to}-${h.at}`} className="animate-fade-in">
-                  <line x1={x(h.at) + 2.5} x2={x(h.at) + 2.5} y1={base(a)} y2={base(b)} stroke={color} strokeWidth="1" strokeDasharray="2.5 3" opacity=".85" />
-                  <circle cx={x(h.at) + 2.5} cy={base(b)} r="2.5" fill="#1c1c1e" stroke={color} strokeWidth="1.25" />
-                </g>
-              );
-            })}
 
             <g clipPath={`url(#${uid}-clip)`}>
               {lanes.map((l, i) => {
@@ -294,8 +334,9 @@ export function AgentTiming({
               })}
             </g>
 
-            {/* playhead */}
-            <line x1={px} x2={px} y1="-2" y2={height + 16} stroke="#3c517e" strokeWidth="1" />
+            <style href="ui-agent-timing-pulse" precedence="default">
+              {"@keyframes ui-agent-timing-pulse{from{opacity:.45;transform:scale(1)}to{opacity:0;transform:scale(3)}}"}
+            </style>
             {lanes.map((l, i) => {
               const segs = l.segments ?? [];
               if (!segs.length) return null;
@@ -308,13 +349,60 @@ export function AgentTiming({
               const seg = current(l);
               const y = base(i) - (seg ? LEVEL[seg.kind] : 0);
               return (
-                <g key={l.id}>
-                  <circle cx={px} cy={y} r="6" fill={l.color} opacity=".18" />
+                <g key={`${l.id}-${seg?.kind ?? "idle"}`}>
+                  <circle
+                    cx={px}
+                    cy={y}
+                    r="9"
+                    fill={l.color}
+                    className="animate-[ui-agent-timing-pulse_1.8s_cubic-bezier(0.32,0.72,0.24,1)_infinite]"
+                    style={{ transformBox: "fill-box", transformOrigin: "center" }}
+                  />
                   <circle cx={px} cy={y} r="2.5" fill={l.color} />
                 </g>
               );
             })}
           </svg>
+
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-0 w-px"
+            style={{ left: px - 0.5, height: height + 18, background: "linear-gradient(rgba(0,0,0,0), rgb(60 81 126 / 0.9))" }}
+          />
+
+          {handoffs.map((h, hi) => {
+            if (t <= h.at) return null;
+            const a = laneIndex(h.from);
+            const b = laneIndex(h.to);
+            if (a < 0 || b < 0) return null;
+            const color = lanes[a]!.segments?.length ? lanes[a]!.color : "#e6e6e8";
+            const time = fmt(h.at);
+            const lo = Math.min(base(a), base(b));
+            const hi2 = Math.max(base(a), base(b));
+            return (
+              <button
+                key={`${h.from}-${h.to}-${h.at}`}
+                type="button"
+                aria-label={L.handoff(lanes[a]!.name, lanes[b]!.name, h.task ?? title, time)}
+                aria-expanded={shown === hi}
+                className="absolute cursor-pointer outline-none"
+                style={{ left: x(h.at) + 2.5 - 5, top: lo - 4, width: 10, height: hi2 - lo + 8 }}
+                onMouseEnter={() => setHot(hi)}
+                onMouseLeave={() => setHot(null)}
+                onFocus={() => setHot(hi)}
+                onBlur={() => {
+                  setHot(null);
+                  setPinned(null);
+                }}
+                onClick={() => setPinned((p) => (p === hi ? null : hi))}
+              >
+                <svg width="10" height={hi2 - lo + 8} fill="none" className="overflow-visible" aria-hidden>
+                  <line x1="5" x2="5" y1="4" y2={hi2 - lo + 4} stroke={color} strokeWidth="1" strokeDasharray="2.5 3" opacity=".85" />
+                  <circle cx="5" cy={hi2 - lo + 4} r="2.5" fill="#1c1c1e" stroke={color} strokeWidth="1.25" className="animate-[ui-fade_0.2s_ease_both]" />
+                </svg>
+              </button>
+            );
+          })}
 
           {/* segment labels */}
           {lanes.map((l, i) =>
@@ -326,13 +414,12 @@ export function AgentTiming({
                 <span
                   key={`${l.id}-${s.start}`}
                   aria-hidden
-                  className="pointer-events-none absolute animate-fade-in truncate text-[0.6875rem] leading-[0.875rem]"
+                  className={cn("pointer-events-none absolute truncate text-[11px] leading-[14px]", s.kind === "tool" ? "font-medium" : "text-white/62")}
                   style={{
-                    left: left + 7,
-                    top: base(i) - LEVEL[s.kind] + 4,
+                    left: left + (s.kind === "tool" ? 4.5 : 7),
+                    top: base(i) - LEVEL[s.kind] + 3,
                     width: Math.max(0, Math.min(x(s.end) - left, visible) - 11),
-                    color: s.kind === "tool" ? l.color : "#a9a9ab",
-                    filter: s.kind === "tool" ? "brightness(1.25)" : undefined,
+                    color: s.kind === "tool" ? lighter(l.color) : undefined,
                   }}
                 >
                   {s.label}
@@ -342,27 +429,45 @@ export function AgentTiming({
           )}
 
           {t <= 0 && (
-            <p className="absolute inset-x-0 text-center text-[0.75rem] text-[#8e8e90]" style={{ top: base(2) - 2 }}>
+            <p className="absolute inset-x-0 text-center text-[0.75rem] text-white/46" style={{ top: base(2) - 2 }}>
               {emptyLabel}
             </p>
           )}
 
+          {tipPos && tipHandoff && (
+            <div
+              role="tooltip"
+              className="pointer-events-none absolute z-10 w-[170px] animate-[ui-in_0.16s_cubic-bezier(0.32,0.72,0.24,1)_both] rounded-[10px] bg-surface px-3 pb-[11px] pt-[10px] [--in-scale:0.97] [--in-y:3px] shadow-[0_0_0_0.5px_rgb(255_255_255/0.1),0_8px_20px_-8px_rgb(0_0_0/0.5),0_2px_6px_-2px_rgb(0_0_0/0.3)]"
+              style={{ left: tipPos.left - 85, top: tipPos.top }}
+            >
+              <p className="flex items-center gap-[6px] text-[12.5px] leading-[15px] text-white/90">
+                <bdi className="font-medium">{lanes[laneIndex(tipHandoff.from)]!.name}</bdi>
+                <span className="text-white/46">→</span>
+                <bdi className="font-medium">{lanes[laneIndex(tipHandoff.to)]!.name}</bdi>
+              </p>
+              <p className="mt-1 text-[12px] leading-[15px] text-white/62">{tipHandoff.task ?? title}</p>
+              <p className="mt-1 text-[11.5px] leading-[14px] tabular-nums text-white/46">{L.handedOver(fmt(tipHandoff.at))}</p>
+            </div>
+          )}
+
           {/* time axis */}
           <div className="absolute inset-x-0" style={{ top: height + 17 }} aria-hidden>
-            {ticks.map((s, i) => (
-              <span
-                key={s}
-                className="absolute text-[0.71875rem] tabular-nums leading-[1.125rem] text-subtle transition-opacity"
-                style={{ left: x(s), transform: i === 0 ? undefined : "translateX(-50%)", opacity: Math.abs(x(s) - px) < (i === 0 ? 38 : 30) ? 0 : 1 }}
-              >
-                {fmt(s)}
-              </span>
-            ))}
+            {ticks.map((s, i) =>
+              nearTick(s, i) ? null : (
+                <span
+                  key={s}
+                  className="absolute animate-[ui-fade_0.02s_ease_both] text-[11px] tabular-nums leading-[18px] text-white/32"
+                  style={{ left: x(s), transform: i === 0 ? undefined : "translateX(-50%)" }}
+                >
+                  {fmt(s)}
+                </span>
+              ),
+            )}
             <span
-              className="absolute -translate-x-1/2 rounded-[0.3125rem] bg-[#1a2b3b] px-[0.375rem] text-[0.71875rem] font-medium tabular-nums leading-[1.125rem] text-[#72c1fc]"
+              className="absolute -translate-x-1/2 rounded-[5px] bg-[#212835]/98 px-[6px] text-[11px] font-medium tabular-nums leading-[18px] text-[#6cbcff]"
               style={{ left: Math.max(18, px) }}
             >
-              {fmt(t)}
+              {fmtNear(t)}
             </span>
           </div>
         </div>

@@ -7,11 +7,11 @@ import { AgentTiming, type TimingHandoff, type TimingLane } from "./AgentTiming"
  * continuation so the remaining lanes have data.
  */
 const lanes: TimingLane[] = [
-  { id: "you", name: "You", color: "#e6e6e8" },
+  { id: "you", name: "You", color: "#ffffff", glyphOpacity: 0.9 },
   {
     id: "lead",
     name: "Lead",
-    color: "#4f7fe0",
+    color: "#4d8dff",
     segments: [
       { start: 0.4, end: 4, kind: "think", label: "Planning the fix" },
       { start: 4, end: 8, kind: "tool", label: "search_code" },
@@ -22,7 +22,7 @@ const lanes: TimingLane[] = [
   {
     id: "coder",
     name: "Coder",
-    color: "#9a58d4",
+    color: "#a651f0",
     segments: [
       { start: 9, end: 11.5, kind: "think", label: "Reading the cart code" },
       { start: 11.5, end: 15, kind: "tool", label: "read_file" },
@@ -33,7 +33,7 @@ const lanes: TimingLane[] = [
   {
     id: "tester",
     name: "Tester",
-    color: "#159bce",
+    color: "#14b3f0",
     segments: [
       { start: 22.5, end: 24.5, kind: "think", label: "Picking tests" },
       { start: 24.5, end: 30, kind: "tool", label: "run_tests" },
@@ -42,7 +42,7 @@ const lanes: TimingLane[] = [
   {
     id: "reviewer",
     name: "Reviewer",
-    color: "#59b37d",
+    color: "#5fc88a", glyphOpacity: 0.9,
     segments: [
       { start: 30.5, end: 33, kind: "tool", label: "read_diff" },
       { start: 33, end: 35.5, kind: "think", label: "Reviewing the patch" },
@@ -51,7 +51,7 @@ const lanes: TimingLane[] = [
   {
     id: "docs",
     name: "Docs",
-    color: "#d63a8c",
+    color: "#ee3e9e", glyphOpacity: 0.8,
     segments: [
       { start: 30.5, end: 32.5, kind: "think", label: "Drafting the note" },
       { start: 32.5, end: 35, kind: "tool", label: "write_file" },
@@ -60,18 +60,18 @@ const lanes: TimingLane[] = [
 ];
 
 const handoffs: TimingHandoff[] = [
-  { from: "you", to: "lead", at: 0 },
-  { from: "lead", to: "coder", at: 8.4 },
-  { from: "coder", to: "tester", at: 22 },
-  { from: "tester", to: "reviewer", at: 30 },
-  { from: "tester", to: "docs", at: 30 },
+  { from: "you", to: "lead", at: 0, task: "Fix the cart total bug" },
+  { from: "lead", to: "coder", at: 8.4, task: "Fix the cart total bug" },
+  { from: "coder", to: "tester", at: 22, task: "Fix the cart total bug" },
+  { from: "tester", to: "reviewer", at: 30, task: "Fix the cart total bug" },
+  { from: "tester", to: "docs", at: 30, task: "Fix the cart total bug" },
 ];
 
 const meta = {
   title: "Agents/Agent Timing",
   component: AgentTiming,
   tags: ["autodocs"],
-  args: { title: "Fix the cart total", lanes, handoffs, duration: 46, tickEvery: 10, autoPlay: false, speed: 2.8, onTimeChange: fn() },
+  args: { title: "Fix the cart total", lanes, handoffs, duration: 46, tickEvery: 10, autoPlay: false, speed: 3, onTimeChange: fn() },
   argTypes: { time: { control: { type: "range", min: 0, max: 46, step: 0.1 } } },
 } satisfies Meta<typeof AgentTiming>;
 

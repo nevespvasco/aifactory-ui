@@ -16,12 +16,6 @@ const Portrait = () => (
   </svg>
 );
 
-const AssistantGlyph = () => (
-  <svg viewBox="0 0 13 13" className="size-[13px]">
-    {[0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={1 + c * 4} y={1 + r * 4} width="3" height="3" rx=".7" fill="#4a74d4" opacity={r === 0 || c === 1 ? 1 : 0.45} />))}
-  </svg>
-);
-
 const steps: WorkbenchStep[] = [
   { id: "request", label: "Reading Ryan's request", target: { type: "user" } },
   { id: "budget", label: "Reading budget-q4.xlsx", target: { type: "file", id: "budget" } },
@@ -34,24 +28,89 @@ const meta = {
   tags: ["autodocs"],
   args: {
     user: { name: "Ryan Brooks", avatar: <Portrait />, message: "Find 30 minutes with Marc next week and send him the Q4 budget before we meet." },
-    assistant: { name: "Assistant", description: "Works in your Google account", icon: <AssistantGlyph /> },
+    assistant: {
+      name: "Assistant",
+      description: "Works in your Google account",
+      details: [
+        { label: "Model", value: "Claude Sonnet 4.5" },
+        { label: "Asks first", value: "Before it sends mail" },
+        { label: "Started", value: "9:41 AM" },
+      ],
+    },
     files: {
       title: "Uploaded files",
       icon: <FolderIcon />,
       items: [
-        { id: "budget", name: "budget-q4.xlsx", icon: <ExcelIcon />, meta: "48 KB" },
-        { id: "brief", name: "kickoff-brief.docx", icon: <WordIcon />, meta: "6 pages" },
-        { id: "contract", name: "vendor-contract.pdf", icon: <PdfIcon />, meta: "12 pages" },
+        {
+          id: "budget",
+          name: "budget-q4.xlsx",
+          icon: <ExcelIcon />,
+          meta: "48 KB",
+          details: [
+            { label: "Type", value: "Excel spreadsheet" },
+            { label: "Sheets", value: "3" },
+            { label: "Added by", value: "Ryan Brooks" },
+            { label: "Added", value: "Today, 9:40" },
+          ],
+        },
+        {
+          id: "brief",
+          name: "kickoff-brief.docx",
+          icon: <WordIcon />,
+          meta: "6 pages",
+          details: [
+            { label: "Type", value: "Word document" },
+            { label: "Size", value: "214 KB" },
+            { label: "Added by", value: "Ryan Brooks" },
+            { label: "Added", value: "Yesterday" },
+          ],
+        },
+        {
+          id: "contract",
+          name: "vendor-contract.pdf",
+          icon: <PdfIcon />,
+          meta: "12 pages",
+          details: [
+            { label: "Type", value: "PDF" },
+            { label: "Size", value: "1.2 MB" },
+            { label: "Added by", value: "Ryan Brooks" },
+            { label: "Added", value: "Mon" },
+          ],
+        },
       ],
     },
     tools: [
-      { id: "gmail", name: "Gmail", icon: <GmailIcon />, description: "Read & send · ryan@lumen.app", lastAction: "Sent the weekly digest", lastTime: "2h ago" },
-      { id: "calendar", name: "Google Calendar", icon: <CalendarIcon />, description: "Read & book · Work", lastAction: "Moved the design review", lastTime: "Yesterday" },
-      { id: "drive", name: "Google Drive", icon: <DriveIcon />, description: "Read & share · Finance", lastAction: "Found the Q3 report", lastTime: "Mon" },
+      {
+        id: "gmail",
+        name: "Gmail", icon: <GmailIcon />, description: "Read & send · ryan@lumen.co",
+        lastAction: "Sent the weekly digest",
+        lastTime: "2h ago",
+        details: [
+          { label: "May", value: "Read, draft, send" },
+          { label: "Account", value: "ryan@lumen.co" },
+          { label: "Connected", value: "Mar 4" },
+        ],
+      },
+      { id: "calendar", name: "Google Calendar", icon: <CalendarIcon />, description: "Read & book · Work", lastAction: "Moved the design review",
+        lastTime: "Yesterday",
+        details: [
+          { label: "May", value: "Read, book, move" },
+          { label: "Calendar", value: "Work" },
+          { label: "Connected", value: "Feb 12" },
+        ],
+      },
+      { id: "drive", name: "Google Drive", icon: <DriveIcon />, description: "Read & share · Finance", lastAction: "Found the Q3 report",
+        lastTime: "Mon",
+        details: [
+          { label: "May", value: "Read, share" },
+          { label: "Folder", value: "Finance" },
+          { label: "Connected", value: "Jan 30" },
+        ],
+      },
     ],
     steps,
     autoPlay: false,
-    stepMs: 2000,
+    stepMs: 1600,
     onStepChange: fn(),
   },
   argTypes: { activeStep: { control: { type: "number", min: 0, max: steps.length } } },
@@ -60,11 +119,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the reference recording (`videos/components/agent-workbench-dark.mp4`): a new step every two seconds. */
+/** Mirrors the reference recording (`videos/components/agent-workbench-dark.mp4`): the first step after 0.6 s, then one every 1.6 s. */
 export const Overview: Story = {
-  args: { autoPlay: true },
+  args: { autoPlay: true, startDelayMs: 600 },
   render: (args) => (
-    <div className="min-h-[424px] max-w-full">
+    <div className="min-h-[548px] max-w-full">
       <AgentWorkbench {...args} />
     </div>
   ),
@@ -102,6 +161,16 @@ export const Translated: Story = {
       tools: "Ferramentas",
       calling: "A chamar",
       ready: "Pronta",
+      details: (name) => `${name} – detalhes`,
+      reading: "A ler",
+      now: "Agora",
+      steps: "Passos",
+      stepsDone: (n) => `${n} concluídos`,
+      toolsUsed: "Ferramentas usadas",
+      toolsUsedCount: (used, total) => `${used} de ${total}`,
+      thisRequest: "Neste pedido",
+      notCalled: "Ainda não chamada",
+      callingNow: "A chamar agora",
     },
   },
 };
