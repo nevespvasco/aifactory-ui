@@ -25,7 +25,7 @@ function ActionButton({ icon, children, onClick }: { icon: ReactNode; children: 
     <button
       type="button"
       onClick={onClick}
-      className="flex h-[31px] items-center gap-[7px] rounded-[6.5px] bg-surface pl-[6.5px] pr-2 text-left text-[14.5px] font-medium tracking-[-0.1px] text-white ring-card transition-shadow hover:ring-card-strong [&_svg]:size-[17.5px] [&_svg]:stroke-[1.5] [&_svg]:text-muted"
+      className="flex h-[31px] items-center gap-[7px] rounded-[6.5px] bg-surface pl-[6.5px] pr-2 text-left text-[14.3px] font-medium text-white ring-card transition-shadow hover:ring-card-strong [&_svg]:size-[17.5px] [&_svg]:stroke-[1.5] [&_svg]:text-muted"
     >
       {icon}
       {children}
@@ -41,9 +41,10 @@ function Demo({ autoPlay, ...props }: React.ComponentProps<typeof Toaster> & { a
   const { toast } = store;
   const actions = useMemo(
     () => ({
-      save: () => toast.success("Draft saved", { description: "Q3 Board Report · all changes kept" }),
-      remove: () =>
+      save: (duration = 4000) => toast.success("Draft saved", { description: "Q3 Board Report · all changes kept", duration }),
+      remove: (duration = 4000) =>
         toast("File moved to trash", {
+          duration,
           description: "Budget-2027.xlsx",
           icon: <Trash2 />,
           action: {
@@ -72,7 +73,7 @@ function Demo({ autoPlay, ...props }: React.ComponentProps<typeof Toaster> & { a
 
   useEffect(() => {
     if (!autoPlay) return;
-    const timers = [setTimeout(actions.save, 500), setTimeout(actions.remove, 1300), setTimeout(actions.upload, 2100)];
+    const timers = [setTimeout(() => actions.save(9000), 500), setTimeout(() => actions.remove(9000), 1300), setTimeout(actions.upload, 2100)];
     return () => timers.forEach(clearTimeout);
   }, [autoPlay, actions]);
 
@@ -84,20 +85,20 @@ function Demo({ autoPlay, ...props }: React.ComponentProps<typeof Toaster> & { a
             <FileText className="size-[17.5px] stroke-[1.5]" />
           </span>
           <div>
-            <p className="text-[14.5px] font-medium leading-[22px] tracking-[-0.1px] text-white">Q3 Board Report</p>
-            <p className="text-[13px] leading-[17.5px] tracking-[0.1px] text-subtle">Finance · edited 2 min ago</p>
+            <p className="text-[14.3px] font-medium leading-[22px] text-white">Q3 Board Report</p>
+            <p className="text-[13.2px] leading-[17.5px] text-subtle">Finance · edited 2 min ago</p>
           </div>
         </div>
         <div className="mt-[13px] grid grid-cols-2 gap-x-[9px] gap-y-[9px]">
-          <ActionButton icon={<Save />} onClick={actions.save}>Save draft</ActionButton>
-          <ActionButton icon={<Trash2 />} onClick={actions.remove}>Delete file</ActionButton>
+          <ActionButton icon={<Save />} onClick={() => actions.save()}>Save draft</ActionButton>
+          <ActionButton icon={<Trash2 />} onClick={() => actions.remove()}>Delete file</ActionButton>
           <ActionButton icon={<Upload />} onClick={actions.upload}>Upload report</ActionButton>
           <ActionButton icon={<RefreshCw />} onClick={actions.sync}>Sync</ActionButton>
         </div>
       </div>
-      <p className="mb-[13px] pt-[11px] text-center text-[13px] leading-[17.5px] tracking-[0.1px] text-subtle">
+      <p className="mb-[13px] pt-[11px] text-center text-[13.2px] leading-[17.5px] text-subtle">
         Press{" "}
-        <kbd className="inline-block h-[17.5px] rounded-[4.5px] bg-surface px-[5.5px] align-top font-sans text-xs font-normal leading-[17.5px] text-fg ring-card">F8</kbd>{" "}
+        <kbd className="inline-block h-[17.5px] rounded-[4.5px] bg-surface px-[5.5px] align-top font-sans text-[12.1px] font-normal leading-[17.5px] text-fg ring-card">F8</kbd>{" "}
         to jump to notifications
       </p>
       <Toaster {...props} store={store} />

@@ -164,7 +164,7 @@ export interface ToasterProps extends Omit<HTMLAttributes<HTMLOListElement>, "ch
 }
 
 const OFFSET = 11;
-const GAP = 11.5;
+const GAP = 11;
 const SCALE = 0.05;
 const QUINT = "cubic-bezier(0.22,1,0.36,1)";
 
@@ -241,6 +241,28 @@ export function Toaster({
     return () => window.removeEventListener("keydown", onKey);
   }, [hotkey]);
 
+  const [gate, setGate] = useState<ReadonlySet<string>>(() => new Set());
+  const latestIds = useRef<string[]>([]);
+  latestIds.current = toasts.map((d) => d.id);
+  useEffect(() => {
+    if (!latestIds.current.some((id) => !gate.has(id))) {
+      if (gate.size && [...gate].some((id) => !latestIds.current.includes(id))) setGate(new Set(latestIds.current));
+      return;
+    }
+    if (reduce) {
+      setGate(new Set(latestIds.current));
+      return;
+    }
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setGate(new Set(latestIds.current)));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [toasts, gate, reduce]);
+
   const active = shown.filter((s) => !s.leaving);
   const leaving = shown.filter((s) => s.leaving);
   const expanded = paused;
@@ -248,18 +270,20 @@ export function Toaster({
   const depth = Math.min(Math.max(toasts.length - 1, 0), visibleToasts - 1);
   const listed = expanded ? active : active.slice(0, visibleToasts + 1);
   const offsets: number[] = [];
+  const ranks: number[] = [];
   let running = 0;
+  let rank = 0;
   listed.forEach((item) => {
+    const entered = gate.has(item.data.id);
     offsets.push(running);
-    running += (heights[item.data.id] || frontHeight) + GAP;
+    ranks.push(entered ? rank : 0);
+    if (entered) {
+      rank += 1;
+      running += (heights[item.data.id] || frontHeight) + GAP;
+    }
   });
   const expandedHeight = Math.max(0, running - GAP);
-  const [announced, setAnnounced] = useState<ToastData | undefined>(toasts[0]);
-  const newest = toasts[0];
-  useEffect(() => {
-    const timer = window.setTimeout(() => setAnnounced(newest), newest ? 300 : 0);
-    return () => clearTimeout(timer);
-  }, [newest, newest?.rev]);
+  const announced: ToastData | undefined = toasts[0];
   const announce = announced ? (
     <>
       {announced.title}
@@ -296,8 +320,9 @@ export function Toaster({
           <ToastItem
             key={item.data.id}
             data={item.data}
-            index={i}
-            hidden={!expanded && i >= visibleToasts}
+            index={ranks[i]}
+            entered={gate.has(item.data.id)}
+            hidden={!expanded && ranks[i] >= visibleToasts}
             expanded={expanded}
             offset={offsets[i]}
             frontHeight={frontHeight}
@@ -318,6 +343,7 @@ export function Toaster({
             key={item.data.id}
             data={item.data}
             index={0}
+            entered
             leaving
             hidden={false}
             expanded={false}
@@ -332,10 +358,10 @@ export function Toaster({
           />
         ))}
       </ol>
-      <div role="status" aria-live="polite" aria-atomic className="sr-only !m-0 text-[14.5px] leading-[22px] tracking-[-0.1px] text-fg-soft">
+      <div role="status" aria-live="polite" aria-atomic className="sr-only !m-0 text-[14.3px] leading-[22px] text-fg-soft">
         {announced && announced.type !== "error" ? announce : null}
       </div>
-      <div role="alert" aria-atomic className="sr-only">
+      <div role="alert" aria-atomic className="sr-only !m-0">
         {announced && announced.type === "error" ? announce : null}
       </div>
     </section>
@@ -345,6 +371,7 @@ export function Toaster({
 interface ToastItemProps {
   data: ToastData;
   index: number;
+  entered: boolean;
   leaving?: boolean;
   hidden: boolean;
   expanded: boolean;
@@ -359,27 +386,20 @@ interface ToastItemProps {
   onDismiss: () => void;
 }
 
-function ToastItem({ data, index, leaving = false, hidden, expanded, offset, frontHeight, onHeight, paused, duration, showProgress, reduce, labels, onDismiss }: ToastItemProps) {
+function ToastItem({ data, index, entered: gated, leaving = false, hidden, expanded, offset, frontHeight, onHeight, paused, duration, showProgress, reduce, labels, onDismiss }: ToastItemProps) {
   const contentRef = useRef<HTMLDivElement>(null);
-  const [mounted, setMounted] = useState(false);
-  const entered = mounted || reduce;
+  const entered = gated || reduce;
   const front = index === 0 && !leaving;
   const timed = data.type !== "loading" && Number.isFinite(duration);
   const remaining = useRef(duration);
   const dismissRef = useRef(onDismiss);
   dismissRef.current = onDismiss;
 
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setMounted(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
-
   useLayoutEffect(() => {
     const el = contentRef.current;
     if (!el || !onHeight) return;
-    const measure = () => onHeight(data.id, el.offsetHeight);
-    measure();
-    const ro = new ResizeObserver(measure);
+    onHeight(data.id, el.offsetHeight);
+    const ro = new ResizeObserver(([entry]) => onHeight(data.id, entry?.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight));
     ro.observe(el);
     return () => ro.disconnect();
   }, [onHeight, data.id, data.rev]);
@@ -433,11 +453,11 @@ function ToastItem({ data, index, leaving = false, hidden, expanded, offset, fro
       >
         <ToastIcon data={data} labels={labels} />
         <div className="min-w-0 flex-1">
-          <p key={`t${data.rev}`} className={cn("text-[14.5px] font-medium leading-[22px] tracking-[-0.1px] text-white", data.rev > 0 && "animate-fade-in")}>
+          <p key={`t${data.rev}`} className={cn("text-[14.3px] font-medium leading-[22px] text-white", data.rev > 0 && "animate-fade-in")}>
             {data.title}
           </p>
           {data.description ? (
-            <p key={`d${data.rev}`} className={cn("text-[14.5px] leading-[22px] tracking-[-0.1px] text-fg-soft", data.rev > 0 && "animate-fade-in")}>
+            <p key={`d${data.rev}`} className={cn("text-[14.3px] leading-[22px] text-fg-soft", data.rev > 0 && "animate-fade-in")}>
               {data.description}
             </p>
           ) : null}
@@ -450,9 +470,9 @@ function ToastItem({ data, index, leaving = false, hidden, expanded, offset, fro
               data.action?.onClick();
               onDismiss();
             }}
-            className="-mr-[2.5px] mt-[5.5px] inline-flex h-[31px] shrink-0 items-center rounded-[6.5px] bg-white/6 px-[11px] text-[14.5px] font-medium tracking-[-0.1px] text-white transition-colors hover:bg-white/10"
+            className="-mr-[2.5px] mt-[5.5px] inline-flex h-[31px] shrink-0 items-center rounded-[6.5px] bg-white/6 px-[11px] text-[14.3px] font-medium text-white ring-card transition-colors hover:bg-white/10"
           >
-            {data.action.label}
+            <span>{data.action.label}</span>
           </button>
         ) : null}
       </div>
@@ -461,7 +481,7 @@ function ToastItem({ data, index, leaving = false, hidden, expanded, offset, fro
           type="button"
           aria-label={labels.dismiss}
           onClick={onDismiss}
-          className="absolute -left-2 -top-[7px] flex size-[22px] items-center justify-center rounded-[55px] bg-surface text-muted opacity-0 ring-card [transition:opacity_0.16s_ease,transform_0.2s_cubic-bezier(0.22,1,0.36,1),box-shadow_0.16s_ease,color_0.16s_ease] [transform:scale(0.8)] hover:text-white hover:ring-card-strong focus-visible:opacity-100 group-hover:opacity-100 group-hover:[transform:scale(1)] group-focus-within:opacity-100 group-focus-within:[transform:scale(1)]"
+          className="absolute -left-2 -top-[7px] flex size-[22px] items-center justify-center rounded-[55px] bg-[#2a2a2d] text-muted opacity-0 ring-card [transition:opacity_0.16s_ease,transform_0.2s_cubic-bezier(0.22,1,0.36,1),box-shadow_0.16s_ease,color_0.16s_ease] [transform:scale(0.8)] hover:text-fg hover:shadow-[0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_0_rgb(0_0_0/0.4)] focus-visible:opacity-100 group-hover:opacity-100 group-hover:[transform:none] group-focus-within:opacity-100 group-focus-within:[transform:none]"
         >
           <X className="size-[18px] stroke-[1.5]" />
         </button>
@@ -509,22 +529,14 @@ function ToastIcon({ data, labels }: { data: ToastData; labels: ToasterLabels })
 }
 
 function SuccessIcon() {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setOn(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
   return (
-    <svg
-      aria-hidden
-      viewBox="0 0 16 16"
-      className="mt-[3px] size-4 shrink-0 [transition:transform_0.46s_cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none"
-      style={{ transform: on ? "scale(1)" : "scale(0.82)" }}
-      fill="none"
-    >
-      <circle cx="8" cy="8" r="6.75" className="fill-success-bg stroke-success/45" strokeWidth="1" />
+    <svg aria-hidden viewBox="0 0 16 16" className="mt-[3px] size-4 shrink-0 animate-[ui-toaster-pop_0.46s_cubic-bezier(0.34,1.56,0.64,1)_both] motion-reduce:animate-none" fill="none">
+      <style href="ui-toaster-pop" precedence="default">{"@keyframes ui-toaster-pop{from{transform:scale(0.82)}to{transform:scale(1)}}"}</style>
+      <g className="origin-center animate-[spin_0.76s_linear_infinite] [transform-box:fill-box]">
+        <circle cx="8" cy="8" r="6.25" className="fill-success-bg stroke-success/45" strokeWidth="1" />
+      </g>
       <path
-        d="M5.25 8.25l2 2 3.5-3.75"
+        d="M6 8.25l1.75 1.75L11 6.5"
         pathLength={1}
         strokeDasharray={1}
         className="animate-[ui-draw_0.34s_cubic-bezier(0.22,1,0.36,1)_0.16s_both] stroke-success"
