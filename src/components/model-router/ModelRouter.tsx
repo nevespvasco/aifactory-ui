@@ -1,5 +1,5 @@
-import { useId, useState, type HTMLAttributes, type ReactNode } from "react";
-import { Select, Switch, ToggleGroup } from "radix-ui";
+import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import { DropdownMenu, Switch, ToggleGroup } from "radix-ui";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -33,6 +33,8 @@ export interface ModelRouterStrategy {
   label: string;
   /** Formatted blended cost for this strategy. */
   blendedCost: string;
+  /** Change against the live policy, formatted ("−44%"). Derived from the two blended costs when omitted. */
+  vsLive?: string;
   /** Stats per route id. */
   stats: Record<string, ModelRouteStats>;
 }
@@ -59,24 +61,36 @@ export interface ModelRouterLabels {
   pricePer1k: string;
   /** Label of the fallback switch. */
   fallback: string;
-  /** Accessible name of the "from" route select. */
+  /** Title and accessible name of the "from" route menu. */
   fallBackFrom: string;
-  /** Accessible name of the "to" route select. */
+  /** Title and accessible name of the "to" route menu. */
   fallBackTo: string;
   /** Footer status while the policy differs from the deployed one. */
   unsavedChanges: string;
+  /** Caption next to the blended cost while the live policy is shown. */
+  livePolicy: string;
+  /** Caption while only the fallback differs from the live policy. */
+  sameAsLive: string;
+  /** Suffix of the cost change badge ("−44% vs live"). */
+  vsLive: string;
+  /** Button that drops the pending changes. */
+  revert: string;
 }
 
 const defaultLabels: ModelRouterLabels = {
-  routingStrategy: "Routing strategy",
+  routingStrategy: "Strategy",
   routes: "Routes",
   share: "Share",
   p95: "p95",
   pricePer1k: "$ / 1K",
   fallback: "Fallback",
-  fallBackFrom: "Fall back from",
-  fallBackTo: "Fall back to",
+  fallBackFrom: "If this model fails",
+  fallBackTo: "Retry on",
   unsavedChanges: "Unsaved changes",
+  livePolicy: "Live policy",
+  sameAsLive: "Same as live",
+  vsLive: "vs live",
+  revert: "Revert",
 };
 
 export interface ModelRouterProps extends HTMLAttributes<HTMLElement> {
@@ -104,6 +118,8 @@ export interface ModelRouterProps extends HTMLAttributes<HTMLElement> {
   labels?: Partial<ModelRouterLabels>;
   /** Status line in the footer. */
   status: string;
+  /** Footer status while there are pending changes (defaults to the status' first part + `labels.unsavedChanges`). */
+  unsavedStatus?: string;
   /** Deploy button label. */
   deployLabel?: string;
   /** Animate traffic pulses along the routes. */
@@ -112,77 +128,140 @@ export interface ModelRouterProps extends HTMLAttributes<HTMLElement> {
   onStrategyChange?: (id: string) => void;
   /** Called when the fallback rule changes. */
   onFallbackChange?: (fallback: ModelRouterFallback) => void;
+  /** Called when the pending changes are dropped. */
+  onRevert?: () => void;
   /** Called with the pending policy. The button is enabled only when something changed. */
   onDeploy?: (policy: { strategy: string; fallback: ModelRouterFallback }) => void;
 }
 
 const FLOW_W = 444;
-const FLOW_H = 120;
-const SRC = { x: 4, y: 60 };
+const FLOW_H = 154;
+const SRC = { x: 4, y: 71 };
 const END_X = 258;
+const ROW_GAP = 30;
+const FIRST_Y = 26;
+const PULSE_MS = 2400;
+/** The demo's first pulses: ms after mount and route index. */
+const DEMO_PULSES: Array<[number, number]> = [
+  [716, 1],
+  [883, 2],
+  [1116, 0],
+  [1399, 1],
+  [1566, 3],
+  [1833, 2],
+  [1933, 1],
+];
 
 function routePath(y: number) {
   return `M${SRC.x} ${SRC.y} H74 C104 ${SRC.y} 100 ${y} 132 ${y} H${END_X}`;
 }
 
-function RouteSelect({
+function parseCost(v: string | undefined) {
+  const n = parseFloat((v ?? "").replace(/[^0-9.]/g, ""));
+  return Number.isFinite(n) ? n : 0;
+}
+
+const iconBox = "flex size-[14px] shrink-0 items-center justify-center [&_svg]:size-[14px]";
+
+/** Digits that roll out and in when the value changes. */
+function RollValue({ value, distance = 21 }: { value: string; distance?: number }) {
+  const [state, setState] = useState({ cur: value, prev: null as string | null, n: 0 });
+  if (state.cur !== value) setState({ cur: value, prev: state.cur, n: state.n + 1 });
+  useEffect(() => {
+    if (state.prev === null) return;
+    const t = setTimeout(() => setState((s) => ({ ...s, prev: null })), 500);
+    return () => clearTimeout(t);
+  }, [state.n, state.prev]);
+  return (
+    <span className="relative inline-flex" style={{ ["--roll" as string]: `${distance}px` }}>
+      <style href="ui-model-router-roll" precedence="default">
+        {"@keyframes ui-model-router-roll-in{from{opacity:0;transform:translateY(var(--roll,21px));filter:blur(2px)}to{opacity:1;transform:translateY(0);filter:blur(0px)}}@keyframes ui-model-router-roll-out{from{opacity:1;transform:none;filter:none}to{opacity:0;transform:translateY(calc(var(--roll,21px) * -1));filter:blur(2px)}}"}
+      </style>
+      <span key={state.n} className={cn(state.prev !== null && "animate-[ui-model-router-roll-in_0.46s_cubic-bezier(0.65,0,0.35,1)_both]")}>
+        {state.cur}
+      </span>
+      {state.prev !== null && (
+        <span aria-hidden className="pointer-events-none absolute right-0 top-0 animate-[ui-model-router-roll-out_0.46s_cubic-bezier(0.65,0,0.35,1)_both]">
+          {state.prev}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function RouteMenu({
   value,
   onChange,
   routes,
   label,
+  prices,
   disabled,
+  align,
 }: {
   value: string;
   onChange: (v: string) => void;
   routes: ModelRoute[];
   label: string;
+  prices: Record<string, ModelRouteStats | undefined>;
   disabled?: boolean;
+  align: "start" | "end";
 }) {
   const current = routes.find((r) => r.id === value);
   return (
-    <Select.Root value={value} onValueChange={onChange} disabled={disabled}>
-      <Select.Trigger
-        aria-label={label}
-        className="flex h-[1.6875rem] items-center gap-[0.4375rem] rounded-lg border border-line bg-surface pl-2 pr-[0.4375rem] text-xs text-fg-soft transition-colors hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-raised"
+    <DropdownMenu.Root modal={false}>
+      <DropdownMenu.Trigger
+        disabled={disabled}
+        aria-label={`${label}: ${current?.name ?? ""}`}
+        className="flex h-[26px] items-center gap-[7px] rounded-[7px] bg-surface pl-2 pr-1.5 text-xs text-fg ring-card-soft disabled:pointer-events-none"
       >
-        <span className="flex size-[0.9375rem] items-center justify-center [&_svg]:size-[0.9375rem]">{current?.icon}</span>
-        <Select.Value>{current?.name}</Select.Value>
-        <Select.Icon>
-          <ChevronDown className="size-3 text-subtle" strokeWidth={1.75} />
-        </Select.Icon>
-      </Select.Trigger>
-      <Select.Portal>
-        <Select.Content
-          position="popper"
-          sideOffset={4}
-          className="z-50 min-w-[var(--radix-select-trigger-width)] animate-pop-in rounded-lg border border-line bg-overlay p-1 shadow-overlay"
-        >
-          <Select.Viewport>
-            {routes.map((r) => (
-              <Select.Item
-                key={r.id}
-                value={r.id}
-                className="flex h-7 cursor-default select-none items-center gap-2 rounded-md pl-2 pr-7 text-[0.8125rem] text-fg-soft outline-none data-[highlighted]:bg-hover data-[highlighted]:text-fg"
-              >
-                <span className="flex size-[0.9375rem] items-center justify-center [&_svg]:size-[0.9375rem]">{r.icon}</span>
-                <Select.ItemText>{r.name}</Select.ItemText>
-                <Select.ItemIndicator className="absolute right-2">
-                  <Check className="size-3.5" />
-                </Select.ItemIndicator>
-              </Select.Item>
-            ))}
-          </Select.Viewport>
-        </Select.Content>
-      </Select.Portal>
-    </Select.Root>
+        <span className={iconBox}>{current?.icon}</span>
+        <span>{current?.name}</span>
+        <ChevronDown aria-hidden className="-ml-px size-3 text-muted" strokeWidth={1.75} />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content
+        side="top"
+        align={align}
+        sideOffset={6}
+        collisionPadding={8}
+        className="z-50 w-[223px] origin-bottom animate-[ui-model-router-menu_0.16s_cubic-bezier(0.32,0.72,0.24,1)_both] rounded-[10px] bg-[#232326] p-1 shadow-[0_0_0_0.5px_rgb(255_255_255/0.1),0_16px_40px_-8px_rgb(0_0_0/0.7)]"
+      >
+        <style href="ui-model-router-menu" precedence="default">
+          {"@keyframes ui-model-router-menu{from{opacity:0;transform:translateY(4px) scale(0.98)}to{opacity:1;transform:none}}"}
+        </style>
+        <DropdownMenu.Label className="flex h-7 items-center px-2 text-[11px] text-muted">{label}</DropdownMenu.Label>
+        <DropdownMenu.RadioGroup value={value} onValueChange={onChange}>
+          {routes.map((r) => (
+            <DropdownMenu.RadioItem
+              key={r.id}
+              value={r.id}
+              className="flex h-[30px] cursor-default select-none items-center gap-[9px] rounded-lg px-[9px] text-xs text-fg outline-none data-[highlighted]:bg-fill"
+            >
+              <span className={iconBox}>{r.icon}</span>
+              <span>{r.name}</span>
+              <em className="ml-auto not-italic text-muted">{prices[r.id]?.price}</em>
+              <span className="ml-[8.5px] flex size-[13px] items-center justify-center">
+                <DropdownMenu.ItemIndicator>
+                  <Check aria-hidden className="size-[13px] text-[#4d8dff]" strokeWidth={2} />
+                </DropdownMenu.ItemIndicator>
+              </span>
+            </DropdownMenu.RadioItem>
+          ))}
+        </DropdownMenu.RadioGroup>
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
   );
+}
+
+interface Pulse {
+  id: number;
+  route: number;
 }
 
 /** Routing policy editor: live traffic split across models, per-route stats, fallback rule and deploy. */
 export function ModelRouter({
   title,
   environment,
-  costCaption = "Blended cost · Live policy",
+  costCaption = "Blended cost",
   costUnit = "/ 1K tokens",
   routes,
   strategies,
@@ -192,23 +271,26 @@ export function ModelRouter({
   defaultFallback = { enabled: false, from: routes[0]?.id ?? "", to: routes[1]?.id ?? routes[0]?.id ?? "" },
   labels: labelOverrides,
   status,
+  unsavedStatus,
   deployLabel = "Deploy policy",
   animated = true,
   onStrategyChange,
   onFallbackChange,
+  onRevert,
   onDeploy,
   className,
   ...rest
 }: ModelRouterProps) {
   const t = { ...defaultLabels, ...labelOverrides };
-  const glowId = `${useId().replace(/:/g, "")}-glow`;
   const reduce = useReducedMotion();
   const [strategyId, setStrategyId] = useControllableState({ value: strategyProp, defaultValue: defaultStrategy, onChange: onStrategyChange });
   const [fallback, setFallback] = useControllableState({ value: fallbackProp, defaultValue: defaultFallback, onChange: onFallbackChange });
   const [deployed, setDeployed] = useState({ strategy: strategyId, fallback });
   const strategy = strategies.find((s) => s.id === strategyId) ?? strategies[0];
+  const live = strategies.find((s) => s.id === deployed.strategy) ?? strategies[0];
+  const strategyDirty = strategyId !== deployed.strategy;
   const dirty =
-    strategyId !== deployed.strategy ||
+    strategyDirty ||
     fallback.enabled !== deployed.fallback.enabled ||
     fallback.from !== deployed.fallback.from ||
     fallback.to !== deployed.fallback.to;
@@ -217,35 +299,104 @@ export function ModelRouter({
     setFallback((prev) => ({ ...prev, ...patch }));
   };
 
-  // 442 = the section content width at the reference size (480 - borders - padding).
-  const fit = useFitScale<HTMLDivElement>(442);
-  const gap = routes.length > 1 ? Math.min(30, (FLOW_H - 30) / (routes.length - 1)) : 0;
-  const y0 = FLOW_H / 2 - (gap * (routes.length - 1)) / 2;
+  const delta = (() => {
+    if (!strategyDirty || !strategy || !live) return null;
+    if (strategy.vsLive) return { text: strategy.vsLive, good: /^[−-]/.test(strategy.vsLive) };
+    const a = parseCost(strategy.blendedCost);
+    const b = parseCost(live.blendedCost);
+    if (!b) return null;
+    const pct = Math.round(((a - b) / b) * 100);
+    return { text: `${pct < 0 ? "−" : "+"}${Math.abs(pct)}%`, good: pct < 0 };
+  })();
+
+  // 444 = the section content width at the reference size (480 - 2 × 18 padding).
+  const fit = useFitScale<HTMLDivElement>(FLOW_W);
+  const gap = routes.length > 1 ? Math.min(ROW_GAP, (FLOW_H - 2 * FIRST_Y) / (routes.length - 1)) : 0;
+  const y0 = SRC.y - (gap * (routes.length - 1)) / 2;
+
+  const [pulses, setPulses] = useState<Pulse[]>([]);
+  const pulseId = useRef(0);
+  const shares = useRef<number[]>([]);
+  shares.current = routes.map((r) => strategy?.stats[r.id]?.share ?? 0);
+  const seed = useRef(7);
+  const spawn = useRef<(route?: number) => void>(() => {});
+  spawn.current = (route?: number) => {
+    let idx = route;
+    if (idx === undefined) {
+      seed.current = (seed.current * 16807) % 2147483647;
+      const total = shares.current.reduce((a, b) => a + b, 0);
+      if (total <= 0) return;
+      let r = (seed.current / 2147483647) * total;
+      idx = shares.current.findIndex((sh) => (r -= sh) < 0);
+      if (idx < 0) return;
+    }
+    const id = ++pulseId.current;
+    setPulses((p) => [...p, { id, route: idx }]);
+    setTimeout(() => setPulses((p) => p.filter((x) => x.id !== id)), PULSE_MS + 100);
+  };
+  const flowOn = animated && !reduce;
+  useEffect(() => {
+    if (!flowOn) return;
+    const timers = DEMO_PULSES.map(([at, route]) => setTimeout(() => spawn.current(route % routes.length), at));
+    let loop: ReturnType<typeof setInterval> | undefined;
+    const start = setTimeout(() => {
+      loop = setInterval(() => spawn.current(), 900);
+    }, 2066);
+    return () => {
+      timers.forEach(clearTimeout);
+      clearTimeout(start);
+      if (loop) clearInterval(loop);
+    };
+  }, [flowOn, routes.length]);
+  const kick = (route?: number) => {
+    if (flowOn) spawn.current(route === undefined ? undefined : route % routes.length);
+  };
+
+  const rowLabel = (i: number): CSSProperties => ({ top: y0 + i * gap });
 
   return (
-    <section {...rest} className={cn("w-[30rem] max-w-full rounded-[0.875rem] border border-line bg-surface p-[1.125rem] shadow-card", className)} aria-label={title}>
-      <header className="flex h-5 items-center justify-between">
-        <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
-        <span className="flex h-6 items-center gap-[0.4375rem] rounded-[0.4375rem] border border-line bg-sunken px-2 text-xs text-fg-soft">
-          <span aria-hidden className="size-[0.375rem] rounded-full bg-[#3fb970]" />
-          {environment}
+    <section
+      {...rest}
+      className={cn("w-[30rem] max-w-full rounded-[14px] bg-surface px-[18px] pb-3.5 pt-4 tabular-nums text-white ring-card-soft", className)}
+      aria-label={title}
+    >
+      <header className="flex h-6 items-center justify-between">
+        <h3 className="text-[13px] font-medium">{title}</h3>
+        <span className="flex h-6 items-center gap-1.5 rounded-[6px] bg-white/4 px-2 text-xs text-fg ring-inset-soft">
+          <span aria-hidden className="size-1.5 rounded-[50%] bg-[#2fb36a]" style={{ boxShadow: "0 0 0 3px color-mix(in srgb, #2fb36a 18%, transparent)" }} />
+          <span>{environment}</span>
         </span>
       </header>
 
-      <div className="mt-[1.125rem] flex items-start justify-between">
+      <div className="mt-3.5 flex items-start justify-between">
         <div>
-          <p className="text-xs leading-4 text-subtle">{costCaption}</p>
-          <p className="mt-[0.3125rem] flex items-baseline gap-[0.4375rem]">
-            <motion.span
-              key={strategy?.blendedCost}
-              initial={reduce ? false : { opacity: 0, y: 3 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="text-[1.375rem] font-semibold leading-7 tracking-[-0.01em] tabular-nums text-fg"
+          <p className="flex h-5 items-center text-xs text-muted">
+            <span>{costCaption}</span>
+            <span
+              className={cn(
+                "ml-2 flex items-center transition-colors duration-[20ms]",
+                delta
+                  ? cn("h-5 gap-[3px] rounded-[5px] px-1.5 font-medium", delta.good ? "bg-[#5fc88a]/14 text-[#6fd49a]" : "bg-[#f04438]/16 text-[#ff8a80]")
+                  : "before:mr-2 before:content-['·']",
+              )}
             >
-              {strategy?.blendedCost}
-            </motion.span>
-            <span className="text-xs text-subtle">{costUnit}</span>
+              {delta ? (
+                <>
+                  <span>{delta.text}</span>
+                  {t.vsLive}
+                </>
+              ) : dirty ? (
+                t.sameAsLive
+              ) : (
+                t.livePolicy
+              )}
+            </span>
+          </p>
+          <p className="mt-1 flex items-baseline gap-1.5">
+            <span className="text-[22px] font-medium leading-[26px] tracking-[-0.44px] text-white">
+              <RollValue value={strategy?.blendedCost ?? ""} />
+            </span>
+            <span className="text-xs text-muted">{costUnit}</span>
           </p>
         </div>
         <ToggleGroup.Root
@@ -254,29 +405,28 @@ export function ModelRouter({
           onValueChange={(v) => {
             if (!v) return;
             setStrategyId(v);
+            kick();
           }}
           aria-label={t.routingStrategy}
-          className="-mr-[0.125rem] mt-[0.25rem] flex"
+          className="flex gap-0.5"
         >
           {strategies.map((s) => (
             <ToggleGroup.Item
               key={s.id}
               value={s.id}
-              className="h-[1.625rem] rounded-[0.4375rem] px-[0.625rem] text-[0.8125rem] text-muted transition-colors hover:text-fg data-[state=on]:bg-raised data-[state=on]:font-medium data-[state=on]:text-fg"
+              className="h-[26px] rounded-[6px] px-2.5 text-[13px] text-fg-soft transition-colors duration-[160ms] hover:text-fg data-[state=on]:bg-fill data-[state=on]:text-white"
             >
-              {s.label}
+              <span>{s.label}</span>
             </ToggleGroup.Item>
           ))}
         </ToggleGroup.Root>
       </div>
 
-      <div ref={fit.ref} className="relative mt-[1.625rem] w-[27.625rem]" style={{ height: FLOW_H, ...fit.style }}>
+      <div ref={fit.ref} className="relative mt-4 w-[444px]" style={{ height: FLOW_H, ...fit.style }}>
         <svg aria-hidden width={FLOW_W} height={FLOW_H} viewBox={`0 0 ${FLOW_W} ${FLOW_H}`} className="absolute inset-0 overflow-visible">
-          <defs>
-            <filter id={glowId} x="-20%" y="-400%" width="140%" height="900%">
-              <feGaussianBlur stdDeviation="1.6" />
-            </filter>
-          </defs>
+          <style href="ui-model-router-pulse" precedence="default">
+            {"@keyframes ui-model-router-pulse{from{stroke-dashoffset:0}to{stroke-dashoffset:var(--end)}}@keyframes ui-model-router-tint{from{opacity:0;color:rgb(255 255 255/0.62);filter:drop-shadow(0 0 2.5px color-mix(in srgb,white 43.37%,transparent))}to{opacity:1;color:var(--c);filter:drop-shadow(0 0 2.5px color-mix(in srgb,var(--c) 70%,transparent))}}"}
+          </style>
           {routes.map((r, i) => {
             const y = y0 + i * gap;
             const share = strategy?.stats[r.id]?.share ?? 0;
@@ -286,76 +436,77 @@ export function ModelRouter({
               <g key={r.id}>
                 <motion.path d={d} fill="none" stroke={r.color} strokeOpacity={0.14} strokeLinecap="round" initial={false} animate={{ strokeWidth: width + 3 }} />
                 <motion.path d={d} fill="none" stroke={r.color} strokeOpacity={0.55} strokeLinecap="round" initial={false} animate={{ strokeWidth: Math.max(1.25, width * 0.45) }} />
-                {animated &&
-                  !reduce &&
-                  share > 0 &&
-                  [0, 1].map((k) => {
-                    const dur = 2.6 - (share / 100) * 1.2;
-                    return (
-                      <motion.path
-                        key={k}
-                        d={d}
-                        fill="none"
-                        stroke={r.color}
-                        strokeLinecap="round"
-                        pathLength={1}
-                        strokeDasharray="0.1 1"
-                        filter={k === 0 ? `url(#${glowId})` : undefined}
-                        initial={{ strokeDashoffset: 0.1 }}
-                        animate={{ strokeDashoffset: -1, strokeWidth: Math.max(1.75, width * 0.5) + (k === 0 ? 1.5 : 0) }}
-                        transition={{
-                          strokeDashoffset: { duration: dur, ease: "linear", repeat: Infinity, delay: i * 0.37 },
-                          strokeWidth: { duration: 0.3 },
-                        }}
-                      />
-                    );
-                  })}
-                <circle cx={END_X} cy={y} r={2.75} fill={r.color} />
+                <circle cx={END_X} cy={y} r={3} fill={r.color} />
               </g>
             );
           })}
-          <circle cx={SRC.x} cy={SRC.y} r={3.25} fill="var(--color-surface)" stroke="#8a8a8f" strokeWidth={1.5} />
+          {pulses.map((p) => {
+            const r = routes[p.route];
+            if (!r) return null;
+            const share = strategy?.stats[r.id]?.share ?? 0;
+            const w = Math.max(1.75, (1.25 + (share / 100) * 7) * 0.5);
+            const d = routePath(y0 + p.route * gap);
+            return (
+              <g key={p.id} className="animate-[ui-model-router-tint_20ms_ease_both]" style={{ ["--c" as string]: r.color }}>
+                {Array.from({ length: 12 }, (_, k) => (
+                  <path
+                    key={k}
+                    d={d}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeOpacity={1 - k * 0.07}
+                    strokeWidth={w}
+                    strokeLinecap="round"
+                    strokeDasharray="1.5 900"
+                    className="animate-[ui-model-router-pulse_2.4s_cubic-bezier(0.42,0,1,1)_both]"
+                    style={{ ["--end" as string]: `${-(390 - 1.5 * k)}px` }}
+                  />
+                ))}
+              </g>
+            );
+          })}
+          <circle cx={SRC.x} cy={SRC.y} r={3.25} fill="var(--color-surface)" stroke="rgb(255 255 255 / 0.62)" strokeWidth={1.5} />
         </svg>
         {routes.map((r, i) => (
-          <span key={r.id} className="absolute flex -translate-y-1/2 items-center gap-[0.5625rem] text-xs text-fg-soft" style={{ left: END_X + 10, top: y0 + i * gap }}>
-            <span className="flex size-4 items-center justify-center [&_svg]:size-4">{r.icon}</span>
+          <span key={r.id} className="absolute left-[269px] flex -translate-y-1/2 items-center gap-[9px] text-xs text-fg" style={rowLabel(i)}>
+            <span className={iconBox}>{r.icon}</span>
             {r.name}
           </span>
         ))}
       </div>
 
-      <table className="mt-[2.625rem] w-full border-collapse text-[0.78125rem] tabular-nums text-fg-soft">
+      <table className="mt-3.5 w-full table-fixed border-collapse text-xs text-fg">
         <thead>
-          <tr className="h-5 text-xs text-subtle">
-            <th className="text-left text-[0.8125rem] font-medium text-fg">{t.routes}</th>
-            <th className="w-[6.5rem] text-right font-normal">{t.share}</th>
-            <th className="w-[3.0625rem] text-right font-normal">{t.p95}</th>
-            <th className="w-[3.9375rem] text-right font-normal">{t.pricePer1k}</th>
+          <tr className="h-7 text-[11px] text-muted">
+            <th className="text-left text-[13px] font-medium text-white">{t.routes}</th>
+            <th className="w-[66px] text-right font-normal">{t.share}</th>
+            <th className="w-12 text-right font-normal">{t.p95}</th>
+            <th className="w-[62px] text-right font-normal">{t.pricePer1k}</th>
           </tr>
         </thead>
         <tbody>
-          {routes.map((r, i) => {
+          {routes.map((r) => {
             const s = strategy?.stats[r.id];
             return (
-              <tr key={r.id} className={cn("h-8", i === 0 && "h-9 [&>td]:pt-1")}>
+              <tr key={r.id} className="h-8">
                 <td>
-                  <span className="flex items-center gap-2 text-[0.8125rem]">
-                    <span className="flex size-4 items-center justify-center [&_svg]:size-4">{r.icon}</span>
+                  <span className="flex items-center gap-2 text-[13px]">
+                    <span className="flex size-4 shrink-0 items-center justify-center [&_svg]:size-[14px]">{r.icon}</span>
                     {r.name}
                   </span>
                 </td>
                 <td>
-                  <span className="flex items-center justify-end gap-[0.625rem]">
-                    <span className="h-[0.1875rem] w-7 overflow-hidden rounded-full bg-hover" aria-hidden>
+                  <span className="flex items-center justify-end gap-2.5">
+                    <span className="h-1 w-7 relative top-px overflow-hidden rounded-[2px] bg-white/10" aria-hidden>
                       <motion.span
-                        className="block h-full rounded-full"
+                        className="block h-full rounded-[2px]"
                         style={{ background: r.color }}
                         initial={false}
                         animate={{ width: `${s?.share ?? 0}%` }}
                         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                       />
                     </span>
-                    <span className="w-[1.6875rem] text-right">{s?.share ?? 0}%</span>
+                    <span className="relative top-px flex w-7 justify-end"><RollValue value={`${s?.share ?? 0}%`} distance={14} /></span>
                   </span>
                 </td>
                 <td className="text-right">{s?.p95}</td>
@@ -366,41 +517,62 @@ export function ModelRouter({
         </tbody>
       </table>
 
-      <div className="mt-[0.625rem] flex h-[2.625rem] items-center rounded-[0.625rem] border border-line bg-sunken pl-[0.625rem] pr-[0.625rem]">
-        <label className="flex items-center gap-[0.625rem] text-[0.8125rem] font-medium text-fg">
+      <div className="mt-2.5 flex h-[42px] items-center rounded-[10px] bg-white/4 px-2.5 ring-inset-soft">
+        <div className="flex items-center gap-2.5 text-[13px] font-medium text-white">
           <Switch.Root
+            aria-label={t.fallback}
             checked={fallback.enabled}
-            onCheckedChange={(v) => updateFallback({ enabled: v })}
-            className="relative h-4 w-7 shrink-0 rounded-full bg-hover transition-colors duration-200 data-[state=checked]:bg-[#4a8ff5]"
+            onCheckedChange={(v) => {
+              updateFallback({ enabled: v });
+              kick(1);
+            }}
+            className="relative h-4 w-7 shrink-0 rounded-[999px] bg-white/18 transition-colors duration-200 data-[state=checked]:bg-[#4d8dff]"
           >
-            <Switch.Thumb className="block size-3 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-out-quint data-[state=checked]:translate-x-[0.875rem]" />
+            <Switch.Thumb style={{ boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.2)" }} className="absolute left-0.5 top-0.5 block size-3 rounded-[50%] bg-white transition-[transform] duration-[220ms] ease-grow [transform:none] data-[state=checked]:[transform:translateX(12px)]" />
           </Switch.Root>
-          {t.fallback}
-        </label>
-        <div className={cn("ml-auto flex items-center gap-[0.4375rem] transition-opacity", !fallback.enabled && "opacity-50")}>
-          <RouteSelect label={t.fallBackFrom} value={fallback.from} onChange={(v) => updateFallback({ from: v })} routes={routes} disabled={!fallback.enabled} />
-          <ArrowRight aria-hidden className="size-3.5 text-subtle" strokeWidth={1.5} />
-          <RouteSelect label={t.fallBackTo} value={fallback.to} onChange={(v) => updateFallback({ to: v })} routes={routes} disabled={!fallback.enabled} />
+          <b className="font-medium">{t.fallback}</b>
         </div>
+        <span className={cn("ml-auto flex items-center gap-1.5 transition-opacity duration-200", !fallback.enabled && "opacity-50")}>
+          <RouteMenu label={t.fallBackFrom} value={fallback.from} onChange={(v) => updateFallback({ from: v })} routes={routes} prices={strategy?.stats ?? {}} disabled={!fallback.enabled} align="start" />
+          <ArrowRight aria-hidden className="size-3.5 text-muted" strokeWidth={1.5} />
+          <RouteMenu label={t.fallBackTo} value={fallback.to} onChange={(v) => updateFallback({ to: v })} routes={routes} prices={strategy?.stats ?? {}} disabled={!fallback.enabled} align="end" />
+        </span>
       </div>
 
-      <footer className="mt-[0.875rem] flex h-[1.875rem] items-center justify-between">
-        <p className="flex items-center gap-[0.5625rem] text-xs text-subtle" role="status">
-          <span aria-hidden className={cn("size-[0.3125rem] rounded-full", dirty ? "bg-warning" : "bg-[#3fb970]")} />
-          {dirty ? t.unsavedChanges : status}
+      <footer className="mt-3.5 flex h-[30px] items-center justify-between">
+        <p className="flex items-center gap-2 text-xs text-muted" role="status">
+          <span aria-hidden className={cn("size-1.5 rounded-[50%] transition-colors duration-200", dirty ? "bg-[#e8b000]" : "bg-[#2fb36a]")} />
+          {dirty ? (unsavedStatus ?? `${status.split(" · ")[0]} · ${t.unsavedChanges}`) : status}
         </p>
-        <button
-          type="button"
-          disabled={!dirty}
-          onClick={() => {
-            const policy = { strategy: strategyId, fallback };
-            setDeployed(policy);
-            onDeploy?.(policy);
-          }}
-          className="h-[1.875rem] rounded-lg bg-solid px-3 text-[0.8125rem] font-medium text-solid-fg shadow-button transition-[background-color,opacity,transform] hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
-        >
-          {deployLabel}
-        </button>
+        <div className="flex items-center gap-2">
+          {dirty && (
+            <button
+              type="button"
+              onClick={() => {
+                setStrategyId(deployed.strategy);
+                setFallback(deployed.fallback);
+                onRevert?.();
+              }}
+              className="h-[30px] px-3 text-[13px] text-fg-soft"
+            >
+              {t.revert}
+            </button>
+          )}
+          <button
+            type="button"
+            aria-disabled={!dirty}
+            onClick={() => {
+              if (!dirty) return;
+              const policy = { strategy: strategyId, fallback };
+              setDeployed(policy);
+              onDeploy?.(policy);
+              kick(0);
+            }}
+            className="h-[30px] rounded-[8px] bg-white px-3 text-[13px] text-black transition-opacity duration-200 aria-disabled:opacity-35"
+          >
+            {deployLabel}
+          </button>
+        </div>
       </footer>
     </section>
   );

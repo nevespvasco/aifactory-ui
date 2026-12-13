@@ -8,7 +8,7 @@ const agents: ConsensusAgent[] = [
   { id: "cost", name: "Cost agent", color: "#8b5cf6", pattern: ["101", "111"] },
   { id: "security", name: "Security agent", color: "#e5488e", pattern: ["111", "101"] },
   { id: "data", name: "Data agent", color: "#f08c2e", pattern: ["101", "111"] },
-  { id: "ops", name: "Ops agent", color: "#14a39a", pattern: ["010", "101", "010"] },
+  { id: "ops", name: "Ops agent", color: "#14a39a", pattern: ["010", "111", "010"] },
 ];
 
 const options: ConsensusOption[] = [
@@ -35,8 +35,10 @@ const meta = {
     dissents: [{ agentId: "security", note: "disagrees – keeps customer events inside our own VPC" }],
     autoPlay: true,
     loop: true,
-    stepMs: 970,
+    stepMs: 900,
     holdMs: 3000,
+    startAtResult: true,
+    firstHoldMs: 900,
     onAgentSelect: fn(),
     onOptionSelect: fn(),
     onResolve: fn(),

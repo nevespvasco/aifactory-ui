@@ -33,10 +33,10 @@ const Slash = () => (
 );
 
 const routes: ModelRoute[] = [
-  { id: "opus", name: "Claude Opus 5.5", icon: <Burst />, color: "#ef4444" },
-  { id: "gpt", name: "GPT-5.5", icon: <Knot />, color: "#eab308" },
-  { id: "gemini", name: "Gemini 3 Flash", icon: <Spark />, color: "#4fc48a" },
-  { id: "grok", name: "Grok 5 Fast", icon: <Slash />, color: "#1e90ff" },
+  { id: "opus", name: "Claude Opus 5.5", icon: <Burst />, color: "#f04438" },
+  { id: "gpt", name: "GPT-5.5", icon: <Knot />, color: "#e8b000" },
+  { id: "gemini", name: "Gemini 3 Flash", icon: <Spark />, color: "#5fc88a" },
+  { id: "grok", name: "Grok 5 Fast", icon: <Slash />, color: "#0190fe" },
 ];
 
 const meta = {
@@ -51,12 +51,13 @@ const meta = {
       {
         id: "cost",
         label: "Cost",
-        blendedCost: "$0.0021",
+        blendedCost: "$0.0026",
+        vsLive: "−44%",
         stats: {
           opus: { share: 6, p95: "2.16 s", price: "$0.0126" },
-          gpt: { share: 22, p95: "1.34 s", price: "$0.0048" },
-          gemini: { share: 44, p95: "0.64 s", price: "$0.0007" },
-          grok: { share: 28, p95: "1.09 s", price: "$0.0019" },
+          gpt: { share: 21, p95: "1.34 s", price: "$0.0048" },
+          gemini: { share: 49, p95: "0.64 s", price: "$0.0007" },
+          grok: { share: 24, p95: "1.09 s", price: "$0.0019" },
         },
       },
       {
@@ -74,9 +75,10 @@ const meta = {
         id: "quality",
         label: "Quality",
         blendedCost: "$0.0089",
+        vsLive: "+92%",
         stats: {
-          opus: { share: 52, p95: "2.16 s", price: "$0.0126" },
-          gpt: { share: 36, p95: "1.34 s", price: "$0.0048" },
+          opus: { share: 58, p95: "2.16 s", price: "$0.0126" },
+          gpt: { share: 30, p95: "1.34 s", price: "$0.0048" },
           gemini: { share: 8, p95: "0.64 s", price: "$0.0007" },
           grok: { share: 4, p95: "1.09 s", price: "$0.0019" },
         },
@@ -118,19 +120,23 @@ export const Controlled: Story = {
 export const Translated: Story = {
   args: {
     title: "Roteador de modelos",
-    costCaption: "Custo médio · Política ativa",
+    costCaption: "Custo médio",
     costUnit: "/ 1K tokens",
     deployLabel: "Publicar política",
     status: "Política v14 · Ativa em chat-prod",
     labels: {
-      routingStrategy: "Estratégia de encaminhamento",
+      routingStrategy: "Estratégia",
+      livePolicy: "Política ativa",
+      sameAsLive: "Igual à ativa",
+      vsLive: "vs ativa",
+      revert: "Repor",
       routes: "Rotas",
       share: "Quota",
       p95: "p95",
       pricePer1k: "€ / 1K",
       fallback: "Alternativa",
-      fallBackFrom: "Se falhar:",
-      fallBackTo: "Usar:",
+      fallBackFrom: "Se este modelo falhar",
+      fallBackTo: "Tentar de novo em",
       unsavedChanges: "Alterações por guardar",
     },
   },
