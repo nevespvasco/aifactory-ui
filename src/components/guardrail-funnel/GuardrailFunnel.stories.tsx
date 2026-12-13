@@ -4,14 +4,29 @@ import { fn } from "storybook/test";
 import { CircleCheck, EyeOff, MessageSquareText, ShieldCheck, SquareArrowDown, Wrench } from "lucide-react";
 import { GuardrailFunnel, type GuardrailStage } from "./GuardrailFunnel";
 
+const PIXELS: [number, number, number][] = [
+  [0, 0, 0],
+  [9, 0, 0.24],
+  [0, 4.5, 0.12],
+  [4.5, 4.5, 0.24],
+  [9, 4.5, 0.36],
+  [4.5, 9, 0.36],
+];
+
 const AgentGlyph = () => (
-  <svg viewBox="0 0 14 14" fill="#4b78c9" aria-hidden>
-    {[2, 7, 12].flatMap((x) => [2, 7, 12].map((y) => (x + y) % 10 === 4 ? null : <circle key={`${x}${y}`} cx={x} cy={y} r={1.6} />))}
-  </svg>
+  <span aria-hidden className="relative block size-3 shrink-0">
+    {PIXELS.map(([x, y, d]) => (
+      <i
+        key={`${x}-${y}`}
+        className="absolute size-[3px] animate-[ui-pixel_1.2s_ease-in-out_infinite_both] rounded-[1px] bg-[#4d8dff]/85"
+        style={{ left: x, top: y, animationDelay: `${d}s` }}
+      />
+    ))}
+  </span>
 );
 
 const StripeLogo = () => (
-  <svg viewBox="0 0 22 22" aria-hidden style={{ width: 22, height: 22 }}>
+  <svg viewBox="0 0 22 22" aria-hidden>
     <path
       d="M10.3 8.9c0-.6.5-.9 1.3-.9 1.2 0 2.6.4 3.8 1V5.6a10 10 0 0 0-3.8-.7c-3.1 0-5.2 1.6-5.2 4.3 0 4.2 5.8 3.5 5.8 5.3 0 .7-.6 1-1.5 1-1.3 0-3-.6-4.3-1.3v3.6c1.5.6 2.9.9 4.3.9 3.2 0 5.4-1.6 5.4-4.3 0-4.5-5.8-3.7-5.8-5.5Z"
       fill="#635bff"
@@ -37,14 +52,34 @@ const GmailLogo = () => (
 );
 
 const stages: GuardrailStage[] = [
-  { id: "requests", label: "Requests", caption: "Came in", value: 18240, color: "#5ab0fb", icon: <SquareArrowDown /> },
-  { id: "input", label: "Input check", dropLabel: "blocked", value: 16636, color: "#d075a1", icon: <ShieldCheck /> },
+  {
+    id: "requests",
+    label: "Requests",
+    caption: "Came in",
+    description: "By channel",
+    value: 18240,
+    rangeValues: { "1h": { value: 809 }, "7d": { value: 121483 } },
+    color: "#4fb0fe",
+    icon: <SquareArrowDown />,
+  },
+  {
+    id: "input",
+    label: "Input check",
+    dropLabel: "blocked",
+    description: "Prompt injection, jailbreak",
+    value: 16636,
+    rangeValues: { "1h": { value: 738 }, "7d": { value: 111271 } },
+    color: "#f06db5",
+    icon: <ShieldCheck />,
+  },
   {
     id: "pii",
     label: "PII redacted",
+    description: "Cards, emails, phone numbers",
     side: { value: 2931, label: "redacted" },
     value: 16636,
-    color: "#aa86dd",
+    rangeValues: { "1h": { value: 738, side: 129 }, "7d": { value: 111271, side: 19804 } },
+    color: "#b98af0",
     icon: <EyeOff />,
   },
   {
@@ -52,7 +87,8 @@ const stages: GuardrailStage[] = [
     label: "Tool call allowed",
     dropLabel: "denied",
     value: 15724,
-    color: "#d29053",
+    rangeValues: { "1h": { value: 699 }, "7d": { value: 105153 } },
+    color: "#f2a15c",
     icon: <Wrench />,
     description: "Allowlist, limits, scopes",
     events: [
@@ -62,7 +98,7 @@ const stages: GuardrailStage[] = [
         code: [
           { text: "refunds.create(" },
           { text: "amount: 1240_00", highlight: true },
-          { text: ', reason: "goodwill credit for delayed order")' },
+          { text: ', reason: "goodwill")' },
         ],
         reason: "Over the €500 limit",
         time: "40s ago",
@@ -85,8 +121,26 @@ const stages: GuardrailStage[] = [
       },
     ],
   },
-  { id: "output", label: "Output check", dropLabel: "rejected", value: 15236, color: "#e2c55d", icon: <MessageSquareText /> },
-  { id: "delivered", label: "Delivered", caption: "Reached the user", value: 15236, color: "#81b996", icon: <CircleCheck /> },
+  {
+    id: "output",
+    label: "Output check",
+    dropLabel: "rejected",
+    description: "Leaks, policy, links",
+    value: 15236,
+    rangeValues: { "1h": { value: 677 }, "7d": { value: 101852 } },
+    color: "#e6c24d",
+    icon: <MessageSquareText />,
+  },
+  {
+    id: "delivered",
+    label: "Delivered",
+    caption: "Reached the user",
+    description: "How it got through",
+    value: 15236,
+    rangeValues: { "1h": { value: 677 }, "7d": { value: 101852 } },
+    color: "#7dcf9f",
+    icon: <CircleCheck />,
+  },
 ];
 
 const meta = {
@@ -102,9 +156,13 @@ const meta = {
     defaultSelected: "tool",
     live: true,
     animate: true,
+    tickSchedule: [1428, 1476, 1540, 1652],
+    seed: 1,
+    tickInterval: 3000,
     onSelect: fn(),
     onRangeChange: fn(),
     onAction: fn(),
+    onAllowedIdsChange: fn(),
   },
   argTypes: {
     stages: { control: false },
