@@ -5,11 +5,13 @@ import { RateLimitPlanner, type RateLimitRun } from "./RateLimitPlanner";
 
 /** 3x3 dot-matrix glyph; `mask` picks which of the nine cells are lit. */
 const Dots = ({ color, mask }: { color: string; mask: string }) => (
-  <svg viewBox="0 0 12 12" fill={color}>
+  <>
     {mask.split("").map((cell, i) =>
-      cell === "1" ? <rect key={i} x={(i % 3) * 4.5} y={Math.floor(i / 3) * 4.5} width="3" height="3" rx="0.5" /> : null,
+      cell === "1" ? (
+        <i key={i} className="absolute size-[3px] rounded-[1px]" style={{ left: (i % 3) * 4.5, top: Math.floor(i / 3) * 4.5, background: color }} />
+      ) : null,
     )}
-  </svg>
+  </>
 );
 
 const SpreadIcon = () => (
@@ -20,10 +22,10 @@ const SpreadIcon = () => (
 );
 
 const runs: RateLimitRun[] = [
-  { id: "inbox", name: "Inbox triage", glyph: <Dots color="#3f8fe0" mask="000101111" />, color: "#8a8a8f", start: 8, duration: 4.8, peak: 46, running: true, rise: 1, decay: 1.5 },
-  { id: "lead", name: "Lead research", glyph: <Dots color="#a56cf0" mask="111010101" />, color: "#a56cf0", start: 10.75, duration: 6.05, peak: 82, rise: 1.2, decay: 2.4 },
-  { id: "report", name: "Report writer", glyph: <Dots color="#2fbfa8" mask="000101111" />, color: "#3fc4ad", start: 15.5, duration: 6.5, peak: 74, rise: 0.87, decay: 2.2 },
-  { id: "review", name: "Code review", glyph: <Dots color="#e0559b" mask="010101111" />, color: "#e55fa2", start: 18.5, duration: 4, peak: 36, rise: 0.6, decay: 1.8 },
+  { id: "inbox", name: "Inbox triage", glyph: <Dots color="#0190fe" mask="000101111" />, color: "#8a8a8f", start: 8, duration: 4.8, peak: 46, running: true, rise: 1, decay: 1.5 },
+  { id: "lead", name: "Lead research", glyph: <Dots color="#a651f0" mask="111010101" />, color: "#a651f0", start: 10.75, duration: 6.05, peak: 82, rise: 1.2, decay: 2.4 },
+  { id: "report", name: "Report writer", glyph: <Dots color="#13b3a0" mask="000101111" />, color: "#13b3a0", start: 15.5, duration: 6.5, peak: 74, rise: 0.87, decay: 2.2 },
+  { id: "review", name: "Code review", glyph: <Dots color="#ee3e9e" mask="010111101" />, color: "#ee3e9e", start: 18.5, duration: 4, peak: 36, rise: 0.6, decay: 1.8 },
 ];
 
 const meta = {
@@ -55,7 +57,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/rate-limit-planner-dark.mp4`): Lead research is dragged from the morning into the afternoon peak. */
-export const Overview: Story = { args: { autoPlay: { runId: "lead", to: 14.85, duration: 5300 } } };
+export const Overview: Story = { args: { autoPlay: { runId: "lead", to: 14.85, duration: 5700, delay: 241 } } };
 
 export const UnderLimit: Story = {
   args: { runs: runs.map((r) => (r.id === "lead" ? { ...r, start: 11 } : r)) },

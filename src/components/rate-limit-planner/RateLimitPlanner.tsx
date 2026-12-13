@@ -60,6 +60,8 @@ export interface RateLimitPlannerLabels {
   takesOver: (name: string, overFrom: string, fits: string) => string;
   /** Label of the button that moves the run to the fitting start. */
   moveTo: (time: string) => string;
+  /** Accessible name of the list of scheduled runs. */
+  scheduledRuns: string;
   /** Footer sentence: where the projected peak lands. `paceDelta` is the planner's `paceDelta` (0 = no pace remark). */
   projection: (percent: number, time: string, paceDelta: number) => string;
 }
@@ -118,7 +120,8 @@ const defaultLabels: RateLimitPlannerLabels = {
   closeToLimit: (pct) => `Close to limit · peak ${pct}%`,
   underLimit: (pct) => `Under limit · peak ${pct}%`,
   peak: (value, time) => `Peak ${value}k · ${time}`,
-  startTime: (name) => `${name} start time`,
+  scheduledRuns: "Scheduled runs",
+  startTime: (name) => name,
   takesOver: (name, from, fits) => `${name} takes the day over the limit at ${from}. It fits at ${fits}.`,
   moveTo: (time) => `Move to ${time}`,
   projection: (pct, time, pace) =>
@@ -132,8 +135,9 @@ const defaultLabels: RateLimitPlannerLabels = {
 const W = 548;
 const HOURS = 24;
 const PX = W / HOURS;
-const BASE = 150.5;
-const LIMIT_Y = 49.5;
+const BASE = 130.5;
+const LIMIT_Y = 29.5;
+const LEFT = 196;
 const SAMPLES = 480;
 
 const fmtTime = (hours: number) => {
@@ -314,21 +318,20 @@ export function RateLimitPlanner({
   return (
     <section
       {...rest}
-      aria-label={title}
-      className={cn("@container w-full max-w-[47.5rem] overflow-x-auto rounded-[0.875rem] border border-line bg-[#1c1c1e] pb-[0.9375rem] pt-[1.0625rem] shadow-card", className)}
+      className={cn("@container w-full max-w-[47.5rem] overflow-x-auto rounded-[10px] bg-surface pb-5 pt-[18px] ring-card", className)}
     >
       <header className="flex items-start gap-2 px-4 @max-[46rem]:flex-wrap">
         <div className="min-w-0 flex-1 @max-[46rem]:basis-full">
-          <h3 className="text-[0.9375rem] font-medium leading-[1.375rem] text-fg">{title}</h3>
-          {subtitle && <p className="mt-px text-xs leading-5 text-muted">{subtitle}</p>}
+          <h3 className="text-[15px] font-medium leading-[19px] text-white/90">{title}</h3>
+          {subtitle && <p className="mt-1.5 text-[12px] leading-[15px] tabular-nums text-white/46">{subtitle}</p>}
         </div>
         <span
           role="status"
           className={cn(
-            "mt-0.5 inline-flex h-[1.375rem] items-center rounded-md px-2 text-xs font-medium tabular-nums transition-colors duration-500",
+            "mt-px inline-flex h-[22px] items-center rounded-[7px] px-2 text-[12px] font-medium tabular-nums transition-colors duration-200",
             tone === "danger" && "bg-danger-bg text-[#f08a7d]",
-            tone === "warning" && "bg-warning-bg text-[#eab25a]",
-            tone === "success" && "bg-success-bg text-success",
+            tone === "warning" && "bg-[#f2a15c]/14 text-[#ffb35c]",
+            tone === "success" && "bg-[#7dcf9f]/14 text-[#7dcf9f]",
           )}
         >
           {status}
@@ -341,7 +344,7 @@ export function RateLimitPlanner({
               if (selected && model.fit !== null) animateTo(selected.id, model.fit, 450);
               onSpreadOut?.();
             }}
-            className="-mr-1 -mt-px inline-flex h-7 items-center gap-2 rounded-md border border-line bg-[#1f1f21] px-2.5 text-[0.8125rem] font-medium text-fg transition-[background-color,transform,opacity] hover:bg-raised active:scale-[0.97] disabled:pointer-events-none [&_svg]:size-3.5 [&_svg]:text-muted"
+            className="-mt-0.5 inline-flex h-7 items-center gap-1.5 rounded-[7px] bg-surface pl-[7.5px] pr-[10.5px] text-[12.5px] font-medium text-white/90 ring-card transition-[box-shadow] duration-[160ms] hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_0_rgb(0_0_0/0.4)] disabled:pointer-events-none [&_svg]:size-4 [&_svg]:text-white/46"
           >
             {spreadIcon}
             {spreadLabel}
@@ -349,8 +352,8 @@ export function RateLimitPlanner({
         )}
       </header>
 
-      <div className="relative mt-[0.5625rem]" style={{ marginLeft: 195, width: W }}>
-        <svg width={W} height={178} className="block overflow-visible" role="img" aria-label={status}>
+      <div className="relative mt-8 tabular-nums" style={{ marginLeft: LEFT, width: W, height: 131 }}>
+        <svg aria-hidden width={W} height={131} className="block overflow-visible">
           <defs>
             <pattern id={`${uid}-hatch`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
               <rect width="5" height="5" fill="rgb(217 101 92 / 0.22)" />
@@ -361,33 +364,12 @@ export function RateLimitPlanner({
               <stop offset="1" stopColor={selected?.color ?? "#a56cf0"} stopOpacity="0" />
             </linearGradient>
             <clipPath id={`${uid}-above`}>
-              <rect x="0" y="0" width={W} height={LIMIT_Y} />
+              <rect x="0" y="-100" width={W} height={LIMIT_Y + 100} />
             </clipPath>
           </defs>
 
-          <text x={xOf(now)} y="11" textAnchor="middle" className="fill-muted text-[0.71875rem]">
-            {nowLabel} {fmtTime(now)}
-          </text>
-          {marker && (
-            <>
-              <text x={xOf(marker.time) - 6} y="11" textAnchor="end" className="fill-subtle text-[0.71875rem]">
-                {marker.label} {fmtTime(marker.time)}
-              </text>
-              <line x1={xOf(marker.time)} x2={xOf(marker.time)} y1="19" y2={BASE} stroke="#55555a" strokeDasharray="1.5 2.5" />
-            </>
-          )}
-
-          {softLimit !== undefined && (
-            <>
-              <text x="-10" y={yOf(softLimit) + 4} textAnchor="end" className="fill-subtle text-[0.71875rem]">
-                {softLimit}k
-              </text>
-              <line x1="0" x2={W} y1={yOf(softLimit)} y2={yOf(softLimit)} stroke="#4a4a4e" strokeDasharray="1.5 3" />
-            </>
-          )}
-          <text x="-10" y={LIMIT_Y + 4} textAnchor="end" className="fill-[#f08a7d] text-[0.71875rem]">
-            {limit}k
-          </text>
+          {marker && <line x1={xOf(marker.time)} x2={xOf(marker.time)} y1="-2" y2={BASE} stroke="#55555a" strokeDasharray="1.5 2.5" />}
+          {softLimit !== undefined && <line x1="0" x2={W} y1={yOf(softLimit)} y2={yOf(softLimit)} stroke="#4a4a4e" strokeDasharray="1.5 3" />}
           <line x1="0" x2={W} y1={LIMIT_Y} y2={LIMIT_Y} stroke="#b9584f" strokeDasharray="4 4" />
 
           <path d={`${path(model.totals, nowIndex)}V${BASE}H${xOf(now)}Z`} fill="rgb(255 255 255 / 0.025)" />
@@ -413,34 +395,52 @@ export function RateLimitPlanner({
               <path d={path(own)} fill="none" stroke={selected.color} strokeWidth="1.75" strokeLinejoin="round" />
             </>
           )}
-          <line x1={xOf(now)} x2={xOf(now)} y1="19" y2={BASE} stroke="#7d7d82" />
-          <circle cx={peakX} cy={peakY} r="2.75" fill="#1c1c1e" stroke={over ? "#f0766a" : "#77777c"} strokeWidth="1.25" />
-
-          {ticks.map((tick, i) => (
-            <text
-              key={tick}
-              x={xOf(tick)}
-              y="168"
-              textAnchor={i === 0 ? "start" : "middle"}
-              className="fill-subtle text-[0.71875rem] tabular-nums"
-            >
-              {fmtTime(tick)}
-            </text>
-          ))}
+          <line x1={xOf(now)} x2={xOf(now)} y1="-2" y2={BASE} stroke="#7d7d82" />
         </svg>
-        <span
+
+        <span className="absolute top-[-19px] -translate-x-1/2 whitespace-nowrap text-[11px] font-medium leading-[14px] text-white/46" style={{ left: xOf(now) }}>
+          {nowLabel} {fmtTime(now)}
+        </span>
+        {marker && (
+          <span className="absolute top-[-19px] -translate-x-full whitespace-nowrap text-[11px] leading-[14px] text-white/46" style={{ left: xOf(marker.time) - 6 }}>
+            {marker.label} {fmtTime(marker.time)}
+          </span>
+        )}
+        {softLimit !== undefined && (
+          <span className="absolute -translate-x-full whitespace-nowrap text-[11px] leading-[14px] text-white/30" style={{ left: -10, top: yOf(softLimit) - 7 }}>
+            {softLimit}k
+          </span>
+        )}
+        <span className="absolute -translate-x-full whitespace-nowrap text-[11px] leading-[14px] text-[#ff8a7a]" style={{ left: -10, top: LIMIT_Y - 7 }}>
+          {limit}k
+        </span>
+        {ticks.map((tick, i) => (
+          <span
+            key={tick}
+            className={cn("absolute top-[138px] whitespace-nowrap text-[11px] leading-[14px] text-white/30", i > 0 && "-translate-x-1/2")}
+            style={{ left: xOf(tick) }}
+          >
+            {fmtTime(tick)}
+          </span>
+        ))}
+        <i
+          aria-hidden
+          className={cn("absolute size-[7px] rounded-[50%] bg-surface", over ? "[box-shadow:inset_0_0_0_1.5px_#f0766a]" : "[box-shadow:inset_0_0_0_1.5px_rgb(255_255_255/0.2)]")}
+          style={{ left: peakX - 3.5, top: peakY - 3.5 }}
+        />
+        <b
           className={cn(
-            "pointer-events-none absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-[0.3125rem] px-1.5 text-xs font-medium leading-5 tabular-nums transition-colors duration-300",
-            over ? "bg-[#4a2a26] text-[#f5978b]" : "bg-[#2c2c2f] text-fg",
+            "pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded-[5px] px-[7px] text-[11.5px] font-medium leading-5 transition-colors duration-300",
+            over ? "bg-[#4a2a26] text-[#f5978b]" : "bg-[#303032] text-white/90",
           )}
-          style={{ left: Math.min(W - 60, Math.max(60, peakX)), top: peakY - 8 }}
+          style={{ left: Math.min(W - 60, Math.max(60, peakX)), top: peakY - 27 }}
         >
           {t.peak(Math.round(model.peak), fmtTime(model.peakAt))}
-        </span>
+        </b>
       </div>
 
-      <div role="radiogroup" aria-label={title} className="relative">
-        <svg aria-hidden width={W} height={runs.length * 34} className="pointer-events-none absolute top-0" style={{ left: 195 }}>
+      <div role="group" aria-label={t.scheduledRuns} className="relative mr-4 mt-[27px] pb-[5px]">
+        <svg aria-hidden width={W} height={runs.length * 34} className="pointer-events-none absolute top-0" style={{ left: LEFT }}>
           {ticks.slice(1).map((tick) => (
             <line key={tick} x1={xOf(tick)} x2={xOf(tick)} y1="0" y2="100%" stroke="rgb(255 255 255 / 0.06)" />
           ))}
@@ -452,30 +452,23 @@ export function RateLimitPlanner({
           const isSelected = run.id === selectedId;
           const hatchFrom = Math.max(start, model.overFrom);
           const hatchTo = Math.min(start + run.duration, model.overTo);
+          const tint = run.running ? "#ffffff" : run.color;
           return (
             <div
               key={run.id}
-              className={cn("relative flex h-[2.125rem] items-center pl-[1.0625rem] transition-colors duration-200", isSelected && "bg-[#231f2f]")}
-              style={{ width: 195 + W }}
+              className="relative flex h-[34px] items-center transition-colors duration-200"
+              style={isSelected && !run.running ? { background: `color-mix(in srgb, ${run.color} 5%, transparent)` } : undefined}
             >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => setSelectedId(run.id)}
-                className="flex h-full w-[11.125rem] shrink-0 items-center gap-2.5 text-left focus-visible:-outline-offset-2"
-              >
-                <span className={cn("flex size-3 shrink-0 items-center justify-center [&_svg]:size-3", run.running && "opacity-70")}>
-                  {run.glyph}
-                </span>
-                <span className={cn("min-w-0 flex-1 truncate text-sm", run.running ? "text-muted" : "text-fg")}>{run.name}</span>
+              <div className="flex w-[184px] shrink-0 items-center pl-[18px]">
+                <span className={cn("relative mr-2.5 size-3 shrink-0 [&_svg]:size-3", run.running && "opacity-[0.56]")}>{run.glyph}</span>
+                <span className={cn("min-w-0 flex-1 truncate text-[13px]", run.running ? "text-white/46" : "text-white/90")}>{run.name}</span>
                 <span
-                  className="pr-2.5 text-[0.8125rem] tabular-nums text-muted"
+                  className="text-right text-[12px] tabular-nums text-white/46"
                   style={isSelected && !run.running ? { color: run.color } : undefined}
                 >
                   {run.running ? runningLabel : fmtTime(start)}
                 </span>
-              </button>
+              </div>
               <div
                 role="slider"
                 tabIndex={run.running ? -1 : 0}
@@ -492,15 +485,15 @@ export function RateLimitPlanner({
                 onPointerUp={() => (drag.current = null)}
                 onPointerCancel={() => (drag.current = null)}
                 className={cn(
-                  "absolute flex h-4 touch-none select-none items-center justify-end overflow-hidden rounded-[0.3125rem] border pr-1.5 text-[0.71875rem] font-medium tabular-nums",
-                  run.running ? "cursor-default" : "cursor-grab hover:brightness-125 active:cursor-grabbing",
+                  "absolute top-[9px] flex h-4 touch-none select-none items-center justify-end overflow-hidden rounded-[5px] pr-1.5 text-[10.5px] font-medium tabular-nums transition-[box-shadow,background-color] duration-[160ms]",
+                  run.running ? "cursor-default" : "cursor-grab active:cursor-grabbing",
                 )}
                 style={{
-                  left: 195 + xOf(start),
+                  left: LEFT + xOf(start),
                   width: run.duration * PX,
-                  color: run.running ? "#a0a0a5" : isSelected ? `color-mix(in srgb, ${run.color} 75%, white)` : run.color,
-                  borderColor: `color-mix(in srgb, ${run.running ? "#8a8a8f" : run.color} ${isSelected ? 48 : 28}%, transparent)`,
-                  background: `color-mix(in srgb, ${run.running ? "#8a8a8f" : run.color} ${isSelected ? 24 : 12}%, transparent)`,
+                  color: run.running ? "rgb(255 255 255 / 0.46)" : `color-mix(in srgb, ${run.color} ${isSelected ? 87 : 72}%, white)`,
+                  boxShadow: run.running ? "inset 0 0 0 0.5px rgb(255 255 255 / 0.2)" : `inset 0 0 0 0.5px color-mix(in srgb, ${tint} ${isSelected ? 50 : 30}%, transparent)`,
+                  background: `color-mix(in srgb, ${tint} ${run.running ? 4 : isSelected ? 15 : 8}%, transparent)`,
                 }}
               >
                 {over && hatchTo > hatchFrom && (
@@ -513,20 +506,19 @@ export function RateLimitPlanner({
             </div>
           );
         })}
+        {addLabel && (
+          <button
+            type="button"
+            onClick={onAddRun}
+            className="ml-2.5 mt-[5px] flex h-6 items-center gap-1.5 rounded-md px-1.5 text-[12.5px] text-white/46 transition-colors hover:bg-white/7 hover:text-white/90"
+          >
+            <Plus aria-hidden className="size-3.5 stroke-[1.75]" />
+            {addLabel}
+          </button>
+        )}
       </div>
 
-      {addLabel && (
-        <button
-          type="button"
-          onClick={onAddRun}
-          className="ml-2.5 mt-[0.3125rem] flex h-[1.625rem] items-center gap-2 rounded-md px-1.5 text-[0.8125rem] text-muted transition-colors hover:bg-raised hover:text-fg"
-        >
-          <Plus aria-hidden className="size-3.5 stroke-[1.75]" />
-          {addLabel}
-        </button>
-      )}
-
-      <div className="mt-[1.0625rem] flex h-7 items-center gap-3 pl-4 pr-[0.6875rem] text-[0.8125rem] text-muted" aria-live="polite">
+      <div className="mt-[19px] flex min-h-[15px] items-center gap-3 pl-4 pr-[0.6875rem] text-[12.5px] leading-[15px] text-white/46" aria-live="polite">
         {over && selected && model.fit !== null ? (
           <>
             <p className="min-w-0 flex-1 truncate">

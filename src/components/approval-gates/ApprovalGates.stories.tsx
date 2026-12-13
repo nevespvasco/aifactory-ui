@@ -4,7 +4,7 @@ import { fn } from "storybook/test";
 import { ApprovalGates, type ApprovalGate, type DecidedGate } from "./ApprovalGates";
 import { ClaudeIcon } from "../autonomy-dial/brandIcons";
 
-const GrowthIcon = () => <span className="text-[7px] font-semibold leading-none text-[#b0b0b2]">GA</span>;
+const GrowthIcon = () => <span className="text-[9px] font-semibold leading-none text-white/62">GA</span>;
 
 const gates: ApprovalGate[] = [
   {
@@ -45,11 +45,12 @@ const gates: ApprovalGate[] = [
       type: "message",
       paragraphs: [
         "Subject: New plans, same price for you",
-        "Hi {first_name}, we’re changing our plans on Monday. As a trial user you keep today’s price for a year.",
+        "Hi {first_name}, we're changing our plans on Monday. As a trial user you keep today's price for a year.",
       ],
     },
     context: "Audience: trial users who signed up in the last 30 days. Sent from hello@northwind.app.",
     holds: ["Schedule the send"],
+    steps: ["Exported 1,284 trial users from HubSpot", "Drafted the announcement"],
     secondaryLabel: "Edit",
   },
 ];
@@ -60,7 +61,7 @@ const decided: DecidedGate[] = [
 
 const incoming = [
   {
-    afterMs: 5600,
+    afterMs: 30000,
     gate: {
       id: "changelog",
       agentName: "Writer",
@@ -89,7 +90,7 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * Mirrors the reference recording (`videos/components/approval-gates-dark.mp4`): approve the first gate to
- * bring up the next one; a third gate arrives a few seconds in.
+ * bring up the next one; a third gate arrives after half a minute.
  */
 export const Overview: Story = { args: { incoming } };
 
