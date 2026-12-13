@@ -76,7 +76,6 @@ const meta = {
     title: "Delegate",
     hint: "Drag a task onto an agent",
     icon: <Sparkle className="fill-current" />,
-    now: 11 * 60 + 29,
     queuedCost: 1.8,
     tasks: [
       { id: "notes", title: "Write release notes", minutes: 12, icons: [<Notion key="n" />, <Octo key="g" />], suggestedAgentId: "writer" },
@@ -99,7 +98,7 @@ const meta = {
         model: "Opus 5.5",
         rate: 0.08,
         icon: <Burst />,
-        busyUntil: 11 * 60 + 35,
+        busyFor: 6,
         queue: [{ id: "scan", title: "Competitor scan" }],
       },
       { id: "writer", name: "Writer", model: "Sonnet 5.5", rate: 0.03, icon: <Burst /> },
@@ -109,7 +108,7 @@ const meta = {
         model: "GPT-6 Sol",
         rate: 0.06,
         icon: <Knot />,
-        busyUntil: 11 * 60 + 51,
+        busyFor: 22,
         queue: [
           { id: "auth", title: "Refactor auth" },
           { id: "sdk", title: "Upgrade Stripe SDK", icons: [<Stripe key="s" />, <Octo key="g" />] },
@@ -121,11 +120,12 @@ const meta = {
     defaultAuto: false,
     onAssign: fn(),
     onAutoChange: fn(),
+    onQueueItemClick: fn(),
   },
   argTypes: { tasks: { control: false }, agents: { control: false }, icon: { control: false } },
   decorators: [
     (Story) => (
-      <div className="flex min-h-[546px] max-w-full items-center">
+      <div className="flex min-h-[622px] max-w-full items-start pt-[46.5px]">
         <Story />
       </div>
     ),
@@ -161,8 +161,9 @@ export const Translated: Story = {
     currency: "EUR",
     labels: {
       auto: "Automático",
+      autoHint: "As novas tarefas vão para quem estiver livre primeiro",
       unassigned: "Por atribuir",
-      help: "Prima Enter para pegar na tarefa e escolha um agente. Escape cancela.",
+      help: "Arraste para um agente, ou prima Enter, escolha com as setas e prima Enter outra vez. As teclas numéricas entregam logo.",
       agents: "Agentes",
       estimate: (minutes) => <>~{minutes} min</>,
       inQueues: (cost) => <>{cost} em filas</>,
@@ -176,6 +177,7 @@ export const Translated: Story = {
       free: "Livre",
       assignTo: (agent) => `Atribuir a ${agent}`,
       queue: (agent) => `Fila de ${agent}`,
+      assigned: (task, agent) => `${task} → ${agent}`,
     },
   },
 };
