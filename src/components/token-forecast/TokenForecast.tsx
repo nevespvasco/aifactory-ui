@@ -1,6 +1,5 @@
-import { useId, useMemo, type HTMLAttributes, type ReactNode } from "react";
-import { ToggleGroup } from "radix-ui";
-import { motion, useReducedMotion, type Transition } from "motion/react";
+import { useId, useMemo, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -16,17 +15,17 @@ export interface TokenForecastPoint {
 
 /** An event pinned to the time axis, drawn as an icon tile with a vertical rule. */
 export interface TokenForecastMarker {
-  /** Index into the combined series (actual + forecast) where the marker sits. */
+  /** Index into the combined series (actual + forecast) where the marker sits. May be fractional. */
   index: number;
-  /** Icon shown in the tile above the plot. */
+  /** Icon shown in the tile above the plot (13 px). */
   icon: ReactNode;
-  /** Accessible name / tooltip for the marker. */
+  /** Accessible name of the marker, e.g. "Claude added". */
   label: string;
 }
 
 /** An x-axis tick. */
 export interface TokenForecastTick {
-  /** Index into the combined series. */
+  /** Index into the combined series. May be fractional. */
   index: number;
   /** Tick text, e.g. "Jul". */
   label: string;
@@ -46,25 +45,59 @@ export interface TokenForecastStat {
   tone?: "default" | "highlight";
 }
 
+/** The series of one range: everything that changes when the range changes. */
+export interface TokenForecastData {
+  /** Observed values, one per step (oldest first). The last one is "now". */
+  actual: number[];
+  /** Forecast steps after "now" (oldest first). */
+  forecast: TokenForecastPoint[];
+  /** Index from which the observed line is highlighted (pink, with point markers). */
+  highlightFrom?: number;
+  /** X-axis ticks. */
+  ticks: TokenForecastTick[];
+  /** Event markers above the plot. */
+  markers?: TokenForecastMarker[];
+  /** Top of the y-axis. */
+  yMax?: number;
+  /** Gridline step of the y-axis. */
+  yStep?: number;
+  /** Text of one step in the reading tooltip, e.g. "Week of Sep 28". */
+  pointLabel?: (index: number) => string;
+}
+
 /** A range option for the header toggle. */
 export interface TokenForecastRange {
   /** Value reported by `onRangeChange`. */
   value: string;
   /** Visible label. */
   label: string;
+  /** Series shown for this range. Falls back to the card's own series. */
+  data?: Partial<TokenForecastData>;
 }
 
 /** Every UI text of the card that is not a prop of its own (title, `nowLabel`, ticks, markers, stats and ranges have props). Entries with values are functions. */
 export interface TokenForecastLabels {
   /** Accessible name of the range toggle. */
   range: string;
-  /** Accessible name of the chart. The values arrive formatted with `formatValue`. */
+  /** Description of the chart for screen readers. The values arrive formatted with `formatValue`. */
   summary: (info: { title: string; now: string; forecast: string }) => string;
+  /** Accessible name of the chart. */
+  chart: (info: { title: string }) => string;
+  /** Accessible name of an event marker. `change` is the growth since the marker, e.g. "+151%". */
+  marker: (info: { label: string; point: string; change: string }) => string;
+  /** Unit shown next to the value in the reading tooltip. */
+  unit: string;
+  /** Screen reader announcement of the step being read. */
+  reading: (info: { point: string; value: string }) => string;
 }
 
 const defaultLabels: TokenForecastLabels = {
-  range: "Range",
+  range: "Period",
   summary: ({ title, now, forecast }) => `${title}: ${now} now, forecast ${forecast}`,
+  chart: ({ title }) => `${title} – chart. Arrows read the weeks`,
+  marker: ({ label, point, change }) => `${label}, ${point}, ${change} since`,
+  unit: "tokens",
+  reading: ({ point, value }) => `${point}: ${value} tokens`,
 };
 
 export interface TokenForecastProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -86,11 +119,13 @@ export interface TokenForecastProps extends Omit<HTMLAttributes<HTMLElement>, "t
   yMax: number;
   /** Gridline step of the y-axis. */
   yStep: number;
+  /** Text of one step in the reading tooltip and marker names, e.g. "Week of Sep 28". Defaults to "Week N". */
+  pointLabel?: (index: number) => string;
   /** Formats y-axis values. Defaults to compact millions ("14M", "0"). */
   formatValue?: (value: number) => string;
   /** KPI tiles under the chart. */
   stats?: TokenForecastStat[];
-  /** Range toggle options. Hidden when empty. */
+  /** Range toggle options. Hidden when empty. Each can bring its own series in `data`. */
   ranges?: TokenForecastRange[];
   /** Controlled selected range. */
   range?: string;
@@ -98,6 +133,10 @@ export interface TokenForecastProps extends Omit<HTMLAttributes<HTMLElement>, "t
   defaultRange?: string;
   /** Called when the user picks another range. */
   onRangeChange?: (value: string) => void;
+  /** Controlled step being read (hover or arrow keys); `null` for none. */
+  activeIndex?: number | null;
+  /** Called when the step being read changes. */
+  onActiveIndexChange?: (index: number | null) => void;
   /** Play the build-up animation on mount and whenever the range changes. */
   autoPlay?: boolean;
   /** Override any UI text. */
@@ -109,20 +148,18 @@ const defaultFormat = (v: number) => (v === 0 ? "0" : `${+(v / 1_000_000).toFixe
 
 /* Plot geometry in CSS px (SVG user units). */
 const W = 536;
-const H = 336;
+const H = 282;
 const PL = 44;
 const PR = 530;
-const PT = 57.5;
-const PB = 305;
-const LABEL_Y = 320.5;
-const TILE_Y = 42;
-const NOW_Y = 48;
+const PT = 34;
+const PB = 282;
+const RULE_Y = 28;
+const NOW_Y = 19;
 
 const PINK = "#f774bf";
-/* A no-op onUpdate keeps opacity tweens on the JS driver (not WAAPI) so they follow the page clock. */
-const jsDriven = () => {};
 const LAVENDER = "#bab5de";
 const DASH = "#a890f2";
+const FILL_BOX = "[transform-box:fill-box] [transform-origin:center]";
 
 /** Monotone cubic path (Fritsch–Carlson) through the points. */
 function smoothPath(pts: [number, number][]) {
@@ -161,24 +198,27 @@ const linePath = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? "L" 
 
 /**
  * Token usage chart with observed history, event markers and a widening forecast band,
- * plus KPI tiles. Hand-written SVG; builds up on mount when `autoPlay` is set.
+ * plus KPI tiles. Hand-written SVG; builds up on mount when `autoPlay` is set. Hover or arrow keys read a step.
  */
 export function TokenForecast({
   title,
-  actual,
-  forecast,
-  highlightFrom,
-  ticks,
-  markers = [],
+  actual: actualProp,
+  forecast: forecastProp,
+  highlightFrom: highlightProp,
+  ticks: ticksProp,
+  markers: markersProp = [],
   nowLabel = "Now",
-  yMax,
-  yStep,
+  yMax: yMaxProp,
+  yStep: yStepProp,
+  pointLabel: pointLabelProp,
   formatValue = defaultFormat,
   stats = [],
   ranges = [],
   range,
   defaultRange,
   onRangeChange,
+  activeIndex,
+  onActiveIndexChange,
   autoPlay = true,
   labels: labelOverrides,
   className,
@@ -195,6 +235,22 @@ export function TokenForecast({
       if (v !== undefined) onRangeChange?.(v);
     },
   });
+  const [active, setActive] = useControllableState<number | null>({
+    value: activeIndex,
+    defaultValue: null,
+    onChange: (v) => onActiveIndexChange?.(v),
+  });
+  const [side, setSide] = useState(0);
+
+  const own = ranges.find((r) => r.value === current)?.data;
+  const actual = own?.actual ?? actualProp;
+  const forecast = own?.forecast ?? forecastProp;
+  const highlightFrom = own?.highlightFrom ?? (own?.actual ? undefined : highlightProp);
+  const ticks = own?.ticks ?? ticksProp;
+  const markers = own?.markers ?? markersProp;
+  const yMax = own?.yMax ?? yMaxProp;
+  const yStep = own?.yStep ?? yStepProp;
+  const pointLabel = own?.pointLabel ?? pointLabelProp ?? ((i: number) => `Week ${i + 1}`);
 
   const geo = useMemo(() => {
     const total = actual.length + forecast.length;
@@ -219,13 +275,22 @@ export function TokenForecast({
       "Z";
     const grid: number[] = [];
     for (let v = 0; v <= yMax + 1e-9; v += yStep) grid.push(v);
+    const at = (i: number) => (i <= nowI ? actual[i] : (forecast[i - nowI - 1]?.value ?? actual[nowI]));
+    const valueAt = (i: number) => {
+      const lo = Math.min(Math.max(Math.floor(i), 0), total - 1);
+      const hi = Math.min(lo + 1, total - 1);
+      return at(lo) + (at(hi) - at(lo)) * (i - lo);
+    };
     return {
+      total,
+      step,
       x,
       y,
       nowI,
       hl,
       now,
       grid,
+      valueAt,
       basePath: smoothPath(base),
       hiPath: linePath(hi),
       dots: hi.slice(1, -1),
@@ -236,255 +301,320 @@ export function TokenForecast({
     };
   }, [actual, forecast, highlightFrom, yMax, yStep]);
 
-  const t = (delay: number, duration: number, ease: Transition["ease"] = [0.33, 0, 0.2, 1]): Transition =>
-    animate ? { delay, duration, ease } : { duration: 0 };
-  const from = <T,>(v: T, to: T) => (animate ? v : to);
-
   const nowX = geo.now[0];
+  const pct = (v: number, of: number) => `${(v / of) * 100}%`;
+  const anim = (cls: string) => (animate ? cls : undefined);
+  const read = active === null ? null : Math.min(Math.max(active, 0), geo.total - 1);
+  const readValue = read === null ? 0 : geo.valueAt(read);
+
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * W;
+    const i = Math.min(Math.max(Math.round((px - PL) / geo.step), 0), geo.total - 1);
+    setSide(i > geo.total * 0.6 ? 1 : 0);
+    if (i !== read) setActive(i);
+  };
+  const keys = (e: KeyboardEvent<HTMLDivElement>) => {
+    const from = read ?? geo.nowI;
+    const to =
+      e.key === "ArrowRight" ? from + 1 : e.key === "ArrowLeft" ? from - 1 : e.key === "Home" ? 0 : e.key === "End" ? geo.total - 1 : null;
+    if (e.key === "Escape") {
+      setActive(null);
+      return;
+    }
+    if (to === null) return;
+    e.preventDefault();
+    const i = Math.min(Math.max(to, 0), geo.total - 1);
+    setSide(i > geo.total * 0.6 ? 1 : 0);
+    setActive(i);
+  };
 
   return (
     <section
       {...rest}
-      className={cn(
-        "w-[35.625rem] max-w-full rounded-xl border border-line bg-surface p-4 pt-3 shadow-card",
-        className,
-      )}
+      className={cn("w-[35.5rem] max-w-full rounded-xl bg-surface p-4 pt-3.5 tabular-nums ring-card-soft", className)}
       aria-label={title}
     >
       <header className="flex h-[1.625rem] items-center justify-between">
-        <h3 className="ml-0.5 text-base font-medium tracking-[-0.005em] text-fg">{title}</h3>
+        <h3 className="ml-0.5 text-base leading-5 font-medium tracking-[-0.18px] text-white">{title}</h3>
         {ranges.length > 0 && (
-          <ToggleGroup.Root
-            type="single"
-            value={current}
-            onValueChange={(v) => {
-              if (!v) return;
-              setCurrent(v);
-            }}
-            aria-label={text.range}
-            className="flex items-center gap-0.5"
-          >
+          <div role="group" aria-label={text.range} className="-mr-0.5 flex items-center gap-0.5">
             {ranges.map((r) => (
-              <ToggleGroup.Item
+              <button
                 key={r.value}
-                value={r.value}
-                className="h-[1.625rem] rounded-md px-2.5 text-[0.8125rem] text-muted transition-colors hover:text-fg-soft disabled:opacity-45 data-[state=on]:bg-[#303032] data-[state=on]:font-medium data-[state=on]:text-fg"
+                type="button"
+                aria-pressed={r.value === current}
+                onClick={() => setCurrent(r.value)}
+                className={cn(
+                  "h-[1.625rem] rounded-[7px] px-2.5 text-[12.5px] font-medium transition-colors duration-[160ms] disabled:opacity-45",
+                  r.value === current ? "bg-white/9 text-white" : "text-muted hover:text-white/90",
+                )}
               >
                 {r.label}
-              </ToggleGroup.Item>
+              </button>
             ))}
-          </ToggleGroup.Root>
+          </div>
         )}
       </header>
 
-      <svg
-        key={current}
-        viewBox={`0 0 ${W} ${H}`}
-        width="100%"
-        className="mt-1 block overflow-visible"
-        role="img"
-        aria-label={text.summary({
+      <div
+        role="group"
+        tabIndex={0}
+        aria-label={text.chart({ title })}
+        aria-description={text.summary({
           title,
           now: formatValue(actual[geo.nowI]),
           forecast: formatValue(forecast[forecast.length - 1]?.value ?? actual[geo.nowI]),
         })}
+        onPointerMove={move}
+        onPointerLeave={() => setActive(null)}
+        onKeyDown={keys}
+        onBlur={() => setActive(null)}
+        className="relative mt-7 pb-[26px] outline-none focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4"
       >
-        <defs>
-          <linearGradient id={`${uid}-line`} gradientUnits="userSpaceOnUse" x1={PL} x2={geo.x(geo.hl)} y1={0} y2={0}>
-            <stop offset="0" stopColor={LAVENDER} stopOpacity={0.32} />
-            <stop offset="1" stopColor={LAVENDER} stopOpacity={1} />
-          </linearGradient>
-          <linearGradient id={`${uid}-area`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#9a8fe0" stopOpacity={0.2} />
-            <stop offset="1" stopColor="#9a8fe0" stopOpacity={0.01} />
-          </linearGradient>
-          <pattern
-            id={`${uid}-hatch`}
-            width="5"
-            height="5"
-            patternUnits="userSpaceOnUse"
-            patternTransform="rotate(-45)"
-          >
-            <rect width="2.4" height="5" fill="#c4bcff" fillOpacity={0.07} />
-          </pattern>
-          <linearGradient id={`${uid}-fade`} gradientUnits="userSpaceOnUse" x1={nowX} x2={PR} y1={0} y2={0}>
-            <stop offset="0" stopColor="#fff" stopOpacity={1} />
-            <stop offset="0.8" stopColor="#fff" stopOpacity={1} />
-            <stop offset="1" stopColor="#fff" stopOpacity={0.15} />
-          </linearGradient>
-          <mask id={`${uid}-fademask`}>
-            <rect x={nowX} y={0} width={W - nowX} height={H} fill={`url(#${uid}-fade)`} />
-          </mask>
-          <clipPath id={`${uid}-areaclip`}>
-            <motion.rect
-              x={PL - 1}
-              y={0}
-              height={H}
-              initial={{ width: from(0, nowX - PL + 1) }}
-              animate={{ width: nowX - PL + 1 }}
-              transition={t(0.3, 0.55, [0.45, 0, 0.3, 1])}
-            />
-          </clipPath>
-          <clipPath id={`${uid}-fcclip`}>
-            <motion.rect
-              x={nowX - 4}
-              y={0}
-              height={H}
-              initial={{ width: from(0, PR - nowX + 8) }}
-              animate={{ width: PR - nowX + 8 }}
-              transition={t(1.72, 0.4, [0.2, 0, 0, 1])}
-            />
-          </clipPath>
-        </defs>
+        <div key={current} className="relative">
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="block overflow-visible" aria-hidden>
+            <defs>
+              <linearGradient id={`${uid}-line`} gradientUnits="userSpaceOnUse" x1={PL} x2={geo.x(geo.hl)} y1={0} y2={0}>
+                <stop offset="0" stopColor={LAVENDER} stopOpacity={0.32} />
+                <stop offset="1" stopColor={LAVENDER} stopOpacity={1} />
+              </linearGradient>
+              <linearGradient id={`${uid}-area`} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stopColor="#9a8fe0" stopOpacity={0.2} />
+                <stop offset="1" stopColor="#9a8fe0" stopOpacity={0.01} />
+              </linearGradient>
+              <pattern
+                id={`${uid}-hatch`}
+                width="5"
+                height="5"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(-45)"
+              >
+                <rect width="2.4" height="5" fill="#c4bcff" fillOpacity={0.07} />
+              </pattern>
+              <linearGradient id={`${uid}-fade`} gradientUnits="userSpaceOnUse" x1={nowX} x2={PR} y1={0} y2={0}>
+                <stop offset="0" stopColor="#fff" stopOpacity={1} />
+                <stop offset="0.8" stopColor="#fff" stopOpacity={1} />
+                <stop offset="1" stopColor="#fff" stopOpacity={0.15} />
+              </linearGradient>
+              <mask id={`${uid}-fademask`}>
+                <rect x={nowX} y={0} width={W - nowX} height={H} fill={`url(#${uid}-fade)`} />
+              </mask>
+            </defs>
 
-        {/* Grid + y labels */}
-        {geo.grid.map((v) => (
-          <g key={v}>
-            <line x1={PL} x2={PR} y1={geo.y(v)} y2={geo.y(v)} stroke="#fff" strokeOpacity={0.09} strokeWidth={0.5} />
-            <text x={33} y={geo.y(v)} dy="0.35em" textAnchor="end" className="fill-muted text-[0.6875rem]">
-              {formatValue(v)}
-            </text>
-          </g>
-        ))}
-        {ticks.map((tk) => (
-          <text
-            key={tk.index}
-            x={geo.x(tk.index)}
-            y={LABEL_Y}
-            dy="0.35em"
-            textAnchor="middle"
-            className="fill-muted text-[0.6875rem]"
-          >
-            {tk.label}
-          </text>
-        ))}
+            {geo.grid.map((v) => (
+              <line key={v} x1={PL} x2={PR} y1={geo.y(v)} y2={geo.y(v)} stroke="#fff" strokeOpacity={0.09} strokeWidth={0.5} />
+            ))}
 
-        {/* Area under observed line */}
-        <g clipPath={`url(#${uid}-areaclip)`}>
-          <path d={geo.area} fill={`url(#${uid}-area)`} />
-          <path d={geo.area} fill={`url(#${uid}-hatch)`} />
-        </g>
+            <g
+              className={anim("animate-[ui-grow-x_1.3s_var(--ease-grow)_0.2s_backwards] [--grow-radius:0px]")}
+            >
+              <path d={geo.area} fill={`url(#${uid}-area)`} />
+              <path d={geo.area} fill={`url(#${uid}-hatch)`} />
+            </g>
 
-        {/* Markers */}
-        <motion.g
-          onUpdate={jsDriven}
-          initial={{ opacity: from(0, 1) }}
-          animate={{ opacity: 1 }}
-          transition={t(0.82, 0.4, "easeOut")}
-        >
-          {markers.map((m) => {
-            const mx = geo.x(m.index);
-            return (
-              <g key={m.index}>
-                <title>{m.label}</title>
-                <line x1={mx} x2={mx} y1={TILE_Y + 12} y2={PB} stroke="#b4aae6" strokeOpacity={0.17} />
-                <rect x={mx - 12} y={TILE_Y - 12} width={24} height={24} rx={6} className="fill-hover" />
-                <foreignObject x={mx - 7} y={TILE_Y - 7} width={14} height={14}>
-                  <div className="flex size-3.5 items-center justify-center [&_svg]:size-3.5">{m.icon}</div>
-                </foreignObject>
+            {markers.map((m) => {
+              const mx = geo.x(m.index);
+              return (
+                <line
+                  key={m.index}
+                  x1={mx}
+                  x2={mx}
+                  y1={RULE_Y}
+                  y2={PB}
+                  stroke="#b4aae6"
+                  strokeOpacity={0.17}
+                  className={anim("animate-[ui-fade_0.5s_ease_0.9s_backwards]")}
+                />
+              );
+            })}
+            <g className={anim("animate-[ui-fade_0.5s_ease_0.9s_backwards]")}>
+              <title>{nowLabel}</title>
+              <line x1={nowX} x2={nowX} y1={RULE_Y} y2={PB} stroke="#b4aae6" strokeOpacity={0.24} />
+              <path
+                d={`M${nowX - 4.5},${NOW_Y} L${nowX + 4.5},${NOW_Y} L${nowX},${NOW_Y + 8} Z`}
+                fill="none"
+                stroke="#c5bef4"
+                strokeWidth={1.2}
+                strokeLinejoin="round"
+              />
+            </g>
+
+            <g className={anim("animate-[ui-grow-x_1s_var(--ease-grow)_1.75s_backwards] [--grow-radius:0px]")}>
+              <g mask={`url(#${uid}-fademask)`}>
+                <path d={geo.outer} fill="#c8509f" fillOpacity={0.11} />
+                <path d={geo.inner} fill="#b482e6" fillOpacity={0.22} />
               </g>
-            );
-          })}
-          <g>
-            <title>{nowLabel}</title>
-            <line x1={nowX} x2={nowX} y1={NOW_Y + 6} y2={PB} stroke="#b4aae6" strokeOpacity={0.24} />
-            <path
-              d={`M${nowX - 4.6},${NOW_Y - 4} L${nowX + 4.6},${NOW_Y - 4} L${nowX},${NOW_Y + 4} Z`}
-              fill="none"
-              stroke="#c5bef4"
-              strokeWidth={1.2}
-              strokeLinejoin="round"
+              <path d={geo.dash} fill="none" stroke={DASH} strokeWidth={1.5} strokeDasharray="4 3" />
+            </g>
+
+            {[0, 1].map((k) => (
+              <path
+                key={`b${k}`}
+                d={geo.basePath}
+                fill="none"
+                stroke={k ? LAVENDER : `url(#${uid}-line)`}
+                strokeOpacity={k ? 0.08 : 1}
+                strokeWidth={k ? 5 : 1.75}
+                strokeLinecap="round"
+                pathLength={1}
+                strokeDasharray={1}
+                className={anim("animate-[ui-draw_1.1s_var(--ease-grow)_0.12s_backwards]")}
+              />
+            ))}
+            {[0, 1].map((k) => (
+              <path
+                key={`h${k}`}
+                d={geo.hiPath}
+                fill="none"
+                stroke={PINK}
+                strokeOpacity={k ? 0.1 : 1}
+                strokeWidth={k ? 6 : 2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pathLength={1}
+                strokeDasharray={1}
+                className={anim("animate-[ui-draw_0.5s_var(--ease-grow)_1.15s_backwards]")}
+              />
+            ))}
+
+            {geo.dots.map(([cx, cy], i) => (
+              <circle
+                key={i}
+                cx={cx}
+                cy={cy}
+                r={2.5}
+                fill="#1c1c1e"
+                stroke={PINK}
+                strokeWidth={1.5}
+                className={cn(
+                  FILL_BOX,
+                  anim(
+                    `[--pop-from:0.2] ${["animate-[ui-pop_0.32s_var(--ease-grow)_1.5s_backwards]", "animate-[ui-pop_0.32s_var(--ease-grow)_1.59s_backwards]", "animate-[ui-pop_0.32s_var(--ease-grow)_1.68s_backwards]"][i] ?? "animate-[ui-pop_0.32s_var(--ease-grow)_1.68s_backwards]"}`,
+                  ),
+                )}
+              />
+            ))}
+            <circle
+              cx={geo.now[0]}
+              cy={geo.now[1]}
+              r={5.25}
+              fill={PINK}
+              fillOpacity={0.5}
+              className={cn(FILL_BOX, anim("animate-[ui-ping_2.4s_ease-out_2s_infinite_backwards] [--ping-to:1.5]"))}
             />
-          </g>
-        </motion.g>
+            <circle
+              cx={geo.now[0]}
+              cy={geo.now[1]}
+              r={4}
+              fill={PINK}
+              className={cn(FILL_BOX, anim("animate-[ui-pop_0.36s_var(--ease-grow)_1.65s_backwards] [--pop-from:0.2]"))}
+            />
 
-        {/* Forecast band */}
-        <g clipPath={`url(#${uid}-fcclip)`}>
-          <g mask={`url(#${uid}-fademask)`}>
-            <path d={geo.outer} fill="#c8509f" fillOpacity={0.11} />
-            <path d={geo.inner} fill="#b482e6" fillOpacity={0.22} />
-          </g>
-          <path d={geo.dash} fill="none" stroke={DASH} strokeWidth={1.5} strokeDasharray="4 3" />
-        </g>
+            {read !== null && (
+              <g pointerEvents="none">
+                <line x1={geo.x(read)} x2={geo.x(read)} y1={PT} y2={PB} stroke="#fff" strokeOpacity={0.4} strokeDasharray="1 3" />
+                <circle cx={geo.x(read)} cy={geo.y(readValue)} r={4.5} fill="#1c1c1e" stroke={PINK} strokeWidth={1.5} />
+              </g>
+            )}
+          </svg>
 
-        {/* Observed line */}
-        <motion.path
-          d={geo.basePath}
-          fill="none"
-          stroke={`url(#${uid}-line)`}
-          strokeWidth={1.75}
-          strokeLinecap="round"
-          initial={{ pathLength: from(0, 1) }}
-          animate={{ pathLength: 1 }}
-          transition={t(0.05, 0.72)}
-        />
-        <motion.path
-          d={geo.hiPath}
-          fill="none"
-          stroke={PINK}
-          strokeWidth={2}
-          onUpdate={jsDriven}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          initial={{ pathLength: from(0, 1), opacity: from(0, 1) }}
-          animate={{ pathLength: 1, opacity: 1 }}
-          transition={{ ...t(1.12, 0.4, [0.4, 0, 0.6, 1]), opacity: { duration: 0, delay: animate ? 1.12 : 0 } }}
-        />
+          {geo.grid.map((v) => (
+            <span
+              key={v}
+              className="pointer-events-none absolute left-0 w-[34px] text-right text-[11.5px] leading-[14px] text-muted"
+              style={{ top: `calc(${pct(geo.y(v), H)} - 7px)` }}
+            >
+              {formatValue(v)}
+            </span>
+          ))}
+          {ticks.map((tk) => (
+            <span
+              key={tk.index}
+              className="pointer-events-none absolute top-[calc(100%+8px)] -translate-x-1/2 text-[11.5px] leading-[14px] whitespace-nowrap text-muted"
+              style={{ left: pct(geo.x(tk.index), W) }}
+            >
+              {tk.label}
+            </span>
+          ))}
 
-        {/* Now dot: faint placeholder first, then solid */}
-        <circle cx={geo.now[0]} cy={geo.now[1]} r={3.5} fill={PINK} fillOpacity={0.22} />
-        {geo.dots.map(([cx, cy], i) => (
-          <motion.circle
-            key={i}
-            cx={cx}
-            cy={cy}
-            r={2.6}
-            fill="#1c1c1e"
-            stroke={PINK}
-            strokeWidth={1.5}
-            style={{ transformBox: "fill-box", transformOrigin: "center" }}
-            initial={{ scale: from(0, 1) }}
-            animate={{ scale: 1 }}
-            transition={t(1.45 + i * 0.05, 0.25, [0.34, 1.56, 0.64, 1])}
-          />
-        ))}
-        <motion.circle
-          cx={geo.now[0]}
-          cy={geo.now[1]}
-          r={3.6}
-          fill={PINK}
-          style={{ transformBox: "fill-box", transformOrigin: "center" }}
-          initial={{ scale: from(0, 1) }}
-          animate={{ scale: 1 }}
-          transition={t(1.5, 0.25, [0.34, 1.56, 0.64, 1])}
-        />
-      </svg>
-
-      {stats.length > 0 && (
-        <dl className="mt-[1.15625rem] grid gap-2" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
-          {stats.map((s) => (
-            <div key={s.label} className="rounded-lg bg-raised px-3 py-2.5">
-              <dt className="text-[0.8125rem] leading-[1.125rem] text-fg-soft">{s.label}</dt>
-              <dd className="flex items-baseline gap-1.5 leading-7">
+          {markers.map((m) => {
+            const point = pointLabel(m.index);
+            const change = `+${Math.round((actual[geo.nowI] / geo.valueAt(m.index) - 1) * 100)}%`;
+            return (
+              <button
+                key={m.index}
+                type="button"
+                aria-label={text.marker({ label: m.label, point, change })}
+                className="group/marker absolute h-[22px] w-6 -translate-x-1/2 -translate-y-full p-0 outline-none"
+                style={{ left: pct(geo.x(m.index), W), top: pct(RULE_Y, H) }}
+              >
                 <span
                   className={cn(
-                    "text-xl font-medium tracking-[-0.01em]",
-                    s.tone === "highlight" ? "text-[#f774bf]" : "text-fg",
+                    "flex size-full items-center justify-center rounded-[6px] bg-hover text-white ring-card group-focus-visible/marker:outline-2 group-focus-visible/marker:outline-accent [&_svg]:size-[13px]",
+                    anim("animate-[ui-pop_0.42s_var(--ease-grow)_1s_backwards] [--pop-from:1] [--pop-y:-6px]"),
+                  )}
+                >
+                  {m.icon}
+                </span>
+                <span className="pointer-events-none absolute top-full left-1/2 z-10 mt-2 flex h-[77px] w-[120px] flex-col justify-center rounded-[9px] bg-surface px-2.5 text-left opacity-0 [box-shadow:0_0_0_0.5px_rgba(0,0,0,0.08),0_4px_12px_-2px_rgba(0,0,0,0.12),0_1px_2px_rgba(0,0,0,0.06)] [transform:translate(-50%,-4px)] [transition:opacity_160ms_ease,transform_160ms_var(--ease-grow)] group-hover/marker:opacity-100 group-hover/marker:[transform:translate(-50%,0)]">
+                  <span className="text-[13px] leading-[18px] font-medium text-white">{m.label}</span>
+                  <span className="text-xs leading-[15px] text-muted">{point}</span>
+                  <span className="text-xs leading-[15px] font-medium text-[#f472b6]">{change}</span>
+                </span>
+              </button>
+            );
+          })}
+
+          {read !== null && (
+            <div
+              key={read}
+              className="pointer-events-none absolute z-10 w-max rounded-[9px] bg-surface px-2.5 py-2 [box-shadow:0_0_0_0.5px_rgba(0,0,0,0.08),0_4px_12px_-2px_rgba(0,0,0,0.12),0_1px_2px_rgba(0,0,0,0.06)]"
+              style={{
+                left: pct(geo.x(read), W),
+                top: `calc(${pct(geo.y(readValue), H)} - 43px)`,
+                transform: side ? "translateX(calc(-100% - 12px))" : "translateX(12px)",
+              }}
+            >
+              <div className="text-[11.5px] leading-[14px] text-muted">{pointLabel(read)}</div>
+              <div className="mt-1 flex items-center gap-1.5 text-[13px] leading-4">
+                <span className="h-[3px] w-2 rounded-[2px] bg-[#f472b6]" />
+                <span className="font-medium text-white">{formatValue(readValue)}</span>
+                <span className="text-muted">{text.unit}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {stats.length > 0 && (
+        <div className="mt-6 grid gap-2" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
+          {stats.map((s) => (
+            <div key={s.label} className="rounded-[9px] bg-white/4 px-3 pt-2.5 pb-3">
+              <span className="block text-xs leading-[15px] text-fg-soft">{s.label}</span>
+              <div className="mt-[5px] flex items-baseline gap-[5px]">
+                <b
+                  className={cn(
+                    "text-xl leading-6 font-medium tracking-[-0.4px]",
+                    s.tone === "highlight" ? "text-[#f472b6]" : "text-white",
                   )}
                 >
                   {s.value}
-                </span>
-                {s.unit && <span className="text-xs text-muted">{s.unit}</span>}
+                </b>
+                {s.unit && <span className="text-xs leading-[15px] text-muted">{s.unit}</span>}
                 {s.badge && (
-                  <span className="ml-0.5 self-center rounded-[0.3125rem] bg-[#463426] px-1.5 text-xs leading-[1.1875rem] text-[#f7a967]">
+                  <em className="ml-[2.5px] self-center rounded-[5px] bg-[#f28a2e]/16 px-1.5 text-xs leading-[15px] font-medium text-[#f5a25c] not-italic">
                     {s.badge}
-                  </span>
+                  </em>
                 )}
-              </dd>
+              </div>
             </div>
           ))}
-        </dl>
+        </div>
       )}
+      <span className="sr-only text-[13px] text-fg-soft" aria-live="polite">
+        {read !== null && text.reading({ point: pointLabel(read), value: formatValue(readValue) })}
+      </span>
     </section>
   );
 }

@@ -26,17 +26,17 @@ const meta = {
     blocks,
     autoPlay: true,
     thinkingMs: 900,
-    charsPerSecond: 105,
-    queue: [{ id: "q1", text: "Add a packing list for March weather" }],
+    charsPerSecond: 95,
+    defaultQueue: [{ id: "q1", text: "Add a packing list for March weather" }],
     modes: [
-      { value: "chat", label: "Chat" },
+      { value: "chat", label: "Chat", readOnly: true },
       { value: "act", label: "Act" },
     ],
     defaultMode: "act",
     permissions: [
-      { value: "ask", label: "Ask first" },
-      { value: "auto", label: "Auto-approve" },
-      { value: "read", label: "Read only" },
+      { value: "ask", label: "Ask first", description: "Asks before every change" },
+      { value: "auto", label: "Auto-edit", description: "Edits files, asks for the rest" },
+      { value: "full", label: "Full access", description: "Runs commands without asking" },
     ],
     defaultPermission: "ask",
     contextPercent: 34,
@@ -60,7 +60,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/run-controls-dark.mp4`): think, stream, get steered, finish. */
-export const Overview: Story = {};
+export const Overview: Story = {
+  args: { pauses: [{ at: 153, ms: 8000 }] },
+  decorators: [
+    (Story) => (
+      <div className="flex min-h-[502px] w-full items-center justify-center">
+        <Story />
+      </div>
+    ),
+  ],
+};
 
 export const Thinking: Story = { args: { autoPlay: false, status: "thinking" } };
 export const Done: Story = { args: { autoPlay: false, status: "done", contextPercent: 55 } };
@@ -71,7 +80,7 @@ export const Controlled: Story = {
   render: (args) => {
     const [status, setStatus] = useState<RunStatus>("writing");
     const [mode, setMode] = useState("chat");
-    const [permission, setPermission] = useState("read");
+    const [permission, setPermission] = useState("full");
     return (
       <RunControls
         {...args}
@@ -110,7 +119,7 @@ export const Translated: Story = {
       escKey: "Esc",
       toStop: "para parar",
       next: "Seguinte",
-      removeQueued: (text) => `Remover pedido em fila: ${text}`,
+      removeQueued: (text) => `Remover “${text}” da fila`,
       retry: "Repetir",
       steerAgent: "Orientar o agente",
       messageAgent: "Escrever ao agente",

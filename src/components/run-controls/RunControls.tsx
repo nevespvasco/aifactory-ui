@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
-import { ArrowUp, Check, ChevronDown, CornerDownRight, RotateCw, Shield, X } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, CornerDownRight, Shield } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -21,6 +21,18 @@ export interface QueuedPrompt {
 export interface RunControlsOption {
   value: string;
   label: string;
+  /** Secondary line under the label in the permission menu. */
+  description?: string;
+  /** For modes: the agent only talks in this mode, so the permission menu is dimmed and disabled. */
+  readOnly?: boolean;
+}
+
+/** A moment of the auto-played run where it waits, e.g. for the user to steer it. */
+export interface RunPause {
+  /** Number of characters already streamed when the wait starts. */
+  at: number;
+  /** How long it waits, in ms. */
+  ms: number;
 }
 
 export type RunStatus = "thinking" | "writing" | "done" | "stopped";
@@ -63,6 +75,26 @@ export interface RunControlsLabels {
   contextUsed: (percent: number) => string;
   /** Accessible name of the stop button. */
   stop: string;
+  /** Accessible name of the run panel. `agent` is the agent name when it is plain text. */
+  run: (agent: string) => string;
+  /** Polite status line for screen readers: agent, state label and queue length. */
+  status: (info: { agent: string; status: string; queued: number }) => string;
+  /** Hidden hint on the composer while a run is active. */
+  hintRunning: string;
+  /** Hidden hint on the composer while idle or stopped. */
+  hintIdle: string;
+  /** Accessible name of the permission menu button. */
+  permissions: (current: string) => string;
+  /** Heading of the permission menu. */
+  permissionsTitle: string;
+  /** Hidden text after the context percentage. */
+  contextOf: string;
+  /** Status line after a stop; `words` is how many words were written. */
+  stoppedAt: (words: number) => string;
+  /** Button that continues a stopped run. */
+  resume: string;
+  /** Button that hides the stopped notice. */
+  dismiss: string;
   /** Accessible name of the send button. */
   send: string;
 }
@@ -77,16 +109,26 @@ const defaultLabels: RunControlsLabels = {
   escKey: "Esc",
   toStop: "to stop",
   next: "Next",
-  removeQueued: (text) => `Remove queued prompt: ${text}`,
+  removeQueued: (text) => `Remove “${text}” from the queue`,
   retry: "Retry",
-  steerAgent: "Steer the agent",
+  steerAgent: "Steer or queue a message",
   messageAgent: "Message the agent",
   steerPlaceholder: "Steer the agent, or queue what's next…",
   idlePlaceholder: "Ask the agent…",
   mode: "Mode",
   contextUsed: (percent) => `${percent}% of context used`,
-  stop: "Stop",
-  send: "Send",
+  stop: "Stop the run (Esc)",
+  send: "Send (Enter)",
+  run: (agent) => `${agent} run`,
+  status: ({ agent, status, queued }) => `${agent}: ${status}${queued > 0 ? `, ${queued} queued` : ""}`,
+  hintRunning: "Enter steers the agent now, Option Enter queues the message, Escape stops the run",
+  hintIdle: "Enter sends, Shift Enter adds a new line",
+  permissions: (current) => `Permissions: ${current}`,
+  permissionsTitle: "What the agent may do",
+  contextOf: "of the context in use",
+  stoppedAt: (words) => `Stopped at ${words} words`,
+  resume: "Resume",
+  dismiss: "Dismiss",
 };
 
 export interface RunControlsProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
@@ -112,8 +154,12 @@ export interface RunControlsProps extends Omit<HTMLAttributes<HTMLElement>, "chi
   thinkingMs?: number;
   /** Streaming speed while auto-playing. */
   charsPerSecond?: number;
-  /** Prompts queued behind the current run. */
+  /** Waits during the auto-played run. */
+  pauses?: RunPause[];
+  /** Prompts queued behind the current run (controlled). */
   queue?: QueuedPrompt[];
+  /** Initial queue when uncontrolled; removing a prompt then removes it from the panel. */
+  defaultQueue?: QueuedPrompt[];
   /** Called when a queued prompt's remove button is pressed. */
   onRemoveQueued?: (id: string) => void;
   /** Interaction modes shown in the segmented switch. */
@@ -150,16 +196,27 @@ export interface RunControlsProps extends Omit<HTMLAttributes<HTMLElement>, "chi
   onSend?: (text: string) => void;
   /** Called when Retry is pressed after a run ends. */
   onRetry?: () => void;
+  /** Called when Resume is pressed on a stopped run. */
+  onResume?: () => void;
+  /** Called when the stopped notice is dismissed. */
+  onDismiss?: () => void;
 }
+
+const pixelAnim = [
+  "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]",
+  "animate-[ui-pixel_1.2s_ease-in-out_0.12s_infinite_both]",
+  "animate-[ui-pixel_1.2s_ease-in-out_0.24s_infinite_both]",
+  "animate-[ui-pixel_1.2s_ease-in-out_0.36s_infinite_both]",
+  "animate-[ui-pixel_1.2s_ease-in-out_0.48s_infinite_both]",
+];
 
 function PixelGrid({ live }: { live?: boolean }) {
   return (
-    <span aria-hidden className="grid size-3 shrink-0 grid-cols-3 gap-[1.5px]">
+    <span aria-hidden className="grid w-3 shrink-0 grid-cols-3 gap-[1.5px]">
       {Array.from({ length: 9 }, (_, i) => (
-        <span
+        <i
           key={i}
-          className={cn("rounded-[0.5px] bg-[#5b8def]", live && "animate-pulse-soft")}
-          style={live ? { animationDelay: `${-((i * 7) % 9) * 0.17}s`, animationDuration: "1.2s" } : undefined}
+          className={cn("block size-[3px] rounded-[1px] bg-[#4d8dff]/85", live && pixelAnim[Math.floor(i / 3) + (i % 3)])}
         />
       ))}
     </span>
@@ -167,19 +224,20 @@ function PixelGrid({ live }: { live?: boolean }) {
 }
 
 function ContextRing({ value }: { value: number }) {
-  const c = 2 * Math.PI * 5;
+  const c = 2 * Math.PI * 6;
   return (
-    <svg viewBox="0 0 14 14" className="size-3.5 -rotate-90" aria-hidden>
-      <circle cx="7" cy="7" r="5" fill="none" stroke="#3a3a3d" strokeWidth="2" />
+    <svg viewBox="0 0 16 16" className="size-4 shrink-0 -rotate-90" aria-hidden>
+      <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeOpacity={0.25} strokeWidth="2" />
       <circle
-        cx="7"
-        cy="7"
-        r="5"
+        cx="8"
+        cy="8"
+        r="6"
         fill="none"
-        stroke="#9b9ba0"
+        stroke="currentColor"
         strokeWidth="2"
         strokeLinecap="round"
         strokeDasharray={`${(Math.min(100, Math.max(0, value)) / 100) * c} ${c}`}
+        className="transition-[stroke-dasharray] duration-400 ease-out-quint"
       />
     </svg>
   );
@@ -189,6 +247,8 @@ const fmtElapsed = (ms: number) => {
   const s = Math.max(1, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
+
+const plain = (node: ReactNode) => (typeof node === "string" || typeof node === "number" ? String(node) : "");
 
 /** Live run panel: the streaming reply, stop/steer/queue controls and the composer toolbar. */
 export function RunControls({
@@ -202,8 +262,10 @@ export function RunControls({
   formatElapsed = fmtElapsed,
   autoPlay = false,
   thinkingMs = 900,
-  charsPerSecond = 105,
-  queue = [],
+  charsPerSecond = 95,
+  pauses = [],
+  queue: queueProp,
+  defaultQueue,
   onRemoveQueued,
   modes = [],
   mode: modeProp,
@@ -222,18 +284,23 @@ export function RunControls({
   onSteer,
   onSend,
   onRetry,
+  onResume,
+  onDismiss,
   onKeyDown: onRootKeyDown,
   className,
   ...props
 }: RunControlsProps) {
   const text = { ...defaultLabels, ...labelOverrides };
+  const hintId = useId();
   const total = blocks.reduce((n, b) => n + b.text.length, 0);
   const [run, setRun] = useState(0); // bump to replay
   // api-audit-ignore mirror-state `chars` and `auto` are the auto-play clock (animation phases); `autoPlay` only picks their first frame, `status` drives the rest.
   const [chars, setChars] = useState(autoPlay ? 0 : total);
   const [auto, setAuto] = useState<RunStatus>(autoPlay ? "thinking" : statusProp);
   const [elapsed, setElapsed] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
   const [draft, setDraft] = useState("");
+  const [queue, setQueue] = useControllableState<QueuedPrompt[]>({ value: queueProp, defaultValue: defaultQueue ?? [] });
   const [mode, setMode] = useControllableState<string | undefined>({
     value: modeProp,
     defaultValue: defaultMode ?? modes[0]?.value,
@@ -246,7 +313,8 @@ export function RunControls({
   });
   const viewport = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
-  const stopped = useRef(false);
+  const clock = useRef({ chars: autoPlay ? 0 : total, playing: autoPlay });
+  const [playing, setPlaying] = useState(autoPlay);
 
   const status = autoPlay ? auto : statusProp;
   const active = status === "thinking" || status === "writing";
@@ -262,19 +330,48 @@ export function RunControls({
       setChars(total);
       return;
     }
-    stopped.current = false;
-    setChars(0);
-    setAuto("thinking");
-    const start = performance.now();
+    if (!playing) return;
+    const waits = [...pauses].sort((a, b) => a.at - b.at);
+    const charsAt = (ms: number) => {
+      let t = ms - thinkingMs;
+      if (t <= 0) return 0;
+      let n = 0;
+      for (const w of waits) {
+        const run = ((w.at - n) / charsPerSecond) * 1000;
+        if (t < run) return n + (t * charsPerSecond) / 1000;
+        t -= run;
+        n = w.at;
+        if (t < w.ms) return n;
+        t -= w.ms;
+      }
+      return Math.min(total, n + (t * charsPerSecond) / 1000);
+    };
+    const timeAt = (count: number) => {
+      let ms = thinkingMs;
+      let n = 0;
+      for (const w of waits) {
+        if (w.at > count) break;
+        ms += ((w.at - n) / charsPerSecond) * 1000 + w.ms;
+        n = w.at;
+      }
+      return ms + ((count - n) / charsPerSecond) * 1000;
+    };
+    const resumeAt = clock.current.chars;
+    const start = performance.now() - (resumeAt > 0 ? timeAt(resumeAt) : 0);
+    if (resumeAt === 0) {
+      setChars(0);
+      setAuto("thinking");
+    }
     const tick = () => {
-      if (stopped.current) return clearInterval(timer);
       const t = performance.now() - start;
       setElapsed(t);
       if (t >= thinkingMs) {
-        const n = Math.min(total, Math.floor(((t - thinkingMs) / 1000) * charsPerSecond));
+        const n = Math.min(total, Math.floor(charsAt(t)));
+        clock.current.chars = n;
         setChars(n);
         if (n >= total) {
           setAuto("done");
+          setPlaying(false);
           return clearInterval(timer);
         }
         setAuto("writing");
@@ -282,7 +379,7 @@ export function RunControls({
     };
     const timer = setInterval(tick, 16);
     return () => clearInterval(timer);
-  }, [autoPlay, run, total, thinkingMs, charsPerSecond]);
+  }, [autoPlay, run, playing, total, thinkingMs, charsPerSecond, pauses]);
 
   // keep the newest text in view
   useEffect(() => {
@@ -294,10 +391,29 @@ export function RunControls({
 
   const stop = useCallback(() => {
     if (!active) return;
-    stopped.current = true;
+    setPlaying(false);
+    setDismissed(false);
     setAuto("stopped");
     onStop?.();
   }, [active, onStop]);
+
+  const resume = () => {
+    onResume?.();
+    if (autoPlay) {
+      setAuto("writing");
+      setPlaying(true);
+    }
+  };
+
+  const replay = () => {
+    onRetry?.();
+    if (autoPlay) {
+      clock.current.chars = 0;
+      setDismissed(false);
+      setPlaying(true);
+      setRun((r) => r + 1);
+    }
+  };
 
   const submit = () => {
     const text = draft.trim();
@@ -326,6 +442,7 @@ export function RunControls({
     left -= take;
   }
   const steered = shown.some((b) => b.steer);
+  const words = shown.reduce((n, b) => n + b.text.split(/\s+/).filter(Boolean).length, 0);
   const ctx =
     contextPercent == null
       ? undefined
@@ -341,117 +458,169 @@ export function RunControls({
         : status === "stopped"
           ? text.stopped
           : text.done;
+  const agent = plain(agentName);
+  const currentPermission = permissions.find((p) => p.value === permission);
+  const lockPermissions = !!modes.find((m) => m.value === mode)?.readOnly;
+  const ghost =
+    "inline-flex h-6 items-center rounded-md px-1.5 text-xs font-medium text-muted transition-colors duration-[160ms] hover:bg-fill hover:text-fg";
 
   return (
     <section
       {...props}
+      aria-label={props["aria-label"] ?? (agent ? text.run(agent) : undefined)}
       onKeyDown={onKeyDown}
-      className={cn("@container flex w-full max-w-[32.5rem] flex-col rounded-[0.875rem] border border-line bg-[#1c1c1e] text-[0.8125rem] shadow-card", className)}
+      className={cn(
+        "@container relative flex w-full max-w-[32.5rem] flex-col rounded-[10px] bg-surface text-[13px] ring-card",
+        className,
+      )}
     >
+      <p role="status" className="sr-only m-0!">
+        {text.status({ agent, status: statusLabel, queued: queue.length })}
+      </p>
       {/* transcript */}
       <div
-        ref={viewport}
-        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
+        role="region"
         tabIndex={0}
-        role="log"
         aria-label={text.conversation}
-        aria-live="polite"
-        aria-busy={active}
-        className="h-[13rem] overflow-y-auto rounded-t-[0.875rem] px-4 pb-0.5 pt-4 -outline-offset-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={
-          scrolled
-            ? { maskImage: "linear-gradient(to bottom, transparent 0, #000 22px)", WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 22px)" }
-            : undefined
-        }
+        className="relative h-[252px] shrink-0 px-4 pt-4 pb-2 outline-none focus-visible:-outline-offset-2"
       >
-        <div className="flex justify-end">
-          <p className="m-0 max-w-[25rem] rounded-xl border border-line bg-[#252527] px-3 py-[0.375rem] leading-5 text-fg">{prompt}</p>
+        <div
+          ref={viewport}
+          onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
+          aria-busy={active}
+          className="h-[228px] animate-[ui-in_0.42s_var(--ease-out-quint)_both] overflow-y-auto [--in-blur:2px] [--in-y:6px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          style={
+            scrolled
+              ? { maskImage: "linear-gradient(to bottom, transparent 0, #000 22px)", WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 22px)" }
+              : undefined
+          }
+        >
+          <div className="flex justify-end">
+            <p className="m-0 max-w-[25rem] rounded-[14px] bg-white/4 px-3 py-[7px] leading-5 whitespace-pre-wrap text-fg ring-inset">{prompt}</p>
+          </div>
+          <div className="mt-4 flex h-[15px] items-center gap-2 text-xs">
+            <span className="flex w-4 justify-center">{agentIcon ?? <PixelGrid live={active} />}</span>
+            <span className="font-medium text-fg">{agentName}</span>
+            <span className="text-muted">{statusLabel}</span>
+          </div>
+          <div className="pt-[9px] pl-6 leading-5 text-fg">
+            {status === "thinking" && (
+              <span className="flex h-[18px] items-center gap-1 pt-1.5" aria-label={text.thinking}>
+                {["", "[animation-delay:0.14s]", "[animation-delay:0.3s]"].map((d, i) => (
+                  <i key={i} className={cn("block size-[5px] animate-[ui-pulse_1.2s_ease-in-out_infinite] rounded-full bg-fg-soft [--pulse-min:0.3]", d)} />
+                ))}
+              </span>
+            )}
+            {status !== "thinking" &&
+              shown.map((b, i) => {
+                const last = i === shown.length - 1;
+                return (
+                  <p key={i} className={cn("m-0 whitespace-pre-wrap", i > 0 && "mt-5", b.steer && "mt-[1.125rem] leading-[1.25rem]")}>
+                    {b.steer && (
+                      <span className="mr-1.5 inline-flex h-[1.1875rem] translate-y-[-0.125rem] items-center gap-1.5 rounded-full bg-info-bg pr-2 pl-2 align-middle text-xs font-medium text-[#5aa9f2] animate-pop-in">
+                        <CornerDownRight className="size-3" strokeWidth={1.75} />
+                        {b.steer}
+                      </span>
+                    )}
+                    {b.text}
+                    {last && status === "writing" && (
+                      <span aria-hidden className="ml-1 inline-block h-3.5 w-[7px] translate-y-[2px] animate-[ui-pulse_1s_ease-in-out_infinite] rounded-[2px] bg-fg [--pulse-min:0.25]" />
+                    )}
+                  </p>
+                );
+              })}
+          </div>
         </div>
-        <div className="mt-[0.875rem] flex h-5 items-center gap-2 text-[0.75rem]">
-          <span className="flex w-4 justify-center">{agentIcon ?? <PixelGrid live={active} />}</span>
-          <span className="font-medium text-fg">{agentName}</span>
-          <span className="text-subtle">{statusLabel}</span>
-        </div>
-        <div className="pl-6 pt-[0.375rem] leading-5 text-fg">
-          {status === "thinking" && (
-            <span className="flex h-5 items-center gap-[0.3125rem]" aria-label={text.thinking}>
-              {[0, 1, 2].map((i) => (
-                <span
-                  key={i}
-                  className="size-1 animate-pulse-soft rounded-full bg-subtle"
-                  style={{ animationDelay: `${i * 0.18}s`, animationDuration: "1s" }}
-                />
-              ))}
-            </span>
-          )}
-          {status !== "thinking" &&
-            shown.map((b, i) => {
-              const last = i === shown.length - 1;
-              return (
-                <p key={i} className={cn("m-0", i > 0 && "mt-5", b.steer && "mt-[1.125rem] leading-[1.25rem]")}>
-                  {b.steer && (
-                    <span className="mr-1.5 inline-flex h-[1.1875rem] translate-y-[-0.125rem] items-center gap-1.5 rounded-full bg-info-bg pl-2 pr-2 align-middle text-[0.75rem] font-medium text-[#5aa9f2] animate-pop-in">
-                      <CornerDownRight className="size-3" strokeWidth={1.75} />
-                      {b.steer}
-                    </span>
-                  )}
-                  {b.text}
-                  {last && status === "writing" && (
-                    <span aria-hidden className="ml-1 inline-block h-[0.8125rem] w-[0.4375rem] translate-y-[0.125rem] rounded-[0.125rem] bg-muted" />
-                  )}
-                </p>
-              );
-            })}
-        </div>
-      </div>
-      {/* run status line */}
-      <div className="flex h-11 items-center justify-between pl-10 pr-4 text-[0.75rem] text-subtle">
-        {active ? (
-          <span className="flex items-center gap-1.5">
-            <kbd className="inline-flex h-[1.0625rem] items-center rounded-[0.25rem] border border-line-strong px-1 font-sans text-[0.65625rem] text-muted">
-              {text.escKey}
-            </kbd>
-            {text.toStop}
-          </span>
-        ) : (
-          <>
-            <span>{status === "stopped" ? text.stopped : text.doneIn(formatElapsed(autoPlay ? elapsed : (elapsedMs ?? elapsed)))}</span>
+        {status === "stopped" && !dismissed && (
+          <div className="absolute right-4 bottom-2 flex h-7 animate-[ui-fade_0.24s_ease_both] items-center gap-1.5 text-[12.5px] font-medium">
+            <button
+              type="button"
+              onClick={resume}
+              className="inline-flex h-7 items-center rounded-[7px] bg-white/90 px-2.5 text-[#161618] transition-colors duration-[160ms] hover:bg-white"
+            >
+              {text.resume}
+            </button>
             {onRetry && (
-              <button
-                type="button"
-                onClick={() => {
-                  onRetry();
-                  if (autoPlay) setRun((r) => r + 1);
-                }}
-                className="-mr-1.5 inline-flex h-6 animate-fade-in items-center gap-1.5 rounded-md px-1.5 text-[0.75rem] font-medium text-muted transition-colors hover:bg-raised hover:text-fg"
-              >
-                <RotateCw className="size-3.5" strokeWidth={1.5} />
+              <button type="button" onClick={replay} className="inline-flex h-7 items-center rounded-[7px] bg-white/8 px-2.5 text-fg transition-colors duration-[160ms] hover:bg-white/12">
                 {text.retry}
               </button>
             )}
-          </>
+            <button
+              type="button"
+              onClick={() => {
+                setDismissed(true);
+                onDismiss?.();
+              }}
+              className="inline-flex h-7 items-center rounded-[7px] px-2.5 text-muted transition-colors duration-[160ms] hover:bg-fill hover:text-fg"
+            >
+              {text.dismiss}
+            </button>
+          </div>
+        )}
+        {/* run status line */}
+        {!(status === "stopped" && dismissed) && (
+          <div className="absolute bottom-3.5 left-10 flex h-4 items-center gap-1.5 text-xs leading-4 text-muted">
+            {active ? (
+              <span className="inline-flex animate-[ui-fade_0.24s_ease_both] items-center gap-0.5">
+                <kbd className="inline-flex h-4 items-center rounded-[4px] bg-white/4 px-1 font-sans text-[11px] leading-4 text-muted [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.2)]">
+                  {text.escKey}
+                </kbd>
+                <span className="whitespace-pre">{`${text.toStop} `}</span>
+              </span>
+            ) : status === "stopped" ? (
+              <span className="animate-[ui-fade_0.24s_ease_both]">{text.stoppedAt(words)}</span>
+            ) : (
+              <>
+                <span>{text.doneIn(formatElapsed(autoPlay ? elapsed : (elapsedMs ?? elapsed)))}</span>
+                {onRetry && (
+                  <button type="button" onClick={replay} className={cn(ghost, "animate-fade-in")}>
+                    {text.retry}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         )}
       </div>
       {/* queue + composer */}
-      <div className="rounded-[0.875rem] bg-[#232325] p-1 pt-0 shadow-[0_-1px_0_rgb(255_255_255/0.03)]">
-        {queue.map((q, i) => (
-          <div key={q.id} className="flex h-10 items-center gap-2 pl-[0.6875rem] pr-1.5">
-            <svg viewBox="0 0 12 12" className="size-3 shrink-0 text-subtle" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden>
-              <path d="M1.5 3.500h9M1.500 6h9M1.500 8.500h9" />
-            </svg>
-            <span className="flex-1 truncate text-fg">{q.text}</span>
-            {i === 0 && <span className="text-[0.75rem] text-subtle">{text.next}</span>}
-            <button
-              type="button"
-              aria-label={text.removeQueued(q.text)}
-              onClick={() => onRemoveQueued?.(q.id)}
-              className="ml-1 inline-flex size-6 items-center justify-center rounded-md text-subtle transition-colors hover:bg-hover hover:text-fg"
-            >
-              <X className="size-3.5" strokeWidth={1.5} />
-            </button>
-          </div>
-        ))}
-        <div className={cn("rounded-xl border border-line bg-[#1b1b1d] transition-colors focus-within:border-line-strong", queue.length === 0 && "mt-1")}>
+      <div className={cn("rounded-[10px] bg-raised p-1", queue.length > 0 && "pt-1.5")}>
+        {queue.length > 0 && (
+          <ul className="m-0 list-none px-1 p-0">
+            {queue.map((q, i) => (
+              <li
+                key={q.id}
+                className="flex h-[30px] animate-[ui-in_0.36s_var(--ease-out-quint)_both] items-center gap-2 pr-0.5 pl-2 [--in-blur:2px] [--in-y:6px]"
+              >
+                <svg viewBox="0 0 14 14" className="size-3.5 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden>
+                  <path d="M2.5 4.5h9" />
+                  <path d="M2.5 7h9" />
+                  <path d="M2.5 9.5h9" />
+                </svg>
+                <span className="flex-1 truncate text-[12.5px] text-fg">{q.text}</span>
+                {i === 0 && <span className="text-[11.5px] text-faint">{text.next}</span>}
+                <button
+                  type="button"
+                  aria-label={text.removeQueued(q.text)}
+                  onClick={() => {
+                    setQueue(queue.filter((x) => x.id !== q.id));
+                    onRemoveQueued?.(q.id);
+                  }}
+                  className="inline-flex size-6 items-center justify-center rounded-md text-muted transition-colors duration-[160ms] hover:bg-fill hover:text-fg"
+                >
+                  <svg viewBox="0 0 14 14" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" aria-hidden>
+                    <path d="M3.5 3.5l7 7M10.5 3.5l-7 7" />
+                  </svg>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div
+          className={cn(
+            "rounded-[8px] bg-surface px-2 pt-2.5 pb-2 transition-shadow duration-[160ms] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.04)] focus-within:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.3),0_1px_2px_rgb(0_0_0/0.04)]",
+            queue.length > 0 && "mt-1",
+          )}
+        >
           <textarea
             rows={2}
             value={draft}
@@ -463,12 +632,16 @@ export function RunControls({
               }
             }}
             aria-label={active ? text.steerAgent : text.messageAgent}
+            aria-describedby={hintId}
             placeholder={active ? (steerPlaceholder ?? text.steerPlaceholder) : (idlePlaceholder ?? text.idlePlaceholder)}
-            className="block h-[3.125rem] w-full resize-none bg-transparent px-3 pt-[0.5625rem] leading-5 text-fg outline-none placeholder:text-subtle"
+            className="block h-10 w-full resize-none bg-transparent text-[13px] leading-5 text-fg outline-none placeholder:text-muted"
           />
-          <div className="flex h-11 items-center gap-1 px-2 pb-[1px]">
+          <span id={hintId} className="sr-only m-0!">
+            {active ? text.hintRunning : text.hintIdle}
+          </span>
+          <div className="mt-2 flex h-7 items-center gap-1.5">
             {modes.length > 0 && (
-              <div role="radiogroup" aria-label={text.mode} className="flex h-7 items-center rounded-md border border-line bg-[#252527] p-px">
+              <div role="radiogroup" aria-label={text.mode} className="flex h-7 items-center rounded-[7px] bg-white/4 p-0.5 ring-inset">
                 {modes.map((m) => (
                   <button
                     key={m.value}
@@ -477,8 +650,8 @@ export function RunControls({
                     aria-checked={mode === m.value}
                     onClick={() => setMode(m.value)}
                     className={cn(
-                      "h-full rounded-[0.4375rem] px-2.5 font-medium transition-colors",
-                      mode === m.value ? "bg-[#19191b] text-fg shadow-[0_0_0_1px_rgb(255_255_255/0.07)]" : "text-muted hover:text-fg",
+                      "h-6 rounded-[5px] px-2.5 text-[12.5px] font-medium transition-[color,background-color,box-shadow] duration-[180ms]",
+                      mode === m.value ? "bg-surface text-fg ring-card" : "text-muted",
                     )}
                   >
                     {m.label}
@@ -488,28 +661,34 @@ export function RunControls({
             )}
             {permissions.length > 0 && (
               <DropdownMenu.Root>
-                <DropdownMenu.Trigger className="group ml-1 inline-flex h-7 items-center gap-2 rounded-md px-2 text-muted transition-colors hover:bg-raised hover:text-fg data-[state=open]:bg-raised">
-                  <Shield className="size-4" strokeWidth={1.5} />
-                  {permissions.find((p) => p.value === permission)?.label}
-                  <ChevronDown className="size-3 text-subtle transition-transform duration-200 group-data-[state=open]:rotate-180" strokeWidth={1.5} />
+                <DropdownMenu.Trigger
+                  aria-label={text.permissions(currentPermission?.label ?? "")}
+                  disabled={lockPermissions}
+                  className="group inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2 text-[12.5px] text-muted transition-[color,background-color,opacity] duration-[160ms] hover:bg-fill hover:text-fg disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-muted data-[state=open]:bg-fill data-[state=open]:text-fg"
+                >
+                  <Shield className="size-4 transition-colors duration-[160ms]" strokeWidth={1.5} />
+                  <span>{currentPermission?.label}</span>
+                  <ChevronDown className="size-3 transition-colors duration-[160ms]" strokeWidth={1.5} />
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
                   <DropdownMenu.Content
                     align="start"
+                    side="top"
                     sideOffset={6}
-                    className="z-50 min-w-[10rem] animate-pop-in rounded-lg border border-line bg-overlay p-1 text-[0.8125rem] shadow-overlay"
+                    className="z-50 min-w-[15rem] animate-[ui-pop_0.18s_var(--ease-out-quint)_both] rounded-xl bg-overlay p-1 text-[13px] shadow-overlay ring-card-strong [--pop-from:0.96] [--pop-y:4px]"
                   >
-                    <DropdownMenu.RadioGroup
-                      value={permission}
-                      onValueChange={setPermission}
-                    >
+                    <DropdownMenu.Label className="px-2 pt-1.5 pb-1 text-[11.5px] text-muted">{text.permissionsTitle}</DropdownMenu.Label>
+                    <DropdownMenu.RadioGroup value={permission} onValueChange={setPermission}>
                       {permissions.map((p) => (
                         <DropdownMenu.RadioItem
                           key={p.value}
                           value={p.value}
-                          className="flex h-8 cursor-default select-none items-center justify-between gap-4 rounded-md px-2 text-fg-soft outline-none data-[highlighted]:bg-hover data-[highlighted]:text-fg"
+                          className="flex cursor-default items-center justify-between gap-4 rounded-lg px-2 py-1.5 text-fg outline-none select-none data-[highlighted]:bg-hover"
                         >
-                          {p.label}
+                          <span className="flex flex-col">
+                            <span>{p.label}</span>
+                            {p.description && <span className="text-xs text-muted">{p.description}</span>}
+                          </span>
                           <DropdownMenu.ItemIndicator>
                             <Check className="size-3.5" strokeWidth={1.75} />
                           </DropdownMenu.ItemIndicator>
@@ -522,9 +701,10 @@ export function RunControls({
             )}
             <span className="flex-1" />
             {ctx != null && (
-              <span className="mr-3 flex items-center gap-1.5 tabular-nums text-muted" aria-label={text.contextUsed(ctx)}>
+              <span className="relative mr-1.5 flex items-center gap-[5px] text-xs text-muted" aria-label={text.contextUsed(ctx)}>
                 <ContextRing value={ctx} />
-                {ctx}%
+                <span className="whitespace-pre">{`${ctx}% `}</span>
+                <span className="sr-only m-0!">{text.contextOf}</span>
               </span>
             )}
             {active ? (
@@ -532,9 +712,11 @@ export function RunControls({
                 type="button"
                 aria-label={text.stop}
                 onClick={stop}
-                className="inline-flex size-7 items-center justify-center rounded-full bg-solid text-solid-fg transition-[background-color,transform] hover:bg-solid-hover active:scale-[0.94]"
+                className="inline-flex size-7 animate-[ui-pop_0.26s_var(--ease-out-quint)_both] items-center justify-center rounded-[50%] bg-white/90 text-[#161618] transition-transform [--pop-from:0.9] active:scale-[0.94]"
               >
-                <span className="size-[0.5625rem] rounded-[0.125rem] bg-current" />
+                <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
+                  <rect x="4" y="4" width="8" height="8" rx="2" fill="currentColor" />
+                </svg>
               </button>
             ) : (
               <button
@@ -542,9 +724,9 @@ export function RunControls({
                 aria-label={text.send}
                 disabled={!draft.trim()}
                 onClick={submit}
-                className="inline-flex size-7 items-center justify-center rounded-full bg-solid text-solid-fg transition-[background-color,transform] hover:bg-solid-hover active:scale-[0.94] disabled:bg-[#262628] disabled:text-subtle"
+                className="inline-flex size-7 items-center justify-center rounded-[50%] bg-white/90 text-[#161618] transition-colors duration-[160ms] disabled:bg-white/8 disabled:text-white/30"
               >
-                <ArrowUp className="size-3.5" strokeWidth={1.75} />
+                <ArrowUp className="size-4" strokeWidth={1.75} />
               </button>
             )}
           </div>
