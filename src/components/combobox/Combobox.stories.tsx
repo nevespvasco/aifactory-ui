@@ -11,6 +11,7 @@ const reviewers: ComboboxOption[] = [
   { value: "leo", label: "Leo Martins", description: "Frontend", group: "Engineering" },
   { value: "nina", label: "Nina Petrova", description: "Backend", group: "Engineering" },
   { value: "tom", label: "Tom Becker", description: "iOS", group: "Engineering" },
+  { value: "elif", label: "Elif Yilmaz", description: "Head of Product", group: "Product" },
   { value: "ana", label: "Ana Silva", description: "Product Manager", group: "Product" },
   { value: "kai", label: "Kai Nakamura", description: "Product Analyst", group: "Product" },
 ];
@@ -22,7 +23,7 @@ const meta = {
   args: {
     options: reviewers,
     label: "Reviewers",
-    placeholder: "Add reviewers...",
+    placeholder: "Add reviewers…",
     multiple: true,
     onValueChange: fn(),
     onOpenChange: fn(),
@@ -41,7 +42,7 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/components/combobox-dark.mp4`). */
 export const Overview: Story = {
   args: { defaultOpen: true },
-  decorators: [(Story: () => ReactNode) => <div className="fixed inset-x-0 top-[51px] flex justify-center"><Story /></div>],
+  decorators: [(Story: () => ReactNode) => <div className="fixed inset-x-0 top-[56px] flex justify-center"><Story /></div>],
 };
 export const Closed: Story = {};
 export const Preselected: Story = { args: { defaultValue: ["maya", "sara"] } };
@@ -74,8 +75,8 @@ export const Translated: Story = {
       emptyText: "Sem resultados",
       selected: "selecionados",
       remove: (label) => `Remover ${label}`,
-      closeOptions: "Fechar opções",
-      openOptions: "Abrir opções",
+      closeOptions: "Fechar lista",
+      openOptions: "Abrir lista",
       toMove: "para mover",
       toToggle: "para alternar",
     },
