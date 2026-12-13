@@ -5,8 +5,8 @@
  */
 
 /*
- * Design tokens, sampled from the reference recordings (dark theme).
- * Recordings are 2x: 1788x1040 video px = 894x520 CSS px.
+ * Design tokens (dark theme), measured on the reference. Text levels are white at an alpha, as the reference authors
+ * them (they sit right on any surface and flip to black in the light theme).
  */
 @theme {
   --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
@@ -15,18 +15,23 @@
   /* Surfaces, darkest to lightest */
   --color-page: #111111; /* behind the preview stage */
   --color-sunken: #141416; /* inset panels, form cards */
-  --color-surface: #1b1b1d; /* cards, secondary buttons, fields */
+  --color-surface: #1c1c1e; /* cards, secondary buttons, fields */
   --color-canvas: #1f1f21; /* preview stage */
+  --color-card: #1c1c1f; /* the reference's card, one step from surface */
   --color-raised: #262628; /* selected card, hover, icon tiles */
   --color-overlay: #232325; /* menus, popovers, dialogs */
   --color-hover: #2c2c2f;
+  /* translucent fills, as the reference authors them: they sit on any surface and flip with the theme */
+  --color-fill: rgb(255 255 255 / 0.08);
+  --color-fill-soft: rgb(255 255 255 / 0.05);
+  --color-fill-faint: rgb(255 255 255 / 0.03);
 
   /* Text */
-  --color-fg: #ececee;
-  --color-fg-soft: #c4c4c8;
-  --color-muted: #9b9ba0;
-  --color-subtle: #8c8c92; /* 4.5:1 on page, surface and raised (was #6f6f75, 3.0 on raised) */
-  --color-faint: #4d4d52;
+  --color-fg: rgb(255 255 255 / 0.9);
+  --color-fg-soft: rgb(255 255 255 / 0.62);
+  --color-muted: rgb(255 255 255 / 0.46);
+  --color-subtle: rgb(255 255 255 / 0.45);
+  --color-faint: rgb(255 255 255 / 0.3);
 
   /* Lines */
   --color-line: rgb(255 255 255 / 0.07);
@@ -137,6 +142,80 @@
  * `data-style="classic"` selects the Classic look of the items that have one. In component code use the `light:` and
  * `classic:` variants for values that are not tokens.
  */
+/*
+ * Hairline rings. The reference outlines cards and controls with a 0.5px ring in box-shadow, not a border: it takes no
+ * layout space. As utilities over variables, so the light theme can swap them.
+ */
+:root {
+  --ring-card: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 2px 0 rgb(0 0 0 / 0.4);
+  --ring-card-soft: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 2px 0 rgb(0 0 0 / 0.4);
+  --ring-card-strong: 0 0 0 0.5px rgb(255 255 255 / 0.14), 0 1px 2px 0 rgb(0 0 0 / 0.4);
+  --ring-inset: inset 0 0 0 0.5px rgb(255 255 255 / 0.14);
+  --ring-inset-soft: inset 0 0 0 0.5px rgb(255 255 255 / 0.08);
+}
+@utility ring-card { box-shadow: var(--ring-card); }
+@utility ring-card-soft { box-shadow: var(--ring-card-soft); }
+@utility ring-card-strong { box-shadow: var(--ring-card-strong); }
+@utility ring-inset { box-shadow: var(--ring-inset); }
+@utility ring-inset-soft { box-shadow: var(--ring-inset-soft); }
+
+/*
+ * Light theme: set data-theme="light" on any ancestor. Values measured on the reference by pairing each element's colour
+ * in both themes. Its rule is regular: white/a over a dark surface becomes black/a' over white, so `--color-white` itself
+ * flips and every `white/NN` utility follows (text-white on a coloured fill turns black too, as it does there).
+ * Semantic backgrounds and code colours were not measured: derived from the measured foregrounds.
+ */
+[data-theme="light"] {
+  color-scheme: light;
+  --color-white: #000;
+  --color-page: #f5f5f5;
+  --color-sunken: #fcfcfc;
+  --color-surface: #fff;
+  --color-card: #fff;
+  --color-canvas: #fafafa;
+  --color-raised: #f3f3f3;
+  --color-overlay: #fff;
+  --color-hover: #ededed;
+  --color-fill: rgb(0 0 0 / 0.05);
+  --color-fill-soft: rgb(0 0 0 / 0.04);
+  --color-fill-faint: rgb(0 0 0 / 0.02);
+  --color-fg: rgb(0 0 0 / 0.88);
+  --color-fg-soft: rgb(0 0 0 / 0.61);
+  --color-muted: rgb(0 0 0 / 0.45);
+  --color-subtle: rgb(0 0 0 / 0.45);
+  --color-faint: rgb(0 0 0 / 0.27);
+  --color-line: rgb(0 0 0 / 0.06);
+  --color-line-strong: rgb(0 0 0 / 0.1);
+  --color-solid: rgb(0 0 0 / 0.88);
+  --color-solid-hover: #000;
+  --color-solid-fg: #fff;
+  --color-danger: #c4320a;
+  --color-danger-strong: #b42318;
+  --color-danger-bg: rgb(196 50 10 / 0.08);
+  --color-danger-bg-hover: rgb(196 50 10 / 0.12);
+  --color-danger-line: rgb(196 50 10 / 0.3);
+  --color-success: #1e8a4f;
+  --color-success-bg: rgb(30 138 79 / 0.1);
+  --color-warning: #b25e00;
+  --color-warning-bg: rgb(178 94 0 / 0.1);
+  --color-info: #006dcb;
+  --color-info-bg: rgb(0 109 203 / 0.08);
+  --color-accent: #0070d6;
+  --color-accent-soft: rgb(0 112 214 / 0.2);
+  --color-code-bg: #fff;
+  --color-code-plain: #1f1f21;
+  --color-code-keyword: #7c3aed;
+  --color-code-string: #0f766e;
+  --color-code-number: #b45309;
+  --color-code-comment: #8a8a8f;
+  --color-code-function: #1d6fd6;
+  --ring-card: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 1px -1px rgb(0 0 0 / 0.1), 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --ring-card-soft: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 1px -1px rgb(0 0 0 / 0.1), 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --ring-card-strong: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 1px 1px -1px rgb(0 0 0 / 0.1), 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --ring-inset: inset 0 0 0 0.5px rgb(0 0 0 / 0.1);
+  --ring-inset-soft: inset 0 0 0 0.5px rgb(0 0 0 / 0.06);
+}
+
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 @custom-variant classic (&:where([data-style="classic"], [data-style="classic"] *));
 
