@@ -333,7 +333,7 @@ export function AgentBranches({
         title={step.label}
         onClick={agent && onStepSelect ? () => onStepSelect(step, agent) : undefined}
         className={cn(
-          "absolute box-border overflow-hidden text-ellipsis whitespace-nowrap rounded-[0.3125rem] border px-[0.375rem] text-xs font-medium leading-5 transition-[filter] duration-150 hover:brightness-125",
+          "absolute box-border overflow-hidden text-ellipsis whitespace-nowrap rounded-[0.3125rem] border px-[0.375rem] text-xs font-medium leading-5 transition-[filter] hover:brightness-125",
           onStepSelect && "cursor-pointer",
         )}
         style={{

@@ -131,7 +131,7 @@ export function ShortcutList({
             <ToggleGroup.Item
               key={p.id}
               value={p.id}
-              className="relative h-[1.5625rem] rounded-[0.4375rem] px-2 text-[0.75rem] text-muted transition-colors duration-150 hover:text-fg data-[state=on]:text-fg"
+              className="relative h-[1.5625rem] rounded-[0.4375rem] px-2 text-[0.75rem] text-muted transition-colors hover:text-fg data-[state=on]:text-fg"
             >
               {platform === p.id && (
                 <motion.span

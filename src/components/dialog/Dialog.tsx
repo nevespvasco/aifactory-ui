@@ -75,7 +75,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
           {!hideClose && (
             <RadixDialog.Close
               aria-label={closeLabel}
-              className="absolute top-[0.8125rem] right-3.5 grid size-6 place-items-center rounded-sm text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+              className="absolute top-[0.8125rem] right-3.5 grid size-6 place-items-center rounded-sm text-muted transition-colors hover:bg-raised hover:text-fg"
             >
               <X className="size-3.5" strokeWidth={1.75} />
             </RadixDialog.Close>

@@ -172,7 +172,7 @@ export function CommitTrail({
         <button
           type="button"
           onClick={onBranchClick}
-          className="-mx-1.5 inline-flex h-7 items-center gap-1.5 rounded-sm px-1.5 text-[0.8125rem] font-medium text-fg transition-colors duration-150 hover:bg-raised"
+          className="-mx-1.5 inline-flex h-7 items-center gap-1.5 rounded-sm px-1.5 text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised"
         >
           {branch}
           <ChevronDown aria-hidden className="size-3 text-subtle" />

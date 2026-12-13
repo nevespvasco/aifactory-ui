@@ -298,7 +298,7 @@ export function MessageActions({
                         disabled={sent}
                         onClick={() => setSelected((s) => (on ? s.filter((x) => x !== r) : [...s, r]))}
                         className={cn(
-                          "h-7 rounded-[0.4375rem] border px-[0.625rem] text-[0.84375rem] transition-[background-color,color,opacity,border-color] duration-150",
+                          "h-7 rounded-[0.4375rem] border px-[0.625rem] text-[0.84375rem] transition-[background-color,color,opacity,border-color]",
                           on ? "border-line bg-raised text-fg" : "border-line text-muted hover:bg-raised hover:text-fg",
                           sent && !on && "opacity-45",
                         )}
@@ -324,7 +324,7 @@ export function MessageActions({
                     type="button"
                     disabled={selected.length === 0}
                     onClick={send}
-                    className="h-7 shrink-0 rounded-[0.4375rem] bg-solid px-[0.875rem] text-[0.84375rem] font-medium text-solid-fg shadow-button transition-[background-color,opacity,transform] duration-150 hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50"
+                    className="h-7 shrink-0 rounded-[0.4375rem] bg-solid px-[0.875rem] text-[0.84375rem] font-medium text-solid-fg shadow-button transition-[background-color,opacity,transform] hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50"
                   >
                     {sendLabel}
                   </button>

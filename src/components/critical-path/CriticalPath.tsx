@@ -626,7 +626,7 @@ export function CriticalPath({
                     animate={{ clipPath: "inset(0px 0% 0px 0px)" }}
                     transition={{ delay: animate ? delay : 0, duration: BAR_DUR, ease: [0.22, 1, 0.36, 1] }}
                     className={cn(
-                      "absolute flex cursor-pointer items-center gap-[0.3125rem] overflow-hidden rounded-[0.25rem] border px-[0.3125rem] text-left text-[0.75rem] leading-none whitespace-nowrap outline-none transition-[filter] duration-150 hover:brightness-125 focus-visible:ring-2 focus-visible:ring-accent",
+                      "absolute flex cursor-pointer items-center gap-[0.3125rem] overflow-hidden rounded-[0.25rem] border px-[0.3125rem] text-left text-[0.75rem] leading-none whitespace-nowrap outline-none transition-[filter] hover:brightness-125 focus-visible:ring-2 focus-visible:ring-accent",
                       s.icon && !s.label && "justify-center px-0",
                       isCritical ? barStyles[kind].critical : barStyles[kind].base,
                     )}
@@ -739,7 +739,7 @@ export function CriticalPath({
                 className="group absolute z-10 flex cursor-ew-resize touch-none items-center justify-center rounded-[0.1875rem] outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 style={{ left: x(s.end) - 6, width: 12, top: rowY(s.row) - BAR_H / 2 - 2, height: BAR_H + 4 }}
               >
-                <span className="h-3 w-[0.1875rem] rounded-full bg-white/0 transition-colors duration-150 group-hover:bg-white/50 group-focus-visible:bg-white/60" />
+                <span className="h-3 w-[0.1875rem] rounded-full bg-white/0 transition-colors group-hover:bg-white/50 group-focus-visible:bg-white/60" />
               </div>
             ))}
         </div>

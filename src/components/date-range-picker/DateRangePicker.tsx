@@ -99,7 +99,7 @@ const Trigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonEle
         type="button"
         className={cn(
           "inline-flex h-[1.875rem] items-center gap-2 rounded-lg border border-line bg-surface px-2 text-[0.8125rem] text-fg " +
-            "transition-colors duration-150 hover:bg-raised disabled:pointer-events-none disabled:opacity-45",
+            "transition-colors hover:bg-raised disabled:pointer-events-none disabled:opacity-45",
           className,
         )}
         {...props}
@@ -409,7 +409,7 @@ export function DateRangePicker({
                         aria-disabled={custom && !active ? true : undefined}
                         onClick={() => applyPreset(p)}
                         className={cn(
-                          "h-[1.875rem] rounded-md px-2.5 text-left text-[0.875rem] transition-colors duration-150",
+                          "h-[1.875rem] rounded-md px-2.5 text-left text-[0.875rem] transition-colors",
                           active
                             ? "bg-[#39393b] text-fg"
                             : custom
@@ -473,7 +473,7 @@ export function DateRangePicker({
                           aria-checked={on}
                           onClick={() => setCompare(o.value)}
                           className={cn(
-                            "h-7 rounded-md border px-2.5 text-[0.8125rem] transition-colors duration-150",
+                            "h-7 rounded-md border px-2.5 text-[0.8125rem] transition-colors",
                             on
                               ? "border-line bg-[#2a2a2c] text-fg"
                               : "border-line bg-transparent text-muted hover:bg-hover hover:text-fg",

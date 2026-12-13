@@ -148,7 +148,7 @@ export function FilterMenu({
               commit({});
               onClearAll?.();
             }}
-            className="-mr-1 rounded-sm px-1.5 py-0.5 text-[0.875rem] text-muted transition-colors duration-150 hover:text-fg disabled:pointer-events-none disabled:opacity-40"
+            className="-mr-1 rounded-sm px-1.5 py-0.5 text-[0.875rem] text-muted transition-colors hover:text-fg disabled:pointer-events-none disabled:opacity-40"
           >
             {clearLabel ?? t.clearAll}
           </button>
@@ -179,7 +179,7 @@ export function FilterMenu({
                       type="button"
                       aria-label={t.removeFilter(option.chipLabel ?? option.label)}
                       onClick={() => toggle(group, option.id, false)}
-                      className="grid size-[1.125rem] place-items-center rounded-[0.25rem] text-muted transition-colors duration-150 hover:bg-hover hover:text-fg"
+                      className="grid size-[1.125rem] place-items-center rounded-[0.25rem] text-muted transition-colors hover:bg-hover hover:text-fg"
                     >
                       <X className="size-3 stroke-[1.75]" />
                     </button>
@@ -203,7 +203,7 @@ export function FilterMenu({
             >
               <Collapsible.Trigger
                 data-nav
-                className="group flex h-[2.1875rem] w-full items-center gap-[0.5625rem] pr-[0.8125rem] pl-3.5 text-left outline-offset-[-0.125rem] transition-colors duration-150 hover:bg-white/[0.03]"
+                className="group flex h-[2.1875rem] w-full items-center gap-[0.5625rem] pr-[0.8125rem] pl-3.5 text-left outline-offset-[-0.125rem] transition-colors hover:bg-white/[0.03]"
               >
                 <ChevronRight
                   className={cn(
@@ -239,7 +239,7 @@ export function FilterMenu({
                             key={o.id}
                             htmlFor={id}
                             className={cn(
-                              "flex h-[2.1875rem] cursor-pointer items-center gap-[0.59375rem] pr-3.5 pl-[2.46875rem] text-[0.875rem] text-fg transition-colors duration-150 hover:bg-white/[0.03]",
+                              "flex h-[2.1875rem] cursor-pointer items-center gap-[0.59375rem] pr-3.5 pl-[2.46875rem] text-[0.875rem] text-fg transition-colors hover:bg-white/[0.03]",
                               o.disabled && "pointer-events-none opacity-45",
                             )}
                           >
@@ -255,7 +255,7 @@ export function FilterMenu({
                                   toggle(g.id, o.id, !checked);
                                 }
                               }}
-                              className="grid size-[0.9375rem] shrink-0 place-items-center rounded-[0.25rem] border border-white/20 bg-sunken transition-colors duration-150 data-[state=checked]:border-transparent data-[state=checked]:bg-[#4aa3f5]"
+                              className="grid size-[0.9375rem] shrink-0 place-items-center rounded-[0.25rem] border border-white/20 bg-sunken transition-colors data-[state=checked]:border-transparent data-[state=checked]:bg-[#4aa3f5]"
                             >
                               <Checkbox.Indicator>
                                 <Check className="size-[0.6875rem] stroke-[3] text-white" />

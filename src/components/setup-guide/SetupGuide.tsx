@@ -67,7 +67,7 @@ const defaultLabels: SetupGuideLabels = {
 };
 
 const iconBtn =
-  "inline-flex size-6 items-center justify-center rounded-sm text-muted transition-colors duration-150 hover:bg-raised hover:text-fg";
+  "inline-flex size-6 items-center justify-center rounded-sm text-muted transition-colors hover:bg-raised hover:text-fg";
 
 /** Onboarding checklist: overall progress, collapsible sections and checkable steps. */
 export function SetupGuide({
@@ -109,7 +109,7 @@ export function SetupGuide({
             <button
               type="button"
               onClick={onEdit}
-              className="mr-1.5 rounded-sm px-1 text-[0.8125rem] font-medium text-fg-soft transition-colors duration-150 hover:text-fg"
+              className="mr-1.5 rounded-sm px-1 text-[0.8125rem] font-medium text-fg-soft transition-colors hover:text-fg"
             >
               {editLabel ?? t.edit}
             </button>
@@ -192,7 +192,7 @@ export function SetupGuide({
                         >
                           <span
                             className={cn(
-                              "flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-150",
+                              "flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors",
                               checked
                                 ? "border-[#4da2f4] bg-[#4da2f4] text-[#101012]"
                                 : current
@@ -204,7 +204,7 @@ export function SetupGuide({
                           </span>
                           <span
                             className={cn(
-                              "truncate transition-colors duration-150",
+                              "truncate transition-colors",
                               checked
                                 ? "text-subtle line-through"
                                 : current

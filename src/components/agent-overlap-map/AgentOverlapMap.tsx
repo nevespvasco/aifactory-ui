@@ -255,7 +255,7 @@ export function AgentOverlapMap({
           >
             <span
               className={cn(
-                "flex h-[1.625rem] items-center whitespace-nowrap rounded-lg px-[0.625rem] text-[0.78125rem] font-medium transition-[filter] duration-150 hover:brightness-125",
+                "flex h-[1.625rem] items-center whitespace-nowrap rounded-lg px-[0.625rem] text-[0.78125rem] font-medium transition-[filter] hover:brightness-125",
                 tone[o.severity].pill,
                 picking && pickedOverlap(o) && "shadow-[inset_0_0_0_1px_#575759]",
                 enter,

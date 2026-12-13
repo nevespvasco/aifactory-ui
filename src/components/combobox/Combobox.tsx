@@ -252,7 +252,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
               if (!disabled) setOpen(true);
             }}
             className={cn(
-              "flex min-h-[2.125rem] cursor-text items-center gap-1.5 rounded-lg border border-line bg-sunken px-2.5 py-1 transition-colors duration-150",
+              "flex min-h-[2.125rem] cursor-text items-center gap-1.5 rounded-lg border border-line bg-sunken px-2.5 py-1 transition-colors",
               "hover:border-line-strong focus-within:border-line-strong data-[disabled]:pointer-events-none data-[disabled]:opacity-45",
             )}
           >

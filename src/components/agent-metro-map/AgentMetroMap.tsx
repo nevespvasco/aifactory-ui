@@ -349,7 +349,7 @@ export function AgentMetroMap({
                       onLineSelect?.(l);
                     }}
                     className={cn(
-                      "flex h-7 items-center gap-[0.4375rem] rounded-lg bg-[#262628] pl-[0.5625rem] pr-[0.5rem] text-[0.75rem] font-medium text-fg-soft shadow-button transition-[background-color,opacity,color] duration-150 hover:bg-[#2e2e31] hover:text-fg",
+                      "flex h-7 items-center gap-[0.4375rem] rounded-lg bg-[#262628] pl-[0.5625rem] pr-[0.5rem] text-[0.75rem] font-medium text-fg-soft shadow-button transition-[background-color,opacity,color] hover:bg-[#2e2e31] hover:text-fg",
                       focusLine === l.id && "bg-[#2e2e31] text-fg",
                       dimmed(l.id) && (focusLine !== null ? "opacity-50" : "text-muted opacity-70"),
                       open && "bg-[#2c2c2f] text-fg ring-1 ring-inset ring-line-strong",
@@ -402,7 +402,7 @@ export function AgentMetroMap({
                 </h4>
                 <Popover.Close
                   aria-label={t.close}
-                  className="-mr-0.5 ml-auto grid size-5 place-items-center rounded-md text-[#85858a] transition-colors duration-150 hover:text-fg"
+                  className="-mr-0.5 ml-auto grid size-5 place-items-center rounded-md text-[#85858a] transition-colors hover:text-fg"
                 >
                   <X className="size-[0.8125rem]" strokeWidth={1.75} aria-hidden />
                 </Popover.Close>

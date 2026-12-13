@@ -371,7 +371,7 @@ function ToastItem({ data, index, hidden, frontHeight, onHeight, paused, duratio
             aria-label={labels.dismiss}
             tabIndex={front ? 0 : -1}
             onClick={onDismiss}
-            className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-subtle opacity-0 transition-[opacity,color,background-color] duration-150 hover:bg-raised hover:text-fg focus-visible:opacity-100 group-hover:opacity-100"
+            className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-subtle opacity-0 transition-[opacity,color,background-color] hover:bg-raised hover:text-fg focus-visible:opacity-100 group-hover:opacity-100"
           >
             <X className="size-3.5 stroke-[1.75]" />
           </button>

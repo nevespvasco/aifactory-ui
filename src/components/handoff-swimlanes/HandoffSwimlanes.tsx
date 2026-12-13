@@ -486,7 +486,7 @@ export function HandoffSwimlanes({
                 onClick={waiting ? () => approve(s) : undefined}
                 aria-label={waiting ? s.label : undefined}
                 className={cn(
-                  "group absolute flex flex-col items-center border-0 bg-transparent p-0 transition-opacity duration-150",
+                  "group absolute flex flex-col items-center border-0 bg-transparent p-0 transition-opacity",
                   waiting && "cursor-pointer",
                   st === "hidden" ? "opacity-0" : "opacity-100",
                 )}

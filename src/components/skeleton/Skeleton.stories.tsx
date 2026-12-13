@@ -44,7 +44,7 @@ function RecentRuns({ initial = "loading", animated = true }: { initial?: "data"
               aria-checked={view === v}
               onClick={() => setView(v)}
               className={cn(
-                "h-6 rounded-[6px] px-2.5 text-[12px] font-medium capitalize transition-colors duration-150",
+                "h-6 rounded-[6px] px-2.5 text-[12px] font-medium capitalize transition-colors",
                 view === v ? "bg-[#3d3d3f] text-fg shadow-button" : "text-muted hover:text-fg",
               )}
             >

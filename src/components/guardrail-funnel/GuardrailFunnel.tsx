@@ -386,7 +386,7 @@ export function GuardrailFunnel({
               <ToggleGroup.Item
                 key={r}
                 value={r}
-                className="h-[1.375rem] rounded-md px-2 text-[0.71875rem] font-medium text-muted transition-colors duration-150 hover:text-fg data-[state=on]:bg-white/[0.08] data-[state=on]:text-fg disabled:opacity-45"
+                className="h-[1.375rem] rounded-md px-2 text-[0.71875rem] font-medium text-muted transition-colors hover:text-fg data-[state=on]:bg-white/[0.08] data-[state=on]:text-fg disabled:opacity-45"
               >
                 {r}
               </ToggleGroup.Item>
@@ -411,7 +411,7 @@ export function GuardrailFunnel({
             <ToggleGroup.Item
               key={s.id}
               value={s.id}
-              className="group -mx-2 grid h-10 grid-cols-[190px_229px_1fr] items-center @max-[30rem]:grid-cols-[8.125rem_4.375rem_1fr] rounded-lg px-2 text-left transition-colors duration-150 hover:bg-white/[0.035] data-[state=on]:bg-line"
+              className="group -mx-2 grid h-10 grid-cols-[190px_229px_1fr] items-center @max-[30rem]:grid-cols-[8.125rem_4.375rem_1fr] rounded-lg px-2 text-left transition-colors hover:bg-white/[0.035] data-[state=on]:bg-line"
             >
               <span className="flex min-w-0 items-start gap-1">
                 <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.75]" style={{ color: s.color }}>

@@ -100,7 +100,7 @@ export function ProfileMenu({ name, email, avatar, items, onSelect, setup, onNex
             onClick={() => onSelect?.(item.id)}
             className={cn(
               "flex h-[2.28125rem] w-full items-center gap-[0.6875rem] rounded-md px-2 text-left text-[0.9375rem] text-[#e2e2e5]",
-              "transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:bg-raised",
+              "transition-colors hover:bg-raised hover:text-fg focus-visible:bg-raised",
               "disabled:pointer-events-none disabled:opacity-45",
             )}
           >
@@ -146,7 +146,7 @@ export function ProfileMenu({ name, email, avatar, items, onSelect, setup, onNex
             <button
               type="button"
               onClick={onNextStep}
-              className="group -mx-2 mt-2 flex h-8 w-[calc(100%+16px)] items-center gap-1 rounded-md px-2 text-left text-[0.9375rem] transition-colors duration-150 hover:bg-raised"
+              className="group -mx-2 mt-2 flex h-8 w-[calc(100%+16px)] items-center gap-1 rounded-md px-2 text-left text-[0.9375rem] transition-colors hover:bg-raised"
             >
               {setup.nextPrefix && <span className="text-subtle">{setup.nextPrefix}</span>}
               <span className="min-w-0 flex-1 truncate text-[#e2e2e5] group-hover:text-fg">{setup.nextLabel}</span>

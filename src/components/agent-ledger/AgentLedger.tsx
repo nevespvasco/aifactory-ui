@@ -102,7 +102,7 @@ function Row({
           {...(onSelect ? { type: "button" as const, onClick: () => onSelect(entry) } : {})}
           className={cn(
             "group flex h-14 w-full items-center gap-[0.6875rem] rounded-lg pl-[0.5625rem] pr-3 text-left outline-offset-[-0.125rem]",
-            onSelect && "transition-colors duration-150 hover:bg-white/[0.025]",
+            onSelect && "transition-colors hover:bg-white/[0.025]",
           )}
         >
           <span className="flex size-[1.8125rem] shrink-0 items-center justify-center rounded-md border border-line bg-[#18181a] shadow-card">

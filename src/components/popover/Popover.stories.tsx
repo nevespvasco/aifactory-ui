@@ -62,7 +62,7 @@ function DigestCard(props: PopoverProps) {
           trigger={
             <button
               type="button"
-              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-overlay px-2.5 text-[13px] font-medium text-fg transition-colors duration-150 hover:bg-hover"
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-overlay px-2.5 text-[13px] font-medium text-fg transition-colors hover:bg-hover"
             >
               <CalendarDays className="size-4 stroke-[1.5] text-muted" />
               {label}

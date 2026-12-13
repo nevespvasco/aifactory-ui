@@ -193,7 +193,7 @@ export function TagInput({
                 aria-label={text.remove(tag)}
                 disabled={disabled}
                 onClick={() => remove(i)}
-                className="inline-flex size-4 shrink-0 items-center justify-center rounded-xs text-muted transition-colors duration-150 hover:bg-hover hover:text-fg"
+                className="inline-flex size-4 shrink-0 items-center justify-center rounded-xs text-muted transition-colors hover:bg-hover hover:text-fg"
               >
                 <X className="size-3 stroke-2" />
               </button>

@@ -227,7 +227,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
               type="button"
               aria-label={t.removeAttachment}
               onClick={onRemoveAttachment}
-              className="grid size-5 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+              className="grid size-5 place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg"
             >
               <X className="size-3.5" strokeWidth={1.5} />
             </button>

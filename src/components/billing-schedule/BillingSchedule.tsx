@@ -365,7 +365,7 @@ export function BillingSchedule({
                         disabled={disabled}
                         aria-label={t.removeProduct(p.name)}
                         onClick={() => onRemoveProduct(p.id, p)}
-                        className="absolute -ml-7 inline-flex size-6 translate-x-[calc(100%+4px)] items-center justify-center rounded-sm text-[#8f8f91] opacity-0 transition-[opacity,color,background-color] duration-150 hover:bg-raised hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 disabled:pointer-events-none"
+                        className="absolute -ml-7 inline-flex size-6 translate-x-[calc(100%+4px)] items-center justify-center rounded-sm text-[#8f8f91] opacity-0 transition-[opacity,color,background-color] hover:bg-raised hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 disabled:pointer-events-none"
                       >
                         <Trash2 className="size-[0.875rem]" strokeWidth={1.5} />
                       </button>

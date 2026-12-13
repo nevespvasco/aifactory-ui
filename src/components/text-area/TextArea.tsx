@@ -181,7 +181,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
             onClick={() => {
               setExpanded(!expanded);
             }}
-            className="absolute right-1.5 top-1.5 inline-flex size-6 items-center justify-center rounded-sm text-subtle transition-colors duration-150 hover:bg-raised hover:text-fg disabled:pointer-events-none"
+            className="absolute right-1.5 top-1.5 inline-flex size-6 items-center justify-center rounded-sm text-subtle transition-colors hover:bg-raised hover:text-fg disabled:pointer-events-none"
           >
             {expanded ? <Minimize2 className="size-3.5 stroke-[1.5]" /> : <Maximize2 className="size-3.5 stroke-[1.5]" />}
           </button>

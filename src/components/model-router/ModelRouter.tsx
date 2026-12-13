@@ -397,7 +397,7 @@ export function ModelRouter({
             setDeployed(policy);
             onDeploy?.(policy);
           }}
-          className="h-[1.875rem] rounded-lg bg-solid px-3 text-[0.8125rem] font-medium text-solid-fg shadow-button transition-[background-color,opacity,transform] duration-150 hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
+          className="h-[1.875rem] rounded-lg bg-solid px-3 text-[0.8125rem] font-medium text-solid-fg shadow-button transition-[background-color,opacity,transform] hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
         >
           {deployLabel}
         </button>

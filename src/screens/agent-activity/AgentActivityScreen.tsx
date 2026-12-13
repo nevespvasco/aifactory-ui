@@ -287,7 +287,7 @@ export function AgentActivityScreen({
                     key={r.id}
                     onClick={() => choose(r)}
                     className={cn(
-                      "flex h-[3.8125rem] cursor-pointer items-center gap-3 rounded-lg px-3 transition-colors duration-150 hover:bg-white/[0.03]",
+                      "flex h-[3.8125rem] cursor-pointer items-center gap-3 rounded-lg px-3 transition-colors hover:bg-white/[0.03]",
                       r.id === current.id && "bg-[#202022] hover:bg-[#202022]",
                     )}
                   >

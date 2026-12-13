@@ -406,7 +406,7 @@ export function CaseModel({
   );
 
   const iconBtn =
-    "grid size-6 place-items-center rounded-sm text-subtle transition-colors duration-150 hover:bg-raised hover:text-fg active:scale-95 disabled:opacity-40 [&_svg]:size-3";
+    "grid size-6 place-items-center rounded-sm text-subtle transition-colors hover:bg-raised hover:text-fg active:scale-95 disabled:opacity-40 [&_svg]:size-3";
 
   return (
     <Tabs.Root
@@ -429,7 +429,7 @@ export function CaseModel({
               <Tabs.Trigger
                 key={c.id}
                 value={c.id}
-                className="group relative -mr-px flex h-[2.875rem] items-center gap-2 rounded-t-xl border border-b-0 border-line bg-[#1b1b1d] pl-2 pr-[0.9375rem] text-[0.75rem] font-medium text-muted transition-colors duration-150 hover:text-fg-soft data-[state=active]:z-10 data-[state=active]:bg-[#252527] data-[state=active]:text-fg"
+                className="group relative -mr-px flex h-[2.875rem] items-center gap-2 rounded-t-xl border border-b-0 border-line bg-[#1b1b1d] pl-2 pr-[0.9375rem] text-[0.75rem] font-medium text-muted transition-colors hover:text-fg-soft data-[state=active]:z-10 data-[state=active]:bg-[#252527] data-[state=active]:text-fg"
               >
                 <span
                   className="grid size-6 place-items-center rounded-sm opacity-60 transition-opacity group-data-[state=active]:opacity-100"

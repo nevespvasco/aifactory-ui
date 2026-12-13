@@ -341,7 +341,7 @@ export function RateLimitPlanner({
               if (selected && model.fit !== null) animateTo(selected.id, model.fit, 450);
               onSpreadOut?.();
             }}
-            className="-mr-1 -mt-px inline-flex h-7 items-center gap-2 rounded-md border border-line bg-[#1f1f21] px-2.5 text-[0.8125rem] font-medium text-fg transition-[background-color,transform,opacity] duration-150 hover:bg-raised active:scale-[0.97] disabled:pointer-events-none [&_svg]:size-3.5 [&_svg]:text-muted"
+            className="-mr-1 -mt-px inline-flex h-7 items-center gap-2 rounded-md border border-line bg-[#1f1f21] px-2.5 text-[0.8125rem] font-medium text-fg transition-[background-color,transform,opacity] hover:bg-raised active:scale-[0.97] disabled:pointer-events-none [&_svg]:size-3.5 [&_svg]:text-muted"
           >
             {spreadIcon}
             {spreadLabel}
@@ -519,7 +519,7 @@ export function RateLimitPlanner({
         <button
           type="button"
           onClick={onAddRun}
-          className="ml-2.5 mt-[0.3125rem] flex h-[1.625rem] items-center gap-2 rounded-md px-1.5 text-[0.8125rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+          className="ml-2.5 mt-[0.3125rem] flex h-[1.625rem] items-center gap-2 rounded-md px-1.5 text-[0.8125rem] text-muted transition-colors hover:bg-raised hover:text-fg"
         >
           <Plus aria-hidden className="size-3.5 stroke-[1.75]" />
           {addLabel}
@@ -535,7 +535,7 @@ export function RateLimitPlanner({
             <button
               type="button"
               onClick={() => animateTo(selected.id, model.fit!, 450)}
-              className="inline-flex h-7 animate-pop-in items-center rounded-md bg-[#f0f0f0] px-2.5 text-[0.8125rem] font-medium tabular-nums text-solid-fg transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.97]"
+              className="inline-flex h-7 animate-pop-in items-center rounded-md bg-[#f0f0f0] px-2.5 text-[0.8125rem] font-medium tabular-nums text-solid-fg transition-[background-color,transform] hover:bg-white active:scale-[0.97]"
             >
               {t.moveTo(fmtTime(model.fit))}
             </button>

@@ -326,7 +326,7 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
                     )}
                     style={{ "--ring": `${p}B3` } as React.CSSProperties}
                   >
-                    <span className={cn("rounded-full transition-[width,height] duration-150", "size-5")} style={{ background: p }} />
+                    <span className={cn("rounded-full transition-[width,height]", "size-5")} style={{ background: p }} />
                   </button>
                 );
               })}

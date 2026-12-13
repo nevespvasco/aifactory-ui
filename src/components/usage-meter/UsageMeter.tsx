@@ -218,7 +218,7 @@ export function UsageMeter({
               <Tabs.Trigger
                 key={p.id}
                 value={p.id}
-                className="h-7 rounded-md border border-line px-[0.5625rem] text-[0.8125rem] font-medium text-muted transition-colors duration-150 hover:text-fg data-[state=active]:bg-hover data-[state=active]:text-fg"
+                className="h-7 rounded-md border border-line px-[0.5625rem] text-[0.8125rem] font-medium text-muted transition-colors hover:text-fg data-[state=active]:bg-hover data-[state=active]:text-fg"
               >
                 {p.label}
               </Tabs.Trigger>
@@ -336,12 +336,12 @@ export function UsageMeter({
         </p>
         {reached
           ? onAddCredits && (
-              <button type="button" onClick={onAddCredits} className="h-7 rounded-md bg-solid px-2.5 text-[0.84375rem] font-medium text-solid-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-solid-hover active:scale-[0.97]">
+              <button type="button" onClick={onAddCredits} className="h-7 rounded-md bg-solid px-2.5 text-[0.84375rem] font-medium text-solid-fg shadow-button transition-[background-color,transform] hover:bg-solid-hover active:scale-[0.97]">
                 {addCreditsLabel ?? t_.addCredits}
               </button>
             )
           : onUpgrade && (
-              <button type="button" onClick={onUpgrade} className="h-7 rounded-md border border-line bg-surface px-2.5 text-[0.84375rem] font-medium text-fg transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.97]">
+              <button type="button" onClick={onUpgrade} className="h-7 rounded-md border border-line bg-surface px-2.5 text-[0.84375rem] font-medium text-fg transition-[background-color,transform] hover:bg-hover active:scale-[0.97]">
                 {upgradeLabel ?? t_.upgrade}
               </button>
             )}

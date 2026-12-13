@@ -216,7 +216,7 @@ export function ModelUsage({
                         key={`${view.id}-${si}`}
                         title={s.segmentLabels?.[si]}
                         className={cn(
-                          "absolute inset-x-0 origin-bottom transition-[filter] duration-150",
+                          "absolute inset-x-0 origin-bottom transition-[filter]",
                           si === s.segments.length - 1 && "rounded-t-md",
                           hover === vendor.id && "brightness-110",
                         )}

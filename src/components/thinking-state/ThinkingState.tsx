@@ -187,7 +187,7 @@ function SourceChip({ source }: { source: ThinkingSource }) {
       href={source.href}
       target="_blank"
       rel="noreferrer"
-      className={cn(cls, "transition-colors duration-150 hover:border-line-strong hover:bg-raised")}
+      className={cn(cls, "transition-colors hover:border-line-strong hover:bg-raised")}
     >
       {body}
     </a>

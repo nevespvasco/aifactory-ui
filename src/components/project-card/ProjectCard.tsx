@@ -144,7 +144,7 @@ export function ProjectCard({
         aria-expanded={isOpen}
         aria-controls={panelId}
         onClick={() => toggle(hover ? true : !isOpen)}
-        className="flex h-16 w-full items-center gap-3 pl-3.5 pr-2.5 text-left transition-colors duration-150 hover:bg-white/[0.02] focus-visible:-outline-offset-2"
+        className="flex h-16 w-full items-center gap-3 pl-3.5 pr-2.5 text-left transition-colors hover:bg-white/[0.02] focus-visible:-outline-offset-2"
       >
         <Ring done={count} total={tasks.length} />
         <span className="min-w-0 flex-1">
@@ -212,7 +212,7 @@ export function ProjectCard({
                       setDone((prev) => ({ ...prev, [task.id]: !checked }));
                       onTaskChange?.(task.id, !checked);
                     }}
-                    className="group -mx-1 flex h-8 w-[calc(100%+8px)] items-center gap-[0.6875rem] rounded-md px-1 text-left text-[0.8125rem] transition-colors duration-150 hover:bg-white/[0.03]"
+                    className="group -mx-1 flex h-8 w-[calc(100%+8px)] items-center gap-[0.6875rem] rounded-md px-1 text-left text-[0.8125rem] transition-colors hover:bg-white/[0.03]"
                   >
                     <span
                       className={cn(

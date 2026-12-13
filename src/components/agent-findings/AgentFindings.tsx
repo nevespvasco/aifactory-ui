@@ -345,7 +345,7 @@ export function AgentFindings({
                     <button
                       type="button"
                       onClick={() => onFindingSelect(f)}
-                      className={cn(row, "transition-colors duration-150 hover:bg-white/[0.035] focus-visible:-outline-offset-2")}
+                      className={cn(row, "transition-colors hover:bg-white/[0.035] focus-visible:-outline-offset-2")}
                     >
                       {body}
                     </button>

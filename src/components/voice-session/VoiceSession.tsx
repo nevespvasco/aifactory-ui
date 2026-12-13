@@ -288,7 +288,7 @@ export function VoiceSession({
           <h3 className="text-sm font-medium text-fg">{name}</h3>
           {description != null && <span className="ml-2 text-sm text-muted">{description}</span>}
           {onSettings && (
-            <button type="button" onClick={onSettings} disabled={disabled} aria-label={text.settings} className="-mr-1.5 ml-auto flex size-7 items-center justify-center rounded-md text-fg-soft transition-colors duration-150 hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-45">
+            <button type="button" onClick={onSettings} disabled={disabled} aria-label={text.settings} className="-mr-1.5 ml-auto flex size-7 items-center justify-center rounded-md text-fg-soft transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-45">
               <SlidersHorizontal className="size-3.5 stroke-[1.75]" />
             </button>
           )}
@@ -381,7 +381,7 @@ export function VoiceSession({
           disabled={disabled || time !== undefined}
           aria-pressed={paused}
           onClick={() => setPaused(!paused)}
-          className="ml-auto inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md bg-raised pl-2 pr-2.5 text-sm font-medium text-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+          className="ml-auto inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md bg-raised pl-2 pr-2.5 text-sm font-medium text-fg shadow-button transition-[background-color,transform] hover:bg-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
         >
           {paused ? <Play aria-hidden className="size-3.5 stroke-[1.75] text-fg-soft" /> : <Pause aria-hidden className="size-3.5 stroke-[1.75] text-fg-soft" />}
           {paused ? text.resume : text.pause}
@@ -393,7 +393,7 @@ export function VoiceSession({
             if (speaking) setBargedAt(now);
             onBargeIn?.();
           }}
-          className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md bg-solid pl-2.5 pr-[0.6875rem] text-sm font-medium text-solid-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+          className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md bg-solid pl-2.5 pr-[0.6875rem] text-sm font-medium text-solid-fg shadow-button transition-[background-color,transform] hover:bg-solid-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
         >
           <Mic aria-hidden className="size-3.5 stroke-[1.75]" />
           {text.bargeIn}

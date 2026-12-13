@@ -73,8 +73,19 @@
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-overlay: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.35);
 
+  /*
+   * Motion scale, measured on the reference (see CONVENTIONS -> "Motion"):
+   *   hover / state   140ms ease              (the default of every `transition-*` utility)
+   *   press / pop     180-220ms ease-out-quint
+   *   enter           260-360ms ease or ease-out-quint
+   *   grow / draw     420-900ms ease-grow     (bars, strokes, panels, nodes)
+   */
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-grow: cubic-bezier(0.32, 0.72, 0.24, 1);
+  --ease-std: ease;
   --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --default-transition-duration: 140ms;
+  --default-transition-timing-function: ease;
 
   --animate-spin-slow: spin 1.2s linear infinite;
   --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
@@ -82,6 +93,19 @@
   --animate-fade-in: fade-in 0.2s var(--ease-out-quint) both;
   --animate-pop-in: pop-in 0.18s var(--ease-out-quint) both;
   --animate-slide-up: slide-up 0.25s var(--ease-out-quint) both;
+  --animate-in: ui-in 0.26s ease both;
+  --animate-out: ui-out 0.2s ease both;
+  --animate-pop: ui-pop 0.2s var(--ease-out-quint) both;
+  --animate-fade: ui-fade 0.26s ease both;
+  --animate-pixel: ui-pixel 1.2s ease-in-out infinite;
+  --animate-draw: ui-draw 0.7s var(--ease-grow) both;
+  --animate-shine: ui-shine 2s linear infinite;
+  --animate-sweep: ui-sweep 1.4s linear infinite;
+  --animate-grow-x: ui-grow-x 0.42s var(--ease-grow) both;
+  --animate-grow-y: ui-grow-y 0.42s var(--ease-grow) both;
+  --animate-pulse: ui-pulse 1.4s ease-in-out infinite;
+  --animate-ping: ui-ping 1.4s ease-out infinite;
+  --animate-glow: ui-glow 1.2s ease-in-out infinite alternate;
 
   @keyframes pulse-soft {
     0%, 100% { opacity: 1; }
@@ -106,6 +130,59 @@
   @keyframes dash-flow {
     to { stroke-dashoffset: -24; }
   }
+}
+
+/*
+ * Shared keyframes: the gestures the reference repeats in every component. Tune one use with the custom properties
+ * (`[--in-y:3px]`, `[--in-blur:4px]`, `[--pop-from:0.6]`) or with an arbitrary animation
+ * (`animate-[ui-in_0.3s_var(--ease-out-quint)_80ms_both]`) rather than writing a new @keyframes per item.
+ * `ui-draw` needs `pathLength="1"` and `stroke-dasharray: 1` on the path.
+ */
+@keyframes ui-in {
+  from { opacity: 0; transform: translate(var(--in-x, 0), var(--in-y, 4px)) scale(var(--in-scale, 1)); filter: blur(var(--in-blur, 0)); }
+}
+@keyframes ui-out {
+  to { opacity: 0; transform: translate(var(--out-x, 0), var(--out-y, 0)) scale(var(--out-scale, 1)); filter: blur(var(--out-blur, 2px)); }
+}
+@keyframes ui-pop {
+  from { opacity: 0; transform: translateY(var(--pop-y, 0)) scale(var(--pop-from, 0.4)); }
+}
+@keyframes ui-fade {
+  from { opacity: 0; }
+}
+@keyframes ui-pixel {
+  0%, 100% { opacity: 1; }
+  50% { opacity: var(--pixel-min, 0.2); }
+}
+@keyframes ui-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes ui-shine {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+@keyframes ui-sweep {
+  from { mask-position: 100% 0; }
+  to { mask-position: 0 0; }
+}
+@keyframes ui-grow-x {
+  from { clip-path: inset(0 100% 0 0 round var(--grow-radius, 4px)); }
+  to { clip-path: inset(0 round var(--grow-radius, 4px)); }
+}
+@keyframes ui-grow-y {
+  from { transform: scaleY(0); }
+}
+@keyframes ui-pulse {
+  50% { opacity: var(--pulse-min, 0.35); }
+}
+@keyframes ui-ping {
+  from { opacity: 0.35; transform: scale(1); }
+  to { opacity: 0; transform: scale(var(--ping-to, 2.6)); }
+}
+@keyframes ui-glow {
+  from { opacity: var(--glow-min, 0.45); }
+  to { opacity: 1; }
 }
 
 @layer base {

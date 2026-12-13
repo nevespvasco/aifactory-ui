@@ -241,7 +241,7 @@ function EventCard({
 }
 
 const navBtn =
-  "grid h-6 place-items-center rounded-sm border border-line bg-[#1b1b1d] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg active:scale-[0.97] disabled:opacity-40 [&_svg]:size-3.5";
+  "grid h-6 place-items-center rounded-sm border border-line bg-[#1b1b1d] text-muted transition-colors hover:bg-raised hover:text-fg active:scale-[0.97] disabled:opacity-40 [&_svg]:size-3.5";
 
 /** Week calendar with timed events, attendee stacks and a current-time indicator. */
 export function Calendar({
@@ -309,7 +309,7 @@ export function Calendar({
                 <ToggleGroup.Item
                   key={v.value}
                   value={v.value}
-                  className="h-[1.375rem] rounded-[0.4375rem] px-[0.53125rem] text-[0.71875rem] font-medium text-muted transition-colors duration-150 hover:text-fg data-[state=on]:bg-[#1b1b1d] data-[state=on]:text-fg data-[state=on]:shadow-button"
+                  className="h-[1.375rem] rounded-[0.4375rem] px-[0.53125rem] text-[0.71875rem] font-medium text-muted transition-colors hover:text-fg data-[state=on]:bg-[#1b1b1d] data-[state=on]:text-fg data-[state=on]:shadow-button"
                 >
                   {v.label}
                 </ToggleGroup.Item>

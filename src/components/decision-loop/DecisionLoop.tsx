@@ -571,7 +571,7 @@ export function DecisionLoop({
               onClick={toggle}
               aria-label={playing ? pauseLabel : playLabel}
               aria-pressed={!playing}
-              className="-mr-1 grid size-6 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-hover hover:text-fg disabled:opacity-45 [&_svg]:size-[0.6875rem]"
+              className="-mr-1 grid size-6 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg disabled:opacity-45 [&_svg]:size-[0.6875rem]"
             >
               {playing ? <Pause className="fill-current" strokeWidth={0} /> : <Play className="fill-current" strokeWidth={0} />}
             </button>

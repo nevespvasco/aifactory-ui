@@ -66,7 +66,7 @@ function KeyCap({ def, pressed }: { def: Key; pressed: boolean }) {
   return (
     <span
       className={cn(
-        "grid place-items-center rounded-[0.4375rem] text-[#c9c9ce] shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_1px_0_rgba(0,0,0,0.35)] transition-[background-color,transform,color] duration-150",
+        "grid place-items-center rounded-[0.4375rem] text-[#c9c9ce] shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_1px_0_rgba(0,0,0,0.35)] transition-[background-color,transform,color]",
         fn ? "h-6 text-[0.6875rem]" : "h-[2.5625rem]",
         def.kind === "mod" || def.kind === "arrow" ? "text-[0.9375rem] text-[#a9a9af]" : !fn && "text-[1.375rem]",
         pressed ? "translate-y-px bg-[#4a3732] text-white" : "bg-[#242427]",

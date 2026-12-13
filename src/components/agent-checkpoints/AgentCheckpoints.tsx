@@ -161,7 +161,7 @@ export function AgentCheckpoints({
                     className={cn(
                       "group flex w-full items-center pr-3.5 text-left",
                       interactive &&
-                        "transition-colors duration-150 hover:bg-white/[0.03] disabled:pointer-events-none disabled:opacity-50",
+                        "transition-colors hover:bg-white/[0.03] disabled:pointer-events-none disabled:opacity-50",
                     )}
                     style={{ height: ROW_H }}
                   >

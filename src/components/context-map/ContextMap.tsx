@@ -221,7 +221,7 @@ export function ContextMap({
           <button
             type="button"
             onClick={onAgentClick}
-            className="-ml-0.5 inline-flex h-7 items-center gap-2 rounded-lg border border-line pl-2 pr-1.5 text-[0.8125rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+            className="-ml-0.5 inline-flex h-7 items-center gap-2 rounded-lg border border-line pl-2 pr-1.5 text-[0.8125rem] text-muted transition-colors hover:bg-raised hover:text-fg"
           >
             {agent.icon && <span aria-hidden className="[&_svg]:size-[0.875rem]">{agent.icon}</span>}
             {agent.name}

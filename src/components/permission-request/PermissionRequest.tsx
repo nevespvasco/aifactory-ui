@@ -309,7 +309,7 @@ export function PermissionGrant({
         <button
           type="button"
           onClick={onRevoke}
-          className="rounded-md px-2 py-1 text-[0.875rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+          className="rounded-md px-2 py-1 text-[0.875rem] text-muted transition-colors hover:bg-raised hover:text-fg"
         >
           {revokeLabel}
         </button>

@@ -352,7 +352,7 @@ export function AgentTiming({
             {ticks.map((s, i) => (
               <span
                 key={s}
-                className="absolute text-[0.71875rem] tabular-nums leading-[1.125rem] text-subtle transition-opacity duration-150"
+                className="absolute text-[0.71875rem] tabular-nums leading-[1.125rem] text-subtle transition-opacity"
                 style={{ left: x(s), transform: i === 0 ? undefined : "translateX(-50%)", opacity: Math.abs(x(s) - px) < (i === 0 ? 38 : 30) ? 0 : 1 }}
               >
                 {fmt(s)}

@@ -507,7 +507,7 @@ export function AgentFleet({
         </ul>
 
         {/* The outgoing team fades out before the incoming one is mounted and animates in. */}
-        <div key={lead?.id} className="pointer-events-none absolute inset-0 transition-opacity duration-150" style={{ opacity: leaving ? 0 : 1 }}>
+        <div key={lead?.id} className="pointer-events-none absolute inset-0 transition-opacity" style={{ opacity: leaving ? 0 : 1 }}>
             <svg aria-hidden className="absolute inset-0 overflow-visible" width={width} height={bodyH} fill="none" strokeWidth={1.5} strokeLinecap="round">
               {/* Queued branches first, so live ones paint over the shared trunk. */}
               {[true, false].flatMap((queuedPass) =>
@@ -581,7 +581,7 @@ export function AgentFleet({
                           type="button"
                           disabled={disabled}
                           onClick={() => onAnswer?.(a)}
-                          className={cn("shrink-0 border border-line bg-[#1c1c1e] px-[0.4375rem] font-medium leading-none text-fg shadow-button transition-colors duration-150 hover:bg-hover active:bg-raised disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#1c1c1e]",
+                          className={cn("shrink-0 border border-line bg-[#1c1c1e] px-[0.4375rem] font-medium leading-none text-fg shadow-button transition-colors hover:bg-hover active:bg-raised disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#1c1c1e]",
                             compact ? "-mr-[1px] -mt-[1px] h-[1.0625rem] rounded-[0.3125rem] text-[0.58125rem]" : "-mr-0.5 h-5 rounded-sm text-[0.71875rem]",
                           )}
                         >

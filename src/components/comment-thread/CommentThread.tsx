@@ -86,7 +86,7 @@ function StatusLine({ status }: { status: CommentStatus }) {
   return (
     <Collapsible.Root open={open} onOpenChange={setOpen}>
       <Collapsible.Trigger
-        className="group -ml-1 flex cursor-pointer items-center gap-2 rounded-md px-1 text-[0.8125rem] text-fg transition-colors duration-150 hover:text-white"
+        className="group -ml-1 flex cursor-pointer items-center gap-2 rounded-md px-1 text-[0.8125rem] text-fg transition-colors hover:text-white"
       >
         {label}
         <ChevronDown className="size-3 text-muted transition-transform duration-200 ease-out-quint group-data-[state=open]:rotate-180" />
@@ -228,7 +228,7 @@ export const CommentThread = forwardRef<HTMLDivElement, CommentThreadProps>(func
             type="button"
             onClick={onClose}
             aria-label={t.closeThread}
-            className="ml-auto grid size-6 cursor-pointer place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+            className="ml-auto grid size-6 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg"
           >
             <X className="size-4 stroke-[1.5]" />
           </button>
@@ -257,7 +257,7 @@ export const CommentThread = forwardRef<HTMLDivElement, CommentThreadProps>(func
           type="submit"
           aria-label={t.sendReply}
           disabled={!text.trim()}
-          className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md bg-hover text-muted transition-[background-color,color,opacity] duration-150 hover:text-fg enabled:bg-solid enabled:text-solid-fg disabled:cursor-default"
+          className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md bg-hover text-muted transition-[background-color,color,opacity] hover:text-fg enabled:bg-solid enabled:text-solid-fg disabled:cursor-default"
         >
           <ArrowUp className="size-4 stroke-[1.5]" />
         </button>

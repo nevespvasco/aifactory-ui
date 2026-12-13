@@ -215,7 +215,7 @@ export function ContextWindow({
                       onClick={() =>
                         setExpandedIds((ids) => (ids.includes(c.id) ? ids.filter((x) => x !== c.id) : [...ids, c.id]))
                       }
-                      className="group -mx-1.5 flex h-7 items-center rounded-sm px-1.5 transition-colors duration-150 hover:bg-raised"
+                      className="group -mx-1.5 flex h-7 items-center rounded-sm px-1.5 transition-colors hover:bg-raised"
                     >
                       {label}
                       <ChevronDown
@@ -232,7 +232,7 @@ export function ContextWindow({
                     <button
                       type="button"
                       onClick={() => onAction?.(c.id)}
-                      className="mr-2.5 inline-flex h-6 items-center gap-1.5 rounded-sm px-1.5 text-[0.75rem] text-muted transition-colors duration-150 hover:bg-raised hover:text-fg [&_svg]:size-3"
+                      className="mr-2.5 inline-flex h-6 items-center gap-1.5 rounded-sm px-1.5 text-[0.75rem] text-muted transition-colors hover:bg-raised hover:text-fg [&_svg]:size-3"
                     >
                       {c.action.icon}
                       {c.action.label}
@@ -268,7 +268,7 @@ export function ContextWindow({
                                   setRemoved((s) => new Set(s).add(`${c.id}/${it.id}`));
                                   onRemoveItem?.(c.id, it.id);
                                 }}
-                                className="-mr-[0.1875rem] ml-2 grid size-5 place-items-center rounded-sm text-subtle transition-colors duration-150 hover:bg-raised hover:text-fg"
+                                className="-mr-[0.1875rem] ml-2 grid size-5 place-items-center rounded-sm text-subtle transition-colors hover:bg-raised hover:text-fg"
                               >
                                 <X className="size-3" strokeWidth={2} />
                               </button>
@@ -292,7 +292,7 @@ export function ContextWindow({
         {showAction && <button
           type="button"
           onClick={onNewChat}
-          className="inline-flex h-7 items-center gap-2 rounded-md border border-line px-[0.625rem] text-[0.8125rem] font-medium text-fg transition-colors duration-150 hover:bg-raised active:scale-[0.97]"
+          className="inline-flex h-7 items-center gap-2 rounded-md border border-line px-[0.625rem] text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97]"
         >
           {newChatLabel}
           <ArrowRight aria-hidden className="size-[0.8125rem] text-muted" strokeWidth={1.75} />

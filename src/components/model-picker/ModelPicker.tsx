@@ -321,7 +321,7 @@ export function ModelPicker({
                       onMouseEnter={() => setHighlight(m.id)}
                       onClick={() => choose(m.id)}
                       className={cn(
-                        "flex h-12 cursor-default items-center gap-[0.625rem] rounded-lg px-2 transition-colors duration-150",
+                        "flex h-12 cursor-default items-center gap-[0.625rem] rounded-lg px-2 transition-colors",
                         isHighlighted && "bg-raised",
                       )}
                     >
@@ -404,7 +404,7 @@ export function ModelPicker({
           aria-label={t.send}
           disabled={disabled}
           onClick={submit}
-          className="flex size-7 items-center justify-center rounded-[0.4375rem] bg-solid text-solid-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-solid-hover active:scale-95 disabled:pointer-events-none"
+          className="flex size-7 items-center justify-center rounded-[0.4375rem] bg-solid text-solid-fg shadow-button transition-[background-color,transform] hover:bg-solid-hover active:scale-95 disabled:pointer-events-none"
         >
           <ArrowUp className="size-4" strokeWidth={2} />
         </button>

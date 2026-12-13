@@ -125,7 +125,7 @@ export interface DecisionCardViewProps extends Omit<HTMLAttributes<HTMLElement>,
 }
 
 const numBox =
-  "grid size-[1.375rem] shrink-0 place-items-center rounded-sm bg-hover text-[0.71875rem] tabular-nums text-muted transition-colors duration-150";
+  "grid size-[1.375rem] shrink-0 place-items-center rounded-sm bg-hover text-[0.71875rem] tabular-nums text-muted transition-colors";
 
 /** A single decision: header, question, numbered options and a free-text row. */
 export function DecisionCardView({

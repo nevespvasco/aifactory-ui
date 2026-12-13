@@ -28,7 +28,7 @@ const bar =
   "z-10 flex touch-none select-none p-[0.1875rem] transition-opacity duration-200 ease-out-quint data-[state=hidden]:opacity-0 " +
   "data-[state=visible]:opacity-100 data-[orientation=vertical]:w-[0.6875rem] data-[orientation=horizontal]:h-[0.6875rem] data-[orientation=horizontal]:flex-col";
 const thumb =
-  "relative flex-1 rounded-full bg-white/[0.16] transition-colors duration-150 hover:bg-white/[0.28] active:bg-white/[0.34]";
+  "relative flex-1 rounded-full bg-white/[0.16] transition-colors hover:bg-white/[0.28] active:bg-white/[0.34]";
 
 /** Custom-scrollbar container with optional edge fades. Native scrolling, keyboard and touch are preserved. */
 export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function ScrollArea(

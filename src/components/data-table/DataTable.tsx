@@ -86,7 +86,7 @@ export interface DataTableProps<T> extends Omit<HTMLAttributes<HTMLDivElement>, 
 const NO_IDS: string[] = [];
 
 const iconBtn =
-  "grid size-7 place-items-center rounded-md text-subtle transition-colors duration-150 hover:bg-raised hover:text-fg " +
+  "grid size-7 place-items-center rounded-md text-subtle transition-colors hover:bg-raised hover:text-fg" +
   "disabled:pointer-events-none disabled:opacity-60 [&_svg]:size-4 [&_svg]:stroke-[1.5]";
 
 function RowCheckbox({ checked, onChange, label }: { checked: boolean | "indeterminate"; onChange: (v: boolean) => void; label: string }) {
@@ -96,7 +96,7 @@ function RowCheckbox({ checked, onChange, label }: { checked: boolean | "indeter
       onCheckedChange={(v) => onChange(v === true)}
       aria-label={label}
       className={cn(
-        "grid size-[0.9375rem] place-items-center rounded-[0.25rem] border border-white/20 bg-transparent transition-colors duration-150",
+        "grid size-[0.9375rem] place-items-center rounded-[0.25rem] border border-white/20 bg-transparent transition-colors",
         "hover:border-white/35 data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=indeterminate]:border-accent data-[state=indeterminate]:bg-accent",
       )}
     >
@@ -227,7 +227,7 @@ export function DataTable<T>({
                     <button
                       type="button"
                       onClick={() => toggleSort(c.id)}
-                      className="-mx-1.5 flex h-7 max-w-full items-center gap-2 rounded-md px-1.5 transition-colors duration-150 hover:bg-raised hover:text-fg"
+                      className="-mx-1.5 flex h-7 max-w-full items-center gap-2 rounded-md px-1.5 transition-colors hover:bg-raised hover:text-fg"
                     >
                       {label}
                     </button>
@@ -247,7 +247,7 @@ export function DataTable<T>({
               <tr
                 key={id}
                 aria-selected={selectable ? isSel : undefined}
-                className="h-10 border-b border-line transition-colors duration-150 last:border-b-0 hover:bg-white/[0.02] data-[selected=true]:bg-white/[0.03]"
+                className="h-10 border-b border-line transition-colors last:border-b-0 hover:bg-white/[0.02] data-[selected=true]:bg-white/[0.03]"
                 data-selected={isSel}
               >
                 {selectable && (
@@ -275,7 +275,7 @@ export function DataTable<T>({
             <button
               type="button"
               onClick={onAddRow}
-              className="-ml-2 flex h-7 items-center gap-2 rounded-md px-2 text-muted transition-colors duration-150 hover:bg-raised hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5]"
+              className="-ml-2 flex h-7 items-center gap-2 rounded-md px-2 text-muted transition-colors hover:bg-raised hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5]"
             >
               <Plus />
               {addRowLabel}

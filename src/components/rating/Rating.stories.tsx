@@ -25,7 +25,7 @@ const AgentGlyph = () => (
 );
 
 const thumb =
-  "flex size-6 items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-raised hover:text-fg [&_svg]:size-3.5 [&_svg]:stroke-[1.5]";
+  "flex size-6 items-center justify-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg [&_svg]:size-3.5 [&_svg]:stroke-[1.5]";
 
 /** Mirrors the reference recording (`videos/components/rating-dark.mp4`). */
 export const Overview: Story = {

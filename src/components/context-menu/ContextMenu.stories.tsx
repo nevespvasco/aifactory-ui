@@ -65,7 +65,7 @@ function FilesDemo({ openOn, modal, onSelect }: { openOn?: string; modal?: boole
                 <button
                   type="button"
                   data-file={f.id}
-                  className="mb-0.5 flex h-[52px] w-full items-center gap-3 rounded-[10px] px-2 text-left transition-colors duration-150 hover:bg-[#232325] data-[state=open]:bg-[#232325]"
+                  className="mb-0.5 flex h-[52px] w-full items-center gap-3 rounded-[10px] px-2 text-left transition-colors hover:bg-[#232325] data-[state=open]:bg-[#232325]"
                 >
                   <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#222224] [&_svg]:size-[15px] [&_svg]:stroke-[1.75]">{f.icon}</span>
                   <span className="min-w-0">

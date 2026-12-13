@@ -300,7 +300,7 @@ export function ContextCompaction({
             setCompacted(true);
             onCompact?.();
           }}
-          className="h-7 rounded-md border border-line px-[0.625rem] text-[0.8125rem] font-medium text-fg transition-colors duration-150 hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+          className="h-7 rounded-md border border-line px-[0.625rem] text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
         >
           {compactLabel}
         </button>

@@ -64,7 +64,7 @@ export const Overview: Story = {
         <button
           type="submit"
           aria-label="Send"
-          className="flex size-7 items-center justify-center rounded-full bg-[#48484a] text-[#1c1c1e] transition-colors duration-150 hover:bg-solid"
+          className="flex size-7 items-center justify-center rounded-full bg-[#48484a] text-[#1c1c1e] transition-colors hover:bg-solid"
         >
           <ArrowUp className="size-[14px]" strokeWidth={2} />
         </button>

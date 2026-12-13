@@ -89,7 +89,7 @@ export interface CalendarHeaderProps {
 }
 
 const navBtn =
-  "inline-flex size-7 items-center justify-center rounded-md text-muted transition-colors duration-150 " +
+  "inline-flex size-7 items-center justify-center rounded-md text-muted transition-colors" +
   "hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:stroke-[1.5]";
 
 /** Month title with previous / next buttons. */
@@ -167,7 +167,7 @@ export interface CalendarGridProps {
 
 const dayBase =
   "relative flex size-9 items-center justify-center rounded-md text-[0.875rem] tabular-nums outline-none " +
-  "transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent " +
+  "transition-colors focus-visible:outline-2 focus-visible:outline-accent" +
   "disabled:pointer-events-none";
 
 /** 7-column month grid with weekday header and full arrow/Home/End/PageUp/PageDown keyboard support. */
@@ -388,7 +388,7 @@ export const DatePickerTrigger = forwardRef<
       type="button"
       className={cn(
         "flex h-[1.9375rem] w-full items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-left text-[0.8125rem] " +
-          "transition-colors duration-150 hover:bg-raised disabled:pointer-events-none disabled:opacity-45 " +
+          "transition-colors hover:bg-raised disabled:pointer-events-none disabled:opacity-45" +
           "data-[state=open]:bg-raised",
         className,
       )}

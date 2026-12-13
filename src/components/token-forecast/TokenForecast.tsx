@@ -268,7 +268,7 @@ export function TokenForecast({
               <ToggleGroup.Item
                 key={r.value}
                 value={r.value}
-                className="h-[1.625rem] rounded-md px-2.5 text-[0.8125rem] text-muted transition-colors duration-150 hover:text-fg-soft disabled:opacity-45 data-[state=on]:bg-[#303032] data-[state=on]:font-medium data-[state=on]:text-fg"
+                className="h-[1.625rem] rounded-md px-2.5 text-[0.8125rem] text-muted transition-colors hover:text-fg-soft disabled:opacity-45 data-[state=on]:bg-[#303032] data-[state=on]:font-medium data-[state=on]:text-fg"
               >
                 {r.label}
               </ToggleGroup.Item>

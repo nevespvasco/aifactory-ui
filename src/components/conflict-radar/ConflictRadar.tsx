@@ -270,7 +270,7 @@ export function ConflictRadar({
                       setInner((r) => ({ ...r, [active.id]: a.id }));
                       onResolve?.(active.id, a.id);
                     }}
-                    className="flex h-[6.5rem] flex-col items-start rounded-lg border border-line bg-[#242326] px-3 pt-3 text-left transition-colors duration-150 hover:border-line-strong hover:bg-[#2a2a2d] active:scale-[0.99]"
+                    className="flex h-[6.5rem] flex-col items-start rounded-lg border border-line bg-[#242326] px-3 pt-3 text-left transition-colors hover:border-line-strong hover:bg-[#2a2a2d] active:scale-[0.99]"
                   >
                     <span className="flex items-center gap-2 text-[0.8125rem] font-medium text-fg">
                       <AgentTile icon={a.icon} />

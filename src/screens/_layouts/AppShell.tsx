@@ -163,7 +163,7 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
 }
 
 const row =
-  "group/nav flex h-8 w-full items-center gap-2 rounded-md px-1.5 text-left text-[0.875rem] text-muted transition-colors duration-150 " +
+  "group/nav flex h-8 w-full items-center gap-2 rounded-md px-1.5 text-left text-[0.875rem] text-muted transition-colors" +
   "hover:bg-white/[0.04] hover:text-fg data-[active=true]:bg-surface data-[active=true]:text-fg [&_svg]:size-[1.125rem] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
 
 /** Sidebar navigation list shared by AppShell and SettingsLayout. */

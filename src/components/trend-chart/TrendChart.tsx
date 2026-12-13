@@ -119,7 +119,7 @@ function niceMax(v: number) {
 }
 
 const itemCls =
-  "h-6 rounded-md px-2 text-[0.78125rem] font-medium text-muted transition-colors duration-150 hover:text-fg data-[state=on]:bg-hover data-[state=on]:text-fg";
+  "h-6 rounded-md px-2 text-[0.78125rem] font-medium text-muted transition-colors hover:text-fg data-[state=on]:bg-hover data-[state=on]:text-fg";
 
 function Sparkline({ data, color }: { data: number[]; color: string }) {
   const id = useId();

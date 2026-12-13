@@ -319,7 +319,7 @@ export function ApprovalCard({
                 <label
                   htmlFor={`${id}-always`}
                   className={cn(
-                    "group flex h-[1.125rem] w-fit items-center gap-2 text-[0.8125rem] text-[#ababad] transition-opacity duration-150",
+                    "group flex h-[1.125rem] w-fit items-center gap-2 text-[0.8125rem] text-[#ababad] transition-opacity",
                     locked ? "opacity-45" : "cursor-pointer hover:text-fg",
                   )}
                 >

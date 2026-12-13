@@ -294,7 +294,7 @@ export function AgentLanes({
                   onClick={() => onTaskSelect?.(t, lane)}
                   aria-description={text.taskDescription(lane.name, text.taskStatuses[t.status])}
                   className={cn(
-                    "absolute flex items-center gap-[0.25rem] overflow-hidden whitespace-nowrap rounded-md pl-2 pr-1 text-left text-[0.78125rem] font-medium outline-offset-1 transition-colors duration-150",
+                    "absolute flex items-center gap-[0.25rem] overflow-hidden whitespace-nowrap rounded-md pl-2 pr-1 text-left text-[0.78125rem] font-medium outline-offset-1 transition-colors",
                     barTone[t.status],
                     t.status === "running" && "rounded-r-[0.3125rem] border-r-2 border-[#4ea1f3]",
                   )}

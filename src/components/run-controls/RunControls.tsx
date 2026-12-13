@@ -423,7 +423,7 @@ export function RunControls({
                   onRetry();
                   if (autoPlay) setRun((r) => r + 1);
                 }}
-                className="-mr-1.5 inline-flex h-6 animate-fade-in items-center gap-1.5 rounded-md px-1.5 text-[0.75rem] font-medium text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+                className="-mr-1.5 inline-flex h-6 animate-fade-in items-center gap-1.5 rounded-md px-1.5 text-[0.75rem] font-medium text-muted transition-colors hover:bg-raised hover:text-fg"
               >
                 <RotateCw className="size-3.5" strokeWidth={1.5} />
                 {text.retry}
@@ -445,13 +445,13 @@ export function RunControls({
               type="button"
               aria-label={text.removeQueued(q.text)}
               onClick={() => onRemoveQueued?.(q.id)}
-              className="ml-1 inline-flex size-6 items-center justify-center rounded-md text-subtle transition-colors duration-150 hover:bg-hover hover:text-fg"
+              className="ml-1 inline-flex size-6 items-center justify-center rounded-md text-subtle transition-colors hover:bg-hover hover:text-fg"
             >
               <X className="size-3.5" strokeWidth={1.5} />
             </button>
           </div>
         ))}
-        <div className={cn("rounded-xl border border-line bg-[#1b1b1d] transition-colors duration-150 focus-within:border-line-strong", queue.length === 0 && "mt-1")}>
+        <div className={cn("rounded-xl border border-line bg-[#1b1b1d] transition-colors focus-within:border-line-strong", queue.length === 0 && "mt-1")}>
           <textarea
             rows={2}
             value={draft}
@@ -477,7 +477,7 @@ export function RunControls({
                     aria-checked={mode === m.value}
                     onClick={() => setMode(m.value)}
                     className={cn(
-                      "h-full rounded-[0.4375rem] px-2.5 font-medium transition-colors duration-150",
+                      "h-full rounded-[0.4375rem] px-2.5 font-medium transition-colors",
                       mode === m.value ? "bg-[#19191b] text-fg shadow-[0_0_0_1px_rgb(255_255_255/0.07)]" : "text-muted hover:text-fg",
                     )}
                   >
@@ -488,7 +488,7 @@ export function RunControls({
             )}
             {permissions.length > 0 && (
               <DropdownMenu.Root>
-                <DropdownMenu.Trigger className="group ml-1 inline-flex h-7 items-center gap-2 rounded-md px-2 text-muted transition-colors duration-150 hover:bg-raised hover:text-fg data-[state=open]:bg-raised">
+                <DropdownMenu.Trigger className="group ml-1 inline-flex h-7 items-center gap-2 rounded-md px-2 text-muted transition-colors hover:bg-raised hover:text-fg data-[state=open]:bg-raised">
                   <Shield className="size-4" strokeWidth={1.5} />
                   {permissions.find((p) => p.value === permission)?.label}
                   <ChevronDown className="size-3 text-subtle transition-transform duration-200 group-data-[state=open]:rotate-180" strokeWidth={1.5} />
@@ -532,7 +532,7 @@ export function RunControls({
                 type="button"
                 aria-label={text.stop}
                 onClick={stop}
-                className="inline-flex size-7 items-center justify-center rounded-full bg-solid text-solid-fg transition-[background-color,transform] duration-150 hover:bg-solid-hover active:scale-[0.94]"
+                className="inline-flex size-7 items-center justify-center rounded-full bg-solid text-solid-fg transition-[background-color,transform] hover:bg-solid-hover active:scale-[0.94]"
               >
                 <span className="size-[0.5625rem] rounded-[0.125rem] bg-current" />
               </button>
@@ -542,7 +542,7 @@ export function RunControls({
                 aria-label={text.send}
                 disabled={!draft.trim()}
                 onClick={submit}
-                className="inline-flex size-7 items-center justify-center rounded-full bg-solid text-solid-fg transition-[background-color,transform] duration-150 hover:bg-solid-hover active:scale-[0.94] disabled:bg-[#262628] disabled:text-subtle"
+                className="inline-flex size-7 items-center justify-center rounded-full bg-solid text-solid-fg transition-[background-color,transform] hover:bg-solid-hover active:scale-[0.94] disabled:bg-[#262628] disabled:text-subtle"
               >
                 <ArrowUp className="size-3.5" strokeWidth={1.75} />
               </button>

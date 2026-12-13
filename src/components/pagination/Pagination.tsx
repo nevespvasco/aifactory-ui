@@ -114,7 +114,7 @@ export function Pagination({
               value={pageSize}
               disabled={disabled}
               onChange={(e) => onPageSizeChange?.(Number(e.target.value))}
-              className="h-7 w-[3.875rem] cursor-pointer appearance-none rounded-md border border-line-strong bg-sunken pl-2.5 pr-6 text-[0.8125rem] text-fg transition-colors duration-150 hover:bg-surface disabled:opacity-45"
+              className="h-7 w-[3.875rem] cursor-pointer appearance-none rounded-md border border-line-strong bg-sunken pl-2.5 pr-6 text-[0.8125rem] text-fg transition-colors hover:bg-surface disabled:opacity-45"
             >
               {options.map((o) => (
                 <option key={o} value={o} className="bg-overlay">

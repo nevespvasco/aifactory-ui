@@ -137,7 +137,7 @@ export function Popover({
                   value={option.value}
                   disabled={option.disabled}
                   className={cn(
-                    "group flex h-12 w-full items-center gap-2.5 rounded-md px-1.5 text-left transition-colors duration-150",
+                    "group flex h-12 w-full items-center gap-2.5 rounded-md px-1.5 text-left transition-colors",
                     "hover:bg-raised data-[state=checked]:bg-hover disabled:pointer-events-none disabled:opacity-45",
                   )}
                 >

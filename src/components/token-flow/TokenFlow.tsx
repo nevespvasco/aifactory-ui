@@ -446,7 +446,7 @@ export function TokenFlow({
             <ToggleGroup.Item
               key={v}
               value={v}
-              className="h-6 min-w-6 rounded-md px-2 text-[0.8125rem] font-medium text-muted transition-colors duration-150 hover:text-fg data-[state=on]:bg-[#303032] data-[state=on]:text-fg"
+              className="h-6 min-w-6 rounded-md px-2 text-[0.8125rem] font-medium text-muted transition-colors hover:text-fg data-[state=on]:bg-[#303032] data-[state=on]:text-fg"
             >
               {label}
             </ToggleGroup.Item>

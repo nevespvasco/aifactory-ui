@@ -121,7 +121,7 @@ const defaultLabels: AgentMonitorLabels = {
 };
 
 const ghostBtn =
-  "flex h-6 items-center gap-[0.375rem] rounded-sm bg-[#161618] px-[0.5rem] text-[0.71875rem] font-medium text-muted transition-colors duration-150 hover:bg-[#232325] hover:text-fg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45";
+  "flex h-6 items-center gap-[0.375rem] rounded-sm bg-[#161618] px-[0.5rem] text-[0.71875rem] font-medium text-muted transition-colors hover:bg-[#232325] hover:text-fg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45";
 
 /** Compact live card for one running agent: current step, per-step timing bar, history, pause / cancel. */
 export function AgentMonitor({

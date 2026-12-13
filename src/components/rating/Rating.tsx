@@ -44,7 +44,7 @@ function Star({ fill, px, id }: { fill: number; px: number; id: string }) {
         d={STAR}
         strokeWidth="2.6"
         strokeLinejoin="round"
-        className={cn("transition-[fill,stroke] duration-150", fill >= 1 ? "fill-[#f1be17] stroke-[#f1be17]" : "fill-[#363636] stroke-[#363636]")}
+        className={cn("transition-[fill,stroke]", fill >= 1 ? "fill-[#f1be17] stroke-[#f1be17]" : "fill-[#363636] stroke-[#363636]")}
       />
       {partial && (
         <path d={STAR} strokeWidth="2.6" strokeLinejoin="round" className="fill-[#f1be17] stroke-[#f1be17]" clipPath={`url(#${id})`} />

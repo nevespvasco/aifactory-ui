@@ -123,7 +123,7 @@ function ControlSelect({
       >
         <Select.Trigger
           aria-labelledby={id}
-          className="group flex h-7 w-full items-center justify-between rounded-sm bg-[#232325] pl-2.5 pr-1.5 text-[0.8125rem] font-medium text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.03)] transition-colors duration-150 hover:bg-hover data-[state=open]:bg-hover"
+          className="group flex h-7 w-full items-center justify-between rounded-sm bg-[#232325] pl-2.5 pr-1.5 text-[0.8125rem] font-medium text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.03)] transition-colors hover:bg-hover data-[state=open]:bg-hover"
         >
           <Select.Value />
           <Select.Icon>
@@ -255,7 +255,7 @@ export function BreakdownChart({
             <div
               key={r.id}
               className={cn(
-                "flex h-10 flex-1 items-center justify-center text-fg-soft transition-opacity duration-150 [&_svg]:size-[0.875rem] [&_svg]:stroke-[1.6]",
+                "flex h-10 flex-1 items-center justify-center text-fg-soft transition-opacity [&_svg]:size-[0.875rem] [&_svg]:stroke-[1.6]",
                 active && active !== r.id && "opacity-40",
               )}
             >
@@ -295,7 +295,7 @@ export function BreakdownChart({
                 }
               }}
               className={cn(
-                "col-span-full grid h-9 grid-cols-subgrid items-center border-t border-line px-4 text-[0.875rem] text-fg-soft outline-none transition-colors duration-150 focus-visible:bg-raised",
+                "col-span-full grid h-9 grid-cols-subgrid items-center border-t border-line px-4 text-[0.875rem] text-fg-soft outline-none transition-colors focus-visible:bg-raised",
                 active === r.id && "bg-[#222224]",
               )}
             >

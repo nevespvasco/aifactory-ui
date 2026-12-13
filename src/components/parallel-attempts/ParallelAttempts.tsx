@@ -315,7 +315,7 @@ export function ParallelAttempts({
                 <span className="flex w-[6.75rem] shrink-0 flex-col items-end text-[0.8125rem] leading-[1.125rem] tabular-nums">
                   <span
                     className={cn(
-                      "h-5 leading-5 transition-colors duration-150",
+                      "h-5 leading-5 transition-colors",
                       r.status === "failed" ? "font-medium text-[#d0766e]" : r.status === "succeeded" ? "font-medium text-success" : "text-[#858488]",
                     )}
                   >

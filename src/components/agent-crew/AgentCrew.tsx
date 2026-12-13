@@ -453,7 +453,7 @@ export function AgentCrew({
           type="button"
           disabled={disabled}
           onClick={onTitleClick}
-          className="group -mx-1.5 flex h-7 items-center gap-1.5 rounded-md px-1.5 text-[0.8125rem] font-medium text-fg transition-colors duration-150 hover:bg-raised disabled:pointer-events-none disabled:opacity-45"
+          className="group -mx-1.5 flex h-7 items-center gap-1.5 rounded-md px-1.5 text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised disabled:pointer-events-none disabled:opacity-45"
         >
           <Folder aria-hidden className="size-3.5 text-muted" strokeWidth={1.5} />
           {title}
@@ -780,14 +780,14 @@ function DetailPanel({
   const working = state.status === "working";
   const tools = agent.tools ?? [];
   const handoff = state.handoff;
-  const action = "h-[1.625rem] flex-1 rounded-md border border-black/[0.16] text-xs font-medium text-fg transition-colors duration-150 hover:bg-white/[0.04]";
+  const action = "h-[1.625rem] flex-1 rounded-md border border-black/[0.16] text-xs font-medium text-fg transition-colors hover:bg-white/[0.04]";
   return (
     <>
       <div className="flex h-[1.0625rem] items-center justify-between">
         <h4 className="m-0 truncate text-[0.8125rem] leading-[1.0625rem] font-medium text-fg">{agent.name}</h4>
         <Popover.Close
           aria-label={t.close}
-          className="relative grid size-3.5 shrink-0 place-items-center rounded-sm text-subtle transition-colors duration-150 after:absolute after:-inset-1.5 hover:text-fg"
+          className="relative grid size-3.5 shrink-0 place-items-center rounded-sm text-subtle transition-colors after:absolute after:-inset-1.5 hover:text-fg"
         >
           <X aria-hidden className="size-3.5" strokeWidth={1.25} />
         </Popover.Close>

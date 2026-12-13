@@ -416,7 +416,7 @@ export function CostWaterfall({
             <ToggleGroup.Item
               key={m}
               value={m}
-              className="h-6 rounded-md border border-transparent px-[0.625rem] text-[0.78125rem] capitalize text-muted transition-colors duration-150 hover:text-fg data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg"
+              className="h-6 rounded-md border border-transparent px-[0.625rem] text-[0.78125rem] capitalize text-muted transition-colors hover:text-fg data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg"
             >
               {text.modes[m]}
             </ToggleGroup.Item>

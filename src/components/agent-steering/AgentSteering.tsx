@@ -425,7 +425,7 @@ export function AgentSteering({
             type="submit"
             aria-label={text.send}
             disabled={!value.trim() || done}
-            className="flex size-[1.875rem] shrink-0 items-center justify-center rounded-[0.4375rem] bg-solid text-solid-fg shadow-button transition-[background-color,color,transform] duration-150 hover:bg-solid-hover active:scale-[0.95] disabled:bg-[#3a3a3d] disabled:text-[#1f1f21] disabled:shadow-none"
+            className="flex size-[1.875rem] shrink-0 items-center justify-center rounded-[0.4375rem] bg-solid text-solid-fg shadow-button transition-[background-color,color,transform] hover:bg-solid-hover active:scale-[0.95] disabled:bg-[#3a3a3d] disabled:text-[#1f1f21] disabled:shadow-none"
           >
             <ArrowUp className="size-[0.875rem]" strokeWidth={2.25} />
           </button>

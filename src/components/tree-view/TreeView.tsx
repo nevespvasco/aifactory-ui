@@ -175,7 +175,7 @@ export function TreeView({
             onFocus={() => setFocusId(node.id)}
             style={{ paddingLeft: 6 + depth * INDENT }}
             className={cn(
-              "relative mx-1.5 flex h-7 cursor-default select-none items-center rounded-md pr-1.5 text-[0.8125rem] outline-offset-[-0.125rem] transition-colors duration-150",
+              "relative mx-1.5 flex h-7 cursor-default select-none items-center rounded-md pr-1.5 text-[0.8125rem] outline-offset-[-0.125rem] transition-colors",
               node.disabled ? "text-faint" : "text-fg hover:bg-raised/60",
               isSelected && "bg-hover hover:bg-hover",
             )}

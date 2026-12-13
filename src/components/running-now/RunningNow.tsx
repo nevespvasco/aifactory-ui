@@ -107,7 +107,7 @@ export function RunningNow({
       <Popover.Trigger
         className={cn(
           "group inline-flex h-7 select-none items-center gap-2 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[0.75rem] text-muted",
-          "transition-colors duration-150 hover:bg-raised data-[state=open]:bg-[#202022]",
+          "transition-colors hover:bg-raised data-[state=open]:bg-[#202022]",
           className,
         )}
       >
@@ -149,7 +149,7 @@ export function RunningNow({
               const color = paused ? "#77777c" : tones[t.tone ?? "amber"];
               const label = typeof t.name === "string" ? t.name : "task";
               return (
-                <li key={t.id} className="flex h-[3.25rem] items-center gap-2.5 pl-[0.8125rem] pr-2.5 transition-colors duration-150 hover:bg-white/[0.02]">
+                <li key={t.id} className="flex h-[3.25rem] items-center gap-2.5 pl-[0.8125rem] pr-2.5 transition-colors hover:bg-white/[0.02]">
                   <ProgressPie value={t.total ? t.step / t.total : 0} color={color} />
                   <div className="min-w-0 flex-1">
                     <p className="m-0 truncate text-[0.8125rem] font-medium leading-[1.125rem] text-fg">{t.name}</p>
@@ -163,7 +163,7 @@ export function RunningNow({
                       <button
                         type="button"
                         onClick={() => onOpenTask?.(t.id)}
-                        className="inline-flex h-7 shrink-0 items-center rounded-md border border-line bg-surface px-2 text-[0.75rem] font-medium text-fg shadow-card transition-colors duration-150 hover:bg-raised active:scale-[0.97]"
+                        className="inline-flex h-7 shrink-0 items-center rounded-md border border-line bg-surface px-2 text-[0.75rem] font-medium text-fg shadow-card transition-colors hover:bg-raised active:scale-[0.97]"
                       >
                         Open
                       </button>
@@ -180,7 +180,7 @@ export function RunningNow({
                         type="button"
                         aria-label={paused ? `Resume ${label}` : `Pause ${label}`}
                         onClick={() => (paused ? onResume?.(t.id) : onPause?.(t.id))}
-                        className="ml-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-subtle transition-colors duration-150 hover:bg-raised hover:text-fg active:scale-[0.94]"
+                        className="ml-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-subtle transition-colors hover:bg-raised hover:text-fg active:scale-[0.94]"
                       >
                         {paused ? <Play className="size-3" strokeWidth={1.5} /> : <Pause className="size-3" strokeWidth={1.5} />}
                       </button>
@@ -194,7 +194,7 @@ export function RunningNow({
             <button
               type="button"
               onClick={onOpenAll}
-              className="group flex h-[2.375rem] w-full items-center gap-2 border-t border-line pl-[0.8125rem] pr-[0.5625rem] text-left text-[0.8125rem] font-medium text-fg -outline-offset-2 transition-colors duration-150 hover:bg-white/[0.03]"
+              className="group flex h-[2.375rem] w-full items-center gap-2 border-t border-line pl-[0.8125rem] pr-[0.5625rem] text-left text-[0.8125rem] font-medium text-fg -outline-offset-2 transition-colors hover:bg-white/[0.03]"
             >
               <ClipboardCheck className="size-3.5 text-subtle" strokeWidth={1.5} />
               <span className="flex-1">{openAllLabel}</span>

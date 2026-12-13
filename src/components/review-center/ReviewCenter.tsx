@@ -278,7 +278,7 @@ function Token({ token, code, active, idPrefix, onActivate }: TokenProps) {
       onFocus={interactive ? (e) => onActivate(token.noteId!, e.currentTarget) : undefined}
       onBlur={interactive ? () => onActivate(null, null) : undefined}
       className={cn(
-        "rounded-[0.1875rem] outline-offset-1 transition-colors duration-150",
+        "rounded-[0.1875rem] outline-offset-1 transition-colors",
         code
           ? "bg-[#5a3e30] text-[#e5c2a1] shadow-[inset_0_0_0_1px_#8a5d3e]"
           : "bg-[#4a3626] px-[1px] text-[#efc59a] shadow-[inset_0_-1px_0_#b07a4a]",
@@ -507,7 +507,7 @@ function Detail({
 /* ------------------------------------------------------------ component */
 
 const actionBtn =
-  "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 text-[0.8125rem] font-medium transition-colors duration-150 " +
+  "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 text-[0.8125rem] font-medium transition-colors" +
   "disabled:pointer-events-none [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.75]";
 
 /** Review queue for agent output: a list of pending items with the selected one open (code or quoted text with the agent's notes), Approve / Edit / Reject / Skip with reject reasons, undo and keyboard shortcuts. */
@@ -796,7 +796,7 @@ export function ReviewCenter({
                         setActiveNote(null);
                       }}
                       className={cn(
-                        "flex h-14 w-full items-center gap-[0.5625rem] rounded-[0.625rem] pr-2.5 pl-2 text-left transition-colors duration-150",
+                        "flex h-14 w-full items-center gap-[0.5625rem] rounded-[0.625rem] pr-2.5 pl-2 text-left transition-colors",
                         isSel ? "bg-[#2a2a2c]" : "hover:bg-[#252527]",
                       )}
                     >

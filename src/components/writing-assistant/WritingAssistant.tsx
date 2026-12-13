@@ -141,7 +141,7 @@ export function WritingAssistant({
                         else onSubmit?.(s);
                         inputRef.current?.focus();
                       }}
-                      className="h-[1.6875rem] rounded-sm border border-line bg-[#252528]/90 px-[0.5625rem] text-[0.8125rem] font-medium text-fg-soft transition-[background-color,color,transform] duration-150 hover:bg-hover hover:text-fg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+                      className="h-[1.6875rem] rounded-sm border border-line bg-[#252528]/90 px-[0.5625rem] text-[0.8125rem] font-medium text-fg-soft transition-[background-color,color,transform] hover:bg-hover hover:text-fg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
                     >
                       {s}
                     </button>
@@ -181,12 +181,12 @@ export function WritingAssistant({
           className="min-w-0 flex-1 bg-transparent text-[0.84375rem] text-fg outline-none placeholder:text-subtle disabled:opacity-45"
         />
         {value.trim() ? (
-          <button type="submit" disabled={disabled} aria-label={t.send} className="flex size-6 items-center justify-center rounded-full bg-solid text-solid-fg transition-transform duration-150 hover:bg-solid-hover active:scale-95 disabled:opacity-45">
+          <button type="submit" disabled={disabled} aria-label={t.send} className="flex size-6 items-center justify-center rounded-full bg-solid text-solid-fg transition-transform hover:bg-solid-hover active:scale-95 disabled:opacity-45">
             <ArrowUp className="size-3.5 stroke-2" />
           </button>
         ) : (
           onVoice && (
-            <button type="button" onClick={onVoice} disabled={disabled} aria-label={t.dictate} className="-mr-1 flex size-6 items-center justify-center rounded-sm text-muted transition-colors duration-150 hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-45">
+            <button type="button" onClick={onVoice} disabled={disabled} aria-label={t.dictate} className="-mr-1 flex size-6 items-center justify-center rounded-sm text-muted transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-45">
               <Mic className="size-3.5 stroke-[1.75]" />
             </button>
           )

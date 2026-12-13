@@ -339,7 +339,7 @@ export function PromptHistory({
                       type="submit"
                       aria-label={submitLabel}
                       disabled={!draft.trim()}
-                      className="flex size-5 items-center justify-center rounded-[0.3125rem] bg-white text-black transition-[transform,opacity] duration-150 hover:bg-[#e9e9e9] active:scale-90 disabled:opacity-60"
+                      className="flex size-5 items-center justify-center rounded-[0.3125rem] bg-white text-black transition-[transform,opacity] hover:bg-[#e9e9e9] active:scale-90 disabled:opacity-60"
                     >
                       <ArrowUp aria-hidden className="size-3 stroke-[2.75]" />
                     </button>

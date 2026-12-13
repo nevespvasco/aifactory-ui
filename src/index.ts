@@ -2,6 +2,7 @@
 export { cn } from "./lib/cn";
 export { useControllableState, type UseControllableStateOptions } from "./lib/use-controllable-state";
 export { useFitScale, type UseFitScaleResult } from "./lib/use-fit-scale";
+export { EASE, DUR } from "./lib/motion";
 export * from "./components/agent-activity-log";
 export * from "./components/agent-board";
 export * from "./components/agent-branches";

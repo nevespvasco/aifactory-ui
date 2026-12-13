@@ -89,7 +89,7 @@ export function ChangeSummary({ title, period, icon, items, animate = true, onSe
                 <button
                   type="button"
                   onClick={() => onSelect(item.id)}
-                  className="flex h-[2.9375rem] w-full items-center px-4 text-left transition-colors duration-150 hover:bg-white/[0.025] focus-visible:bg-white/[0.04] focus-visible:outline-offset-[-0.125rem]"
+                  className="flex h-[2.9375rem] w-full items-center px-4 text-left transition-colors hover:bg-white/[0.025] focus-visible:bg-white/[0.04] focus-visible:outline-offset-[-0.125rem]"
                 >
                   {body}
                 </button>

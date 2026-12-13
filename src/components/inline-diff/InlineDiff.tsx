@@ -299,7 +299,7 @@ export function InlineDiff({
                 onFocus={() => setActive(s.id)}
                 onKeyDown={(e) => onKey(e, s.id)}
                 className={cn(
-                  "cursor-pointer rounded-[0.25rem] transition-[filter] duration-150 hover:brightness-125",
+                  "cursor-pointer rounded-[0.25rem] transition-[filter] hover:brightness-125",
                   isActive && "brightness-125",
                 )}
               >
@@ -322,7 +322,7 @@ export function InlineDiff({
                 type="button"
                 tabIndex={-1}
                 onClick={() => resolve(active, "accept")}
-                className="flex h-8 items-center gap-[0.5rem] rounded-md bg-solid pr-[0.5rem] pl-[0.625rem] text-[0.9375rem] font-medium text-solid-fg transition-colors duration-150 hover:bg-solid-hover active:scale-[0.97]"
+                className="flex h-8 items-center gap-[0.5rem] rounded-md bg-solid pr-[0.5rem] pl-[0.625rem] text-[0.9375rem] font-medium text-solid-fg transition-colors hover:bg-solid-hover active:scale-[0.97]"
               >
                 <Check className="size-[0.9375rem] stroke-[1.75]" />
                 {t.accept}
@@ -332,7 +332,7 @@ export function InlineDiff({
                 type="button"
                 tabIndex={-1}
                 onClick={() => resolve(active, "reject")}
-                className="flex h-8 items-center gap-[0.5rem] rounded-md border border-line bg-surface pr-[0.4375rem] pl-[0.625rem] text-[0.9375rem] font-medium text-fg transition-colors duration-150 hover:bg-raised active:scale-[0.97]"
+                className="flex h-8 items-center gap-[0.5rem] rounded-md border border-line bg-surface pr-[0.4375rem] pl-[0.625rem] text-[0.9375rem] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97]"
               >
                 <X className="size-[0.9375rem] stroke-[1.5] text-muted" />
                 {t.reject}

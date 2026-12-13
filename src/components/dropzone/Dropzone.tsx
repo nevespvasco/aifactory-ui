@@ -371,7 +371,7 @@ export function Dropzone({
                           type="button"
                           aria-label={t.retry(f.name)}
                           onClick={() => onRetry(f.id, f)}
-                          className="grid size-6 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-raised hover:text-fg [&_svg]:size-3.5 [&_svg]:stroke-[1.5]"
+                          className="grid size-6 place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg [&_svg]:size-3.5 [&_svg]:stroke-[1.5]"
                         >
                           <RotateCw />
                         </button>
@@ -380,7 +380,7 @@ export function Dropzone({
                         type="button"
                         aria-label={t.remove(f.name)}
                         onClick={() => onRemove?.(f.id, f)}
-                        className="grid size-6 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-raised hover:text-fg [&_svg]:size-3.5 [&_svg]:stroke-[1.5]"
+                        className="grid size-6 place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg [&_svg]:size-3.5 [&_svg]:stroke-[1.5]"
                       >
                         <X />
                       </button>

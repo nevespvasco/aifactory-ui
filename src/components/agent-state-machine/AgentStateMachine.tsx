@@ -460,7 +460,7 @@ export function AgentStateMachine({
                 </Badge>
                 <Popover.Close
                   aria-label={text.close}
-                  className="-my-0.5 -mr-0.5 grid size-5 place-items-center rounded-md text-[#85858a] transition-colors duration-150 hover:text-fg"
+                  className="-my-0.5 -mr-0.5 grid size-5 place-items-center rounded-md text-[#85858a] transition-colors hover:text-fg"
                 >
                   <X className="size-[0.8125rem]" strokeWidth={1.75} aria-hidden />
                 </Popover.Close>

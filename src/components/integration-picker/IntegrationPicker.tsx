@@ -218,7 +218,7 @@ export function IntegrationPicker({
             type="button"
             aria-label={t.back}
             onClick={onBack}
-            className="grid size-7 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+            className="grid size-7 place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg"
           >
             <ChevronLeft className="size-4 stroke-[1.5]" />
           </button>
@@ -262,7 +262,7 @@ export function IntegrationPicker({
                     inputRef.current?.focus({ preventScroll: true });
                   }}
                   className={cn(
-                    "mx-1 flex h-[2.75rem] cursor-pointer items-center gap-[0.625rem] rounded-md px-2 transition-colors duration-150",
+                    "mx-1 flex h-[2.75rem] cursor-pointer items-center gap-[0.625rem] rounded-md px-2 transition-colors",
                     i.id === selected ? "bg-raised" : "hover:bg-white/[0.03]",
                   )}
                 >

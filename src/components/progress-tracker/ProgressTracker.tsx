@@ -156,7 +156,7 @@ export function ProgressTracker({
                 aria-checked={checked}
                 disabled={step.disabled}
                 onClick={() => set(step.id, !checked)}
-                className="group -mx-1.5 flex h-9 w-[calc(100%+12px)] items-center gap-[0.6875rem] rounded-md px-1.5 text-left text-[0.9375rem] transition-colors duration-150 hover:bg-white/[0.03] disabled:pointer-events-none disabled:opacity-45"
+                className="group -mx-1.5 flex h-9 w-[calc(100%+12px)] items-center gap-[0.6875rem] rounded-md px-1.5 text-left text-[0.9375rem] transition-colors hover:bg-white/[0.03] disabled:pointer-events-none disabled:opacity-45"
               >
                 <span
                   className={cn(

@@ -64,7 +64,7 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
 }
 
 const iconButton =
-  "inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted transition-colors duration-150 " +
+  "inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted transition-colors" +
   "hover:bg-raised hover:text-fg disabled:pointer-events-none [&_svg]:size-4 [&_svg]:stroke-[1.5]";
 
 /** Single-line text input with label, hint/error, prefix and trailing actions. */

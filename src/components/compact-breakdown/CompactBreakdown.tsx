@@ -158,7 +158,7 @@ export function CompactBreakdown({
                 key={r.id}
                 value={r.id}
                 className={cn(
-                  "h-7 rounded-md border border-line px-[0.5625rem] text-[0.8125rem] text-muted transition-colors duration-150",
+                  "h-7 rounded-md border border-line px-[0.5625rem] text-[0.8125rem] text-muted transition-colors",
                   "hover:bg-raised hover:text-fg data-[state=on]:bg-[#2e2e30] data-[state=on]:text-fg",
                   "disabled:pointer-events-none disabled:opacity-45",
                 )}

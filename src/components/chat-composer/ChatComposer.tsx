@@ -181,7 +181,7 @@ export function ChatComposer({
         onClick={(e) => {
           if (e.target === e.currentTarget) ref.current?.focus();
         }}
-        className="-m-px cursor-text rounded-[1.1875rem] border border-line bg-[#1c1c1e] transition-[border-color] duration-150 focus-within:border-line-strong"
+        className="-m-px cursor-text rounded-[1.1875rem] border border-line bg-[#1c1c1e] transition-[border-color] focus-within:border-line-strong"
       >
         {header}
         <textarea
@@ -285,7 +285,7 @@ export function ChatComposer({
               type="button"
               disabled={disabled}
               onClick={onWorkspace}
-              className="flex h-7 items-center gap-2.5 rounded-md px-2 text-[0.84375rem] text-muted transition-colors duration-150 hover:bg-white/[0.05] hover:text-fg disabled:pointer-events-none [&_svg]:size-[1.125rem]"
+              className="flex h-7 items-center gap-2.5 rounded-md px-2 text-[0.84375rem] text-muted transition-colors hover:bg-white/[0.05] hover:text-fg disabled:pointer-events-none [&_svg]:size-[1.125rem]"
             >
               {workspaceIcon}
               {workspaceLabel}
@@ -299,7 +299,7 @@ export function ChatComposer({
               disabled={disabled}
               onClick={onConnect}
               aria-label={[connectLabel, apps.map((a) => a.label).join(", ")].filter(Boolean).join(": ")}
-              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.84375rem] text-muted transition-colors duration-150 hover:bg-white/[0.05] hover:text-fg disabled:pointer-events-none"
+              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.84375rem] text-muted transition-colors hover:bg-white/[0.05] hover:text-fg disabled:pointer-events-none"
             >
               {connectLabel && <span className="mr-1.5">{connectLabel}</span>}
               {apps.map((a) => (

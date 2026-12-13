@@ -372,7 +372,7 @@ export function DeepResearchProgress({
             setStopped(true);
             onStop?.();
           }}
-          className="ml-1.5 flex h-7 items-center gap-2 rounded-md bg-surface px-3 text-[0.84375rem] font-medium text-fg shadow-button transition-[background-color,transform,opacity] duration-150 hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+          className="ml-1.5 flex h-7 items-center gap-2 rounded-md bg-surface px-3 text-[0.84375rem] font-medium text-fg shadow-button transition-[background-color,transform,opacity] hover:bg-raised active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
         >
           <Square className="size-2 fill-current" strokeWidth={0} aria-hidden />
           {stopped ? t.stopped : t.stop}

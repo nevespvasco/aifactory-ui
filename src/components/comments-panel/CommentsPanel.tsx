@@ -91,7 +91,7 @@ export interface CommentsPanelProps extends Omit<HTMLAttributes<HTMLDivElement>,
 }
 
 const iconButton =
-  "grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-muted transition-colors duration-150 " +
+  "grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-muted transition-colors" +
   "hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[0.875rem] [&_svg]:stroke-[1.75]";
 
 function PanelComment({ comment, onAction }: { comment: CommentsPanelItem; onAction?: (c: CommentsPanelItem) => void }) {
@@ -205,7 +205,7 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
                     key={f.id}
                     value={f.id}
                     className={cn(
-                      "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[0.84375rem] transition-colors duration-150",
+                      "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[0.84375rem] transition-colors",
                       "border-line text-[#b3b3b7] hover:bg-raised hover:text-fg",
                       "data-[state=on]:border-transparent data-[state=on]:bg-hover data-[state=on]:text-fg",
                       f.count !== undefined && "pr-1.5",
@@ -258,7 +258,7 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
           type="submit"
           aria-label={t.sendComment}
           disabled={!text.trim()}
-          className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md bg-solid text-solid-fg transition-[background-color,opacity] duration-150 hover:bg-solid-hover disabled:cursor-default disabled:opacity-30"
+          className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md bg-solid text-solid-fg transition-[background-color,opacity] hover:bg-solid-hover disabled:cursor-default disabled:opacity-30"
         >
           <ArrowUp className="size-4 stroke-[2]" />
         </button>

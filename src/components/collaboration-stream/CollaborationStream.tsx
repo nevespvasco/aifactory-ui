@@ -432,7 +432,7 @@ export function CollaborationStream({
               key={a.id}
               value={a.id}
               className={cn(
-                "inline-flex h-7 items-center gap-2 rounded-md px-2 text-[0.8125rem] text-muted transition-colors duration-150",
+                "inline-flex h-7 items-center gap-2 rounded-md px-2 text-[0.8125rem] text-muted transition-colors",
                 "hover:bg-raised hover:text-fg data-[state=on]:bg-[#2f2f31] data-[state=on]:text-fg",
                 "disabled:pointer-events-none disabled:opacity-45",
               )}
@@ -547,7 +547,7 @@ export function CollaborationStream({
               type="submit"
               aria-label={text.send}
               disabled={!draft.trim()}
-              className="grid size-7 place-items-center rounded-full bg-[#2c2c2e] text-subtle transition-colors duration-150 hover:bg-[#363639] hover:text-fg disabled:cursor-default disabled:hover:bg-[#2c2c2e] disabled:hover:text-subtle"
+              className="grid size-7 place-items-center rounded-full bg-[#2c2c2e] text-subtle transition-colors hover:bg-[#363639] hover:text-fg disabled:cursor-default disabled:hover:bg-[#2c2c2e] disabled:hover:text-subtle"
             >
               <ArrowUp aria-hidden className="size-[0.9375rem]" strokeWidth={1.75} />
             </button>

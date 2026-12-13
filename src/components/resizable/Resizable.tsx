@@ -265,7 +265,7 @@ export const ResizableHandle = forwardRef<HTMLDivElement, ResizableHandleProps>(
       onPointerCancel={end}
       onKeyDown={onKeyDown}
       className={cn(
-        "group/handle relative z-10 shrink-0 touch-none select-none bg-line outline-none transition-colors duration-150",
+        "group/handle relative z-10 shrink-0 touch-none select-none bg-line outline-none transition-colors",
         "hover:bg-line-strong data-[dragging]:bg-accent focus-visible:bg-accent",
         horizontal ? "w-px cursor-col-resize" : "h-px cursor-row-resize",
         disabled && "pointer-events-none opacity-45",
@@ -280,7 +280,7 @@ export const ResizableHandle = forwardRef<HTMLDivElement, ResizableHandleProps>(
           aria-hidden
           className={cn(
             "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-line-strong bg-raised",
-            "transition-colors duration-150 group-hover/handle:bg-hover group-data-[dragging]/handle:bg-hover",
+            "transition-colors group-hover/handle:bg-hover group-data-[dragging]/handle:bg-hover",
             horizontal ? "h-[1.5625rem] w-[0.4375rem]" : "h-[0.4375rem] w-[1.5625rem]",
           )}
         />

@@ -115,7 +115,7 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
     return (
       <div
         className={cn(
-          "relative flex gap-2.5 rounded-lg border border-line bg-overlay pl-3 pr-1.5 py-2.5 transition-[background-color,border-color] duration-150",
+          "relative flex gap-2.5 rounded-lg border border-line bg-overlay pl-3 pr-1.5 py-2.5 transition-[background-color,border-color]",
           !disabled && "hover:border-line-strong hover:bg-raised",
           bad && "border-danger-line",
           className,

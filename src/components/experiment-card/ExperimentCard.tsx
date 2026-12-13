@@ -246,7 +246,7 @@ export function ExperimentCard({
         aria-expanded={expanded}
         aria-controls={bodyId}
         onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center gap-2.5 px-3 py-[0.84375rem] text-left transition-colors duration-150 hover:bg-[#202022]"
+        className="flex w-full items-center gap-2.5 px-3 py-[0.84375rem] text-left transition-colors hover:bg-[#202022]"
       >
         <span className="size-9 shrink-0 overflow-hidden rounded-[0.5625rem] border border-line bg-[#242426]">
           <ChartIcon variants={variants} values={values} reduced={reduced} />
@@ -312,7 +312,7 @@ export function ExperimentCard({
                         key={m.id}
                         value={m.id}
                         className={cn(
-                          "relative h-7 rounded-md border border-line px-2.5 text-[0.8125rem] transition-colors duration-150",
+                          "relative h-7 rounded-md border border-line px-2.5 text-[0.8125rem] transition-colors",
                           active ? "border-transparent text-fg" : "text-[#aeaeb0] hover:bg-raised hover:text-fg",
                         )}
                       >
@@ -373,7 +373,7 @@ export function ExperimentCard({
               <button
                 type="button"
                 onClick={() => variants[winner] && onPickWinner?.(variants[winner].id, variants[winner])}
-                className="flex h-10 w-full items-center border-t border-line px-3 text-left text-xs text-muted transition-colors duration-150 hover:bg-[#202022] hover:text-fg disabled:opacity-45"
+                className="flex h-10 w-full items-center border-t border-line px-3 text-left text-xs text-muted transition-colors hover:bg-[#202022] hover:text-fg disabled:opacity-45"
               >
                 {pickWinnerLabel}
               </button>

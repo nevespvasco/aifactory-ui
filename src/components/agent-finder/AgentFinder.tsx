@@ -508,7 +508,7 @@ export function AgentFinder({
                     </span>
                     <span
                       className={cn(
-                        "mt-px flex max-w-full items-center gap-[0.3125rem] rounded-[0.3125rem] px-1.5 text-[0.75rem] leading-[1.125rem] transition-colors duration-150",
+                        "mt-px flex max-w-full items-center gap-[0.3125rem] rounded-[0.3125rem] px-1.5 text-[0.75rem] leading-[1.125rem] transition-colors",
                         sel ? "bg-[#0a5fd1] text-white" : "text-fg",
                       )}
                     >
@@ -534,7 +534,7 @@ export function AgentFinder({
                     key={a.id}
                     {...itemProps(a)}
                     className={cn(
-                      "flex h-8 cursor-default items-center rounded-md px-2.5 text-[0.78125rem] outline-offset-[-0.125rem] transition-colors duration-150 select-none",
+                      "flex h-8 cursor-default items-center rounded-md px-2.5 text-[0.78125rem] outline-offset-[-0.125rem] transition-colors select-none",
                       sel ? "bg-[#0a5fd1] text-white" : cn("text-fg", i % 2 === 1 && "bg-white/[0.025]", !a.disabled && "hover:bg-white/[0.06]"),
                       a.disabled && "opacity-45",
                       i === 0 && "mt-1",

@@ -311,7 +311,7 @@ export function ToolAccessMap({
               key={a.id}
               value={a.id}
               className={cn(
-                "flex h-7 items-center gap-[0.4375rem] rounded-[0.4375rem] pr-3 pl-[0.3125rem] text-[0.78125rem] transition-colors duration-150",
+                "flex h-7 items-center gap-[0.4375rem] rounded-[0.4375rem] pr-3 pl-[0.3125rem] text-[0.78125rem] transition-colors",
                 "bg-[#2e2e30] text-muted hover:bg-[#363639] hover:text-fg-soft",
                 "data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg data-[state=on]:ring-1 data-[state=on]:ring-white/[0.06]",
                 "disabled:opacity-45",
@@ -424,7 +424,7 @@ function ToolCard({
       className={cn(
         "absolute flex flex-col rounded-[0.625rem] border bg-[#1c1c1e] pt-[0.375rem] pr-[0.625rem] pl-[0.5625rem] text-left",
         tool.granted ? "border-white/[0.07]" : "border-white/[0.05] bg-transparent",
-        onSelect && "transition-colors duration-150 hover:bg-[#232325]",
+        onSelect && "transition-colors hover:bg-[#232325]",
       )}
       style={{ left: x, top: y, width: w, height: CARD_H }}
     >

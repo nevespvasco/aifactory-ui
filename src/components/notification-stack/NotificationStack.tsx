@@ -143,7 +143,7 @@ export function NotificationStack({
                     <button
                       type="button"
                       onClick={() => onAction?.(n.id, n)}
-                      className="relative mt-3 h-7 rounded-lg bg-raised px-[0.625rem] text-[0.8125rem] font-medium text-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.97]"
+                      className="relative mt-3 h-7 rounded-lg bg-raised px-[0.625rem] text-[0.8125rem] font-medium text-fg shadow-button transition-[background-color,transform] hover:bg-hover active:scale-[0.97]"
                     >
                       {n.actionLabel}
                     </button>

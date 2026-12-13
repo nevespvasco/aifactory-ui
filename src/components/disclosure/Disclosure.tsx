@@ -54,7 +54,7 @@ export function Disclosure({ summary, open: openProp, defaultOpen = false, onOpe
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
-        className={cn("inline-flex items-center gap-1 rounded-sm py-0.5 text-[0.8125rem] text-muted transition-colors duration-150 hover:text-fg", summaryClassName)}
+        className={cn("inline-flex items-center gap-1 rounded-sm py-0.5 text-[0.8125rem] text-muted transition-colors hover:text-fg", summaryClassName)}
       >
         <ChevronRight aria-hidden className={cn("size-3.5 shrink-0 transition-transform duration-200", open && "rotate-90")} />
         {summary}

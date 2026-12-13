@@ -118,7 +118,7 @@ function CodeBlock({ label, value, labels, onCodeCopy }: { label: string; value:
           type="button"
           onClick={copy}
           aria-label={copied ? labels.copied : labels.copy(label)}
-          className="flex size-[1.875rem] items-center justify-center rounded-md border border-line bg-surface text-muted transition-colors duration-150 hover:bg-hover hover:text-fg [&_svg]:size-3.5"
+          className="flex size-[1.875rem] items-center justify-center rounded-md border border-line bg-surface text-muted transition-colors hover:bg-hover hover:text-fg [&_svg]:size-3.5"
         >
           {copied ? <Check className="text-success" /> : <Copy />}
         </button>
@@ -204,7 +204,7 @@ export function ToolCallCard({
         disabled={!hasDetails}
         aria-expanded={hasDetails ? open : undefined}
         aria-controls={hasDetails ? panelId : undefined}
-        className="flex h-[2.9375rem] w-full items-center gap-0 px-[0.875rem] text-left outline-offset-[-0.125rem] transition-colors duration-150 enabled:hover:bg-raised/40"
+        className="flex h-[2.9375rem] w-full items-center gap-0 px-[0.875rem] text-left outline-offset-[-0.125rem] transition-colors enabled:hover:bg-raised/40"
       >
         <span aria-hidden className="flex size-4 shrink-0 items-center justify-center text-muted [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.75]">{call.icon}</span>
         <span className="ml-[0.6875rem] shrink-0 font-mono text-[0.78125rem] text-fg">{call.name}</span>
@@ -257,7 +257,7 @@ export function ToolCallCard({
                     <button
                       type="button"
                       onClick={() => onRetry(call.id, call)}
-                      className="inline-flex h-[1.875rem] shrink-0 items-center gap-2 rounded-md border border-line bg-surface pl-2 pr-[0.6875rem] text-sm font-medium text-fg shadow-button transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.97]"
+                      className="inline-flex h-[1.875rem] shrink-0 items-center gap-2 rounded-md border border-line bg-surface pl-2 pr-[0.6875rem] text-sm font-medium text-fg shadow-button transition-[background-color,transform] hover:bg-hover active:scale-[0.97]"
                     >
                       <RotateCcw aria-hidden className="size-3.5 stroke-[1.75] text-fg-soft" />
                       {text.retry}

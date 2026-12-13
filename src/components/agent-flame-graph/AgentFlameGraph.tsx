@@ -373,7 +373,7 @@ export function AgentFlameGraph({
             <ToggleGroup.Item
               key={m}
               value={m}
-              className="h-6 w-[4.0625rem] rounded-[0.375rem] text-xs font-medium capitalize text-fg-soft transition-colors duration-150 hover:text-fg data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg data-[state=on]:shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_1px_2px_rgb(0_0_0/0.4)]"
+              className="h-6 w-[4.0625rem] rounded-[0.375rem] text-xs font-medium capitalize text-fg-soft transition-colors hover:text-fg data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg data-[state=on]:shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_1px_2px_rgb(0_0_0/0.4)]"
             >
               {t.metrics[m]}
             </ToggleGroup.Item>
@@ -387,7 +387,7 @@ export function AgentFlameGraph({
             type="button"
             onClick={() => setZoomId(null)}
             aria-current={zoomed ? undefined : "page"}
-            className="-ml-1 flex h-6 items-center gap-2 rounded-sm px-1 font-medium text-fg transition-colors duration-150 hover:bg-white/5"
+            className="-ml-1 flex h-6 items-center gap-2 rounded-sm px-1 font-medium text-fg transition-colors hover:bg-white/5"
           >
             <Play aria-hidden className="size-[0.6875rem] text-muted" strokeWidth={2} />
             {rootLabel}
@@ -403,7 +403,7 @@ export function AgentFlameGraph({
         </nav>
         <label
           htmlFor={searchId}
-          className="ml-auto flex h-7 w-[12.5rem] shrink-0 items-center gap-[0.4375rem] rounded-md bg-[#29292b] pl-[0.5625rem] pr-2 transition-shadow duration-150 focus-within:shadow-[0_0_0_1px_rgb(255_255_255/0.16)]"
+          className="ml-auto flex h-7 w-[12.5rem] shrink-0 items-center gap-[0.4375rem] rounded-md bg-[#29292b] pl-[0.5625rem] pr-2 transition-shadow focus-within:shadow-[0_0_0_1px_rgb(255_255_255/0.16)]"
         >
           <Search aria-hidden className="size-[0.875rem] shrink-0 text-muted" strokeWidth={1.75} />
           <input

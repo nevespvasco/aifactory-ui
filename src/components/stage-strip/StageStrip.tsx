@@ -112,7 +112,7 @@ export function StageStrip({ stages, currentId, onStageSelect, maxChips = 2, lab
                 aria-label={stage.label}
                 onClick={() => onStageSelect?.(stage.id, stage)}
                 className={cn(
-                  "flex min-w-0 flex-1 flex-col items-stretch gap-0.5 self-stretch rounded-lg border px-2.5 py-1.5 text-left transition-colors duration-150 hover:bg-hover",
+                  "flex min-w-0 flex-1 flex-col items-stretch gap-0.5 self-stretch rounded-lg border px-2.5 py-1.5 text-left transition-colors hover:bg-hover",
                   edge[stage.status],
                   stage.id === currentId && "ring-1 ring-line-strong",
                 )}

@@ -215,7 +215,7 @@ export function PromptLibrary({
             {title}
             <span className="text-xs font-normal tabular-nums text-faint">{templates.length}</span>
           </h3>
-          <label className="mt-2.5 flex h-7 items-center gap-2 rounded-[0.4375rem] border border-line bg-[#1f1f21] px-2 transition-colors duration-150 focus-within:border-line-strong">
+          <label className="mt-2.5 flex h-7 items-center gap-2 rounded-[0.4375rem] border border-line bg-[#1f1f21] px-2 transition-colors focus-within:border-line-strong">
             <Search aria-hidden className="size-3.5 shrink-0 stroke-[1.75] text-muted" />
             <input
               type="search"

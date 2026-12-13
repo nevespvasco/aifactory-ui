@@ -800,7 +800,7 @@ export function AgentCursors({
                     <span
                       aria-hidden
                       className={cn(
-                        "pointer-events-none absolute -inset-px rounded-[0.1875rem] border-[1.5px] border-white/90 transition-opacity duration-150",
+                        "pointer-events-none absolute -inset-px rounded-[0.1875rem] border-[1.5px] border-white/90 transition-opacity",
                         f.selected ? "opacity-100" : "opacity-0",
                       )}
                     />
@@ -893,7 +893,7 @@ export function AgentCursors({
                         closeThread(open);
                       }
                     }}
-                    className="grid size-7 shrink-0 place-items-center rounded-[0.4375rem] bg-[#111113] text-white transition-[background-color,transform] duration-150 hover:bg-[#2a2a2d] active:scale-95"
+                    className="grid size-7 shrink-0 place-items-center rounded-[0.4375rem] bg-[#111113] text-white transition-[background-color,transform] hover:bg-[#2a2a2d] active:scale-95"
                   >
                     <Check aria-hidden className="size-[0.8125rem]" strokeWidth={2.5} />
                   </button>

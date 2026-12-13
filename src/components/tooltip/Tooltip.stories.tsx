@@ -25,7 +25,7 @@ const ToolButton = ({ className, ...props }: ButtonHTMLAttributes<HTMLButtonElem
   <button
     type="button"
     className={cn(
-      "inline-flex size-[29px] items-center justify-center rounded-md border border-line bg-surface text-muted transition-colors duration-150 hover:bg-raised hover:text-fg [&_svg]:size-[15px] [&_svg]:stroke-[1.75]",
+      "inline-flex size-[29px] items-center justify-center rounded-md border border-line bg-surface text-muted transition-colors hover:bg-raised hover:text-fg [&_svg]:size-[15px] [&_svg]:stroke-[1.75]",
       className,
     )}
     {...props}
@@ -37,7 +37,7 @@ const ActionButton = ({ active, ...props }: ButtonHTMLAttributes<HTMLButtonEleme
     type="button"
     aria-pressed={active}
     className={cn(
-      "inline-flex size-6 items-center justify-center rounded-sm text-subtle transition-colors duration-150 hover:bg-raised hover:text-fg [&_svg]:size-3.5 [&_svg]:stroke-[1.75]",
+      "inline-flex size-6 items-center justify-center rounded-sm text-subtle transition-colors hover:bg-raised hover:text-fg [&_svg]:size-3.5 [&_svg]:stroke-[1.75]",
       active && "bg-raised text-fg",
     )}
     {...props}

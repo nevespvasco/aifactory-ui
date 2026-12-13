@@ -100,7 +100,7 @@ export function HoverCard({
           {...triggerProps}
           type="button"
           className={cn(
-            "cursor-default rounded-[0.1875rem] font-medium text-fg underline decoration-white/30 decoration-dotted decoration-1 underline-offset-[0.25rem] transition-[text-decoration-color] duration-150 hover:decoration-white/60 data-[state=open]:decoration-white/60",
+            "cursor-default rounded-[0.1875rem] font-medium text-fg underline decoration-white/30 decoration-dotted decoration-1 underline-offset-[0.25rem] transition-[text-decoration-color] hover:decoration-white/60 data-[state=open]:decoration-white/60",
             triggerClassName,
           )}
         >

@@ -118,7 +118,7 @@ export function RunWindow({
           <button
             type="button"
             onClick={onOpen}
-            className="group inline-flex h-7 items-center gap-2 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[0.8125rem] font-medium text-fg transition-colors duration-150 hover:bg-raised active:scale-[0.97]"
+            className="group inline-flex h-7 items-center gap-2 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97]"
           >
             {openLabel}
             <ArrowRight className="size-3.5 text-muted transition-transform duration-200 ease-out-quint group-hover:translate-x-0.5" strokeWidth={1.5} />

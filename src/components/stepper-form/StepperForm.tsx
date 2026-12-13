@@ -314,7 +314,7 @@ function Field({ id, field, value, onChange }: { id: string; field: StepperField
             <label
               key={o.value}
               className={cn(
-                "flex cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-1.5 text-[0.8125rem] transition-colors duration-150",
+                "flex cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-1.5 text-[0.8125rem] transition-colors",
                 "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
                 value === o.value ? "border-line-strong bg-raised text-fg" : "border-line bg-[#18181a] text-fg-soft hover:border-line-strong",
               )}
@@ -328,7 +328,7 @@ function Field({ id, field, value, onChange }: { id: string; field: StepperField
                 className="peer sr-only"
               />
               <span className="flex size-3.5 shrink-0 items-center justify-center rounded-full border border-line-strong peer-checked:border-[#4c9ef5]">
-                <span className={cn("size-1.5 rounded-full bg-[#4c9ef5] transition-transform duration-150", value === o.value ? "scale-100" : "scale-0")} />
+                <span className={cn("size-1.5 rounded-full bg-[#4c9ef5] transition-transform", value === o.value ? "scale-100" : "scale-0")} />
               </span>
               <span className="flex-1">{o.label}</span>
               {o.description ? <span className="text-xs text-subtle">{o.description}</span> : null}

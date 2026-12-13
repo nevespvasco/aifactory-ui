@@ -130,7 +130,7 @@ function Item({ step, ctx, branch }: { step: TimelineStep; ctx: Ctx; branch?: bo
       <span role="img" aria-label={ctx.text.status[step.status]} className="relative z-[1] grid h-8 w-5 shrink-0 place-items-center bg-page [&_svg]:size-4 [&_svg]:stroke-[1.75]">
         {glyph[step.status]}
       </span>
-      <div className={cn("min-w-0 flex-1 rounded-lg border transition-colors duration-150", card[step.status], branch && "min-w-[14rem]")}>
+      <div className={cn("min-w-0 flex-1 rounded-lg border transition-colors", card[step.status], branch && "min-w-[14rem]")}>
         <button
           type="button"
           aria-expanded={hasBody ? open : undefined}

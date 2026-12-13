@@ -333,7 +333,7 @@ export function AgentOrgChart({
                   onNodeSelect?.(n);
                   if (n.kind === "person") setOpenId((cur) => (cur === n.id ? null : n.id));
                 }}
-                className="flex h-[3.25rem] w-full items-center gap-[0.5625rem] rounded-[0.625rem] pl-[0.625rem] pr-2 text-left shadow-[inset_0_0_0_1px_rgb(255_255_255/0.04)] transition-[filter] duration-150 hover:brightness-110"
+                className="flex h-[3.25rem] w-full items-center gap-[0.5625rem] rounded-[0.625rem] pl-[0.625rem] pr-2 text-left shadow-[inset_0_0_0_1px_rgb(255_255_255/0.04)] transition-[filter] hover:brightness-110"
                 style={{
                   background:
                     n.kind === "agent"

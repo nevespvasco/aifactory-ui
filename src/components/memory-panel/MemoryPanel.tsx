@@ -384,7 +384,7 @@ export function MemoryPanel({
                         </AnimatePresence>
                       </p>
                     </div>
-                    <div className="absolute right-0 top-1/2 flex -translate-y-1/2 gap-0.5 rounded-lg bg-surface pl-2 opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100">
+                    <div className="absolute right-0 top-1/2 flex -translate-y-1/2 gap-0.5 rounded-lg bg-surface pl-2 opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100">
                       <button type="button" className={rowAction} aria-label={m.paused ? t.resume(m.text) : t.pause(m.text)} onClick={() => setPaused(m.id, !m.paused)}>
                         {m.paused ? <Play /> : <Pause />}
                       </button>

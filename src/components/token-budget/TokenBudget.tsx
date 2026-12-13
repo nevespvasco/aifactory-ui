@@ -149,7 +149,7 @@ export function TokenBudget({
             type="button"
             onClick={onAction}
             disabled={disabled}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[0.8125rem] font-medium text-fg transition-colors duration-150 hover:bg-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[0.8125rem] font-medium text-fg transition-colors hover:bg-hover active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
           >
             {actionLabel}
             <ArrowRight aria-hidden className="size-3.5 stroke-[1.5] text-muted" />
