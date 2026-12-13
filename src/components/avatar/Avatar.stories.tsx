@@ -19,8 +19,8 @@ interface Member extends AvatarProps {
 }
 
 const members: Member[] = [
-  { name: "Mara Lindqvist", src: mara, status: "online", meta: "Design lead" },
-  { name: "Jonas Weber", src: jonas, status: "away", meta: "Reviewing PR #482" },
+  { name: "Mara Lindqvist", src: mara, tone: "rose", status: "online", meta: "Design lead" },
+  { name: "Jonas Weber", src: jonas, tone: "purple", status: "away", meta: "Reviewing PR #482" },
   { name: "Priya Raman", tone: "brown", status: "busy", meta: "In a call until 15:30" },
   { name: "Christopher Montgomery III", tone: "navy", meta: "Joined yesterday" },
   { name: "Triage agent", kind: "agent", active: true, meta: "Writing the summary for 14 tickets" },
@@ -47,16 +47,23 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/components/avatar-dark.mp4`). */
 export const Overview: Story = {
   render: () => (
-    <div className="w-[380px] max-w-full overflow-hidden rounded-xl border border-line bg-surface shadow-card">
-      <div className="flex h-12 items-center justify-between border-b border-line px-4">
-        <span className="text-[13px] font-medium text-fg">Release 4.2</span>
+    <div
+      style={{
+        boxShadow: "0 0 0 0.5px rgba(255,255,255,0.1), 0 1px 2px rgba(0,0,0,0.4)",
+        ["--avatar-ring" as string]: "#1c1c1e",
+      }}
+      className="w-[380px] max-w-full overflow-hidden rounded-[10px] bg-[#1c1c1e]"
+    >
+      <div className="flex h-12 items-center justify-between px-4 shadow-[inset_0_-0.5px_0_rgb(255_255_255/0.08)]">
+        <span className="text-[13px] font-medium text-[#e8e8e9]">Release 4.2</span>
         <AvatarGroup
           total={9}
           max={4}
+          aria-label="9 people on this release"
           avatars={[
-            { name: "Mara Lindqvist", src: mara },
+            { name: "Mara Lindqvist", src: mara, tone: "rose" },
             { name: "Triage agent", kind: "agent" },
-            { name: "Jonas Weber", src: jonas },
+            { name: "Jonas Weber", src: jonas, tone: "purple" },
             { name: "Priya Raman", tone: "brown" },
           ]}
         />
@@ -66,8 +73,8 @@ export const Overview: Story = {
           <li key={avatar.name} className="flex h-12 items-center gap-3 px-4">
             <Avatar {...avatar} />
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-medium leading-[18px] text-fg">{avatar.name}</p>
-              <p className="truncate text-[12px] leading-[18px] text-[#88888a]">{sub}</p>
+              <p className="truncate text-[13px] font-medium leading-4 text-[#e8e8e9]">{avatar.name}</p>
+              <p className="mt-0.5 truncate text-[12px] leading-[15px] text-[#828283]">{sub}</p>
             </div>
           </li>
         ))}

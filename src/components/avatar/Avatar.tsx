@@ -1,4 +1,4 @@
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Avatar as AvatarPrimitive } from "radix-ui";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 export type AvatarSize = "xs" | "sm" | "md" | "lg";
 export type AvatarKind = "person" | "agent" | "workspace";
 export type AvatarStatus = "online" | "away" | "busy" | "offline";
-export type AvatarTone = "brown" | "navy" | "teal" | "purple" | "green" | "neutral";
+export type AvatarTone = "brown" | "navy" | "teal" | "purple" | "green" | "neutral" | "rose";
 
 export interface AvatarProps extends Omit<HTMLAttributes<HTMLSpanElement>, "children"> {
   /** Full name; used for the initials fallback, the accessible label and the automatic tone. */
@@ -29,29 +29,34 @@ export interface AvatarProps extends Omit<HTMLAttributes<HTMLSpanElement>, "chil
   active?: boolean;
   /** Draws a ring in the surface colour; used when avatars overlap. */
   ring?: boolean;
+  /** Accessible status words, e.g. `{ online: "en ligne" }`. */
+  labels?: Partial<Record<AvatarStatus, string>>;
+  /** Scales the presence dot in when it mounts. */
+  popIn?: boolean;
 }
 
 const sizes: Record<AvatarSize, { box: string; text: string; dot: string; radius: string; glyph: number }> = {
   xs: { box: "size-5", text: "text-[0.5rem]", dot: "size-[0.4375rem]", radius: "rounded-[0.3125rem]", glyph: 2 },
-  sm: { box: "size-6", text: "text-[0.5625rem]", dot: "size-2", radius: "rounded-[0.375rem]", glyph: 3 },
-  md: { box: "size-8", text: "text-[0.75rem]", dot: "size-[0.625rem]", radius: "rounded-md", glyph: 4 },
-  lg: { box: "size-10", text: "text-[0.8125rem]", dot: "size-3", radius: "rounded-lg", glyph: 5 },
+  sm: { box: "size-6", text: "text-[0.625rem]", dot: "size-2", radius: "rounded-[0.375rem]", glyph: 3 },
+  md: { box: "size-8", text: "text-[0.75rem]", dot: "size-[9px]", radius: "rounded-[8px]", glyph: 4 },
+  lg: { box: "size-10", text: "text-[0.8125rem]", dot: "size-[11px]", radius: "rounded-[0.625rem]", glyph: 5 },
 };
 
 const tones: Record<AvatarTone, string> = {
-  brown: "bg-[#503a2e] text-[#efcebb]",
-  navy: "bg-[#2b3a4d] text-[#b2cced]",
-  teal: "bg-[#2b4f4b] text-[#acebf4]",
-  purple: "bg-[#3a2f52] text-[#d3c0f5]",
+  brown: "bg-[#4e392c] text-[#ebc4ad]",
+  navy: "bg-[#2c3b4e] text-[#adc8eb]",
+  teal: "bg-[#2c4e4b] text-[#adebe4]",
+  purple: "bg-[#3c2c4e] text-[#c8adeb]",
   green: "bg-[#27452f] text-[#b5e6c3]",
   neutral: "bg-[#2f2f31] text-[#a5a5a9]",
+  rose: "bg-[#4e2c3d] text-[#ebadc8]",
 };
-const autoTones: AvatarTone[] = ["brown", "navy", "teal", "purple", "green"];
+const autoTones: AvatarTone[] = ["brown", "navy", "teal", "purple", "green", "rose"];
 
 const statusColors: Record<AvatarStatus, string> = {
-  online: "bg-[#79cb9d]",
-  away: "bg-[#e9bf53]",
-  busy: "bg-[#fd695d]",
+  online: "bg-[#7dcf9f]",
+  away: "bg-[#e6c24d]",
+  busy: "bg-[#ff6b5f]",
   offline: "bg-[#6f6f75]",
 };
 const statusLabels: Record<AvatarStatus, string> = { online: "online", away: "away", busy: "busy", offline: "offline" };
@@ -70,41 +75,60 @@ function toneFor(name: string): AvatarTone {
   return autoTones[h % autoTones.length]!;
 }
 
+const RING_2 = "0 0 0 2px var(--avatar-ring, var(--color-surface))";
+
 /** Static resting pattern of the agent glyph (bottom row lit, like a level meter). */
-const REST = [0.12, 0.12, 0.12, 1, 0.12, 0.35, 1, 1, 1];
+const REST = [0, 0, 0, 1, 0, 1, 1, 1, 1];
 
 function AgentGlyph({ cell, active }: { cell: number; active?: boolean }) {
-  const reduced = useReducedMotion();
-  const gap = Math.max(1, Math.round(cell / 2));
+  const gap = cell / 2;
   return (
     <span aria-hidden className="grid grid-cols-3" style={{ gap }}>
       {REST.map((rest, i) => {
         const diag = Math.floor(i / 3) + (i % 3);
-        const style = { width: cell, height: cell, borderRadius: Math.max(1, cell / 4) };
-        return active && !reduced ? (
-          <motion.span
+        return (
+          <i
             key={i}
-            className="bg-[#4a7fe0]"
-            style={style}
-            animate={{ opacity: [1, 0.22, 1] }}
-            transition={{ duration: 1.1, ease: "easeInOut", repeat: Infinity, delay: diag * 0.11 }}
+            className={cn(
+              "block rounded-[1px] bg-[#467cdd]",
+              active && "animate-[ui-pixel_1.2s_ease-in-out_both_infinite] motion-reduce:animate-none",
+            )}
+            style={{
+              width: cell,
+              height: cell,
+              ...(active ? { animationDelay: `${diag * 0.12}s` } : { opacity: rest }),
+            }}
           />
-        ) : (
-          <span key={i} className="bg-[#4a7fe0]" style={{ ...style, opacity: active ? 1 : rest }} />
         );
       })}
     </span>
   );
 }
 
+function FadeImage({ src }: { src: string }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <AvatarPrimitive.Image
+      ref={(node) => {
+        if (!node) return;
+        void node.getBoundingClientRect();
+        setShown(true);
+      }}
+      src={src}
+      alt=""
+      className={cn("size-full object-cover transition-opacity duration-[180ms]", shown ? "opacity-100" : "opacity-0")}
+    />
+  );
+}
+
 /** Person, agent or workspace avatar with image, initials fallback and presence. */
 export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
-  { name, src, kind = "person", size = "md", status, tone, initials, icon, active, ring, className, ...props },
+  { name, src, kind = "person", size = "md", status, tone, initials, icon, active, ring, labels, popIn, className, ...props },
   ref,
 ) {
   const s = sizes[size];
-  const radius = kind === "person" ? "rounded-full" : s.radius;
-  const label = status ? `${name}, ${statusLabels[status]}` : name;
+  const radius = kind === "person" ? "rounded-[50%]" : s.radius;
+  const label = status ? `${name}, ${labels?.[status] ?? statusLabels[status]}` : name;
   return (
     <span
       ref={ref}
@@ -118,15 +142,15 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
         className={cn(
           "flex size-full items-center justify-center overflow-hidden",
           radius,
-          kind === "agent" ? "border border-line bg-[#19191b]" : tones[tone ?? toneFor(name)],
-          ring && "shadow-[0_0_0_2px_var(--avatar-ring,var(--color-surface))]",
+          kind === "agent" ? "bg-[#1c1c1e]" : tones[tone ?? toneFor(name)],
         )}
+        style={ring ? { boxShadow: RING_2 } : undefined}
       >
         {kind === "agent" ? (
           (icon ?? <AgentGlyph cell={s.glyph} active={active} />)
         ) : (
           <>
-            {src && <AvatarPrimitive.Image src={src} alt="" className="size-full object-cover" />}
+            {src && <FadeImage src={src} />}
             <AvatarPrimitive.Fallback
               delayMs={src ? 300 : 0}
               className={cn("flex size-full items-center justify-center font-medium leading-none", s.text)}
@@ -140,10 +164,12 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
         <span
           aria-hidden
           className={cn(
-            "absolute bottom-0 right-0 animate-pop-in rounded-full shadow-[0_0_0_2px_var(--avatar-ring,var(--color-surface))]",
+            "absolute bottom-0 right-0 rounded-[50%]",
+            popIn && "animate-pop-in",
             s.dot,
             statusColors[status],
           )}
+          style={{ boxShadow: "0 0 0 1.5px var(--avatar-ring, var(--color-surface))" }}
         />
       )}
     </span>
@@ -161,19 +187,21 @@ export interface AvatarGroupProps extends HTMLAttributes<HTMLDivElement> {
   size?: AvatarSize;
   /** Colour of the separating ring; should match the surface behind the group. */
   ringColor?: string;
+  /** Accessible texts: `group(count)` names the stack, `more(n)` names the counter. */
+  labels?: { group?: (count: number) => string; more?: (n: number) => string };
 }
 
 const overlap: Record<AvatarSize, string> = { xs: "-ml-[0.3125rem]", sm: "-ml-[0.375rem]", md: "-ml-2", lg: "-ml-[0.625rem]" };
 
 /** Overlapping stack of avatars with a `+N` overflow counter. */
-export function AvatarGroup({ avatars, max = 4, total, size = "sm", ringColor, className, style, ...props }: AvatarGroupProps) {
+export function AvatarGroup({ avatars, max = 4, total, size = "sm", ringColor, labels, className, style, ...props }: AvatarGroupProps) {
   const shown = avatars.slice(0, max);
   const count = total ?? avatars.length;
   const rest = count - shown.length;
   return (
     <div
       role="group"
-      aria-label={`${count} members`}
+      aria-label={labels?.group?.(count) ?? `${count} members`}
       className={cn("flex items-center", className)}
       style={{ ...(ringColor ? { ["--avatar-ring" as string]: ringColor } : null), ...style }}
       {...props}
@@ -191,15 +219,17 @@ export function AvatarGroup({ avatars, max = 4, total, size = "sm", ringColor, c
       ))}
       {rest > 0 && (
         <span
-          aria-label={`${rest} more`}
+          role="img"
+          aria-label={labels?.more?.(rest) ?? `${rest} more`}
           className={cn(
-            "relative z-0 inline-flex shrink-0 items-center justify-center rounded-full bg-[#2f2f31] font-medium tabular-nums text-[#a5a5a9]",
+            "relative z-0 inline-flex shrink-0 items-center justify-center rounded-[999px] bg-[#1c1c1e] font-medium tabular-nums text-[#a9a9aa] [background-image:linear-gradient(rgba(255,255,255,0.08),rgba(255,255,255,0.08))]",
             sizes[size].box,
             sizes[size].text,
             overlap[size],
           )}
+          style={{ boxShadow: RING_2 }}
         >
-          <span className="pl-1">+{rest}</span>
+          {`+${rest}`}
         </span>
       )}
     </div>

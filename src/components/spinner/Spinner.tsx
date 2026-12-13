@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode, type SVGAttributes } from "react";
 import { Check, RotateCw } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-export interface SpinnerProps extends Omit<HTMLAttributes<HTMLSpanElement>, "children"> {
+export interface SpinnerProps extends Omit<SVGAttributes<SVGSVGElement>, "children"> {
   /** Diameter in px. The recording shows 12, 14, 16 and 20. */
   size?: number;
   /** Accessible label announced to screen readers. Pass `""` when a visible label sits next to it. */
@@ -11,37 +11,33 @@ export interface SpinnerProps extends Omit<HTMLAttributes<HTMLSpanElement>, "chi
 
 /** Indeterminate progress ring: a quiet track with a quarter arc that rotates. */
 export function Spinner({ size = 16, label = "Loading", className, style, ...props }: SpinnerProps) {
-  const stroke = size >= 20 ? 2 : 1.5;
-  const r = (size - stroke) / 2;
+  const stroke = ((size >= 20 ? 2 : 1.5) * 16) / size;
+  const r = 6;
   const c = 2 * Math.PI * r;
   return (
-    <span
+    <svg
       role={label ? "status" : undefined}
       aria-label={label || undefined}
       aria-hidden={label ? undefined : true}
-      className={cn("inline-flex shrink-0 text-muted", className)}
-      style={{ width: size, height: size, ...style }}
+      viewBox="0 0 16 16"
+      width={size}
+      height={size}
+      fill="none"
+      className={cn("shrink-0 animate-[spin_0.8s_linear_infinite] text-muted motion-reduce:animate-none", className)}
+      style={style}
       {...props}
     >
-      <svg
-        viewBox={`0 0 ${size} ${size}`}
-        width={size}
-        height={size}
-        fill="none"
-        className="animate-[spin_0.9s_cubic-bezier(0.45,0.2,0.55,0.8)_infinite]"
-      >
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="currentColor" strokeOpacity={0.22} strokeWidth={stroke} />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke="currentColor"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={`${c * 0.27} ${c}`}
-        />
-      </svg>
-    </span>
+      <circle cx={8} cy={8} r={r} stroke="currentColor" strokeOpacity={0.22} strokeWidth={stroke} />
+      <circle
+        cx={8}
+        cy={8}
+        r={r}
+        stroke="currentColor"
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        strokeDasharray={`${c * 0.27} ${c}`}
+      />
+    </svg>
   );
 }
 
@@ -64,7 +60,7 @@ export interface SpinnerChecklistLabels {
   running: string;
   /** Button label once every check is done (overridden by `rerunLabel`). */
   rerun: string;
-  /** Accessible name of the spinner on a running row. */
+  /** Appended to the row label for the accessible name of a running row ("Unit tests running"). */
   checkRunning: string;
   /** Accessible name of the tick on a finished row. */
   done: string;
@@ -90,7 +86,7 @@ export interface SpinnerChecklistProps extends Omit<HTMLAttributes<HTMLElement>,
   className?: string;
 }
 
-const defaultLabels: SpinnerChecklistLabels = { running: "Running", rerun: "Re-run", checkRunning: "Running", done: "Done" };
+const defaultLabels: SpinnerChecklistLabels = { running: "Running", rerun: "Re-run", checkRunning: "running", done: "Passed" };
 
 /** A card of parallel checks: each row spins until done, then shows a tick and its duration. */
 export function SpinnerChecklist({
@@ -129,65 +125,69 @@ export function SpinnerChecklist({
     if (allDone) onCompleteRef.current?.();
   }, [allDone]);
 
+  const titleId = useId();
   return (
     <section
+      aria-label={typeof title === "string" ? title : undefined}
+      aria-labelledby={typeof title === "string" ? undefined : titleId}
       {...rest}
       aria-busy={!allDone}
-      className={cn("w-[22.5rem] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card", className)}
+      className={cn("w-[22.5rem] max-w-full overflow-hidden rounded-[10px] bg-sunken", className)}
+      style={{ boxShadow: "0 0 0 0.5px rgba(255,255,255,0.1), 0 1px 2px rgba(0,0,0,0.4)", ...rest.style }}
     >
-      <header className="flex h-12 items-center justify-between pl-4 pr-2.5">
-        <h3 className="flex items-baseline gap-2 text-[0.8125rem] font-medium text-fg">
-          {title}
-          <span className="text-xs font-normal tabular-nums tracking-wide text-subtle" aria-live="polite">
+      <header className="flex h-12 items-center justify-between pl-4 pr-2.5 shadow-[inset_0_-0.5px_0_rgb(255_255_255/0.08)]">
+        <h3 className="flex items-baseline gap-2 text-[0.8125rem] font-medium text-[#e8e8e8]">
+          <b id={titleId} className="font-medium leading-4">{title}</b>
+          <span className="text-xs font-normal leading-[15px] tabular-nums text-[#808081]" aria-live="polite">
             {doneCount}/{checks.length}
           </span>
         </h3>
         <button
           type="button"
-          disabled={!allDone}
+          aria-disabled={!allDone}
           onClick={() => {
+            if (!allDone) return;
             onRerun?.();
             if (autoPlay) setRun((r) => r + 1);
           }}
+          style={{ boxShadow: "0 0 0 0.5px rgba(255,255,255,0.12)" }}
           className={cn(
-            "inline-flex h-7 items-center gap-2 rounded-md border border-line px-2.5 text-[0.8125rem] font-medium",
-            "transition-[background-color,color,transform] duration-150 ease-out-quint",
+            "inline-flex h-7 items-center gap-2 rounded-[6px] pl-2 pr-[11px] text-[0.8125rem] font-medium",
+            "transition-[background-color,color,transform]",
             allDone
               ? "bg-surface text-fg hover:bg-raised active:scale-[0.97]"
-              : "pointer-events-none bg-raised/70 text-muted",
+              : "cursor-default bg-[#222224] text-[#808081]",
           )}
         >
-          {allDone ? <RotateCw className="size-3 stroke-2 text-fg-soft" /> : <Spinner size={12} label="" />}
+          {allDone ? <RotateCw className="size-3.5 stroke-2 text-fg-soft" /> : <Spinner size={14} label="" className="text-[#919191]" />}
           {allDone ? (rerunLabel ?? t.rerun) : (runningLabel ?? t.running)}
         </button>
       </header>
-      <ul>
-        {checks.map((c) => {
+      <ul className="py-1">
+        {checks.map((c, i) => {
           const done = isDone(c);
+          const name = typeof c.label === "string" ? `${c.label} ${t.checkRunning}` : t.checkRunning;
           return (
-            <li key={c.id} className="flex h-10 items-center gap-2.5 border-t border-line px-4 text-[0.8125rem] text-fg">
-              <span className="relative flex size-4 items-center justify-center">
-                <span
-                  className={cn(
-                    "absolute inset-0 flex items-center justify-center transition-[opacity,scale] duration-200 ease-out-quint",
-                    done ? "scale-50 opacity-0" : "scale-100 opacity-100",
-                  )}
-                >
-                  {done ? null : <Spinner size={12} label={t.checkRunning} />}
-                </span>
-                <span
-                  className={cn(
-                    "absolute inset-0 flex items-center justify-center transition-[opacity,scale] duration-200 ease-out-quint",
-                    done ? "scale-100 opacity-100" : "scale-50 opacity-0",
-                  )}
-                >
-                  {done ? <Check aria-label={t.done} className="size-3.5 stroke-2 text-muted" /> : null}
-                </span>
+            <li
+              key={c.id}
+              className={cn(
+                "flex h-10 items-center gap-2.5 px-4 text-[0.8125rem] text-[#e8e8e8]",
+                i > 0 && "shadow-[inset_0_0.5px_0_rgb(255_255_255/0.08)]",
+              )}
+            >
+              <span className="flex size-4 shrink-0 items-center justify-center">
+                {done ? (
+                  <Check
+                    role="img"
+                    aria-label={t.done}
+                    className="size-3.5 animate-[ui-in_0.24s_cubic-bezier(0.22,1,0.36,1)_both] stroke-2 text-[#8a8a8b] [--in-y:0px]"
+                  />
+                ) : (
+                  <Spinner size={14} label={name} className="text-[#8a8a8b]" />
+                )}
               </span>
               <span className="min-w-0 flex-1 truncate">{c.label}</span>
-              {done && c.duration ? (
-                <span className="animate-fade-in text-xs tabular-nums tracking-wide text-subtle">{c.duration}</span>
-              ) : null}
+              {done && c.duration ? <span className="text-xs tabular-nums text-[#646465]">{c.duration}</span> : null}
             </li>
           );
         })}
