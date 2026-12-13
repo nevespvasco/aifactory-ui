@@ -9,9 +9,9 @@ const search: ToolCall = {
   name: "search_web",
   icon: <Search />,
   status: "running",
-  runningLabel: "Searching the web for 'CRM pricing for small teams'",
-  label: "Searched the web for 'CRM pricing for small teams'",
-  args: { query: "CRM pricing for small teams", max_results: 5 },
+  runningLabel: "Searching the web for 'CRM pricing 2026'",
+  label: "Searched the web for 'CRM pricing 2026'",
+  args: { query: "CRM pricing 2026", max_results: 5 },
 };
 const fetchArgs = { url: "https://www.hubspot.com/pricing/sales", timeout_ms: 8000 };
 const fetchFailed: ToolCall = {
@@ -35,7 +35,7 @@ const steps: ToolCallStep[] = [
 ];
 
 const UserBubble = () => (
-  <p className="mb-[23px] ml-auto w-full max-w-[404px] rounded-2xl rounded-br-[5px] bg-raised px-[14px] py-[9.5px] text-sm leading-[20.5px] text-fg">
+  <p className="mb-[17.5px] ml-auto w-full max-w-[404px] rounded-[18px] bg-raised px-[14px] py-[10px] text-sm leading-[1.3125rem] text-fg">
     Compare CRM pricing for our 10-person team and check open deals.
   </p>
 );
@@ -60,7 +60,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/tool-call-card-dark.mp4`); the run is replayed through `steps`. */
-export const Overview: Story = { args: { steps, autoPlay: true } };
+export const Overview: Story = { args: { steps, autoPlay: true, elapsedMs: 100 } };
 
 export const Running: Story = {};
 

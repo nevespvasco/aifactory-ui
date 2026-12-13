@@ -30,6 +30,7 @@ const meta = {
     onEnabledChange: fn(),
     onPausedChange: fn(),
     onForget: fn(),
+    onEdit: fn(),
     onUndo: fn(),
     onCreate: fn(),
     onMemoriesChange: fn(),
@@ -40,12 +41,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the reference recording: one memory is paused, then another is forgotten and can be undone. */
+/** Mirrors the reference recording: one memory is paused. */
 export const Overview: Story = {
   args: {
+    intro: true,
     script: [
-      { delay: 900, action: "pause", id: "short" },
-      { delay: 2200, action: "forget", id: "ts" },
+      { delay: 1000, action: "pause", id: "short" },
     ],
   },
 };
@@ -94,14 +95,21 @@ export const Translated: Story = {
       searchMemories: "Pesquisar memórias",
       searchPlaceholder: "Pesquisar memórias",
       closeSearch: "Fechar pesquisa",
-      filterByCategory: "Filtrar por categoria",
+      filterByCategory: "Categoria",
       all: "Todas",
       noMemories: "Sem memórias",
       somethingToRemember: "Algo para lembrar",
       paused: "Em pausa",
-      pause: (text) => `Pausar: ${text}`,
-      resume: (text) => `Retomar: ${text}`,
-      forget: (text) => `Esquecer: ${text}`,
+      edit: (text) => `Editar “${text}”`,
+      cancel: "Cancelar",
+      save: "Guardar",
+      editHint: "Enter para guardar · Esc para cancelar",
+      memoryOff: "A memória está desligada",
+      memoryOffHint: "As memórias guardadas ficam, mas não são usadas nas respostas.",
+      pausedHint: "em pausa, não usada nas respostas",
+      pause: (text) => `Pausar “${text}”`,
+      resume: (text) => `Retomar “${text}”`,
+      forget: (text) => `Esquecer “${text}”`,
       forgotPrefix: "Esqueci “",
       forgotSuffix: "”",
       undo: "Anular",

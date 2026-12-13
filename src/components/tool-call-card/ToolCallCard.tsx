@@ -55,7 +55,7 @@ export interface ToolCallLabels {
 
 const defaultLabels: ToolCallLabels = {
   running: "running",
-  done: "done",
+  done: "finished",
   failed: "Failed",
   retry: "Retry",
   arguments: "Arguments",
@@ -197,33 +197,50 @@ export function ToolCallCard({
   const toggle = () => setOpen(!open);
 
   return (
-    <div {...props} className={cn("animate-slide-up overflow-hidden rounded-xl border border-line bg-[#1d1d1f] shadow-card", className)}>
+    <div {...props} className={cn("relative overflow-hidden rounded-[11px] bg-surface ring-card", className)}>
+      <span role="status" className="absolute size-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)]">
+        {`${call.name} ${running ? text.running : call.status === "success" ? text.done : text.failed}`}
+      </span>
       <button
         type="button"
         onClick={toggle}
         disabled={!hasDetails}
         aria-expanded={hasDetails ? open : undefined}
         aria-controls={hasDetails ? panelId : undefined}
-        className="flex h-[2.9375rem] w-full items-center gap-0 px-[0.875rem] text-left outline-offset-[-0.125rem] transition-colors enabled:hover:bg-raised/40"
+        className="flex w-full items-center h-[47.5px] px-[15px] text-left outline-offset-[-0.125rem] transition-colors enabled:hover:bg-white/4"
       >
-        <span aria-hidden className="flex size-4 shrink-0 items-center justify-center text-muted [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.75]">{call.icon}</span>
-        <span className="ml-[0.6875rem] shrink-0 font-mono text-[0.78125rem] text-fg">{call.name}</span>
-        <span className="ml-[0.5625rem] min-w-0 flex-1 truncate text-sm text-muted">{running ? (call.runningLabel ?? call.label) : (call.label ?? call.runningLabel)}</span>
-        <span className="ml-3 flex shrink-0 items-center gap-2 text-[0.8125rem] tabular-nums" role="status">
+        <span aria-hidden className="flex size-[17.5px] shrink-0 items-center justify-center text-white/50 [&_svg]:size-[17.5px] [&_svg]:stroke-[1.75]">{call.icon}</span>
+        <code className="ml-[10.5px] shrink-0 font-mono text-[0.8125rem] font-medium leading-[15px] text-white">{call.name}</code>
+        <span className="ml-[9px] min-w-0 flex-1 truncate text-sm leading-[17px] text-fg-soft">{running ? (call.runningLabel ?? call.label) : (call.label ?? call.runningLabel)}</span>
+        <span
+          key={call.status}
+          className="ml-3 flex shrink-0 animate-[ui-in_0.36s_var(--ease-out-quint)_backwards] items-center gap-1.5 text-[0.8125rem] [--in-blur:2px] [--in-y:3px]"
+        >
           {running && (
             <>
-              <ToolSpinner />
-              <span className="text-subtle">{formatDuration(time)}</span>
-              <span className="sr-only">{text.running}</span>
+              <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-[17px] animate-[spin_0.8s_linear_infinite] text-white/46">
+                <circle cx="12" cy="12" r="8.5" opacity="0.25" />
+                <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" stroke="#4aa3f5" />
+              </svg>
+              <span className="min-w-[27px] text-[0.8125rem] leading-4 text-muted">{formatDuration(time)}</span>
             </>
           )}
           {call.status === "success" && (
             <>
-              <span aria-hidden className="flex size-[0.8125rem] items-center justify-center rounded-full bg-[#4aa3f5] text-surface">
-                <Check className="size-[0.5625rem] stroke-[3.5]" />
-              </span>
-              <span className="text-subtle">{formatDuration(time)}</span>
-              <span className="sr-only">{text.done}</span>
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-[15px] animate-[ui-pop_0.46s_cubic-bezier(0.34,1.56,0.64,1)_both] text-white/46 [--pop-from:0.6]"
+              >
+                <circle cx="12" cy="12" r="11" fill="#4aa3f5" stroke="none" />
+                <path d="m7.5 12.5 3 3 6-6.5" stroke="white" pathLength="1" strokeDasharray="1" className="animate-[ui-draw_0.36s_var(--ease-out-quint)_0.16s_forwards]" />
+              </svg>
+              <span className="min-w-[27px] text-[0.8125rem] leading-4 text-muted">{formatDuration(time)}</span>
             </>
           )}
           {call.status === "error" && (
@@ -235,7 +252,7 @@ export function ToolCallCard({
         </span>
         <ChevronDown
           aria-hidden
-          className={cn("ml-[0.875rem] size-3.5 shrink-0 stroke-2 text-subtle transition-transform duration-200 ease-out-quint", open && "rotate-180", !hasDetails && "opacity-0")}
+          className={cn("ml-[11px] size-[13px] shrink-0 stroke-2 text-white/90 transition-transform duration-200 ease-out-quint", open && "rotate-180", !hasDetails && "opacity-0")}
         />
       </button>
       <AnimatePresence initial={false}>
@@ -248,7 +265,7 @@ export function ToolCallCard({
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <div className="flex flex-col gap-[0.9375rem] border-t border-line p-[0.9375rem] pt-[0.8125rem]">
+            <div className="flex flex-col gap-[0.9375rem] border-t border-white/8 p-[0.9375rem] pt-[0.8125rem]">
               {call.error != null && (
                 <div role="alert" className="flex items-center gap-3 rounded-lg border border-[#5a2f2b]/70 bg-[#2d2120] py-[0.5625rem] pl-[0.8125rem] pr-2">
                   <ErrorDot className="size-[0.9375rem]" />
@@ -337,7 +354,7 @@ export function ToolCallGroup({
   elapsedMs = 0,
   elapsed: elapsedProp,
   onElapsedChange,
-  runningLabel = "Using tools...",
+  runningLabel = "Using tools…",
   open: openProp,
   defaultOpen = true,
   onOpenChange,
@@ -392,40 +409,42 @@ export function ToolCallGroup({
 
   return (
     <div {...props} className={cn("flex w-full flex-col", className)}>
+      <span role="status" className="sr-only">
+        {anyRunning ? runningLabel : text.used(calls.length)}
+      </span>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen(!open)}
-        className="flex h-6 w-fit items-center rounded-sm text-sm"
+        className="-ml-[6.5px] flex h-[34.5px] w-fit items-center rounded-lg pl-[7px] pr-[10.5px] text-sm"
       >
-        <span aria-hidden className="mr-[0.5625rem] flex">
+        <span aria-hidden className="mr-[9px] flex">
           {calls.map((c, i) => (
             <span
               key={c.id}
-              className={cn("flex size-6 animate-pop-in items-center justify-center rounded-[0.4375rem] border border-line bg-surface text-muted shadow-card [&_svg]:size-3 [&_svg]:stroke-2", i > 0 && "-ml-1")}
+              className={cn(
+                "flex size-6 animate-[ui-pop_0.42s_var(--ease-out-quint)_both] items-center justify-center rounded-[6.5px] bg-surface text-white/50 ring-card [--pop-from:0.6] [&_svg]:size-[13px] [&_svg]:stroke-2",
+                i > 0 && "-ml-[4.5px]",
+              )}
             >
               {c.icon}
             </span>
           ))}
         </span>
-        <span role="status" className="flex items-center">
+        <span aria-hidden className="flex animate-[ui-in_0.36s_var(--ease-out-quint)_backwards] items-center [--in-blur:2px] [--in-y:3px]">
           {anyRunning ? (
-            <span
-              className="animate-shimmer bg-[linear-gradient(90deg,var(--color-subtle)_0%,var(--color-subtle)_35%,var(--color-fg)_50%,var(--color-subtle)_65%,var(--color-subtle)_100%)] bg-[length:200%_100%] bg-clip-text font-medium text-transparent"
-            >
-              {runningLabel}
-            </span>
+            <span className="font-medium text-muted">{runningLabel}</span>
           ) : (
             <span className="font-medium text-fg">{text.used(calls.length)}</span>
           )}
           {!anyRunning && failed > 0 && <span className="ml-1.5 text-[#f0796c]">{text.failedCount(failed)}</span>}
-          <span className="ml-1.5 tabular-nums text-subtle">· {formatDuration(total)}</span>
+          <span className="ml-1.5 text-faint">· {formatDuration(total)}</span>
         </span>
-        <ChevronDown aria-hidden className={cn("ml-2.5 size-3.5 stroke-2 text-muted transition-transform duration-200 ease-out-quint", open && "rotate-180")} />
+        <ChevronDown aria-hidden className={cn("ml-[9px] size-[13px] stroke-2 text-white/90 transition-transform duration-200 ease-out-quint", open && "rotate-180")} />
       </button>
       {open && (
-        <div id={listId} className="mt-[0.6875rem] flex flex-col gap-2">
+        <div id={listId} className="mt-[6.5px] flex flex-col gap-[9px]">
           {calls.map((c) => (
             <ToolCallCard
               key={c.id}
