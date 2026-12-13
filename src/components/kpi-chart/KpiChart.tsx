@@ -153,7 +153,7 @@ export function KpiChart({
           {yTicks.map((t) => (
             <span
               key={t}
-              className="absolute right-full mr-2.5 -translate-y-1/2 text-[11px] leading-4 text-muted"
+              className="absolute right-full mr-2.5 -translate-y-1/2 text-[11px] leading-4 text-muted tabular-nums"
               style={{ top: y(t) }}
             >
               {formatValue(t)}
@@ -222,7 +222,7 @@ export function KpiChart({
             {ticks.map((i) => (
               <span
                 key={i}
-                className={cn("absolute top-0 text-[11px] leading-4 whitespace-nowrap text-muted", i !== 0 && i !== n - 1 && "-translate-x-1/2")}
+                className={cn("absolute top-0 text-[11px] leading-4 whitespace-nowrap text-muted tabular-nums", i !== 0 && i !== n - 1 && "-translate-x-1/2")}
                 style={i === 0 ? { left: 0 } : i === n - 1 ? { right: 0 } : { left: x(i) }}
               >
                 {labels[i]}
@@ -231,7 +231,7 @@ export function KpiChart({
           </div>
         </div>
       </div>
-      {footer && <footer className="border-t border-white/8 px-4 py-2.5 text-[12px] leading-4 text-muted">{footer}</footer>}
+      {footer && <footer className="border-t border-white/8 px-4 py-2.5 text-[12px] leading-4 text-muted tabular-nums">{footer}</footer>}
     </section>
   );
 }
