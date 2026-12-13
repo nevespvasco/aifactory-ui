@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, useState, type HTMLAttributes } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -21,6 +21,8 @@ export interface ConsensusOption {
   label: string;
   /** Short qualifier shown after the vote count. */
   detail?: string;
+  /** Icon shown before the qualifier (14px). */
+  detailIcon?: ReactNode;
 }
 
 export interface ConsensusRound {
@@ -43,12 +45,16 @@ export interface AgentConsensusLabels {
   options: string;
   /** Accessible name of the dissent notes list. */
   dissentingAgents: string;
-  /** Accessible name of an agent row: its vote, or `null` while it has not answered. */
+  /** Accessible name of an agent row: its vote, or `null` while it has not answered. Superseded by `agentAnswer`. */
   agentVote: (name: string, option: string | null) => string;
   /** Badge when consensus is reached, e.g. "4/5 agree". */
   agree: (count: number, total: number) => string;
   /** Progress while voting, e.g. "Round 1 · 2/5 answered". `round` starts at 1. */
   progress: (round: number, answered: number, total: number) => string;
+  /** Spoken version of the progress, e.g. "Round 1 · 2 of 5 answered". */
+  progressSpoken: (round: number, answered: number, total: number) => string;
+  /** Spoken suffix after an agent's name: its vote, or `null` while it has not answered, e.g. ": ClickHouse". */
+  agentAnswer: (option: string | null) => string;
   /** Vote count of an option, e.g. "1 vote" / "3 votes". */
   votes: (count: number) => string;
 }
@@ -97,10 +103,13 @@ const OPT_GAP = 10;
 const AGENT_W = 168;
 const OPT_W = 216;
 const BODY_W = 608;
+const GAP_X = 3;
+const LINES_W = BODY_W - AGENT_W - OPT_W - GAP_X * 2;
+const RING = "0 0 0 0.5px rgba(255,255,255,0.1), 0 1px 2px rgba(0,0,0,0.4)";
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** 12px pixel-dot agent glyph. */
-export function AgentGlyph({ pattern, color, className }: { pattern: string[]; color: string; className?: string }) {
+/** 12px pixel-dot agent glyph. `pulse` twinkles the pixels while the agent is thinking. */
+export function AgentGlyph({ pattern, color, className, pulse }: { pattern: string[]; color: string; className?: string; pulse?: boolean }) {
   const cols = Math.max(...pattern.map((r) => r.length), 1);
   const rows = pattern.length;
   const cell = 3;
@@ -108,17 +117,26 @@ export function AgentGlyph({ pattern, color, className }: { pattern: string[]; c
   const w = cols * cell + (cols - 1) * gap;
   const h = rows * cell + (rows - 1) * gap;
   return (
-    <svg aria-hidden viewBox="0 0 12 12" className={cn("size-3 shrink-0", className)}>
-      <g transform={`translate(${(12 - w) / 2} ${(12 - h) / 2})`} fill={color}>
-        {pattern.flatMap((row, y) =>
-          [...row].map((c, x) =>
-            c === "1" ? (
-              <rect key={`${x}-${y}`} x={x * (cell + gap)} y={y * (cell + gap)} width={cell} height={cell} rx={0.4} />
-            ) : null,
-          ),
-        )}
-      </g>
-    </svg>
+    <span aria-hidden className={cn("relative block size-3 shrink-0", className)}>
+      {pattern.flatMap((row, y) =>
+        [...row].map((c, x) =>
+          c === "1" ? (
+            <span
+              key={`${x}-${y}`}
+              className={cn("absolute rounded-[0.4px]", pulse && "animate-[ui-pixel_1.2s_ease-in-out_infinite]")}
+              style={{
+                left: (12 - w) / 2 + x * (cell + gap),
+                top: (12 - h) / 2 + y * (cell + gap),
+                width: cell,
+                height: cell,
+                background: color,
+                animationDelay: pulse ? `${(x + y) * 0.12}s` : undefined,
+              }}
+            />
+          ) : null,
+        ),
+      )}
+    </span>
   );
 }
 
@@ -128,7 +146,7 @@ function ProgressPie({ value }: { value: number }) {
   const x = 7 + r * Math.sin(a);
   const y = 7 - r * Math.cos(a);
   return (
-    <svg aria-hidden viewBox="0 0 14 14" className="size-3.5 shrink-0">
+    <svg aria-hidden viewBox="0 0 14 14" className="size-3 shrink-0">
       <circle cx="7" cy="7" r="5.25" fill="none" stroke="currentColor" strokeWidth="1.4" />
       {value >= 1 ? (
         <circle cx="7" cy="7" r={r} fill="currentColor" />
@@ -146,6 +164,8 @@ const defaultLabels: AgentConsensusLabels = {
   agentVote: (name, option) => `${name}${option ? `, voted ${option}` : ", waiting"}`,
   agree: (c, n) => `${c}/${n} agree`,
   progress: (round, answered, n) => `Round ${round} · ${answered}/${n} answered`,
+  progressSpoken: (round, answered, n) => `Round ${round} · ${answered} of ${n} answered`,
+  agentAnswer: (option) => `: ${option ?? "thinking"}`,
   votes: (n) => `${n} ${n === 1 ? "vote" : "votes"}`,
 };
 
@@ -169,7 +189,7 @@ export function AgentConsensus({
   quorum,
   autoPlay = true,
   loop = true,
-  stepMs = 750,
+  stepMs = 925,
   holdMs = 3000,
   noConsensusLabel = "No consensus",
   consensusLabel = "Consensus",
@@ -181,7 +201,6 @@ export function AgentConsensus({
   ...props
 }: AgentConsensusProps) {
   const t = { ...defaultLabels, ...labelOverrides };
-  const glowId = `consensus-glow-${useId().replace(/[^\w-]/g, "")}`;
   const reduced = useReducedMotion();
   const play = autoPlay && !reduced && rounds.length > 0;
   const last = Math.max(rounds.length - 1, 0);
@@ -251,8 +270,8 @@ export function AgentConsensus({
   const bodyH = Math.max(agentsH, optsH);
   const agentY = (i: number) => (bodyH - agentsH) / 2 + i * (ROW_H + ROW_GAP) + ROW_H / 2;
   const optY = (j: number) => (bodyH - optsH) / 2 + j * (OPT_H + OPT_GAP) + OPT_H / 2;
-  const x1 = AGENT_W;
-  const x2 = BODY_W - OPT_W;
+  const x1 = -GAP_X;
+  const x2 = LINES_W + GAP_X;
 
   const lines = agents.flatMap((a, i) => {
     const optId = current.get(a.id);
@@ -265,7 +284,7 @@ export function AgentConsensus({
     const y1 = agentY(i);
     const y2 = optY(j) + (k - (group.length - 1) / 2) * 5;
     const mx = (x1 + x2) / 2;
-    const end = x2 - 2.5;
+    const end = x2;
     return [{ agent: a, optId, d: `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${end} ${y2}` }];
   });
 
@@ -277,7 +296,7 @@ export function AgentConsensus({
   if (phase.resolved && winnerId) {
     const c = agents.filter((a) => rounds[phase.round]?.votes[a.id] === winnerId).length;
     status = (
-      <span className="inline-flex h-5 items-center gap-1 rounded-sm bg-success-bg px-1.5 text-[0.78125rem] font-medium text-[#4ade80]">
+      <span className="inline-flex h-5 animate-[ui-fade_0.4s_ease_both] items-center gap-1 rounded-sm bg-success-bg px-1.5 text-[0.78125rem] font-medium text-[#4ade80]">
         <Check aria-hidden className="size-3" strokeWidth={2.5} />
         {t.agree(c, n)}
       </span>
@@ -290,9 +309,10 @@ export function AgentConsensus({
     );
   } else {
     status = (
-      <span className="inline-flex h-5 items-center gap-1.5 text-[0.78125rem] text-muted">
+      <span className="inline-flex h-5 items-center gap-1.5 text-xs text-[#828284]">
         <ProgressPie value={n ? phase.answered / n : 0} />
-        <span className="tabular-nums">
+        <span className="sr-only">{t.progressSpoken(phase.round + 1, phase.answered, n)}</span>
+        <span aria-hidden className="tabular-nums">
           {t.progress(phase.round + 1, phase.answered, n)}
         </span>
       </span>
@@ -305,18 +325,21 @@ export function AgentConsensus({
 
   return (
     <div
+      role="group"
+      aria-label={title}
       {...props}
-      className={cn("@container w-[40rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-4 pt-3.5", className)}
+      className={cn("@container w-[40rem] max-w-full rounded-xl bg-[#1c1c1f] px-4 pb-[18px] pt-4", className)}
+      style={{ boxShadow: RING, ...props.style }}
     >
       <div className="flex h-6 items-center gap-2">
-        <h3 className="text-[0.8125rem] font-semibold text-fg">{title}</h3>
-        <p className="min-w-0 flex-1 truncate text-[0.8125rem] text-muted">{question}</p>
+        <h3 className="text-[0.8125rem] font-medium leading-6 text-white">{title}</h3>
+        <p className="min-w-0 flex-1 truncate text-[0.8125rem] leading-6 text-[#828284]">{question}</p>
         <div role="status" aria-live="polite" className="shrink-0">
           {status}
         </div>
       </div>
 
-      <div className="relative mt-3.5" style={{ height: bodyH }}>
+      <div className="relative mt-4" style={{ height: bodyH }}>
         <ul aria-label={t.agents} className="absolute left-0 flex flex-col @max-[37rem]:w-[27.63%]!" style={{ top: (bodyH - agentsH) / 2, width: AGENT_W, gap: ROW_GAP }}>
           {agents.map((a) => {
             const vote = current.get(a.id);
@@ -324,7 +347,7 @@ export function AgentConsensus({
             const dissent = !!winnerId && vote !== winnerId;
             const optLabel = options.find((o) => o.id === vote)?.label;
             return (
-              <li key={a.id}>
+              <li key={`${cycle}-${a.id}`} className={cn(play && "animate-[ui-in_0.3s_var(--ease-grow)_both] [--in-y:3px] [--in-blur:4px]")}>
                 <button
                   type="button"
                   onClick={() => onAgentSelect?.(a)}
@@ -332,17 +355,13 @@ export function AgentConsensus({
                   onPointerLeave={() => setHover(null)}
                   onFocus={() => setHover({ kind: "agent", id: a.id })}
                   onBlur={() => setHover(null)}
-                  aria-label={t.agentVote(a.name, optLabel ?? null)}
-                  className="flex w-full items-center gap-2.5 rounded-lg bg-[#252527] px-3 text-left text-[0.84375rem] font-medium transition-colors duration-300 ease-out-quint hover:bg-hover"
+                  className="flex w-full items-center gap-2.5 rounded-lg bg-[#252527] px-3 text-left text-[0.8125rem] font-medium transition-colors hover:bg-hover"
                   style={{ height: ROW_H }}
                 >
-                  <AgentGlyph
-                    pattern={a.pattern}
-                    color={a.color}
-                    className={cn("transition-opacity duration-300", voted ? "opacity-100" : "opacity-60")}
-                  />
-                  <span className={cn("truncate transition-colors duration-300", voted && !dissent ? "text-fg" : "text-muted")}>
+                  <AgentGlyph pattern={a.pattern} color={a.color} pulse={play && !voted} />
+                  <span className={cn("truncate", voted && !dissent ? "text-fg" : "text-[#88888a]")}>
                     {a.name}
+                    <span className="sr-only">{t.agentAnswer(optLabel ?? null)}</span>
                   </span>
                 </button>
               </li>
@@ -365,13 +384,13 @@ export function AgentConsensus({
                   onFocus={() => setHover({ kind: "option", id: o.id })}
                   onBlur={() => setHover(null)}
                   className={cn(
-                    "@max-[37rem]:relative flex w-full flex-col justify-center rounded-xl border px-3.5 text-left transition-[background-color,border-color,box-shadow] duration-300 ease-out-quint hover:bg-hover",
-                    won ? "border-line-strong bg-[#1f1f21] shadow-overlay" : "border-transparent bg-[#252527]",
+                    "@max-[37rem]:relative flex w-full flex-col justify-center rounded-xl px-3.5 text-left transition-[background-color,box-shadow] duration-300 hover:bg-hover",
+                    won ? "bg-[#1f1f21]" : "bg-[#1c1c1f]",
                   )}
-                  style={{ height: OPT_H }}
+                  style={{ height: OPT_H, boxShadow: won ? `${RING}, 0 12px 32px -8px rgba(0,0,0,0.6)` : RING }}
                 >
                   <span className="flex w-full items-center gap-2">
-                    <span className={cn("min-w-0 flex-1 truncate text-[0.84375rem] font-medium transition-colors duration-300", lost ? "text-muted" : "text-fg")}>
+                    <span className={cn("min-w-0 flex-1 truncate text-[0.8125rem] font-medium", lost ? "text-[#828284]" : "text-fg")}>
                       {o.label}
                     </span>
                     {won && (
@@ -385,31 +404,26 @@ export function AgentConsensus({
                       </motion.span>
                     )}
                   </span>
-                  <span className={cn("mt-0.5 flex items-center text-[0.78125rem] transition-colors duration-300 @max-[37rem]:overflow-hidden @max-[37rem]:whitespace-nowrap", lost ? "text-subtle" : "text-muted")}>
-                    {voters.length > 0 && (
-                      <span className="mr-1.5 flex items-center">
-                        {voters.map((a, i) => (
-                          <motion.span
-                            key={a.id}
-                            initial={{ scale: 0, opacity: 0 }}
-                            animate={{ scale: 1, opacity: lost ? 0.55 : 1 }}
-                            transition={{ duration: 0.25, ease: EASE, delay: play ? 0.45 : 0 }}
-                            className="size-[0.4375rem] rounded-full"
-                            style={{ background: a.color, marginLeft: i ? -3 : 0 }}
-                          />
-                        ))}
-                      </span>
-                    )}
-                    <span className="tabular-nums">
-                      {t.votes(voters.length)}
+                  <span className={cn("mt-0.5 flex w-full items-center justify-between gap-2 text-xs @max-[37rem]:overflow-hidden @max-[37rem]:whitespace-nowrap", lost ? "text-subtle" : "text-[#828284]")}>
+                    <span className="flex shrink-0 items-center">
+                      {voters.length > 0 && (
+                        <span className="mr-1.5 flex items-center gap-[3px]">
+                          {voters.map((a) => (
+                            <span
+                              key={a.id}
+                              className="h-[11px] w-[3px] rounded-[1px]"
+                              style={{ background: a.color, opacity: lost ? 0.55 : 1 }}
+                            />
+                          ))}
+                        </span>
+                      )}
+                      <span className="tabular-nums">{t.votes(voters.length)}</span>
                     </span>
                     {o.detail && (
-                      <>
-                        <span aria-hidden className="mx-1.5">
-                          ·
-                        </span>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        {o.detailIcon && <span aria-hidden className="flex shrink-0 [&_svg]:size-3.5">{o.detailIcon}</span>}
                         <span className="truncate">{o.detail}</span>
-                      </>
+                      </span>
                     )}
                   </span>
                 </button>
@@ -418,100 +432,98 @@ export function AgentConsensus({
           })}
         </ul>
 
-        <svg aria-hidden className="pointer-events-none absolute inset-0 overflow-visible @max-[37rem]:w-full @max-[37rem]:[&_*]:[vector-effect:non-scaling-stroke]" width={BODY_W} height={bodyH} viewBox={`0 0 ${BODY_W} ${bodyH}`} preserveAspectRatio="none">
-          <defs>
-            <filter id={glowId} x="-20%" y="-200%" width="140%" height="500%">
-              <feGaussianBlur stdDeviation="2" />
-            </filter>
-          </defs>
-          {agents.map((a, i) => (
-            <circle key={a.id} cx={x1} cy={agentY(i)} r={1} fill={a.color} opacity={0.4} />
-          ))}
-          <AnimatePresence>
-            {lines.map(({ agent, optId, d }) => {
-              const dissent = !!winnerId && optId !== winnerId;
-              const lit = isLit(agent.id, optId);
-              const y = Number(d.slice(1).split(" ")[1]);
-              return (
-                <motion.g
-                  key={`${cycle}-${agent.id}`}
-                  initial={{ opacity: 1 }}
-                  animate={{ opacity: lit ? (dissent ? 0.55 : 1) : 0.15 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  {play && (
-                    <motion.path
-                      d={d}
-                      fill="none"
-                      stroke={agent.color}
-                      strokeWidth={4}
-                      strokeLinecap="round"
-                      filter={`url(#${glowId})`}
-                      initial={{ pathLength: 0, opacity: 0.9 }}
-                      animate={{ pathLength: 1, opacity: 0, d }}
-                      transition={{ pathLength: { duration: 0.6, ease: "easeInOut" }, opacity: { duration: 0.8, ease: "easeIn" }, d: { duration: 0.6, ease: EASE } }}
-                    />
-                  )}
-                  <motion.path
+        <svg
+          aria-hidden
+          className="pointer-events-none absolute top-0 overflow-visible @max-[37rem]:left-[calc(27.63%+3px)]! @max-[37rem]:w-[calc(36.84%-6px)]! @max-[37rem]:[&_*]:[vector-effect:non-scaling-stroke]"
+          style={{ left: AGENT_W + GAP_X, width: LINES_W }}
+          height={bodyH}
+          viewBox={`0 0 ${LINES_W} ${bodyH}`}
+          preserveAspectRatio="none"
+        >
+          {lines.map(({ agent, optId, d }) => {
+            const dissent = !!winnerId && optId !== winnerId;
+            const lit = isLit(agent.id, optId);
+            return (
+              <g key={`${cycle}-${agent.id}-${optId}`} style={{ opacity: lit ? (dissent ? 0.55 : 1) : 0.15, transition: "opacity 0.3s" }}>
+                {dissent ? (
+                  <path d={d} fill="none" stroke={agent.color} strokeWidth={1.25} strokeLinecap="round" strokeDasharray="3 2" />
+                ) : (
+                  <path
                     d={d}
+                    pathLength={1}
                     fill="none"
                     stroke={agent.color}
                     strokeWidth={1.25}
                     strokeLinecap="round"
-                    strokeDasharray={dissent ? "3 2" : undefined}
-                    initial={play ? { pathLength: 0 } : false}
-                    animate={dissent ? { d } : { pathLength: 1, d }}
-                    transition={{ pathLength: { duration: 0.6, ease: "easeInOut" }, d: { duration: 0.6, ease: EASE } }}
+                    strokeDasharray={1}
+                    className={cn(play && "animate-[ui-draw_0.62s_cubic-bezier(0.65,0,0.35,1)_both]")}
                   />
-                  <motion.circle
-                    cx={x1}
-                    cy={y}
-                    r={3}
-                    fill={agent.color}
-                    initial={play ? { scale: 0 } : false}
-                    animate={{ scale: 1 }}
-                    transition={{ duration: 0.2, ease: EASE }}
-                  />
-                </motion.g>
-              );
-            })}
-          </AnimatePresence>
-          {options.map((o, j) => {
-            const won = winnerId === o.id;
-            return won ? (
-              <circle key={o.id} cx={x2} cy={optY(j)} r={3} fill="#4ade80" />
-            ) : (
-              <circle key={o.id} cx={x2} cy={optY(j)} r={2.25} fill="#1c1c1e" stroke={winnerId ? "#4d4d52" : "#77777d"} strokeWidth={1} />
+                )}
+              </g>
             );
           })}
         </svg>
+
+        {agents.map((a, i) => {
+          const line = lines.find((l) => l.agent.id === a.id);
+          const dissent = !!line && !!winnerId && line.optId !== winnerId;
+          const lit = !line || isLit(a.id, line.optId);
+          return line ? (
+            <span
+              key={`${cycle}-${a.id}-on`}
+              aria-hidden
+              className="pointer-events-none absolute size-1.5 animate-[ui-pop_0.3s_var(--ease-grow)_both] rounded-[50%] @max-[37rem]:left-[27.63%]!"
+              style={{ left: AGENT_W, top: agentY(i), background: a.color, transform: "translate(-50%, -50%)", boxShadow: "0 0 0 1.5px #1c1c1f", opacity: lit ? (dissent ? 0.55 : 1) : 0.15, transition: "opacity 0.3s" }}
+            />
+          ) : (
+            <span
+              key={`${a.id}-off`}
+              aria-hidden
+              className="pointer-events-none absolute size-[3px] rounded-[50%] @max-[37rem]:left-[27.63%]!"
+              style={{ left: AGENT_W, top: agentY(i), background: a.color, transform: "translate(-50%, -50%)", opacity: 0.4 }}
+            />
+          );
+        })}
+        {options.map((o, j) => {
+          const won = winnerId === o.id;
+          return (
+            <span
+              key={o.id}
+              aria-hidden
+              className={cn("pointer-events-none absolute size-1.5 rounded-[50%] transition-[background-color,box-shadow] duration-300 @max-[37rem]:right-[35.53%]!", play && "animate-[ui-pop_0.3s_var(--ease-grow)_both]")}
+              style={{
+                right: OPT_W,
+                top: optY(j),
+                transform: "translate(50%, -50%)",
+                background: won ? "#4ade80" : "#1c1c1f",
+                boxShadow: won ? undefined : `inset 0 0 0 1px ${winnerId ? "#4d4d52" : "#77777d"}`,
+              }}
+            />
+          );
+        })}
       </div>
 
-      <AnimatePresence initial={false}>
-        {shownDissents.length > 0 && (
-          <motion.ul
-            key="dissents"
-            aria-label={t.dissentingAgents}
-            initial={play ? { height: 0, opacity: 0, filter: "blur(4px)" } : false}
-            animate={{ height: "auto", opacity: 1, filter: "blur(0px)" }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.35, ease: EASE }}
-            className="overflow-hidden"
-          >
-            {shownDissents.map((d, i) => {
-              const a = agents.find((x) => x.id === d.agentId)!;
-              return (
-                <li key={d.agentId} className={cn("flex h-9 items-center gap-2.5 rounded-lg bg-[#252527] px-3 text-[0.84375rem]", i === 0 ? "mt-3.5" : "mt-1.5")}>
-                  <AgentGlyph pattern={a.pattern} color={a.color} />
-                  <span className="shrink-0 font-medium text-fg">{a.name}</span>
-                  <span className="-ml-1 truncate text-muted">{d.note}</span>
-                </li>
-              );
-            })}
-          </motion.ul>
-        )}
-      </AnimatePresence>
+      {shownDissents.length > 0 && (
+        <ul aria-label={t.dissentingAgents}>
+          {shownDissents.map((d, i) => {
+            const a = agents.find((x) => x.id === d.agentId)!;
+            return (
+              <li
+                key={`${cycle}-${d.agentId}`}
+                className={cn(
+                  "flex h-9 items-center gap-2.5 rounded-lg bg-[#252527] px-3 text-[0.8125rem]",
+                  play && "animate-[ui-in_0.3s_var(--ease-grow)_both] [--in-blur:4px]",
+                  i === 0 ? "mt-3.5" : "mt-1.5",
+                )}
+              >
+                <AgentGlyph pattern={a.pattern} color={a.color} />
+                <span className="shrink-0 font-medium text-fg">{a.name}</span>
+                <span className="-ml-1 truncate text-[#828284]">{d.note}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

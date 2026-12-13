@@ -63,6 +63,12 @@ export interface AgentBoardLabels {
   active: string;
   /** Accessible name of an agent's status dot while it waits. */
   idle: string;
+  /** Accessible name of an agent tile, e.g. "Claude Code: idle, 2 updates". */
+  agentTile: (name: string, active: boolean, updates: string) => string;
+  /** Accessible name of a project card, e.g. "Support inbox, last update: Answered 14 tickets". */
+  projectCard: (name: string, latest?: string) => string;
+  /** Accessible name of an output tile, e.g. "Replies: 1, latest #4812". */
+  outputTile: (name: string, count: number, latest?: string) => string;
   /** Count of updates, e.g. "1 update" / "3 updates". */
   updates: (count: number) => string;
 }
@@ -128,6 +134,9 @@ const defaultLabels: AgentBoardLabels = {
   outputs: "Outputs",
   active: "Active",
   idle: "Idle",
+  agentTile: (name, active, updates) => `${name}: ${active ? "working" : "idle"}, ${updates}`,
+  projectCard: (name, latest) => `${name}${latest ? `, last update: ${latest}` : ""}`,
+  outputTile: (name, count, latest) => `${name}: ${count}${latest ? `, latest ${latest}` : ""}`,
   updates: (n) => `${n} ${n === 1 ? "update" : "updates"}`,
 };
 
@@ -216,7 +225,7 @@ interface Pulse {
 }
 
 const tile =
-  "flex h-12 w-full items-center gap-[0.5625rem] rounded-xl border border-white/[0.04] bg-[#1c1c1e] pl-[0.6875rem] pr-3 text-left shadow-[0_1px_2px_rgb(0_0_0/0.28)] " +
+  "flex h-12 w-full items-center gap-[0.5625rem] rounded-xl bg-[#1c1c1e] pl-[0.6875rem] pr-2.5 text-left [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08),0_1px_2px_rgb(0_0_0/0.4)] " +
   "transition-colors duration-150 ease-out-quint hover:bg-[#232325]";
 
 /**
@@ -385,6 +394,7 @@ export function AgentBoard({
             <li key={a.id}>
               <button
                 type="button"
+                aria-label={t.agentTile(a.name, active, t.updates(count))}
                 className={tile}
                 onClick={() => onAgentSelect?.(a)}
                 onPointerEnter={() => setHoverAgent(a.id)}
@@ -394,26 +404,15 @@ export function AgentBoard({
               >
                 <span className="flex size-5 shrink-0 items-center justify-center [&>svg]:size-5">{a.icon}</span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[0.8125rem] font-medium leading-4 text-fg">{a.name}</span>
-                  <span className="truncate text-xs leading-4 text-subtle">
+                  <span className="truncate text-[0.8125rem] font-medium leading-4 text-white">{a.name}</span>
+                  <span className="truncate text-xs leading-4 text-[#848486]">
                     <Swap value={t.updates(count)} />
                   </span>
                 </span>
                 <span
-                  role="img"
-                  aria-label={active ? t.active : t.idle}
-                  className={cn(
-                    "-mr-[0.3125rem] flex size-3 shrink-0 items-center justify-center rounded-full transition-colors duration-300",
-                    active ? "bg-[#1f3d2c]" : "bg-transparent",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "rounded-full transition-all duration-300",
-                      active ? "size-1.5 bg-[#4fc67e]" : "size-1.5 bg-[#56565b]",
-                    )}
-                  />
-                </span>
+                  aria-hidden
+                  className={cn("size-1.5 shrink-0 -translate-y-px rounded-[50px] transition-colors duration-300", active ? "bg-[#5fc88a]" : "bg-[#454547]")}
+                />
               </button>
             </li>
           );
@@ -462,6 +461,7 @@ export function AgentBoard({
               <div
                 tabIndex={0}
                 role="button"
+                aria-label={t.projectCard(p.name, latest?.text)}
                 onClick={() => onProjectSelect?.(p)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -469,31 +469,31 @@ export function AgentBoard({
                     onProjectSelect?.(p);
                   }
                 }}
-                className="flex h-[12.125rem] cursor-pointer flex-col rounded-xl border border-white/[0.04] bg-[#1c1c1e] p-[0.3125rem] shadow-[0_1px_2px_rgb(0_0_0/0.28)] transition-colors duration-150 ease-out-quint hover:bg-[#202022]"
+                className="flex h-[12.125rem] cursor-pointer flex-col rounded-xl bg-[#1c1c1e] p-[0.3125rem] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08),0_1px_2px_rgb(0_0_0/0.4)] transition-colors duration-150 ease-out-quint hover:bg-[#202022]"
               >
                 <div className="flex h-[2.875rem] shrink-0 items-center gap-[0.5625rem] px-1.5 pb-1">
                   <span className="flex size-5 shrink-0 items-center justify-center [&>svg]:size-5">{p.icon}</span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-[0.8125rem] font-medium leading-4 text-fg">{p.name}</span>
-                    <span className="truncate text-xs leading-4 text-subtle">{p.source}</span>
+                    <span className="truncate text-[0.8125rem] font-medium leading-4 text-white">{p.name}</span>
+                    <span className="truncate text-xs leading-4 text-[#848486]">{p.source}</span>
                   </span>
                 </div>
 
-                <div aria-live="polite" className="mt-0.5 h-[4.625rem] shrink-0 overflow-hidden rounded-md border border-line bg-[#252527] px-2.5 py-2">
+                <div aria-live="polite" className="mt-0.5 h-[4.625rem] shrink-0 overflow-hidden rounded-md bg-[#252527] [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.14)] px-2.5 py-2">
                   {latest && (
                     <Swap block value={`${mine.length}-${latest.text}`}>
                       <p
-                        className="truncate text-[0.71875rem] font-medium leading-[1.125rem]"
+                        className="truncate text-[11px] font-medium leading-[1.125rem]"
                         style={{ color: `color-mix(in srgb, ${author?.color ?? NEUTRAL} 74%, white)` }}
                       >
                         {author?.name}
                       </p>
-                      <p className="line-clamp-2 text-[0.75rem] leading-[1.125rem] text-fg-soft">{latest.text}</p>
+                      <p className="line-clamp-2 text-[0.75rem] leading-[1.125rem] text-[#e9e9e9]">{latest.text}</p>
                     </Swap>
                   )}
                 </div>
 
-                <div aria-hidden className="mt-2.5 flex h-4 shrink-0 justify-between px-1.5">
+                <div aria-hidden className="mt-2.5 flex h-4 shrink-0 justify-between pl-2 pr-1.5">
                   {Array.from({ length: slots }, (_, s) => {
                     const u = recent[s - (slots - recent.length)];
                     const color = u ? agentById.get(u.agentId)?.color : undefined;
@@ -522,7 +522,7 @@ export function AgentBoard({
                         key={a.id}
                         title={a.name}
                         className={cn(
-                          "flex size-[1.375rem] items-center justify-center rounded-full border border-line-strong bg-[#1c1c1e] [&>svg]:size-3.5",
+                          "flex size-[1.375rem] items-center justify-center rounded-[50px] bg-[#1c1c1e] [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.16),0_0_0_1.5px_#1c1c1e] [&>svg]:size-3.5",
                           i > 0 && "-ml-1.5",
                         )}
                       >
@@ -530,7 +530,7 @@ export function AgentBoard({
                       </span>
                     ))}
                   </span>
-                  <span className="text-xs tabular-nums text-subtle">
+                  <span className="text-xs tabular-nums text-[#848486]">
                     <Swap align="right" value={t.updates(mine.length)} />
                   </span>
                 </div>
@@ -569,17 +569,17 @@ export function AgentBoard({
           const label = `${mine.length} ${countLabel}${ref ? ` · ${ref}` : ""}`;
           return (
             <li key={o.id}>
-              <button type="button" className={tile} onClick={() => onOutputSelect?.(o)}>
+              <button type="button" aria-label={t.outputTile(o.name, mine.length, ref)} className={tile} onClick={() => onOutputSelect?.(o)}>
                 <span className="flex size-5 shrink-0 items-center justify-center [&>svg]:size-5">{o.icon ?? <FolderIcon />}</span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[0.8125rem] font-medium leading-4 text-fg">{o.name}</span>
-                  <span className="truncate text-xs leading-4 tabular-nums text-subtle">
+                  <span className="truncate text-[0.8125rem] font-medium leading-4 text-white">{o.name}</span>
+                  <span className="truncate text-xs leading-4 tabular-nums text-[#848486]">
                     <Swap value={label}>
                       {mine.length} {countLabel}
                       {ref && (
                         <>
-                          {" · "}
-                          <span className="text-muted">{ref}</span>
+                          {" "}
+                          <span className="text-muted">· {ref}</span>
                         </>
                       )}
                     </Swap>

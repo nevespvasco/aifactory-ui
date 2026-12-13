@@ -21,7 +21,7 @@ const meta = {
     checkpoints,
     autoPlay: false,
     initialCount: 1,
-    interval: 1350,
+    interval: 1460,
     loop: false,
   },
   argTypes: {

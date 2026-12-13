@@ -28,6 +28,8 @@ export interface ActivityTarget {
   icon?: ReactNode;
   /** Chip text, e.g. a channel, file or PR. */
   label: string;
+  /** Screen-reader prefix naming what the chip is, e.g. "Read:" or "Edit:". */
+  kind?: string;
 }
 
 export interface ActivityEvent {
@@ -87,25 +89,27 @@ export function ActivityGlyph({ pattern, color }: { pattern: string[]; color: st
   const n = Math.max(cols, rows, 3);
   const cell = 12 / (n + (n - 1) * 0.5);
   const gap = cell / 2;
-  const w = cols * cell + (cols - 1) * gap;
-  const h = rows * cell + (rows - 1) * gap;
   return (
-    <svg
+    <span
       aria-hidden
-      viewBox="0 0 12 12"
-      className="mr-2 inline-block align-middle"
-      style={{ width: 12, height: 12, marginTop: -2 }}
+      className="mr-2 inline-grid align-middle"
+      style={{
+        width: 12,
+        height: 12,
+        marginTop: -2,
+        gridTemplateColumns: `repeat(${cols}, ${cell}px)`,
+        gridAutoRows: `${cell}px`,
+        gap,
+        justifyContent: "center",
+        alignContent: "center",
+      }}
     >
-      <g transform={`translate(${(12 - w) / 2} ${(12 - h) / 2})`} fill={color}>
-        {pattern.flatMap((row, y) =>
-          [...row].map((c, x) =>
-            c === "1" ? (
-              <rect key={`${x}-${y}`} x={x * (cell + gap)} y={y * (cell + gap)} width={cell} height={cell} rx={0.3} />
-            ) : null,
-          ),
-        )}
-      </g>
-    </svg>
+      {pattern.flatMap((row, y) =>
+        [...row].map((c, x) => (
+          <span key={`${x}-${y}`} style={{ borderRadius: 0.3, background: c === "1" ? color : "transparent" }} />
+        )),
+      )}
+    </span>
   );
 }
 
@@ -237,13 +241,13 @@ export function AgentActivityLog({
   return (
     <div
       {...props}
-      className={cn("max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}
+      className={cn("max-w-full overflow-hidden rounded-xl bg-[#1c1c1e] [box-shadow:0_0_0_0.5px_rgba(255,255,255,0.1),0_1px_2px_0_rgba(0,0,0,0.4)]", className)}
       style={{ width: 560, ...props.style }}
     >
       <div className="flex h-12 items-center gap-2 px-4">
-        <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
-        {subtitle && <p className="min-w-0 flex-1 truncate text-[0.8125rem] text-muted">{subtitle}</p>}
-        <p role="status" aria-live="polite" className="ml-auto shrink-0 text-xs tabular-nums text-muted">
+        <h3 className="text-[0.8125rem] font-medium text-white">{title}</h3>
+        {subtitle && <p className="min-w-0 flex-1 truncate text-[0.8125rem] text-[#828284]">{subtitle}</p>}
+        <p role="status" aria-live="polite" className="ml-auto shrink-0 text-xs tabular-nums text-[#828284]">
           {status}
         </p>
       </div>
@@ -251,7 +255,7 @@ export function AgentActivityLog({
       <div
         ref={scrollRef}
         role="log"
-        aria-label={title}
+        aria-label={subtitle ? `${title} – ${subtitle}` : title}
         tabIndex={0}
         onScroll={(e) => {
           const el = e.currentTarget;
@@ -294,7 +298,7 @@ export function AgentActivityLog({
                 >
                   {showGroup && (
                     <p
-                      className="text-xs text-subtle"
+                      className="text-xs font-medium text-[#828284]"
                       style={{ paddingTop: i === 0 ? 0 : 23, paddingBottom: 7.5, lineHeight: "16px" }}
                     >
                       {e.group}
@@ -306,12 +310,13 @@ export function AgentActivityLog({
                     style={{ paddingTop: showGroup || i === 0 ? 0 : 12, marginTop: 0 }}
                   >
                     <div data-line-anchor className="relative" style={{ paddingRight: 62 }}>
-                      <div className="text-[0.8125rem] text-muted" style={{ lineHeight: `${LINE}px` }}>
+                      <div className="text-[0.8125rem] text-[#a9a9aa]" style={{ lineHeight: `${LINE}px` }}>
+                        {e.target?.kind && <span className="sr-only">{e.target.kind}</span>}
                         {a && <ActivityGlyph pattern={a.pattern} color={a.color} />}
                         <span className="font-medium text-fg">{a?.name}</span> {e.action}
                         {e.target && (
                           <span
-                            className="ml-1 inline-flex items-center gap-1 rounded-md bg-raised align-middle text-fg [&_svg]:size-3.5 [&_svg]:shrink-0"
+                            className="ml-1 inline-flex items-center gap-1 rounded-md bg-[#2c2c2f] align-middle text-[0.78125rem] text-fg [&_svg]:size-3.5 [&_svg]:shrink-0"
                             style={{ height: 22, padding: "0 7px 0 5.5px", marginTop: -2, lineHeight: "22px" }}
                           >
                             {e.target.icon}
@@ -321,8 +326,8 @@ export function AgentActivityLog({
                         {e.detail && <> <span className="whitespace-nowrap tabular-nums">{e.detail}</span></>}
                       </div>
                       <time
-                        className="absolute right-0 top-0 tabular-nums text-muted"
-                        style={{ fontSize: 12.25, lineHeight: `${LINE}px` }}
+                        className="absolute right-0 top-0 tabular-nums text-[#828284]"
+                        style={{ fontSize: 12, lineHeight: `${LINE}px` }}
                       >
                         {e.time}
                       </time>

@@ -4,21 +4,21 @@ import { ActivityMention, AgentActivityLog, type ActivityAgent, type ActivityEve
 import { FigmaIcon, GitHubIcon, NotionIcon, SlackIcon, StripeIcon } from "./story-icons";
 
 const agents: ActivityAgent[] = [
-  { id: "builder", name: "Builder", color: "#4d7cf0", pattern: ["111", "010", "101"], lane: 0 },
+  { id: "builder", name: "Builder", color: "#467cdd", pattern: ["111", "010", "101"], lane: 0 },
   { id: "checkout", name: "Checkout agent", color: "#8b5cf6", pattern: ["101", "111"], lane: 1 },
-  { id: "copy", name: "Copy agent", color: "#ec4899", pattern: ["101", "101", "111"], lane: 2 },
+  { id: "copy", name: "Copy agent", color: "#e5488e", pattern: ["101", "101", "111"], lane: 2 },
 ];
 
 const FileIcon = () => <File strokeWidth={1.75} />;
 
 const events: ActivityEvent[] = [
-  { id: "e1", agentId: "builder", group: "Plan", action: "read the brief in", target: { icon: <SlackIcon />, label: "#pricing-launch" }, time: "9:12 AM" },
-  { id: "e2", agentId: "builder", group: "Plan", action: "pulled the frames from", target: { icon: <FigmaIcon />, label: "Pricing / Desktop" }, time: "9:13 AM" },
+  { id: "e1", agentId: "builder", group: "Plan", action: "read the brief in", target: { icon: <SlackIcon />, label: "#pricing-launch", kind: "Read:" }, time: "9:12 AM" },
+  { id: "e2", agentId: "builder", group: "Plan", action: "pulled the frames from", target: { icon: <FigmaIcon />, label: "Pricing / Desktop", kind: "Tool:" }, time: "9:13 AM" },
   { id: "e3", agentId: "builder", group: "Plan", action: "handed checkout and copy to two sub-agents", time: "9:14 AM", spawns: ["checkout", "copy"] },
-  { id: "e4", agentId: "checkout", group: "Build", action: "set up the plans in", target: { icon: <StripeIcon />, label: "Pro · Team" }, time: "9:15 AM" },
-  { id: "e5", agentId: "copy", group: "Build", action: "drafted the plan copy in", target: { icon: <NotionIcon />, label: "Pricing copy" }, time: "9:15 AM" },
-  { id: "e6", agentId: "builder", group: "Build", action: "created", target: { icon: <FileIcon />, label: "PricingTable.tsx" }, detail: "+184", time: "9:17 AM" },
-  { id: "e7", agentId: "checkout", group: "Build", action: "added Stripe checkout to", target: { icon: <FileIcon />, label: "checkout.ts" }, detail: "+62 −8", time: "9:18 AM" },
+  { id: "e4", agentId: "checkout", group: "Build", action: "set up the plans in", target: { icon: <StripeIcon />, label: "Pro · Team", kind: "Tool:" }, time: "9:15 AM" },
+  { id: "e5", agentId: "copy", group: "Build", action: "drafted the plan copy in", target: { icon: <NotionIcon />, label: "Pricing copy", kind: "Tool:" }, time: "9:15 AM" },
+  { id: "e6", agentId: "builder", group: "Build", action: "created", target: { icon: <FileIcon />, label: "PricingTable.tsx", kind: "Edit:" }, detail: "+184", time: "9:17 AM" },
+  { id: "e7", agentId: "checkout", group: "Build", action: "added Stripe checkout to", target: { icon: <FileIcon />, label: "checkout.ts", kind: "Edit:" }, detail: "+62 −8", time: "9:18 AM" },
   {
     id: "e8",
     agentId: "copy",

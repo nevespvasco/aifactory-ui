@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type FindingSeverity = "critical" | "warning" | "info";
 
@@ -71,6 +71,8 @@ export interface AgentFindingsLabels {
   agentCritical: (count: number) => string;
   /** Accessible name of an agent's warning count. */
   agentWarnings: (count: number) => string;
+  /** Spoken severity prefix of a finding row. */
+  severity: Record<FindingSeverity, string>;
   /** Age of a finding younger than `nowThreshold`. */
   now: string;
   /** Age suffixes: seconds, minutes, hours. */
@@ -98,28 +100,34 @@ export interface AgentFindingsProps extends Omit<HTMLAttributes<HTMLDivElement>,
   nowThreshold?: number;
   /** Maximum number of findings listed. */
   maxFindings?: number;
-  /** Called when a finding row is activated. Rows are only interactive when set. */
+  /** Called when a finding row is activated. */
   onFindingSelect?: (finding: AgentFinding) => void;
+  /** Agent whose findings are listed (controlled). `null` lists every agent. Clicking an agent row toggles it. */
+  selectedAgentId?: string | null;
+  /** Initial selected agent when uncontrolled. */
+  defaultSelectedAgentId?: string | null;
+  /** Called when the selected agent changes. */
+  onSelectedAgentChange?: (agentId: string | null) => void;
   /** Override any UI text. */
   labels?: Partial<AgentFindingsLabels>;
 }
 
 const tone: Record<FindingSeverity, { text: string; cells: string }> = {
-  critical: { text: "text-[#f58b7f]", cells: "#f58b7f" },
+  critical: { text: "text-[#ff8a7a]", cells: "#ff8a7a" },
   warning: { text: "text-[#f5ad5c]", cells: "#f5ad5c" },
   info: { text: "text-[#4a7fc4]", cells: "#3f74bd" },
 };
 
-/** 2x2 pixel glyph; `count === 0` renders it muted. */
+/** 2x2 pixel glyph; `muted` renders it grey. */
 function SeverityGlyph({ severity, muted }: { severity: FindingSeverity; muted?: boolean }) {
   const fill = muted ? "#3a3a3d" : tone[severity].cells;
   const o = muted ? [1, 0.75, 0.75, 0.5] : [1, severity === "critical" ? 1 : 0.6, severity === "critical" ? 1 : 0.6, 0.5];
+  const cells = [[0, 0], [5, 0], [0, 5], [5, 5]];
   return (
     <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="shrink-0">
-      <rect x="0" y="0" width="4.500" height="4.500" rx="1" fill={fill} opacity={o[0]} className="transition-[fill] duration-300" />
-      <rect x="5.500" y="0" width="4.500" height="4.500" rx="1" fill={fill} opacity={o[1]} className="transition-[fill] duration-300" />
-      <rect x="0" y="5.500" width="4.500" height="4.500" rx="1" fill={fill} opacity={o[2]} className="transition-[fill] duration-300" />
-      <rect x="5.500" y="5.500" width="4.500" height="4.500" rx="1" fill={fill} opacity={o[3]} className="transition-[fill] duration-300" />
+      {cells.map(([x, y], i) => (
+        <rect key={i} x={x} y={y} width="5" height="5" rx="1" fill={fill} opacity={o[i]} />
+      ))}
     </svg>
   );
 }
@@ -141,6 +149,7 @@ const defaultLabels: AgentFindingsLabels = {
   agentChecks: (name) => `${name} checks`,
   agentCritical: (count) => `${count} critical`,
   agentWarnings: (count) => `${count} warnings`,
+  severity: { critical: "Critical:", warning: "Warning:", info: "Note:" },
   now: "now",
   ageUnits: { seconds: "s", minutes: "m", hours: "h" },
 };
@@ -152,13 +161,21 @@ const formatAge = (age: number, nowThreshold: number, t: AgentFindingsLabels) =>
   return `${Math.floor(age / 3600)}${t.ageUnits.hours}`;
 };
 
+/** Number that rolls in whenever its value changes. */
+function Roll({ value, className }: { value: number; className?: string }) {
+  return (
+    <span key={value} className={cn("inline-block animate-[ui-in_0.42s_var(--ease-out-quint)_both] [--in-y:-5px]", className)}>
+      {value}
+    </span>
+  );
+}
+
 function Counter({ severity, count, label }: { severity: FindingSeverity; count: number; label: string }) {
   const active = count > 0;
   return (
-    <span className={cn("inline-flex items-center gap-1.5 transition-colors duration-500", active ? tone[severity].text : "text-subtle")}>
-      <span aria-hidden className="size-[0.3125rem] rounded-full bg-current" />
-      <span className="tabular-nums">{count}</span>
-      <span className="ml-0.5">{label}</span>
+    <span className={cn("inline-flex items-center gap-1.5 transition-colors duration-300", active ? tone[severity].text : "text-[#5c5c5e]")}>
+      <Roll value={count} className="font-medium tabular-nums" />
+      <span>{label}</span>
     </span>
   );
 }
@@ -179,13 +196,20 @@ export function AgentFindings({
   nowThreshold = 6,
   maxFindings = 5,
   onFindingSelect,
+  selectedAgentId,
+  defaultSelectedAgentId = null,
+  onSelectedAgentChange,
   labels: labelOverrides,
   className,
   ...props
 }: AgentFindingsProps) {
   const t: AgentFindingsLabels = { ...defaultLabels, ...labelOverrides };
   const findingsLabel = findingsLabelProp ?? t.latestFindings;
-  const reduce = useReducedMotion();
+  const [selected, setSelected] = useControllableState<string | null>({
+    value: selectedAgentId,
+    defaultValue: defaultSelectedAgentId,
+    onChange: onSelectedAgentChange,
+  });
   const [elapsed, setElapsed] = useState(0);
   const start = useRef<number | null>(null);
 
@@ -235,18 +259,21 @@ export function AgentFindings({
   const critical = state.rows.reduce((n, r) => n + r.critical, 0);
   const warnings = state.rows.reduce((n, r) => n + r.warnings, 0);
 
+  const listed = state.list.filter((f) => !selected || f.agentId === selected).slice(0, maxFindings);
+
   return (
     <div
-      className={cn("@container w-[40.0625rem] max-w-full overflow-hidden rounded-xl border border-line bg-surface text-xs leading-5", className)}
+      className={cn("@container w-[40.0625rem] max-w-full overflow-hidden rounded-[10px] bg-surface text-xs leading-5", className)}
+      style={{ boxShadow: "0 0 0 0.5px rgba(255,255,255,0.1), 0 1px 2px rgba(0,0,0,0.4)", ...props.style }}
       {...props}
     >
-      <div className="flex h-12 items-center gap-2.5 border-b border-line pl-[1.125rem] pr-4 @max-[34rem]:h-auto @max-[34rem]:min-h-12 @max-[34rem]:flex-wrap @max-[34rem]:gap-y-1 @max-[34rem]:py-2">
+      <div className="flex h-12 items-center gap-2.5 border-b border-line pl-[1.125rem] pr-[18px] @max-[34rem]:h-auto @max-[34rem]:min-h-12 @max-[34rem]:flex-wrap @max-[34rem]:gap-y-1 @max-[34rem]:py-2">
         <span className="flex size-3.5 items-center justify-center [&_svg]:size-3.5">{icon ?? <Spark />}</span>
-        <h3 className="ml-0.5 text-[0.8125rem] font-medium text-fg">{title}</h3>
-        <p className="text-subtle tabular-nums" aria-live="off">
+        <h3 className="-ml-px text-[0.8125rem] font-medium text-white">{title}</h3>
+        <p className="text-[#828284] tabular-nums" aria-live="off">
           {t.checks(done, total)}
         </p>
-        <div className="ml-auto flex items-center gap-3" role="status" aria-label={t.summary(critical, warnings)}>
+        <div className="ml-auto flex items-center gap-6">
           <Counter severity="critical" count={critical} label={t.critical} />
           <Counter severity="warning" count={warnings} label={t.warnings(warnings)} />
         </div>
@@ -254,108 +281,84 @@ export function AgentFindings({
 
       <ul className="pb-1" aria-label={t.agents}>
         {state.rows.map((a) => (
-          <li key={a.id} className="flex h-12 items-center pl-[0.5625rem] pr-[0.625rem]">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-md border border-line bg-sunken shadow-card [&_svg]:size-3.5">
-              {a.icon}
-            </span>
-            <div className="ml-3 min-w-0 flex-1">
-              <p className="truncate text-[0.8125rem] font-medium leading-[1.0625rem] text-fg-soft">{a.name}</p>
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.p
+          <li key={a.id}>
+            <button
+              type="button"
+              aria-pressed={selected === a.id}
+              onClick={() => setSelected(selected === a.id ? null : a.id)}
+              className="flex h-12 w-full items-center pl-[0.5625rem] pr-3 text-left transition-colors hover:bg-white/[0.035] focus-visible:-outline-offset-2"
+            >
+              <span
+                className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-[#1c1c1f] [&_svg]:size-3.5"
+                style={{ boxShadow: "0 0 0 0.5px rgba(255,255,255,0.1), 0 1px 2px rgba(0,0,0,0.4)" }}
+              >
+                {a.icon}
+              </span>
+              <div className="ml-3 min-w-0 flex-1">
+                <p className="truncate text-[0.8125rem] font-medium leading-[1.0625rem] text-[#e8e8e9]">{a.name}</p>
+                <p
                   key={a.activity}
-                  initial={reduce ? false : { opacity: 0, y: 3, filter: "blur(3px)" }}
-                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                  exit={reduce ? { opacity: 0 } : { opacity: 0, y: -3, filter: "blur(3px)" }}
-                  transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                  className="truncate leading-[1.0625rem] text-subtle"
+                  className="animate-[ui-in_0.36s_var(--ease-out-quint)_both] truncate leading-[1.0625rem] text-[#828284] [--in-y:3px]"
                 >
                   {a.activity}
-                </motion.p>
-              </AnimatePresence>
-            </div>
-            <div
-              role="progressbar"
-              aria-label={t.agentChecks(a.name)}
-              aria-valuemin={0}
-              aria-valuemax={a.total}
-              aria-valuenow={a.done}
-              className="h-[0.3125rem] w-32 shrink-0 overflow-hidden @max-[34rem]:w-16 rounded-full bg-[#2b2b2e]"
-            >
-              <div
-                className={cn(
-                  "h-full rounded-full bg-linear-to-r from-[#2b4668] to-[#4a8ad0] shadow-[inset_0_0_0_0.5px_rgb(120_175_235/0.55)] transition-[width,opacity] duration-500 ease-out-quint",
-                  a.done === 0 && "opacity-0",
-                )}
-                style={{ width: `max(5px, ${(a.done / Math.max(1, a.total)) * 100}%)` }}
-              />
-            </div>
-            <span className="w-[3.1875rem] shrink-0 text-right tracking-[0.02em] text-muted tabular-nums">
-              {a.done}/{a.total}
-            </span>
-            <span
-              className={cn("ml-[1.1875rem] flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums", a.critical ? tone.critical.text : "font-normal text-faint/70")}
-              aria-label={t.agentCritical(a.critical)}
-            >
-              <SeverityGlyph severity="critical" muted={!a.critical} />
-              {a.critical}
-            </span>
-            <span
-              className={cn("ml-2.5 flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums", a.warnings ? tone.warning.text : "font-normal text-faint/70")}
-              aria-label={t.agentWarnings(a.warnings)}
-            >
-              <SeverityGlyph severity="warning" muted={!a.warnings} />
-              {a.warnings}
-            </span>
+                </p>
+              </div>
+              <div className="h-1.5 w-32 shrink-0 overflow-hidden rounded-[3px] bg-[#2b2b2e] @max-[34rem]:w-16">
+                <div
+                  className="h-full rounded-[3px] bg-[#344656] transition-[width] duration-500 ease-out-quint"
+                  style={{ width: `${(a.done / Math.max(1, a.total)) * 100}%`, boxShadow: "inset 0 0 0 0.5px color(srgb 0.3098 0.6902 0.9961 / 0.5)" }}
+                />
+              </div>
+              <span className="w-[3.1875rem] shrink-0 text-right tracking-[0.02em] text-[#828284] tabular-nums">
+                {a.done}/{a.total}
+              </span>
+              <span
+                className={cn("ml-[1.1875rem] flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums", a.critical ? tone.critical.text : "text-[#39393b]")}
+              >
+                <SeverityGlyph severity="critical" muted={!a.critical} />
+                <Roll value={a.critical} />
+              </span>
+              <span
+                className={cn("ml-2.5 flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums", a.warnings ? tone.warning.text : "text-[#39393b]")}
+              >
+                <SeverityGlyph severity="warning" muted={!a.warnings} />
+                <Roll value={a.warnings} />
+              </span>
+            </button>
           </li>
         ))}
       </ul>
 
-      <div className="border-t border-line pb-[0.78125rem]">
-        <h4 className="flex h-10 items-center px-4 text-[0.625rem] font-medium uppercase tracking-[0.05em] text-subtle">{findingsLabel}</h4>
+      <div className="pb-2">
+        <h4 className="flex h-10 items-center border-t border-line px-4 text-[0.625rem] font-medium uppercase tracking-[0.05em] text-[#828284]">{findingsLabel}</h4>
         <ul aria-label={findingsLabel}>
-          <AnimatePresence initial={false}>
-            {state.list.slice(0, maxFindings).map((f) => {
-              const agent = state.rows.find((r) => r.id === f.agentId);
-              const age = (elapsed - f.raisedAt) / 1000;
-              const body = (
-                <>
+          {listed.map((f) => {
+            const agent = state.rows.find((r) => r.id === f.agentId);
+            const age = (elapsed - f.raisedAt) / 1000;
+            return (
+              <li key={f.id} className={cn(autoPlay && "animate-[ui-in_0.56s_var(--ease-out-quint)_both] [--in-y:-10px] [--in-blur:2px]")}>
+                <button
+                  type="button"
+                  onClick={() => onFindingSelect?.(f)}
+                  className="flex h-10 w-full items-center rounded-lg pl-2.5 pr-3 text-left transition-colors duration-[160ms] hover:bg-white/[0.035] focus-visible:-outline-offset-2"
+                >
                   <SeverityGlyph severity={f.severity} />
-                  <span className="ml-2.5 truncate text-[0.8125rem] text-fg">{f.title}</span>
-                  {agent && <span className="ml-2.5 shrink-0 text-subtle">{agent.name}</span>}
+                  <span className="ml-2.5 truncate text-[0.8125rem] text-fg">
+                    <span className="sr-only">{t.severity[f.severity]} </span>
+                    {f.title}
+                  </span>
+                  {agent && <span className="ml-2.5 shrink-0 text-[#828284]">{agent.name}</span>}
                   {f.location && (
                     <>
-                      <span aria-hidden className="mx-[0.4375rem] text-faint">·</span>
-                      <span className="shrink-0 font-mono text-[0.6875rem] text-subtle">{f.location}</span>
+                      <span aria-hidden className="ml-[5px] mr-1.5 text-[#5c5c5e]">·</span>
+                      <span className="shrink-0 font-mono text-[11.5px] text-[#828284]">{f.location}</span>
                     </>
                   )}
-                  <span className="ml-auto shrink-0 pl-3 text-subtle tabular-nums">{formatAge(age, nowThreshold, t)}</span>
-                </>
-              );
-              const row = "flex h-10 w-full items-center pl-[0.625rem] pr-[0.625rem] text-left";
-              return (
-                <motion.li
-                  key={f.id}
-                  initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0, filter: "blur(6px)" }}
-                  animate={{ height: 40, opacity: 1, filter: "blur(0px)" }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  {onFindingSelect ? (
-                    <button
-                      type="button"
-                      onClick={() => onFindingSelect(f)}
-                      className={cn(row, "transition-colors hover:bg-white/[0.035] focus-visible:-outline-offset-2")}
-                    >
-                      {body}
-                    </button>
-                  ) : (
-                    <div className={row}>{body}</div>
-                  )}
-                </motion.li>
-              );
-            })}
-          </AnimatePresence>
+                  <span className="ml-auto shrink-0 pl-3 text-[#5c5c5e] tabular-nums">{formatAge(age, nowThreshold, t)}</span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>
