@@ -7,7 +7,7 @@ const attempts: RewindAttempt[] = [
   {
     id: "a1",
     name: "Attempt 1",
-    color: "#1477c9",
+    color: "#0190fe",
     baseTokens: 10_000,
     steps: [
       { label: "Read schema", start: 0, end: 6, tokens: 10_000 },
@@ -21,7 +21,7 @@ const attempts: RewindAttempt[] = [
   {
     id: "a2",
     name: "Attempt 2",
-    color: "#8b5cd6",
+    color: "#a651f0",
     steps: [
       { label: "Batch the writes", start: 14.8, end: 20, tokens: 7_000 },
       { label: "Run migration", start: 20, end: 25, tokens: 9_000, checkpoint: "Writes batched" },
@@ -32,7 +32,7 @@ const attempts: RewindAttempt[] = [
   {
     id: "a3",
     name: "Attempt 3",
-    color: "#2a9d86",
+    color: "#13b3a0",
     steps: [
       { label: "Backfill in batches", start: 20.8, end: 27, tokens: 8_000 },
       { label: "Drop old table", start: 27, end: 33, tokens: 4_000, checkpoint: "Backfill done" },
@@ -70,7 +70,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/rewind-branches-dark.mp4`). */
-export const Overview: Story = { args: { startAt: 0.4 } };
+export const Overview: Story = { args: { startAt: 0.47 } };
 
 /** Attempt 1 failed; the playhead has rewound to the "Migration written" checkpoint. */
 export const Rewinding: Story = { args: { autoPlay: false, startAt: 6.9 } };
@@ -122,7 +122,7 @@ export const Translated: Story = {
       rewindDrops: (size) => `O recuo liberta ${size}`,
       window: (size) => `janela de ${size}`,
       contextOf: (name) => `Contexto de ${name}`,
-      contextValue: (kept, window) => `${kept} de ${window}`,
+      contextValue: (kept, window) => `${kept} de ${window} tokens`,
       notStarted: "não iniciada",
     },
   },
