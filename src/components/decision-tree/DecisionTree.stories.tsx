@@ -91,6 +91,7 @@ const incident: Decision = {
             title: "Ship right away",
             description: "Skips 1,284 tests",
             descriptionTone: "warning",
+            descriptionNote: "the agent is unsure",
             tools: [<Octo key="a" />, <Triangle key="b" />],
           },
           { id: "after", title: "After the tests", description: "14 min · errors keep coming", tools: [<Octo key="a" />] },

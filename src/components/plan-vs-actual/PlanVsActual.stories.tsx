@@ -5,9 +5,9 @@ import { PlanVsActual, type PlanStep } from "./PlanVsActual";
 
 /** The run in the recording: the brief finishes 3.5s early, the copy runs 5s over. */
 const steps: PlanStep[] = [
-  { id: "brief", label: "Read the brief", planned: 20, startedAt: 0, finishedAt: 16.5, costRate: 0.0015 },
-  { id: "copy", label: "Draft the copy", planned: 40, after: ["brief"], startedAt: 16.5, finishedAt: 61.5, costRate: 0.005 },
-  { id: "layout", label: "Build the layout", planned: 60, after: ["brief"], startedAt: 16.5, finishedAt: 74, costRate: 0.005 },
+  { id: "brief", label: "Read the brief", planned: 20, startedAt: 0, finishedAt: 16.1, costRate: 0.0015 },
+  { id: "copy", label: "Draft the copy", planned: 40, after: ["brief"], startedAt: 16.9, finishedAt: 61.5, costRate: 0.005 },
+  { id: "layout", label: "Build the layout", planned: 60, after: ["brief"], startedAt: 16.9, finishedAt: 74, costRate: 0.005 },
   { id: "tests", label: "Write the tests", planned: 30, after: ["copy"], startedAt: 61.5, finishedAt: 90, costRate: 0.004 },
   { id: "stripe", label: "Wire up Stripe", planned: 45, after: ["layout"], startedAt: 74, finishedAt: 121, costRate: 0.004 },
   { id: "run", label: "Run tests and fix", planned: 35, after: ["tests", "stripe"], startedAt: 121, finishedAt: 154, costRate: 0.003 },

@@ -52,12 +52,12 @@ export interface PlanVsActualLabels {
   status: Record<"done" | "running" | "pending", string>;
   /** Accessible name of a step row. */
   row: (label: string, status: string, detail: string) => string;
-  /** Detail of a pending step. */
-  plannedDetail: (planned: string) => string;
-  /** Detail of a finished step. */
-  tookDetail: (elapsed: string, planned: string) => string;
-  /** Detail of a running step. */
-  runningDetail: (elapsed: string, planned: string) => string;
+  /** Detail of a pending step; `startsIn` is the forecast wait until it starts. `cost` is empty without a cost rate. */
+  plannedDetail: (planned: string, startsIn: string) => string;
+  /** Detail of a finished step. `cost` is the step's formatted spend, empty without a cost rate. */
+  tookDetail: (elapsed: string, planned: string, cost: string) => string;
+  /** Detail of a running step. `cost` is the step's formatted spend so far, empty without a cost rate. */
+  runningDetail: (elapsed: string, planned: string, cost: string) => string;
 }
 
 export interface PlanVsActualProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
@@ -73,11 +73,11 @@ export interface PlanVsActualProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   time?: number;
   /** Initial run time in seconds when uncontrolled. Defaults to 0 while auto-playing, else the end of the run. */
   defaultTime?: number;
-  /** Called as the run clock moves (about 60 times a second while auto-playing). */
+  /** Called as the run clock moves (once per simulated second while auto-playing). */
   onTimeChange?: (time: number) => void;
   /** Plays the run clock from 0 until the last recorded step finishes. */
   autoPlay?: boolean;
-  /** Simulated seconds per real second while auto-playing. */
+  /** Simulated seconds per real second while auto-playing (the clock moves in whole seconds). */
   speed?: number;
   /** Seconds covered by the time axis. Defaults to the plan total rounded up to the next tick, plus two ticks. */
   axisMax?: number;
@@ -125,10 +125,10 @@ const defaultLabels: PlanVsActualLabels = {
   overPlan: "Over plan",
   delta: (d) => fmtDelta(d),
   status: { done: "done", running: "running", pending: "pending" },
-  row: (label, status, detail) => `${label}: ${status}, ${detail}`,
-  plannedDetail: (p) => `planned ${p}`,
-  tookDetail: (e, p) => `took ${e} of ${p} planned`,
-  runningDetail: (e, p) => `running for ${e} of ${p} planned`,
+  row: (label, _status, detail) => `${label}: ${detail}`,
+  plannedDetail: (_p, startsIn) => `starts in about ${startsIn}`,
+  tookDetail: (e, p, cost) => `took ${e}, planned ${p}${cost ? `, ${cost}` : ""}`,
+  runningDetail: (e, p, cost) => `running for ${e} of ${p} planned${cost ? `, ${cost}` : ""}`,
 };
 interface Computed {
   step: PlanStep;
@@ -202,32 +202,36 @@ function compute(steps: PlanStep[], now: number) {
 /* ---------- small pieces ---------- */
 
 const GanttIcon = () => (
-  <svg viewBox="0 0 14 10" className="h-[0.625rem] w-[0.875rem] shrink-0" aria-hidden>
-    <rect x="0" y="0" width="7" height="2.8" rx="1.4" fill="#54b4ff" />
-    <rect x="3.5" y="3.5" width="8" height="2.8" rx="1.4" fill="#54b4ff" opacity="0.65" />
-    <rect x="7" y="7" width="6" height="2.8" rx="1.4" fill="#54b4ff" opacity="0.4" />
+  <svg viewBox="0 0 16 16" className="size-4 shrink-0" aria-hidden>
+    <rect x="1" y="3" width="8" height="2.8" rx="1.4" fill="#4fb0fe" />
+    <rect x="4.5" y="6.6" width="9" height="2.8" rx="1.4" fill="#4fb0fe" opacity="0.65" />
+    <rect x="8" y="10.2" width="6" height="2.8" rx="1.4" fill="#4fb0fe" opacity="0.4" />
   </svg>
 );
 
 function StatusIcon({ status }: { status: Status }) {
-  if (status === "done") return <Check className="size-[0.875rem] text-muted" strokeWidth={2} aria-hidden />;
+  if (status === "done") return <Check className="size-3.5 text-subtle" strokeWidth={2} aria-hidden />;
   if (status === "running")
     return (
-      <svg viewBox="0 0 14 14" className="size-[0.8125rem] animate-spin-slow" aria-hidden>
-        <circle cx="7" cy="7" r="5.5" fill="none" stroke="#54b4ff" strokeOpacity="0.22" strokeWidth="1.6" />
-        <path d="M7 1.5A5.5 5.5 0 0 0 2.24 9.75" fill="none" stroke="#54b4ff" strokeWidth="1.6" strokeLinecap="round" />
+      <svg viewBox="0 0 14 14" className="size-3.5 animate-[spin_0.9s_linear_infinite]" aria-hidden>
+        <circle cx="7" cy="7" r="5.5" fill="none" stroke="#4fb0fe" strokeOpacity="0.22" strokeWidth="1.6" />
+        <path d="M7 1.5A5.5 5.5 0 0 0 2.24 9.75" fill="none" stroke="#4fb0fe" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
     );
   return (
-    <svg viewBox="0 0 14 14" className="size-[0.75rem] text-subtle" aria-hidden>
+    <svg viewBox="0 0 14 14" className="size-3.5 text-white/28" aria-hidden>
       <circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeDasharray="2 2.3" />
     </svg>
   );
 }
 
 const Stat = ({ label, value, total }: { label: string; value: string; total: string }) => (
-  <span className="whitespace-nowrap text-[0.75rem] text-muted tabular-nums">
-    {label}&nbsp; <span className="text-fg">{value}</span> / {total}
+  <span className="flex items-baseline gap-1.5 whitespace-nowrap text-xs tabular-nums">
+    <dt className="text-subtle">{label}</dt>
+    <dd className="m-0">
+      <b className="font-medium text-fg">{value}</b>
+      <span className="text-subtle"> / {total}</span>
+    </dd>
   </span>
 );
 
@@ -268,12 +272,12 @@ export function PlanVsActual({
     if (controlled) return;
     if (!autoPlay) { setClock(defaultTime ?? runEnd); return; }
     setClock(0);
-    const t0 = performance.now();
+    let t = 0;
     const id = window.setInterval(() => {
-      const t = ((performance.now() - t0) / 1000) * speed;
+      t += 1;
       setClock(Math.min(t, runEnd));
       if (t >= runEnd) window.clearInterval(id);
-    }, 1000 / 60);
+    }, 960 / speed);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [controlled, autoPlay, speed, runEnd, setClock]);
@@ -294,26 +298,26 @@ export function PlanVsActual({
   return (
     <div
       className={cn(
-        "@container relative w-full max-w-[47.3125rem] overflow-y-hidden overflow-x-auto rounded-xl border border-line bg-surface text-fg",
+        "@container relative w-full max-w-[47.25rem] overflow-y-hidden overflow-x-auto rounded-xl bg-card text-fg ring-card",
         className,
       )}
       {...props}
     >
       {/* Header */}
-      <div className="flex h-[2.875rem] items-center gap-2.5 border-b border-line px-4 @max-[40rem]:h-auto @max-[40rem]:flex-wrap @max-[40rem]:py-2">
+      <div className="flex h-[47px] items-center gap-2 border-b border-line pr-3.5 pl-4 @max-[40rem]:h-auto @max-[40rem]:flex-wrap @max-[40rem]:py-2">
         <GanttIcon />
-        <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
-        {subtitle && <span className="truncate text-[0.8125rem] text-muted">{subtitle}</span>}
-        <div className="ml-auto flex items-center gap-[1.625rem] @max-[40rem]:ml-0 @max-[40rem]:w-full @max-[40rem]:flex-wrap @max-[40rem]:gap-x-4 @max-[40rem]:gap-y-1">
-          <Stat label={l.time} value={fmt(now)} total={fmt(planTotal)} />
+        <h3 className="text-[13px] font-medium text-white">{title}</h3>
+        {subtitle && <span className="truncate text-[13px] text-subtle">{subtitle}</span>}
+        <div className="ml-auto flex items-center gap-3.5 @max-[40rem]:ml-0 @max-[40rem]:w-full @max-[40rem]:flex-wrap @max-[40rem]:gap-x-4 @max-[40rem]:gap-y-1">
+          <Stat label={l.time} value={fmt(Math.round(now))} total={fmt(planTotal)} />
           {budget !== undefined && (
             <Stat label={l.cost} value={formatCost(cost)} total={formatCost(budget)} />
           )}
           <span
             role="status"
             className={cn(
-              "-ml-[0.8125rem] @max-[40rem]:ml-0 inline-flex h-[1.375rem] min-w-[5.75rem] items-center justify-center rounded-md bg-hover px-2.5 text-[0.8125rem] transition-colors duration-300",
-              !offPlan ? "text-fg-soft" : lead > 0 ? "text-success" : "text-warning",
+              "-ml-0.5 @max-[40rem]:ml-0 inline-flex h-[22px] min-w-[92px] items-center justify-center rounded-[6px] bg-white/7 px-2.5 text-xs font-medium tabular-nums transition-colors duration-300",
+              !offPlan ? "text-fg-soft" : lead > 0 ? "text-[#5fc88a]" : "text-[#ffb35c]",
             )}
           >
             {badge}
@@ -321,7 +325,7 @@ export function PlanVsActual({
         </div>
       </div>
 
-      <div className="relative @max-[40rem]:min-w-[36rem]">
+      <div className="relative @max-[40rem]:min-w-[36rem]" role="list">
         {/* Gridlines (behind rows) */}
         <div
           aria-hidden
@@ -329,20 +333,20 @@ export function PlanVsActual({
           style={{ left: labelWidth }}
         >
           {ticks.map((t) => (
-            <div key={t} className="absolute inset-y-0 w-px bg-white/[0.035]" style={{ left: x(t) }} />
+            <div key={t} className="absolute inset-y-0 w-[0.5px] animate-[ui-fade_0.42s_ease_both] bg-white/5" style={{ left: x(t) }} />
           ))}
         </div>
 
         {/* Column header */}
         <div className="relative flex h-[1.875rem] items-center border-b border-line">
-          <span className="pl-4 text-[0.6875rem] font-medium tracking-[0.06em] text-muted uppercase" style={{ width: labelWidth }}>
+          <span className="pl-4 text-[10px] font-medium tracking-[0.5px] text-subtle uppercase" style={{ width: labelWidth }}>
             {l.step}
           </span>
           <div className="relative h-full flex-1 mr-4" aria-hidden>
             {ticks.map((t) => (
               <span
                 key={t}
-                className="absolute top-1/2 -translate-y-1/2 pl-1.5 text-[0.75rem] text-muted tabular-nums"
+                className="absolute top-1/2 -translate-y-1/2 pl-1.5 text-xs text-subtle tabular-nums"
                 style={{ left: x(t) }}
               >
                 {fmt(t)}
@@ -352,7 +356,7 @@ export function PlanVsActual({
         </div>
 
         {/* Rows */}
-        <ul className="relative pb-1">
+        <div className="relative pb-1">
           {rows.map((r) => {
             const s = r.step;
             const over = r.aStart !== undefined ? r.aStart + s.planned : Infinity;
@@ -361,17 +365,20 @@ export function PlanVsActual({
             const elapsed = r.aStart !== undefined ? aEnd - r.aStart : 0;
             const delta = elapsed - s.planned;
             const showDelta = r.status === "done" ? Math.abs(delta) >= 1 : r.status === "running" && delta >= 1;
+            const rowCost = s.costRate === undefined ? "" : formatCost(elapsed * s.costRate);
             const desc =
               r.status === "pending"
-                ? l.plannedDetail(fmt(s.planned))
-                : (r.status === "done" ? l.tookDetail : l.runningDetail)(fmt(elapsed), fmt(s.planned));
+                ? l.plannedDetail(fmt(s.planned), fmt(Math.ceil(Math.max(0, r.fStart - now) - 1e-6)))
+                : (r.status === "done" ? l.tookDetail : l.runningDetail)(fmt(elapsed), fmt(s.planned), rowCost);
             return (
-              <li key={s.id} className="relative flex h-8 items-center" aria-label={l.row(s.label, l.status[r.status], desc)}>
-                <div className="flex items-center gap-2.5 pl-4" style={{ width: labelWidth }}>
-                  <span className="flex size-[0.875rem] items-center justify-center">
-                    <StatusIcon status={r.status} />
+              <li key={s.id} role="listitem" className="relative flex h-8 items-center" aria-label={l.row(s.label, l.status[r.status], desc)}>
+                <div className="flex items-center gap-2 pl-4" style={{ width: labelWidth }}>
+                  <span className="flex h-3.5 w-4 items-center justify-center">
+                    <span className={cn("flex", r.status !== "done" && "[--pop-from:0.85] animate-[ui-pop_0.24s_cubic-bezier(0.32,0.72,0.24,1)_both]")}>
+                      <StatusIcon status={r.status} />
+                    </span>
                   </span>
-                  <span className={cn("truncate text-[0.8125rem]", r.status === "pending" ? "text-[#b3b3b7]" : "text-fg")}>
+                  <span className={cn("truncate text-[0.8125rem]", r.status === "pending" ? "text-fg-soft" : "text-fg")}>
                     {s.label}
                   </span>
                 </div>
@@ -379,21 +386,19 @@ export function PlanVsActual({
                   {/* forecast */}
                   {r.status !== "done" && (
                     <div
-                      className="absolute inset-y-0 rounded-[0.25rem] bg-white/[0.04]"
-                      style={{ left: x(r.fStart), width: `calc(${x(r.fEnd)} - ${x(r.fStart)})` }}
+                      className={cn("absolute inset-y-0 animate-[ui-fade_0.32s_ease_both] bg-white/5 [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.09)]", r.status === "pending" && "rounded-[4px]")}
+                      style={{
+                        left: x(r.status === "running" ? now : r.fStart),
+                        width: `calc(${x(r.fEnd)} - ${x(r.status === "running" ? now : r.fStart)})`,
+                      }}
                     />
                   )}
                   {/* actual */}
                   {r.aStart !== undefined && aEnd > r.aStart && (
                     <div
-                      className="absolute inset-y-0 overflow-hidden rounded-[0.25rem] bg-[#352d42]"
+                      className="absolute inset-y-0 overflow-hidden rounded-[4px] bg-[#b98af0]/16 [box-shadow:inset_0_0_0_0.5px_rgb(185_138_240/0.38)]"
                       style={{ left: x(r.aStart), width: `calc(${x(aEnd)} - ${x(r.aStart)})` }}
                     >
-                      {r.status === "running" && aEnd <= over && (
-                        <div className="absolute inset-y-0 right-0 w-7 max-w-full animate-pulse-soft bg-gradient-to-r from-transparent to-[#5b4875]">
-                          <div className="absolute inset-y-0 right-0 w-px bg-[#6d6fa2]" />
-                        </div>
-                      )}
                       {aEnd > over && (
                         <div
                           className="absolute inset-y-0 right-0 bg-[#563e32]"
@@ -404,52 +409,62 @@ export function PlanVsActual({
                   )}
                   {/* plan */}
                   <div
-                    className="absolute top-[1.5px] bottom-[1.5px] rounded-[0.1875rem] border border-dashed border-white/30"
-                    style={{ left: `calc(${x(r.planStart)} + 1px)`, width: `calc(${x(r.planEnd)} - ${x(r.planStart)} - 2px)` }}
+                    className="absolute inset-y-0 rounded-[4px] border border-dashed border-white/30"
+                    style={{ left: x(r.planStart), width: `calc(${x(r.planEnd)} - ${x(r.planStart)})` }}
                   />
                   {/* label */}
-                  <div
-                    className="absolute top-1/2 flex -translate-y-1/2 items-center gap-1.5 pl-[0.4375rem] whitespace-nowrap"
-                    style={{ left: x(labelAt) }}
-                  >
-                    <span className={cn("text-[0.8125rem] tabular-nums", r.status === "pending" ? "text-subtle" : "text-fg")}>
-                      {fmt(r.status === "pending" ? s.planned : elapsed)}
+                  {r.status === "pending" ? (
+                    <span
+                      className="absolute top-1/2 ml-[3px] flex h-[18px] -translate-y-1/2 items-center rounded-[4px] bg-card px-1 text-xs whitespace-nowrap text-white/28 tabular-nums"
+                      style={{ left: x(labelAt) }}
+                    >
+                      {fmt(s.planned)}
                     </span>
-                    {showDelta && (
-                      <motion.span
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={fade}
-                        className={cn(
-                          "inline-flex h-[1.0625rem] items-center rounded-[0.25rem] px-1 text-[0.75rem] tabular-nums",
-                          delta < 0 ? "bg-success-bg text-success" : "bg-warning-bg text-warning",
-                        )}
-                      >
-                        {l.delta(delta)}
-                      </motion.span>
-                    )}
-                  </div>
+                  ) : (
+                    <div
+                      className="absolute top-1/2 ml-[3px] flex h-[18px] -translate-y-1/2 items-center gap-[5px] rounded-[4px] bg-card px-1 whitespace-nowrap"
+                      style={{ left: x(labelAt) }}
+                    >
+                      <span className="text-xs text-fg tabular-nums">{fmt(elapsed)}</span>
+                      {showDelta && (
+                        <span
+                          className={cn(
+                            "inline-flex h-4 [--pop-from:0.85] animate-[ui-pop_0.22s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center rounded-[4px] px-1 text-xs font-medium tabular-nums",
+                            delta < 0 ? "bg-[#7dcf9f]/14 text-[#5fc88a]" : "bg-[#ffb35c]/14 text-[#ffb35c]",
+                          )}
+                        >
+                          {l.delta(delta)}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
               </li>
             );
           })}
-        </ul>
+        </div>
 
         {/* Footer / legend */}
-        <div className="flex h-10 items-center gap-3.5 border-t border-line px-4 text-[0.75rem] text-muted">
-          <span className="flex items-center gap-1.5">
+        <div className="flex h-10 items-center gap-3.5 border-t border-white/8 px-4 text-xs text-subtle">
+          <span className="flex items-center gap-[7px]">
             <span className="h-2 w-[0.8125rem] rounded-[0.1875rem] border border-dashed border-white/40" /> {l.plan}
           </span>
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-[7px]">
             <span className="h-2 w-[0.8125rem] rounded-[0.1875rem] bg-[#4a3d5e]" /> {l.actual}
           </span>
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-[7px]">
             <span className="h-2 w-[0.8125rem] rounded-[0.1875rem] bg-[#563e32]" /> {l.overPlan}
           </span>
         </div>
 
         {/* Markers (above rows) */}
         <div aria-hidden className="pointer-events-none absolute top-[1.875rem] right-4 bottom-0" style={{ left: labelWidth }}>
+          {offPlan && (
+            <div
+              className={cn("absolute top-0 h-[229px] animate-[ui-fade_0.3s_ease_both]", lead > 0 ? "bg-[#7dcf9f]/6" : "bg-[#ffb35c]/6")}
+              style={{ left: x(Math.min(eta, planTotal)), width: `calc(${x(Math.max(eta, planTotal))} - ${x(Math.min(eta, planTotal))})` }}
+            />
+          )}
           {/* plan total */}
           <div
             className="absolute top-0 bottom-5 w-px bg-[repeating-linear-gradient(to_bottom,rgb(255_255_255/0.25)_0_3px,transparent_3px_6px)]"
@@ -470,12 +485,12 @@ export function PlanVsActual({
           </AnimatePresence>
           {/* now */}
           {now < max && (
-            <div className="absolute top-0 bottom-[2.5rem] w-px bg-[#54b4ff]/50" style={{ left: x(now) }}>
-              <span className="absolute -top-[0.15625rem] -left-[0.15625rem] size-[0.375rem] rounded-full bg-[#54b4ff]" />
+            <div className="absolute top-0 bottom-[2.5rem] w-px bg-[#4fb0fe]/55" style={{ left: x(now) }}>
+              
             </div>
           )}
           {/* chips */}
-          <div className="absolute bottom-[0.625rem] h-5 w-full">
+          <div className="absolute bottom-3 h-5 w-full">
             <AnimatePresence>
               {offPlan && (
                 <motion.span
@@ -485,20 +500,20 @@ export function PlanVsActual({
                   exit={{ opacity: 0 }}
                   transition={fade}
                   className={cn(
-                    "absolute inline-flex h-5 w-max items-center rounded-[0.3125rem] px-1.5 text-[0.75rem] whitespace-nowrap tabular-nums",
-                    lead > 0 ? "-translate-x-full bg-success-bg text-success" : "bg-warning-bg text-warning",
+                    "absolute inline-flex h-5 w-max items-center rounded-[5px] px-1.5 text-xs font-medium whitespace-nowrap tabular-nums",
+                    lead > 0 ? "-translate-x-full bg-[#7dcf9f]/14 text-[#5fc88a]" : "bg-[#ffb35c]/14 text-[#ffb35c]",
                   )}
-                  style={{ left: `calc(${x(eta)} ${lead > 0 ? "- 1px" : "+ 2px"})` }}
+                  style={{ left: `calc(${x(eta)} ${lead > 0 ? "+ 2.3px" : "+ 2px"})` }}
                 >
                   {l.eta(fmt(etaShown))}
                 </motion.span>
               )}
             </AnimatePresence>
             <motion.span
-              className="absolute inline-flex h-5 w-max items-center rounded-[0.3125rem] bg-hover px-1.5 text-[0.75rem] whitespace-nowrap text-fg-soft tabular-nums"
+              className="absolute inline-flex h-5 w-max items-center rounded-[5px] bg-white/7 px-1.5 text-xs font-medium whitespace-nowrap text-fg-soft tabular-nums"
               style={{ left: x(planTotal) }}
               initial={false}
-              animate={{ x: !offPlan ? "-50%" : lead > 0 ? "2px" : "calc(-100% - 1px)" }}
+              animate={{ x: !offPlan ? "-50%" : lead > 0 ? "0px" : "calc(-100% - 1px)" }}
               transition={fade}
             >
               {l.planAt(fmt(planTotal))}
