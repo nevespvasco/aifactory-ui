@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronRight, File, Folder, FolderOpen } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface TreeNode {
   /** Unique id; also used as the path segment unless `label` is a string. */
@@ -16,6 +16,11 @@ export interface TreeNode {
   children?: TreeNode[];
   /** Dimmed, not selectable or expandable. */
   disabled?: boolean;
+}
+
+export interface TreeViewLabels {
+  /** Accessible name of the tree when `aria-label` and a string `title` are missing. */
+  tree: string;
 }
 
 export interface TreeViewProps {
@@ -39,8 +44,16 @@ export interface TreeViewProps {
   defaultSelected?: string | null;
   /** Called when a leaf is selected, with its id and label path. */
   onSelect?: (id: string, path: string[]) => void;
-  /** Height of the scrolling list area in px. */
+  /** Height of the list area in px (the footer overlays its bottom edge). */
   height?: number;
+  /** Folder ids opened one after the other once the tree has mounted (a self-running demo). */
+  autoExpand?: string[];
+  /** Milliseconds before the first `autoExpand` folder opens. */
+  autoExpandDelay?: number;
+  /** Milliseconds between two `autoExpand` folders. */
+  autoExpandInterval?: number;
+  /** Translatable texts. */
+  labels?: Partial<TreeViewLabels>;
   /** Accessible name for the tree. */
   "aria-label"?: string;
   className?: string;
@@ -74,6 +87,7 @@ function findPath(nodes: TreeNode[], id: string, path: string[] = []): string[] 
 }
 
 const INDENT = 16;
+const GROW = "cubic-bezier(0.25,0.9,0.3,1)";
 
 /** File-tree panel: collapsible folders, single selection, breadcrumb footer, full ARIA tree keyboard model. */
 export function TreeView({
@@ -87,35 +101,45 @@ export function TreeView({
   selected: selectedProp,
   defaultSelected = null,
   onSelect,
-  height = 298,
+  height = 334,
+  autoExpand,
+  autoExpandDelay = 880,
+  autoExpandInterval = 1100,
+  labels: labelsProp,
   className,
   ...rest
 }: TreeViewProps) {
-  const reduce = useReducedMotion();
-  const [expandedState, setExpandedState] = useState(defaultExpanded);
-  const [selectedState, setSelectedState] = useState(defaultSelected);
-  const expandedIds = expandedProp ?? expandedState;
-  const selected = selectedProp !== undefined ? selectedProp : selectedState;
+  const labels = { tree: "Files", ...labelsProp };
+  const [expandedIds, setExpandedIds] = useControllableState<string[]>({
+    value: expandedProp,
+    defaultValue: defaultExpanded,
+    onChange: onExpandedChange,
+  });
+  const [selected, setSelected] = useControllableState<string | null>({ value: selectedProp, defaultValue: defaultSelected });
   const expanded = useMemo(() => new Set(expandedIds), [expandedIds]);
   const flat = useMemo(() => flatten(nodes, expanded), [nodes, expanded]);
   const [focusId, setFocusId] = useState<string | null>(null);
   const tabId = focusId && flat.some((f) => f.node.id === focusId) ? focusId : (selected && flat.some((f) => f.node.id === selected) ? selected : flat.find((f) => !f.node.disabled)?.node.id);
-  const listRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
 
   const setExpanded = useCallback(
-    (id: string, open: boolean) => {
-      const next = open ? [...expandedIds.filter((x) => x !== id), id] : expandedIds.filter((x) => x !== id);
-      if (expandedProp === undefined) setExpandedState(next);
-      onExpandedChange?.(next);
-    },
-    [expandedIds, expandedProp, onExpandedChange],
+    (id: string, open: boolean) => setExpandedIds((cur) => (open ? [...cur.filter((x) => x !== id), id] : cur.filter((x) => x !== id))),
+    [setExpandedIds],
   );
+
+  const demoKey = autoExpand?.join("\u0000");
+  useEffect(() => {
+    if (!autoExpand?.length) return;
+    const timers = autoExpand.map((id, i) => setTimeout(() => setExpanded(id, true), autoExpandDelay + i * autoExpandInterval));
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demoKey, autoExpandDelay, autoExpandInterval, setExpanded]);
 
   const activate = (f: Flat) => {
     if (f.node.disabled) return;
     if (f.node.children) setExpanded(f.node.id, !expanded.has(f.node.id));
     else {
-      if (selectedProp === undefined) setSelectedState(f.node.id);
+      setSelected(f.node.id);
       onSelect?.(f.node.id, f.path);
     }
   };
@@ -127,6 +151,7 @@ export function TreeView({
   };
 
   const onKeyDown = (e: KeyboardEvent, f: Flat) => {
+    if (e.target !== e.currentTarget) return;
     const enabled = flat.filter((x) => !x.node.disabled);
     const i = enabled.findIndex((x) => x.node.id === f.node.id);
     const isFolder = !!f.node.children;
@@ -161,78 +186,82 @@ export function TreeView({
       const isSelected = selected === node.id;
       const f: Flat = { node, depth, parent, path: [...path, node.label] };
       return (
-        <div key={node.id} role="none">
+        <li
+          key={node.id}
+          role="treeitem"
+          data-id={node.id}
+          aria-level={depth + 1}
+          aria-expanded={isFolder ? open : undefined}
+          aria-selected={isFolder ? undefined : isSelected}
+          aria-disabled={node.disabled || undefined}
+          tabIndex={tabId === node.id ? 0 : -1}
+          onKeyDown={(e) => onKeyDown(e, f)}
+          onFocus={(e) => e.target === e.currentTarget && setFocusId(node.id)}
+          className="group/item list-none outline-none"
+        >
           <div
-            role="treeitem"
-            data-id={node.id}
-            aria-level={depth + 1}
-            aria-expanded={isFolder ? open : undefined}
-            aria-selected={isFolder ? undefined : isSelected}
-            aria-disabled={node.disabled || undefined}
-            tabIndex={tabId === node.id ? 0 : -1}
             onClick={() => { setFocusId(node.id); activate(f); }}
-            onKeyDown={(e) => onKeyDown(e, f)}
-            onFocus={() => setFocusId(node.id)}
             style={{ paddingLeft: 6 + depth * INDENT }}
             className={cn(
-              "relative mx-1.5 flex h-7 cursor-default select-none items-center rounded-md pr-1.5 text-[0.8125rem] outline-offset-[-0.125rem] transition-colors",
-              node.disabled ? "text-faint" : "text-fg hover:bg-raised/60",
-              isSelected && "bg-hover hover:bg-hover",
+              "flex h-7 cursor-default select-none items-center gap-1 rounded-md pr-1.5 outline-offset-[-2px] transition-colors group-focus-visible/item:outline-2 group-focus-visible/item:outline-white/30",
+              node.disabled && "opacity-40",
+              !node.disabled && (isSelected ? "bg-fill" : "hover:bg-fill-soft"),
             )}
           >
-            <ChevronRight
+            <span
               aria-hidden
               className={cn(
-                "size-3.5 shrink-0 stroke-[1.5] transition-transform duration-200 ease-out-quint",
-                node.disabled ? "text-faint/60" : "text-subtle",
+                "flex size-4 shrink-0 items-center justify-center text-white/28 transition-[transform] duration-200 ease-[cubic-bezier(0.25,0.9,0.3,1)] [transform:none]",
                 !isFolder && "invisible",
-                open && "rotate-90",
+                open && "[transform:rotate(90deg)]",
               )}
-            />
-            <span aria-hidden className={cn("ml-[0.3125rem] flex size-4 shrink-0 items-center justify-center [&_svg]:size-4 [&_svg]:stroke-[1.5]", node.disabled ? "text-faint" : isSelected ? "text-fg" : "text-muted")}>
+            >
+              <ChevronRight className="size-3 stroke-[1.5]" />
+            </span>
+            <span aria-hidden className="flex size-4 shrink-0 items-center justify-center text-muted [&_svg]:size-4 [&_svg]:stroke-[1.5]">
               {isFolder ? (open ? <FolderOpen /> : <Folder />) : (node.icon ?? <File />)}
             </span>
-            <span className="ml-2 min-w-0 flex-1 truncate">{node.label}</span>
-            {node.meta != null && <span className="ml-2 shrink-0 text-[0.8125rem] text-muted">{node.meta}</span>}
+            <span className="ml-1 min-w-0 flex-1 truncate text-[13px]/4 text-fg">{node.label}</span>
+            {node.meta != null && <span className="ml-2 shrink-0 text-[12px]/[15px] tabular-nums text-subtle">{node.meta}</span>}
           </div>
-          <AnimatePresence initial={false}>
-            {open && (
-              <motion.div
-                role="group"
-                initial={reduce ? false : { height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={reduce ? undefined : { height: 0, opacity: 0 }}
-                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                className="relative overflow-hidden"
-              >
-                <span aria-hidden className="absolute bottom-1 top-0.5 z-10 w-px bg-line-strong" style={{ left: 18 + depth * INDENT }} />
+          {isFolder && (
+            <div
+              className={cn(
+                "grid",
+                open
+                  ? "visible grid-rows-[1fr] [transition:grid-template-rows_0.22s_cubic-bezier(0.25,0.9,0.3,1),visibility_0s]"
+                  : "invisible grid-rows-[0fr] [transition:grid-template-rows_0.22s_cubic-bezier(0.25,0.9,0.3,1),visibility_0s_linear_0.22s]",
+              )}
+            >
+              <ul role="group" className="m-0 min-h-0 list-none overflow-hidden p-0">
                 {renderNodes(node.children ?? [], depth + 1, node.id, f.path)}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+              </ul>
+            </div>
+          )}
+        </li>
       );
     });
 
   return (
-    <div className={cn("w-[22.5rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
+    <div className={cn("relative w-[22.5rem] overflow-hidden rounded-[10px] bg-surface ring-card", className)}>
       {(title != null || subtitle != null) && (
-        <div className="flex h-[2.875rem] items-center gap-2 px-[0.875rem] pt-px text-[0.8125rem]">
-          {title != null && <span className="font-medium text-fg">{title}</span>}
-          {subtitle != null && <span className="text-[0.75rem] text-subtle">{subtitle}</span>}
+        <div className="flex h-[46px] items-start gap-2 px-3.5 pt-3.5">
+          {title != null && <span className="text-[13px]/4 font-medium text-white/92">{title}</span>}
+          {subtitle != null && <span className="mt-px text-[12px]/[15px] text-muted">{subtitle}</span>}
         </div>
       )}
-      <div
-        ref={listRef}
-        role="tree"
-        aria-label={rest["aria-label"] ?? (typeof title === "string" ? title : "Files")}
-        className="overflow-y-auto [scrollbar-width:none]"
-        style={{ height }}
-      >
-        {renderNodes(nodes, 0, null, [])}
+      <div className="overflow-y-auto px-1.5 [scrollbar-width:none]" style={{ height }}>
+        <ul
+          ref={listRef}
+          role="tree"
+          aria-label={rest["aria-label"] ?? (typeof title === "string" ? title : labels.tree)}
+          className="m-0 list-none p-0 pb-7"
+        >
+          {renderNodes(nodes, 0, null, [])}
+        </ul>
       </div>
-      <div className="flex h-9 items-center border-t border-line px-[0.875rem] text-[0.75rem] text-subtle" aria-live="polite">
-        <span className="truncate">{selectedPath ? selectedPath.join(" / ") : placeholder}</span>
+      <div className="absolute inset-x-0 bottom-0 px-3.5 before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-white/8 py-2.5 text-[12px]/[15px] text-muted" aria-live="polite">
+        <span className="block truncate">{selectedPath ? selectedPath.join(" / ") : placeholder}</span>
       </div>
     </div>
   );

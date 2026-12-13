@@ -35,7 +35,6 @@ const nodes: TreeNode[] = [
   { id: "memory", label: "memory", children: [{ id: "memory/facts.json", label: "facts.json", icon: <FileCode /> }] },
   { id: "knowledge", label: "knowledge", children: [{ id: "knowledge/pricing.md", label: "pricing.md", icon: <FileText /> }] },
   { id: "agent.yaml", label: "agent.yaml", icon: <FileCode /> },
-  { id: "README.md", label: "README.md", icon: <FileText /> },
 ];
 
 const meta = {
@@ -47,7 +46,6 @@ const meta = {
     title: "Workspace",
     subtitle: "research-agent",
     placeholder: "Pick a file",
-    height: 298,
     onSelect: fn(),
     onExpandedChange: fn(),
   },
@@ -57,12 +55,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** End state of the recording (`videos/components/tree-view-dark.mp4`): runs / run-418 open, report.md selected. */
+/** Mirrors the recording (`videos/components/tree-view-dark.mp4`): runs and then run-418 open by themselves. */
 export const Overview: Story = {
-  args: { defaultExpanded: ["runs", "run-418"], defaultSelected: "run-418/report.md" },
+  args: { autoExpand: ["runs", "run-418"] },
 };
 
 /** First frame of the recording: everything collapsed, nothing selected. */
 export const Collapsed: Story = {};
 
 export const FolderOpen: Story = { args: { defaultExpanded: ["runs"] } };
+
+/** Folders open and a file selected: the footer shows its path. */
+export const Selected: Story = {
+  args: { defaultExpanded: ["runs", "run-418"], defaultSelected: "run-418/report.md" },
+};
