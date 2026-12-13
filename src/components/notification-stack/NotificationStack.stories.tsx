@@ -9,9 +9,9 @@ const meta = {
   tags: ["autodocs"],
   args: {
     notifications: [
-      { id: "dark", badge: "NEW", title: "Dark mode is here", body: "Every screen now follows your system theme – or pick one yourself in settings.", actionLabel: "Try it" },
-      { id: "shortcuts", badge: "TIP", title: "Keyboard shortcuts", body: "Press ? anywhere to see every shortcut for the screen you are on.", actionLabel: "Show me" },
-      { id: "export", badge: "NEW", title: "Export to CSV", body: "Any table can now be exported with the filters you have applied.", actionLabel: "Open a table" },
+      { id: "dark", badge: "New", title: "Dark mode is here", body: "Every screen now follows your system theme – or pick one yourself in settings.", actionLabel: "Try it" },
+      { id: "maintenance", badge: "Notice", title: "Scheduled maintenance", body: "We'll be offline on Sunday from 02:00 to 03:00 UTC. Your data stays safe.", actionLabel: "View status", actionHref: "#status" },
+      { id: "invite", badge: "Invite", title: "Mara invited you to Design Ops", body: "Join the workspace to see shared projects, files and comments.", actionLabel: "Accept invite" },
     ],
     peek: 2,
     onAction: fn(),
@@ -41,7 +41,7 @@ export const Controlled: Story = {
 /** Every UI text replaced through `labels`. */
 export const Translated: Story = {
   args: {
-    labels: { region: "Novidades", dismiss: (title) => `Dispensar: ${title}`, allCaughtUp: "Está tudo em dia" },
+    labels: { region: "Novidades", dismiss: (title) => `Dispensar ${title}`, allCaughtUp: "Está tudo em dia" },
     notifications: [
       { id: "dark", badge: "NOVO", title: "O modo escuro chegou", body: "Todos os ecrãs seguem o tema do sistema – ou escolha um nas definições.", actionLabel: "Experimentar" },
     ],

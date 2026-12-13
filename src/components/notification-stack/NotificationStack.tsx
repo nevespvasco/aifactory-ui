@@ -1,20 +1,22 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import { useRef, type HTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { DUR, EASE } from "@/lib/motion";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface StackNotification {
   /** Stable id. */
   id: string;
-  /** Small uppercase tag, e.g. "NEW". */
+  /** Small tag shown in capitals, e.g. "New". */
   badge?: string;
   /** Headline. */
   title: string;
   /** Supporting copy. */
   body: string;
-  /** Label of the call to action. Omit to hide the button. */
+  /** Label of the call to action. Omit to hide it. */
   actionLabel?: string;
+  /** Renders the call to action as a link to this address instead of a button. */
+  actionHref?: string;
 }
 
 /** Every piece of UI text, so the stack can be translated. */
@@ -29,11 +31,11 @@ export interface NotificationStackLabels {
 
 const defaultLabels: NotificationStackLabels = {
   region: "Notifications",
-  dismiss: (title) => `Dismiss: ${title}`,
+  dismiss: (title) => `Dismiss ${title}`,
   allCaughtUp: "You're all caught up",
 };
 
-export interface NotificationStackProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+export interface NotificationStackProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
   /** Notifications, front card first. */
   notifications: StackNotification[];
   /** How many cards peek out behind the front one. */
@@ -57,13 +59,13 @@ export interface NotificationStackProps extends Omit<HTMLAttributes<HTMLDivEleme
 /** Default corner artwork: faint construction lines with one highlighted point. */
 function Constellation() {
   return (
-    <svg aria-hidden viewBox="0 0 140 110" width={140} height={110} className="pointer-events-none absolute right-0 top-0" fill="none">
+    <svg aria-hidden viewBox="0 0 220 160" width={220} height={160} className="pointer-events-none absolute right-0 top-0" fill="none">
       <g stroke="rgb(255 255 255 / 0.045)" strokeWidth="1">
-        <circle cx="110" cy="18" r="46" />
-        <circle cx="96" cy="52" r="80" />
-        <path d="M70 0v96M8 58h132M76 52 140 -4" />
+        <circle cx="150" cy="10" r="87" />
+        <circle cx="176" cy="52" r="46" />
+        <path d="M150 0v100M70 58h150M156 52 220 -4" />
       </g>
-      <circle cx="70" cy="58" r="3" fill="#3f7fc4" className="animate-pulse-soft" />
+      <circle cx="150" cy="58" r="3" fill="#3f7fc4" />
     </svg>
   );
 }
@@ -88,6 +90,8 @@ export function NotificationStack({
   const [dismissed, setDismissed] = useControllableState<string[]>({ value: dismissedIds, defaultValue: defaultDismissedIds, onChange: onDismissedIdsChange });
   const queue = notifications.filter((n) => !dismissed.includes(n.id));
   const visible = queue.slice(0, peek + 1);
+  const everBack = useRef(new Set<string>());
+  const behind = Math.max(0, visible.length - 1);
 
   const dismiss = (n: StackNotification) => {
     setDismissed((d) => (d.includes(n.id) ? d : [...d, n.id]));
@@ -95,34 +99,40 @@ export function NotificationStack({
   };
 
   return (
-    <div
-      role="region"
+    <section
       aria-label={t.region}
       {...rest}
-      className={cn("relative w-[23.75rem] max-w-full", className)}
-      style={{ ...style, paddingBottom: peek * 12 }}
+      className={cn("relative w-[23.75rem] max-w-full transition-[padding-bottom] duration-[460ms] ease-out-quint motion-reduce:transition-none", className)}
+      style={{ ...style, paddingBottom: behind * 12 }}
     >
       <div className="grid">
         <AnimatePresence initial={false}>
           {visible.map((n, depth) => {
             const front = depth === 0;
+            if (!front) everBack.current.add(n.id);
             return (
               <motion.article
                 key={n.id}
                 aria-hidden={!front}
                 inert={!front}
                 style={{ zIndex: visible.length - depth, transformOrigin: "50% 100%" }}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, y: depth * 12 + 10, scale: 1 - depth * 0.0485 - 0.04 }}
-                animate={{ opacity: 1, y: depth * 12, scale: 1 - depth * 0.0485 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -18, scale: 0.97, transition: { duration: 0.22, ease: "easeIn" } }}
-                transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-                className="relative col-start-1 row-start-1 min-h-[10.625rem] overflow-hidden rounded-[0.875rem] border border-line bg-surface p-4 shadow-card"
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: depth * 12 + 10, scale: 1 - depth * 0.05 - 0.04 }}
+                animate={{ opacity: 1, y: depth * 12, scale: 1 - depth * 0.05 }}
+                exit={
+                  reduce
+                    ? { opacity: 0 }
+                    : { opacity: 0, x: 36, scale: 0.98, transition: { opacity: { duration: 0.26, ease: EASE.std }, default: { duration: DUR.enter + 0.2, ease: EASE.quint } } }
+                }
+                transition={{ duration: 0.46, delay: 0.074, ease: EASE.quint }}
+                className="relative col-start-1 row-start-1 min-h-[10.625rem] overflow-hidden rounded-[10px] bg-surface p-4 ring-card"
               >
-                <div className={cn("transition-opacity duration-300", !front && "opacity-0")}>
-                  {decoration === undefined ? <Constellation /> : decoration}
+                <div className={!front ? "opacity-0" : undefined}>
+                  <div key={String(front)} className={front && everBack.current.has(n.id) ? "animate-[ui-fade_0.26s_ease_74ms_both]" : undefined}>
+                    {decoration === undefined ? <Constellation /> : decoration}
+                  </div>
                   <div className="relative flex h-5 items-center justify-between">
                     {n.badge ? (
-                      <span className="flex h-5 items-center rounded-[0.3125rem] border border-line bg-raised px-[0.375rem] text-[0.65625rem] font-semibold tracking-[0.04em] text-muted">
+                      <span className="flex h-5 items-center rounded-[5px] bg-fill px-1.5 text-[10px] font-medium uppercase tracking-[0.5px] text-fg-soft">
                         {n.badge}
                       </span>
                     ) : (
@@ -132,22 +142,33 @@ export function NotificationStack({
                       type="button"
                       aria-label={t.dismiss(n.title)}
                       onClick={() => dismiss(n)}
-                      className="-mr-1 flex size-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg"
+                      className="absolute -right-1 -top-1 flex size-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-white/4 hover:text-fg"
                     >
-                      <X className="size-4" strokeWidth={1.5} />
+                      <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
+                        <path d="M4 4l8 8M12 4l-8 8" />
+                      </svg>
                     </button>
                   </div>
-                  <h3 className="relative mt-[0.875rem] text-[0.9375rem] font-medium leading-5 text-fg">{n.title}</h3>
-                  <p className="relative mt-1 max-w-[18.25rem] text-[0.8125rem] leading-5 text-muted">{n.body}</p>
-                  {n.actionLabel && (
-                    <button
-                      type="button"
-                      onClick={() => onAction?.(n.id, n)}
-                      className="relative mt-3 h-7 rounded-lg bg-raised px-[0.625rem] text-[0.8125rem] font-medium text-fg shadow-button transition-[background-color,transform] hover:bg-hover active:scale-[0.97]"
-                    >
-                      {n.actionLabel}
-                    </button>
-                  )}
+                  <h3 className="relative mt-3.5 text-[15px] font-medium leading-[19px] text-white">{n.title}</h3>
+                  <p className="relative mt-[5px] max-w-[19.5rem] text-[13px] leading-5 text-fg-soft">{n.body}</p>
+                  {n.actionLabel &&
+                    (n.actionHref ? (
+                      <a
+                        href={n.actionHref}
+                        onClick={() => onAction?.(n.id, n)}
+                        className="relative mt-3 inline-flex h-7 items-center rounded-md text-[13px] font-medium text-white transition-colors hover:text-fg-soft"
+                      >
+                        {n.actionLabel}
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onAction?.(n.id, n)}
+                        className="relative mt-3 block h-7 rounded-[6px] bg-white/4 px-2.5 text-[13px] font-medium text-white ring-card transition-shadow hover:shadow-[0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)]"
+                      >
+                        {n.actionLabel}
+                      </button>
+                    ))}
                 </div>
               </motion.article>
             );
@@ -155,6 +176,6 @@ export function NotificationStack({
         </AnimatePresence>
       </div>
       {queue.length === 0 && <p className="py-6 text-center text-[0.8125rem] text-subtle">{t.allCaughtUp}</p>}
-    </div>
+    </section>
   );
 }
