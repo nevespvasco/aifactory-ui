@@ -33,8 +33,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the reference recording (`videos/components/inline-diff-dark.mp4`): accept, reject, accept, then the last suggestion is left open. */
-export const Overview: Story = { args: { autoPlay: ["accept", "reject", "accept"] } };
+/** Mirrors the reference recording (`videos/components/inline-diff-dark.mp4`): the first suggestion is reviewed and accepted, the rest wait for you. */
+export const Overview: Story = { args: { autoPlay: ["accept"], autoPlayDelay: 900, autoPlayHold: 1200 } };
 
 /** No script: hover, click or tab to a suggestion, then press Y / N. */
 export const Interactive: Story = {};
@@ -59,7 +59,7 @@ export const Translated: Story = {
     title: "Sugerido pela IA · Torne mais curto",
     labels: {
       suggestionHint: "Sugestão. Prima Y para aceitar, N para rejeitar.",
-      suggestionActions: "Ações da sugestão",
+      suggestionActions: "Rever sugestão",
       accept: "Aceitar",
       reject: "Rejeitar",
       noun: ["sugestão", "sugestões"],

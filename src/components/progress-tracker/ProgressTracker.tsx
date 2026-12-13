@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export interface ProgressTrackerStep {
@@ -29,11 +27,18 @@ export interface ProgressTrackerProps {
   onStepChange?: (id: string, done: boolean) => void;
   /** Fires once every step is complete. */
   onComplete?: () => void;
+  /** Translatable copy. */
+  labels?: {
+    /** Spoken value of the progress bar. */
+    progress?: (count: number, total: number) => string;
+  };
   /** Class for the card. */
   className?: string;
 }
 
-const ease = [0.22, 1, 0.36, 1] as const;
+const defaultLabels = {
+  progress: (count: number, total: number) => `${count} of ${total}`,
+};
 
 /** Onboarding checklist with an animated progress bar and a rolling counter. */
 export function ProgressTracker({
@@ -44,19 +49,14 @@ export function ProgressTracker({
   autoPlayDelay,
   onStepChange,
   onComplete,
+  labels,
   className,
 }: ProgressTrackerProps) {
-  const reduced = useReducedMotion();
+  const l = { ...defaultLabels, ...labels };
   const [done, setDone] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(steps.map((s) => [s.id, !!s.done])),
   );
   const [pulse, setPulse] = useState(0);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setMounted(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
   useEffect(() => {
     setDone(Object.fromEntries(steps.map((s) => [s.id, !!s.done])));
   }, [steps]);
@@ -85,32 +85,28 @@ export function ProgressTracker({
   }, [count, total]);
 
   return (
-    <section
-      aria-label={title}
+    <div
       className={cn(
-        "w-[23.8125rem] max-w-full rounded-[0.875rem] border border-line bg-[#1c1c1e] px-[1.125rem] pb-[0.4375rem] pt-[1.0625rem] shadow-card",
-        "transition-[opacity,transform] duration-350 ease-out-quint",
-        mounted ? "translate-y-0 opacity-100" : "translate-y-2.5 opacity-0",
+        "w-[23.8125rem] max-w-full rounded-[11px] bg-surface px-[18px] pb-1.5 pt-[18.5px] ring-card",
+        "animate-[ui-in_0.52s_var(--ease-out-quint)_both] [--in-y:8px]",
         className,
       )}
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-[1.0625rem] font-medium leading-6 tracking-[-0.01em] text-[#f4f4f5]">{title}</h3>
-        <span className="flex text-sm tabular-nums text-subtle" aria-live="polite">
-          <span className="sr-only">{`${count} of ${total}`}</span>
-          <span aria-hidden className="relative block h-5 overflow-hidden text-fg-soft">
-            <span
-              className="flex flex-col transition-transform duration-400 ease-out-quint"
-              style={{ transform: `translateY(${-(mounted ? count : count - 1) * 20}px)` }}
-            >
-              {Array.from({ length: total + 1 }, (_, n) => (
-                <span key={n} className="block h-5">
-                  {n}
-                </span>
-              ))}
-            </span>
+        <h3 className="text-[17px] font-medium leading-5 text-white">
+          {title}
+        </h3>
+        <span
+          className="text-[13.5px] leading-4 tabular-nums text-muted"
+          aria-live="polite"
+        >
+          <span
+            key={count}
+            className="inline-block animate-[ui-in_0.56s_var(--ease-out-quint)_both] text-fg leading-[18px] [--in-y:9.6px]"
+          >
+            {count}
           </span>
-          <span aria-hidden>/{total}</span>
+          /{total}
         </span>
       </div>
 
@@ -120,35 +116,29 @@ export function ProgressTracker({
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={count}
-        className="mt-[0.8125rem] h-1 overflow-hidden rounded-full bg-[#2d2d2f]"
+        aria-valuetext={l.progress(count, total)}
+        className="relative mt-[15px] h-[4.5px] overflow-hidden rounded-[2px] bg-fill"
       >
-        <motion.div
-          className="relative h-full overflow-hidden rounded-l-full bg-[#52affd]"
-          initial={reduced ? false : { width: 0 }}
-          animate={{ width: `${total ? (count / total) * 100 : 0}%` }}
-          transition={{ duration: pulse === 0 ? 0.15 : 0.7, ease }}
-        >
-          {pulse > 0 && (
-            <span
-              key={pulse}
-              aria-hidden
-              className="absolute inset-y-0 right-0 w-24 animate-fade-in bg-linear-to-r from-transparent to-[#cfeaff] [animation-direction:reverse] [animation-duration:1.2s] [animation-timing-function:ease-in]"
-            />
-          )}
-        </motion.div>
+        <span
+          className="absolute inset-0 origin-left rounded-[1px] bg-[#4fb0fe] transition-transform duration-1100 ease-out-quint"
+          style={{ transform: `scaleX(${total ? count / total : 0})` }}
+        />
+        <span
+          key={pulse}
+          aria-hidden
+          className="absolute inset-y-0 left-0 animate-[ui-shine_1.4s_ease-out_both,ui-out_1.4s_ease-out_both] bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.5),transparent)] bg-[length:40%_100%] bg-no-repeat [--out-blur:0px]"
+          style={{ width: `${total ? (count / total) * 100 : 0}%` }}
+        />
       </div>
 
-      <ul className="mt-[0.5625rem]">
+      <ul className="mt-[9px]">
         {steps.map((step, index) => {
           const checked = !!done[step.id];
           return (
             <li
               key={step.id}
-              className={cn(
-                "transition-[opacity,transform,filter] duration-400 ease-out-quint",
-                mounted ? "translate-y-0 opacity-100 blur-none" : "translate-y-1.5 opacity-0 blur-[0.1875rem]",
-              )}
-              style={{ transitionDelay: mounted ? `${300 + index * 80}ms` : undefined }}
+              className="animate-[ui-in_0.64s_var(--ease-out-quint)_both] [--in-blur:3px] [--in-y:8px]"
+              style={{ animationDelay: `${180 + index * 90}ms` }}
             >
               <button
                 type="button"
@@ -156,28 +146,45 @@ export function ProgressTracker({
                 aria-checked={checked}
                 disabled={step.disabled}
                 onClick={() => set(step.id, !checked)}
-                className="group -mx-1.5 flex h-9 w-[calc(100%+12px)] items-center gap-[0.6875rem] rounded-md px-1.5 text-left text-[0.9375rem] transition-colors hover:bg-white/[0.03] disabled:pointer-events-none disabled:opacity-45"
+                className="group -mx-[11px] flex h-9 w-[calc(100%+22px)] items-center gap-[11px] rounded-lg px-[11px] text-left text-[14.5px] transition-colors duration-90 ease-[ease-out] hover:bg-white/4 disabled:pointer-events-none disabled:opacity-45"
               >
                 <span
                   className={cn(
-                    "flex size-[1.125rem] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform] duration-300 ease-spring",
+                    "flex size-[18px] shrink-0 items-center justify-center rounded-full [transition:transform_0.62s_var(--ease-out-quint),background-color_0.22s_var(--ease-out-quint),box-shadow_0.22s_var(--ease-out-quint)]",
                     checked
-                      ? "scale-100 border-[#50afff] bg-[#50afff]"
-                      : "border-[#505053] group-hover:border-subtle",
+                      ? "bg-[#4fb0fe] [box-shadow:inset_0_0_0_1px_rgb(0_0_0/0)] group-hover:scale-[1.06]"
+                      : "[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.24)] group-hover:scale-[0.94] group-hover:bg-[#4fb0fe]/30 group-hover:[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.17)]",
                   )}
                 >
-                  <Check
+                  <svg
                     aria-hidden
-                    className={cn(
-                      "size-[0.6875rem] stroke-[3] text-white transition-[opacity,transform] duration-200 ease-out-quint",
-                      checked ? "scale-100 opacity-100" : "scale-50 opacity-0",
-                    )}
-                  />
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.4}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="size-[13.5px] text-white/90"
+                  >
+                    <path
+                      d="M6.5 12.5l3.8 3.8L17.5 8"
+                      pathLength={1}
+                      strokeDasharray={1}
+                      strokeDashoffset={checked ? 0 : 1}
+                      style={{
+                        transition: checked
+                          ? "stroke-dashoffset 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.16s"
+                          : "stroke-dashoffset 0.12s ease-in",
+                      }}
+                    />
+                  </svg>
                 </span>
                 <span
                   className={cn(
-                    "truncate transition-colors duration-300",
-                    checked ? "text-subtle line-through decoration-subtle" : "text-fg-soft",
+                    "inline-block bg-[linear-gradient(rgb(255_255_255/0.3),rgb(255_255_255/0.3))] bg-[position:0_55%] bg-no-repeat leading-[18px] transition-[color,background-size] duration-300 ease-[ease]",
+                    checked
+                      ? "bg-size-[100%_1px] text-muted"
+                      : "bg-size-[0%_1px] text-fg",
                   )}
                 >
                   {step.label}
@@ -187,6 +194,6 @@ export function ProgressTracker({
           );
         })}
       </ul>
-    </section>
+    </div>
   );
 }

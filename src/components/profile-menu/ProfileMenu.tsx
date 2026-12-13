@@ -1,5 +1,10 @@
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -44,22 +49,49 @@ export interface ProfileMenuProps {
   setup?: ProfileMenuSetup;
   /** Fires when the next-step row is activated. */
   onNextStep?: () => void;
+  /** Translatable copy. */
+  labels?: {
+    /** Accessible name of the menu. */
+    menu?: string;
+  };
   /** Class for the card. */
   className?: string;
 }
 
 /** Account card: identity header, menu rows and an onboarding progress footer. */
-export function ProfileMenu({ name, email, avatar, items, onSelect, setup, onNextStep, className }: ProfileMenuProps) {
-  const reduced = useReducedMotion();
+export function ProfileMenu({
+  name,
+  email,
+  avatar,
+  items,
+  onSelect,
+  setup,
+  onNextStep,
+  labels,
+  className,
+}: ProfileMenuProps) {
+  const menuLabel = labels?.menu ?? "Account";
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const listRef = useRef<HTMLDivElement>(null);
-  const ratio = setup ? Math.min(1, Math.max(0, setup.completed / Math.max(1, setup.total))) : 0;
+  const ratio = setup
+    ? Math.min(1, Math.max(0, setup.completed / Math.max(1, setup.total)))
+    : 0;
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const rows = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)") ?? []);
+    const rows = Array.from(
+      listRef.current?.querySelectorAll<HTMLButtonElement>(
+        "[role=menuitem]:not(:disabled)",
+      ) ?? [],
+    );
     const index = rows.indexOf(document.activeElement as HTMLButtonElement);
     let next = -1;
     if (event.key === "ArrowDown") next = (index + 1) % rows.length;
-    else if (event.key === "ArrowUp") next = (index - 1 + rows.length) % rows.length;
+    else if (event.key === "ArrowUp")
+      next = (index - 1 + rows.length) % rows.length;
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = rows.length - 1;
     if (next < 0) return;
@@ -68,62 +100,86 @@ export function ProfileMenu({ name, email, avatar, items, onSelect, setup, onNex
   };
 
   return (
-    <div className={cn("w-[18.75rem] overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}>
-      <div className="flex items-center gap-3 px-3.5 py-[0.875rem]">
-        <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#222a35] text-[#5fafec]">
+    <div
+      className={cn(
+        "w-[299px] max-w-full relative overflow-hidden rounded-[11.5px] bg-surface ring-card before:absolute before:inset-x-0 before:top-[67.5px] before:h-px before:bg-white/8",
+        !setup && "pb-[6.5px]",
+        className,
+      )}
+    >
+      <div className="flex items-start gap-[11px] px-[14px] pb-[18px] pt-[16px]">
+        <span className="flex size-[37px] shrink-0 items-center justify-center overflow-hidden rounded-full text-[#4fb0fe]">
           {avatar ?? (
-            <svg aria-hidden viewBox="0 0 24 24" className="size-[1.375rem] fill-current">
-              <circle cx="12" cy="7.5" r="4" />
-              <path d="M4.5 19.5a7.5 6.5 0 0 1 15 0c0 .8-.6 1.5-1.5 1.5H6c-.9 0-1.5-.7-1.5-1.5Z" />
+            <svg aria-hidden viewBox="0 0 37 37" className="size-[37px]">
+              <circle
+                cx="18.5"
+                cy="18.5"
+                r="18.5"
+                fill="currentColor"
+                fillOpacity="0.16"
+              />
+              <circle cx="18.5" cy="15" r="4.2" fill="currentColor" />
+              <path
+                d="M8.5 29.5c1.2-5 5.2-7.5 10-7.5s8.8 2.5 10 7.5a18.5 18.5 0 0 1-20 0Z"
+                fill="currentColor"
+              />
             </svg>
           )}
         </span>
-        <span className="min-w-0">
-          <span className="block truncate text-[0.9375rem] font-medium leading-5 text-fg">{name}</span>
-          {email && <span className="block truncate text-[0.84375rem] leading-[1.125rem] text-[#85858b]">{email}</span>}
+        <span className="min-w-0 pt-px">
+          <span className="mb-1 block truncate text-[15px] font-medium leading-[18px] text-white">
+            {name}
+          </span>
+          {email && (
+            <span className="block truncate text-[14px] leading-4 text-muted">
+              {email}
+            </span>
+          )}
         </span>
       </div>
 
-      <div
-        ref={listRef}
-        role="menu"
-        aria-label={name}
-        onKeyDown={onKeyDown}
-        className="border-t border-line px-1.5 py-[0.3125rem]"
-      >
-        {items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="menuitem"
-            disabled={item.disabled}
-            onClick={() => onSelect?.(item.id)}
-            className={cn(
-              "flex h-[2.28125rem] w-full items-center gap-[0.6875rem] rounded-md px-2 text-left text-[0.9375rem] text-[#e2e2e5]",
-              "transition-colors hover:bg-raised hover:text-fg focus-visible:bg-raised",
-              "disabled:pointer-events-none disabled:opacity-45",
-            )}
-          >
-            {item.icon && (
-              <span className="flex size-[1.125rem] shrink-0 items-center justify-center text-[#85858a] [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">
-                {item.icon}
-              </span>
-            )}
-            <span className="min-w-0 flex-1 truncate">{item.label}</span>
-            {item.badge && (
-              <span className="rounded-[0.3125rem] bg-danger-bg px-[0.4375rem] text-[0.8125rem] font-medium leading-5 text-danger">
-                {item.badge}
-              </span>
-            )}
-          </button>
-        ))}
+      <div>
+        <div
+          ref={listRef}
+          role="menu"
+          aria-label={menuLabel}
+          onKeyDown={onKeyDown}
+          className="mx-[4.5px]"
+        >
+          {items.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="menuitem"
+              disabled={item.disabled}
+              onClick={() => onSelect?.(item.id)}
+              className={cn(
+                "group flex h-[36.75px] w-full items-center gap-[11px] rounded-lg pr-2 pl-[9.5px] text-left text-[15px] text-fg",
+                "transition-colors duration-60 hover:bg-fill focus:bg-fill focus:duration-140",
+                "disabled:pointer-events-none disabled:opacity-45",
+              )}
+            >
+              {item.icon && (
+                <span className="flex size-[18.5px] shrink-0 items-center justify-center text-muted transition-colors duration-140 ease-[ease] group-hover:text-fg group-focus:text-fg [&_svg]:size-[18.5px] [&_svg]:stroke-[1.5]">
+                  {item.icon}
+                </span>
+              )}
+              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              {item.badge && (
+                <span className="rounded-[6px] bg-[#ff6b5f]/14 px-[7px] py-[1.5px] text-[12.5px] font-medium leading-[15px] text-[#ff8a7a]">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
       {setup && (
-        <div className="border-t border-line px-3.5 pb-[0.4375rem] pt-2.5">
-          <div className="flex items-center justify-between text-sm">
-            <span className="font-medium text-muted">{setup.label}</span>
-            <span className="tabular-nums text-subtle">
+        <div className="mt-[4.5px] border-t border-white/8 px-[14px] pb-[6.5px] pt-[13.5px]">
+          <div className="flex items-center justify-between text-[14px] leading-4">
+            <span className="font-medium text-fg-soft">{setup.label}</span>
+            <span className="tabular-nums text-muted">
               {setup.completed}/{setup.total}
             </span>
           </div>
@@ -133,26 +189,28 @@ export function ProfileMenu({ name, email, avatar, items, onSelect, setup, onNex
             aria-valuemin={0}
             aria-valuemax={setup.total}
             aria-valuenow={setup.completed}
-            className="mt-[0.5625rem] h-1 overflow-hidden rounded-full bg-[#323234]"
+            className="mt-[11px] h-[4.5px] overflow-hidden rounded-[2.5px] bg-white/10"
           >
-            <motion.div
-              className="h-full rounded-full bg-[#4cb0fc]"
-              initial={reduced ? false : { width: 0 }}
-              animate={{ width: `${ratio * 100}%` }}
-              transition={{ duration: 0.8, ease: [0.4, 0, 0.2, 1] }}
+            <div
+              className="h-full origin-left rounded-[1.5px] bg-[#4fb0fe] transition-[scale] duration-900 delay-150 ease-out-quint"
+              style={{ scale: `${mounted ? ratio : 0} 1` }}
             />
           </div>
           {setup.nextLabel && (
             <button
               type="button"
               onClick={onNextStep}
-              className="group -mx-2 mt-2 flex h-8 w-[calc(100%+16px)] items-center gap-1 rounded-md px-2 text-left text-[0.9375rem] transition-colors hover:bg-raised"
+              className="group -mx-[9.5px] mt-[6.5px] flex h-8 w-[calc(100%+19px)] items-center gap-1 rounded-lg px-[9.5px] text-left text-[15px] transition-colors duration-140 hover:bg-white/4"
             >
-              {setup.nextPrefix && <span className="text-subtle">{setup.nextPrefix}</span>}
-              <span className="min-w-0 flex-1 truncate text-[#e2e2e5] group-hover:text-fg">{setup.nextLabel}</span>
+              {setup.nextPrefix && (
+                <span className="text-muted">{setup.nextPrefix}</span>
+              )}
+              <span className="min-w-0 flex-1 truncate text-fg">
+                {setup.nextLabel}
+              </span>
               <ArrowRight
                 aria-hidden
-                className="size-4 stroke-[1.5] text-muted transition-transform duration-200 ease-out-quint group-hover:translate-x-0.5"
+                className="size-[18.5px] stroke-[1.5] text-muted [transition:transform_0.2s_var(--ease-out-quint),color_0.14s_ease] group-hover:text-fg group-hover:[transform:translateX(2px)]"
               />
             </button>
           )}
