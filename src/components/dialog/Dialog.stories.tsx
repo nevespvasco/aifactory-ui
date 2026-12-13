@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/button";
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from "./Dialog";
 
@@ -16,36 +16,39 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const field =
-  "w-full rounded-md border border-line bg-white/[0.035] px-2.5 text-[13px] text-fg outline-none transition-colors placeholder:text-subtle hover:border-line-strong focus-visible:border-accent";
+  "w-full rounded-[8px] bg-raised px-2.5 text-[13px] text-white/90 outline-none transition-shadow duration-[140ms] ease-[ease] placeholder:text-subtle " +
+  "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14)] focus-visible:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.3)]";
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => (
-  <label className="mt-3.5 block">
-    <span className="mb-1.5 block text-[12.5px] leading-4 text-muted">{label}</span>
+  <label className="block [&+&]:mt-3.5">
+    <span className="mb-[7px] block text-xs leading-[15px] font-medium text-fg-soft">{label}</span>
     {children}
   </label>
 );
 
-const Glyph = ({ color }: { color: string }) => (
-  <svg viewBox="0 0 12 12" className="size-3.5" fill={color} aria-hidden>
-    {[
-      [1, 1], [5, 1], [9, 1], [5, 5], [1, 5], [1, 9], [5, 9], [9, 9],
-    ].map(([x, y]) => (
-      <rect key={`${x}-${y}`} x={x} y={y} width="2.2" height="2.2" rx=".3" />
-    ))}
-  </svg>
+const cells = [
+  [0, 0], [1, 0], [2, 0], [1, 1], [0, 2], [1, 2], [2, 2],
+];
+
+const Glyph = ({ color, skip }: { color: string; skip?: number[] }) => (
+  <span aria-hidden className="relative size-3 shrink-0">
+    {cells.map(([x, y], i) =>
+      skip?.includes(i) ? null : (
+        <i key={i} className="absolute size-[3px] rounded-[1px]" style={{ left: [0, 5, 9][x], top: [0, 5, 9][y], background: color }} />
+      ),
+    )}
+  </span>
 );
 
 const agents = [
-  { name: "Release notes writer", color: "#4b6fd1" },
-  { name: "Support triage", color: "#9a5fd0" },
+  { name: "Release notes writer", detail: "Every Monday · posts to #eng-updates", color: "rgb(77 141 255 / 0.85)", skip: [] },
+  { name: "Inbox triage", detail: "On every new email · labels and drafts replies", color: "#b97cf5", skip: [5] },
 ];
 
-function EditAgent({ container, defaultOpen, onOpenChange }: { container?: HTMLElement | null; defaultOpen?: boolean; onOpenChange?: (o: boolean) => void }) {
+function EditAgent({ container, defaultOpen, onOpenChange, children }: { container?: HTMLElement | null; defaultOpen?: boolean; onOpenChange?: (o: boolean) => void; children?: ReactNode }) {
   return (
     <Dialog defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
-      <DialogTrigger asChild>
-        <Button size="sm">Edit agent</Button>
-      </DialogTrigger>
+      {children}
       <DialogContent
         container={container}
         title="Edit agent"
@@ -53,10 +56,10 @@ function EditAgent({ container, defaultOpen, onOpenChange }: { container?: HTMLE
         footer={
           <>
             <DialogClose asChild>
-              <Button size="sm" className="text-sm">Cancel</Button>
+              <Button size="sm" animateOnMount className="rounded-[6px] px-2.5 text-[13px]">Cancel</Button>
             </DialogClose>
             <DialogClose asChild>
-              <Button size="sm" variant="primary" className="text-sm">Save</Button>
+              <Button size="sm" variant="primary" animateOnMount className="rounded-[6px] px-2.5 text-[13px]">Save</Button>
             </DialogClose>
           </>
         }
@@ -78,31 +81,54 @@ function EditAgent({ container, defaultOpen, onOpenChange }: { container?: HTMLE
 /** Mirrors the reference recording (`videos/components/dialog-dark.mp4`): the dialog is scoped to an app panel. */
 export const Overview: Story = {
   render: (args) => {
-    const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+    const [panel, setPanel] = useState<HTMLElement | null>(null);
     return (
-      <div ref={setPanel} className="relative h-[420px] w-[560px] max-w-full overflow-hidden rounded-xl border border-line bg-surface">
-        <p className="flex h-11 items-center gap-2 border-b border-line px-4 text-[10.5px] font-medium tracking-wider text-fg">
-          AGENTS <span className="text-xs font-normal">{agents.length}</span>
-        </p>
-        <ul className="list-none p-0">
-          {agents.map((a) => (
-            <li key={a.name} className="flex h-[60px] items-center gap-3 border-b border-line px-4 text-sm text-fg">
-              <Glyph color={a.color} />
-              <span className="flex-1">{a.name}</span>
-              {a === agents[0] && panel && <EditAgent container={panel} defaultOpen onOpenChange={args.onOpenChange} />}
-              <Button variant="ghost" size="sm" iconOnly aria-label={`Delete ${a.name}`}>
-                <Trash2 className="!size-3.5" />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <section
+        ref={setPanel}
+        aria-label="Agents"
+        className="ring-card relative h-[420px] w-[560px] max-w-full overflow-hidden rounded-xl bg-[#141416]"
+      >
+        <header className="flex h-11 items-center gap-1.5 px-4 shadow-[inset_0_-0.5px_0_0_rgb(255_255_255/0.08)]">
+          <span className="text-[10px] font-medium uppercase tracking-[0.5px] text-fg-soft">Agents</span>
+          <span className="text-xs text-muted">{agents.length}</span>
+        </header>
+        {panel && (
+          <EditAgent container={panel} defaultOpen onOpenChange={args.onOpenChange}>
+            <ul className="list-none p-0 pt-1">
+              {agents.map((a) => (
+                <li key={a.name} className="flex h-[60px] items-center gap-3.5 pr-3 pl-[18px] shadow-[inset_0_-0.5px_0_0_rgb(255_255_255/0.06)]">
+                  <Glyph color={a.color} skip={a.skip} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] leading-4 font-medium text-white">{a.name}</div>
+                    <div className="mt-0.5 truncate text-xs leading-[15px] text-muted">{a.detail}</div>
+                  </div>
+                  <DialogTrigger asChild>
+                    <Button variant="secondary" size="sm" animateOnMount leadingIcon={<Pencil />} className="h-6 gap-1 rounded-[6px] pr-2 pl-[8.5px] text-xs [&_svg]:size-3.5">
+                      Edit
+                    </Button>
+                  </DialogTrigger>
+                  <Button variant="ghost" size="sm" iconOnly animateOnMount aria-label={`Delete ${a.name}`} className="-ml-2.5 size-6 [&_svg]:size-3.5">
+                    <Trash2 />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </EditAgent>
+        )}
+      </section>
     );
   },
 };
 
 /** Viewport-level modal opened from a trigger. */
-export const WithTrigger: Story = { render: (args) => <EditAgent onOpenChange={args.onOpenChange} /> };
+export const WithTrigger: Story = { render: (args) => (
+    <EditAgent onOpenChange={args.onOpenChange}>
+      <DialogTrigger asChild>
+        <Button size="sm">Edit agent</Button>
+      </DialogTrigger>
+    </EditAgent>
+  ),
+};
 
 /** Small confirmation without a close button. */
 export const Confirm: Story = {

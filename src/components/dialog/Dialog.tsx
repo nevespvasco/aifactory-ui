@@ -45,9 +45,10 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
     <RadixDialog.Portal container={container ?? undefined}>
       <RadixDialog.Overlay
         className={cn(
-          container ? "absolute rounded-[inherit]" : "fixed",
-          "inset-0 z-50 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-black/65 p-4",
-          "data-[state=open]:animate-fade-in data-[state=closed]:opacity-0 data-[state=closed]:transition-opacity data-[state=closed]:duration-150",
+          container ? "absolute" : "fixed",
+          "inset-0 z-50 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-black/50 p-4",
+          "transition-colors duration-[180ms] ease-[ease] starting:bg-black/0",
+          "data-[state=closed]:animate-[ui-pixel_0.18s_ease_both] data-[state=closed]:bg-black/0 data-[state=closed]:[--pixel-min:1]",
           overlayClassName,
         )}
       >
@@ -55,8 +56,10 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
           ref={ref}
           {...(description ? {} : { "aria-describedby": undefined })}
           className={cn(
-            "relative max-w-full rounded-2xl border border-line bg-surface px-5 pt-[0.9375rem] pb-[0.9375rem] shadow-overlay outline-none",
-            "data-[state=open]:animate-pop-in",
+            "relative flex max-w-full flex-col rounded-[14px] bg-surface outline-none",
+            "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_24px_48px_-12px_rgb(0_0_0/0.6)]",
+            "data-[state=open]:animate-[ui-in_0.24s_cubic-bezier(0.22,1,0.36,1)_both] data-[state=open]:[--in-y:6px] data-[state=open]:[--in-scale:0.97]",
+            "data-[state=closed]:animate-[ui-out_0.15s_ease-in_both] data-[state=closed]:[--out-scale:0.98] data-[state=closed]:[--out-blur:0px]",
             widths[size],
             className,
           )}
@@ -68,20 +71,22 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
           tabIndex={-1}
           {...props}
         >
-          <RadixDialog.Title className="pr-8 text-[0.9375rem] leading-[1.375rem] font-medium text-fg">{title}</RadixDialog.Title>
-          {description && (
-            <RadixDialog.Description className="mt-1 -mb-0.5 text-[0.8125rem] leading-5 text-muted">{description}</RadixDialog.Description>
-          )}
+          <div className={cn("px-5 pt-[17px]", description && "pb-0.5")}>
+            <RadixDialog.Title className="pr-8 text-[15px] leading-[19px] font-medium tracking-[-0.075px] text-white">{title}</RadixDialog.Title>
+            {description && (
+              <RadixDialog.Description className="mt-2 text-[13px] leading-4 text-fg-soft">{description}</RadixDialog.Description>
+            )}
+          </div>
           {!hideClose && (
             <RadixDialog.Close
               aria-label={closeLabel}
-              className="absolute top-[0.8125rem] right-3.5 grid size-6 place-items-center rounded-sm text-muted transition-colors hover:bg-raised hover:text-fg"
+              className="absolute top-[13px] right-3 grid size-7 place-items-center rounded-md text-muted transition-colors duration-[140ms] ease-[ease] hover:bg-white/6 hover:text-fg"
             >
-              <X className="size-3.5" strokeWidth={1.75} />
+              <X className="size-[15px]" strokeWidth={1.5} />
             </RadixDialog.Close>
           )}
-          {children}
-          {footer && <div className="mt-5 -mr-1 flex justify-end gap-2">{footer}</div>}
+          {children != null && children !== false && <div className="bg-surface px-5 pt-3 pb-5">{children}</div>}
+          {footer && <div className={cn("flex justify-end gap-2 px-4 pb-4", (children == null || children === false) && "pt-4")}>{footer}</div>}
         </RadixDialog.Content>
       </RadixDialog.Overlay>
     </RadixDialog.Portal>
