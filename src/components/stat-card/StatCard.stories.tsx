@@ -3,6 +3,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { StatCard, StatGrid, type StatGridProps } from "./StatCard";
 
+const monthNames = ["Jan", "Feb", "Mar"];
+const dayLabel = (count: number, i: number) => {
+  const d = new Date(2025, 2, 9 - (count - 1 - i));
+  return `${monthNames[d.getMonth()]} ${d.getDate()}`;
+};
+const readings = (data: number[], read: (v: number) => string) =>
+  data.map((v, i) => ({ label: dayLabel(data.length, i), value: read(v) }));
 const meta = {
   title: "Data/Stat Card",
   component: StatCard,
@@ -14,6 +21,8 @@ const meta = {
     delta: { label: "16.5%", direction: "up", tone: "good" },
     deltaCaption: "vs last week",
     data: [62, 58, 46, 55, 39, 35, 59],
+    points: [62, 58, 46, 55, 39, 35, 59].map((v, i, all) => ({ label: dayLabel(all.length, i), value: `$${Math.round(v * 7.33)}` })),
+    chartLabel: "Spend per day",
     chart: "line",
     animate: true,
     className: "w-[314px]",
@@ -24,6 +33,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const wave = (n: number, base: number, amp: number, phase: number) =>
+  Array.from({ length: n }, (_, i) => Math.round(base + amp * Math.sin(i * 0.7 + phase) + (i * amp) / n));
+
+const spendWeek = [62, 58, 46, 55, 39, 35, 59];
+const tokensWeek = [64, 59, 60, 51, 51, 62, 65];
+const latencyWeek = [60, 51, 34, 36, 49, 43, 53];
+const errorsWeek = [42, 31, 35, 46, 42, 47, 54];
+const spendMonth = wave(30, 40, 12, 0);
+const tokensMonth = wave(30, 44, 14, 1);
+const latencyMonth = wave(30, 40, 10, 2);
+const errorsMonth = wave(30, 36, 9, 3);
+
 const week: StatGridProps["stats"] = [
   {
     id: "spend",
@@ -32,7 +53,9 @@ const week: StatGridProps["stats"] = [
     format: (n) => `$${n.toFixed(1)}k`,
     delta: { label: "16.5%", direction: "up", tone: "good" },
     deltaCaption: "vs last week",
-    data: [62, 58, 46, 55, 39, 35, 59],
+    data: spendWeek,
+    points: readings(spendWeek, (v) => `$${Math.round(v * 7.33)}`),
+    chartLabel: "Spend per day",
   },
   {
     id: "tokens",
@@ -41,7 +64,9 @@ const week: StatGridProps["stats"] = [
     format: (n) => `${n.toFixed(1)}M`,
     delta: { label: "8.2%", direction: "up", tone: "good" },
     deltaCaption: "vs last week",
-    data: [64, 59, 60, 51, 51, 62, 65],
+    data: tokensWeek,
+    points: readings(tokensWeek, (v) => `${(v * 0.6235).toFixed(1)}M`),
+    chartLabel: "Tokens per day",
     chart: "bars",
   },
   {
@@ -51,7 +76,9 @@ const week: StatGridProps["stats"] = [
     format: (n) => `${n.toFixed(2)}s`,
     delta: { label: "6.1%", direction: "down", tone: "good" },
     deltaCaption: "vs last week",
-    data: [60, 51, 34, 36, 49, 43, 53],
+    data: latencyWeek,
+    points: readings(latencyWeek, (v) => `${(0.54 + v / 75).toFixed(2)}s`),
+    chartLabel: "Latency per day",
   },
   {
     id: "errors",
@@ -60,15 +87,46 @@ const week: StatGridProps["stats"] = [
     format: (n) => `${n.toFixed(2)}%`,
     delta: { label: "12.3%", direction: "up", tone: "bad" },
     deltaCaption: "vs last week",
-    data: [42, 31, 35, 46, 42, 47, 54],
+    data: errorsWeek,
+    points: readings(errorsWeek, (v) => `${(v / 121).toFixed(2)}%`),
+    chartLabel: "Errors per day",
   },
 ];
 
 const month: StatGridProps["stats"] = [
-  { ...week[0], value: 11.4, delta: { label: "9.8%", direction: "up", tone: "good" }, deltaCaption: "vs last month", data: [40, 44, 39, 48, 52, 50, 58, 61, 57, 66] },
-  { ...week[1], value: 1084.2, delta: { label: "11.0%", direction: "up", tone: "good" }, deltaCaption: "vs last month", data: [48, 52, 50, 58, 61, 57, 66] },
-  { ...week[2], value: 1.21, delta: { label: "2.4%", direction: "down", tone: "good" }, deltaCaption: "vs last month", data: [58, 55, 57, 50, 46, 49, 44, 47, 42, 45] },
-  { ...week[3], value: 0.31, delta: { label: "4.0%", direction: "down", tone: "good" }, deltaCaption: "vs last month", data: [50, 46, 49, 41, 44, 38, 40, 36, 39, 35] },
+  {
+    ...week[0],
+    value: 13.4,
+    delta: { label: "24.1%", direction: "up", tone: "good" },
+    deltaCaption: "vs last month",
+    data: spendMonth,
+    points: readings(spendMonth, (v) => `$${Math.round(v * 7.33)}`),
+  },
+  {
+    ...week[1],
+    value: 1250,
+    format: (n) => `${(n / 1000).toFixed(2)}B`,
+    delta: { label: "11.7%", direction: "up", tone: "good" },
+    deltaCaption: "vs last month",
+    data: tokensMonth,
+    points: readings(tokensMonth, (v) => `${(v * 0.6235).toFixed(1)}M`),
+  },
+  {
+    ...week[2],
+    value: 1.14,
+    delta: { label: "9.4%", direction: "down", tone: "good" },
+    deltaCaption: "vs last month",
+    data: latencyMonth,
+    points: readings(latencyMonth, (v) => `${(0.54 + v / 75).toFixed(2)}s`),
+  },
+  {
+    ...week[3],
+    value: 0.4,
+    delta: { label: "0%", direction: "flat", tone: "neutral" },
+    deltaCaption: "vs last month",
+    data: errorsMonth,
+    points: readings(errorsMonth, (v) => `${(v / 121).toFixed(2)}%`),
+  },
 ];
 
 function UsageDemo({ onRangeChange }: { onRangeChange: (v: string) => void }) {
@@ -100,7 +158,7 @@ export const Static: Story = { args: { animate: false } };
 
 /** Every UI text replaced through `labels`. */
 export const Translated: Story = {
-  args: { label: "Gasto", deltaCaption: "vs semana passada", labels: { up: "Subida", down: "Descida" } },
+  args: { label: "Gasto", deltaCaption: "vs semana passada", labels: { up: "subida", down: "descida", chartHint: "use as setas para ler os valores" } },
 };
 
 /** The app owns the selected range (the grid also works uncontrolled with `defaultRange`). */
@@ -116,7 +174,7 @@ export const GridControlled: Story = {
         ]}
         range={range}
         onRangeChange={setRange}
-        labels={{ range: "Período", up: "Subida", down: "Descida" }}
+        labels={{ range: "Período", up: "subida", down: "descida", flat: "sem alteração" }}
         stats={range === "7d" ? week : month}
       />
     );

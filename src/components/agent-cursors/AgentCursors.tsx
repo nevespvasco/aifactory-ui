@@ -42,7 +42,8 @@ export type CursorDocBlock =
       /** Text that flows beside the image. */
       text?: string;
     }
-  | { id: string; type: "code"; code: string };
+  | { id: string; type: "code"; code: string }
+  | { id: string; type: "list"; items: string[] };
 
 export type CursorStep =
   | {
@@ -97,7 +98,7 @@ export interface CursorAgent {
   tone?: "solid" | "muted";
   /** What the agent does and when. The first step is when it joins. */
   steps: CursorStep[];
-  /** Spend shown in the label: `base` when it joins plus `perSecond` while it is present. */
+  /** Spend shown in the label: `base` when it joins plus `perSecond` for the time up to its latest step. */
   cost?: { base: number; perSecond: number };
 }
 
@@ -145,8 +146,8 @@ export interface AgentCursorsLabels {
   suggestions: (count: number) => string;
   /** Header count of agents present, e.g. "3 here". */
   present: (count: number) => string;
-  /** Accessible name of a comment pin and of its open thread. */
-  commentBy: (name: string) => string;
+  /** Accessible name of a comment pin and of its open thread; `text` is the comment body. */
+  commentBy: (name: string, text?: string) => string;
   /** Timestamp of a comment without a `time`. */
   now: string;
   /** Author of the viewer's own replies. */
@@ -209,15 +210,15 @@ export interface AgentCursorsProps extends Omit<HTMLAttributes<HTMLDivElement>, 
 /* ---------------------------------------------------------------- derive */
 
 const defaultLabels: AgentCursorsLabels = {
-  view: "View",
-  agents: "Agents",
+  view: "Views",
+  agents: "Agents in this document",
   here: "here",
   away: "away",
-  agentStatus: (name, status) => `${name}: ${status}`,
+  agentStatus: (name, status) => `Follow ${name} \u2013 ${status}`,
   agentTitle: (name, status) => `${name}${status ? ` – ${status}` : ""}`,
   suggestions: (n) => `${n} ${n === 1 ? "suggestion" : "suggestions"}`,
   present: (n) => `${n} here`,
-  commentBy: (name) => `Comment by ${name}`,
+  commentBy: (name, text) => `Comment from ${name}${text ? `: ${text}` : ""}`,
   now: "now",
   you: "You",
   reply: "Reply",
@@ -267,7 +268,8 @@ function derive(t: number, agents: CursorAgent[], blocks: CursorDocBlock[]) {
     const present = t >= joinedAt && t < leftAt;
     const st: AgentState = { present, status: "", cost: 0, joinedAt };
     if (t >= joinedAt && a.cost) {
-      st.cost = a.cost.base + (a.cost.perSecond * (Math.min(t, leftAt) - joinedAt)) / 1000;
+      const lastAt = steps.reduce((m, s) => (s.at <= t ? Math.max(m, s.at) : m), joinedAt);
+      st.cost = a.cost.base + (a.cost.perSecond * (Math.min(lastAt, leftAt) - joinedAt)) / 1000;
     }
     let sel: string | null = null;
     for (const s of steps) {
@@ -343,10 +345,23 @@ function Caret() {
   );
 }
 
+function Keyframes() {
+  return (
+    <>
+      <style href="ui-agent-cursors-blink" precedence="default">
+        {"@keyframes ui-agent-cursors-blink{50%{opacity:0}}"}
+      </style>
+      <style href="ui-agent-cursors-shimmer" precedence="default">
+        {"@keyframes ui-agent-cursors-shimmer{from{background-position:100% 0}to{background-position:0 0}}"}
+      </style>
+    </>
+  );
+}
+
 function CursorArrow() {
   return (
-    <svg aria-hidden width="18" height="20" viewBox="0 0 18 20" className="absolute -top-px -left-px drop-shadow-[0_1px_2px_rgb(0_0_0/0.45)]">
-      <path d="M2.2 2.400v15.600l4.400-5 8.600-1.100Z" fill="#dedee2" stroke="#dedee2" strokeWidth="2" strokeLinejoin="round" />
+    <svg aria-hidden width="17" height="21" viewBox="0 0 17 21" className="absolute top-[0.5px] left-0 text-white/70 drop-shadow-[0_1px_2px_rgb(0_0_0/0.45)]">
+      <path d="M2.2 2.4v16.6l4.4-5.2 7.6-1.1Z" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -356,7 +371,6 @@ function AgentAvatar({
   state,
   dimmed,
   pressed,
-  spin,
   labels: t,
   onClick,
 }: {
@@ -364,7 +378,6 @@ function AgentAvatar({
   state: AgentState;
   dimmed: boolean;
   pressed: boolean;
-  spin: boolean;
   labels: AgentCursorsLabels;
   onClick: () => void;
 }) {
@@ -377,48 +390,27 @@ function AgentAvatar({
       disabled={!state.present}
       onClick={onClick}
       className={cn(
-        "relative grid size-[1.4375rem] shrink-0 place-items-center rounded-full transition-[opacity,background-color] duration-300 ease-out-quint",
-        state.present ? "bg-[#29292b] hover:bg-[#343437]" : "opacity-45",
-        dimmed && "opacity-40",
-        pressed && "bg-[#3a3a3d]",
+        "relative grid size-6 shrink-0 place-items-center rounded-[50px] bg-card text-white/70 [box-shadow:0_0_0_1.5px_var(--color-card),inset_0_0_0_1px_rgb(255_255_255/0.08)] transition-[opacity,background-color] duration-[220ms]",
+        state.present ? (dimmed ? "opacity-40" : "opacity-100") : "opacity-40",
+        pressed && "bg-white/20",
       )}
     >
-      <span className={cn("grid size-3 place-items-center transition-transform duration-300 ease-out-quint [&>svg]:size-full", !state.present && "scale-[0.85]")}>
-        {agent.icon}
-      </span>
-      <svg
-        aria-hidden
-        viewBox="0 0 23 23"
-        className={cn(
-          "absolute inset-0 size-full -rotate-90 transition-opacity duration-300",
-          state.present ? "opacity-100" : "opacity-0",
-          state.present && spin && "animate-spin [animation-duration:2.6s]",
-        )}
-      >
-        <circle cx="11.5" cy="11.5" r="10.75" fill="none" stroke="#a0a0a6" strokeWidth="1" strokeLinecap="round" strokeDasharray="50 17.5" />
-      </svg>
+      <span className="grid size-3 place-items-center [&>svg]:size-full">{agent.icon}</span>
     </button>
   );
 }
 
 function CursorLabel({ agent, state, money }: { agent: CursorAgent; state: AgentState; money: (amount: number) => string }) {
-  const muted = agent.tone === "muted";
   // Narrow cards: the label slides left so it never leaves the card (--cx is the cursor x, set by the caller).
   return (
-    <div className="absolute top-[1.125rem] left-[0.875rem] isolate animate-slide-up whitespace-nowrap [animation-delay:120ms] @max-[43.5rem]:[translate:min(0px,calc(100cqw-var(--cx,0px)-100%-1.5rem))_0]">
-      <span aria-hidden className="absolute inset-x-3 -bottom-1 -z-20 h-4 rounded-full bg-linear-to-r from-[#ff5aa5] via-[#9d6bff] to-[#4a8dff] opacity-60 blur-[0.4375rem]" />
-      <span aria-hidden className="absolute inset-0 -z-10 translate-y-[1.5px] rounded-[0.5625rem] bg-linear-to-r from-[#ff7ab6] via-[#a77bff] to-[#5b9bff]" />
-      <div className={cn("rounded-[0.5625rem] px-[0.5625rem] pt-[0.25rem] pb-[0.3125rem] shadow-[0_4px_14px_rgb(0_0_0/0.35)]", muted ? "bg-[#cfcfd2]" : "bg-[#f8f8f9]")}>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[0.75rem] leading-[1.125rem] font-medium text-[#1b1b1d]">{agent.name}</span>
-          {agent.cost && (
-            <span className={cn("rounded-[0.25rem] px-[0.3125rem] text-[0.6875rem] leading-[1rem] text-[#2c2c2f] tabular-nums", muted ? "bg-[#bcbcc0]" : "bg-[#e6e6e9]")}>
-              {money(state.cost)}
-            </span>
-          )}
-        </div>
-        {state.status && <div className="text-[0.725rem] leading-[1.03125rem] text-[#48484d]">{state.status}</div>}
+    <div className="absolute top-[19.5px] left-[15px] whitespace-nowrap rounded-[8px] bg-linear-to-b from-[#f4f4f5] to-[#f4f4f5] px-[9px] pt-[5px] pb-[7px] text-[#141416] [box-shadow:0_8px_18px_-8px_rgb(238_62_158/0.5),6px_8px_18px_-8px_rgb(1_144_254/0.5),0_2px_6px_rgb(0_0_0/0.3)] @max-[43.5rem]:[translate:min(0px,calc(100cqw-var(--cx,0px)-100%-1.5rem))_0]">
+      <div className="flex h-4 items-center justify-between gap-3">
+        <span className="text-[12px] leading-[15px] font-medium">{agent.name}</span>
+        {agent.cost && (
+          <span className="rounded-[4px] bg-black/8 px-[5px] text-[10.5px] leading-4 font-medium tabular-nums">{money(state.cost)}</span>
+        )}
       </div>
+      {state.status && <div className="mt-0.5 text-[11.5px] leading-[14px]">{state.status}</div>}
     </div>
   );
 }
@@ -428,6 +420,32 @@ function CursorLabel({ agent, state, money }: { agent: CursorAgent; state: Agent
 interface Pt {
   x: number;
   y: number;
+}
+interface Rect extends Pt {
+  w: number;
+  h: number;
+}
+
+/** Client rects of `len` characters starting at `at` inside the text nodes of `root`. */
+function textRects(root: HTMLElement, at: number, len: number): DOMRect[] {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let pos = 0;
+  let start: [Node, number] | null = null;
+  let end: [Node, number] | null = null;
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const l = n.nodeValue?.length ?? 0;
+    if (!start && at < pos + l) start = [n, at - pos];
+    if (start && at + len <= pos + l) {
+      end = [n, at + len - pos];
+      break;
+    }
+    pos += l;
+  }
+  if (!start || !end) return [];
+  const r = document.createRange();
+  r.setStart(...start);
+  r.setEnd(...end);
+  return Array.from(r.getClientRects());
 }
 
 /**
@@ -490,14 +508,20 @@ export function AgentCursors({
 
   useEffect(() => {
     if (!play) return;
-    const id = setInterval(() => {
-      setTick((n) => {
-        if ((n + 1) * TICK < total) return n + 1;
-        if (!loop) return n;
-        return -1;
-      });
-    }, TICK);
-    return () => clearInterval(id);
+    let id = 0;
+    const start = setTimeout(() => {
+      id = window.setInterval(() => {
+        setTick((n) => {
+          if ((n + 1) * TICK < total) return n + 1;
+          if (!loop) return n;
+          return -1;
+        });
+      }, TICK);
+    }, TICK / 2);
+    return () => {
+      clearTimeout(start);
+      clearInterval(id);
+    };
   }, [play, total, loop]);
 
   // A new cycle starts: forget what the viewer did in the previous one.
@@ -541,6 +565,13 @@ export function AgentCursors({
     return m;
   }, [agents, comments]);
 
+  /** Blocks with a tracked change: their anchors are wrapped in spans, every other block keeps its text in one node. */
+  const spanned = useMemo(() => {
+    const set = new Set<string>();
+    for (const [k, m] of marks) if (m.edit) set.add(k.split("\u0000")[0]);
+    return set;
+  }, [marks]);
+
   const rootRef = useRef<HTMLDivElement>(null);
   const els = useRef(new Map<string, HTMLElement>());
   const setEl = useCallback(
@@ -551,21 +582,44 @@ export function AgentCursors({
     [],
   );
 
+  const blockText = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const b of blocks) m.set(b.id, b.type === "code" ? b.code : b.type === "list" ? b.items.join("") : b.type === "figure" ? (b.text ?? "") : b.text);
+    return m;
+  }, [blocks]);
   const [pos, setPos] = useState<Record<string, Pt>>({});
+  const [rects, setRects] = useState<Record<string, Rect>>({});
   const measure = useCallback(() => {
     const root = rootRef.current;
     if (!root) return;
     const o = root.getBoundingClientRect();
     const next: Record<string, Pt> = {};
+    const nextRects: Record<string, Rect> = {};
+    for (const [block, ms] of anchors) {
+      if (spanned.has(block)) continue;
+      const el = els.current.get(`tx:${block}`) ?? els.current.get(`b:${block}`);
+      const text = blockText.get(block);
+      if (!el || text == null) continue;
+      for (const m of ms) {
+        const i = text.indexOf(m);
+        const r = i < 0 ? undefined : textRects(el, i, m.length)[0];
+        if (r) nextRects[`a:${key(block, m)}`] = { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height };
+      }
+    }
     for (const a of agents) {
       const tg = states.get(a.id)?.target;
       if (!tg) continue;
       if (tg.match) {
         const k = key(tg.block, tg.match);
+        const plain = nextRects[`a:${k}`];
+        if (plain) {
+          next[a.id] = { x: plain.x, y: plain.y + plain.h - 6 };
+          continue;
+        }
         const el = els.current.get(tg.end ? `ins:${k}` : `a:${k}`);
-        const rects = el?.getClientRects();
-        if (!rects?.length) continue;
-        const r = tg.end ? rects[rects.length - 1] : rects[0];
+        const rs = el?.getClientRects();
+        if (!rs?.length) continue;
+        const r = tg.end ? rs[rs.length - 1] : rs[0];
         next[a.id] = { x: (tg.end ? r.right : r.left) - o.left, y: r.bottom - o.top - 5 };
       } else {
         const r = els.current.get(`fig:${tg.block}`)?.getBoundingClientRect();
@@ -579,6 +633,15 @@ export function AgentCursors({
     }
     // Keep every cursor inside the card (text scrolled out of a code block on a narrow card would park it outside).
     for (const a of agents) if (next[a.id]) next[a.id].x = Math.min(next[a.id].x, Math.max(0, o.width - 20));
+    setRects((prev) => {
+      const ks = Object.keys(nextRects);
+      if (
+        ks.length === Object.keys(prev).length &&
+        ks.every((k) => prev[k] && Math.abs(prev[k].x - nextRects[k].x) < 0.5 && Math.abs(prev[k].y - nextRects[k].y) < 0.5 && Math.abs(prev[k].w - nextRects[k].w) < 0.5)
+      )
+        return prev;
+      return nextRects;
+    });
     setPos((prev) => {
       const ks = Object.keys(next);
       if (
@@ -588,7 +651,7 @@ export function AgentCursors({
         return prev;
       return next;
     });
-  }, [agents, comments, states]);
+  }, [agents, comments, states, anchors, spanned, blockText]);
 
   useLayoutEffect(measure);
   useEffect(() => {
@@ -606,6 +669,7 @@ export function AgentCursors({
 
   /* ---- text with anchors, selections and tracked changes */
   const renderText = (blockId: string, text: string) => {
+    if (!spanned.has(blockId)) return text;
     const found = (anchors.get(blockId) ?? [])
       .map((m) => ({ m, i: text.indexOf(m) }))
       .filter((f) => f.i >= 0)
@@ -671,15 +735,18 @@ export function AgentCursors({
   const agentById = (id: string) => agents.find((a) => a.id === id);
   const ordered = [...agents].sort((p, q) => (states.get(p.id)?.joinedAt ?? 0) - (states.get(q.id)?.joinedAt ?? 0));
 
+  const pad = "px-11";
+
   return (
-    <Tabs.Root {...props} value={table ? view : "doc"} onValueChange={(v) => setView(v as "doc" | "table")} className={cn("@container w-[43.875rem] max-w-full", className)}>
+    <Tabs.Root {...props} value={table ? view : "doc"} onValueChange={(v) => setView(v as "doc" | "table")} className={cn("@container w-[43.75rem] max-w-full", className)}>
+      <Keyframes />
       {table && (
-        <Tabs.List aria-label={l.view} className="mb-[0.3125rem] flex gap-1.5">
+        <Tabs.List aria-label={l.view} className="mb-1.5 flex gap-1.5">
           {(["doc", "table"] as const).map((v) => (
             <Tabs.Trigger
               key={v}
               value={v}
-              className="h-7 rounded-lg border border-transparent bg-[#29292b] px-[0.625rem] text-[0.78125rem] font-medium text-muted transition-colors duration-150 ease-out-quint hover:text-fg data-[state=active]:border-line data-[state=active]:bg-[#1c1c1e] data-[state=active]:text-fg"
+              className="h-7 rounded-[6px] bg-white/6 px-2.5 text-[13px] font-medium text-subtle transition-[color,background-color,box-shadow] duration-[160ms] hover:text-fg data-[state=active]:bg-card data-[state=active]:text-fg data-[state=active]:ring-card"
             >
               {tabLabels[v]}
             </Tabs.Trigger>
@@ -687,142 +754,192 @@ export function AgentCursors({
         </Tabs.List>
       )}
 
-      <div ref={rootRef} className="relative rounded-xl border border-line bg-[#1c1c1e]">
-        {/* Header */}
-        <div className="flex h-11 items-center border-b border-line pr-[0.625rem] pl-4 @max-[40rem]:h-auto @max-[40rem]:min-h-11 @max-[40rem]:flex-wrap @max-[40rem]:gap-y-1 @max-[40rem]:py-1.5">
-          <FileText aria-hidden className="size-[0.875rem] shrink-0 text-[#77777d]" strokeWidth={1.75} />
-          <span className="ml-[0.5625rem] min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-[#8a8a90]">{path}</span>
-          <div role="group" aria-label={l.agents} className="flex shrink-0 items-center gap-1">
-            {agents.map((a) => (
-              <AgentAvatar
-                key={a.id}
-                agent={a}
-                state={
-                  // An agent whose comment was just posted stays lit even after its cursor has left.
-                  posted.some((c) => c.at != null && c.agentId === a.id) ? { ...states.get(a.id)!, present: true } : states.get(a.id)!
-                }
-                dimmed={!!focus && focus !== a.id}
-                pressed={focus === a.id}
-                spin={play}
-                labels={l}
-                onClick={() => {
-                  const next = focus === a.id ? null : a.id;
-                  setFocus(next);
-                  onAgentSelect?.(next ? a : null);
-                }}
-              />
-            ))}
-          </div>
-          <span role="status" className="ml-[0.5625rem] shrink-0 text-[0.78125rem] text-[#77777d] tabular-nums">
-            {suggestions > 0 ? l.suggestions(suggestions) : l.present(presentCount)}
-          </span>
-          {hasCost && spend > 0 && (
-            <span className="ml-2 shrink-0 text-[0.8125rem] font-semibold text-fg tabular-nums">
-              {money(spend)}
+      <div className="relative">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-xl [box-shadow:0_0_0_1px_rgb(255_255_255/0.09),0_1px_2px_rgb(0_0_0/0.043),0_2px_10px_rgb(0_0_0/0.05)]"
+        />
+        <div ref={rootRef} className="relative min-h-[620px] rounded-xl bg-card">
+          {/* Header */}
+          <div className="flex h-11 items-center pr-2.5 pl-3.5 @max-[40rem]:h-auto @max-[40rem]:min-h-11 @max-[40rem]:flex-wrap @max-[40rem]:gap-y-1 @max-[40rem]:py-1.5">
+            <FileText aria-hidden className="size-4 shrink-0 text-subtle" strokeWidth={1.75} />
+            <span className="ml-2 min-w-0 flex-1 truncate text-[13px] leading-4 font-medium text-subtle">{path}</span>
+            <div role="group" aria-label={l.agents} className="flex shrink-0 items-center gap-[3px]">
+              {agents.map((a) => (
+                <AgentAvatar
+                  key={a.id}
+                  agent={a}
+                  state={
+                    // An agent whose comment was just posted stays lit even after its cursor has left.
+                    posted.some((c) => c.at != null && c.agentId === a.id) ? { ...states.get(a.id)!, present: true } : states.get(a.id)!
+                  }
+                  dimmed={!!focus && focus !== a.id}
+                  pressed={focus === a.id}
+                  labels={l}
+                  onClick={() => {
+                    const next = focus === a.id ? null : a.id;
+                    setFocus(next);
+                    onAgentSelect?.(next ? a : null);
+                  }}
+                />
+              ))}
+            </div>
+            <span className="ml-2 shrink-0 text-[12px] leading-[15px] text-subtle tabular-nums">
+              {suggestions > 0 ? l.suggestions(suggestions) : l.present(presentCount)}
+              {hasCost && spend > 0 && <b className="ml-2 font-medium text-white">{money(spend)}</b>}
             </span>
-          )}
-          <button
-            type="button"
-            disabled={!suggestions}
-            onClick={acceptAll}
-            className="ml-2 h-7 shrink-0 rounded-lg bg-[#f4f4f5] px-[0.625rem] text-[0.8125rem] font-medium text-[#1c1c1e] transition-[background-color,color,transform] duration-200 ease-out-quint hover:bg-white active:scale-[0.97] disabled:bg-[#38383b] disabled:text-[#6f6f75]"
-          >
-            {acceptLabel}
-          </button>
-        </div>
+            <button
+              type="button"
+              disabled={!suggestions}
+              onClick={acceptAll}
+              className="ml-2 h-7 shrink-0 rounded-[6px] bg-white/92 px-2.5 text-[13px] font-medium text-[#141416] transition-[background-color,transform] duration-200 ease-out-quint hover:bg-white active:scale-[0.97] disabled:bg-white/18 disabled:text-[#141416]/88"
+            >
+              {acceptLabel}
+            </button>
+          </div>
 
-        {/* Document */}
-        <Tabs.Content value="doc" className="outline-none">
-          <div
-            className={cn(
-              "px-[2.75rem] pt-8 pb-7 transition-[opacity,filter] duration-300 ease-out-quint",
-              contentIn ? "opacity-100 blur-none" : "opacity-0 blur-[0.1875rem]",
-            )}
-          >
-            {blocks.map((b, i) => {
-              const prev = blocks[i - 1];
-              const gap = !prev
-                ? ""
-                : b.type === "heading"
-                  ? "mt-[1.625rem]"
-                  : prev.type === "heading"
-                    ? prev.level === 2
-                      ? "mt-2"
-                      : "mt-3"
-                    : "mt-4";
-              if (b.type === "heading") {
-                const H = b.level === 2 ? "h4" : "h3";
-                return (
-                  <H
-                    key={b.id}
-                    ref={setEl(`b:${b.id}`)}
-                    className={cn(
-                      gap,
-                      b.level === 2 ? "text-[0.90625rem] leading-[1.375rem] font-medium" : "text-[1.25rem] leading-7 font-medium tracking-[-0.012em]",
-                      b.muted ? "text-[#6c6c72]" : "text-[#f4f4f5]",
-                    )}
-                  >
-                    {renderText(b.id, b.text)}
-                  </H>
-                );
-              }
-              if (b.type === "paragraph")
-                return (
-                  <p
-                    key={b.id}
-                    ref={setEl(`b:${b.id}`)}
-                    className={cn(gap, "text-[0.84375rem] leading-[1.375rem]", b.muted ? "text-[#66666c]" : "text-[#c2c2c7]")}
-                  >
-                    {renderText(b.id, b.text)}
-                  </p>
-                );
-              if (b.type === "code")
-                return (
-                  <pre
-                    key={b.id}
-                    ref={setEl(`b:${b.id}`)}
-                    className={cn(gap, "overflow-x-auto rounded-lg border border-line bg-[#222224] px-[0.875rem] py-[0.6875rem] font-mono text-[0.78125rem] leading-[1.1875rem] text-[#c2c2c7]")}
-                  >
-                    <code>{renderText(b.id, b.code)}</code>
-                  </pre>
-                );
-              const f = figures.get(b.id)!;
-              return (
-                <div key={b.id} ref={setEl(`b:${b.id}`)} className={cn(gap, "flex items-start gap-6 @max-[34rem]:flex-col @max-[34rem]:gap-3")}>
-                  <div
-                    ref={setEl(`fig:${b.id}`)}
-                    role="img"
-                    aria-label={b.alt}
-                    className="relative shrink-0 overflow-visible rounded-lg bg-linear-to-br from-[#2b2b2d] to-[#39393b]"
-                    style={{ width: f.width, height: b.height }}
-                  >
-                    {b.media && <div className="absolute inset-0 overflow-hidden rounded-lg [&>*]:size-full [&>*]:object-cover">{b.media}</div>}
-                    <span
-                      aria-hidden
+          {/* Document */}
+          <Tabs.Content value="doc" className="outline-none">
+            <div
+              key={cycle}
+              className={cn(
+                pad,
+                "pt-[34px] pb-7 transition-opacity duration-300 animate-[ui-in_0.38s_cubic-bezier(0.32,0.72,0.24,1)_both] [--in-blur:2px] [--in-y:4px]",
+                contentIn ? "opacity-100" : "opacity-0",
+              )}
+            >
+              {blocks.map((b, i) => {
+                const prev = blocks[i - 1];
+                const gap = !prev
+                  ? ""
+                  : b.type === "heading"
+                    ? b.level === 2
+                      ? "mt-7"
+                      : "mt-[26px]"
+                    : prev.type === "heading"
+                      ? prev.level === 2
+                        ? "mt-[11px]"
+                        : "mt-3.5"
+                      : "mt-4";
+                if (b.type === "heading") {
+                  const H = b.level === 2 ? "h4" : "h3";
+                  return (
+                    <H
+                      key={b.id}
+                      ref={setEl(`b:${b.id}`)}
                       className={cn(
-                        "pointer-events-none absolute -inset-px rounded-[0.1875rem] border-[1.5px] border-white/90 transition-opacity",
-                        f.selected ? "opacity-100" : "opacity-0",
+                        gap,
+                        b.level === 2 ? "text-[14.5px] leading-[17px] font-medium tracking-[-0.145px]" : "text-[20px] leading-6 font-medium tracking-[-0.2px]",
+                        b.muted ? "text-white/40" : "text-white",
                       )}
-                    />
-                    {f.handles && (
-                      <>
-                        {["-top-1 -left-1", "-top-1 -right-1", "-bottom-1 -left-1", "-bottom-1 -right-1"].map((p) => (
-                          <span key={p} aria-hidden className={cn("absolute size-2 rounded-[0.15625rem] border-[1.5px] border-white bg-[#232325]", p)} />
-                        ))}
+                    >
+                      {renderText(b.id, b.text)}
+                    </H>
+                  );
+                }
+                if (b.type === "paragraph")
+                  return (
+                    <p
+                      key={b.id}
+                      ref={setEl(`b:${b.id}`)}
+                      className={cn(gap, "text-[13.5px] leading-[22px]", b.muted ? "text-white/40" : "text-white/70")}
+                    >
+                      {renderText(b.id, b.text)}
+                    </p>
+                  );
+                if (b.type === "list")
+                  return (
+                    <ul key={b.id} ref={setEl(`b:${b.id}`)} className={cn(gap, "list-disc space-y-1 pl-5 text-[13.5px] leading-[22px] text-white/70 marker:text-white/30")}>
+                      {b.items.map((it) => (
+                        <li key={it}>{it}</li>
+                      ))}
+                    </ul>
+                  );
+                if (b.type === "code")
+                  return (
+                    <pre
+                      key={b.id}
+                      ref={setEl(`b:${b.id}`)}
+                      className={cn(gap, "overflow-x-auto rounded-[8px] bg-white/4 px-3.5 py-3 text-[12px] leading-[19px] text-white/90 ring-inset-soft")}
+                    >
+                      <code className="[font-family:ui-monospace,SFMono-Regular,Menlo,monospace]">{renderText(b.id, b.code)}</code>
+                    </pre>
+                  );
+                const f = figures.get(b.id)!;
+                return (
+                  <div key={b.id} ref={setEl(`b:${b.id}`)} className={cn(gap, "flex items-start gap-6 @max-[34rem]:flex-col @max-[34rem]:gap-3")}>
+                    <div
+                      ref={setEl(`fig:${b.id}`)}
+                      role="img"
+                      aria-label={b.alt}
+                      className="relative shrink-0 overflow-visible rounded-[8px] bg-white/5"
+                      style={{ width: f.width, height: b.height }}
+                    >
+                      {b.media ? (
+                        <div className="absolute inset-0 overflow-hidden rounded-lg [&>*]:size-full [&>*]:object-cover">{b.media}</div>
+                      ) : (
                         <span
                           aria-hidden
-                          className="absolute bottom-[0.6875rem] left-1/2 -translate-x-1/2 rounded-[0.25rem] bg-white/80 px-[0.4375rem] text-[0.6875rem] leading-[1.125rem] font-medium whitespace-nowrap text-white tabular-nums"
-                        >
-                          {Math.round(f.width * pixelRatio)} × {Math.round(b.height * pixelRatio)}
-                        </span>
-                      </>
+                          className="absolute inset-0 rounded-[8px] bg-[linear-gradient(100deg,transparent_20%,rgb(255_255_255/0.06)_50%,transparent_80%)] bg-[length:200%_100%] animate-[ui-agent-cursors-shimmer_1.6s_linear_infinite]"
+                        />
+                      )}
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "pointer-events-none absolute -inset-px rounded-[0.1875rem] border-[1.5px] border-white/90 transition-opacity",
+                          f.selected ? "opacity-100" : "opacity-0",
+                        )}
+                      />
+                      {f.handles && (
+                        <>
+                          {["-top-1 -left-1", "-top-1 -right-1", "-bottom-1 -left-1", "-bottom-1 -right-1"].map((p) => (
+                            <span key={p} aria-hidden className={cn("absolute size-2 rounded-[0.15625rem] border-[1.5px] border-white bg-[#232325]", p)} />
+                          ))}
+                          <span
+                            aria-hidden
+                            className="absolute bottom-[0.6875rem] left-1/2 -translate-x-1/2 rounded-[0.25rem] bg-white/80 px-[0.4375rem] text-[0.6875rem] leading-[1.125rem] font-medium whitespace-nowrap text-white tabular-nums"
+                          >
+                            {Math.round(f.width * pixelRatio)} × {Math.round(b.height * pixelRatio)}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    {b.text && (
+                      <p ref={setEl(`tx:${b.id}`)} className="min-w-0 flex-1 text-[13.5px] leading-[22px] text-white/70">
+                        {renderText(b.id, b.text)}
+                      </p>
                     )}
                   </div>
-                  {b.text && <p className="min-w-0 flex-1 text-[0.84375rem] leading-[1.375rem] text-[#c2c2c7]">{renderText(b.id, b.text)}</p>}
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+
+            {/* Selections and carets over text that keeps its single text node */}
+            <div aria-hidden className="pointer-events-none absolute inset-0">
+              {agents.flatMap((a) => {
+                const st = states.get(a.id)!;
+                const tg = st.target;
+                if (!st.present || !tg?.match || tg.end) return [];
+                const k = key(tg.block, tg.match);
+                const r = rects[`a:${k}`];
+                if (!r || spanned.has(tg.block)) return [];
+                const sel = marks.get(k)?.selected;
+                return [
+                  sel && (
+                    <span
+                      key={`s-${cycle}-${a.id}`}
+                      className="absolute rounded-[3px] bg-[#e4e4e7]/16 animate-[ui-fade_0.22s_ease_both]"
+                      style={{ left: r.x - 1, top: r.y, width: r.w + 2.5, height: r.h }}
+                    />
+                  ),
+                  <span
+                    key={`c-${cycle}-${a.id}`}
+                    className="absolute w-[1.5px] rounded-[1px] bg-[#e4e4e7] animate-[ui-agent-cursors-blink_1.1s_steps(1)_infinite]"
+                    style={{ left: r.x - 0.5, top: r.y, height: r.h }}
+                  />,
+                ];
+              })}
+            </div>
 
           {/* Comment pins beside the page */}
           {posted.map((c) => {
@@ -830,20 +947,23 @@ export function AgentCursors({
             const a = agentById(c.agentId);
             if (!p || !a || open?.id === c.id) return null;
             return (
-              <button
+              <div
                 key={c.id}
-                type="button"
-                aria-label={l.commentBy(a.name)}
-                aria-expanded={false}
-                onClick={() => setOpenId(c.id)}
                 className={cn(
-                  "absolute left-[1.1875rem] grid size-7 place-items-center rounded-full rounded-bl-[0.3125rem] bg-[#f8f8f9] shadow-[0_2px_8px_rgb(0_0_0/0.4)] transition-[opacity,transform] duration-300 ease-out-quint hover:scale-110",
-                  contentIn ? "opacity-100" : "opacity-50",
+                  "absolute left-[18px] grid size-7 place-items-center rounded-[14px] bg-[#f4f4f5] text-[#141416] [box-shadow:0_0_0_1px_rgb(0_0_0/0.08),0_8px_20px_-8px_rgb(0_0_0/0.45)]",
+                  !contentIn && "invisible",
                 )}
                 style={{ top: p.y - 16 }}
               >
-                <span className="grid size-[0.8125rem] place-items-center [&>svg]:size-full">{a.icon}</span>
-              </button>
+                <span className="grid size-3.5 place-items-center [&>svg]:size-full">{a.icon}</span>
+                <button
+                  type="button"
+                  aria-label={l.commentBy(a.name, c.text)}
+                  aria-expanded={false}
+                  onClick={() => setOpenId(c.id)}
+                  className="absolute inset-0 rounded-[14px]"
+                />
+              </div>
             );
           })}
 
@@ -852,7 +972,7 @@ export function AgentCursors({
               <div
                 key={`${cycle}-${open.id}`}
                 role="dialog"
-                aria-label={l.commentBy(agentById(open.agentId)!.name)}
+                aria-label={l.commentBy(agentById(open.agentId)!.name, open.text)}
                 onKeyDown={(e) => e.key === "Escape" && closeThread(open)}
                 className="absolute left-[1.125rem] z-30 w-[15.375rem] origin-top-left animate-pop-in rounded-[0.6875rem] bg-[#f8f8f9] p-[0.6875rem] pt-[0.5625rem] text-[#1b1b1d] shadow-[0_10px_30px_-6px_rgb(0_0_0/0.6),0_2px_6px_rgb(0_0_0/0.3)]"
                 style={{ top: pos[`c:${open.id}`].y - (open.match ? 20 : -18) }}
@@ -923,7 +1043,7 @@ export function AgentCursors({
                       : undefined,
                   }}
                 >
-                  <div className="animate-pop-in">
+                  <div className="animate-[ui-pop_0.3s_cubic-bezier(0.32,0.72,0.24,1)_both]">
                     <CursorArrow />
                     <CursorLabel agent={a} state={st} money={money} />
                   </div>
@@ -934,7 +1054,7 @@ export function AgentCursors({
         </Tabs.Content>
 
         {table && (
-          <Tabs.Content value="table" className="px-[2.75rem] pt-7 pb-7 outline-none">
+          <Tabs.Content value="table" className="px-11 pt-7 pb-7 outline-none">
             <table className="w-full border-collapse text-left text-[0.8125rem]">
               <thead>
                 <tr>
@@ -959,6 +1079,8 @@ export function AgentCursors({
             </table>
           </Tabs.Content>
         )}
+        <span role="status" className="sr-only absolute top-full left-0 m-0" />
+        </div>
       </div>
     </Tabs.Root>
   );

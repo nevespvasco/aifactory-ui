@@ -43,7 +43,7 @@ const blocks: CursorDocBlock[] = [
     type: "figure",
     width: 306,
     height: 88,
-    alt: "Hero image of the brief",
+    alt: "Image loading",
     text: "The hero is the brief itself: one calm screen a team lead reads on Monday morning. Short, current and written from the work, so the week starts without a status meeting.",
   },
   { id: "rollout", type: "heading", level: 2, text: "Rollout" },
@@ -52,8 +52,13 @@ const blocks: CursorDocBlock[] = [
     type: "code",
     code: 'const rollout = {\n  waitlist: "Nov 3",\n  everyone: "second week of November",\n};',
   },
-  { id: "week", type: "paragraph", muted: true, text: "Launch week: one short post, a demo video and an email to the waitlist." },
-  { id: "ships", type: "heading", level: 2, muted: true, text: "What ships" },
+  { id: "week", type: "paragraph", text: "Launch week: one short post, a demo video and an email to the waitlist." },
+  { id: "ships", type: "heading", level: 2, text: "What ships" },
+  {
+    id: "ship-list",
+    type: "list",
+    items: ["Daily briefs for every project, written from the work itself", "Nudges when a task has been quiet for too long"],
+  },
 ];
 
 const agents: CursorAgent[] = [
@@ -61,10 +66,10 @@ const agents: CursorAgent[] = [
     id: "researcher",
     name: "Researcher",
     icon: ClaudeMark,
-    cost: { base: 0.055, perSecond: 0.029 },
+    cost: { base: 0.1, perSecond: 0.05 },
     steps: [
       { at: 400, type: "move", block: "intro", match: "about 40%", status: "Checking the numbers" },
-      { at: 1800, type: "select", block: "intro", match: "about 40%" },
+      { at: 1600, type: "select", block: "intro", match: "about 40%" },
       { at: 2700, type: "replace", block: "intro", match: "about 40%", text: "38%", delay: 200, typeMs: 200, status: "Fixing the number" },
       { at: 5400, type: "leave" },
     ],
@@ -73,9 +78,9 @@ const agents: CursorAgent[] = [
     id: "designer",
     name: "Designer",
     icon: GeminiMark,
-    cost: { base: 0.1, perSecond: 0.03 },
+    cost: { base: 0.2, perSecond: 0.03 },
     steps: [
-      { at: 900, type: "move", block: "hero", x: 0.55, y: 0.54, status: "Waiting for the render" },
+      { at: 650, type: "move", block: "hero", x: 0.545, y: 0.49, status: "Waiting for the render" },
       { at: 2800, type: "move", block: "hero", x: 1, y: 1, status: "Resizing the hero" },
       { at: 3400, type: "resize", block: "hero", width: 220, delay: 300, duration: 500 },
       { at: 4300, type: "move", block: "hero", x: 0.58, y: 0.56, status: "Looks right" },
@@ -86,11 +91,10 @@ const agents: CursorAgent[] = [
     id: "coder",
     name: "Coder",
     icon: MistralMark,
-    tone: "muted",
-    cost: { base: 0.075, perSecond: 0.02 },
+    cost: { base: 0.03, perSecond: 0.045 },
     steps: [
-      { at: 1100, type: "move", block: "config", match: "second week of November", status: "Reading the config" },
-      { at: 2100, type: "select", block: "config", match: "second week of November", status: "Fixing the date" },
+      { at: 900, type: "move", block: "config", match: "second week of November", status: "Reading the config" },
+      { at: 2000, type: "select", block: "config", match: "second week of November", status: "Fixing the date" },
       { at: 3400, type: "replace", block: "config", match: "second week of November", text: "Nov 10", delay: 300, typeMs: 100 },
     ],
   },
@@ -98,9 +102,9 @@ const agents: CursorAgent[] = [
     id: "writer",
     name: "Writer",
     icon: OpenAIMark,
-    cost: { base: 0.065, perSecond: 0.017 },
+    cost: { base: 0.05, perSecond: 0.03 },
     steps: [
-      { at: 1400, type: "move", block: "title", match: "brief", status: "Reading the brief" },
+      { at: 1150, type: "move", block: "title", match: "brief", status: "Reading the brief" },
       { at: 2400, type: "status", status: "Finding a sharper title" },
       { at: 2500, type: "select", block: "title", match: "brief" },
       { at: 4200, type: "replace", block: "title", match: "brief", text: "plan", delay: 300, typeMs: 130, status: "Renaming" },
@@ -112,7 +116,13 @@ const agents: CursorAgent[] = [
 // The recording ends as the Researcher's thread opens and never shows a comment body:
 // both comment texts below are placeholders written for the story.
 const comments: CursorComment[] = [
-  { id: "c-config", agentId: "coder", block: "config", text: "Is Nov 3 still the waitlist date?", time: "2 min" },
+  {
+    id: "c-config",
+    agentId: "coder",
+    block: "config",
+    text: "Should waitlist and everyone share one date format? I'd use the short form.",
+    time: "2 min",
+  },
   {
     id: "c-number",
     agentId: "researcher",

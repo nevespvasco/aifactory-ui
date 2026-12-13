@@ -6,10 +6,18 @@ import { useControllableState } from "@/lib/use-controllable-state";
 export interface StatDelta {
   /** Text inside the badge, e.g. `16.5%`. */
   label: string;
-  /** Arrow direction. */
-  direction: "up" | "down";
+  /** Arrow direction; `flat` shows no arrow. */
+  direction: "up" | "down" | "flat";
   /** Whether the change is good (green) or bad (red). Defaults to good. */
   tone?: "good" | "bad" | "neutral";
+}
+
+/** One reading of the chart: shown in the tooltip while the point is active. */
+export interface StatPoint {
+  /** What the point is, e.g. a date. */
+  label: ReactNode;
+  /** The reading, e.g. `$403`. */
+  value: ReactNode;
 }
 
 /** UI text of a stat card, so it can be translated. */
@@ -18,9 +26,21 @@ export interface StatCardLabels {
   up: string;
   /** Screen-reader text of a downward delta. */
   down: string;
+  /** Screen-reader text of a delta without change. */
+  flat: string;
+  /** Second half of the chart's accessible name, after the chart title. */
+  chartHint: string;
+  /** Chart title when `chartLabel` is not given; the card label goes in front. */
+  perDay: string;
 }
 
-const defaultCardLabels: StatCardLabels = { up: "Up", down: "Down" };
+const defaultCardLabels: StatCardLabels = {
+  up: "up",
+  down: "down",
+  flat: "unchanged",
+  chartHint: "use the arrow keys to read the values",
+  perDay: "per day",
+};
 
 export interface StatCardProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Metric name. */
@@ -37,40 +57,57 @@ export interface StatCardProps extends Omit<HTMLAttributes<HTMLElement>, "title"
   data?: number[];
   /** Chart type. */
   chart?: "line" | "bars";
-  /** Chart colour. */
+  /** Chart colour. Defaults to the text colour for lines and blue for bars. */
   color?: string;
   /** Count-up and chart reveal on mount / value change. */
   animate?: boolean;
+  /** One reading per entry of `data`, shown in a tooltip while a point is hovered or reached with the arrow keys. */
+  points?: StatPoint[];
+  /** Accessible title of the chart. Defaults to the label followed by `labels.perDay`. */
+  chartLabel?: string;
+  /** Point shown in the tooltip (controlled). `null` for none. */
+  activeIndex?: number | null;
+  /** Initially active point when uncontrolled. */
+  defaultActiveIndex?: number | null;
+  /** Called when the active point changes. */
+  onActiveIndexChange?: (index: number | null) => void;
+  /** Called when the card is clicked (the whole card is one button). */
+  onSelect?: () => void;
   /** Override any UI text. */
   labels?: Partial<StatCardLabels>;
 }
 
 const W = 282;
-const H = 36;
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 4);
+const H = 40;
+const COUNT_STEPS = 14;
+const COUNT_TICK = 48;
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 2);
 
-function useCountUp(target: number, enabled: boolean, duration = 800) {
-  const [shown, setShown] = useState(enabled ? target * 0.9 : target);
-  const from = useRef(enabled ? target * 0.9 : target);
+function useCountUp(target: number, enabled: boolean) {
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  const first = useRef(true);
   useEffect(() => {
     if (!enabled) {
       setShown(target);
       from.current = target;
       return;
     }
-    const start = performance.now();
-    const origin = from.current;
-    let raf = 0;
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
-      const v = origin + (target - origin) * easeOut(t);
+    const origin = first.current ? 0 : from.current;
+    first.current = false;
+    let step = 0;
+    let id = 0;
+    setShown(origin);
+    const tick = () => {
+      step += 1;
+      const v = origin + (target - origin) * easeOut(step / COUNT_STEPS);
       from.current = v;
       setShown(v);
-      if (t < 1) raf = requestAnimationFrame(tick);
+      if (step < COUNT_STEPS) id = window.setTimeout(tick, COUNT_TICK);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, enabled, duration]);
+    id = window.setTimeout(tick, 2);
+    return () => window.clearTimeout(id);
+  }, [target, enabled]);
   return shown;
 }
 
@@ -83,8 +120,14 @@ export function StatCard({
   deltaCaption,
   data,
   chart = "line",
-  color = "#0b8fff",
+  color,
   animate = true,
+  points,
+  chartLabel,
+  activeIndex: activeProp,
+  defaultActiveIndex = null,
+  onActiveIndexChange,
+  onSelect,
   labels,
   className,
   ...rest
@@ -94,117 +137,223 @@ export function StatCard({
   const play = animate && !reduce;
   const shown = useCountUp(value, play);
   const gid = useId();
-  const [revealed, setRevealed] = useState(!play);
-  useEffect(() => {
-    if (!play) return;
-    const raf = requestAnimationFrame(() => setRevealed(true));
-    return () => cancelAnimationFrame(raf);
-  }, [play]);
+  const [active, setActive] = useControllableState<number | null>({
+    value: activeProp,
+    defaultValue: defaultActiveIndex,
+    onChange: (v) => onActiveIndexChange?.(v),
+  });
 
   const tone = delta?.tone ?? "good";
+  const flat = delta?.direction === "flat" || tone === "neutral";
+  const dirText = delta ? (delta.direction === "up" ? t.up : delta.direction === "down" ? t.down : t.flat) : "";
+  const labelText = typeof label === "string" ? label : undefined;
+  const summary = [
+    `${labelText ?? ""}${labelText ? ": " : ""}${format(value)}`,
+    delta ? `${dirText}${delta.direction === "flat" ? "" : ` ${delta.label}`}${typeof deltaCaption === "string" ? ` ${deltaCaption}` : ""}` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const count = data?.length ?? 0;
+  const groupName = `${chartLabel ?? `${labelText ?? ""} ${t.perDay}`.trim()} \u2013 ${t.chartHint}`;
+
+  const move = (to: number | null) => setActive(to === null ? null : Math.max(0, Math.min(count - 1, to)));
 
   return (
-    <article {...rest} className={cn("flex min-w-0 flex-col rounded-xl border border-line bg-surface p-4 shadow-card", className)}>
-      <h3 className="text-[0.8125rem] leading-4 text-muted">{label}</h3>
-      <p className="mt-1.5 text-2xl font-medium leading-7 tracking-[-0.01em] text-fg tabular-nums">
-        <span className="sr-only">{format(value)}</span>
-        <span aria-hidden>{format(shown)}</span>
-      </p>
-      {delta ? (
-        <p className="mt-1.5 flex items-center gap-1.5 text-xs leading-5 text-subtle">
-          <span
-            className={cn(
-              "inline-flex h-5 items-center gap-1 rounded-[0.3125rem] px-1.5 font-medium tabular-nums tracking-wide",
-              tone === "good" && "bg-success-bg text-success",
-              tone === "bad" && "bg-danger-bg text-[#f08377]",
-              tone === "neutral" && "bg-raised text-muted",
-            )}
-          >
-            <svg aria-hidden viewBox="0 0 6 5" className={cn("h-[0.3125rem] w-1.5", delta.direction === "down" && "rotate-180")}>
-              <path d="M3 0 6 5H0Z" fill="currentColor" />
-            </svg>
-            <span className="sr-only">{delta.direction === "up" ? t.up : t.down}</span>
-            {delta.label}
+    <section
+      {...rest}
+      className={cn(
+        "relative flex min-w-0 flex-col rounded-[10px] bg-surface p-4 ring-card transition-shadow duration-[160ms] hover:ring-card-strong",
+        className,
+      )}
+    >
+      <button
+        type="button"
+        aria-label={summary}
+        onClick={onSelect}
+        className="absolute inset-0 rounded-[10px] outline-none"
+      />
+      <div className="pointer-events-none relative flex min-w-0 flex-col">
+        <span className="block text-[13px] leading-4 tabular-nums text-fg-soft">{label}</span>
+        <span className="mt-[5px] block text-[24px] font-medium leading-[29px] tracking-[-0.24px] text-white tabular-nums">
+          <span aria-hidden>{format(shown)}</span>
+          <span className="sr-only">{format(value)}</span>
+        </span>
+        {delta ? (
+          <span className="mt-1.5 flex items-center gap-1.5 text-[12px] leading-[15px] tabular-nums text-muted">
+            <span
+              className={cn(
+                "inline-flex h-5 items-center gap-1 rounded-[5px] px-1.5 font-medium",
+                flat ? "bg-fill text-fg-soft" : tone === "bad" ? "bg-[#ff6b5f]/12 text-[#ff8a7a]" : "bg-[#7dcf9f]/12 text-[#5fc88a]",
+              )}
+            >
+              <span className="sr-only">
+                {dirText}
+                {delta.direction === "flat" ? "" : ` ${delta.label}`}
+                {deltaCaption ? " " : ""}
+                {deltaCaption}
+              </span>
+              {flat ? null : (
+                <svg aria-hidden viewBox="0 0 7 7" className={cn("size-[7px]", delta.direction === "down" && "rotate-180")}>
+                  <path d="M3.5 1 6.5 6h-6Z" fill="currentColor" />
+                </svg>
+              )}
+              <span aria-hidden>{delta.label}</span>
+            </span>
+            {deltaCaption ? <span aria-hidden>{deltaCaption}</span> : null}
           </span>
-          {deltaCaption}
-        </p>
-      ) : null}
-      {data && data.length > 1 ? (
-        <svg
-          aria-hidden
-          viewBox={`0 0 ${W} ${H}`}
-          preserveAspectRatio="none"
-          className="mt-3.5 h-9 w-full overflow-visible"
+        ) : null}
+      </div>
+      {count > 1 ? (
+        <div
+          role="group"
+          aria-label={groupName}
+          tabIndex={0}
+          onPointerMove={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            const x = (e.clientX - r.left) / r.width;
+            move(chart === "bars" ? Math.floor(x * count) : Math.round(x * (count - 1)));
+          }}
+          onPointerLeave={() => move(null)}
+          onBlur={() => move(null)}
+          onKeyDown={(e) => {
+            const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+            if (e.key === "Escape") return move(null);
+            if (e.key === "Home") return (e.preventDefault(), move(0));
+            if (e.key === "End") return (e.preventDefault(), move(count - 1));
+            if (!step) return;
+            e.preventDefault();
+            move((active ?? (step > 0 ? -1 : count)) + step);
+          }}
+          className="group/chart relative z-10 mt-3 h-10 w-full outline-none"
         >
-          {chart === "line" ? (
-            <LineChart data={data} color={color} gid={gid} revealed={revealed} />
-          ) : (
-            <BarChart data={data} color={color} revealed={revealed} />
-          )}
-        </svg>
+          <ChartView
+            key={`${chart}:${data!.join(",")}`}
+            data={data!}
+            chart={chart}
+            color={color}
+            gid={gid}
+            play={play}
+            active={active}
+          />
+          <Tooltip data={data} count={count} chart={chart} active={active} point={active === null ? undefined : points?.[active]} />
+        </div>
       ) : null}
-    </article>
+    </section>
   );
 }
 
-function LineChart({ data, color, gid, revealed }: { data: number[]; color: string; gid: string; revealed: boolean }) {
+function pointX(chart: "line" | "bars", i: number, n: number) {
+  return chart === "bars" ? ((i + 0.5) / n) * 100 : (i / (n - 1)) * 100;
+}
+
+function Tooltip({ data, count, chart, active, point }: { data?: number[]; count: number; chart: "line" | "bars"; active: number | null; point?: StatPoint }) {
+  const on = active !== null && !!point;
+  const x = active === null ? 0 : pointX(chart, active, count);
+  const flip = x > 60;
+  return (
+    <div
+      aria-hidden
+      className={cn("pointer-events-none absolute inset-0", chart === "line" ? "transition-opacity" : "", on || chart === "bars" ? "opacity-100" : "opacity-0")}
+    >
+      {chart === "line" && active !== null && data ? (
+        <span
+          className="absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0190fe]"
+          style={{ left: `${x}%`, top: lineY(data, active) }}
+        />
+      ) : null}
+      <div
+        className={cn(
+          "absolute flex h-5 items-center gap-1.5 whitespace-nowrap rounded-md bg-[#ededed] pl-[7px] pr-2 text-[11px] leading-4 text-[#111] shadow-[0_4px_12px_rgb(0_0_0/0.4)] transition-[opacity,transform] duration-[140ms,180ms] ease-[ease,cubic-bezier(0.22,1,0.36,1)]",
+          on ? "opacity-100" : "opacity-0",
+        )}
+        style={{
+          left: `${x}%`,
+          top: data && active !== null ? pointY(chart, data, active) : 0,
+          transform: `translate(${flip ? "calc(-100% - 8px)" : "8px"}, -10px) scale(${on ? 1 : 0.96})`,
+        }}
+      >
+        <span className="font-medium">{point?.value}</span>
+        <span className="opacity-65">{point?.label}</span>
+      </div>
+    </div>
+  );
+}
+
+function ChartView({
+  data,
+  chart,
+  color,
+  gid,
+  play,
+  active,
+}: {
+  data: number[];
+  chart: "line" | "bars";
+  color?: string;
+  gid: string;
+  play: boolean;
+  active: number | null;
+}) {
+  return (
+    <>
+      <style href="ui-stat-card-draw" precedence="default">
+        {"@keyframes ui-stat-card-draw{from{clip-path:inset(-10% 100% -10% 0)}to{clip-path:inset(-10% -2% -10% 0)}}"}
+      </style>
+      {chart === "line" ? (
+        <LineChart data={data} color={color} gid={gid} play={play} />
+      ) : (
+        <BarChart data={data} color={color ?? "#0190fe"} play={play} active={active} />
+      )}
+    </>
+  );
+}
+
+const barScale = (data: number[]) => Math.min(0.5, 40 / (Math.max(...data) || 1));
+const barH = (data: number[], i: number) => Math.max(2, data[i] * barScale(data));
+const pointY = (chart: "line" | "bars", data: number[], i: number) => (chart === "bars" ? H - barH(data, i) : lineY(data, i));
+
+function lineY(data: number[], i: number) {
   const min = Math.min(...data);
-  const max = Math.max(...data);
-  const span = max - min || 1;
-  const pts = data.map((d, i) => [(i / (data.length - 1)) * W, 2 + (1 - (d - min) / span) * (H - 6)] as const);
+  const span = Math.max(...data) - min || 1;
+  return 4 + (1 - (data[i] - min) / span) * (H - 8);
+}
+
+function LineChart({ data, color, gid, play }: { data: number[]; color?: string; gid: string; play: boolean }) {
+  const pts = data.map((d, i) => [(i / (data.length - 1)) * W, lineY(data, i)] as const);
   const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
   return (
-    <>
+    <svg
+      aria-hidden
+      viewBox={`0 0 ${W} ${H}`}
+      preserveAspectRatio="none"
+      className={cn("absolute inset-0 size-full overflow-visible", color ? undefined : "text-fg", play && "animate-[ui-stat-card-draw_1.1s_cubic-bezier(0.22,1,0.36,1)_both]")}
+      style={color ? { color } : undefined}
+    >
       <defs>
         <linearGradient id={`${gid}-fill`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={color} stopOpacity="0.22" />
-          <stop offset="1" stopColor={color} stopOpacity="0" />
+          <stop offset="0" stopColor="currentColor" stopOpacity="0.16" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
         </linearGradient>
-        <clipPath id={`${gid}-clip`}>
-          <rect
-            x="0"
-            y="-4"
-            height={H + 8}
-            width={revealed ? W + 2 : W * 0.9}
-            style={{ transition: "width 800ms cubic-bezier(0.22,1,0.36,1)" }}
-          />
-        </clipPath>
       </defs>
-      <g clipPath={`url(#${gid}-clip)`}>
-        <path d={`${line}L${W} ${H}L0 ${H}Z`} fill={`url(#${gid}-fill)`} />
-        <path d={line} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      </g>
-    </>
+      <path d={`${line}L${W} ${H}L0 ${H}Z`} fill={`url(#${gid}-fill)`} />
+      <path d={line} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }
 
-function BarChart({ data, color, revealed }: { data: number[]; color: string; revealed: boolean }) {
-  const max = Math.max(...data) || 1;
-  const slot = W / data.length;
-  const bw = 18;
+function BarChart({ data, color, play, active }: { data: number[]; color: string; play: boolean; active: number | null }) {
+  const bw = data.length <= 7 ? 18 : 5;
   return (
-    <>
-      {data.map((d, i) => {
-        const h = Math.max(2, (d / max) * (H - 4));
-        return (
-          <rect
-            key={i}
-            x={slot * i + (slot - bw) / 2}
-            y={H - h}
-            width={bw}
-            height={h}
-            rx="3"
-            fill={color}
-            style={{
-              transformBox: "fill-box",
-              transformOrigin: "bottom",
-              transform: revealed ? "scaleY(1)" : "scaleY(0.85)",
-              transition: `transform 700ms cubic-bezier(0.22,1,0.36,1) ${i * 30}ms`,
-            }}
+    <div className="absolute inset-0 flex items-end">
+      {data.map((d, i) => (
+        <span key={i} className="flex flex-1 justify-center">
+          <span
+            className={cn("block origin-bottom rounded-[3px] transition-opacity duration-[160ms]", active !== null && active !== i && "opacity-40", play && "animate-[ui-grow-y_0.7s_cubic-bezier(0.22,1,0.36,1)_both]")}
+            style={{ width: bw, height: barH(data, i), background: color, animationDelay: play ? `${i * 18}ms` : undefined }}
           />
-        );
-      })}
-    </>
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -248,10 +397,11 @@ export function StatGrid({ title, ranges, range: rangeProp, defaultRange, onRang
     defaultValue: defaultRange,
     onChange: (v) => v !== undefined && onRangeChange?.(v),
   });
+  const [hover, setHover] = useState<{ i: number; n: number } | null>(null);
   return (
     <section {...rest} className={cn("w-[40rem] max-w-full", className)}>
       <header className="mb-3 flex h-6 items-center justify-between">
-        <h2 className="text-[0.8125rem] font-medium text-fg">{title}</h2>
+        <h2 className="text-[13px] font-medium leading-4 text-fg">{title}</h2>
         {ranges?.length ? (
           <div role="radiogroup" aria-label={rangeLabel} className="flex items-center gap-0.5">
             {ranges.map((r) => {
@@ -274,8 +424,8 @@ export function StatGrid({ title, ranges, range: rangeProp, defaultRange, onRang
                     requestAnimationFrame(() => group?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
                   }}
                   className={cn(
-                    "h-6 rounded-sm px-2 text-[0.6875rem] font-medium tracking-wide transition-colors duration-150 ease-out-quint",
-                    active ? "bg-[#303033] text-fg" : "text-muted hover:text-fg",
+                    "h-6 rounded-[6px] px-2 text-[12px] font-medium transition-colors duration-[16ms]",
+                    active ? "bg-white/10 text-fg" : "text-fg-soft hover:text-fg",
                   )}
                 >
                   {r.label}
@@ -286,9 +436,22 @@ export function StatGrid({ title, ranges, range: rangeProp, defaultRange, onRang
         ) : null}
       </header>
       <div className="grid grid-cols-2 gap-3">
-        {stats.map(({ id, labels: cardOverrides, ...stat }) => (
-          <StatCard key={id} {...stat} labels={{ ...cardLabels, ...cardOverrides }} />
-        ))}
+        {stats.map(({ id, labels: cardOverrides, onActiveIndexChange, activeIndex, ...stat }) => {
+          const n = stat.data?.length ?? 0;
+          const shared = hover && n > 1 && hover.n > 1 ? Math.round((hover.i / (hover.n - 1)) * (n - 1)) : null;
+          return (
+            <StatCard
+              key={id}
+              {...stat}
+              activeIndex={activeIndex !== undefined ? activeIndex : shared}
+              onActiveIndexChange={(i) => {
+                setHover(i === null ? null : { i, n });
+                onActiveIndexChange?.(i);
+              }}
+              labels={{ ...cardLabels, ...cardOverrides }}
+            />
+          );
+        })}
       </div>
     </section>
   );
