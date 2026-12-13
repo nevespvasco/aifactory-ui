@@ -22,7 +22,7 @@ const meta = {
     icon: <Sparkles className="size-[15px] fill-current" strokeWidth={1.5} />,
     steps,
     initialStep: 1,
-    initialStepElapsed: 0.3,
+    initialStepElapsed: 0,
     initialElapsed: 126,
     autoPlay: true,
     onSteer: fn(),
@@ -32,6 +32,7 @@ const meta = {
     onMessageChange: fn(),
     onComplete: fn(),
     className: "mb-auto mt-[61px]",
+    
   },
   argTypes: { icon: { control: false } },
 } satisfies Meta<typeof AgentSteering>;

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { Undo2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -26,6 +27,10 @@ export interface AgentLedgerLabels {
   changedTo: string;
   /** Age of an entry, e.g. "just now", "42s ago", "3m ago". `seconds` is how long ago it happened. */
   age: (seconds: number) => string;
+  /** Word between the old and the new value for screen readers ("#481 to #483"). */
+  to: string;
+  /** Text of the undo button; the accessible name adds the entry ("Undo: Deployed acme.dev"). */
+  undo: string;
   /** Unit word after the header count: "change" for 1, "changes" otherwise. */
   changes: (count: number) => string;
 }
@@ -49,6 +54,8 @@ export interface AgentLedgerProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   now?: number;
   /** Called with the clock value on every tick while the ledger runs its own clock (`autoPlay`, uncontrolled `now`). */
   onNowChange?: (now: number) => void;
+  /** Shows an undo button on row hover or focus and calls it with the entry. */
+  onEntryUndo?: (entry: AgentLedgerEntry) => void;
   /** Called when a row is activated. */
   onEntrySelect?: (entry: AgentLedgerEntry) => void;
   /** Override any UI text. */
@@ -64,6 +71,8 @@ function age(seconds: number) {
 
 const defaultLabels: AgentLedgerLabels = {
   changedTo: " changed to ",
+  to: "to",
+  undo: "Undo",
   age,
   changes: (n) => (n === 1 ? "change" : "changes"),
 };
@@ -74,6 +83,7 @@ function Row({
   animate,
   first,
   onSelect,
+  onUndo,
   t,
 }: {
   entry: AgentLedgerEntry;
@@ -81,6 +91,7 @@ function Row({
   animate: boolean;
   first: boolean;
   onSelect?: (e: AgentLedgerEntry) => void;
+  onUndo?: (e: AgentLedgerEntry) => void;
   t: AgentLedgerLabels;
 }) {
   const [open, setOpen] = useState(!animate);
@@ -89,54 +100,75 @@ function Row({
     const id = window.setTimeout(() => setOpen(true), 30);
     return () => window.clearTimeout(id);
   }, [open]);
-  const Comp = onSelect ? "button" : "div";
+  const enter = animate
+    ? "animate-[ui-in_0.42s_cubic-bezier(0.32,0.72,0.24,1)_0.14s_backwards] [--in-y:-4px] [--in-blur:0px]"
+    : undefined;
+  const undoName = [entry.action, entry.subject].filter(Boolean).join(" ");
   return (
     <li
       className={cn(
-        "grid transition-[grid-template-rows,opacity] duration-[550ms] ease-out-quint",
-        open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+        "grid transition-[grid-template-rows] duration-[520ms] ease-[cubic-bezier(0.32,0.72,0.24,1)]",
+        open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
       )}
     >
-      <div className="min-h-0 overflow-hidden">
-        <Comp
-          {...(onSelect ? { type: "button" as const, onClick: () => onSelect(entry) } : {})}
+      <div className="group relative min-h-0 overflow-hidden">
+        {onSelect && (
+          <button
+            type="button"
+            aria-label={undoName}
+            onClick={() => onSelect(entry)}
+            className="absolute inset-0 rounded-lg outline-offset-[-2px]"
+          />
+        )}
+        <div
           className={cn(
-            "group flex h-14 w-full items-center gap-[0.6875rem] rounded-lg pl-[0.5625rem] pr-3 text-left outline-offset-[-0.125rem]",
-            onSelect && "transition-colors hover:bg-white/[0.025]",
+            "relative flex h-14 w-full items-center gap-3 px-2.5",
+            !first && "before:absolute before:left-[50px] before:right-3 before:top-0 before:h-px before:bg-fill",
+            onSelect && "pointer-events-none",
           )}
         >
-          <span className="flex size-[1.8125rem] shrink-0 items-center justify-center rounded-md border border-line bg-[#18181a] shadow-card">
+          <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-[7px] bg-fill-faint ring-card", enter)}>
             {entry.icon}
           </span>
-          <span
-            className={cn(
-              "flex h-full min-w-0 flex-1 items-center gap-4 border-t",
-              first ? "border-transparent" : "border-line",
-            )}
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[0.8125rem] leading-[1.125rem]">
-                <span className="font-medium text-fg">{entry.action}</span>
-                {entry.subject && <span className="ml-[0.375rem] text-muted">{entry.subject}</span>}
+          <span className={cn("min-w-0 flex-1", enter)}>
+            <span className="block truncate text-[13px] leading-4">
+              <span className="font-medium text-fg">{entry.action}</span>
+              {entry.subject && <span className="ml-1.5 text-fg-soft">{entry.subject}</span>}
+            </span>
+            {(entry.before || entry.after) && (
+              <span className="mt-[3px] block truncate text-xs leading-[15px] text-subtle">
+                {entry.before && (
+                  <>
+                    <s>{entry.before}</s>
+                    <span aria-label={t.to} className="mx-1.5 text-white/[0.28]">→</span>
+                  </>
+                )}
+                <span className={entry.before ? "text-fg-soft" : undefined}>{entry.after}</span>
               </span>
-              {(entry.before || entry.after) && (
-                <span className="block truncate text-[0.75rem] leading-[1.125rem] text-muted">
-                  {entry.before && (
-                    <>
-                      <s className="text-subtle">{entry.before}</s>
-                      <span aria-hidden className="mx-[0.4375rem] text-[0.625rem] text-faint">→</span>
-                      <span className="sr-only">{t.changedTo}</span>
-                    </>
-                  )}
-                  <span className={entry.before ? undefined : "text-subtle"}>{entry.after}</span>
-                </span>
-              )}
-            </span>
-            <span className="shrink-0 whitespace-nowrap text-[0.75rem] tabular-nums text-subtle">
-              {t.age(now - entry.at)} · {entry.source}
-            </span>
+            )}
           </span>
-        </Comp>
+          <div className={cn("relative flex h-6 w-[108px] shrink-0 items-center justify-end pr-0.5", enter)}>
+            <span
+              className={cn(
+                "whitespace-nowrap text-xs leading-[15px] text-subtle transition-opacity",
+                onUndo && "group-focus-within:opacity-0 group-hover:opacity-0",
+              )}
+            >
+              {t.age(now - entry.at)} <span>· {entry.source}</span>
+            </span>
+            {onUndo && (
+              <button
+                type="button"
+                aria-label={`${t.undo}: ${undoName}`}
+                onClick={() => onUndo(entry)}
+                className="pointer-events-auto absolute -right-1.5 top-[-13px] flex h-6 w-[63px] items-center justify-center gap-1 rounded-md bg-fill text-xs text-fg-soft opacity-0 transition-[opacity,background-color] hover:bg-white/[0.14] focus-visible:opacity-100 group-hover:opacity-100"
+              >
+                <Undo2 className="size-3" strokeWidth={1.75} aria-hidden />
+                {t.undo}
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </li>
   );
@@ -154,6 +186,7 @@ export function AgentLedger({
   now: nowProp,
   onNowChange,
   onEntrySelect,
+  onEntryUndo,
   labels: labelOverrides,
   className,
   ...props
@@ -175,18 +208,18 @@ export function AgentLedger({
 
   return (
     <section {...props} aria-label={title} className={cn("flex w-[40rem] max-w-full flex-col gap-4", className)}>
-      <header className="flex h-5 items-center gap-2 px-px">
-        {icon && <span className="flex size-[0.9375rem] items-center justify-center text-[#4ea1f3]">{icon}</span>}
-        <h3 className="ml-[1px] text-[0.8125rem] font-medium text-fg">{title}</h3>
-        {subtitle && <span className="text-[0.8125rem] text-subtle">{subtitle}</span>}
-        <span className="ml-auto text-[0.75rem] text-subtle" aria-live="polite">
-          <span className="font-medium text-fg-soft">{n}</span> {t.changes(n)}
+      <header className="flex h-5 items-center gap-2">
+        {icon && <span className="flex size-4 items-center justify-center text-[#4fb0fe]">{icon}</span>}
+        <h3 className="text-[13px] font-medium text-white">{title}</h3>
+        {subtitle && <span className="text-[13px] text-subtle">{subtitle}</span>}
+        <span className="ml-auto text-xs text-subtle" aria-live="polite">
+          <b className="font-medium text-fg">{n}</b> {t.changes(n)}
         </span>
       </header>
       {n > 0 && (
-        <ol className="rounded-xl border border-line bg-[#1c1c1e] p-1 shadow-card">
+        <ol className="rounded-[10px] bg-card p-1 ring-card">
           {visible.map((e, i) => (
-            <Row key={e.id} entry={e} now={now} animate={mounted.current} first={i === 0} onSelect={onEntrySelect} t={t} />
+            <Row key={e.id} entry={e} now={now} animate={mounted.current} first={i === 0} onSelect={onEntrySelect} onUndo={onEntryUndo} t={t} />
           ))}
         </ol>
       )}

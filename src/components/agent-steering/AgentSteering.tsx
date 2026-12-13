@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { ArrowUp, Check, CircleDashed, CornerDownLeft, CornerDownRight, Pause, Play, X, Zap } from "lucide-react";
+import { ArrowUp, Check, Circle, CircleCheck, CornerDownRight, Pause, Play, X, Zap } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -42,6 +42,8 @@ export interface AgentSteeringLabels {
   stepStates: { done: string; running: string; pending: string };
   /** Badge on a note once the step picked it up. */
   pickedUp: string;
+  /** Accessible name of the step list. */
+  plan: string;
   /** Heading above the queued notes. */
   queued: string;
   /** Button that applies a queued note to the running step. */
@@ -52,13 +54,13 @@ export interface AgentSteeringLabels {
   inputLabel: string;
   /** Accessible name of the send button. */
   send: string;
-  /** Accessible name of the Enter key icons in the hint. */
+  /** Enter key cap in the hint. */
   enter: string;
   /** Hint beside Enter. */
   hintNext: string;
   /** Hint beside Ctrl + Enter. */
   hintInterrupt: string;
-  /** Key cap text for Ctrl. */
+  /** Key cap for the interrupt modifier. */
   ctrl: string;
 }
 
@@ -115,19 +117,20 @@ const defaultLabels: AgentSteeringLabels = {
   status: { done: "Done", paused: "Paused", running: "Running" },
   elapsed: (s) => fmt(s),
   stepTime: (s) => `${s.toFixed(1)}s`,
-  pause: "Pause",
-  resume: "Resume",
+  pause: "Pause the run",
+  resume: "Resume the run",
   stepStates: { done: "Done", running: "Running", pending: "Pending" },
   pickedUp: "Picked up",
+  plan: "Plan",
   queued: "Queued for the next step",
   now: "Now",
   remove: (text) => `Remove “${text}”`,
   inputLabel: "Steer the agent",
-  send: "Send for the next step",
-  enter: "Enter",
+  send: "Queue for the next step",
+  enter: "↵",
   hintNext: "next step",
   hintInterrupt: "interrupt now",
-  ctrl: "Ctrl",
+  ctrl: "⌘",
 };
 
 interface Sim {
@@ -143,7 +146,7 @@ const fmt = (s: number) => {
   return t < 60 ? `${t}s` : `${Math.floor(t / 60)}m ${String(t % 60).padStart(2, "0")}s`;
 };
 const Kbd = ({ children }: { children: ReactNode }) => (
-  <kbd className="flex h-[1.0625rem] min-w-[1.0625rem] items-center justify-center rounded-[0.3125rem] border border-line bg-[#232325] px-[0.25rem] font-sans text-[0.65625rem] font-medium text-muted">
+  <kbd className="flex h-3.5 min-w-[11px] items-center justify-center rounded-[4.5px] bg-card px-px font-sans text-[11px] text-fg-soft ring-card">
     {children}
   </kbd>
 );
@@ -267,25 +270,33 @@ export function AgentSteering({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [script]);
 
+  const iconTone = paused ? "text-[#e6c24d]" : "text-[#4fb0fe]";
+  const empty = !value.trim() || done;
+
   return (
-    <section {...props} aria-label={title} className={cn("w-[28.75rem] max-w-full rounded-[0.875rem] border border-line bg-[#1c1c1e] shadow-card", className)}>
-      <header className="flex h-[4.125rem] items-center gap-[0.4375rem] border-b border-line pl-[1.0625rem] pr-[0.8125rem]">
-        {icon && <span className="flex size-[0.9375rem] shrink-0 items-center justify-center text-[#4ea1f3]">{icon}</span>}
-        <div className="min-w-0 flex-1 pl-[0.3125rem]">
-          <h3 className="truncate text-[0.875rem] font-medium leading-[1.1875rem] text-fg">{title}</h3>
-          <p className="truncate text-[0.8125rem] leading-[1.1875rem] text-muted">
+    <section {...props} aria-label={title} className={cn("w-[28.75rem] max-w-full rounded-[11px] bg-card ring-card", className)}>
+      <header className="flex h-[66px] items-center pl-4 pr-[13px]">
+        {icon && <span className={cn("mr-3 flex size-[15.5px] shrink-0 items-center justify-center transition-colors duration-[240ms]", iconTone)}>{icon}</span>}
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[14.5px] font-medium leading-[17px] tracking-[-0.1px] text-white">{title}</h3>
+          <p className="mt-[3px] flex items-center gap-[7px] whitespace-nowrap text-[13px] leading-4 tracking-[0.15px] text-subtle">
             {model && (
               <>
-                {model} <span className="mx-[0.3125rem] text-faint">·</span>
+                <span>{model}</span>
+                <span className="text-white/[0.28]">·</span>
               </>
             )}
-            {text.stepOf(Math.min(sim.index + 1, steps.length), steps.length)}
+            <span>{text.stepOf(Math.min(sim.index + 1, steps.length), steps.length)}</span>
           </p>
         </div>
-        <span role="status" className="flex items-center gap-[0.4375rem] whitespace-nowrap text-[0.8125rem] tabular-nums text-fg-soft">
-          <span className={cn("relative size-[0.4375rem] rounded-full", done ? "bg-[#4ec98a]" : paused ? "bg-[#f0a955]" : "bg-[#4ea1f3]")}>
-            {!done && !paused && <span className="absolute -inset-[0.1875rem] animate-pulse-soft rounded-full bg-[#4ea1f3]/35" />}
-          </span>
+        <span role="status" className="relative mr-[11px] ml-5 whitespace-nowrap text-[13px] leading-4 tracking-[0.1px] text-fg-soft">
+          <span
+            aria-hidden
+            className={cn(
+              "absolute -left-[14.5px] top-[5.5px] size-[6.5px] rounded-[55px] transition-colors duration-[240ms]",
+              done ? "bg-[#4ec98a]" : paused ? "bg-[#e6c24d]" : "bg-[#4fb0fe]",
+            )}
+          />
           {done ? text.status.done : paused ? text.status.paused : text.status.running} · {text.elapsed(sim.total)}
         </span>
         <button
@@ -294,58 +305,69 @@ export function AgentSteering({
           aria-pressed={paused}
           disabled={done}
           onClick={() => setPaused(!paused)}
-          className="ml-[-0.125rem] flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-[#19191b] text-fg-soft shadow-card transition-colors hover:bg-raised hover:text-fg active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40"
+          className="flex size-[31px] shrink-0 items-center justify-center rounded-[6.5px] bg-card text-white/50 ring-card transition-colors duration-[160ms] hover:bg-white/[0.04] hover:text-white/90 active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40"
         >
-          {paused ? <Play className="size-[0.6875rem] fill-current" /> : <Pause className="size-[0.75rem] fill-current" strokeWidth={0} />}
+          {paused ? <Play className="size-[17.5px]" strokeWidth={2} /> : <Pause className="size-[17.5px]" strokeWidth={2} />}
         </button>
       </header>
 
-      <ol className="pl-4 pr-[0.875rem] pb-[0.6875rem] pt-[0.53125rem]">
+      <ol aria-label={text.plan} className="border-t border-white/[0.08] px-[15.5px] pb-[13px] pt-[11px]">
         {steps.map((s, i) => {
           const state = i < sim.index ? "done" : i === sim.index ? "running" : "pending";
           const notes = sim.notes[s.id];
           const label = notes?.length && s.revisedTitle ? s.revisedTitle : s.title;
           return (
-            <li key={s.id} className="relative" aria-current={state === "running" ? "step" : undefined}>
-              {i < steps.length - 1 && <span aria-hidden className="absolute bottom-[-0.5rem] left-[0.40625rem] top-[1.5625rem] w-px bg-line-strong" />}
-              <div className="flex h-[2.0625rem] items-center gap-[0.4375rem]">
-                <span className="flex size-[0.875rem] shrink-0 items-center justify-center">
+            <li key={s.id} aria-label={`${text.stepStates[state]}: ${label}`} aria-current={state === "running" ? "step" : undefined}>
+              <div className="flex h-[33px] items-center gap-[11px]">
+                <span className="flex size-[17.5px] shrink-0 items-center justify-center">
                   {state === "done" ? (
-                    <span className="flex size-[0.875rem] animate-pop-in items-center justify-center rounded-full bg-[#4ea1f3]">
-                      <Check className="size-[0.5625rem] text-[#10233b]" strokeWidth={3.5} aria-label={text.stepStates.done} />
-                    </span>
+                    <CircleCheck
+                      className="size-[17.5px] animate-[ui-pop_0.36s_cubic-bezier(0.32,0.72,0.24,1)_both] text-[#4fb0fe]"
+                      strokeWidth={1.75}
+                      aria-hidden
+                    />
                   ) : state === "running" ? (
-                    <span className={cn("size-[0.8125rem] rounded-full border-[1.75px] border-[#2a3a55] border-r-[#4ea1f3]", !paused && "animate-spin")} role="img" aria-label={text.stepStates.running} />
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      aria-hidden
+                      className={cn("size-[19.5px] shrink-0 text-[#4fb0fe]", !paused && "animate-spin [animation-duration:0.9s]")}
+                    >
+                      <circle cx="12" cy="12" r="9" stroke="currentColor" opacity="0.25" />
+                      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" />
+                    </svg>
                   ) : (
-                    <CircleDashed className="size-[0.875rem] text-faint" strokeWidth={1.75} aria-label={text.stepStates.pending} />
+                    <Circle className="size-[17.5px] text-white/[0.28]" strokeWidth={1.75} aria-hidden />
                   )}
                 </span>
                 <span
                   key={label}
                   className={cn(
-                    "min-w-0 flex-1 truncate pl-[0.3125rem] text-[0.875rem]",
+                    "min-w-0 flex-1 truncate text-[14.5px] leading-[17px] tracking-[-0.1px] transition-colors duration-[240ms]",
                     state === "done" && "text-fg-soft",
                     state === "pending" && "text-subtle",
                     state === "running" &&
                       (paused
-                        ? "font-medium text-fg"
+                        ? "font-medium text-white"
                         : "animate-shimmer bg-[linear-gradient(90deg,#ececee_35%,#77777c_50%,#ececee_65%)] bg-[length:200%_100%] bg-clip-text font-medium text-transparent [animation-duration:2.2s]"),
                   )}
                 >
                   {label}
                 </span>
                 {state !== "pending" && (
-                  <span className="text-[0.8125rem] tabular-nums text-subtle">{text.stepTime(state === "done" ? (sim.spent[s.id] ?? s.duration) : sim.stepElapsed)}</span>
+                  <span className="text-[13px] leading-4 tabular-nums text-white/[0.28]">{text.stepTime(state === "done" ? (sim.spent[s.id] ?? s.duration) : sim.stepElapsed)}</span>
                 )}
               </div>
               {notes?.map((n, k) => (
                 <p
                   key={k}
-                  className="mb-[-1.5px] ml-[1.5rem] mr-[0.125rem] mt-[0.6875rem] flex h-[1.625rem] animate-slide-up items-center gap-[0.5625rem] rounded-md border border-[#2c4f85] bg-[#1a2536] pl-[0.5rem] pr-2 text-[0.8125rem] text-fg"
+                  className="mb-1 ml-7 mr-0.5 flex h-[1.625rem] animate-slide-up items-center gap-[0.5625rem] rounded-md border border-[#2c4f85] bg-[#1a2536] pl-2 pr-2 text-[0.8125rem] text-fg"
                 >
                   <CornerDownRight className="size-[0.6875rem] shrink-0 text-muted" strokeWidth={2} aria-hidden />
                   <span className="min-w-0 flex-1 truncate">{n}</span>
-                  <span className="flex shrink-0 items-center gap-[0.3125rem] font-medium text-[#4ea1f3]">
+                  <span className="flex shrink-0 items-center gap-[0.3125rem] font-medium text-[#4fb0fe]">
                     <Check className="size-[0.625rem]" strokeWidth={3} aria-hidden />
                     {text.pickedUp}
                   </span>
@@ -356,17 +378,17 @@ export function AgentSteering({
         })}
       </ol>
 
-      <div className="border-t border-line px-[0.9375rem] pb-[0.8125rem] pt-3">
+      <div className="border-t border-white/[0.08] pb-[11.5px] pl-[15.5px] pr-[13px] pt-[11px]">
         {queue.length > 0 && (
           <div className="mb-4 animate-slide-up" aria-live="polite">
             <p className="flex items-center gap-[0.4375rem] text-[0.65625rem] font-medium uppercase tracking-[0.06em] text-muted">
               {text.queued}
-              <span className="rounded-[0.25rem] bg-[#29292c] px-[0.3125rem] text-[0.65625rem] leading-[0.9375rem] tabular-nums text-fg-soft">{queue.length}</span>
+              <span className="rounded-[0.25rem] bg-fill px-[0.3125rem] text-[0.65625rem] leading-[0.9375rem] tabular-nums text-fg-soft">{queue.length}</span>
             </p>
             <ul className="mt-[0.5625rem]">
               {queue.map((q) => (
                 <li key={q.id} className="flex h-[1.875rem] items-center gap-1">
-                  <span aria-hidden className="h-[0.9375rem] w-[0.125rem] shrink-0 rounded-full bg-[#4ea1f3]" />
+                  <span aria-hidden className="h-[0.9375rem] w-[0.125rem] shrink-0 rounded-full bg-[#4fb0fe]" />
                   <span className="min-w-0 flex-1 truncate pl-[0.4375rem] text-[0.84375rem] text-fg">{q.text}</span>
                   <button
                     type="button"
@@ -401,41 +423,53 @@ export function AgentSteering({
             e.preventDefault();
             send("next-step");
           }}
-          className="flex h-[2.5625rem] items-center rounded-[0.625rem] bg-[#262628] pl-[0.6875rem] pr-[0.28125rem] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.04)] transition-shadow focus-within:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)]"
+          className="flex h-[39.5px] items-center rounded-[9px] bg-white/[0.04] pl-[11px] pr-[4.5px] ring-inset-soft transition-[background-color,box-shadow] duration-[160ms] ease-[ease] focus-within:bg-white/[0.08] focus-within:shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.16)]"
         >
           <label htmlFor={inputId} className="sr-only">
             {text.inputLabel}
           </label>
-          <input
+          <textarea
             id={inputId}
+            rows={1}
             value={value}
             disabled={done}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => setValue(e.target.value.replace(/\n/g, ""))}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+              if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                send("interrupt");
+                send(e.ctrlKey || e.metaKey ? "interrupt" : "next-step");
               }
             }}
             placeholder={placeholder}
             autoComplete="off"
-            className="h-full min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-subtle disabled:opacity-50"
+            className="h-[22px] min-w-0 flex-1 resize-none bg-transparent p-0 text-[14.5px] leading-[22px] tracking-[-0.28px] text-white outline-none placeholder:text-subtle disabled:opacity-50"
           />
           <button
             type="submit"
             aria-label={text.send}
-            disabled={!value.trim() || done}
-            className="flex size-[1.875rem] shrink-0 items-center justify-center rounded-[0.4375rem] bg-solid text-solid-fg shadow-button transition-[background-color,color,transform] hover:bg-solid-hover active:scale-[0.95] disabled:bg-[#3a3a3d] disabled:text-[#1f1f21] disabled:shadow-none"
+            aria-disabled={empty}
+            tabIndex={empty ? -1 : 0}
+            onClick={(e) => empty && e.preventDefault()}
+            className={cn(
+              "flex size-[31px] shrink-0 items-center justify-center rounded-[6.5px] bg-white/[0.92] text-[#141416] transition-opacity duration-[160ms] ease-[ease]",
+              empty ? "opacity-[0.18]" : "opacity-100 active:scale-[0.95]",
+            )}
           >
-            <ArrowUp className="size-[0.875rem]" strokeWidth={2.25} />
+            <ArrowUp className="size-[17.5px]" strokeWidth={2} />
           </button>
         </form>
-        <p className="mt-[0.5625rem] flex items-center gap-[0.25rem] text-[0.8125rem] text-muted">
-          <Kbd><CornerDownLeft className="size-[0.5rem]" strokeWidth={2.5} aria-label={text.enter} /></Kbd>
-          <span className="mr-[0.6875rem]">{text.hintNext}</span>
-          <Kbd>{text.ctrl}</Kbd>
-          <Kbd><CornerDownLeft className="size-[0.5rem]" strokeWidth={2.5} aria-label={text.enter} /></Kbd>
-          <span>{text.hintInterrupt}</span>
+        <p className="mt-2.5 flex items-center gap-4 pl-0.5 text-[13px] leading-4 text-subtle">
+          <span className="flex items-center gap-1.5">
+            <Kbd>{text.enter}</Kbd>
+            {text.hintNext}
+          </span>
+          <span className="flex items-center gap-[6.5px]">
+            <span className="flex items-center gap-[10px]">
+              <Kbd>{text.ctrl}</Kbd>
+              <Kbd>{text.enter}</Kbd>
+            </span>
+            {text.hintInterrupt}
+          </span>
         </p>
       </div>
     </section>

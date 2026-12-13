@@ -4,41 +4,45 @@ import { fn } from "storybook/test";
 import { ThinkingState, type ThinkingSource, type ThinkingStep } from "./ThinkingState";
 
 const SlackIcon = () => (
-  <span className="flex size-full items-center justify-center bg-white">
-    <svg viewBox="0 0 24 24" className="size-[10px]">
-      <rect x="9.5" y="2" width="3.5" height="9" rx="1.75" fill="#36c5f0" />
-      <rect x="2" y="11" width="9" height="3.5" rx="1.75" fill="#2eb67d" transform="translate(0 -1.5)" />
-      <rect x="11" y="13" width="3.5" height="9" rx="1.75" fill="#ecb22e" />
-      <rect x="13" y="9.5" width="9" height="3.5" rx="1.75" fill="#e01e5a" />
-    </svg>
-  </span>
+  <svg viewBox="0 0 14 14" className="size-full" aria-hidden>
+    <rect width="14" height="14" fill="#fff" />
+    <rect x="5.5" y="2" width="2" height="5" rx="1" fill="#36c5f0" />
+    <rect x="2" y="6" width="5" height="2" rx="1" fill="#2eb67d" />
+    <rect x="6.5" y="7" width="2" height="5" rx="1" fill="#ecb22e" />
+    <rect x="7" y="5.5" width="5" height="2" rx="1" fill="#e01e5a" />
+    <circle cx="4" cy="4" r="1" fill="#36c5f0" />
+    <circle cx="10" cy="10" r="1" fill="#ecb22e" />
+  </svg>
 );
 const XIcon = () => (
-  <span className="flex size-full items-center justify-center bg-black">
-    <svg viewBox="0 0 24 24" className="size-[9px]" fill="#fff">
-      <path d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3Zm-1.08 16.17h1.7L7.4 4.74H5.58l11.09 14.43Z" />
-    </svg>
-  </span>
+  <svg viewBox="0 0 14 14" className="size-full" aria-hidden>
+    <rect width="14" height="14" fill="#000" />
+    <path d="M10.1 3h1.2L8 6.8 11.9 11H9.3L7.2 8.5 5 11H3.8l3.5-4L3.5 3h2.6l1.9 2.4L10.1 3Z" fill="#fff" />
+    <path d="M9.7 10.2h.7L5.3 3.7h-.8l5.2 6.5Z" fill="#000" />
+  </svg>
 );
 const NotionIcon = () => (
-  <span className="flex size-full items-center justify-center bg-white">
-    <span className="flex size-[10px] items-center justify-center rounded-[1.5px] border border-black text-[7.5px] font-bold leading-none text-black">
-      N
-    </span>
-  </span>
+  <svg viewBox="0 0 14 14" className="size-full" aria-hidden>
+    <rect width="14" height="14" fill="#fff" />
+    <rect x="3" y="3" width="8" height="8" rx="1.5" fill="none" stroke="#000" strokeWidth="1" />
+    <path d="M5.2 9.2V4.8l3.6 4.4V4.8" fill="none" stroke="#000" strokeWidth="1" />
+  </svg>
 );
 const WikipediaIcon = () => (
-  <span className="flex size-full items-center justify-center bg-white font-serif text-[10px] leading-none text-black">W</span>
+  <svg viewBox="0 0 14 14" className="size-full" aria-hidden>
+    <rect width="14" height="14" fill="#fff" />
+    <path d="M2 4h3M9 4h3M3.5 4l2.5 6 1-2.5L8.5 10 11 4" fill="none" stroke="#000" strokeWidth="0.9" />
+  </svg>
 );
 
 const sources: ThinkingSource[] = [
-  { id: "slack", label: "Slack – #team-offsite", icon: <SlackIcon /> },
-  { id: "x", label: "X – @lisbonguide", icon: <XIcon /> },
-  { id: "notion", label: "Notion – Offsite plan", icon: <NotionIcon /> },
-  { id: "wiki", label: "Wikipedia – Lisbon", icon: <WikipediaIcon /> },
-  { id: "flights", label: "Google Flights – LIS" },
-  { id: "hotels", label: "Booking.com – Alfama" },
-  { id: "calendar", label: "Calendar – Team" },
+  { id: "slack", label: "Slack – #team-offsite", icon: <SlackIcon />, href: "https://slack.com", domain: "slack.com" },
+  { id: "x", label: "X – @lisbonguide", icon: <XIcon />, href: "https://x.com", domain: "x.com" },
+  { id: "notion", label: "Notion – Offsite plan", icon: <NotionIcon />, href: "https://www.notion.so", domain: "www.notion.so" },
+  { id: "wiki", label: "Wikipedia – Lisbon", icon: <WikipediaIcon />, href: "https://en.wikipedia.org/wiki/Lisbon", domain: "en.wikipedia.org/wiki/Lisbon" },
+  { id: "flights", label: "Google Flights – LIS", href: "https://www.google.com/travel/flights", domain: "www.google.com/travel/flights" },
+  { id: "hotels", label: "Booking.com – Lisbon", href: "https://www.booking.com", domain: "www.booking.com" },
+  { id: "airbnb", label: "Airbnb – Alfama", href: "https://www.airbnb.com", domain: "www.airbnb.com" },
 ];
 
 const steps: ThinkingStep[] = [
@@ -121,6 +125,7 @@ export const Translated: Story = {
       searched: "Pesquisou",
       sources: "Fontes",
       more: (n) => `+${n} mais`,
+      less: "Mostrar menos",
       seconds: (n) => `${n} s`,
     },
     steps: [

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { Earth } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface ThinkingSource {
   /** Stable key. */
@@ -10,6 +12,8 @@ export interface ThinkingSource {
   icon?: ReactNode;
   /** Optional link; the chip becomes an anchor. */
   href?: string;
+  /** Address shown to assistive technology after the label, e.g. "slack.com". */
+  domain?: string;
 }
 
 export interface ThinkingStep {
@@ -31,6 +35,8 @@ export interface ThinkingStateLabels {
   sources: string;
   /** Overflow chip, e.g. "+3 more". */
   more: (hidden: number) => string;
+  /** Button that collapses the expanded source list. */
+  less: string;
   /** Header timer, e.g. "7s". */
   seconds: (seconds: number) => ReactNode;
 }
@@ -41,6 +47,7 @@ const defaultLabels: ThinkingStateLabels = {
   searched: "Searched",
   sources: "Sources",
   more: (n) => `+${n} more`,
+  less: "Show less",
   seconds: (n) => <>{n}s</>,
 };
 
@@ -76,123 +83,84 @@ export interface ThinkingStateProps extends Omit<HTMLAttributes<HTMLDivElement>,
   stepDuration?: number;
   /** Called whenever the active step changes during autoPlay. */
   onActiveStepChange?: (step: number) => void;
+  /** Controlled expanded state of the source list (all sources instead of `maxSources`). */
+  expanded?: boolean;
+  /** Initial expanded state when uncontrolled. */
+  defaultExpanded?: boolean;
+  /** Called when the "+N more" chip is activated. */
+  onExpandedChange?: (expanded: boolean) => void;
+  /** Controlled open state of the panel under the header. */
+  open?: boolean;
+  /** Initial open state when uncontrolled. */
+  defaultOpen?: boolean;
+  /** Called when the header is toggled. */
+  onOpenChange?: (open: boolean) => void;
   /** Override any UI text. */
   labels?: Partial<ThinkingStateLabels>;
 }
 
-const ACTIVE_BLUE = "#58b0fa";
-const START_DELAY = 120;
-const SOURCE_DELAY = 250;
+const START_DELAY = 300;
+const ENTER_HEAD = "animate-[ui-in_0.42s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:6px] [--in-blur:3px]";
+const ENTER = "animate-[ui-in_0.52s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:6px] [--in-blur:3px]";
+const CHIP = "animate-[ui-pop_0.42s_cubic-bezier(0.22,1,0.36,1)_both] [--pop-y:4px] [--pop-from:0.92]";
 
-const KEYFRAMES =
-  "@keyframes thinking-state-in{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:blur(0)}}" +
-  "@keyframes thinking-state-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}" +
-  "@keyframes thinking-state-shimmer{from{background-position:100% 0}to{background-position:0% 0}}" +
-  "@keyframes thinking-state-twinkle{0%,100%{opacity:.22}50%{opacity:.95}}" +
-  "@keyframes thinking-state-pulse{0%,100%{width:4px;height:4px;border-radius:2px}50%{width:6px;height:6px;border-radius:1.5px}}";
-
-const ENTER = "animate-[thinking-state-in_0.4s_var(--ease-out-quint)_both]";
-
-/** Text with a highlight sweeping left to right; static when `active` is false. */
-function Shimmer({ active, children, className }: { active: boolean; children: ReactNode; className?: string }) {
-  if (!active) return <span className={cn("text-[#b5b5b7]", className)}>{children}</span>;
-  return (
-    <span
-      className={cn(
-        className,
-        "bg-clip-text text-transparent animate-[thinking-state-shimmer_1.6s_linear_infinite] motion-reduce:animate-none",
-      )}
-      style={{
-        backgroundImage: "linear-gradient(90deg, #77777c 0%, #77777c 37%, #ffffff 46%, #ffffff 54%, #77777c 63%, #77777c 100%)",
-        backgroundSize: "300% 100%",
-        backgroundPosition: "100% 0",
-      }}
-    >
-      {children}
-    </span>
-  );
-}
-
-/** 3x3 dot grid; the dots twinkle while thinking. */
+/** 3x3 dot grid; the dots pulse in a diagonal wave while thinking. */
 function ThinkingIcon({ active }: { active: boolean }) {
   return (
-    <span aria-hidden className="grid size-[0.78125rem] grid-cols-3 gap-px">
-      {Array.from({ length: 9 }, (_, i) => {
-        const delay = (((Math.floor(i / 3) + (i % 3)) * 0.18 + ((i * 7) % 5) * 0.07) % 1.4).toFixed(2);
-        return (
-          <span
-            key={i}
-            className={cn("rounded-[1px]", active && "animate-[thinking-state-twinkle_1.4s_ease-in-out_infinite]")}
-            style={
-              active
-                ? { backgroundColor: ACTIVE_BLUE, animationDelay: `-${delay}s` }
-                : { backgroundColor: "#6f6f75", opacity: 0.7 }
-            }
-          />
-        );
-      })}
+    <span aria-hidden className="grid size-4 grid-cols-[repeat(3,3px)] content-center justify-center gap-[1.5px]">
+      {Array.from({ length: 9 }, (_, i) => (
+        <i
+          key={i}
+          className={cn("size-[3px] rounded-[1px]", active ? "bg-[#4fb0fe] animate-[ui-pixel_1.2s_ease-in-out_infinite_both]" : "bg-white/[0.28]")}
+          style={active ? { animationDelay: `${(Math.floor(i / 3) + (i % 3)) * 0.12}s` } : undefined}
+        />
+      ))}
     </span>
-  );
-}
-
-/** Globe with a magnifier (lucide "earth" with the search lens cut into its edge). */
-function SearchGlobeIcon() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      className="size-4 text-[#b5b5b7]"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M7 3.34V5a3 3 0 0 0 3 3 2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17" />
-      <path d="M11 21.95V18a2 2 0 0 0-2-2 2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05" />
-      <path d="M13.6 21.87A10 10 0 1 1 21.87 13.6" />
-      <circle cx="18" cy="18" r="3" />
-      <path d="m22 22-1.8-1.8" />
-    </svg>
   );
 }
 
 function StepDot({ state }: { state: "active" | "done" }) {
-  if (state === "done") return <span aria-hidden className="size-1 rounded-full bg-[#676769]" />;
-  return (
-    <span
-      aria-hidden
-      className="block size-[0.3125rem] rounded-[1.5px] animate-[thinking-state-pulse_1.1s_ease-in-out_infinite]"
-      style={{ backgroundColor: ACTIVE_BLUE }}
-    />
-  );
+  if (state === "done") return <span aria-hidden className="size-1 rounded-full bg-white/[0.28]" />;
+  return <span aria-hidden className="block size-1.5 animate-[ui-pulse_1s_ease-in-out_infinite] rounded-[1.5px] bg-[#4fb0fe]" />;
 }
 
-function SourceChip({ source }: { source: ThinkingSource }) {
+function SourceChip({ source, delay, animate }: { source: ThinkingSource; delay: number; animate: boolean }) {
   const body = (
     <>
       {source.icon && (
-        <span aria-hidden className="flex size-3.5 shrink-0 items-center justify-center overflow-hidden rounded-[0.1875rem]">
+        <span aria-hidden className="flex size-3.5 shrink-0 items-center justify-center overflow-hidden rounded-[4px] shadow-[0_0_0_0.5px_rgb(255_255_255/0.14)]">
           {source.icon}
         </span>
       )}
       <span className="truncate">{source.label}</span>
     </>
   );
-  const cls =
-    "inline-flex h-[1.65625rem] max-w-full items-center gap-1.5 rounded-[0.375rem] border border-line bg-[#1c1c1e] pl-1.5 pr-[0.4375rem] " +
-    "text-xs leading-none text-fg shadow-card";
+  const cls = "inline-flex h-[26px] max-w-full items-center gap-1.5 rounded-[6px] bg-surface pl-1.5 pr-2 text-xs leading-[15px] text-fg ring-card";
+  const style = animate ? { animationDelay: `${delay}ms` } : undefined;
+  const motion = animate ? CHIP : undefined;
   return source.href ? (
     <a
       href={source.href}
       target="_blank"
       rel="noreferrer"
-      className={cn(cls, "transition-colors hover:border-line-strong hover:bg-raised")}
+      aria-label={source.domain ? `${source.label} ${source.domain}` : undefined}
+      style={style}
+      className={cn(cls, motion, "group relative transition-colors duration-[160ms] ease-[ease] hover:bg-raised")}
     >
       {body}
+      {source.domain && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute left-1.5 top-full z-10 mt-1 max-w-[9rem] truncate [transform:translateY(4px)] whitespace-nowrap rounded-md bg-surface px-2 py-1 text-[11px] leading-[14px] text-fg-soft opacity-0 ring-card [transition:opacity_0.14s_ease_0.25s,transform_0.2s_cubic-bezier(0.22,1,0.36,1)_0.25s] group-hover:opacity-100 group-hover:[transform:none] group-focus-visible:opacity-100 group-focus-visible:[transform:none]"
+        >
+          {source.domain}
+        </span>
+      )}
     </a>
   ) : (
-    <span className={cls}>{body}</span>
+    <span style={style} className={cn(cls, motion)}>
+      {body}
+    </span>
   );
 }
 
@@ -208,10 +176,16 @@ export function ThinkingState({
   activeStep,
   autoPlay = true,
   elapsed,
-  sourceStagger = 150,
-  searchDuration = 2200,
+  sourceStagger = 160,
+  searchDuration = 2100,
   stepDuration = 1250,
   onActiveStepChange,
+  expanded: expandedProp,
+  defaultExpanded = false,
+  onExpandedChange,
+  open: openProp,
+  defaultOpen = true,
+  onOpenChange,
   labels: labelOverrides,
   className,
   ...props
@@ -220,6 +194,8 @@ export function ThinkingState({
   // api-audit-ignore mirror-state `t` is the auto-play clock (an animation phase); `autoPlay` only picks its first frame, `activeStep` / `elapsed` are the controlled values.
   const [t, setT] = useState(autoPlay ? -1 : Infinity);
   const startRef = useRef(0);
+  const [expanded, setExpanded] = useControllableState({ value: expandedProp, defaultValue: defaultExpanded, onChange: onExpandedChange });
+  const [open, setOpen] = useControllableState({ value: openProp, defaultValue: defaultOpen, onChange: onOpenChange });
 
   useEffect(() => {
     if (!autoPlay) {
@@ -232,25 +208,21 @@ export function ThinkingState({
     return () => window.clearInterval(id);
   }, [autoPlay]);
 
-  const visible = sources.slice(0, maxSources);
+  const visible = expanded ? sources : sources.slice(0, maxSources);
   const hidden = Math.max(0, sources.length - visible.length);
-  const chipCount = visible.length + (hidden > 0 ? 1 : 0);
 
   let step: number;
-  let shownChips: number;
   let started: boolean;
   if (autoPlay) {
     started = t >= START_DELAY;
-    shownChips = t < SOURCE_DELAY ? 0 : Math.min(chipCount, Math.floor((t - SOURCE_DELAY) / sourceStagger) + 1);
     step = t < searchDuration ? -1 : Math.min(steps.length - 1, Math.floor((t - searchDuration) / stepDuration));
   } else {
     started = true;
-    shownChips = chipCount;
     step = activeStep ?? steps.length;
   }
   const searching = step < 0;
   const complete = step >= steps.length;
-  const seconds = autoPlay ? Math.max(0, Math.floor(t / 1000)) : (elapsed ?? 0);
+  const seconds = autoPlay ? Math.max(0, Math.floor((t - START_DELAY) / 1000)) : (elapsed ?? 0);
   const shownSeconds = elapsed ?? seconds;
   const animateIn = autoPlay;
 
@@ -264,81 +236,94 @@ export function ThinkingState({
 
   if (!started) return <div {...props} className={cn("w-full", className)} aria-busy />;
 
+  const showPanel = open && (sources.length > 0 || searching);
+
   return (
     <div
-      role="status"
       aria-live="polite"
       {...props}
       aria-busy={!complete}
-      className={cn("flex w-full flex-col text-[0.8125rem] leading-5", className)}
+      className={cn("flex w-full flex-col text-[13px] leading-5", className)}
     >
-      <style>{KEYFRAMES}</style>
-      <div className={cn("flex h-5 items-center gap-2.5", animateIn && ENTER)}>
-        <span className="flex w-4 justify-center">
-          <ThinkingIcon active={!complete} />
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="-mx-2 -mt-2 mb-[8px] flex h-9 w-fit items-center gap-2.5 rounded-lg pl-2 pr-[30px] text-left outline-offset-0"
+      >
+        <ThinkingIcon active={!complete} />
+        <span className={cn("flex items-center gap-2", animateIn && ENTER_HEAD)}>
+          <span className="font-medium text-muted">{label ?? text.thinking}</span>
+          <span className="tabular-nums text-faint">{text.seconds(shownSeconds)}</span>
         </span>
-        <Shimmer active={!complete} className="font-medium">
-          {label ?? text.thinking}
-        </Shimmer>
-        <span className="tabular-nums text-subtle">{text.seconds(shownSeconds)}</span>
-      </div>
+      </button>
 
-      {(sources.length > 0 || searching) && (
-        <div className={cn("relative mt-[1.03125rem]", animateIn && ENTER)}>
-          <div className="flex h-5 items-center gap-2.5">
-            <span className="flex w-4 justify-center">
-              <SearchGlobeIcon />
-            </span>
-            <Shimmer active={searching}>
-              {searching ? (searchingLabel ?? text.searching) : (searchedLabel ?? text.searched)}
-            </Shimmer>
-          </div>
-          {!searching && (
-            <span
-              aria-hidden
-              className={cn(
-                "absolute bottom-[-0.5625rem] left-[0.46875rem] top-[1.375rem] w-px origin-top bg-line-strong",
-                animateIn && "animate-[thinking-state-grow_0.4s_var(--ease-out-quint)_both]",
-              )}
-            />
-          )}
-          {chipCount > 0 && (
-            <ul className="mt-[0.5625rem] flex flex-wrap gap-x-[0.3125rem] gap-y-[0.3125rem] pl-[1.625rem]" aria-label={text.sources}>
-              {visible.slice(0, shownChips).map((s) => (
-                <li key={s.id} className={cn("max-w-full", animateIn && ENTER)}>
-                  <SourceChip source={s} />
-                </li>
-              ))}
-              {hidden > 0 && shownChips > visible.length && (
-                <li className={cn(animateIn && ENTER)}>
-                  <span className="inline-flex h-[1.65625rem] items-center rounded-[0.375rem] border border-line bg-[#1c1c1e] px-2 text-xs leading-none text-fg-soft shadow-card">
-                    {(formatMore ?? text.more)(hidden)}
-                  </span>
-                </li>
-              )}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {!searching && steps.length > 0 && (
-        <ol className="mt-[0.875rem] flex flex-col gap-3">
-          {steps.slice(0, Math.min(steps.length, step + 1)).map((s, i) => {
-            const state = i === step ? "active" : "done";
-            return (
-              <li key={s.id} className={cn("relative flex h-5 items-center gap-2.5", animateIn && ENTER)}>
-                {i > 0 && (
-                  <span aria-hidden className="absolute left-[0.46875rem] top-[-0.78125rem] h-[0.4375rem] w-px bg-line-strong" />
+      {showPanel && (
+        <ol className="flex flex-col">
+          <li
+            className={cn(
+              "relative pb-3.5",
+              !searching && "before:absolute before:left-[7.5px] before:top-[22px] before:bottom-[6px] before:w-px before:origin-top before:bg-white/[0.08]",
+              animateIn && ENTER,
+            )}
+          >
+            <div className="flex h-5 items-center gap-2.5">
+              <Earth aria-hidden className="size-4 text-white/90" strokeWidth={1.75} />
+              <span className={cn("transition-colors duration-300", searching ? "text-muted" : "text-fg-soft")}>
+                {searching ? (searchingLabel ?? text.searching) : (searchedLabel ?? text.searched)}
+              </span>
+            </div>
+            {visible.length > 0 && (
+              <ul className="mt-[9px] flex flex-wrap gap-1.5 pl-[26px]" aria-label={text.sources}>
+                {visible.map((s, i) => (
+                  <li key={s.id} className="max-w-full">
+                    <SourceChip source={s} animate={animateIn} delay={START_DELAY * 0 + 120 + (i >= maxSources ? i - maxSources : i) * sourceStagger} />
+                  </li>
+                ))}
+                {expanded && sources.length > maxSources && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => setExpanded(false)}
+                      className={cn(
+                        "inline-flex h-[26px] items-center rounded-[6px] px-2 text-xs font-medium leading-[15px] text-fg-soft ring-inset-soft transition-colors duration-[160ms] hover:bg-white/[0.04]",
+                        animateIn && CHIP,
+                      )}
+                    >
+                      {text.less}
+                    </button>
+                  </li>
                 )}
-                <span className="flex w-4 justify-center">
-                  <StepDot state={state} />
-                </span>
-                <Shimmer active={state === "active"}>
-                  {s.label}
-                </Shimmer>
-              </li>
-            );
-          })}
+                {hidden > 0 && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => setExpanded(true)}
+                      style={animateIn ? { animationDelay: `${120 + visible.length * sourceStagger}ms` } : undefined}
+                      className={cn(
+                        "inline-flex h-[26px] items-center rounded-[6px] px-2 text-xs font-medium leading-[15px] text-fg-soft ring-inset-soft transition-colors duration-[160ms] hover:bg-white/[0.04]",
+                        animateIn && CHIP,
+                      )}
+                    >
+                      {(formatMore ?? text.more)(hidden)}
+                    </button>
+                  </li>
+                )}
+              </ul>
+            )}
+          </li>
+          {!searching &&
+            steps.slice(0, Math.min(steps.length, step + 1)).map((s, i) => {
+              const state = i === step ? "active" : "done";
+              return (
+                <li key={s.id} className={cn("flex h-8 items-start gap-2.5 pt-0", i === 0 && "mt-px", animateIn && ENTER)}>
+                  <span className="flex h-5 w-4 items-center justify-center">
+                    <StepDot state={state} />
+                  </span>
+                  <span className={cn("leading-5 text-muted", state === "done" && "text-fg-soft")}>{s.label}</span>
+                </li>
+              );
+            })}
         </ol>
       )}
     </div>
