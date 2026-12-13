@@ -48,14 +48,11 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {
   render: () => (
     <div
-      style={{
-        boxShadow: "0 0 0 0.5px rgba(255,255,255,0.1), 0 1px 2px rgba(0,0,0,0.4)",
-        ["--avatar-ring" as string]: "#1c1c1e",
-      }}
-      className="w-[380px] max-w-full overflow-hidden rounded-[10px] bg-[#1c1c1e]"
+      style={{ ["--avatar-ring" as string]: "var(--color-surface)" }}
+      className="w-[380px] max-w-full overflow-hidden rounded-[10px] bg-surface ring-card"
     >
-      <div className="flex h-12 items-center justify-between px-4 shadow-[inset_0_-0.5px_0_rgb(255_255_255/0.08)]">
-        <span className="text-[13px] font-medium text-[#e8e8e9]">Release 4.2</span>
+      <div className="flex h-12 items-center justify-between px-4 shadow-[inset_0_-0.5px_0_var(--color-fill)]">
+        <span className="text-[13px] font-medium text-fg">Release 4.2</span>
         <AvatarGroup
           total={9}
           max={4}
@@ -73,8 +70,8 @@ export const Overview: Story = {
           <li key={avatar.name} className="flex h-12 items-center gap-3 px-4">
             <Avatar {...avatar} />
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-medium leading-4 text-[#e8e8e9]">{avatar.name}</p>
-              <p className="mt-0.5 truncate text-[12px] leading-[15px] text-[#828283]">{sub}</p>
+              <p className="truncate text-[13px] font-medium leading-4 text-fg">{avatar.name}</p>
+              <p className="mt-0.5 truncate text-[12px] leading-[15px] text-subtle">{sub}</p>
             </div>
           </li>
         ))}

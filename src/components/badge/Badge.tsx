@@ -26,12 +26,12 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const variants: Record<BadgeVariant, string> = {
-  neutral: "bg-[#272729] text-[#adadae]",
-  info: "bg-[#0f2a4b] text-[#70b8ff]",
-  warning: "bg-[#352013] text-[#ffb35c]",
-  success: "bg-[#122e1c] text-[#5fc88a]",
-  danger: "bg-[#3c1a18] text-[#ff8a7a]",
-  accent: "bg-[#2e2739] text-[#c9a2f5]",
+  neutral: "bg-fill text-fg-soft",
+  info: "bg-[#0077ff]/23 text-[#70b8ff]",
+  warning: "bg-[#fb6a00]/14 text-[#ffb35c]",
+  success: "bg-[#00f04a]/12 text-[#5fc88a]",
+  danger: "bg-[#ff3523]/17 text-[#ff8a7a]",
+  accent: "bg-[#b98af0]/16 text-[#c9a2f5]",
 };
 
 const sizes: Record<BadgeShape, Record<BadgeSize, string>> = {
@@ -67,7 +67,6 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
         "[&_svg]:size-3 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
         variants[variant],
         sizes[shape][size],
-        shape === "count" && variant === "neutral" && "text-[#a6a6a6]",
         showDot && "pl-[0.3125rem]",
         icon && shape === "tag" && "gap-1 pl-1",
         className,

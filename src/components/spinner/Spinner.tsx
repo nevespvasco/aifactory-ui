@@ -132,34 +132,33 @@ export function SpinnerChecklist({
       aria-labelledby={typeof title === "string" ? undefined : titleId}
       {...rest}
       aria-busy={!allDone}
-      className={cn("w-[22.5rem] max-w-full overflow-hidden rounded-[10px] bg-sunken", className)}
-      style={{ boxShadow: "0 0 0 0.5px rgba(255,255,255,0.1), 0 1px 2px rgba(0,0,0,0.4)", ...rest.style }}
+      className={cn("w-[22.5rem] max-w-full overflow-hidden rounded-[10px] bg-sunken ring-card", className)}
     >
-      <header className="flex h-12 items-center justify-between pl-4 pr-2.5 shadow-[inset_0_-0.5px_0_rgb(255_255_255/0.08)]">
-        <h3 className="flex items-baseline gap-2 text-[0.8125rem] font-medium text-[#e8e8e8]">
+      <header className="flex h-12 items-center justify-between pl-4 pr-2.5 shadow-[inset_0_-0.5px_0_var(--color-fill)]">
+        <h3 className="flex items-baseline gap-2 text-[0.8125rem] font-medium text-fg">
           <b id={titleId} className="font-medium leading-4">{title}</b>
-          <span className="text-xs font-normal leading-[15px] tabular-nums text-[#808081]" aria-live="polite">
+          <span className="text-xs font-normal leading-[15px] tabular-nums text-muted" aria-live="polite">
             {doneCount}/{checks.length}
           </span>
         </h3>
         <button
           type="button"
+          style={{ boxShadow: "0 0 0 0.5px rgb(from var(--color-white) r g b / 0.12)" }}
           aria-disabled={!allDone}
           onClick={() => {
             if (!allDone) return;
             onRerun?.();
             if (autoPlay) setRun((r) => r + 1);
           }}
-          style={{ boxShadow: "0 0 0 0.5px rgba(255,255,255,0.12)" }}
           className={cn(
             "inline-flex h-7 items-center gap-2 rounded-[6px] pl-2 pr-[11px] text-[0.8125rem] font-medium",
             "transition-[background-color,color,transform]",
             allDone
               ? "bg-surface text-fg hover:bg-raised active:scale-[0.97]"
-              : "cursor-default bg-[#222224] text-[#808081]",
+              : "cursor-default bg-white/6 text-muted",
           )}
         >
-          {allDone ? <RotateCw className="size-3.5 stroke-2 text-fg-soft" /> : <Spinner size={14} label="" className="text-[#919191]" />}
+          {allDone ? <RotateCw className="size-3.5 stroke-2 text-fg-soft" /> : <Spinner size={14} label="" className="text-white/50" />}
           {allDone ? (rerunLabel ?? t.rerun) : (runningLabel ?? t.running)}
         </button>
       </header>
@@ -171,8 +170,8 @@ export function SpinnerChecklist({
             <li
               key={c.id}
               className={cn(
-                "flex h-10 items-center gap-2.5 px-4 text-[0.8125rem] text-[#e8e8e8]",
-                i > 0 && "shadow-[inset_0_0.5px_0_rgb(255_255_255/0.08)]",
+                "flex h-10 items-center gap-2.5 px-4 text-[0.8125rem] text-fg",
+                i > 0 && "shadow-[inset_0_0.5px_0_var(--color-fill)]",
               )}
             >
               <span className="flex size-4 shrink-0 items-center justify-center">
@@ -180,14 +179,14 @@ export function SpinnerChecklist({
                   <Check
                     role="img"
                     aria-label={t.done}
-                    className="size-3.5 animate-[ui-in_0.24s_cubic-bezier(0.22,1,0.36,1)_both] stroke-2 text-[#8a8a8b] [--in-y:0px]"
+                    className="size-3.5 animate-[ui-in_0.24s_cubic-bezier(0.22,1,0.36,1)_both] stroke-2 text-white/50 [--in-y:0px]"
                   />
                 ) : (
-                  <Spinner size={14} label={name} className="text-[#8a8a8b]" />
+                  <Spinner size={14} label={name} className="text-white/50" />
                 )}
               </span>
               <span className="min-w-0 flex-1 truncate">{c.label}</span>
-              {done && c.duration ? <span className="text-xs tabular-nums text-[#646465]">{c.duration}</span> : null}
+              {done && c.duration ? <span className="text-xs tabular-nums text-white/34">{c.duration}</span> : null}
             </li>
           );
         })}

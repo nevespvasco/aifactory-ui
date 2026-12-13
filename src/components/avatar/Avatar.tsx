@@ -142,7 +142,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
         className={cn(
           "flex size-full items-center justify-center overflow-hidden",
           radius,
-          kind === "agent" ? "bg-[#1c1c1e]" : tones[tone ?? toneFor(name)],
+          kind === "agent" ? "bg-surface" : tones[tone ?? toneFor(name)],
         )}
         style={ring ? { boxShadow: RING_2 } : undefined}
       >
@@ -222,7 +222,7 @@ export function AvatarGroup({ avatars, max = 4, total, size = "sm", ringColor, l
           role="img"
           aria-label={labels?.more?.(rest) ?? `${rest} more`}
           className={cn(
-            "relative z-0 inline-flex shrink-0 items-center justify-center rounded-[999px] bg-[#1c1c1e] font-medium tabular-nums text-[#a9a9aa] [background-image:linear-gradient(rgba(255,255,255,0.08),rgba(255,255,255,0.08))]",
+            "relative z-0 inline-flex shrink-0 items-center justify-center rounded-[999px] bg-surface font-medium tabular-nums text-fg-soft [background-image:linear-gradient(var(--color-fill),var(--color-fill))]",
             sizes[size].box,
             sizes[size].text,
             overlap[size],

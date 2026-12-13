@@ -14,9 +14,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const checks: SpinnerCheck[] = [
-  { id: "types", label: "Type check", duration: "12s", completeAt: 1250 },
-  { id: "lint", label: "Lint", duration: "8s", completeAt: 2050 },
-  { id: "unit", label: "Unit tests", duration: "41s", completeAt: 4000 },
+  { id: "types", label: "Type check", duration: "12s", completeAt: 1100 },
+  { id: "lint", label: "Lint", duration: "8s", completeAt: 1900 },
+  { id: "unit", label: "Unit tests", duration: "41s", completeAt: 2650 },
   { id: "eval", label: "Eval suite", duration: "1m 04s", completeAt: 9000 },
 ];
 
@@ -29,9 +29,9 @@ export const Overview: Story = {
         {[12, 14, 16, 20].map((size) => (
           <div key={size} className="flex w-[26px] flex-col items-center gap-1.5">
             <span className="flex h-5 items-center">
-              <Spinner size={size} label="" className="text-[#868687]" />
+              <Spinner size={size} label="" className="text-muted" />
             </span>
-            <span className="text-[11px] tabular-nums text-[#6b6b6c]">{size}</span>
+            <span className="text-[11px] tabular-nums text-white/34">{size}</span>
           </div>
         ))}
       </div>
