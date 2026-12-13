@@ -1,6 +1,6 @@
 import { Fragment, type MouseEvent, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
-import { Ellipsis } from "lucide-react";
+import { CornerDownRight, Ellipsis } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export interface BreadcrumbItem {
@@ -22,39 +22,46 @@ export interface BreadcrumbProps {
    * items collapse into an ellipsis menu (first item and the tail stay visible).
    */
   maxItems?: number;
+  /**
+   * Trailing items (current page included) kept visible next to the ellipsis when the trail collapses.
+   * Defaults to `maxItems - 1`.
+   */
+  itemsAfterCollapse?: number;
   /** Separator between items. */
   separator?: ReactNode;
   /** Called when a link (or a collapsed menu entry) is activated. */
   onNavigate?: (item: BreadcrumbItem, event: MouseEvent | Event) => void;
-  /** Accessible label of the ellipsis button. */
-  moreLabel?: string;
+  /** Accessible label of the ellipsis button; a function receives the number of collapsed items. */
+  moreLabel?: string | ((count: number) => string);
   /** Accessible label of the `<nav>` landmark. */
   "aria-label"?: string;
   className?: string;
 }
 
 const linkClass =
-  "inline-flex min-w-0 shrink-0 items-center gap-[0.4375rem] rounded-sm text-[0.8125rem] leading-5 text-[#88888a] " +
-  "transition-colors duration-150 ease-out-quint hover:text-fg [&_svg]:size-[0.8125rem] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
+  "inline-flex h-5 min-w-0 shrink-0 items-center gap-1.5 rounded-sm text-[0.8125rem] leading-4 text-white/45 [&_svg]:transition-colors [&_svg]:duration-[120ms] " +
+  "transition-colors duration-[120ms] hover:text-white/90 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
 
 /** Path navigation that collapses long trails into an ellipsis menu and truncates the current page. */
 export function Breadcrumb({
   items,
   maxItems = 3,
+  itemsAfterCollapse,
   separator = "/",
   onNavigate,
-  moreLabel = "Show hidden pages",
+  moreLabel = (count) => `Show ${count} more crumbs`,
   className,
   "aria-label": ariaLabel = "Breadcrumb",
 }: BreadcrumbProps) {
   const collapse = items.length > maxItems && maxItems >= 2;
   const head = collapse ? items.slice(0, 1) : items.slice(0, -1);
-  const hidden = collapse ? items.slice(1, items.length - (maxItems - 1)) : [];
-  const tail = collapse ? items.slice(items.length - (maxItems - 1), -1) : [];
+  const keep = Math.max(1, itemsAfterCollapse ?? maxItems - 1);
+  const hidden = collapse ? items.slice(1, items.length - keep) : [];
+  const tail = collapse ? items.slice(Math.max(items.length - keep, 1), -1) : [];
   const current = items[items.length - 1];
 
   const Sep = () => (
-    <li aria-hidden className="shrink-0 select-none text-[0.8125rem] text-[#5a5a5e]">
+    <li role="presentation" className="shrink-0 select-none text-[0.8125rem] leading-4 text-white/[0.28]">
       {separator}
     </li>
   );
@@ -64,12 +71,12 @@ export function Breadcrumb({
       {item.href ? (
         <a href={item.href} className={linkClass} onClick={(e) => onNavigate?.(item, e)}>
           {item.icon}
-          {item.label}
+          <span>{item.label}</span>
         </a>
       ) : (
         <button type="button" className={linkClass} onClick={(e) => onNavigate?.(item, e)}>
           {item.icon}
-          {item.label}
+          <span>{item.label}</span>
         </button>
       )}
     </li>
@@ -91,38 +98,43 @@ export function Breadcrumb({
             <li className="flex shrink-0 items-center">
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger
-                  aria-label={moreLabel}
+                  aria-label={typeof moreLabel === "function" ? moreLabel(hidden.length) : moreLabel}
                   className={cn(
-                    "inline-flex h-6 w-[1.4375rem] items-center justify-center rounded-sm text-[#9b9ba0]",
-                    "transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg data-[state=open]:bg-raised data-[state=open]:text-fg",
+                    "inline-flex h-5 w-6 items-center justify-center rounded-[0.25rem] text-white/45 [&_svg]:transition-colors [&_svg]:duration-[120ms]",
+                    "transition-colors duration-[120ms] hover:bg-white/6 hover:text-white/90 data-[state=open]:bg-white/6 data-[state=open]:text-white/90",
                   )}
                 >
-                  <Ellipsis className="size-[0.8125rem]" strokeWidth={2} />
+                  <Ellipsis className="size-4" strokeWidth={2} />
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
                   <DropdownMenu.Content
                     align="start"
                     sideOffset={6}
-                    className="z-50 min-w-[10rem] animate-pop-in rounded-lg border border-line bg-overlay p-1 shadow-overlay"
+                    alignOffset={-4}
+                    ref={(el) => {
+                      if (el) requestAnimationFrame(() => el.querySelector<HTMLElement>("[role=menuitem]")?.focus());
+                    }}
+                    className="z-50 flex min-w-[10.5rem] animate-[ui-in_0.22s_var(--ease-out-quint)_both] flex-col gap-px rounded-xl bg-[#1b1b1e] p-1 shadow-[0_0_0_0.5px_rgb(255_255_255/0.14),0_12px_32px_-8px_rgb(0_0_0/0.6)] [--in-scale:0.96] [--in-y:-3.84px]"
                   >
-                    {hidden.map((item) => (
+                    {hidden.map((item, depth) => (
                       <DropdownMenu.Item
                         key={item.id ?? item.label}
                         asChild={!!item.href}
                         onSelect={(e) => onNavigate?.(item, e)}
                         className={cn(
-                          "flex h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 text-[0.8125rem] text-fg-soft outline-none",
-                          "data-[highlighted]:bg-hover data-[highlighted]:text-fg [&_svg]:size-[0.8125rem] [&_svg]:stroke-[1.5]",
+                          "flex h-8 cursor-default select-none items-center gap-[9px] rounded-[0.5rem] px-2 text-[0.8125rem] text-white/62 outline-none",
+                          "transition-colors duration-[120ms] data-[highlighted]:bg-white/6 data-[highlighted]:text-white/90 [&_svg]:size-[0.9375rem] [&_svg]:shrink-0 [&_svg]:stroke-[1.5] [&_svg]:text-white/45",
                         )}
+                        style={{ paddingLeft: 11 + depth * 12 }}
                       >
                         {item.href ? (
                           <a href={item.href}>
-                            {item.icon}
+                            <CornerDownRight aria-hidden />
                             {item.label}
                           </a>
                         ) : (
                           <>
-                            {item.icon}
+                            <CornerDownRight aria-hidden />
                             {item.label}
                           </>
                         )}
@@ -143,9 +155,10 @@ export function Breadcrumb({
         ))}
         <li className="flex min-w-0 items-center">
           <span
+            key={current.id ?? current.label}
             aria-current="page"
             title={current.label}
-            className="flex min-w-0 items-center gap-[0.4375rem] text-[0.8125rem] font-medium leading-5 text-fg [&_svg]:size-[0.8125rem] [&_svg]:shrink-0"
+            className="flex min-w-0 animate-[ui-in_0.26s_var(--ease-out-quint)_both] h-5 items-center gap-1.5 text-[0.8125rem] font-medium leading-4 text-white/90 [--in-x:-4px] [--in-y:0px] [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[1.5] [&_svg]:text-white/45"
           >
             {current.icon}
             <span className="truncate">{current.label}</span>

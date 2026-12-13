@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { CirclePlay, LayoutGrid } from "lucide-react";
 import { Breadcrumb, type BreadcrumbItem } from "./Breadcrumb";
+import { BreadcrumbExplorer, type BreadcrumbNode } from "./BreadcrumbExplorer";
 
 const items: BreadcrumbItem[] = [
   { label: "Acme", href: "#acme", icon: <LayoutGrid /> },
@@ -22,22 +23,41 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the reference recording (`videos/components/breadcrumb-dark.mp4`). */
-export const Overview: Story = {
-  render: (args) => (
-    <div className="w-[460px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
-      <div className="flex h-12 items-center border-b border-line px-4">
-        <Breadcrumb {...args} />
-      </div>
-      <div className="flex h-[136px] items-start gap-[10px] px-4 pt-[15.5px]">
-        <CirclePlay className="mt-[2.5px] size-[15px] shrink-0 text-[#88888a]" strokeWidth={1.5} />
-        <div>
-          <p className="text-[13px] leading-5 text-fg">{args.items[args.items.length - 1]?.label}</p>
-          <p className="text-[12px] leading-5 text-[#88888a]">Finished 4 min ago · 23 tool calls</p>
-        </div>
-      </div>
-    </div>
-  ),
+const run = (id: string, label: string, meta: string): BreadcrumbNode => ({ id, label, meta, icon: <CirclePlay /> });
+const tree: BreadcrumbNode = {
+  id: "acme",
+  label: "Acme",
+  icon: <LayoutGrid />,
+  children: [
+    {
+      id: "agents",
+      label: "Agents",
+      meta: "3 agents",
+      children: [
+        {
+          id: "research-bot",
+          label: "Research bot",
+          children: [
+            {
+              id: "runs",
+              label: "Runs",
+              children: [
+                run("4821", "Run #4821 · Summarise Q3 support tickets and draft a fix plan for the export timeout", "Finished 4 min ago · 23 tool calls"),
+                run("4820", "Run #4820 · Weekly competitor digest", "Finished yesterday · 41 tool calls"),
+                run("4819", "Run #4819 · Pricing page review", "Failed on Monday · 7 tool calls"),
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    { id: "knowledge", label: "Knowledge base", meta: "2 files", children: [] },
+  ],
+};
+
+/** Mirrors the reference recording (`videos/components/breadcrumb-dark.mp4`): pick a crumb to go up, a row to go down. */
+export const Overview: StoryObj<typeof BreadcrumbExplorer> = {
+  render: () => <BreadcrumbExplorer root={tree} defaultPath={["acme", "agents", "research-bot", "runs", "4821"]} />,
 };
 
 export const Expanded: Story = { args: { maxItems: 8 }, render: (args) => <div className="w-[720px]"><Breadcrumb {...args} /></div> };

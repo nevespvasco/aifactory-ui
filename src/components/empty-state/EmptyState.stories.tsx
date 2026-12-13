@@ -25,7 +25,8 @@ const meta = {
         size="sm"
         leadingIcon={<Plus />}
         onClick={fn()}
-        className="h-[25px] gap-[2.5px] border border-line pl-[5px] pr-2 text-xs [&_svg]:size-4"
+        animateOnMount
+        className="h-6 gap-1 rounded-[6px] pl-[7.5px] pr-[9px] text-xs [&_svg]:size-3.5"
       >
         New schedule
       </Button>
@@ -41,18 +42,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Playground: Story = {};
-
-/** Mirrors the reference recording (`videos/components/empty-state-dark.mp4`). */
-export const Overview: Story = {
+/** Mirrors the reference recording (`videos/components/empty-state-dark.mp4`): a card and a bare state inside a panel. */
+export const Playground: Story = {
   render: (args) => (
     <div className="w-[440px] max-w-full">
-      <p className="mb-2 px-0.5 text-[10px] leading-[22px] font-medium uppercase tracking-wider text-muted">
-        Schedules <span className="ml-1 text-subtle">0</span>
-      </p>
-      <EmptyState {...args} className="h-[264px] justify-center pb-[51.5px]" />
-      <div className="mt-3 overflow-hidden rounded-xl border border-line bg-sunken">
-        <div className="border-b border-line px-3.5 py-[9px] text-[13px] text-fg">Run details</div>
+      <h3 className="mb-[7px] px-0.5 text-[10px] leading-[22px] font-medium uppercase tracking-[0.5px] text-white/62">
+        Schedules <span className="ml-1.5 text-white/[0.28]">0</span>
+      </h3>
+      <EmptyState {...args} className="h-[264px]" />
+      <aside aria-label="Run details" className="ring-card mt-3 overflow-hidden rounded-[0.625rem] bg-[#141416]">
+        <div className="flex h-10 items-center px-3.5 text-[13px] font-medium text-white/90 shadow-[inset_0_-0.5px_0_0_rgb(255_255_255/0.08)]">
+          Run details
+        </div>
         <EmptyState
           variant="bare"
           icon={<RunChart />}
@@ -60,9 +61,12 @@ export const Overview: Story = {
           description="Pick a run to see its steps, tokens and cost."
           className="[&_p]:max-w-none"
         />
-      </div>
+      </aside>
     </div>
   ),
 };
+
+/** The card on its own. */
+export const Card: Story = {};
 
 export const Bare: Story = { args: { variant: "bare" } };
