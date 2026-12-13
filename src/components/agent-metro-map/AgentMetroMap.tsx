@@ -1,9 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { useReducedMotion } from "motion/react";
+import { cubicBezier, useReducedMotion } from "motion/react";
 import { Popover } from "radix-ui";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { Badge } from "@/components/badge";
 import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -56,6 +55,10 @@ export interface AgentMetroMapLabels {
   close: string;
   /** Accessible name of the list of stops in the detail panel. */
   stops: string;
+  /** Accessible name of a legend chip: where the line's train is (`index` stops reached out of `total`). */
+  line: (name: string, model: string | undefined, station: string, index: number, total: number) => string;
+  /** Accessible name of the detail panel (default: the line name followed by "line"). */
+  panel: (name: string) => string;
 }
 
 export interface AgentMetroMapProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -113,14 +116,19 @@ const defaultLabels: AgentMetroMapLabels = {
   now: "Now",
   close: "Close",
   stops: "Stops",
+  line: (name, model, station, index, total) => `${name} line, ${model ? `${model} – ` : ""}at ${station}, ${index} of ${total} stations`,
+  panel: (name) => `${name} line`,
 };
 
 /** A line colour mixed into the panel background, for stops the train has not reached. */
 const tint = (color: string, percent: number) => `color-mix(in srgb, ${color} ${percent}%, #1c1c1e)`;
-const PAD_X = 56;
-const PAD_TOP = 56.5;
-const PAD_BOTTOM = 43;
-const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const PAD_X = 34;
+const PAD_TOP = 52;
+const PAD_BOTTOM = 52;
+const TRACKING = "tracking-[-0.15px]";
+const ease = cubicBezier(0.45, 0, 0.3, 1);
+/** Seconds between the trains leaving their stations (labels update) and the markers starting to move. */
+const LAUNCH_LAG = 0.35;
 
 interface Pt { x: number; y: number }
 
@@ -165,6 +173,7 @@ export function AgentMetroMap({
   });
   // The legend only opens the panel for apps that use the open-line API, so existing maps keep their behaviour.
   const openable = openLineProp !== undefined || defaultOpenLine !== undefined || onOpenLineChange !== undefined;
+  const [hovered, setHovered] = useState<string | null>(null);
   const panelId = useId();
   const anchorRef = useRef<HTMLElement | null>(null);
   const outsideRef = useRef(false);
@@ -222,7 +231,7 @@ export function AgentMetroMap({
   }, [lines, stations, cellWidth, cellHeight]);
 
   // Seconds since mount. Interval-driven so it keeps running in throttled tabs.
-  const fit = useFitScale<HTMLDivElement>(model.width - 3);
+  const fit = useFitScale<HTMLDivElement>(model.width - 1);
   const [clock, setClock] = useState(0);
   const endSeconds = introSeconds + model.lastHop * hopSeconds + 1.5;
   useEffect(() => {
@@ -244,10 +253,10 @@ export function AgentMetroMap({
 
   // Global hop position: integer part = completed hops, fraction = travel progress of the current hop.
   let hop: number;
-  let intro = 1;
+  let departed = false;
   if (autoPlay && !reduced) {
-    intro = Math.min(1, clock / Math.min(0.75, introSeconds || 0.001));
-    const t = Math.max(0, clock - introSeconds);
+    departed = clock >= introSeconds;
+    const t = Math.max(0, clock - introSeconds - LAUNCH_LAG);
     const k = Math.floor(t / hopSeconds);
     hop = Math.min(model.lastHop, k + ease(Math.min(1, (t - k * hopSeconds) / travelSeconds)));
   } else hop = reduced && autoPlay ? model.lastHop : Math.max(0, Math.min(model.lastHop, progress));
@@ -259,15 +268,17 @@ export function AgentMetroMap({
     const n = b.stationAt.length - 1;
     const started = local >= 0;
     const lp = Math.max(0, Math.min(n, local));
+    const lpState = departed && started ? Math.max(lp, 0.0001) : lp;
     const i = Math.min(n, Math.floor(lp));
     const f = lp - i;
+    const fState = lpState - Math.floor(lpState);
     const from = b.stationAt[i];
     const to = b.stationAt[Math.min(n, i + 1)];
     const dist = from.dist + (to.dist - from.dist) * f;
     // Index of the last station the train reached or is leaving for; -1 before the line starts.
-    const reach = started ? (f > 0 ? i + 1 : i) : -1;
+    const reach = started ? (fState > 0 ? i + 1 : i) : -1;
     // Index of the station the train is working toward (the next stop once it left one, the last stop once it finished).
-    const heading = started ? Math.min(n, i + 1) : -1;
+    const heading = started ? Math.min(n, Math.floor(lpState) + 1) : -1;
     // The open line also lights the station its train is heading for, so the map agrees with its detail panel.
     const lit = b.line.id === openId ? heading : reach;
     if (started) b.stationAt.slice(0, lit + 1).forEach((st) => visited.set(st.id, [...(visited.get(st.id) ?? []), b.line.color]));
@@ -296,29 +307,32 @@ export function AgentMetroMap({
 
   const openTrain = openId === null ? undefined : trains.find((b) => b.line.id === openId);
   const detail = openTrain?.line.id ?? null;
+  const animated = autoPlay && !reduced;
   // Opening a line's panel dims the other lines the same way a legend highlight does.
-  const emphasis = detail ?? focusLine;
+  const emphasis = detail ?? focusLine ?? hovered;
   const dimmed = (id: string) => emphasis !== null && emphasis !== id;
-  const labelStyle = (s: MetroStation, p: Pt) => {
+  const labelBox = (s: MetroStation, p: Pt) => {
     switch (s.labelPosition ?? "top") {
-      case "bottom": return { x: p.x, y: p.y + 24, anchor: "middle" as const };
-      case "right": return { x: p.x + 17, y: p.y + 4, anchor: "start" as const };
-      case "left": return { x: p.x - 17, y: p.y + 4, anchor: "end" as const };
-      case "top-left": return { x: p.x - 8, y: p.y - 12, anchor: "end" as const };
-      case "top-right": return { x: p.x + 9, y: p.y - 12, anchor: "start" as const };
-      default: return { x: p.x, y: p.y - 16, anchor: "middle" as const };
+      case "bottom": return { left: p.x, top: p.y + 12, transform: "translate(-50%,0)" };
+      case "right": return { left: p.x + 13, top: p.y, transform: "translate(0,-50%)" };
+      case "left": return { left: p.x - 13, top: p.y, transform: "translate(-100%,-50%)" };
+      case "top-left": return { left: p.x - 6, top: p.y - 8, transform: "translate(-100%,-100%)" };
+      case "top-right": return { left: p.x + 5, top: p.y - 8, transform: "translate(0,-100%)" };
+      default: return { left: p.x, top: p.y - 12, transform: "translate(-50%,-100%)" };
     }
   };
 
   return (
+    <>
+      <style href="ui-agent-metro-map-pixel" precedence="default">{"@keyframes ui-ammc-pixel{0%,100%{opacity:1}50%{opacity:.2}}"}</style>
     <section
       {...props}
       aria-label={title ?? t.agentMap}
-      className={cn("max-w-full rounded-2xl border border-line bg-[#1c1c1e] shadow-card", className)}
-      style={{ width: model.width - 1, ...style }}
+      className={cn("max-w-full rounded-[14px] bg-surface p-[22px] pb-[18px] ring-card-soft", className)}
+      style={{ width: model.width + 43, ...style }}
     >
-      <div className="px-[1.375rem] pt-5">
-        {title && <h3 className="text-[0.875rem] font-medium leading-5 text-fg">{title}</h3>}
+      <div>
+        {title && <h3 className={cn("text-[13px] font-medium leading-4 text-white", TRACKING)}>{title}</h3>}
         <Popover.Root
           open={!!openTrain}
           modal={false}
@@ -327,9 +341,12 @@ export function AgentMetroMap({
           }}
         >
           <Popover.Anchor virtualRef={anchorRef} />
-          <ul className="mt-[0.5rem] flex flex-wrap gap-[0.375rem]" aria-label={t.lines}>
+          <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label={t.lines}>
             {lines.map((l) => {
               const open = detail === l.id;
+              const tr = trains.find((b) => b.line.id === l.id);
+              const idx = Math.max(0, tr?.heading ?? 0);
+              const stationName = (id: string | undefined) => stations.find((st) => st.id === id)?.label ?? id ?? "";
               return (
                 <li key={l.id}>
                   <button
@@ -339,7 +356,12 @@ export function AgentMetroMap({
                     }}
                     type="button"
                     data-metro-chip=""
+                    aria-label={t.line(l.name, l.model, stationName(tr?.stationAt[idx]?.id), idx, tr?.stationAt.length ?? 0)}
                     aria-pressed={focusLine === l.id}
+                    onMouseEnter={() => setHovered(l.id)}
+                    onMouseLeave={() => setHovered(null)}
+                    onFocus={() => setHovered(l.id)}
+                    onBlur={() => setHovered(null)}
                     aria-haspopup={openable ? "dialog" : undefined}
                     aria-expanded={openable ? open : undefined}
                     aria-controls={open ? panelId : undefined}
@@ -349,16 +371,16 @@ export function AgentMetroMap({
                       onLineSelect?.(l);
                     }}
                     className={cn(
-                      "flex h-7 items-center gap-[0.4375rem] rounded-lg bg-[#262628] pl-[0.5625rem] pr-[0.5rem] text-[0.75rem] font-medium text-fg-soft shadow-button transition-[background-color,opacity,color] hover:bg-[#2e2e31] hover:text-fg",
-                      focusLine === l.id && "bg-[#2e2e31] text-fg",
-                      dimmed(l.id) && (focusLine !== null ? "opacity-50" : "text-muted opacity-70"),
-                      open && "bg-[#2c2c2f] text-fg ring-1 ring-inset ring-line-strong",
+                      "flex h-7 items-center gap-[7px] rounded-[7px] bg-[#2c2c2f] pl-[9px] pr-2 text-xs font-medium text-white/90 transition-[opacity,box-shadow] [transition-duration:260ms,200ms]",
+                      TRACKING,
+                      emphasis === l.id ? "shadow-[0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_3px_rgb(0_0_0/0.5)]" : "ring-card-soft",
+                      dimmed(l.id) && "opacity-45",
                     )}
                   >
-                    <span className="h-[0.15625rem] w-3 rounded-full" style={{ background: l.color }} />
-                    {l.name}
+                    <span className="h-[3px] w-3 rounded-[2px]" style={{ background: l.color }} />
+                    <span>{l.name}</span>
                     {l.icon && (
-                      <span className={cn("flex size-[1.125rem] items-center justify-center rounded-[0.3125rem] border border-line bg-[#1c1c1e]", detail !== null && "bg-transparent")}>
+                      <span className="flex size-[18px] items-center justify-center rounded-[5px] bg-[#2c2c2f] ring-card-strong [&_svg]:size-[11px]">
                         {l.icon}
                       </span>
                     )}
@@ -374,7 +396,7 @@ export function AgentMetroMap({
               align="center"
               sideOffset={10}
               collisionPadding={8}
-              aria-labelledby={`${panelId}-title`}
+              aria-label={t.panel(openTrain.line.name)}
               onOpenAutoFocus={(e) => {
                 e.preventDefault();
                 outsideRef.current = false;
@@ -389,58 +411,49 @@ export function AgentMetroMap({
                 if ((e.target as HTMLElement | null)?.closest?.("[data-metro-chip]")) e.preventDefault();
                 else outsideRef.current = true;
               }}
-              className="z-50 w-64 max-w-[var(--radix-popover-content-available-width)] origin-[var(--radix-popover-content-transform-origin)] animate-pop-in rounded-xl border border-line bg-[#1c1c1e] p-[0.5625rem] shadow-overlay outline-none"
+              className="z-50 w-64 max-w-[var(--radix-popover-content-available-width)] origin-[var(--radix-popover-content-transform-origin)] animate-[ui-in_0.18s_cubic-bezier(0.32,0.72,0.24,1)_both] [--in-scale:0.98] [--in-y:-3px] rounded-lg bg-surface p-[9px] pb-[10px] pt-[9px] shadow-[0_0_0_0.5px_rgb(255_255_255/0.1),0_12px_28px_-10px_rgb(0_0_0/0.6)] outline-none"
             >
-              <div className="flex h-5 items-center gap-1.5">
-                <span aria-hidden className="grid size-4 shrink-0 grid-cols-3 place-content-center place-items-center gap-[0.09375rem] px-0.5 opacity-50">
+              <div className="flex h-5 items-center gap-1.5 pl-px">
+                <span aria-hidden className="grid size-4 shrink-0 grid-cols-3 place-content-center place-items-center gap-[1.5px]">
                   {Array.from({ length: 9 }, (_, i) => (
-                    <span key={i} className="size-[0.1875rem] rounded-[0.5px] animate-pulse-soft" style={{ background: openTrain.line.color, animationDelay: `${((i * 7) % 9) * -0.18}s` }} />
+                    <span key={i} className="size-[3px] animate-[ui-ammc-pixel_1.2s_ease-in-out_infinite_both] rounded-[1px]" style={{ background: openTrain.line.color, animationDelay: `${((i % 3) + Math.floor(i / 3)) * 0.12}s` }} />
                   ))}
                 </span>
-                <h4 id={`${panelId}-title`} className="m-0 text-[0.78125rem] font-medium leading-5 text-white">
+                <h4 id={`${panelId}-title`} className={cn("m-0 text-[13px] font-medium leading-5 text-white", TRACKING)}>
                   {openTrain.line.name}
                 </h4>
-                <Popover.Close
-                  aria-label={t.close}
-                  className="-mr-0.5 ml-auto grid size-5 place-items-center rounded-md text-[#85858a] transition-colors hover:text-fg"
-                >
-                  <X className="size-[0.8125rem]" strokeWidth={1.75} aria-hidden />
+                <Popover.Close aria-label={t.close} className="-mr-0.5 -mt-0.5 ml-auto grid size-[22px] place-items-center rounded-md text-white/46">
+                  <X className="size-3" strokeWidth={1.75} aria-hidden />
                 </Popover.Close>
               </div>
               {(openTrain.line.model || openTrain.line.modelIcon || openTrain.line.icon) && (
-                <div className="mt-2 flex h-[1.125rem] items-center gap-1.5 text-[0.71875rem] leading-[1.125rem] text-[#85858a]">
+                <div className={cn("mt-1.5 flex h-[18px] items-center gap-1.5 text-xs leading-[18px] text-white/46", TRACKING)}>
                   {(openTrain.line.modelIcon ?? openTrain.line.icon) && (
-                    <span className="flex size-[1.125rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-line bg-[#2c2c2f]">
+                    <span className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-[#2c2c2f] ring-card-strong [&_svg]:size-[11px]">
                       {openTrain.line.modelIcon ?? openTrain.line.icon}
                     </span>
                   )}
                   {openTrain.line.model}
                 </div>
               )}
-              <ol className="m-0 mt-2 list-none border-t border-line p-0 pt-2" aria-label={t.stops}>
+              <ol className="m-0 mt-2 list-none border-t border-white/8 p-0 pt-1.5" aria-label={t.stops}>
                 {openTrain.stationAt.map((st, k) => {
                   const reached = k <= openTrain.heading;
                   const now = k === openTrain.heading;
                   const color = openTrain.line.color;
                   const label = stations.find((s) => s.id === st.id)?.label ?? st.id;
                   return (
-                    <li key={`${st.id}-${k}`} aria-current={now ? "step" : undefined} className="relative flex h-[1.375rem] items-center pl-[1.375rem]">
-                      {k > 0 && (
-                        <span aria-hidden className="absolute left-[0.46875rem] top-0 h-1/2 w-[0.1875rem] -translate-x-1/2" style={{ background: reached ? color : tint(color, 28) }} />
-                      )}
-                      {k < openTrain.stationAt.length - 1 && (
-                        <span aria-hidden className="absolute bottom-0 left-[0.46875rem] h-1/2 w-[0.1875rem] -translate-x-1/2" style={{ background: k + 1 <= openTrain.heading ? color : tint(color, 28) }} />
-                      )}
+                    <li key={`${st.id}-${k}`} aria-current={now ? "step" : undefined} className="relative flex h-[22px] items-center pl-[19px]">
                       <span
                         aria-hidden
-                        className="absolute left-[0.46875rem] top-1/2 size-[0.6875rem] -translate-x-1/2 -translate-y-1/2 rounded-full border-[0.15625rem] bg-[#2c2c2f]"
-                        style={{ borderColor: reached ? color : tint(color, 30) }}
+                        className="absolute left-[1px] top-1/2 size-[11px] -translate-y-1/2 rounded-full bg-[#2c2c2f]"
+                        style={{ boxShadow: `inset 0 0 0 2.5px ${reached ? color : tint(color, 30)}` }}
                       />
-                      <span className={cn("text-[0.71875rem] leading-[1.125rem]", reached ? "text-fg" : "text-[#85858a]")}>{label}</span>
+                      <span className={cn("text-xs leading-[18px]", TRACKING, reached ? "font-medium text-white/90" : "text-white/46")}>{label}</span>
                       {now && (
-                        <Badge size="sm" className="ml-2 bg-[#1b2c4d] text-[0.65rem] text-[#6ea6fb]">
+                        <span className={cn("ml-3.5 inline-flex h-[18px] items-center rounded-[5px] bg-[#4d8dff]/14 px-1.5 text-[11px] leading-none text-[#7fb0ff]", TRACKING)}>
                           {t.now}
-                        </Badge>
+                        </span>
                       )}
                     </li>
                   );
@@ -451,11 +464,14 @@ export function AgentMetroMap({
         </Popover.Root>
       </div>
 
-      <div ref={fit.ref} className="relative mt-3" style={{ height: model.height, ...fit.style }}>
+      <div ref={fit.ref} className="relative mt-4" style={{ width: model.width - 1, height: model.height, ...fit.style }}>
         <svg width={model.width} height={model.height} className="absolute left-0 top-0 max-w-none overflow-visible" role="group" aria-label={t.map}>
-          {trains.map((b) => (
-            <g key={b.line.id} fill="none" strokeLinecap="round" strokeLinejoin="round" className="transition-opacity duration-200" opacity={dimmed(b.line.id) ? 0.3 : 1}>
-              <path d={b.d} stroke={b.line.color} strokeOpacity={0.28} strokeWidth={1.5} pathLength={1} strokeDasharray={`${intro} 1`} />
+          {trains.map((b, li) => (
+            <g key={b.line.id} fill="none" strokeLinecap="round" strokeLinejoin="round" className={cn("transition-opacity duration-[260ms]", animated && "animate-[ui-fade_0.5s_ease_backwards]")}
+              style={animated ? { animationDelay: `${0.08 + 0.09 * li}s` } : undefined}
+              opacity={dimmed(b.line.id) ? 0.25 : 1}
+            >
+              <path d={b.d} stroke={b.line.color} strokeOpacity={0.28} strokeWidth={1.5} />
               {b.started && b.dist > 0 && (
                 <path d={b.d} stroke={b.line.color} strokeWidth={2} pathLength={b.total} strokeDasharray={`${b.dist} ${b.total}`} />
               )}
@@ -472,9 +488,8 @@ export function AgentMetroMap({
             const shared = (model.count.get(s.id) ?? 0) > 1;
             const owner = model.built.find((b) => b.stationAt.some((st) => st.id === s.id));
             const color = owner?.line.color ?? "#888";
-            const lab = labelStyle(s, p);
             const onOpen = openTrain?.stationAt.some((st) => st.id === s.id) ?? false;
-            const fade = dimmed(owner?.line.id ?? "") && !model.built.some((b) => b.line.id === emphasis && b.stationAt.some((st) => st.id === s.id));
+            const fade = emphasis !== null && !model.built.some((b) => b.line.id === emphasis && b.stationAt.some((st) => st.id === s.id));
             return (
               <g
                 key={s.id}
@@ -488,8 +503,7 @@ export function AgentMetroMap({
                     onStationSelect?.(s);
                   }
                 }}
-                className="group cursor-pointer outline-none transition-opacity duration-200"
-                opacity={(fade ? 0.3 : 1) * intro}
+                className="group cursor-pointer outline-none"
               >
                 <circle cx={p.x} cy={p.y} r={14} fill="transparent" />
                 <circle
@@ -500,25 +514,37 @@ export function AgentMetroMap({
                   stroke={hit ? (shared ? "#d6d6da" : color) : shared ? "#5c5c61" : color}
                   strokeOpacity={hit || shared ? 1 : 0.4}
                   strokeWidth={2}
-                  className="transition-[stroke,stroke-opacity] duration-300 group-hover:[stroke-opacity:1] group-focus-visible:stroke-[#5b8def] group-focus-visible:[stroke-opacity:1]"
+                  opacity={fade ? 0.35 : 1}
+                  className={cn("transition-[stroke,stroke-opacity,opacity] [transition-duration:300ms,300ms,260ms] group-hover:[stroke-opacity:1] group-focus-visible:stroke-[#5b8def] group-focus-visible:[stroke-opacity:1]", animated && "animate-[ui-fade_0.4s_ease_0.3s_backwards]")}
                 />
-                {!hit && !shared && <circle cx={p.x} cy={p.y} r={4} fill={color} fillOpacity={0.12} />}
-                <text
-                  x={lab.x}
-                  y={lab.y}
-                  textAnchor={lab.anchor}
-                  className={cn(
-                    "select-none text-[0.75rem] font-medium transition-[fill] duration-300 group-hover:fill-[#ececee]",
-                    hit ? "fill-[#ececee]" : onOpen ? "fill-[#85858a]" : "fill-[#77777c]",
-                    onOpen && s.id === openTrain?.current && "fill-[#fafafa]",
-                  )}
-                >
-                  {s.label}
-                </text>
+                {!hit && !shared && <circle cx={p.x} cy={p.y} r={4} fill={color} fillOpacity={fade ? 0.04 : 0.12} className="transition-[fill-opacity] duration-[260ms]" />}
               </g>
             );
           })}
         </svg>
+        <div className="pointer-events-none absolute inset-0" aria-hidden>
+          {stations.map((s) => {
+            const p = model.px(s);
+            const hit = visited.has(s.id);
+            const heading = trains.some((b) => b.started && !b.done && b.current === s.id);
+            const owner = model.built.find((b) => b.stationAt.some((st) => st.id === s.id));
+            const fade = emphasis !== null && !model.built.some((b) => b.line.id === emphasis && b.stationAt.some((st) => st.id === s.id));
+            return (
+              <span
+                key={s.id}
+                className={cn(
+                  "absolute whitespace-nowrap rounded-[4px] bg-surface px-[3px] text-xs/4 font-medium transition-[color,opacity] [transition-duration:200ms,260ms]",
+                  TRACKING,
+                  heading ? "text-white" : hit ? "text-white/90" : "text-white/46",
+                  fade && "opacity-45",
+                )}
+                style={labelBox(s, p)}
+              >
+                {s.label}
+              </span>
+            );
+          })}
+        </div>
         {trains.map((b) => {
           if (!b.started || b.done) return null;
           const p = at(b, b.dist);
@@ -526,20 +552,19 @@ export function AgentMetroMap({
             <span
               key={b.line.id}
               aria-hidden
-              className={cn("pointer-events-none absolute grid size-5 -translate-x-1/2 -translate-y-1/2 grid-cols-3 place-items-center gap-px rounded-[0.375rem] border p-[0.28125rem] shadow-[0_2px_6px_rgb(0_0_0/0.4)] transition-opacity duration-200", dimmed(b.line.id) && "opacity-30")}
+              className={cn("pointer-events-none absolute grid size-5 -translate-x-1/2 -translate-y-1/2 grid-cols-3 place-content-start place-items-start gap-px rounded-[6px] p-[5px] bg-[#2c2c2f] transition-opacity duration-[260ms]", dimmed(b.line.id) && "opacity-30")}
               style={{
                 left: p.x,
                 top: p.y,
-                background: `color-mix(in srgb, ${b.line.color} 28%, #222224)`,
-                borderColor: `color-mix(in srgb, ${b.line.color} 40%, #222224)`,
-                opacity: dimmed(b.line.id) ? undefined : Math.min(1, intro * 2),
-              }}
+                backgroundImage: `linear-gradient(color-mix(in srgb, ${b.line.color} 13%, transparent), color-mix(in srgb, ${b.line.color} 13%, transparent))`,
+                boxShadow: `0 0 0 0.5px color-mix(in srgb, ${b.line.color} 42%, transparent), 0 1px 3px rgb(0 0 0 / 0.08)`,
+                              }}
             >
               {Array.from({ length: 9 }, (_, i) => (
                 <span
                   key={i}
-                  className="size-[0.125rem] rounded-[0.5px] animate-pulse-soft"
-                  style={{ background: b.line.color, animationDelay: `${((i * 7) % 9) * -0.18}s` }}
+                  className="size-[2.5px] animate-[ui-ammc-pixel_1.2s_ease-in-out_infinite_both] rounded-[1px]"
+                  style={{ background: b.line.color, animationDelay: `${((i % 3) + Math.floor(i / 3)) * 0.12}s` }}
                 />
               ))}
             </span>
@@ -547,5 +572,6 @@ export function AgentMetroMap({
         })}
       </div>
     </section>
+    </>
   );
 }

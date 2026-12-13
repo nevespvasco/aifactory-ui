@@ -29,19 +29,19 @@ const stations: MetroStation[] = [
 ];
 
 const lines: MetroLine[] = [
-  { id: "planner", name: "Planner", color: "#4f86f0", icon: <ClaudeGlyph size={12} />, model: "Claude Opus 5.5", stops: ["brief", "split", "track", "review", "staging", "sign-off", "production"] },
-  { id: "coder", name: "Coder", color: "#a45bf0", icon: <OpenAIGlyph size={13} />, model: "GPT-6 Codex", stops: ["split", "branch", "write-fix", "tests", "review"] },
-  { id: "writer", name: "Writer", color: "#2cc5a6", icon: <GeminiGlyph size={12} />, model: "Gemini 3 Pro", stops: ["split", "draft", "screenshots", "proofread", "review"] },
-  { id: "researcher", name: "Researcher", color: "#e8873a", icon: <ClaudeGlyph size={12} />, model: "Claude Sonnet 5.5", stops: ["question", "search", "read-docs", "write-fix"] },
-  { id: "qa", name: "QA", color: "#e0488c", icon: <OpenAIGlyph size={13} />, model: "GPT-6", stops: ["review", { x: 6.1, y: 3 }, "e2e", "load", "sign-off"] },
-  { id: "support", name: "Support", color: "#5d6fd8", icon: <GeminiGlyph size={12} />, model: "Gemini 3 Flash", stops: ["proofread", "help", "translate", "publish"] },
+  { id: "planner", name: "Planner", color: "#4d8dffe6", icon: <ClaudeGlyph size={12} />, model: "Claude Opus 5.5", stops: ["brief", "split", "track", "review", "staging", "sign-off", "production"] },
+  { id: "coder", name: "Coder", color: "#a651f0", icon: <OpenAIGlyph size={13} />, model: "GPT-5.5 Codex", stops: ["split", "branch", "write-fix", "tests", "review"] },
+  { id: "writer", name: "Writer", color: "#14b3a0", icon: <GeminiGlyph size={12} />, model: "Gemini 3 Pro", stops: ["split", "draft", "screenshots", "proofread", "review"] },
+  { id: "researcher", name: "Researcher", color: "#f28a2e", icon: <ClaudeGlyph size={12} />, model: "Claude Sonnet 5.5", stops: ["question", "search", "read-docs", "write-fix"] },
+  { id: "qa", name: "QA", color: "#ee3e9e", icon: <OpenAIGlyph size={13} />, model: "GPT-5.5", stops: ["review", { x: 6.1, y: 3 }, "e2e", "load", "sign-off"] },
+  { id: "support", name: "Support", color: "#5e6ad2", icon: <GeminiGlyph size={12} />, model: "Gemini 3 Flash", stops: ["proofread", "help", "translate", "publish"] },
 ];
 
 const meta = {
   title: "Agents/Agent Metro Map",
   component: AgentMetroMap,
   tags: ["autodocs"],
-  args: { title: "Ship v2.4", lines, stations, autoPlay: true, loop: false, onStationSelect: fn(), onFocusedLineChange: fn(), onLineSelect: fn() },
+  args: { title: "Ship v2.4", lines, stations, autoPlay: true, hopSeconds: 3.5, introSeconds: 1.8, travelSeconds: 1.3, defaultOpenLine: null, loop: false, onStationSelect: fn(), onFocusedLineChange: fn(), onLineSelect: fn() },
 } satisfies Meta<typeof AgentMetroMap>;
 
 export default meta;

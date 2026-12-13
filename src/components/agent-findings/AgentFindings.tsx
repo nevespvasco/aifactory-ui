@@ -1,5 +1,7 @@
+import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { EASE } from "@/lib/motion";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 export type FindingSeverity = "critical" | "warning" | "info";
@@ -75,6 +77,10 @@ export interface AgentFindingsLabels {
   severity: Record<FindingSeverity, string>;
   /** Age of a finding younger than `nowThreshold`. */
   now: string;
+  /** Accessible name of the chip that clears the agent filter ("Show all agents (now only Auditor)"). */
+  showAll: (agentName: string) => string;
+  /** Shown when the listed agent has no findings. */
+  nothingFound: string;
   /** Age suffixes: seconds, minutes, hours. */
   ageUnits: { seconds: string; minutes: string; hours: string };
 }
@@ -115,18 +121,23 @@ export interface AgentFindingsProps extends Omit<HTMLAttributes<HTMLDivElement>,
 const tone: Record<FindingSeverity, { text: string; cells: string }> = {
   critical: { text: "text-[#ff8a7a]", cells: "#ff8a7a" },
   warning: { text: "text-[#f5ad5c]", cells: "#f5ad5c" },
-  info: { text: "text-[#4a7fc4]", cells: "#3f74bd" },
+  info: { text: "text-[#4fb0fe]", cells: "#3f74bd" },
 };
 
 /** 2x2 pixel glyph; `muted` renders it grey. */
 function SeverityGlyph({ severity, muted }: { severity: FindingSeverity; muted?: boolean }) {
-  const fill = muted ? "#3a3a3d" : tone[severity].cells;
   const o = muted ? [1, 0.75, 0.75, 0.5] : [1, severity === "critical" ? 1 : 0.6, severity === "critical" ? 1 : 0.6, 0.5];
   const cells = [[0, 0], [5, 0], [0, 5], [5, 5]];
   return (
-    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="shrink-0">
+    <svg
+      width="10"
+      height="10"
+      viewBox="0 0 10 10"
+      aria-hidden
+      className={cn("shrink-0 transition-colors duration-[20ms]", muted ? "text-white" : tone[severity].text)}
+    >
       {cells.map(([x, y], i) => (
-        <rect key={i} x={x} y={y} width="5" height="5" rx="1" fill={fill} opacity={o[i]} />
+        <rect key={i} x={x} y={y} width="5" height="5" rx="1" fill="currentColor" className="transition-colors duration-[20ms]" opacity={o[i]} />
       ))}
     </svg>
   );
@@ -151,6 +162,8 @@ const defaultLabels: AgentFindingsLabels = {
   agentWarnings: (count) => `${count} warnings`,
   severity: { critical: "Critical:", warning: "Warning:", info: "Note:" },
   now: "now",
+  showAll: (name) => `Show all agents (now only ${name})`,
+  nothingFound: "Nothing found yet",
   ageUnits: { seconds: "s", minutes: "m", hours: "h" },
 };
 
@@ -173,7 +186,7 @@ function Roll({ value, className }: { value: number; className?: string }) {
 function Counter({ severity, count, label }: { severity: FindingSeverity; count: number; label: string }) {
   const active = count > 0;
   return (
-    <span className={cn("inline-flex items-center gap-1.5 transition-colors duration-300", active ? tone[severity].text : "text-[#5c5c5e]")}>
+    <span className={cn("inline-flex items-center gap-1.5 transition-colors duration-300", active ? tone[severity].text : "text-white/28")}>
       <Roll value={count} className="font-medium tabular-nums" />
       <span>{label}</span>
     </span>
@@ -259,18 +272,19 @@ export function AgentFindings({
   const critical = state.rows.reduce((n, r) => n + r.critical, 0);
   const warnings = state.rows.reduce((n, r) => n + r.warnings, 0);
 
+  const selectedAgent = selected ? state.rows.find((r) => r.id === selected) : undefined;
   const listed = state.list.filter((f) => !selected || f.agentId === selected).slice(0, maxFindings);
 
   return (
     <div
-      className={cn("@container w-[40.0625rem] max-w-full overflow-hidden rounded-[10px] bg-surface text-xs leading-5", className)}
+      className={cn("@container w-[40rem] max-w-full overflow-hidden rounded-[10px] bg-surface text-xs leading-5", className)}
       style={{ boxShadow: "0 0 0 0.5px rgba(255,255,255,0.1), 0 1px 2px rgba(0,0,0,0.4)", ...props.style }}
       {...props}
     >
-      <div className="flex h-12 items-center gap-2.5 border-b border-line pl-[1.125rem] pr-[18px] @max-[34rem]:h-auto @max-[34rem]:min-h-12 @max-[34rem]:flex-wrap @max-[34rem]:gap-y-1 @max-[34rem]:py-2">
+      <div className="flex h-[49px] items-center gap-2.5 border-b border-line pl-[17px] pr-4 @max-[34rem]:h-auto @max-[34rem]:min-h-[49px] @max-[34rem]:flex-wrap @max-[34rem]:gap-y-1 @max-[34rem]:py-2">
         <span className="flex size-3.5 items-center justify-center [&_svg]:size-3.5">{icon ?? <Spark />}</span>
-        <h3 className="-ml-px text-[0.8125rem] font-medium text-white">{title}</h3>
-        <p className="text-[#828284] tabular-nums" aria-live="off">
+        <h3 className="ml-px text-[0.8125rem] font-medium text-white">{title}</h3>
+        <p className="text-subtle tabular-nums" aria-live="off">
           {t.checks(done, total)}
         </p>
         <div className="ml-auto flex items-center gap-6">
@@ -286,40 +300,44 @@ export function AgentFindings({
               type="button"
               aria-pressed={selected === a.id}
               onClick={() => setSelected(selected === a.id ? null : a.id)}
-              className="flex h-12 w-full items-center pl-[0.5625rem] pr-3 text-left transition-colors hover:bg-white/[0.035] focus-visible:-outline-offset-2"
+              className={cn(
+                "flex h-12 w-full items-center rounded-[8px] px-2.5 text-left transition-[background-color,opacity] duration-[160ms] hover:bg-white/4 focus-visible:-outline-offset-2",
+                selected === a.id && "bg-white/6 hover:bg-white/6",
+                selected && selected !== a.id && "opacity-50 [transition-duration:160ms,220ms]",
+              )}
             >
               <span
-                className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-[#1c1c1f] [&_svg]:size-3.5"
+                className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-card [&_svg]:size-3.5"
                 style={{ boxShadow: "0 0 0 0.5px rgba(255,255,255,0.1), 0 1px 2px rgba(0,0,0,0.4)" }}
               >
                 {a.icon}
               </span>
               <div className="ml-3 min-w-0 flex-1">
-                <p className="truncate text-[0.8125rem] font-medium leading-[1.0625rem] text-[#e8e8e9]">{a.name}</p>
+                <p className="truncate text-[0.8125rem] font-medium leading-4 text-fg">{a.name}</p>
                 <p
                   key={a.activity}
-                  className="animate-[ui-in_0.36s_var(--ease-out-quint)_both] truncate leading-[1.0625rem] text-[#828284] [--in-y:3px]"
+                  className="animate-[ui-in_0.36s_var(--ease-out-quint)_both] mt-px truncate leading-[15px] text-subtle [--in-y:3px]"
                 >
                   {a.activity}
                 </p>
               </div>
-              <div className="h-1.5 w-32 shrink-0 overflow-hidden rounded-[3px] bg-[#2b2b2e] @max-[34rem]:w-16">
+              <div className="h-1.5 w-32 shrink-0 overflow-hidden rounded-[3px] bg-fill @max-[34rem]:w-16">
                 <div
-                  className="h-full rounded-[3px] bg-[#344656] transition-[width] duration-500 ease-out-quint"
+                  className="h-full rounded-[3px] bg-[#4fb0fe]/18 transition-[width] duration-700 ease-out-quint"
                   style={{ width: `${(a.done / Math.max(1, a.total)) * 100}%`, boxShadow: "inset 0 0 0 0.5px color(srgb 0.3098 0.6902 0.9961 / 0.5)" }}
                 />
               </div>
-              <span className="w-[3.1875rem] shrink-0 text-right tracking-[0.02em] text-[#828284] tabular-nums">
+              <span className="w-[3.25rem] shrink-0 text-right text-subtle tabular-nums">
                 {a.done}/{a.total}
               </span>
               <span
-                className={cn("ml-[1.1875rem] flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums", a.critical ? tone.critical.text : "text-[#39393b]")}
+                className={cn("ml-[1.125rem] flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums transition-opacity duration-[20ms]", a.critical ? tone.critical.text : "opacity-28 text-subtle")}
               >
                 <SeverityGlyph severity="critical" muted={!a.critical} />
                 <Roll value={a.critical} />
               </span>
               <span
-                className={cn("ml-2.5 flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums", a.warnings ? tone.warning.text : "text-[#39393b]")}
+                className={cn("ml-2.5 flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums transition-opacity duration-[20ms]", a.warnings ? tone.warning.text : "opacity-28 text-subtle")}
               >
                 <SeverityGlyph severity="warning" muted={!a.warnings} />
                 <Roll value={a.warnings} />
@@ -330,33 +348,53 @@ export function AgentFindings({
       </ul>
 
       <div className="pb-2">
-        <h4 className="flex h-10 items-center border-t border-line px-4 text-[0.625rem] font-medium uppercase tracking-[0.05em] text-[#828284]">{findingsLabel}</h4>
+        <div className="flex h-10 items-center gap-2 border-t border-line px-4">
+          <h4 className="text-[0.625rem] font-medium uppercase tracking-[0.05em] text-subtle">{findingsLabel}</h4>
+          {selectedAgent && (
+            <button
+              type="button"
+              aria-label={t.showAll(selectedAgent.name)}
+              onClick={() => setSelected(null)}
+              className="flex h-5 animate-[ui-in_0.26s_var(--ease-out-quint)_both] items-center gap-1 rounded-[6px] bg-fill pl-2 pr-1.5 text-xs font-medium normal-case tracking-normal text-fg [--in-y:3px]"
+            >
+              <span>{selectedAgent.name}</span>
+              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="text-white/45">
+                <path d="M2.5 2.5l5 5m0-5l-5 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" />
+              </svg>
+            </button>
+          )}
+        </div>
         <ul aria-label={findingsLabel}>
+          {listed.length === 0 && (
+            <li className="flex h-10 items-center px-4 text-[0.8125rem] text-white/45">{t.nothingFound}</li>
+          )}
           {listed.map((f) => {
             const agent = state.rows.find((r) => r.id === f.agentId);
             const age = (elapsed - f.raisedAt) / 1000;
             return (
-              <li key={f.id} className={cn(autoPlay && "animate-[ui-in_0.56s_var(--ease-out-quint)_both] [--in-y:-10px] [--in-blur:2px]")}>
+              <motion.li key={f.id} layout="position" transition={{ duration: 0.52, ease: EASE.quint }}>
+                <span className={cn("block", autoPlay && "animate-[ui-in_0.56s_var(--ease-out-quint)_both] [--in-y:-10px] [--in-blur:2px]")}>
                 <button
                   type="button"
                   onClick={() => onFindingSelect?.(f)}
-                  className="flex h-10 w-full items-center rounded-lg pl-2.5 pr-3 text-left transition-colors duration-[160ms] hover:bg-white/[0.035] focus-visible:-outline-offset-2"
+                  className="flex h-10 w-full items-center rounded-[8px] px-2.5 text-left transition-colors duration-[160ms] hover:bg-white/4 focus-visible:-outline-offset-2"
                 >
                   <SeverityGlyph severity={f.severity} />
+                  <span className="sr-only m-0! text-[13px] text-white/62">{t.severity[f.severity]}</span>
                   <span className="ml-2.5 truncate text-[0.8125rem] text-fg">
-                    <span className="sr-only">{t.severity[f.severity]} </span>
                     {f.title}
                   </span>
-                  {agent && <span className="ml-2.5 shrink-0 text-[#828284]">{agent.name}</span>}
+                  {agent && <span className="ml-2.5 shrink-0 text-subtle">{agent.name}</span>}
                   {f.location && (
                     <>
-                      <span aria-hidden className="ml-[5px] mr-1.5 text-[#5c5c5e]">·</span>
-                      <span className="shrink-0 font-mono text-[11.5px] text-[#828284]">{f.location}</span>
+                      <span aria-hidden className="ml-1.5 mr-1.5 text-white/28">·</span>
+                      <span className="shrink-0 font-mono text-[11.5px] text-subtle">{f.location}</span>
                     </>
                   )}
-                  <span className="ml-auto shrink-0 pl-3 text-[#5c5c5e] tabular-nums">{formatAge(age, nowThreshold, t)}</span>
+                  <span className="ml-auto shrink-0 pl-3 text-white/28 tabular-nums">{formatAge(age, nowThreshold, t)}</span>
                 </button>
-              </li>
+                </span>
+              </motion.li>
             );
           })}
         </ul>
