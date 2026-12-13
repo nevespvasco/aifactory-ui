@@ -21,16 +21,21 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
 
 const variants: Record<IconButtonVariant, string> = {
   secondary:
-    "bg-surface text-fg-soft shadow-[0_0_0_1px_rgb(255_255_255/0.07),0_1px_2px_rgb(0_0_0/0.3)] hover:bg-raised hover:text-fg",
-  ghost: "text-muted hover:bg-raised hover:text-fg aria-pressed:bg-raised aria-pressed:text-fg",
-  solid: "bg-solid text-solid-fg shadow-button hover:bg-solid-hover",
-  danger: "bg-danger-bg text-danger hover:bg-danger-bg-hover",
+    "bg-[#1b1b1e] text-white/45 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)] " +
+    "hover:text-white/90 hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)] " +
+    "aria-pressed:bg-white/9 aria-pressed:text-white/90 aria-pressed:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)] " +
+    "light:bg-surface light:text-fg-soft light:shadow-[0_0_0_1px_rgb(255_255_255/0.07),0_1px_2px_rgb(0_0_0/0.3)] light:hover:shadow-[0_0_0_1px_rgb(255_255_255/0.07),0_1px_2px_rgb(0_0_0/0.3)] light:hover:bg-raised light:hover:text-fg light:aria-pressed:bg-raised light:aria-pressed:text-fg light:aria-pressed:shadow-[0_0_0_1px_rgb(255_255_255/0.07),0_1px_2px_rgb(0_0_0/0.3)]",
+  ghost:
+    "text-white/45 hover:bg-white/6 hover:text-white/90 aria-pressed:bg-white/9 aria-pressed:text-white/90 aria-pressed:hover:bg-white/6 " +
+    "light:text-muted light:hover:bg-raised light:hover:text-fg light:aria-pressed:bg-raised light:aria-pressed:text-fg light:aria-pressed:hover:bg-raised",
+  solid: "bg-white/90 text-[#161618] hover:bg-white/82 light:bg-solid light:text-solid-fg light:hover:bg-solid-hover",
+  danger: "bg-[#3e2a2a] text-[#ff8a7a] hover:bg-[#4a3030] light:bg-danger-bg light:text-danger light:hover:bg-danger-bg-hover",
 };
 
 const sizes: Record<IconButtonSize, string> = {
-  sm: "size-6 rounded-sm [&_svg]:size-[0.875rem]",
-  md: "size-7 rounded-md [&_svg]:size-[0.9375rem]",
-  lg: "size-8 rounded-md [&_svg]:size-[1.0625rem]",
+  sm: "size-6 [&_svg]:size-[0.875rem]",
+  md: "size-7 [&_svg]:size-[0.9375rem]",
+  lg: "size-8 [&_svg]:size-[1.0625rem]",
 };
 
 /** Square button holding a single icon. */
@@ -47,20 +52,24 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       aria-busy={loading || undefined}
       data-variant={variant}
       className={cn(
-        "inline-grid shrink-0 place-items-center select-none",
-        "transition-[background-color,color,box-shadow,transform,opacity] duration-150 ease-out-quint",
-        "active:scale-[0.94] disabled:pointer-events-none disabled:opacity-40 [&_svg]:stroke-[1.6]",
+        "inline-grid shrink-0 place-items-center rounded-[6px] select-none",
+        "transition-[background-color,color,border-color,box-shadow,opacity,transform]",
+        "[transition-duration:140ms,140ms,140ms,140ms,140ms,160ms]",
+        "[transition-timing-function:ease,ease,ease,ease,ease,var(--ease-out-quint)]",
+        "active:scale-[0.94] disabled:pointer-events-none disabled:opacity-40 [&_svg]:shrink-0 [&_svg]:stroke-[1.6]",
         variants[variant],
         sizes[size],
         className,
       )}
       {...props}
     >
-      {loading ? (
-        <span aria-hidden className="size-3 animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />
-      ) : (
-        children
-      )}
+      <span data-slot="icon" className="inline-flex items-center justify-center transition-colors">
+        {loading ? (
+          <span aria-hidden className="size-3 animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />
+        ) : (
+          children
+        )}
+      </span>
     </button>
   );
 });

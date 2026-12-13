@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { Copy, Ellipsis, Pin, Plus, RotateCw, Search, Settings2, ThumbsUp } from "lucide-react";
+import { Copy, Pin, Plus, RotateCw, Search, Settings2, ThumbsUp } from "lucide-react";
 import { IconButton } from "./IconButton";
 
 const meta = {
@@ -19,30 +19,37 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const MoreDots = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+    <path d="M6.25 12h.01M12 12h.01M17.75 12h.01" />
+  </svg>
+);
+
 function RunsCard() {
   const [liked, setLiked] = useState(true);
+  const [pinned, setPinned] = useState(false);
   return (
-    <section className="mb-10 w-[402px] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card">
-      <header className="flex h-[52px] items-center gap-[5.5px] border-b border-line pr-[11px] pl-4">
-        <h3 className="mr-auto text-[10px] font-medium tracking-[0.06em] text-muted uppercase">
-          Runs <span className="ml-1 text-subtle">24</span>
+    <section className="mb-10 w-[400px] max-w-full overflow-hidden rounded-[10px] bg-[#141416] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)]">
+      <header className="flex h-[52px] items-center gap-[6px] pr-3 pl-4 [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.08)]">
+        <h3 className="mr-auto text-[10px] leading-3 font-medium tracking-[0.5px] text-[#a6a6a6] uppercase">
+          Runs<span className="ml-1.5 text-[#565657]">{pinned ? 3 : 24}</span>
         </h3>
         <IconButton aria-label="Search runs"><Search /></IconButton>
-        <IconButton aria-label="Filter runs"><Settings2 /></IconButton>
-        <IconButton aria-label="Pin"><Pin className="rotate-45" /></IconButton>
+        <IconButton aria-label="Filter"><Settings2 /></IconButton>
+        <IconButton aria-label="Pinned runs only" pressed={pinned} onClick={() => setPinned((v) => !v)}><Pin /></IconButton>
         <IconButton aria-label="New run" variant="solid"><Plus /></IconButton>
       </header>
       <div className="px-4 pt-[14px] pb-[10px]">
-        <p className="text-[13px] leading-5 text-fg">
+        <p className="text-[13px] leading-5 text-white/90">
           Summarised 14 support tickets – three mention the export timeout, so I opened a draft fix in billing-api.
         </p>
         <div className="mt-2 -ml-1 flex items-center gap-0.5">
           <IconButton aria-label="Copy" variant="ghost" size="sm"><Copy /></IconButton>
-          <IconButton aria-label="Good response" variant="ghost" size="sm" pressed={liked} onClick={() => setLiked((v) => !v)}>
+          <IconButton aria-label="Good answer" variant="ghost" size="sm" pressed={liked} onClick={() => setLiked((v) => !v)}>
             <ThumbsUp />
           </IconButton>
           <IconButton aria-label="Regenerate" variant="ghost" size="sm" disabled><RotateCw /></IconButton>
-          <IconButton aria-label="More" variant="ghost" size="sm"><Ellipsis /></IconButton>
+          <IconButton aria-label="More" variant="ghost" size="sm"><MoreDots /></IconButton>
         </div>
       </div>
     </section>
@@ -54,6 +61,6 @@ export const Overview: Story = { render: () => <RunsCard /> };
 
 export const Solid: Story = { args: { variant: "solid", children: <Plus />, "aria-label": "New run" } };
 export const Ghost: Story = { args: { variant: "ghost", size: "sm", children: <Copy />, "aria-label": "Copy" } };
-export const Pressed: Story = { args: { variant: "ghost", size: "sm", pressed: true, children: <ThumbsUp />, "aria-label": "Good response" } };
+export const Pressed: Story = { args: { variant: "ghost", size: "sm", pressed: true, children: <ThumbsUp />, "aria-label": "Good answer" } };
 export const Loading: Story = { args: { loading: true } };
 export const Disabled: Story = { args: { disabled: true } };

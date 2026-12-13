@@ -1,6 +1,7 @@
+import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { ArrowRight, Copy, Ellipsis, Plus, Trash2, Upload } from "lucide-react";
+import { ArrowRight, Check, Copy, Plus, Trash2, Upload } from "lucide-react";
 import { Button } from "./Button";
 
 const meta = {
@@ -19,41 +20,73 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Playground: Story = {};
-
-const Label = ({ children }: { children: string }) => <p className="mb-[9px] mt-[21px] text-[13px] text-muted first:mt-0">{children}</p>;
+const Title = ({ children }: { children: string }) => (
+  <h4 className="mt-[22px] mb-[9px] text-center text-[13px] leading-[19px] font-normal text-[#8f8f8f] first:mt-0">{children}</h4>
+);
 const Row = ({ children }: { children: React.ReactNode }) => (
-  <div className="flex flex-wrap items-center justify-center gap-[7px]">{children}</div>
+  <div className="flex flex-wrap items-center justify-center gap-[10px]">{children}</div>
 );
 
-/** Mirrors the reference recording (`videos/components/button-dark.mp4`). */
-export const Overview: Story = {
-  render: () => (
-    <div className="flex flex-col items-center">
-      <Label>Styles</Label>
+const MoreDots = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+    <path d="M6.25 12h.01M12 12h.01M17.75 12h.01" />
+  </svg>
+);
+
+function useFlash(ms: number) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const t = setTimeout(() => setOn(false), ms);
+    return () => clearTimeout(t);
+  }, [on, ms]);
+  return [on, () => setOn(true)] as const;
+}
+
+function Showcase({ animateOnMount = true }: { animateOnMount?: boolean }) {
+  const [copied, copy] = useFlash(1600);
+  const [iconCopied, iconCopy] = useFlash(1600);
+  const [uploading, upload] = useFlash(1800);
+  const a = { animateOnMount };
+  return (
+    <div className="mb-8 flex flex-col">
+      <Title>Styles</Title>
       <Row>
-        <Button variant="primary">Save changes</Button>
-        <Button variant="secondary">Secondary</Button>
-        <Button variant="ghost">Ghost</Button>
-        <Button variant="danger" leadingIcon={<Trash2 />}>Delete</Button>
+        <Button {...a} variant="primary">Save changes</Button>
+        <Button {...a} variant="secondary">Secondary</Button>
+        <Button {...a} variant="ghost">Ghost</Button>
+        <Button {...a} variant="danger" leadingIcon={<Trash2 />}>Delete</Button>
       </Row>
-      <Label>Icons and sizes</Label>
+      <Title>Icons and sizes</Title>
       <Row>
-        <Button size="sm" leadingIcon={<Plus />}>Add item</Button>
-        <Button variant="primary" trailingIcon={<ArrowRight />}>Continue</Button>
-        <Button variant="ghost" iconOnly aria-label="More"><Ellipsis /></Button>
-        <Button size="lg">Large</Button>
+        <Button {...a} size="sm" leadingIcon={<Plus />}>Add item</Button>
+        <Button {...a} variant="primary" trailingIcon={<ArrowRight />}>Continue</Button>
+        <Button {...a} variant="ghost" iconOnly aria-label="More options"><MoreDots /></Button>
+        <Button {...a} size="lg">Large</Button>
       </Row>
-      <Label>Feedback and states</Label>
+      <Title>Feedback and states</Title>
       <Row>
-        <Button leadingIcon={<Copy />}>Copy link</Button>
-        <Button iconOnly aria-label="Copy"><Copy /></Button>
-        <Button leadingIcon={<Upload />}>Upload file</Button>
-        <Button disabled>Disabled</Button>
+        <Button {...a} leadingIcon={copied ? <Check /> : <Copy />} onClick={copy}>{copied ? "Copied" : "Copy link"}</Button>
+        <Button {...a} iconOnly aria-label={iconCopied ? "Copied" : "Copy"} onClick={iconCopy}>
+          {iconCopied ? <Check /> : <Copy />}
+        </Button>
+        <Button {...a} leadingIcon={<Upload />} loading={uploading} onClick={upload}>
+          {uploading ? "Uploading…" : "Upload file"}
+        </Button>
+        <Button {...a} disabled>Disabled</Button>
       </Row>
     </div>
-  ),
-};
+  );
+}
+
+/** Mirrors the reference: three titled rows (styles, icons and sizes, feedback and states), entrances on mount. */
+export const Playground: Story = { render: () => <Showcase /> };
+
+/** One button driven by the controls. */
+export const Single: Story = {};
+
+/** The showcase without `animateOnMount`: entrances play only when a label or icon changes. */
+export const Overview: Story = { render: () => <Showcase animateOnMount={false} /> };
 
 export const Loading: Story = { args: { loading: true, children: "Saving" } };
 export const Disabled: Story = { args: { disabled: true } };
