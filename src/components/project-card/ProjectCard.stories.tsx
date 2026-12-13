@@ -1,14 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { CircleDot } from "lucide-react";
 import { ProjectCard } from "./ProjectCard";
-
-const HalfCircle = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7.5a4.5 4.5 0 0 1 0 9Z" fill="currentColor" stroke="none" />
-  </svg>
-);
 
 const meta = {
   title: "Data/Project Card",
@@ -16,21 +8,20 @@ const meta = {
   tags: ["autodocs"],
   args: {
     title: "Onboarding flow",
-    status: "In progress",
-    statusTone: "warning",
-    statusIcon: <HalfCircle />,
-    due: "Due Oct 24",
+    defaultStatus: "In progress",
+    due: "Oct 24",
+    dueLabel: "Due",
     members: [
-      { name: "Maya", color: "#2f5a3a", textColor: "#a9e0b4" },
-      { name: "Jonas", color: "#35305c", textColor: "#b3aee8" },
-      { name: "Priya", color: "#2e3c63", textColor: "#a9bdf0" },
+      { name: "Mara", color: "#315432", textColor: "#b6edb7" },
+      { name: "Jonas", color: "#333154", textColor: "#b9b6ed" },
+      { name: "Priya", color: "#313a54", textColor: "#b6c4ed" },
     ],
     tasks: [
-      { id: "welcome", label: "Welcome screen", done: true },
-      { id: "workspace", label: "Workspace setup", done: true },
-      { id: "invite", label: "Invite teammates", done: true },
-      { id: "checklist", label: "First-run checklist" },
-      { id: "emails", label: "Lifecycle emails" },
+      { id: "welcome", label: "Welcome screen", done: true, assignee: "Mara" },
+      { id: "workspace", label: "Workspace setup", done: true, assignee: "Jonas" },
+      { id: "invite", label: "Invite teammates", done: true, assignee: "Mara" },
+      { id: "checklist", label: "First-run checklist", assignee: "Priya" },
+      { id: "emails", label: "Lifecycle emails", assignee: "Jonas" },
     ],
     actionLabel: "Open",
     expandOn: "click",
@@ -40,6 +31,7 @@ const meta = {
   },
   argTypes: {
     statusIcon: { control: false },
+    statuses: { control: false },
     statusTone: { control: "inline-radio", options: ["warning", "success", "info", "danger", "neutral"] },
     expandOn: { control: "inline-radio", options: ["click", "hover"] },
   },
@@ -56,7 +48,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the expanded state of the reference recording (`videos/components/project-card-dark.mp4`). */
-export const Overview: Story = { args: { defaultExpanded: true } };
+export const Overview: Story = { args: { defaultExpanded: true, intro: true } };
 
 export const Collapsed: Story = {};
 
@@ -64,13 +56,11 @@ export const ExpandOnHover: Story = { args: { expandOn: "hover" } };
 
 export const Done: Story = {
   args: {
-    status: "Done",
-    statusTone: "success",
-    statusIcon: <CircleDot />,
+    defaultStatus: "Done",
     defaultExpanded: true,
     tasks: [
-      { id: "a", label: "Welcome screen", done: true },
-      { id: "b", label: "Workspace setup", done: true },
+      { id: "a", label: "Welcome screen", done: true, assignee: "Mara" },
+      { id: "b", label: "Workspace setup", done: true, assignee: "Jonas" },
     ],
   },
 };

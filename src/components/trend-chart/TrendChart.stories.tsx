@@ -3,34 +3,57 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { TrendChart, type TrendChartType, type TrendRange } from "./TrendChart";
 
+const day = (month: number, date: number) => {
+  const d = new Date(2026, month, date);
+  return {
+    label: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+    fullLabel: d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }),
+  };
+};
+
+const weekValues = [
+  [436, 378],
+  [416, 344],
+  [365, 270],
+  [403, 284],
+  [334, 344],
+  [319, 322],
+  [421, 370],
+];
+
 const week: TrendRange = {
   id: "7d",
   label: "7D",
   total: "$2.7k",
   delta: "+16.5%",
   yMax: 500,
-  points: [
-    { label: "Mar 3", value: 436, previous: 378 },
-    { label: "Mar 4", value: 416, previous: 344 },
-    { label: "Mar 5", value: 365, previous: 270 },
-    { label: "Mar 6", value: 405, previous: 285 },
-    { label: "Mar 7", value: 334, previous: 344 },
-    { label: "Mar 8", value: 319, previous: 322 },
-    { label: "Mar 9", value: 421, previous: 370 },
+  points: weekValues.map(([value, previous], i) => ({ ...day(2, 3 + i), value, previous })),
+  metrics: [
+    { label: "Tokens", value: "257.7M", data: [66, 40, 45, 2, 3, 56, 67].map((s) => 31.48 + 0.16 * s), format: (n) => `${n.toFixed(1)}M` },
+    { label: "Requests", value: "144.6k", data: [31, 2, 13, 44, 33, 48, 67].map((s) => 11.4 + 0.25 * s), format: (n) => `${n.toFixed(1)}k` },
+    { label: "Cost per 1k requests", value: "$18.60", data: [37, 67, 38, 21, 14, 2, 12].map((s) => 15.86 + 0.1 * s), format: (n) => `$${n.toFixed(2)}` },
   ],
 };
+
+const wave = (i: number, base: number, amp: number, phase: number) =>
+  base + amp * Math.sin(i / 2.3 + phase) + amp * 0.5 * Math.cos(i * 1.7 + phase);
 
 const month: TrendRange = {
   id: "30d",
   label: "30D",
-  total: "$10.9k",
-  delta: "+8.2%",
-  yMax: 500,
+  total: "$13.4k",
+  delta: "+24.6%",
+  yMax: 600,
   points: Array.from({ length: 30 }, (_, i) => ({
-    label: i < 21 ? `Feb ${8 + i}` : `Mar ${i - 20}`,
-    value: Math.round(360 + 70 * Math.sin(i / 2.3) + 30 * Math.cos(i * 1.7)),
-    previous: Math.round(330 + 55 * Math.sin(i / 2.9 + 1) + 20 * Math.cos(i * 1.3)),
+    ...day(1, 8 + i),
+    value: i === 0 ? 436 : Math.round(wave(i, 470, 70, 0)),
+    previous: i === 0 ? 378 : Math.round(wave(i, 370, 60, 1.4)),
   })),
+  metrics: [
+    { label: "Tokens", value: "1.3B", data: Array.from({ length: 30 }, (_, i) => wave(i, 43, 8, 0.3)), format: (n) => `${n.toFixed(1)}M` },
+    { label: "Requests", value: "740.4k", data: Array.from({ length: 30 }, (_, i) => wave(i, 24.7, 5, 1)), format: (n) => `${n.toFixed(1)}k` },
+    { label: "Cost per 1k requests", value: "$18.07", data: Array.from({ length: 30 }, (_, i) => wave(i, 18, 3.2, 2)), format: (n) => `$${n.toFixed(2)}` },
+  ],
 };
 
 const meta = {
@@ -41,17 +64,11 @@ const meta = {
     title: "AI spend",
     ranges: [week, month],
     defaultType: "area",
-    metrics: [
-      { label: "Tokens", value: "257.7M", data: [66, 40, 45, 2, 3, 56, 67] },
-      { label: "Requests", value: "144.6k", data: [31, 2, 13, 44, 33, 48, 67] },
-      { label: "Cost per 1k requests", value: "$18.60", data: [37, 67, 38, 21, 14, 2, 12] },
-    ],
     onRangeChange: fn(),
     onTypeChange: fn(),
   },
   argTypes: {
     ranges: { control: false },
-    metrics: { control: false },
     type: { control: "inline-radio", options: ["line", "area", "bar"] },
     defaultType: { control: "inline-radio", options: ["line", "area", "bar"] },
   },
@@ -61,7 +78,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/trend-chart-dark.mp4`). */
-export const Overview: Story = {};
+export const Overview: Story = { args: { intro: true } };
 
 export const Line: Story = { args: { defaultType: "line" } };
 export const Bar: Story = { args: { defaultType: "bar" } };
@@ -98,6 +115,9 @@ export const Translated: Story = {
       bar: "Barras",
       trend: "Tendência",
       previous: "ant.",
+      thisPeriod: "Este período",
+      lastPeriod: "Período anterior",
+      group: (name) => `${name} por dia – use as setas para ler os valores`,
       summary: ({ title, points }) => `${title}: ${points.map((p) => `${p.label} ${p.value}`).join(", ")}`,
       empty: "Sem dados",
     },
