@@ -1,7 +1,7 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
-import { ToggleGroup } from "radix-ui";
-import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { RadioGroup } from "radix-ui";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface SegmentedControlOption {
   /** Value passed to `onValueChange`. */
@@ -40,32 +40,50 @@ export interface SegmentedControlProps {
   size?: SegmentedControlSize;
   /** Self-playing demo: move the selection to the next option every N milliseconds. Stops on user interaction. */
   autoAdvance?: number;
+  /** With `autoAdvance`: stop after this many automatic moves (default: keep cycling). */
+  autoAdvanceSteps?: number;
+  /** Plays the entrance on mount: count badges rise in. */
+  animateIn?: boolean;
   /** Disables the whole control. */
   disabled?: boolean;
   /** Accessible name of the group. */
   "aria-label"?: string;
+  /** Id of a visible element that names the group (instead of `aria-label`). */
+  "aria-labelledby"?: string;
   className?: string;
 }
 
 const sizeCls: Record<SegmentedControlVariant, Record<SegmentedControlSize, { root?: string; item: string; indicator?: string }>> = {
   pills: {
-    sm: { item: "h-6 gap-1.5 rounded-md px-[0.4375rem] text-[0.75rem] [&_svg]:size-3.5" },
-    md: { item: "h-7 gap-1.5 rounded-md px-[0.5625rem] text-[0.8125rem] [&_svg]:size-3.5" },
-    lg: { item: "h-8 gap-2 rounded-lg px-3 text-[0.875rem] [&_svg]:size-4", indicator: "rounded-lg" },
+    sm: { root: "gap-1.5", item: "h-6 gap-1.5 rounded-[0.3125rem] px-2 text-[0.75rem] [&_svg]:size-3.5", indicator: "rounded-[0.3125rem]" },
+    md: { root: "gap-2", item: "h-7 gap-1.5 rounded-[0.375rem] px-2.5 text-[0.8125rem] [&_svg]:size-3.5", indicator: "rounded-[0.375rem]" },
+    lg: { root: "gap-2", item: "h-8 gap-2 rounded-lg px-3 text-[0.875rem] [&_svg]:size-4", indicator: "rounded-lg" },
   },
   track: {
-    sm: { item: "h-[1.125rem] gap-1 rounded-[0.3125rem] px-1.5 text-[0.6875rem] [&_svg]:size-3", indicator: "rounded-[0.3125rem]" },
-    md: { item: "h-5 gap-1.5 rounded-[0.375rem] px-2 text-[0.75rem] [&_svg]:size-3" },
+    sm: { root: "rounded-[0.4375rem] p-0.5", item: "h-[1.125rem] gap-1 rounded-[0.3125rem] px-1.5 text-[0.6875rem] [&_svg]:size-3", indicator: "rounded-[0.3125rem]" },
+    md: { root: "rounded-md p-0.5", item: "h-5 gap-[0.3125rem] rounded-[0.375rem] px-2 text-[0.75rem] leading-4 [&_svg]:size-3.5", indicator: "rounded-[0.375rem]" },
     lg: { root: "rounded-[0.625rem] p-[0.1875rem]", item: "h-[1.625rem] gap-2 rounded-[0.5rem] px-2.5 text-[0.9375rem] [&_svg]:size-4", indicator: "rounded-[0.5rem]" },
   },
   underline: {
-    sm: { item: "h-[1.875rem] gap-1 px-0.5 pb-[0.125rem] text-[0.75rem] [&_svg]:size-3.5" },
-    md: { item: "h-[2.125rem] gap-1 px-0.5 pb-[0.125rem] text-[0.8125rem] [&_svg]:size-3.5" },
-    lg: { root: "gap-7", item: "h-10 gap-1.5 px-0.5 pb-[0.125rem] text-[0.9375rem] [&_svg]:size-4" },
+    sm: { root: "gap-4", item: "h-[1.875rem] gap-1.5 px-0.5 text-[0.75rem] [&_svg]:size-3.5" },
+    md: { root: "gap-5", item: "h-[2.125rem] gap-1.5 px-0.5 text-[0.8125rem] [&_svg]:size-3.5" },
+    lg: { root: "gap-7", item: "h-10 gap-2 px-0.5 text-[0.9375rem] [&_svg]:size-4" },
   },
 };
 
-const spring = { type: "spring", stiffness: 520, damping: 40, mass: 0.8 } as const;
+const indicatorCls: Record<SegmentedControlVariant, string> = {
+  pills: "inset-y-0 bg-white/8 light:bg-raised",
+  track:
+    "inset-y-0.5 bg-hover [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)] light:bg-surface light:shadow-button",
+  underline: "bottom-0 h-[1.5px] rounded-[1.5px] bg-white/90 light:bg-fg",
+};
+
+const SLIDE = "cubic-bezier(0.25, 0.9, 0.3, 1)";
+
+const tone = { on: "text-white/90 light:text-fg", off: "text-white/62 light:text-muted" };
+
+/** Indicator edges in px from the group's padding box; `dir` is the direction of the last move (0: placed, no animation). */
+type Edges = { left: number; right: number; dir: number };
 
 /** One-of-many switch with a selection indicator that slides between segments. */
 export function SegmentedControl({
@@ -76,107 +94,178 @@ export function SegmentedControl({
   defaultValue,
   onValueChange,
   autoAdvance,
+  autoAdvanceSteps,
+  animateIn,
   disabled,
   className,
   ...aria
 }: SegmentedControlProps) {
-  const [inner, setInner] = useState(defaultValue ?? options[0]?.value);
+  const [value, setValue] = useControllableState({
+    value: valueProp,
+    defaultValue: defaultValue ?? options[0]?.value ?? "",
+    onChange: onValueChange,
+  });
   const [touched, setTouched] = useState(false);
-  const value = valueProp ?? inner;
-  const reduced = useReducedMotion();
-  const layoutId = useId();
+  const groupRef = useRef<HTMLDivElement>(null);
+  const items = useRef(new Map<string, HTMLButtonElement>());
+  const placed = useRef<string | null>(null);
+  const [edges, setEdges] = useState<Edges | null>(null);
 
   useEffect(() => {
     if (!autoAdvance || touched || disabled) return;
+    let n = 0;
     const t = setInterval(() => {
-      setInner((cur) => {
+      setValue((cur) => {
         const enabled = options.filter((o) => !o.disabled);
         const i = enabled.findIndex((o) => o.value === cur);
-        const next = enabled[(i + 1) % enabled.length]?.value ?? cur;
-        return next;
+        return enabled[(i + 1) % enabled.length]?.value ?? cur;
       });
+      if (autoAdvanceSteps && ++n >= autoAdvanceSteps) clearInterval(t);
     }, autoAdvance);
     return () => clearInterval(t);
-  }, [autoAdvance, touched, disabled, options]);
+  }, [autoAdvance, autoAdvanceSteps, touched, disabled, options, setValue]);
+
+  useLayoutEffect(() => {
+    const g = groupRef.current;
+    if (!g) return;
+    const measure = () => {
+      const el = items.current.get(value);
+      if (!el) return setEdges(null);
+      const cs = getComputedStyle(el);
+      const inL = variant === "underline" ? parseFloat(cs.paddingLeft) || 0 : 0;
+      const inR = variant === "underline" ? parseFloat(cs.paddingRight) || 0 : 0;
+      const left = el.offsetLeft + inL;
+      const right = g.clientWidth - el.offsetLeft - el.offsetWidth + inR;
+      setEdges((prev) => {
+        const moved = placed.current !== null && placed.current !== value;
+        const dir = moved && prev ? Math.sign(left - prev.left) : (prev?.dir ?? 0);
+        if (prev && prev.left === left && prev.right === right && prev.dir === dir) return prev;
+        return { left, right, dir };
+      });
+      placed.current = value;
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(g);
+    items.current.forEach((el) => ro.observe(el));
+    return () => ro.disconnect();
+  }, [value, variant, size, options]);
 
   const select = (v: string) => {
-    if (!v) return; // a segmented control always keeps one option selected
+    if (!v) return;
     setTouched(true);
-    setInner(v);
-    onValueChange?.(v);
+    setValue(v);
   };
 
   const sz = sizeCls[variant][size];
-  return (
-    <ToggleGroup.Root
-      type="single"
+  const enabled = options.filter((o) => !o.disabled);
+  const tabStop = enabled.some((o) => o.value === value) ? value : enabled[0]?.value;
+  const indicatorStyle: CSSProperties | undefined = edges
+    ? {
+        left: edges.left,
+        right: edges.right,
+        transition:
+          edges.dir === 0
+            ? "none"
+            : edges.dir > 0
+              ? `left 0.22s ${SLIDE}, right 0.16s ${SLIDE}`
+              : `left 0.16s ${SLIDE}, right 0.22s ${SLIDE}`,
+      }
+    : undefined;
+
+  const group = (
+    <RadioGroup.Root
+      ref={groupRef}
       value={value}
       onValueChange={select}
       disabled={disabled}
+      orientation="horizontal"
+      tabIndex={-1}
       data-variant={variant}
       className={cn(
         "relative inline-flex items-center @max-[24rem]:max-w-full @max-[24rem]:overflow-x-auto",
-        variant === "pills" && "gap-2",
-        variant === "track" && "rounded-md bg-overlay p-0.5",
-        variant === "underline" && "gap-6 border-b border-line",
+        variant === "track" && "bg-white/5 light:bg-overlay",
         sz.root,
-        disabled && "opacity-45",
-        className,
+        variant !== "underline" && disabled && "opacity-45",
+        variant !== "underline" && className,
       )}
       {...aria}
     >
+      {edges && <span aria-hidden className={cn("pointer-events-none absolute", indicatorCls[variant], sz.indicator)} style={indicatorStyle} />}
       {options.map((o) => {
         const selected = o.value === value;
         return (
-          <ToggleGroup.Item
+          <RadioGroup.Item
             key={o.value}
+            ref={(el) => {
+              if (el) items.current.set(o.value, el);
+              else items.current.delete(o.value);
+            }}
             value={o.value}
             disabled={o.disabled}
+            tabIndex={o.value === tabStop ? 0 : -1}
             className={cn(
-              "group relative inline-flex shrink-0 select-none items-center whitespace-nowrap font-medium outline-offset-2",
-              "transition-colors duration-200 ease-out-quint disabled:pointer-events-none disabled:opacity-45",
+              "group relative inline-flex shrink-0 cursor-pointer select-none items-center whitespace-nowrap font-medium outline-offset-2",
+              "transition-[color,background-color] duration-[90ms] ease-std disabled:pointer-events-none disabled:opacity-45",
               "[&_svg]:shrink-0 [&_svg]:stroke-[1.5]",
-              selected ? "text-fg" : "text-muted hover:text-fg-soft",
-              variant === "pills" && "border border-line hover:bg-white/[0.02]",
+              selected ? tone.on : tone.off,
+              variant === "pills" && "[box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.08)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.1)]",
+              variant !== "underline" && !selected && "hover:bg-white/4",
+              variant === "underline" && !selected && "hover:text-white/80 light:hover:text-fg-soft",
               sz.item,
             )}
           >
-            {selected && variant !== "underline" && (
-              <motion.span
-                layoutId={layoutId}
-                transition={reduced ? { duration: 0 } : spring}
-                className={cn(
-                  "absolute",
-                  variant === "pills" && "-inset-px rounded-md border border-white/[0.09] bg-raised",
-                  variant === "track" && "inset-0 rounded-[0.375rem] border border-line bg-surface shadow-button",
-                  sz.indicator,
-                )}
-              />
-            )}
-            {selected && variant === "underline" && (
-              <motion.span
-                layoutId={layoutId}
-                transition={reduced ? { duration: 0 } : spring}
-                className="absolute inset-x-0 -bottom-px h-[1.5px] rounded-full bg-fg"
-              />
-            )}
-            {o.icon && <span className="relative inline-flex">{o.icon}</span>}
-            <span className="relative z-[1]">{o.label}</span>
-            {o.badge != null && (
-              <span
-                className={cn(
-                  "relative inline-flex items-center rounded-[0.3125rem] font-medium tabular-nums",
-                  o.badgeTone === "info"
-                    ? "h-[1.125rem] bg-info-bg px-[0.3125rem] text-[0.6875rem] text-info"
-                    : "ml-0.5 h-4 min-w-4 justify-center bg-white/[0.07] px-1 text-[0.6875rem] text-muted",
-                )}
-              >
-                {o.badge}
-              </span>
-            )}
-          </ToggleGroup.Item>
+            <span
+              className={cn(
+                "relative inline-flex items-center gap-[inherit] transition-[color] duration-[90ms] ease-std",
+                selected ? tone.on : cn(tone.off, variant === "underline" && "group-hover:text-white/80 light:group-hover:text-fg-soft"),
+              )}
+            >
+              {o.icon && (
+                <span
+                  className={cn(
+                    "inline-flex transition-[color] duration-[90ms] ease-std",
+                    selected ? tone.on : variant === "track" ? "text-white/46 light:text-muted" : tone.off,
+                  )}
+                >
+                  {o.icon}
+                </span>
+              )}
+              <span>{o.label}</span>
+              {o.badge != null && (
+                <span
+                  className={cn(
+                    "relative inline-flex items-center rounded-[0.3125rem] text-[0.6875rem] font-medium tabular-nums",
+                    o.badgeTone === "info"
+                      ? "h-[1.125rem] bg-[#232c3e] px-1.5 text-[#4fb0fe] light:bg-info-bg light:text-info"
+                      : selected
+                        ? "h-4 min-w-4 justify-center bg-white/12 px-1 text-white/90 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08)] light:bg-black/[0.08] light:text-fg"
+                        : "h-4 min-w-4 justify-center bg-white/8 px-1 text-white/62 light:bg-black/[0.06] light:text-muted",
+                    animateIn &&
+                      o.badgeTone !== "info" &&
+                      "animate-[ui-in_0.2s_cubic-bezier(0.25,0.9,0.3,1)_both] [--in-blur:2px] [--in-y:2px]",
+                  )}
+                >
+                  {o.badge}
+                </span>
+              )}
+            </span>
+          </RadioGroup.Item>
         );
       })}
-    </ToggleGroup.Root>
+    </RadioGroup.Root>
+  );
+
+  if (variant !== "underline") return group;
+  return (
+    <div
+      className={cn(
+        "inline-flex max-w-full [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.08)] light:[box-shadow:inset_0_-0.5px_0_0_rgb(0_0_0/0.1)]",
+        disabled && "opacity-45",
+        className,
+      )}
+    >
+      {group}
+    </div>
   );
 }

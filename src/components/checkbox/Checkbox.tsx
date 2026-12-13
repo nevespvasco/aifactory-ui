@@ -1,6 +1,7 @@
 import { forwardRef, useId, useState, type ReactNode } from "react";
 import { Checkbox as RadixCheckbox } from "radix-ui";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type CheckedState = boolean | "indeterminate";
 
@@ -36,50 +37,83 @@ export interface CheckboxProps {
   className?: string;
 }
 
-/** Checkbox with optional label, description, error and indeterminate state. */
+/**
+ * Checkbox with optional label, description, error and indeterminate state. The painted box is a span; the Radix button
+ * sits over it, transparent, a little larger than the box (28x32).
+ */
 export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Checkbox(
-  { label, description, error, invalid, variant = "default", disabled, className, id: idProp, ...props },
+  {
+    label,
+    description,
+    error,
+    invalid,
+    variant = "default",
+    disabled,
+    className,
+    id: idProp,
+    checked: checkedProp,
+    defaultChecked,
+    onCheckedChange,
+    ...props
+  },
   ref,
 ) {
   const auto = useId();
   const id = idProp ?? auto;
   const bad = invalid || !!error;
   const describedBy = [description && `${id}-d`, error && `${id}-e`].filter(Boolean).join(" ") || undefined;
+  const [checked, setChecked] = useControllableState<CheckedState>({
+    value: checkedProp,
+    defaultValue: defaultChecked ?? false,
+  });
+  const state = checked === "indeterminate" ? "indeterminate" : checked ? "checked" : "unchecked";
 
   const box = (
-    <RadixCheckbox.Root
-      ref={ref}
-      id={id}
-      disabled={disabled}
-      aria-invalid={bad || undefined}
-      aria-describedby={describedBy}
+    <span
+      data-state={state}
+      data-disabled={disabled ? "" : undefined}
       className={cn(
-        "peer group relative mt-0.5 grid size-4 shrink-0 place-items-center rounded-[0.28125rem] border bg-overlay text-solid-fg outline-offset-2",
-        "transition-[background-color,border-color,transform] duration-150 ease-out-quint active:scale-90",
-        "border-white/20 hover:border-white/35",
-        "data-[state=checked]:border-solid data-[state=checked]:bg-solid data-[state=indeterminate]:border-solid data-[state=indeterminate]:bg-solid",
-        "disabled:pointer-events-none disabled:opacity-45",
-        bad && "border-danger hover:border-danger data-[state=unchecked]:bg-danger/5",
+        "group relative mt-0.5 grid size-4 shrink-0 place-items-center rounded-[0.28125rem] bg-[#1c1c1e] text-[#161618]",
+        "[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.22),0_1px_1px_rgb(0_0_0/0.04)]",
+        "transition-[background-color,box-shadow] duration-[160ms] ease-std",
+        "data-[state=checked]:bg-white/90 data-[state=indeterminate]:bg-white/90",
+        "data-[state=checked]:[box-shadow:none] data-[state=indeterminate]:[box-shadow:none]",
+        "data-[disabled]:opacity-45",
+        "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
+        "light:bg-overlay light:text-solid-fg light:[box-shadow:inset_0_0_0_1px_rgb(0_0_0/0.2)]",
+        "light:data-[state=checked]:bg-solid light:data-[state=indeterminate]:bg-solid",
+        bad && "data-[state=unchecked]:[box-shadow:inset_0_0_0_1px_#ff8a7a] light:data-[state=unchecked]:[box-shadow:inset_0_0_0_1px_var(--color-danger)]",
       )}
-      {...props}
     >
-      <RadixCheckbox.Indicator forceMount className="grid place-items-center">
-        <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path
-            d="M4.300 8.300l2.500 2.500 4.900-5.500"
-            pathLength={1}
-            strokeDasharray={1}
-            className="[stroke-dashoffset:1] transition-[stroke-dashoffset] duration-200 ease-out-quint group-data-[state=checked]:[stroke-dashoffset:0]"
-          />
-          <path
-            d="M4.500 8h7"
-            pathLength={1}
-            strokeDasharray={1}
-            className="[stroke-dashoffset:1] transition-[stroke-dashoffset] duration-200 ease-out-quint group-data-[state=indeterminate]:[stroke-dashoffset:0]"
-          />
-        </svg>
-      </RadixCheckbox.Indicator>
-    </RadixCheckbox.Root>
+      <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path
+          d="M4.300 8.300l2.500 2.500 4.900-5.500"
+          pathLength={1}
+          strokeDasharray={1}
+          className="[stroke-dashoffset:1] transition-[stroke-dashoffset] duration-[260ms] ease-out-quint group-data-[state=checked]:[stroke-dashoffset:0] group-data-[state=checked]:delay-[40ms]"
+        />
+        <path
+          d="M4.500 8h7"
+          pathLength={1}
+          strokeDasharray={1}
+          className="[stroke-dashoffset:1] group-data-[state=indeterminate]:transition-[stroke-dashoffset] group-data-[state=indeterminate]:duration-[160ms] group-data-[state=indeterminate]:ease-out-quint group-data-[state=indeterminate]:[stroke-dashoffset:0]"
+        />
+      </svg>
+      <RadixCheckbox.Root
+        ref={ref}
+        id={id}
+        disabled={disabled}
+        checked={checked}
+        onCheckedChange={(c) => {
+          setChecked(c);
+          onCheckedChange?.(c === true);
+        }}
+        aria-invalid={bad || undefined}
+        aria-describedby={describedBy}
+        className="absolute -inset-x-1.5 -inset-y-2 cursor-pointer opacity-0 outline-none disabled:cursor-not-allowed"
+        {...props}
+      />
+    </span>
   );
 
   if (!label && !description && !error) return <span className={cn("inline-flex", className)}>{box}</span>;
@@ -99,12 +133,16 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
         </label>
       )}
       {description && (
-        <span id={`${id}-d`} className={cn("block text-[0.75rem] leading-4 text-subtle", disabled && "opacity-45")}>
+        <span id={`${id}-d`} className={cn("block text-[0.75rem] leading-4 text-fg/50 light:text-subtle", disabled && "opacity-45")}>
           {description}
         </span>
       )}
       {error && (
-        <span id={`${id}-e`} role="alert" className="mt-1 block animate-fade-in text-[0.75rem] leading-4 text-danger">
+        <span
+          id={`${id}-e`}
+          role="alert"
+          className="mt-1 block animate-[ui-in_0.26s_var(--ease-out-quint)_backwards] text-[0.75rem] leading-4 text-[#ff8a7a] [--in-blur:2px] [--in-y:-3px] light:text-danger"
+        >
           {error}
         </span>
       )}
@@ -115,9 +153,10 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
     return (
       <div
         className={cn(
-          "relative flex gap-2.5 rounded-lg border border-line bg-overlay pl-3 pr-1.5 py-2.5 transition-[background-color,border-color]",
-          !disabled && "hover:border-line-strong hover:bg-raised",
-          bad && "border-danger-line",
+          "relative flex gap-2.5 rounded-md bg-[#1e1e20] py-2.5 pl-3 pr-1.5 transition-[background-color]",
+          "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.18),0_1px_2px_rgb(0_0_0/0.4)]",
+          "light:bg-overlay light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.12),0_1px_2px_rgb(0_0_0/0.08)]",
+          bad && "[box-shadow:0_0_0_0.5px_var(--color-danger-line),0_1px_2px_rgb(0_0_0/0.4)]",
           className,
         )}
       >

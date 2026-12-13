@@ -1,14 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { Calendar, List } from "lucide-react";
 import { SegmentedControl, type SegmentedControlOption } from "./SegmentedControl";
 
-const Board = () => (
-  <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden>
-    <rect x="1.5" y="1.5" width="3.5" height="9" rx="1" />
-    <rect x="7" y="1.500" width="3.500" height="5" rx="1" />
+const icon = (d: string) => () => (
+  <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d={d} />
   </svg>
 );
+const List = icon("M3 4h.01M6 4h6M3 7.5h.01M6 7.5h6M3 11h.01M6 11h6");
+const Board = icon("M3 3h4v10H3zM9 3h4v5H9z");
+const Calendar = icon("M3 3.5h8a1 1 0 0 1 1 1V11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1zM2 6.5h10M5 2v2.5M9 2v2.5");
 const dashboard: SegmentedControlOption[] = [
   { value: "overview", label: "Overview" },
   { value: "analytics", label: "Analytics" },
@@ -35,30 +36,38 @@ const meta = {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     options: { control: false },
     autoAdvance: { control: "number" },
+    autoAdvanceSteps: { control: "number" },
   },
 } satisfies Meta<typeof SegmentedControl>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const Label = ({ children }: { children: string }) => <p className="m-0 text-[12px] leading-4 text-muted">{children}</p>;
+const Label = ({ children, id }: { children: string; id?: string }) => (
+  <p id={id} className="m-0 text-[12px] font-medium leading-4 text-white/46 light:text-muted">{children}</p>
+);
 
-/** Mirrors the reference recording (`videos/components/segmented-control-dark.mp4`): the Dashboard group cycles on its own. */
+/**
+ * Mirrors the reference recording (`videos/components/segmented-control-dark.mp4`): the Dashboard group starts on
+ * Overview and moves to Analytics once, 1 s after mount; its count badge rises in.
+ */
 export const Overview: Story = {
-  args: { autoAdvance: 1400 },
+  args: { autoAdvance: 1000, autoAdvanceSteps: 1, animateIn: true, defaultValue: "overview" },
   render: (args) => (
-    <div className="@container w-[440px] max-w-full rounded-xl border border-line bg-surface px-5 pb-5 pt-5 shadow-card">
-      <Label>Dashboard</Label>
-      <SegmentedControl {...args} options={dashboard} variant="pills" aria-label="Dashboard" className="mt-2" />
-      <hr className="mb-4 mt-4 border-0 border-t border-line" />
-      <Label>Layout</Label>
-      <SegmentedControl options={layout} variant="track" defaultValue="board" aria-label="Layout" className="mt-2" />
-      <hr className="mb-4 mt-4 border-0 border-t border-line" />
-      <Label>Billing</Label>
-      <div>
-        <SegmentedControl options={billing} variant="underline" defaultValue="yearly" aria-label="Billing" className="mt-2" />
+      <div className="@container w-[440px] max-w-full rounded-[10px] bg-[#1c1c1e] px-5 pb-1 pt-5 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)] light:bg-surface">
+        <div className="pb-4">
+          <Label id="seg-dashboard">Dashboard</Label>
+          <SegmentedControl {...args} options={dashboard} variant="pills" aria-label={undefined} aria-labelledby="seg-dashboard" className="mt-2" />
+        </div>
+        <div className="border-t border-white/8 py-4 light:border-line">
+          <Label id="seg-layout">Layout</Label>
+          <SegmentedControl options={layout} variant="track" defaultValue="board" aria-labelledby="seg-layout" className="mt-2" />
+        </div>
+        <div className="border-t border-white/8 py-4 light:border-line">
+          <Label id="seg-billing">Billing</Label>
+          <SegmentedControl options={billing} variant="underline" defaultValue="yearly" aria-labelledby="seg-billing" className="mt-2" />
+        </div>
       </div>
-    </div>
   ),
 };
 

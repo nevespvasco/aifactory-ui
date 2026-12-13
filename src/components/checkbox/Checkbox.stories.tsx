@@ -30,7 +30,10 @@ const Terms = () => {
 /** Mirrors the reference recording (`videos/components/checkbox-dark.mp4`). */
 export const Overview: Story = {
   render: () => (
-    <div className="flex w-[360px] flex-col gap-[18px] rounded-xl border border-line bg-[#161618] p-5 pt-[19px]">
+    <form
+      onSubmit={(e) => e.preventDefault()}
+      className="flex w-[360px] max-w-full flex-col gap-[18px] rounded-lg bg-sunken p-5 pb-[19.5px] pt-[19px] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)]"
+    >
       <CheckboxGroup
         legend="Email me about"
         allLabel="Everything"
@@ -49,7 +52,7 @@ export const Overview: Story = {
         description="Inputs and outputs stay for 30 days, so you can replay a run."
       />
       <Terms />
-    </div>
+    </form>
   ),
 };
 
