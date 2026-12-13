@@ -4,13 +4,21 @@ import { ScreenLayoutProvider } from "../src/screens/_layouts";
 
 const preview: Preview = {
   globalTypes: {
+    theme: {
+      description: "Colour theme (data-theme on the stage)",
+      toolbar: { title: "Theme", icon: "contrast", items: [{ value: "dark", title: "Dark" }, { value: "light", title: "Light" }], dynamicTitle: true },
+    },
+    style: {
+      description: "Component style (data-style on the stage)",
+      toolbar: { title: "Style", icon: "paintbrush", items: [{ value: "clean", title: "Clean" }, { value: "classic", title: "Classic" }], dynamicTitle: true },
+    },
     fluid: {
       description: "Render screens at real size filling the window (ScreenLayoutProvider fluid)",
       toolbar: { title: "Fluid screens", items: [{ value: false, title: "Stage (zoomed)" }, { value: true, title: "Fluid" }] },
     },
   },
   // a11y: run axe only from the panel's Run button (auto-running it after every render stalls big screens).
-  initialGlobals: { fluid: false, a11y: { manual: true } },
+  initialGlobals: { theme: "dark", style: "clean", fluid: false, a11y: { manual: true } },
   parameters: {
     layout: "fullscreen",
     backgrounds: { disable: true },
@@ -23,14 +31,16 @@ const preview: Preview = {
     (Story, ctx) =>
       ctx.parameters.stage === "screen" && ctx.globals.fluid ? (
         <ScreenLayoutProvider fluid>
-          <div style={{ height: "100vh" }}>
+          <div style={{ height: "100vh" }} data-theme={ctx.globals.theme} data-style={ctx.globals.style}>
             <Story />
           </div>
         </ScreenLayoutProvider>
       ) : ctx.parameters.stage === false ? (
-        <Story />
+        <div data-theme={ctx.globals.theme} data-style={ctx.globals.style} style={{ display: "contents" }}>
+          <Story />
+        </div>
       ) : (
-        <div className={ctx.parameters.stage === "screen" ? "ui-stage ui-stage--screen" : "ui-stage"}>
+        <div className={ctx.parameters.stage === "screen" ? "ui-stage ui-stage--screen" : "ui-stage"} data-theme={ctx.globals.theme} data-style={ctx.globals.style}>
           <Story />
         </div>
       ),

@@ -133,6 +133,14 @@
 }
 
 /*
+ * Variants. Set the attribute on any ancestor (usually <html>): `data-theme="light"` switches the colour tokens below,
+ * `data-style="classic"` selects the Classic look of the items that have one. In component code use the `light:` and
+ * `classic:` variants for values that are not tokens.
+ */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+@custom-variant classic (&:where([data-style="classic"], [data-style="classic"] *));
+
+/*
  * Shared keyframes: the gestures the reference repeats in every component. Tune one use with the custom properties
  * (`[--in-y:3px]`, `[--in-blur:4px]`, `[--pop-from:0.6]`) or with an arbitrary animation
  * (`animate-[ui-in_0.3s_var(--ease-out-quint)_80ms_both]`) rather than writing a new @keyframes per item.
