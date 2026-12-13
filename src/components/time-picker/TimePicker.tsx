@@ -175,7 +175,7 @@ export function TimePicker({
       const now = new Date();
       const nowMin = now.getHours() * 60 + now.getMinutes();
       const times = rows.filter((r): r is string => r !== null);
-      target = times.find((t) => toMinutes(t) > nowMin) ?? times[times.length - 1] ?? null;
+      target = times.find((t) => toMinutes(t) >= nowMin) ?? times[times.length - 1] ?? null;
     }
     setActive(target);
     const el = listRef.current;
@@ -286,7 +286,7 @@ export function TimePicker({
             <svg
               aria-hidden
               viewBox="0 0 14 14"
-              className="size-3.5 fill-none stroke-current stroke-[1.5] transition-[color,transform] duration-[150ms,240ms] ease-[cubic-bezier(0.4,0,0.2,1),var(--ease-out-quint)]"
+              className="size-3.5 fill-none stroke-current stroke-[1.5] transition-[color,transform] duration-[120ms,240ms] ease-[ease,var(--ease-out-quint)]"
               style={isOpen ? { transform: "rotate(180deg)" } : undefined}
               strokeLinecap="round"
               strokeLinejoin="round"

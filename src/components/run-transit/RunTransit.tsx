@@ -82,16 +82,23 @@ const PIXELS = [
   [1, 0, 1],
 ];
 
+const PIXEL_DELAY = [
+  [0, 0, 0.24],
+  [0.12, 0.12, 0.24],
+  [0.24, 0, 0.48],
+];
+
 function PixelGrid() {
   return (
     <span aria-hidden className="grid grid-cols-[repeat(3,2.5px)] gap-[1px]">
+      <style href="ui-rtrc-pixel" precedence="default">{"@keyframes ui-rtrc-pixel{0%,100%{opacity:1}50%{opacity:0.2}}"}</style>
       {PIXELS.flatMap((row, r) =>
         row.map((on, c) =>
           on ? (
             <i
               key={`${r}${c}`}
-              className="block size-[2.5px] animate-[ui-pixel_1.2s_ease-in-out_both_infinite] rounded-[0.5px] bg-white motion-reduce:animate-none"
-              style={{ animationDelay: `${(r + c) * 0.12}s` }}
+              className="block size-[2.5px] animate-[ui-rtrc-pixel_1.2s_ease-in-out_both_infinite] rounded-[0.5px] bg-white motion-reduce:animate-none"
+              style={{ animationDelay: `${PIXEL_DELAY[r][c]}s` }}
             />
           ) : (
             <span key={`${r}${c}`} />
@@ -215,7 +222,7 @@ export function RunTransit({
             {source.detail != null && <span className="text-xs leading-4 text-subtle">{source.detail}</span>}
           </div>
           <div className="flex min-w-0 flex-1 items-center justify-center px-[17px] before:h-px before:flex-1 before:bg-gradient-to-r before:from-transparent before:to-white/14 after:h-px after:flex-1 after:bg-gradient-to-l after:from-transparent after:to-white/14">
-            <span className="inline-flex h-[22px] shrink-0 animate-[ui-in_0.26s_var(--ease-grow)_both] items-center gap-1 rounded-[6px] bg-card px-2 text-[10px] font-medium uppercase tracking-[0.5px] text-white/90 ring-card [--in-y:2px] motion-reduce:animate-none">
+            <span className="inline-flex h-[22px] shrink-0 animate-[ui-in_0.26s_var(--ease-grow)_both] items-center gap-1 rounded-[6px] bg-card px-2 text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/90 ring-card [--in-y:2px] motion-reduce:animate-none">
               {etaLabel}
               {etaText != null && (
                 <>

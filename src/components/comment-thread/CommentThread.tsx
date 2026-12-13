@@ -260,7 +260,7 @@ export const CommentThread = forwardRef<HTMLDivElement, CommentThreadProps>(func
     >
       <div className="flex h-[49px] shrink-0 items-center gap-2 border-b border-white/8 pl-4 pr-2.5">
         <h3 className="text-[13px] font-medium text-white">{title}</h3>
-        <span className="text-xs text-muted">{t.messageCount(count)}</span>
+        <span className="text-xs tabular-nums text-muted">{t.messageCount(count)}</span>
         {onClose && (
           <button
             type="button"

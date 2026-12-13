@@ -19,8 +19,10 @@ const meta = {
   argTypes: { hourCycle: { control: "inline-radio", options: [12, 24] } },
   decorators: [
     (Story) => (
-      <div className="w-[300px] rounded-[10px] bg-sunken p-5 ring-card">
-        <Story />
+      <div className="flex min-h-[464px] items-start pt-6">
+        <div className="w-[300px] rounded-[10px] bg-sunken p-5 ring-card">
+          <Story />
+        </div>
       </div>
     ),
   ],
