@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type AttemptStatus = "running" | "succeeded" | "failed";
 
@@ -76,8 +76,16 @@ export interface ParallelAttemptsProps extends Omit<HTMLAttributes<HTMLElement>,
   autoPlay?: boolean;
   /** Icon before the title. Defaults to a stacked-bars mark. */
   icon?: ReactNode;
-  /** Called with the attempt id when a row is clicked. Rows become buttons when set. */
+  /** Called with the attempt id when a row is clicked. Rows become radio buttons when set. */
   onSelectAttempt?: (id: string) => void;
+  /** Id of the chosen attempt (controlled). */
+  selectedId?: string | null;
+  /** Initially chosen attempt id when uncontrolled. */
+  defaultSelectedId?: string | null;
+  /** Called when the chosen attempt changes. */
+  onSelectedIdChange?: (id: string | null) => void;
+  /** Rows rise in one after the other when the panel mounts. */
+  animateIn?: boolean;
   /** Called once when an attempt settles during auto-play. */
   onAttemptSettle?: (id: string, status: Exclude<AttemptStatus, "running">) => void;
   /** Currency code used to format spend. */
@@ -91,7 +99,7 @@ export interface ParallelAttemptsProps extends Omit<HTMLAttributes<HTMLElement>,
 }
 
 const defaultLabels: ParallelAttemptsLabels = {
-  attemptProgress: "Attempt progress",
+  attemptProgress: "",
   doneOf: (done, total) => (
     <>
       {done} of {total} done
@@ -101,20 +109,22 @@ const defaultLabels: ParallelAttemptsLabels = {
 
 const cents = (v: number) => Math.round(v * 100) / 100;
 
+/** Demo clock: the first tick after 200 ms, then one every 100 ms; returns the elapsed seconds those ticks add up to. */
 function useElapsed(active: boolean) {
-  const [t, setT] = useState(0);
+  const [n, setN] = useState(0);
   useEffect(() => {
     if (!active) return;
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      setT((now - start) / 1000);
-      raf = requestAnimationFrame(tick);
+    let id: number | undefined;
+    const first = window.setTimeout(() => {
+      setN(1);
+      id = window.setInterval(() => setN((x) => x + 1), 100);
+    }, 200);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
   }, [active]);
-  return active ? t : 0;
+  return active ? n / 10 : 0;
 }
 
 interface Resolved {
@@ -122,6 +132,7 @@ interface Resolved {
   cost: number;
   status: AttemptStatus;
   activity: string;
+  phase: string;
   outcome?: AttemptOutcome;
 }
 
@@ -136,75 +147,56 @@ function resolve(a: ParallelAttempt, t: number, autoPlay: boolean): Resolved {
   const settled = a.outcome && progress >= a.outcome.at ? a.outcome : undefined;
   const status: AttemptStatus = settled ? settled.status : autoPlay ? "running" : (a.status ?? "running");
   let activity = a.activity ?? "";
-  if (settled) activity = settled.message;
+  let phase = "static";
+  if (settled) {
+    activity = settled.message;
+    phase = "outcome";
+  }
   else if (!a.activity && a.steps?.length) {
     const step = [...a.steps].reverse().find((s) => progress >= s.from) ?? a.steps[0];
     activity = step.label;
+    phase = step.label;
     if (step.total) {
       const span = (step.until ?? 100) - step.from;
       const n = Math.round(((progress - step.from) / span) * step.total);
       activity += ` ${Math.min(step.total, Math.max(1, n))}/${step.total}`;
     }
   }
-  return { progress, cost: cents(cost), status, activity, outcome: settled };
+  return { progress, cost: cents(cost), status, activity, phase, outcome: settled };
 }
 
 /** Default heading mark: three stacked bars. */
 function StackMark() {
   return (
-    <svg width="13" height="12" viewBox="0 0 13 12" aria-hidden className="shrink-0">
-      <rect x="0" y="0.5" width="9" height="2.4" rx="1.2" fill="#4eaef3" />
-      <rect x="0" y="4.8" width="12" height="2.4" rx="1.2" fill="#3a74a6" />
-      <rect x="0" y="9.1" width="6.5" height="2.4" rx="1.2" fill="#2c5272" />
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className="shrink-0 text-[#4fb0fe]">
+      <rect x="1.5" y="2.5" width="8" height="3" rx="1.5" fill="currentColor" />
+      <rect x="1.5" y="6.5" width="13" height="3" rx="1.5" fill="currentColor" opacity="0.65" />
+      <rect x="1.5" y="10.5" width="5.5" height="3" rx="1.5" fill="currentColor" opacity="0.4" />
     </svg>
   );
 }
 
-const fillTone: Record<AttemptStatus, string> = {
-  running: "bg-[#31465b] shadow-[inset_0_0_0_1px_rgb(98_150_200/0.45)]",
-  succeeded: "bg-[#2c5a43] shadow-[inset_0_0_0_1px_rgb(127_207_155/0.35)]",
-  failed: "bg-[#46424b] shadow-[inset_0_0_0_1px_rgb(150_146_160/0.45)]",
+const fillTone: Record<AttemptStatus, { bg: string; ring: string }> = {
+  running: { bg: "rgb(79 176 254 / 0.24)", ring: "inset 0 0 0 0.5px color(srgb 0.309804 0.690196 0.996078 / 0.5)" },
+  succeeded: { bg: "rgb(127 207 155 / 0.24)", ring: "inset 0 0 0 0.5px rgb(127 207 155 / 0.5)" },
+  failed: { bg: "rgb(150 146 160 / 0.24)", ring: "inset 0 0 0 0.5px rgb(150 146 160 / 0.5)" },
 };
 
-function Bar({ value, status, shimmer, delay, label }: { value: number; status: AttemptStatus; shimmer: boolean; delay: number; label: string }) {
+function Bar({ value, status, label }: { value: number; status: AttemptStatus; label: string }) {
   const pct = Math.max(0, Math.min(100, value));
   return (
     <div
-      className="relative h-2 flex-1 overflow-hidden rounded-full bg-[#262528]"
+      className="h-2 flex-1 rounded-[0.25rem] bg-fill-soft"
       role="progressbar"
-      aria-label={label}
+      aria-label={label || undefined}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(pct)}
     >
       <div
-        className={cn(
-          "absolute inset-y-0 left-0 rounded-full transition-[background-color,box-shadow] delay-75 duration-200 ease-out-quint",
-          fillTone[status],
-        )}
-        style={{ width: `${pct}%` }}
-      >
-        <div
-          aria-hidden
-          className={cn(
-            "absolute inset-y-0 right-0 w-11 max-w-full rounded-r-full bg-[linear-gradient(to_right,transparent,#3b6e9c)] transition-opacity delay-75 duration-200",
-            status !== "running" && "opacity-0",
-          )}
-        />
-        <div aria-hidden className="absolute inset-0 rounded-full shadow-[inherit]" />
-      </div>
-      {shimmer && status === "running" && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{ clipPath: `inset(0 ${100 - pct}% 0 0 round 999px)` }}
-        >
-          <div
-            className="absolute inset-0 animate-[pa-sweep_1.5s_linear_infinite] bg-[linear-gradient(90deg,transparent_38%,rgb(150_180_210/0.32)_50%,transparent_62%)]"
-            style={{ animationDelay: `${delay}s` }}
-          />
-        </div>
-      )}
+        className="h-full rounded-[0.25rem] transition-[width,background-color,box-shadow] duration-[600ms] ease-grow"
+        style={{ width: `${pct}%`, backgroundColor: fillTone[status].bg, boxShadow: fillTone[status].ring }}
+      />
     </div>
   );
 }
@@ -220,6 +212,10 @@ export function ParallelAttempts({
   autoPlay = false,
   icon,
   onSelectAttempt,
+  selectedId,
+  defaultSelectedId = null,
+  onSelectedIdChange,
+  animateIn,
   onAttemptSettle,
   currency = "USD",
   locale,
@@ -229,6 +225,7 @@ export function ParallelAttempts({
   ...rest
 }: ParallelAttemptsProps) {
   const text = { ...defaultLabels, ...labels };
+  const firstPhase = useRef(new Map<string, string>());
   // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original output);
   // grouping stays off in that case because the original `toFixed(2)` never grouped.
   const money =
@@ -241,9 +238,14 @@ export function ParallelAttempts({
         maximumFractionDigits: 2,
         useGrouping: locale !== undefined,
       }).format(v));
-  const reduce = useReducedMotion();
+  const [chosen, setChosen] = useControllableState<string | null>({
+    value: selectedId,
+    defaultValue: defaultSelectedId,
+    onChange: onSelectedIdChange,
+  });
   const t = useElapsed(autoPlay);
   const rows = attempts.map((a) => ({ a, r: resolve(a, t, autoPlay) }));
+  for (const { a, r } of rows) if (!firstPhase.current.has(a.id)) firstPhase.current.set(a.id, r.phase);
   const done = rows.filter(({ r }) => r.status !== "running").length;
   const total = rows.reduce((s, { r }) => s + r.cost, 0);
 
@@ -259,78 +261,85 @@ export function ParallelAttempts({
   });
 
   return (
-    <section {...rest} className={cn("@container w-[45.125rem] max-w-full", className)} aria-label={`${title}: ${task}`}>
-      <style>{"@keyframes pa-sweep{0%{transform:translateX(-62%)}48%,100%{transform:translateX(62%)}}"}</style>
-      <header className="mb-4 flex h-5 items-center gap-2 pr-0.5 pl-[0.21875rem] text-[0.8125rem]">
+    <section {...rest} className={cn("@container w-[45rem] max-w-full", className)} aria-label={`${title}: ${task}`}>
+      <style>{"@keyframes ui-pac-in{from{opacity:0;transform:translateY(4px)}}"}</style>
+      <header className="mb-4 flex h-5 items-center gap-2 text-[0.8125rem]">
         {icon ?? <StackMark />}
-        <span className="font-medium text-fg">{title}</span>
+        <span className="font-medium text-white">{title}</span>
         <span className="min-w-0 flex-1 truncate text-subtle">{task}</span>
         <span className="shrink-0 text-xs text-subtle tabular-nums" aria-live="polite">
           {text.doneOf(<span className="font-medium text-fg">{done}</span>, attempts.length)}
         </span>
-        <span className="ml-[0.3125rem] shrink-0 font-medium text-fg tabular-nums">{money(total)}</span>
+        <span className="ml-1.5 shrink-0 text-xs font-medium text-fg tabular-nums">{money(total)}</span>
       </header>
 
-      <ul className="flex flex-col gap-[0.4375rem]">
+      <div role="radiogroup" className="flex flex-col gap-2">
         {rows.map(({ a, r }, i) => {
-          const Comp = onSelectAttempt ? "button" : "div";
+          const selectable = Boolean(onSelectAttempt);
+          const Comp = selectable ? "button" : "div";
           const tone =
-            r.status === "failed" ? "text-[#d0766e]" : r.status === "succeeded" ? "text-success" : "text-[#8bc2f7]";
+            r.status === "failed" ? "text-[#d0766e]" : r.status === "succeeded" ? "text-success" : "text-[#8bcbfe]";
           return (
-            <li key={a.id}>
-              <Comp
-                {...(onSelectAttempt ? { type: "button" as const, onClick: () => onSelectAttempt(a.id) } : {})}
-                className={cn(
-                  "flex h-[3.9375rem] w-full items-center rounded-xl border border-line bg-surface pr-[1.0625rem] pl-[0.6875rem] text-left @max-[40rem]:h-auto @max-[40rem]:flex-wrap @max-[40rem]:py-2.5",
-                  onSelectAttempt &&
-                    "cursor-pointer transition-colors duration-150 ease-out-quint hover:bg-[#212023] disabled:pointer-events-none disabled:opacity-45",
-                )}
-              >
-                <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-white/[0.06] bg-[#222124] shadow-card [&_svg]:size-3.5">
-                  {a.icon}
+            <Comp
+              key={a.id}
+              {...(selectable
+                ? {
+                    type: "button" as const,
+                    role: "radio",
+                    "aria-checked": chosen === a.id,
+                    onClick: () => {
+                      setChosen(a.id);
+                      onSelectAttempt?.(a.id);
+                    },
+                  }
+                : {})}
+              style={animateIn ? { animationDelay: `${i * 0.07}s` } : undefined}
+              className={cn(
+                "flex h-[3.875rem] w-full items-center rounded-[0.625rem] bg-card pr-4 pl-3 text-left ring-card @max-[40rem]:h-auto @max-[40rem]:flex-wrap @max-[40rem]:py-2.5",
+                animateIn && "animate-[ui-pac-in_0.42s_var(--ease-grow)_backwards]",
+                selectable &&
+                  "cursor-pointer transition-colors hover:bg-[#212023] aria-checked:ring-card-strong disabled:pointer-events-none disabled:opacity-45",
+              )}
+            >
+              <span className="grid size-7 shrink-0 place-items-center rounded-[0.4375rem] bg-overlay text-white/62 ring-card [&_svg]:size-3.5">
+                {a.icon}
+              </span>
+              <span className="ml-3.5 flex w-[17.3125rem] min-w-0 shrink-0 flex-col @max-[40rem]:w-0 @max-[40rem]:flex-1 @max-[40rem]:shrink">
+                <span className="flex h-5 min-w-0 items-center text-[0.8125rem]">
+                  <span className="max-w-[7.5rem] shrink-0 truncate font-medium text-fg">{a.model}</span>
+                  <span className="ml-4 min-w-0 truncate text-subtle">{a.approach}</span>
                 </span>
-                <span className="ml-3.5 flex w-[17.375rem] min-w-0 shrink-0 flex-col @max-[40rem]:w-0 @max-[40rem]:flex-1 @max-[40rem]:shrink">
-                  <span className="flex h-5 min-w-0 items-center text-[0.8125rem]">
-                    <span className="max-w-[5.625rem] shrink-0 truncate font-medium text-fg">{a.model}</span>
-                    <span aria-hidden className="mx-[0.4375rem] text-subtle">·</span>
-                    <span className="min-w-0 truncate text-[#858488]">{a.approach}</span>
-                  </span>
-                  <span className="relative h-[1.125rem] text-xs leading-[1.125rem]">
-                    <AnimatePresence initial={false}>
-                      <motion.span
-                        key={r.outcome ? "outcome" : "live"}
-                        initial={{ opacity: reduce ? 1 : 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                        className={cn("absolute inset-0 truncate", tone)}
-                      >
-                        {r.activity}
-                      </motion.span>
-                    </AnimatePresence>
-                  </span>
-                </span>
-                <span className="ml-5 flex flex-1 items-center @max-[40rem]:order-last @max-[40rem]:mt-2 @max-[40rem]:ml-0 @max-[40rem]:basis-full">
-                  <Bar value={r.progress} status={r.status} shimmer={!reduce} delay={-i * 0.55} label={text.attemptProgress} />
-                </span>
-                <span className="flex w-[6.75rem] shrink-0 flex-col items-end text-[0.8125rem] leading-[1.125rem] tabular-nums">
+                <span className="relative h-[1.125rem] text-xs leading-[1.125rem]">
                   <span
-                    className={cn(
-                      "h-5 leading-5 transition-colors",
-                      r.status === "failed" ? "font-medium text-[#d0766e]" : r.status === "succeeded" ? "font-medium text-success" : "text-[#858488]",
-                    )}
+                    key={r.phase}
+                    className={cn("absolute inset-0 truncate", r.phase !== firstPhase.current.get(a.id) && "animate-[ui-fade_0.32s_ease_both]", tone)}
                   >
-                    {r.outcome ? r.outcome.label : `${Math.round(r.progress)}%`}
-                  </span>
-                  <span className="text-[#858488]">
-                    {r.outcome?.elapsed ? `${r.outcome.elapsed} · ` : ""}
-                    {money(r.cost)}
+                    {r.activity}
                   </span>
                 </span>
-              </Comp>
-            </li>
+              </span>
+              <span className="ml-5 flex flex-1 items-center @max-[40rem]:order-last @max-[40rem]:mt-2 @max-[40rem]:ml-0 @max-[40rem]:basis-full">
+                <Bar value={r.progress} status={r.status} label={text.attemptProgress} />
+              </span>
+              <span className="flex w-[6.875rem] shrink-0 flex-col items-end tabular-nums">
+                <span
+                  key={r.outcome ? "outcome" : "live"}
+                  className={cn(
+                    "h-5 animate-[ui-fade_0.32s_ease_both] text-[0.8125rem] leading-5",
+                    r.status === "failed" ? "font-medium text-[#d0766e]" : r.status === "succeeded" ? "font-medium text-success" : "text-subtle",
+                  )}
+                >
+                  {r.outcome ? r.outcome.label : `${Math.round(r.progress)}%`}
+                </span>
+                <span className="text-xs leading-[1.125rem] text-subtle">
+                  {r.outcome?.elapsed ? `${r.outcome.elapsed} · ` : ""}
+                  {money(r.cost)}
+                </span>
+              </span>
+            </Comp>
           );
         })}
-      </ul>
+      </div>
     </section>
   );
 }

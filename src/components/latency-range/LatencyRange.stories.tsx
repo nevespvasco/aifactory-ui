@@ -4,11 +4,23 @@ import { Activity } from "lucide-react";
 import { LatencyRange, type LatencyBucket } from "./LatencyRange";
 
 const raw: [number, number][] = [
-  [0.9, 1.5], [0.66, 1.68], [0.75, 1.44], [0.75, 1.39], [0.75, 1.52], [0.75, 1.41], [0.76, 1.73], [0.88, 1.88],
-  [0.97, 2.1], [1.0, 2.45], [1.0, 2.44], [1.0, 2.44], [0.92, 3.4], [0.91, 2.14], [0.78, 1.68], [0.75, 1.56],
-  [0.8, 1.62], [0.85, 1.5], [0.8, 1.45], [0.9, 1.7], [0.85, 1.9], [0.8, 1.6],
+  [0.7, 1.33], [0.8, 1.73], [0.7, 1.51], [0.76, 1.47], [0.76, 1.59], [0.74, 1.49], [0.79, 1.79], [0.93, 1.93],
+  [1.01, 2.13], [1.07, 2.46], [1.04, 2.44], [1.04, 2.44], [0.99, 3.4], [0.96, 2.17], [0.86, 1.74], [0.77, 1.63],
 ];
-const data: LatencyBucket[] = raw.map(([low, high], i) => ({ label: String((i + 3) % 24).padStart(2, "0"), low, high }));
+const data: LatencyBucket[] = raw.map(([low, high], i) => {
+  const hour = (i + 3) % 24;
+  const label = String(hour).padStart(2, "0");
+  const live = hour === 11;
+  return {
+    label,
+    low,
+    high,
+    time: `${label}:00`,
+    runs: live ? 663 : 480 + ((i * 97) % 260),
+    p95: live ? 2.7 : +(high * 1.1).toFixed(1),
+    p50: live ? 1.1 : +(low + (high - low) * 0.25).toFixed(1),
+  };
+});
 
 const meta = {
   title: "Charts/Latency Range",

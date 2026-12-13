@@ -42,6 +42,10 @@ export interface NumberInputProps
   suffix?: ReactNode;
   /** Marks the field as invalid and tints the hint. */
   invalid?: boolean;
+  /** Plays a short entrance on the hint when it mounts or its text changes. */
+  animateHint?: boolean;
+  /** Accessible names of the stepper buttons. */
+  labels?: { decrease?: string; increase?: string };
   /** Class for the outer wrapper. */
   className?: string;
 }
@@ -82,6 +86,8 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
     prefix,
     suffix,
     invalid,
+    animateHint,
+    labels,
     disabled,
     className,
     id,
@@ -105,6 +111,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
   const [editing, setEditing] = useState(false);
   const valueRef = useRef(value);
   valueRef.current = value;
+  const [tick, setTick] = useState({ on: false, dir: 1 });
 
   useEffect(() => {
     if (!editing) setText(fmt(value));
@@ -125,6 +132,8 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
   const bump = useCallback(
     (delta: number) => {
       const base = valueRef.current ?? min ?? 0;
+      setTick({ on: true, dir: delta < 0 ? -1 : 1 });
+      requestAnimationFrame(() => setTick((t) => ({ ...t, on: false })));
       commit(valueRef.current === null ? base : base + delta);
     },
     [commit, min],
@@ -178,7 +187,6 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.preventDefault();
-        document.getElementById(inputId)?.focus();
         startRepeat(delta);
       }}
       onPointerUp={stopRepeat}
@@ -190,7 +198,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
           bump(delta);
         }
       }}
-      className="flex size-6 items-center justify-center rounded-sm text-subtle transition-colors duration-150 ease-out-quint hover:text-fg active:text-fg disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]"
+      className="flex size-6 items-center justify-center rounded-md text-white/50 transition-colors hover:bg-white/7 hover:text-white/90 disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4"
     >
       {icon}
     </button>
@@ -199,18 +207,19 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", disabled && "opacity-60", className)}>
       {label && (
-        <label htmlFor={inputId} className="text-[0.8125rem] font-medium leading-5 text-fg">
+        <label htmlFor={inputId} className="text-[0.8125rem] font-medium leading-5 text-white/92">
           {label}
         </label>
       )}
       <div
         className={cn(
-          "flex h-8 items-center gap-1.5 rounded-md border bg-surface pl-2.5 pr-1.5 transition-[border-color,box-shadow] duration-150 ease-out-quint",
-          "hover:border-line-strong focus-within:border-line-strong focus-within:shadow-[0_0_0_2px_rgb(255_255_255/0.08)]",
-          invalid ? "border-danger-line" : "border-line",
+          "flex h-8 items-center rounded-[0.4375rem] bg-surface pr-1 pl-2.5 transition-shadow",
+          invalid
+            ? "shadow-[0_0_0_0.5px_var(--color-danger-line),0_1px_2px_0_rgb(0_0_0/0.4)]"
+            : "ring-card-strong hover:shadow-[0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_0_rgb(0_0_0/0.4)] focus-within:shadow-[0_0_0_1px_rgb(255_255_255/0.3),0_1px_2px_0_rgb(0_0_0/0.4)]",
         )}
       >
-        {prefix && <span className="-mr-1 shrink-0 text-sm text-muted">{prefix}</span>}
+        {prefix && <span className="mr-0.5 shrink-0 text-[0.8125rem] text-muted">{prefix}</span>}
         <input
           {...props}
           ref={ref}
@@ -239,17 +248,31 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
             onBlur?.(e);
           }}
           onKeyDown={handleKey}
-          style={{ fieldSizing: "content" } as React.CSSProperties}
-          className="min-w-[1ch] max-w-full bg-transparent text-sm text-fg outline-none outline-offset-0 placeholder:text-subtle focus-visible:outline-none"
+          style={{
+            fieldSizing: "content",
+            opacity: tick.on ? 0.5 : 1,
+            transform: tick.on ? `translateY(${tick.dir * 3}px)` : "none",
+            filter: tick.on ? "blur(1px)" : "none",
+            transition: tick.on ? "none" : "transform 220ms var(--ease-out-quint), opacity 220ms var(--ease-out-quint), filter 220ms var(--ease-out-quint)",
+          } as React.CSSProperties}
+          className="h-full min-w-[1.15rem] max-w-full pr-[0.4375rem] bg-transparent text-[0.8125rem] text-white outline-none outline-offset-0 placeholder:text-subtle focus-visible:outline-none"
         />
-        {suffix && <span className="ml-1 shrink-0 text-sm text-subtle">{suffix}</span>}
+        {suffix && <span className="ml-1 shrink-0 text-[0.8125rem] text-muted">{suffix}</span>}
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
-          {stepper(-step, <Minus />, "Decrease", atMin)}
-          {stepper(step, <Plus />, "Increase", atMax)}
+          {stepper(-step, <Minus />, labels?.decrease ?? "Decrease", atMin)}
+          {stepper(step, <Plus />, labels?.increase ?? "Increase", atMax)}
         </div>
       </div>
       {hint && (
-        <p id={hintId} className={cn("mt-0 text-xs leading-4 text-subtle", invalid && "text-danger")}>
+        <p
+          key={animateHint ? String(hint) : undefined}
+          id={hintId}
+          className={cn(
+            "text-xs leading-4 text-muted",
+            animateHint && "animate-[ui-in_0.26s_var(--ease-out-quint)_backwards] [--in-blur:2px] [--in-y:-3px]",
+            invalid && "text-danger",
+          )}
+        >
           {hint}
         </p>
       )}

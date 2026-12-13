@@ -3,6 +3,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { NumberInput } from "./NumberInput";
 
+const narrow = (Story: () => React.ReactElement) => <div className="w-[320px]"><Story /></div>;
+
 const meta = {
   title: "Forms/Number Input",
   component: NumberInput,
@@ -24,19 +26,16 @@ const meta = {
     prefix: { control: "text" },
     suffix: { control: "text" },
   },
-  decorators: [(Story) => <div className="w-[320px]"><Story /></div>],
 } satisfies Meta<typeof NumberInput>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Playground: Story = {};
-
 /** Mirrors the reference recording (`videos/components/number-input-dark.mp4`). */
-export const Overview: Story = {
-  decorators: [],
+export const Playground: Story = {
+  args: { animateHint: true },
   render: (args) => (
-    <div className="flex w-[364px] max-[400px]:max-w-full flex-col gap-4 rounded-xl bg-sunken p-5 shadow-card">
+    <div className="flex w-[360px] max-w-full flex-col gap-4 rounded-[0.625rem] bg-sunken p-5 ring-card">
       <NumberInput {...args} />
       <NumberInput
         label="Budget per run"
@@ -48,17 +47,24 @@ export const Overview: Story = {
         suffix={undefined}
         formatOptions={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
         hint="Your plan allows up to $100."
+        animateHint={args.animateHint}
         onValueChange={args.onValueChange}
       />
-      <div className="grid grid-cols-2 gap-2">
-        <NumberInput label="Parallel agents" defaultValue={3} min={1} max={8} step={1} hint="Up to 8" onValueChange={args.onValueChange} />
-        <NumberInput label="Temperature" defaultValue={0.7} min={0} max={2} step={0.1} hint="0 to 2" onValueChange={args.onValueChange} />
+      <div className="grid grid-cols-2 gap-3">
+        <NumberInput label="Parallel agents" defaultValue={3} min={1} max={8} step={1} hint="Up to 8" animateHint={args.animateHint} onValueChange={args.onValueChange} />
+        <NumberInput label="Temperature" defaultValue={0.7} min={0} max={2} step={0.1} hint="0 to 2" animateHint={args.animateHint} onValueChange={args.onValueChange} />
       </div>
     </div>
   ),
 };
 
+/** A single field. */
+export const Single: Story = {
+  decorators: [narrow],
+};
+
 export const Controlled: Story = {
+  decorators: [narrow],
   render: (args) => {
     const [v, setV] = useState<number | null>(3);
     return (
@@ -68,7 +74,8 @@ export const Controlled: Story = {
 };
 
 export const Invalid: Story = {
+  decorators: [narrow],
   args: { invalid: true, defaultValue: 250000, hint: "Maximum is 200,000." },
 };
 
-export const Disabled: Story = { args: { disabled: true } };
+export const Disabled: Story = { decorators: [narrow], args: { disabled: true } };

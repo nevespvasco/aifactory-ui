@@ -23,7 +23,7 @@ const attempts: ParallelAttempt[] = [
   {
     id: "gpt",
     model: "GPT-6 Sol",
-    icon: <OpenAIGlyph />,
+    icon: <OpenAIGlyph className="text-white" />,
     approach: "Mock the payment API",
     progress: 5,
     cost: 0.013,
@@ -63,7 +63,8 @@ const meta = {
     task: "Fix the flaky checkout test",
     attempts,
     autoPlay: true,
-    onSelectAttempt: fn(),
+    animateIn: true,
+    onSelectedIdChange: fn(),
     onAttemptSettle: fn(),
   },
   argTypes: { icon: { control: false }, attempts: { control: "object" } },
