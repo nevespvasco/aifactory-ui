@@ -24,8 +24,8 @@ const defaultLabels: TagInputLabels = {
   added: "Added",
   remove: (tag) => `Remove ${tag}`,
   limit: (max) => `You can add up to ${max}.`,
-  announceAdded: (tags) => `Added ${tags.join(", ")}`,
-  announceRemoved: (tag) => `Removed ${tag}`,
+  announceAdded: (tags) => `${tags.join(", ")} added`,
+  announceRemoved: (tag) => `${tag} removed`,
 };
 
 export interface TagInputProps extends Omit<HTMLAttributes<HTMLDivElement>, "defaultValue" | "onChange" | "placeholder"> {
@@ -67,7 +67,7 @@ export function TagInput({
   value,
   defaultValue,
   onValueChange,
-  placeholder = "Add more...",
+  placeholder = "Add more…",
   max,
   avatars,
   splitOnSpace,
@@ -149,18 +149,23 @@ export function TagInput({
 
   return (
     <div {...rest} className={cn("flex w-full flex-col", className)}>
+      <span role="status" aria-live="polite" className="sr-only text-[13px]">
+        {status}
+      </span>
       <label htmlFor={id} className="mb-1.5 flex items-baseline gap-1.5 text-[0.8125rem] font-medium leading-5 text-fg">
         {label}
         {optional ? (
-          <span className="text-xs font-normal text-subtle">{typeof optional === "string" ? optional : text.optional}</span>
+          <span className="text-xs font-normal text-muted">{typeof optional === "string" ? optional : text.optional}</span>
         ) : null}
       </label>
       <div
         className={cn(
-          "flex min-h-8 cursor-text flex-wrap items-center gap-1 rounded-md border bg-surface p-[0.1875rem]",
-          "transition-[border-color,box-shadow] duration-150 ease-out-quint",
-          "focus-within:border-line-strong focus-within:shadow-[0_0_0_3px_rgb(255_255_255/0.05)]",
-          error ? "border-danger-line" : "border-line hover:border-line-strong",
+          "flex min-h-8 cursor-text flex-wrap items-center gap-1 rounded-[7px] bg-surface px-1 py-[3px]",
+          "ring-card-strong transition-shadow",
+          "focus-within:[box-shadow:0_0_0_1px_rgb(255_255_255/0.3),0_0_0_0_rgb(0_0_0/0)]",
+          error
+            ? "[box-shadow:0_0_0_0.5px_var(--color-danger-line),0_1px_2px_0_rgb(0_0_0/0.4)]"
+            : "hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_0_rgb(0_0_0/0.4)] hover:focus-within:[box-shadow:0_0_0_1px_rgb(255_255_255/0.3),0_0_0_0_rgb(0_0_0/0)]",
           disabled && "pointer-events-none opacity-50",
         )}
         onMouseDown={(e) => {
@@ -175,16 +180,16 @@ export function TagInput({
             <li
               key={tag}
               className={cn(
-                "flex h-6 max-w-full animate-pop-in items-center gap-[0.3125rem] rounded-sm border border-line bg-raised pr-[0.1875rem] text-[0.796875rem] text-fg",
-                avatars ? "pl-[0.1875rem]" : "pl-2",
+                "flex h-6 max-w-full animate-[ui-in_0.22s_cubic-bezier(0.22,1,0.36,1)_both] items-center gap-[0.3125rem] rounded-[5px] bg-white/7 pr-[3px] text-[12.5px] text-fg ring-inset-soft [--in-blur:2px] [--in-scale:0.85] [--in-y:0px]",
+                avatars ? "pl-[3px]" : "pl-2",
               )}
             >
               {avatars ? (
                 <span
                   aria-hidden
-                  className="flex size-[1.125rem] shrink-0 items-center justify-center rounded-full bg-[#3a3a3e] text-[0.625rem] font-medium uppercase text-fg-soft"
+                  className="flex size-[1.125rem] shrink-0 items-center justify-center rounded-[50px] bg-white/12 pt-px text-[0.625rem] font-medium text-fg-soft"
                 >
-                  {tag.charAt(0)}
+                  {tag.charAt(0).toUpperCase()}
                 </span>
               ) : null}
               <span className="truncate">{tag}</span>
@@ -193,9 +198,9 @@ export function TagInput({
                 aria-label={text.remove(tag)}
                 disabled={disabled}
                 onClick={() => remove(i)}
-                className="inline-flex size-4 shrink-0 items-center justify-center rounded-xs text-muted transition-colors hover:bg-hover hover:text-fg"
+                className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-[4px] text-muted transition-colors hover:bg-white/14 hover:text-fg"
               >
-                <X className="size-3 stroke-2" />
+                <X className="size-2.5 stroke-2" />
               </button>
             </li>
           ))}
@@ -223,28 +228,33 @@ export function TagInput({
         />
       </div>
       {error || hint || max !== undefined ? (
-        <div className="mt-1 flex items-start justify-between gap-3 text-xs leading-[1.125rem]">
+        <div className="mt-1.5 flex items-start justify-between gap-3 text-xs leading-4">
           {error ? (
-            <p id={`${id}-error`} role="alert" className="animate-fade-in text-[#e5776e]">
+            <p
+              key={error}
+              id={`${id}-error`}
+              role="alert"
+              className="animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)] text-[#e5776e] [--in-blur:2px] [--in-y:-3px]"
+            >
               {error}
             </p>
           ) : hint ? (
-            <p id={`${id}-hint`} className="text-subtle">
+            <p
+              id={`${id}-hint`}
+              className="flex-1 animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)] text-muted [--in-blur:2px] [--in-y:-3px]"
+            >
               {hint}
             </p>
           ) : (
             <span />
           )}
           {max !== undefined ? (
-            <span className="shrink-0 tabular-nums tracking-wide text-subtle">
+            <span className="shrink-0 tabular-nums text-faint">
               {tags.length}/{max}
             </span>
           ) : null}
         </div>
       ) : null}
-      <span aria-live="polite" className="sr-only">
-        {status}
-      </span>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface ToggleGroupItem {
   /** Value reported by `onValueChange`. */
@@ -55,46 +56,60 @@ export interface ToggleGroupSingleProps extends ToggleGroupBaseProps {
 
 export type ToggleGroupProps = ToggleGroupMultipleProps | ToggleGroupSingleProps;
 
+const motion =
+  "[transition:color_0.09s_ease,background-color_0.09s_ease,opacity_0.09s_ease,transform_0.16s_cubic-bezier(0.25,0.9,0.3,1)]";
+
 const pill =
-  "inline-flex select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-line font-medium text-muted " +
-  "transition-[background-color,color,border-color,transform] duration-150 ease-out-quint " +
-  "hover:bg-raised/60 hover:text-fg-soft active:scale-[0.97] " +
-  "data-[state=on]:bg-raised data-[state=on]:text-fg " +
+  "group inline-flex select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] font-medium text-white/62 ring-inset-soft " +
+  `${motion} hover:bg-white/4 hover:text-fg active:scale-[0.97] data-[state=on]:text-fg ` +
   "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3.5 [&_svg]:stroke-[1.75]";
 
-const pillSizes = { sm: "h-6 px-[0.4375rem] text-xs", md: "h-7 px-[0.5625rem] text-[0.8125rem]" };
+const pillSizes = { sm: "h-6 px-2 text-xs", md: "h-7 px-2.5 text-[0.8125rem]" };
 
 const tool =
-  "inline-flex h-[1.1875rem] w-5 items-center justify-center rounded-[0.375rem] border border-transparent text-muted " +
-  "transition-[background-color,color,border-color] duration-150 ease-out-quint hover:text-fg " +
-  "data-[state=on]:border-line data-[state=on]:bg-surface data-[state=on]:text-fg " +
+  "group inline-flex size-5 items-center justify-center rounded-[6px] text-white/62 " +
+  `${motion} hover:text-fg ` +
   "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3.5 [&_svg]:stroke-[1.75]";
 
 /** A set of two-state buttons (Radix `ToggleGroup`): roving focus, arrow keys, `aria-pressed`. */
 export function ToggleGroup({ items, variant = "pills", size = "md", className, ...props }: ToggleGroupProps) {
+  const [current, setCurrent] = useControllableState<string | string[]>({
+    value: props.value,
+    defaultValue: props.defaultValue ?? (props.type === "multiple" ? [] : ""),
+    onChange: props.onValueChange as ((value: string | string[]) => void) | undefined,
+  });
+  const pressed = (value: string) => (Array.isArray(current) ? current.includes(value) : current === value);
   const children = items.map((item) => (
     <ToggleGroupPrimitive.Item
       key={item.value}
       value={item.value}
       disabled={item.disabled}
       aria-label={item.ariaLabel}
+      {...(props.type === "single" ? { role: "button", "aria-checked": undefined, "aria-pressed": pressed(item.value) } : {})}
       className={variant === "toolbar" ? tool : cn(pill, pillSizes[size])}
     >
-      {item.icon}
-      {item.label}
+      {item.icon ? (
+        variant === "toolbar" ? (
+          <span className={cn("inline-flex text-white/46 group-hover:text-fg group-data-[state=on]:text-fg", motion)}>{item.icon}</span>
+        ) : (
+          item.icon
+        )
+      ) : null}
+      {item.label !== undefined && item.label !== null ? <span className="leading-5">{item.label}</span> : null}
     </ToggleGroupPrimitive.Item>
   ));
   const cls = cn(
     "inline-flex items-center",
-    variant === "toolbar" ? "gap-0 rounded-md bg-raised p-0.5" : size === "sm" ? "gap-1.5" : "gap-2",
+    variant === "toolbar" ? "gap-0 rounded-md bg-white/5 p-0.5" : size === "sm" ? "gap-1.5" : "gap-2",
     className,
   );
+  const { value: _v, defaultValue: _d, onValueChange: _c, ...rest } = props;
   return props.type === "multiple" ? (
-    <ToggleGroupPrimitive.Root {...props} className={cls}>
+    <ToggleGroupPrimitive.Root tabIndex={-1} {...rest} type="multiple" value={current as string[]} onValueChange={setCurrent} className={cls}>
       {children}
     </ToggleGroupPrimitive.Root>
   ) : (
-    <ToggleGroupPrimitive.Root {...props} className={cls}>
+    <ToggleGroupPrimitive.Root role="group" tabIndex={-1} {...rest} type="single" value={current as string} onValueChange={setCurrent} className={cls}>
       {children}
     </ToggleGroupPrimitive.Root>
   );

@@ -29,9 +29,9 @@ export const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(function Skele
       aria-hidden
       data-shape={shape}
       className={cn(
-        "relative shrink-0 overflow-hidden bg-hover",
-        shape === "line" && "rounded-full",
-        shape === "block" && "rounded-[0.3125rem]",
+        "relative shrink-0 overflow-hidden bg-white/9",
+        shape === "line" && "rounded-[6px]",
+        shape === "block" && "rounded-[4px]",
         shape === "circle" && "rounded-full",
         className,
       )}
@@ -40,8 +40,8 @@ export const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(function Skele
     >
       {animated && (
         <span
-          className="absolute inset-0 animate-shimmer bg-[linear-gradient(90deg,transparent_35%,rgb(255_255_255/0.09)_50%,transparent_65%)] bg-[length:300%_100%]"
-          style={{ animationDuration: "2s", animationDelay: `${delay}ms` }}
+          className="absolute inset-0 animate-sweep bg-white/9 [mask-image:linear-gradient(90deg,transparent_35%,#000_50%,transparent_65%)] [mask-size:300%_100%]"
+          style={{ animationDelay: `${delay}ms` }}
         />
       )}
     </div>

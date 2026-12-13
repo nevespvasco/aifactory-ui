@@ -13,7 +13,7 @@ const meta = {
     label: "Invite people",
     defaultValue: ["maya@acme.com", "jonas@acme.com"],
     hint: "Paste a whole list – commas, spaces or new lines.",
-    placeholder: "Add more...",
+    placeholder: "Add more…",
     max: 10,
     avatars: true,
     splitOnSpace: true,
@@ -23,9 +23,9 @@ const meta = {
   argTypes: { validate: { control: false } },
   decorators: [
     (Story) => (
-      <div className="w-[400px] max-w-full rounded-xl border border-line bg-sunken p-5 shadow-card">
+      <form onSubmit={(e) => e.preventDefault()} className="w-[400px] max-w-full rounded-[10px] bg-sunken p-5 ring-card">
         <Story />
-      </div>
+      </form>
     ),
   ],
 } satisfies Meta<typeof TagInput>;
@@ -36,7 +36,7 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/components/tag-input-dark.mp4`). */
 export const Overview: Story = {
   render: (args) => (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-[18px]">
       <TagInput {...args} />
       <TagInput
         label="Labels"
