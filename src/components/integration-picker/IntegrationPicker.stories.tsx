@@ -1,98 +1,70 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { IntegrationPicker, type Integration } from "./IntegrationPicker";
 
-/** Simplified stand-ins for third-party brand marks. */
-const Tile = ({ bg, children }: { bg: string; children: ReactNode }) => (
-  <span className="grid place-items-center" style={{ background: bg }}>
-    <svg viewBox="0 0 24 24" className="size-[62%]" aria-hidden>
-      {children}
-    </svg>
-  </span>
-);
-const letter = (ch: string, fill = "#fff") => (
-  <text x="12" y="18" textAnchor="middle" fontSize="18" fontWeight="800" fill={fill} fontFamily="Inter, sans-serif">
-    {ch}
-  </text>
+/** Simplified stand-ins for third-party brand glyphs; the picker paints the tile (`tile`). */
+const glyph = (d: string, extra?: object) => (
+  <svg viewBox="0 0 24 24" aria-hidden fill="currentColor" {...extra}>
+    <path d={d} />
+  </svg>
 );
 const icons = {
-  app: (
-    <Tile bg="#000">
-      <path d="M9 3h12v12h-6V9H9z M3 9h6v6h6v6H3z" fill="#fff" />
-    </Tile>
-  ),
-  linear: (
-    <Tile bg="#5e6ad2">
-      <circle cx="12" cy="12" r="10" fill="#fff" />
-      <path d="M2.5 14.5 9.5 21.5M2.3 10.5 13.5 21.7M3.6 6.6 17.4 20.4" stroke="#5e6ad2" strokeWidth="1.5" />
-    </Tile>
-  ),
-  notion: (
-    <Tile bg="#232325">
-      <rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="#fff" strokeWidth="2" />
-      <path d="M8.5 17V7l7 10V7" fill="none" stroke="#fff" strokeWidth="2.2" />
-    </Tile>
-  ),
-  stripe: <Tile bg="#635bff">{letter("S")}</Tile>,
+  app: glyph("M9 3h12v12h-6V9H9z M3 9h6v6h6v6H3z"),
+  linear: glyph("M3 13.5a9.5 9.5 0 0 0 7.5 7.5zM2.6 10.3 13.7 21.4a9.5 9.5 0 0 0 2.4-.9L3.5 7.9a9.5 9.5 0 0 0-.9 2.4zM5 6.2l12.8 12.8a9.5 9.5 0 0 0 1.6-1.6L6.6 4.6A9.5 9.5 0 0 0 5 6.2zM8.6 3.4l12 12A9.500 9.500 0 0 0 12 2.5a9.500 9.500 0 0 0-3.400.9z"),
+  notion: glyph("M4 4h16v16H4zM8.5 17V7l7 10V7", { fillRule: "evenodd" }),
+  stripe: glyph("M13.5 8.2c0-.7.6-1 1.500-1 1.300 0 3 .4 4.300 1.100V4.500A11.300 11.300 0 0 0 15 3.800c-3.500 0-5.800 1.800-5.800 4.900 0 4.800 6.600 4 6.600 6.100 0 .8-.7 1.100-1.700 1.100-1.500 0-3.400-.6-4.900-1.400v3.900a12.500 12.500 0 0 0 4.900 1c3.600 0 6.100-1.800 6.100-4.900 0-5.200-6.700-4.300-6.700-6.300z"),
+  hubspot: glyph("M14 5.500v3a4.500 4.500 0 1 1-3.200 1.800L7 7.500a2 2 0 1 1 .8-1.300l3.600 2.600a4.500 4.500 0 0 1 1.100-.8V5.500a1.800 1.800 0 1 1 1.500 0zM14.300 17a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z", { fillRule: "evenodd" }),
+  shopify: glyph("M6 8h12l-1 12H7zM9 8V6.500a3 3 0 0 1 6 0V8H13.500V6.500a1.500 1.500 0 0 0-3 0V8z", { fillRule: "evenodd" }),
   figma: (
-    <Tile bg="#262628">
-      <circle cx="9" cy="5" r="3.4" fill="#f24e1e" />
-      <circle cx="15" cy="5" r="3.4" fill="#ff7262" />
-      <circle cx="9" cy="12" r="3.4" fill="#a259ff" />
-      <circle cx="15" cy="12" r="3.4" fill="#1abcfe" />
-      <circle cx="9" cy="19" r="3.4" fill="#0acf83" />
-    </Tile>
-  ),
-  hubspot: (
-    <Tile bg="#ff7a59">
-      <circle cx="14" cy="14" r="4.2" fill="none" stroke="#fff" strokeWidth="2.4" />
-      <path d="M14 9.8V5M10.8 11 5 6.5M11 17l-3.5 3.5" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
-    </Tile>
-  ),
-  shopify: (
-    <Tile bg="#95bf47">
-      <path d="M5 8h14l-1.2 13H6.2z" fill="#fff" />
-      <path d="M9 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="#fff" strokeWidth="1.8" />
-      {letter("s", "#95bf47")}
-    </Tile>
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <circle cx="9" cy="5" r="3.400" fill="#f24e1e" />
+      <circle cx="15" cy="5" r="3.400" fill="#ff7262" />
+      <circle cx="9" cy="12" r="3.400" fill="#a259ff" />
+      <circle cx="15" cy="12" r="3.400" fill="#1abcfe" />
+      <circle cx="9" cy="19" r="3.400" fill="#0acf83" />
+    </svg>
   ),
   airtable: (
-    <Tile bg="#262628">
-      <path d="M12 3 2.5 6.8 12 10.6l9.5-3.8z" fill="#fcb400" />
-      <path d="M13 12.4v9l8.5-3.6v-9z" fill="#18bfff" />
-      <path d="M11 12.4 2.5 9v8.6L6 15.2z" fill="#f82b60" />
-    </Tile>
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d="M12 3 2.500 6.800 12 10.600l9.500-3.800z" fill="#fcb400" />
+      <path d="M13 12.400v9l8.500-3.600v-9z" fill="#18bfff" />
+      <path d="M11 12.400 2.500 9v8.600L6 15.200z" fill="#f82b60" />
+    </svg>
   ),
-  slack: (
-    <Tile bg="#4a154b">
-      <path d="M9 3v9M3 9h9M15 12v9M12 15h9" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
-    </Tile>
-  ),
-  github: (
-    <Tile bg="#24292f">
-      <circle cx="12" cy="12" r="9" fill="#fff" />
-      <path d="M9 21v-4c-3 1-4-1.5-4-1.5M15 21v-5c0-1 .5-2-1-3" stroke="#24292f" strokeWidth="1.6" fill="none" />
-    </Tile>
-  ),
-  zendesk: <Tile bg="#03363d">{letter("Z")}</Tile>,
+  webflow: glyph("M3 7.500l3 9 3-6 3 6 3-9h-2l-1 4-3-6-3 6-1-4z"),
+  slack: glyph("M9 3v9M3 9h9M15 12v9M12 15h9", { fill: "none", stroke: "currentColor", strokeWidth: 3, strokeLinecap: "round" }),
+  github: glyph("M12 3a9 9 0 0 0-2.800 17.500c.5.1.6-.2.6-.4v-1.600c-2.500.5-3-1.200-3-1.200-.4-1-1-1.300-1-1.300-.8-.6.1-.6.1-.6.9.1 1.400.9 1.400.9.8 1.400 2.100 1 2.600.8.1-.6.3-1 .6-1.200-2-.2-4.100-1-4.100-4.400 0-1 .4-1.800.9-2.400-.1-.2-.4-1.100.1-2.400 0 0 .8-.2 2.500.9a8.700 8.700 0 0 1 4.600 0c1.700-1.100 2.500-.9 2.500-.9.500 1.300.2 2.200.1 2.400.6.600.9 1.400.9 2.400 0 3.400-2.100 4.200-4.100 4.400.3.300.6.800.6 1.700v2.500c0 .2.200.5.600.4A9 9 0 0 0 12 3z"),
+};
+const tiles: Record<keyof typeof icons, string> = {
+  app: "#000000",
+  linear: "#5e6ad2",
+  notion: "#2a2a2d",
+  stripe: "#635bff",
+  figma: "#2a2a2d",
+  hubspot: "#ff7a59",
+  shopify: "#95bf47",
+  airtable: "#2a2a2d",
+  webflow: "#4353ff",
+  slack: "#4a154b",
+  github: "#24292f",
 };
 
-const mk = (id: keyof typeof icons, name: string, category: string, domain: string, description: string, features: string[], connected = false): Integration => ({
-  id, name, category, domain, description, features, connected, icon: icons[id],
+const mk = (id: keyof typeof icons, name: string, category: string, description: string, features: string[], connected = false): Integration => ({
+  id, name, category, domain: `${name.toLowerCase()}.${id === "notion" ? "so" : id === "linear" ? "app" : "com"}`, description, features, connected, icon: icons[id], tile: tiles[id],
 });
 
 const integrations: Integration[] = [
-  mk("linear", "Linear", "Project management", "linear.app", "Turn requests from chat into issues and keep their status in sync both ways.", ["Create issues from any message", "Two-way status sync", "Link issues to customers"], true),
-  mk("notion", "Notion", "Docs & wiki", "notion.so", "Search your workspace and save answers as pages without leaving the conversation.", ["Search pages and databases", "Save replies as docs", "Keep permissions intact"], true),
-  mk("stripe", "Stripe", "Payments", "stripe.com", "Look up customers, invoices and refunds while you answer billing questions.", ["Customer and invoice lookup", "Issue refunds with approval", "Revenue alerts"], true),
-  mk("figma", "Figma", "Design", "figma.com", "Preview frames inline and turn feedback into comments on the right layer.", ["Inline frame previews", "Comment from chat", "Follow file updates"]),
-  mk("hubspot", "HubSpot", "CRM", "hubspot.com", "Keep contacts and deals up to date from every customer conversation.", ["Log conversations to contacts", "Create and update deals", "Sync lifecycle stages"]),
-  mk("shopify", "Shopify", "Commerce", "shopify.com", "Answer order questions with live data from your store.", ["Order and shipping lookup", "Edit orders with approval", "Product catalogue search"]),
-  mk("airtable", "Airtable", "Databases", "airtable.com", "Read and update records in any base using plain language.", ["Query records", "Update fields", "Trigger automations"]),
-  mk("slack", "Slack", "Messaging", "slack.com", "Bring agents into channels and get notified where your team already works.", ["Mention agents in channels", "Approval requests in DMs", "Daily digests"]),
-  mk("github", "GitHub", "Code", "github.com", "Open pull requests, review diffs and link commits to requests.", ["Open and review PRs", "Link commits to issues", "Run checks"]),
-  mk("zendesk", "Zendesk", "Support", "zendesk.com", "Draft replies and triage tickets with the full customer history.", ["Draft ticket replies", "Auto-triage by intent", "Macro suggestions"]),
+  mk("linear", "Linear", "Project management", "Turn requests from chat into issues and keep their status in sync both ways.", ["Create issues from any message", "Two-way status sync", "Link issues to customers"], true),
+  mk("notion", "Notion", "Docs & wiki", "Search your workspace while you write and save answers as pages.", ["Search pages and databases", "Save answers as pages", "Keep docs in sync"], true),
+  mk("stripe", "Stripe", "Payments", "See customers, invoices and subscriptions next to every conversation.", ["Customer and invoice lookup", "Subscription changes as events", "Revenue per account"], true),
+  mk("figma", "Figma", "Design", "Preview frames where you talk about them and link designs to their tasks.", ["Live frame previews", "Comment threads in one place", "Link frames to tasks"]),
+  mk("hubspot", "HubSpot", "CRM", "Keep contacts and deals current \u2013 notes and calls are logged for you.", ["Sync contacts and companies", "Log activity on deals", "Trigger workflows"]),
+  mk("shopify", "Shopify", "Commerce", "Answer customer questions with the real order, product and stock in view.", ["Order and refund lookup", "Low-stock alerts", "Product catalog search"]),
+  mk("airtable", "Airtable", "Databases", "Read and update any base \u2013 rows and fields stay linked to your projects.", ["Read and write records", "Watch views for changes", "Map fields to properties"]),
+  mk("webflow", "Webflow", "Website", "Publish CMS items and collect form submissions right from your workspace.", ["Publish CMS items", "Collect form submissions", "Schedule site updates"]),
+  mk("slack", "Slack", "Messaging", "Bring agents into channels and get notified where your team already works.", ["Mention agents in channels", "Approval requests in DMs", "Daily digests"]),
+  mk("github", "GitHub", "Code", "Open pull requests, review diffs and link commits to requests.", ["Open and review PRs", "Link commits to issues", "Run checks"]),
 ];
 
 const meta = {
@@ -103,6 +75,7 @@ const meta = {
     integrations,
     appName: "Acme",
     appIcon: icons.app,
+    appTile: tiles.app,
     onSelect: fn(),
     onConnectedChange: fn(),
     onQueryChange: fn(),
@@ -163,6 +136,7 @@ export const Translated: Story = {
       statusConnected: "Ligada",
       statusNotConnected: "Não ligada",
       connect: (name) => `Ligar ${name}`,
+      disconnect: (name) => `Desligar ${name}`,
       pairTitle: (app, name) => `${app} + ${name}`,
       connectedCount: (n, total) => `${n} de ${total} ligadas`,
       toMove: "para mover",

@@ -1,7 +1,6 @@
-import { useEffect, useId, useMemo, useRef, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { Switch } from "radix-ui";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowDown, ArrowLeftRight, ArrowUp, Check, ChevronLeft, ChevronRight, CornerDownLeft } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -22,6 +21,8 @@ export interface Integration {
   features?: string[];
   /** Whether the integration starts connected. */
   connected?: boolean;
+  /** Tile colour. When set, the picker paints the rounded tile itself and `icon` is only the glyph (13px in the list, 20px in the preview). */
+  tile?: string;
 }
 
 /** Every piece of UI text built in, so the picker can be translated. Scope chip, placeholder and explore button have their own props. */
@@ -40,6 +41,8 @@ export interface IntegrationPickerLabels {
   statusNotConnected: string;
   /** Accessible name of the connect switch. */
   connect: (integration: string) => string;
+  /** Accessible name of the switch while the integration is connected. */
+  disconnect: (integration: string) => string;
   /** Title of the preview and its accessible name: "{app} + {integration}". */
   pairTitle: (app: string, integration: string) => string;
   /** Footer count. */
@@ -58,6 +61,7 @@ const defaultLabels: IntegrationPickerLabels = {
   statusConnected: "Connected",
   statusNotConnected: "Not connected",
   connect: (name) => `Connect ${name}`,
+  disconnect: (name) => `Disconnect ${name}`,
   pairTitle: (app, name) => `${app} + ${name}`,
   connectedCount: (n, total) => `${n} of ${total} connected`,
   toMove: "to move",
@@ -71,6 +75,8 @@ export interface IntegrationPickerProps extends Omit<HTMLAttributes<HTMLElement>
   appName: string;
   /** Brand mark of the host product for the preview. */
   appIcon: ReactNode;
+  /** Tile colour of the host product. When set, `appIcon` is only the glyph (18px). */
+  appTile?: string;
   /** Chip label before the search field. */
   scopeLabel?: string;
   /** Search placeholder. */
@@ -105,16 +111,36 @@ export interface IntegrationPickerProps extends Omit<HTMLAttributes<HTMLElement>
   exploreLabel?: string;
 }
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-const Key = ({ children, wide }: { children: ReactNode; wide?: boolean }) => (
-  <kbd
-    className={cn(
-      "grid h-[1.1875rem] place-items-center rounded-[0.3125rem] border border-line-strong font-sans text-[0.65625rem] text-muted [&_svg]:size-[0.6875rem] [&_svg]:stroke-[1.75]",
-      wide ? "px-[0.3125rem]" : "w-[1.1875rem]",
-    )}
-  >
-    {children}
-  </kbd>
+const isDark = (hex: string) => {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1]!, 16);
+  return ((n >> 16) & 255) + ((n >> 8) & 255) + (n & 255) < 300;
+};
+
+/** A brand tile: painted by the picker when `tile` is given, else the icon is the tile. */
+function Tile({ tile, icon, size, glyph, lift, app }: { tile?: string; icon: ReactNode; size: string; glyph: string; lift?: boolean; app?: boolean }) {
+  if (!tile) return <span className={cn("shrink-0 overflow-hidden rounded-[6px] [&>*]:size-full", size)}>{icon}</span>;
+  const ring = app ? "inset 0 0 0 0.5px rgb(255 255 255/0.14)" : isDark(tile) ? "0 0 0 0.5px rgb(255 255 255/0.12)" : "0 0 0 0.5px rgb(0 0 0/0.06)";
+  const rest = lift ? "0 1px 2px 0 rgb(0 0 0/0.4), 0 10px 16px -8px rgb(0 0 0/0.6)" : "0 1px 1px -1px rgb(0 0 0/0.1)";
+  return (
+    <span
+      style={{ backgroundColor: tile, boxShadow: `${ring}, ${rest}` }}
+      className={cn("grid shrink-0 place-items-center text-white", lift ? "rounded-[10px]" : "rounded-[6px]", size, glyph)}
+    >
+      {icon}
+    </span>
+  );
+}
+
+const Kbd = ({ children }: { children: ReactNode }) => (
+  <kbd className="rounded-[5px] px-1 font-sans text-[11px] leading-[14px] font-medium text-muted [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.12)]">{children}</kbd>
+);
+
+const ArrowsIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <path d="M3 5.5h10M10.5 3 13 5.5 10.5 8M13 10.5H3M5.5 8 3 10.5 5.5 13" />
+  </svg>
 );
 
 /** Two-pane integration browser: searchable grouped list on the left, connection preview on the right. */
@@ -122,6 +148,7 @@ export function IntegrationPicker({
   integrations,
   appName,
   appIcon,
+  appTile,
   scopeLabel = "Integrations",
   placeholder = "Search integrations",
   selectedId,
@@ -143,9 +170,11 @@ export function IntegrationPicker({
 }: IntegrationPickerProps) {
   const uid = useId();
   const t = { ...defaultLabels, ...labelOverrides };
-  const reduce = useReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const [animId, setAnimId] = useState<string | null>(null);
+  const firstSelect = useRef(true);
+  const [hl, setHl] = useState<number | null>(null);
   const [query, setQuery] = useControllableState({ value: queryProp, defaultValue: defaultQuery, onChange: onQueryChange });
   const [selected, setSelected] = useControllableState({
     value: selectedId,
@@ -180,9 +209,20 @@ export function IntegrationPicker({
   };
 
   useEffect(() => {
+    if (firstSelect.current) firstSelect.current = false;
+    else setAnimId(selected);
+  }, [selected]);
+
+  useEffect(() => {
     if (flat.length && !flat.some((i) => i.id === selected)) select(flat[0]!.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const el = list?.querySelector<HTMLElement>(`[data-id="${CSS.escape(selected)}"]`);
+    setHl(list && el ? Math.round(el.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop) : null);
+  });
 
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(selected)}"]`)?.scrollIntoView?.({ block: "nearest" });
@@ -210,20 +250,25 @@ export function IntegrationPicker({
     e.preventDefault();
   };
 
+  const swap = animId === current?.id ? "animate-[ui-ipc-swap_0.42s_cubic-bezier(0.22,1,0.36,1)]" : "";
+
   return (
-    <section {...rest} className={cn("@container w-full max-w-[41.375rem] overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}>
-      <header className="flex h-[3rem] items-center gap-[0.375rem] border-b border-line pr-3 pl-[0.625rem]">
+    <section {...rest} className={cn("@container w-full max-w-[41.25rem] overflow-hidden rounded-[10px] bg-surface ring-card", className)}>
+      <style href="ui-ipc-motion" precedence="default">
+        {"@keyframes ui-ipc-in{from{opacity:0;transform:translateY(4px)}}@keyframes ui-ipc-swap{from{opacity:0;filter:blur(4px)}}"}
+      </style>
+      <header className="flex h-12 items-center pr-[13px] pl-2.5">
         {onBack && (
           <button
             type="button"
             aria-label={t.back}
             onClick={onBack}
-            className="grid size-7 place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-fg"
+            className="grid size-7 shrink-0 place-items-center rounded-[6px] border border-transparent text-white/50 transition-colors hover:bg-white/4 hover:text-white/90"
           >
             <ChevronLeft className="size-4 stroke-[1.5]" />
           </button>
         )}
-        <span className={cn("rounded-sm bg-raised px-[0.375rem] text-[0.75rem] leading-5 font-medium text-fg-soft", !onBack && "ml-1")}>{scopeLabel}</span>
+        <span className={cn("relative -top-px rounded-[5px] bg-white/8 px-1.5 text-[12px] leading-[15px] font-medium text-fg-soft", onBack ? "ml-1.5" : "ml-1")}>{scopeLabel}</span>
         <input
           ref={inputRef}
           role="combobox"
@@ -237,151 +282,138 @@ export function IntegrationPicker({
           spellCheck={false}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
-          className="h-full min-w-0 ml-[0.1875rem] flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle"
+          className="ml-2 h-5 min-w-0 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle"
         />
-        <Key wide>⌘/</Key>
+        <span className="ml-[9px] flex"><Kbd>⌘/</Kbd></span>
       </header>
 
       <div className="flex h-[22.25rem] @max-[34rem]:h-auto @max-[34rem]:flex-col">
-        <div ref={listRef} id={`${uid}-list`} role="listbox" aria-label={scopeLabel} className="w-[17.5rem] shrink-0 overflow-y-auto border-r border-line pb-1 [scrollbar-width:none] @max-[34rem]:max-h-[15rem] @max-[34rem]:w-full @max-[34rem]:border-r-0 @max-[34rem]:border-b">
+        <div ref={listRef} id={`${uid}-list`} role="listbox" aria-label={scopeLabel} className="relative w-[280.5px] shrink-0 overflow-y-auto pr-[4.5px] pl-1 [scrollbar-width:none] @max-[34rem]:max-h-[15rem] @max-[34rem]:w-full">
           {groups.length === 0 && <p className="px-3 py-6 text-center text-[0.8125rem] text-subtle">{t.noResults}</p>}
+          {hl !== null && (
+            <span
+              aria-hidden
+              style={{ transform: `translateY(${hl}px)` }}
+              className="pointer-events-none absolute top-0 right-[4.5px] left-1 h-11 rounded-[6px] bg-white/8 transition-transform duration-[90ms] ease-[ease-out]"
+            />
+          )}
           {groups.map((g) => (
-            <div key={g.key} role="group" aria-label={g.label}>
-              <p aria-hidden className="px-3 pt-[0.6875rem] pb-[0.375rem] text-[0.625rem] leading-[0.875rem] font-medium tracking-[0.07em] text-muted uppercase">
+            <div key={g.key} role="group" aria-label={g.label} className="relative">
+              <p aria-hidden className="px-2 pt-3 pb-1.5 text-[10px] leading-3 font-medium tracking-[0.5px] text-muted uppercase">
                 {g.label}
               </p>
               {g.items.map((i) => (
-                <div
+                <button
+                  type="button"
                   key={i.id}
                   id={`${uid}-opt-${i.id}`}
                   data-id={i.id}
                   role="option"
+                  tabIndex={-1}
                   aria-selected={i.id === selected}
                   onClick={() => {
                     select(i.id);
                     inputRef.current?.focus({ preventScroll: true });
                   }}
-                  className={cn(
-                    "mx-1 flex h-[2.75rem] cursor-pointer items-center gap-[0.625rem] rounded-md px-2 transition-colors",
-                    i.id === selected ? "bg-raised" : "hover:bg-white/[0.03]",
-                  )}
+                  className="relative flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-[6px] px-2 text-left transition-colors aria-[selected=false]:hover:bg-white/4"
                 >
-                  <span className="size-6 shrink-0 overflow-hidden rounded-sm [&>*]:size-full">{i.icon}</span>
+                  <Tile tile={i.tile} icon={i.icon} size="size-6" glyph="[&_svg]:size-[13px]" />
                   <span className="min-w-0">
-                    <span className="block truncate text-[0.8125rem] leading-[1.125rem] text-fg">{i.name}</span>
-                    <span className="block truncate text-[0.75rem] leading-[1.125rem] text-subtle">{i.category}</span>
+                    <b className="block truncate text-[13px] leading-4 font-normal text-fg">{i.name}</b>
+                    <small className="mt-0.5 block truncate text-[12px] leading-[15px] text-muted">{i.category}</small>
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           ))}
         </div>
 
-        <div className="min-w-0 flex-1 p-2">
+        <div className="flex min-w-0 flex-1 flex-col">
           {current && (
             <>
-              <div className="relative flex h-[6.5rem] items-center justify-center gap-[1.5rem] overflow-hidden rounded-[0.625rem] border border-line bg-white/[0.02]">
-                {[45, 100, 150].map((r) => (
-                  <span key={r} aria-hidden className="absolute rounded-full border border-white/[0.045]" style={{ width: r * 2, height: r * 2 }} />
+              <div className="relative m-2 mb-0 flex h-[6.5rem] shrink-0 items-center justify-center gap-4 overflow-hidden rounded-[8px] bg-white/2 ring-inset-soft">
+                {[90, 146, 202].map((d) => (
+                  <i key={d} aria-hidden className="absolute rounded-full shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.07)]" style={{ width: d, height: d }} />
                 ))}
-                {!reduce && isOn && (
-                  <motion.span
-                    aria-hidden
-                    className="absolute size-[5.625rem] rounded-full border border-[#4aa3f5]"
-                    initial={{ scale: 0.9, opacity: 0 }}
-                    animate={{ scale: [0.9, 1, 2.3], opacity: [0, 0.55, 0] }}
-                    transition={{ duration: 0.9, times: [0, 0.25, 1], ease: "easeOut", repeat: Infinity, repeatDelay: 1.7 }}
-                  />
+                {isOn && (
+                  <>
+                    <style href="ui-ipc-spread" precedence="default">{"@keyframes ui-ipc-spread{from{opacity:.5;transform:scale(.9)}to{opacity:0;transform:scale(2.6)}}"}</style>
+                    <i
+                      aria-hidden
+                      className="absolute size-[90px] animate-[ui-ipc-spread_2.8s_cubic-bezier(0.22,1,0.36,1)_infinite] rounded-full shadow-[inset_0_0_0_0.5px_#4fb0fe] motion-reduce:hidden"
+                    />
+                  </>
                 )}
-                <span className="relative size-[2.75rem] overflow-hidden rounded-[0.625rem] shadow-[0_4px_12px_rgb(0_0_0/0.4)] [&>*]:size-full">{appIcon}</span>
-                <ArrowLeftRight className={cn("relative size-[0.8125rem] stroke-[1.75] transition-colors duration-200", isOn ? "text-[#4aa3f5]" : "text-faint")} aria-hidden />
-                <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.span
-                    key={current.id}
-                    initial={reduce ? false : { opacity: 0, scale: 0.85 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.85 }}
-                    transition={{ duration: 0.2, ease: EASE }}
-                    className="relative size-[2.75rem] overflow-hidden rounded-[0.625rem] shadow-[0_4px_12px_rgb(0_0_0/0.4)] [&>*]:size-full"
-                  >
-                    {current.icon}
-                  </motion.span>
-                </AnimatePresence>
+                <Tile tile={appTile} icon={appIcon} size="relative size-11" glyph="[&_svg]:size-[18px]" lift app />
+                <span className={cn("relative grid size-7 place-items-center transition-colors duration-300 ease-[ease]", isOn ? "text-[#4fb0fe]" : "text-white/30")}>
+                  <ArrowsIcon className="size-4" />
+                </span>
+                <span key={current.id} className={cn("relative", swap)}>
+                  <Tile tile={current.tile} icon={current.icon} size="size-11" glyph="[&_svg]:size-5" lift />
+                </span>
               </div>
 
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={current.id}
-                  role="region"
-                  aria-live="polite"
-                  aria-label={t.pairTitle(appName, current.name)}
-                  initial={reduce ? false : { opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.16, ease: EASE }}
-                  className="px-2 pt-[0.875rem]"
-                >
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-[0.9375rem] leading-[1.375rem] font-medium text-fg">
-                      {t.pairTitle(appName, current.name)}
-                    </h3>
-                    <Switch.Root
-                      checked={isOn}
-                      aria-label={t.connect(current.name)}
-                      onCheckedChange={(c) => toggle(current.id, c)}
-                      className="relative h-[1.125rem] w-[2rem] shrink-0 rounded-full bg-hover transition-colors duration-200 ease-out-quint data-[state=checked]:bg-[#3d9df3]"
-                    >
-                      <Switch.Thumb className="block size-[0.8125rem] translate-x-[0.15625rem] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.35)] transition-transform duration-200 ease-spring data-[state=checked]:translate-x-[1.03125rem]" />
-                    </Switch.Root>
-                  </div>
-                  <p className="flex items-center gap-[0.4375rem] text-[0.78125rem] leading-[1.125rem] text-subtle">
-                    {current.domain}
+              <div
+                key={current.id}
+                aria-live="polite"
+                className={cn("flex-1 px-4 pt-3.5", animId === current.id && "animate-[ui-ipc-in_0.36s_cubic-bezier(0.22,1,0.36,1)]")}
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[15px] leading-[19px] font-medium text-white">{t.pairTitle(appName, current.name)}</h3>
+                  <Switch.Root
+                    checked={isOn}
+                    aria-label={isOn ? t.disconnect(current.name) : t.connect(current.name)}
+                    onCheckedChange={(c) => toggle(current.id, c)}
+                    className="relative h-[1.125rem] w-[2rem] shrink-0 rounded-[6px] bg-white/15 transition-colors duration-200 ease-out-quint after:absolute after:top-0.5 after:left-0.5 after:size-3.5 after:rounded-[4px] after:bg-white after:shadow-[0_1px_2px_rgb(0_0_0/0.35)] after:transition-transform after:duration-200 after:ease-spring data-[state=checked]:bg-[#4fb0fe] data-[state=checked]:after:translate-x-3.5"
+                  />
+                </div>
+                <p className="mt-[3px] flex items-center text-[12px] leading-[15px] text-muted">
+                  {current.domain}
+                  {isOn && (
                     <span
-                      className={cn(
-                        "rounded-[0.25rem] px-[0.3125rem] text-[0.71875rem] leading-[0.9375rem] font-medium transition-colors duration-200",
-                        isOn ? "bg-success-bg text-success" : "bg-raised text-muted",
-                      )}
+                      key={current.id}
+                      className="ml-1.5 animate-[ui-ipc-in_0.26s_cubic-bezier(0.22,1,0.36,1)] rounded-[5px] bg-[#7dcf9f]/14 px-[5px] py-px text-[11px] leading-[14px] font-medium text-[#5fc88a]"
                     >
-                      {isOn ? t.statusConnected : t.statusNotConnected}
+                      {t.statusConnected}
                     </span>
-                  </p>
-                  {current.description && <p className="mt-[0.4375rem] text-[0.8125rem] leading-5 text-fg-soft">{current.description}</p>}
-                  {current.features && (
-                    <ul className="mt-[0.625rem]">
-                      {current.features.map((f) => (
-                        <li key={f} className="flex items-center gap-[0.6875rem] text-[0.8125rem] leading-[1.375rem] text-fg-soft">
-                          <Check className="size-[0.8125rem] stroke-[1.5] text-muted" aria-hidden />
-                          {f}
-                        </li>
-                      ))}
-                    </ul>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => onExplore?.(current.id)}
-                    className="group mt-[1.5rem] -ml-px flex h-[1.8125rem] items-center gap-[0.4375rem] rounded-md border border-line bg-surface pr-[0.5rem] pl-[0.625rem] text-[0.8125rem] font-medium text-fg shadow-button transition-[background-color,transform] duration-150 ease-out-quint hover:bg-raised active:scale-[0.97]"
-                  >
-                    {exploreLabel}
-                    <ChevronRight className="size-[0.875rem] stroke-[1.5] text-muted transition-transform duration-200 ease-out-quint group-hover:translate-x-0.5" />
-                  </button>
-                </motion.div>
-              </AnimatePresence>
+                </p>
+                {current.description && <p className="mt-2 text-[13px] leading-5 text-fg-soft">{current.description}</p>}
+                {current.features && (
+                  <ul className="mt-[9px]">
+                    {current.features.map((f) => (
+                      <li key={f} className="flex h-[22px] items-center gap-2 text-[13px] leading-4 text-fg-soft">
+                        <Check className="size-4 stroke-[1.5] text-fg-soft" aria-hidden />
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onExplore?.(current.id)}
+                  className="mt-[25px] flex h-7 items-center gap-1 rounded-[6px] bg-surface pr-1.5 pl-2.5 text-[13px] font-medium text-white ring-card"
+                >
+                  {exploreLabel}
+                  <ChevronRight className="size-4 stroke-[1.5]" />
+                </button>
+              </div>
             </>
           )}
         </div>
       </div>
 
-      <footer className="flex h-[2.3125rem] items-center gap-[0.1875rem] border-t border-line pr-3 pl-3 text-[0.75rem] text-muted @max-[34rem]:h-auto @max-[34rem]:min-h-[2.3125rem] @max-[34rem]:flex-wrap @max-[34rem]:gap-y-1 @max-[34rem]:py-1.5 @max-[34rem]:whitespace-nowrap">
-        <span className="mr-[0.5625rem] size-[0.3125rem] rounded-[1.5px] bg-success" aria-hidden />
-        <span aria-live="polite">
+      <footer className="flex h-10 items-center border-t border-white/8 px-3 text-[12px] leading-[15px] text-muted @max-[34rem]:h-auto @max-[34rem]:min-h-10 @max-[34rem]:flex-wrap @max-[34rem]:gap-y-1 @max-[34rem]:py-1.5 @max-[34rem]:whitespace-nowrap">
+        <i className="mr-2 size-1.5 rounded-[2px] bg-[#5fc88a]" aria-hidden />
+        <span aria-live="polite" className="tabular-nums">
           {t.connectedCount(total, integrations.length)}
         </span>
         <span className="ml-auto" />
-        <Key><ArrowUp /></Key>
-        <Key><ArrowDown /></Key>
-        <span className="mr-[0.5625rem] ml-[0.3125rem] text-subtle">{t.toMove}</span>
-        <Key><CornerDownLeft /></Key>
-        <span className="ml-[0.3125rem] text-subtle">{t.toSwitch}</span>
+        <Kbd>↑</Kbd>
+        <span className="ml-[4.5px]"><Kbd>↓</Kbd></span>
+        <span className="mr-0 ml-[7.5px]">{t.toMove}</span>
+        <span className="ml-[10.5px]"><Kbd>↵</Kbd></span>
+        <span className="ml-[7.5px]">{t.toSwitch}</span>
       </footer>
     </section>
   );

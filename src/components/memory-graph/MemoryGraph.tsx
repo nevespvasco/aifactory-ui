@@ -55,6 +55,12 @@ export interface MemoryGraphLabels {
   tools: (count: number) => ReactNode;
   /** Accessible name of the tool tile list inside the centre node. */
   toolsList: string;
+  /** Accessible name of the centre node: assistant, idle line, current status. */
+  hub: (assistant: string, idle: string, status?: string) => string;
+  /** Accessible name of a memory card. */
+  memory: (title: string, source: string, active: boolean) => string;
+  /** Live summary of the current activity, e.g. "Assistant is using Linear". */
+  summary: (assistant: string, status: string) => string;
 }
 
 export interface MemoryGraphProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children" | "onSelect"> {
@@ -80,6 +86,8 @@ export interface MemoryGraphProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   inUseLabel?: string;
   /** Order of the tool tiles inside the centre node (tool ids). Defaults to `tools` order. */
   hubToolOrder?: string[];
+  /** Called when the centre node is activated. */
+  onAssistantSelect?: () => void;
   /** Called when a memory or tool card is activated. */
   onSelect?: (kind: "memory" | "tool", id: string) => void;
   /** Override any UI text. */
@@ -90,6 +98,9 @@ const defaultLabels: MemoryGraphLabels = {
   memories: (n) => <>{n} memories</>,
   tools: (n) => <>{n} tools</>,
   toolsList: "Tools",
+  hub: (a, idle, status) => `${a}, ${idle}${status ? ` \u2013 ${status}` : ""}. Add files or tools`,
+  memory: (title, source, active) => `${title}, from ${source}${active ? ", recalled now" : ""}`,
+  summary: (a, status) => `${a} is ${status.charAt(0).toLowerCase()}${status.slice(1)}`,
 };
 
 const W = 759;
@@ -174,11 +185,11 @@ const EDGE_ACTIVE = "#4c9be6";
 function DotMatrix({ active }: { active: boolean }) {
   const reduce = useReducedMotion();
   return (
-    <span aria-hidden className="grid grid-cols-3 gap-[0.125rem]">
+    <span aria-hidden className="grid grid-cols-3 gap-[1.5px]">
       {Array.from({ length: 9 }, (_, i) => (
         <motion.span
           key={i}
-          className="size-[0.1875rem] rounded-[1px] bg-[#4f7fe0]"
+          className="size-[3px] rounded-[1px] bg-[#4d8dff]/85"
           animate={reduce ? { opacity: 1 } : { opacity: active ? [1, 0.35, 1] : [0.9, 0.5, 0.9] }}
           transition={{ duration: active ? 0.9 : 2.4, repeat: Infinity, delay: ((i % 3) + Math.floor(i / 3)) * 0.12 }}
         />
@@ -200,22 +211,9 @@ function Sheen() {
 }
 
 const cardBase =
-  "absolute flex flex-col overflow-hidden rounded-[0.625rem] border px-[0.6875rem] text-left transition-[background-color,border-color,box-shadow] duration-300 ease-out-quint " +
-  "hover:border-line-strong";
-const cardIdle = "border-line bg-surface";
-const cardActive = "border-[#2f5f8f] bg-[#1c2733] shadow-[0_0_0_1px_rgb(76_155_230/0.12)] hover:border-[#3a73ab]";
-
-function EmphasisedLabel({ label, strong }: { label: string; strong?: string }) {
-  if (!strong || !label.includes(strong)) return <>{label}</>;
-  const i = label.indexOf(strong);
-  return (
-    <>
-      {label.slice(0, i)}
-      <span className="text-fg-soft">{strong}</span>
-      {label.slice(i + strong.length)}
-    </>
-  );
-}
+  "absolute flex flex-col overflow-hidden rounded-[8px] px-[11px] text-left transition-[background-color,box-shadow] duration-200 ease-[ease]";
+const cardIdle = "bg-surface ring-card-soft";
+const cardActive = "bg-[#20262e] [box-shadow:inset_0_0_0_0.5px_rgb(79_176_254/0.5),0_0_0_2px_rgb(79_176_254/0.09)]";
 
 /** Hub-and-spoke map of what an assistant remembers (left) and which tools it can reach (right). */
 export function MemoryGraph({
@@ -231,6 +229,7 @@ export function MemoryGraph({
   inUseLabel = "In use",
   hubToolOrder,
   onSelect,
+  onAssistantSelect,
   labels,
   className,
   ...rest
@@ -270,7 +269,6 @@ export function MemoryGraph({
   );
   const toolLayout = useMemo(() => place(tools.map((t) => t.id), "right", tools.length > 4 ? 0 : null), [tools]);
 
-  const activeTool = tools.find((t) => t.id === current?.toolId);
   const activeMemories = new Set(current?.memoryIds ?? []);
   const visibleCount = memories.filter((m) => isVisible(m.id)).length + (current?.learnId && !isVisible(current.learnId) ? 1 : 0);
   const busy = Boolean(current?.toolId || current?.learnId);
@@ -299,15 +297,15 @@ export function MemoryGraph({
   return (
     <section {...rest} className={cn("w-[47.4375rem] max-w-full", className)} aria-label={title}>
       <header className="flex h-6 items-center justify-between">
-        <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
-        <p className="flex gap-[0.6875rem] text-xs text-subtle" aria-live="polite">
+        <h3 className="text-[13px] font-medium text-white">{title}</h3>
+        <p className="flex gap-2.5 text-xs tabular-nums text-muted" aria-live="polite">
           <span>{l.memories(visibleCount)}</span>
           <span>{l.tools(tools.length)}</span>
         </p>
       </header>
 
-      <div ref={fit.ref} className="relative" style={{ width: W, height: H - 24, ...fit.style }}>
-        <svg aria-hidden className="absolute left-0 top-[-1.5rem] overflow-visible" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+      <div ref={fit.ref} className="relative" style={{ width: W, height: 602, ...fit.style }}>
+        <svg aria-hidden className="absolute top-2.5 left-0 overflow-visible" width={760} height={592} viewBox="0 34 760 592">
           {memLayout.map((p) =>
             isVisible(p.id) ? (
               <motion.g key={p.id} initial={pendingIds.has(p.id) ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
@@ -348,13 +346,14 @@ export function MemoryGraph({
               initial={pendingIds.has(m.id) && !reduce ? { opacity: 0, scale: 0.96 } : false}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className={cn(cardBase, "pt-[0.34375rem]", active ? cardActive : cardIdle)}
+              aria-label={l.memory(m.title, m.source, active)}
+              className={cn(cardBase, "pt-[8.5px]", active ? cardActive : cardIdle)}
               style={{ left: p.x, top: p.y - 24, width: CARD_W, height: CARD_H }}
             >
-              <span className="relative truncate text-[0.8125rem] font-medium leading-5 text-fg">{m.title}</span>
-              <span className="relative truncate text-xs leading-[1.125rem] text-subtle">{m.origin}</span>
-              <span className="relative mt-1 flex items-center gap-[0.4375rem] text-xs leading-[1.125rem] text-fg-soft">
-                {m.sourceIcon && <span className="flex size-[0.9375rem] shrink-0 items-center justify-center [&_svg]:size-[0.9375rem]">{m.sourceIcon}</span>}
+              <span className="relative truncate text-[13px] leading-4 font-medium text-white">{m.title}</span>
+              <span className="relative mt-[3px] truncate text-xs leading-[15px] text-muted">{m.origin}</span>
+              <span className="relative mt-[7px] flex items-center gap-1.5 text-xs leading-[15px] text-fg-soft">
+                {m.sourceIcon && <span className="flex size-4 shrink-0 items-center justify-center [&_svg]:size-4">{m.sourceIcon}</span>}
                 <span className="truncate">{m.source}</span>
               </span>
             </motion.button>
@@ -370,59 +369,55 @@ export function MemoryGraph({
               type="button"
               aria-pressed={active}
               onClick={() => onSelect?.("tool", t.id)}
-              className={cn(cardBase, "pt-2", active ? cardActive : cardIdle)}
+              aria-label={`${t.name}, ${t.scope.replace(" · ", ", ")}${active ? `, ${inUseLabel.toLowerCase()}` : ""}`}
+              className={cn(cardBase, "pt-[11px]", active ? cardActive : cardIdle)}
               style={{ left: p.x, top: p.y - 24, width: CARD_W, height: CARD_H }}
             >
               <AnimatePresence>{active && !reduce && <Sheen key="sheen" />}</AnimatePresence>
-              <span className="relative flex items-center gap-[0.375rem]">
-                {t.icon && <span className="flex size-[0.9375rem] shrink-0 items-center justify-center text-fg [&_svg]:size-[0.9375rem]">{t.icon}</span>}
-                <span className="truncate text-[0.8125rem] font-medium leading-5 text-fg">{t.name}</span>
-                <span className={cn("ml-auto shrink-0 text-[0.6875rem]", active ? "text-fg-soft" : "text-subtle")}>
-                  {active ? inUseLabel : t.lastUsed}
-                </span>
+              <span className="relative flex h-4 items-center gap-1.5">
+                {t.icon && <span className={cn("flex size-3.5 shrink-0 items-center justify-center [&_svg]:size-3.5", active ? "text-white/90" : "text-white")}>{t.icon}</span>}
+                <span className="truncate text-[13px] leading-4 font-medium text-white">{t.name}</span>
+                <span className="ml-auto shrink-0 text-[11px] leading-[14px] tabular-nums text-muted">{active ? inUseLabel : t.lastUsed}</span>
               </span>
-              <span className="relative truncate text-xs leading-[1.125rem] text-muted">{t.scope}</span>
-              <span className="relative truncate text-xs leading-[1.125rem] text-subtle">{t.lastAction}</span>
+              <span className="relative mt-[3px] truncate text-xs leading-[15px] text-fg-soft">{t.scope}</span>
+              <span className="relative mt-[3px] truncate text-xs leading-[15px] text-muted">{t.lastAction}</span>
             </button>
           );
         })}
 
-        <div
-          className="absolute rounded-xl border border-line bg-surface"
+        <button
+          type="button"
+          onClick={() => onAssistantSelect?.()}
+          aria-label={l.hub(assistantName, idleLabel, current?.label)}
+          className="absolute rounded-[8px] bg-surface text-left [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08),0_1px_2px_0_rgb(0_0_0/0.4),0_6px_18px_-8px_rgb(0_0_0/0.16)]"
           style={{ left: HUB.x, top: HUB.y - 24, width: HUB.w, height: HUB.h }}
-          role="status"
         >
-          <div className="flex items-center gap-[0.5625rem] px-[0.9375rem] pt-[1.0625rem]">
-            <span className="flex size-[1.875rem] shrink-0 items-center justify-center rounded-lg border border-line bg-sunken">
-              {assistantIcon ?? <DotMatrix active={busy} />}
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-[0.8125rem] font-medium leading-[1.125rem] text-fg">{assistantName}</span>
-              <span className="block truncate text-xs leading-4 text-muted">
-                <EmphasisedLabel label={current?.label ?? idleLabel} strong={activeTool?.name} />
-              </span>
-            </span>
-          </div>
-          <ul className="mt-[0.625rem] flex gap-[0.3125rem] px-[1rem]" aria-label={l.toolsList}>
-            {(hubToolOrder ? hubToolOrder.map((id) => tools.find((t) => t.id === id)).filter((t): t is MemoryGraphTool => Boolean(t)) : tools)
-              .map((t) => {
-                const active = t.id === current?.toolId;
-                return (
-                  <li
-                    key={t.id}
-                    title={t.name}
-                    className={cn(
-                      "flex size-[1.375rem] items-center justify-center rounded-md border transition-[background-color,border-color,opacity] duration-300 [&_svg]:size-[0.8125rem]",
-                      active ? "border-[#35679c] bg-[#1f3044] opacity-100" : "border-transparent opacity-60",
-                    )}
-                  >
-                    {t.icon}
-                  </li>
-                );
-              })}
-          </ul>
-        </div>
-        <svg aria-hidden className="pointer-events-none absolute left-0 top-[-1.5rem] overflow-visible" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+          <span className="absolute top-[18px] left-[15px] flex size-[30px] items-center justify-center rounded-[8px] bg-surface ring-card-soft">
+            {assistantIcon ?? <DotMatrix active={busy} />}
+          </span>
+          <span className="absolute top-[17px] left-[54px] right-[15px] block min-w-0">
+            <span className="block truncate text-[13px] leading-4 font-medium text-white">{assistantName}</span>
+            <span className="mt-px block truncate text-xs leading-[15px] text-muted">{current?.label ?? idleLabel}</span>
+          </span>
+          <span className="absolute top-[62px] left-4 flex gap-[5px]" aria-label={l.toolsList}>
+            {(hubToolOrder ? hubToolOrder.map((id) => tools.find((t) => t.id === id)).filter((t): t is MemoryGraphTool => Boolean(t)) : tools).map((t) => {
+              const active = t.id === current?.toolId;
+              return (
+                <span
+                  key={t.id}
+                  title={t.name}
+                  className={cn(
+                    "flex size-[22px] items-center justify-center rounded-[6px] transition-[background-color,opacity] duration-[240ms] ease-[ease] [&_svg]:size-3",
+                    active ? "bg-[#212932] text-white/90 [box-shadow:inset_0_0_0_0.5px_rgb(79_176_254/0.5)]" : "bg-surface text-white ring-card-soft",
+                  )}
+                >
+                  {t.icon}
+                </span>
+              );
+            })}
+          </span>
+        </button>
+        <svg aria-hidden className="pointer-events-none absolute top-2.5 left-0 overflow-visible" width={760} height={592} viewBox="0 34 760 592">
           {[...memLayout.filter((p) => isVisible(p.id) || current?.learnId === p.id), ...toolLayout].map((p) => (
             <circle
               key={p.id}
@@ -436,6 +431,7 @@ export function MemoryGraph({
           ))}
         </svg>
       </div>
+      {current?.label && <p className="sr-only text-[13px] text-fg-soft" aria-live="polite">{l.summary(assistantName, current.label)}</p>}
     </section>
   );
 }
