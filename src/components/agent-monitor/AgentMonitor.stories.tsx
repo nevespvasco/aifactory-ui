@@ -2,16 +2,16 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
 import { AgentMonitor, type AgentMonitorStep } from "./AgentMonitor";
-import { ClaudeGlyph, GitHubGlyph, LinearGlyph, NotionGlyph, SlackGlyph } from "@/components/agent-lanes/story-icons";
+import { Asterisk, FileText, GitCompareArrows, ListChecks, Megaphone, NotebookPen, Tag } from "lucide-react";
 
 // The recording shows the first three of six steps; the last three are plausible stand-ins.
 const steps: AgentMonitorStep[] = [
-  { id: "issues", icon: <LinearGlyph size={13} />, label: "Collecting the v3.2 issues", doneLabel: "Collected 14 issues", duration: 1.7 },
-  { id: "compare", icon: <GitHubGlyph size={13} color="#fff" />, label: "Comparing v3.1...main", doneLabel: "Compared 38 commits", duration: 2.3 },
-  { id: "draft", icon: <NotionGlyph size={13} />, label: "Drafting the release notes", doneLabel: "Drafted the release notes", duration: 3.1 },
-  { id: "changelog", icon: <NotionGlyph size={13} />, label: "Updating the changelog page", doneLabel: "Updated the changelog", duration: 1.4 },
-  { id: "tag", icon: <GitHubGlyph size={13} color="#fff" />, label: "Tagging v3.2.0", doneLabel: "Tagged v3.2.0", duration: 0.9 },
-  { id: "announce", icon: <SlackGlyph size={13} />, label: "Posting to #releases", doneLabel: "Posted to #releases", duration: 1.2 },
+  { id: "issues", icon: <ListChecks />, label: "Collecting the v3.2 issues", doneLabel: "Collected 14 issues", duration: 1.7 },
+  { id: "compare", icon: <GitCompareArrows />, label: "Comparing v3.1…main", doneLabel: "Compared 38 commits", duration: 2.3 },
+  { id: "draft", icon: <FileText />, label: "Drafting the release notes", doneLabel: "Drafted the release notes", duration: 3.1 },
+  { id: "changelog", icon: <NotebookPen />, label: "Updating the changelog page", doneLabel: "Updated the changelog", duration: 1.4 },
+  { id: "tag", icon: <Tag />, label: "Tagging v3.2.0", doneLabel: "Tagged v3.2.0", duration: 0.9 },
+  { id: "announce", icon: <Megaphone />, label: "Posting to #releases", doneLabel: "Posted to #releases", duration: 1.2 },
 ];
 
 const meta = {
@@ -20,11 +20,11 @@ const meta = {
   tags: ["autodocs"],
   args: {
     name: "Claude Opus 5.5",
-    subtitle: "Release agent · web-app · v3.2",
-    icon: <ClaudeGlyph size={15} />,
+    subtitle: "Release agent · web-app v3.2",
+    icon: <Asterisk />,
     steps,
     autoPlay: true,
-    startDelay: 0.6,
+    startDelay: 0.3,
     costPerSecond: 0.0058,
     onPause: fn(),
     onResume: fn(),
@@ -100,6 +100,12 @@ export const Translated: Story = {
       cancel: "Cancelar",
       log: "Registo",
       stepDuration: (s) => `${s.toFixed(1).replace(".", ",")} s`,
+      summary: (name, status, task) => `${name}: ${status} – ${task}`,
+      costSoFar: (cost) => `Custo até agora ${cost}`,
+      runningFor: (s) => `A executar há ${s} s`,
+      stepDetails: (label) => `${label} – detalhes`,
+      pausedStep: (label) => `Em pausa · ${label}`,
+      cancelledAfter: (s) => `Cancelado após ${s} s`,
     },
   },
 };

@@ -25,8 +25,9 @@ export interface ScrollAreaProps {
 }
 
 const bar =
-  "z-10 flex touch-none select-none p-[0.1875rem] transition-opacity duration-200 ease-out-quint data-[state=hidden]:opacity-0 " +
-  "data-[state=visible]:opacity-100 data-[orientation=vertical]:w-[0.6875rem] data-[orientation=horizontal]:h-[0.6875rem] data-[orientation=horizontal]:flex-col";
+  "z-10 flex touch-none select-none p-0.5 transition-opacity duration-[120ms] ease-out-quint data-[state=hidden]:pointer-events-none data-[state=hidden]:opacity-0 " +
+  "data-[state=visible]:opacity-100 data-[orientation=vertical]:w-2.5 data-[orientation=vertical]:!bottom-0.5 data-[orientation=vertical]:!top-0.5 " +
+  "data-[orientation=horizontal]:!left-0.5 data-[orientation=horizontal]:!right-0.5 data-[orientation=horizontal]:h-2.5 data-[orientation=horizontal]:flex-col";
 const thumb =
   "relative flex-1 rounded-full bg-white/[0.16] transition-colors hover:bg-white/[0.28] active:bg-white/[0.34]";
 
@@ -112,12 +113,12 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
         {children}
       </ScrollAreaPrimitive.Viewport>
       {v && (
-        <ScrollAreaPrimitive.Scrollbar orientation="vertical" className={bar}>
+        <ScrollAreaPrimitive.Scrollbar forceMount orientation="vertical" className={bar}>
           <ScrollAreaPrimitive.Thumb className={thumb} />
         </ScrollAreaPrimitive.Scrollbar>
       )}
       {h && (
-        <ScrollAreaPrimitive.Scrollbar orientation="horizontal" className={bar}>
+        <ScrollAreaPrimitive.Scrollbar forceMount orientation="horizontal" className={bar}>
           <ScrollAreaPrimitive.Thumb className={thumb} />
         </ScrollAreaPrimitive.Scrollbar>
       )}

@@ -35,6 +35,13 @@ const comments: CommentsPanelItem[] = [
     category: "edits",
     action: { label: "Run edit" },
   },
+  {
+    id: "5",
+    author: { name: "Priya Nair" },
+    time: "24min ago",
+    body: "Is the annual price shown before tax?",
+    category: "questions",
+  },
 ];
 
 const meta = {
@@ -54,7 +61,7 @@ const meta = {
     onSubmit: fn(),
     onAction: fn(),
     onFilterChange: fn(),
-    onFilterMenu: fn(),
+    animateIn: true,
     onClose: fn(),
     onDraftChange: fn(),
   },
@@ -75,7 +82,7 @@ export const EditsOnly: Story = { args: { defaultFilter: "edits" } };
 
 export const Empty: Story = { args: { comments: [] } };
 
-export const WithoutFilters: Story = { args: { filters: undefined, onFilterMenu: undefined } };
+export const WithoutFilters: Story = { args: { filters: undefined, sortable: false } };
 
 /** The app owns the selected filter and the composer text. */
 export const Controlled: Story = {
@@ -101,6 +108,13 @@ export const Translated: Story = {
       closeComments: "Fechar comentários",
       filterComments: "Filtrar comentários",
       filterOptions: "Opções de filtro",
+      sortComments: "Ordenar comentários",
+      newestFirst: "Mais recentes primeiro",
+      oldestFirst: "Mais antigos primeiro",
+      resolveComment: "Resolver comentário",
+      reopenComment: "Reabrir comentário",
+      actionApplied: "Edição aplicada",
+      undo: "Anular",
       noComments: "Sem comentários",
       addCommentPlaceholder: "Adicionar um comentário...",
       addComment: "Adicionar um comentário",

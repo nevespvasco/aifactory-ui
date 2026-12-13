@@ -1,4 +1,4 @@
-import { useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowUpRight, ChevronsDownUp, ChevronsUpDown, Pause, Play, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -39,6 +39,20 @@ export interface AgentMonitorLabels {
   log: string;
   /** Duration of a finished step, e.g. "1.7s". */
   stepDuration: (seconds: number) => string;
+  /** Accessible name of the card: name, status and what it is doing. */
+  summary: (name: string, status: string, task: string) => string;
+  /** Accessible name of the cost readout, e.g. "Cost so far $0.013". */
+  costSoFar: (cost: string) => string;
+  /** Accessible name of the run clock, e.g. "Running for 2s". */
+  runningFor: (seconds: number) => string;
+  /** Accessible name of a finished step's row, e.g. "Collected 14 issues – details". */
+  stepDetails: (doneLabel: string) => string;
+  /** Task row copy while paused, e.g. "Paused · Collecting the v3.2 issues". */
+  pausedStep: (label: string) => string;
+  /** Task row copy once cancelled, e.g. "Cancelled after 1s". */
+  cancelledAfter: (seconds: number) => string;
+  /** Accessible name of the step timing bar, from "label, duration" parts. */
+  stepTimingSummary: (parts: string[]) => string;
 }
 
 export interface AgentMonitorProps extends HTMLAttributes<HTMLElement> {
@@ -91,6 +105,8 @@ export interface AgentMonitorProps extends HTMLAttributes<HTMLElement> {
   onResume?: () => void;
   onCancel?: () => void;
   onOpenLog?: () => void;
+  /** Called when a finished step's row is pressed. */
+  onStepClick?: (step: AgentMonitorStep) => void;
   /** Fired when the last step finishes. */
   onComplete?: () => void;
   /** Override any UI text. */
@@ -100,17 +116,17 @@ export interface AgentMonitorProps extends HTMLAttributes<HTMLElement> {
 const clockFmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 const chip: Record<AgentMonitorStatus, string> = {
-  idle: "bg-[#262628] text-subtle",
-  running: "bg-[#1b2f4d] text-[#5aa2f2]",
-  paused: "bg-[#3a2f1e] text-warning",
-  done: "bg-[#1f3a2b] text-[#6fd39a]",
-  cancelled: "bg-danger-bg text-danger",
+  idle: "text-subtle",
+  running: "bg-[#4fb0fe]/16 text-[#4fb0fe]",
+  paused: "bg-white/4 text-muted",
+  done: "bg-success/16 text-success",
+  cancelled: "bg-white/4 text-muted",
 };
 
 const defaultLabels: AgentMonitorLabels = {
   statuses: { idle: "Idle", running: "Running", paused: "Paused", done: "Done", cancelled: "Cancelled" },
-  collapse: "Collapse",
-  expand: "Expand",
+  collapse: "Fold away",
+  expand: "Unfold",
   stepTiming: "Step timing",
   finishedSteps: "Finished steps",
   pause: "Pause",
@@ -118,10 +134,60 @@ const defaultLabels: AgentMonitorLabels = {
   cancel: "Cancel",
   log: "Log",
   stepDuration: (s) => `${s.toFixed(1)}s`,
+  summary: (name, status, task) => `${name}: ${status} – ${task}`,
+  costSoFar: (cost) => `Cost so far ${cost}`,
+  runningFor: (s) => `Running for ${s}s`,
+  stepDetails: (label) => `${label} – details`,
+  pausedStep: (label) => `Paused · ${label}`,
+  cancelledAfter: (s) => `Cancelled after ${s}s`,
+  stepTimingSummary: (parts) => parts.join("; "),
 };
 
 const ghostBtn =
-  "flex h-6 items-center gap-[0.375rem] rounded-sm bg-[#161618] px-[0.5rem] text-[0.71875rem] font-medium text-muted transition-colors hover:bg-[#232325] hover:text-fg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45";
+  "flex h-6 items-center gap-1 rounded-[7px] bg-[#161618] pl-[7px] pr-[9px] text-[11.5px] font-medium text-fg-soft transition-colors duration-150 hover:bg-white/11 hover:text-fg active:scale-[0.97] [&_svg]:size-[11px] [&_svg]:text-subtle";
+
+const shineText =
+  "bg-[linear-gradient(90deg,rgb(255_255_255/0.45)_0%,rgb(255_255_255/0.45)_38%,rgb(255_255_255)_50%,rgb(255_255_255/0.45)_62%,rgb(255_255_255/0.45)_100%)] bg-[length:300%_100%] bg-clip-text text-transparent animate-[ui-shine_1.5s_linear_infinite]";
+
+/** Shows `children` and, when `id` changes, slides the previous content out while the new one slides in. */
+function Morph({ id, children, y, scale = 1, blur = 2, className }: { id: string; children: ReactNode; y: number; scale?: number; blur?: number; className?: string }) {
+  const last = useRef({ id, children });
+  const [gone, setGone] = useState<{ key: number; node: ReactNode }[]>([]);
+  const n = useRef(0);
+  useEffect(() => {
+    if (last.current.id === id) {
+      last.current = { id, children };
+      return;
+    }
+    const key = n.current++;
+    const old = last.current.children;
+    last.current = { id, children };
+    setGone((g) => [...g, { key, node: old }]);
+    const t = window.setTimeout(() => setGone((g) => g.filter((x) => x.key !== key)), 400);
+    return () => window.clearTimeout(t);
+  }, [id, children]);
+  return (
+    <span className={cn("relative inline-flex min-w-0", className)}>
+      {gone.map((g) => (
+        <span
+          key={g.key}
+          aria-hidden
+          style={{ "--out-y": `${-y}px`, "--out-scale": 1 / scale, "--out-blur": `${blur}px` } as CSSProperties}
+          className={cn("pointer-events-none absolute inset-0 flex items-center", scale === 1 ? "animate-[ui-out_0.38s_var(--ease-grow)_both]" : "animate-[ui-out_0.24s_ease_both]")}
+        >
+          {g.node}
+        </span>
+      ))}
+      <span
+        key={id}
+        style={{ "--in-y": `${y}px`, "--in-scale": scale, "--in-blur": `${blur}px` } as CSSProperties}
+        className="flex min-w-0 flex-1 animate-[ui-in_0.38s_var(--ease-grow)_both] items-center"
+      >
+        {children}
+      </span>
+    </span>
+  );
+}
 
 /** Compact live card for one running agent: current step, per-step timing bar, history, pause / cancel. */
 export function AgentMonitor({
@@ -130,7 +196,7 @@ export function AgentMonitor({
   icon,
   steps,
   autoPlay = true,
-  startDelay = 0.6,
+  startDelay = 0.3,
   initialElapsed = 0,
   elapsed,
   onElapsedChange,
@@ -152,6 +218,7 @@ export function AgentMonitor({
   onResume,
   onCancel,
   onOpenLog,
+  onStepClick,
   onComplete,
   labels: labelOverrides,
   className,
@@ -177,10 +244,12 @@ export function AgentMonitor({
     if (!autoPlay || !ticking || paused || cancelled || finished) return;
     const t0 = performance.now();
     const from = base.current;
+    let ticks = 0;
     const id = window.setInterval(() => {
-      base.current = from + (performance.now() - t0) / 1000;
+      ticks += 1;
+      base.current = from + Math.max(ticks * 0.1, (performance.now() - t0) / 1000);
       setClock(base.current);
-    }, 50);
+    }, 100);
     return () => window.clearInterval(id);
   }, [autoPlay, ticking, paused, cancelled, finished, setClock]);
 
@@ -206,133 +275,154 @@ export function AgentMonitor({
   const active = started && !finished ? steps[current] : undefined;
   const activeElapsed = active ? run - doneSteps.reduce((a, s) => a + s.duration, 0) : 0;
   const last = steps[steps.length - 1];
+  const shown = finished ? last : active;
+  const listed = (finished ? doneSteps.slice(0, -1) : doneSteps).map((s) => ({ step: s, duration: s.duration, text: s.doneLabel }));
+  if (cancelled && active) listed.push({ step: active, duration: activeElapsed, text: active.label });
+  const bar = [...doneSteps.map((s) => ({ id: s.id, grow: s.duration, label: s.doneLabel, seconds: s.duration, live: false, cancelled: false }))];
+  if (active) bar.push({ id: active.id, grow: Math.max(activeElapsed, 0.02), label: active.label, seconds: activeElapsed, live: !cancelled, cancelled });
+  const task = cancelled ? t.cancelledAfter(Math.floor(run)) : !shown ? emptyLabel : finished ? last.doneLabel : paused ? t.pausedStep(shown.label) : shown.label;
+  const cost = money(run * costPerSecond);
+  const lit = status === "running";
+  const counter = Math.min(steps.length, Math.max(1, current + 1));
 
   return (
     <section
       {...props}
-      aria-label={name}
+      aria-label={t.summary(name, t.statuses[status], task)}
       className={cn(
-        "w-[21.3125rem] max-w-full animate-fade-in rounded-[0.875rem] border border-line bg-[#1c1c1e] p-[0.875rem] pb-3 pt-[0.9375rem] shadow-overlay [animation-duration:500ms]",
+        "relative w-[340px] max-w-full animate-[ui-in_0.34s_var(--ease-grow)_both] rounded-[14px] bg-card p-[14px] pb-3 [box-shadow:0_0_0_1px_rgb(255_255_255/0.08),0_10px_16px_-6px_rgb(0_0_0/0.5)] [--in-scale:0.92] [--in-y:0px]",
         className,
       )}
     >
-      <header className={cn("flex h-[1.6875rem] items-center gap-2 transition-opacity duration-300", status === "idle" && "opacity-60")}>
-        <span className="flex size-[1.6875rem] shrink-0 items-center justify-center rounded-md border border-line bg-[#18181a] shadow-card">{icon}</span>
+      <header className="flex h-[30px] items-center gap-2">
+        <span className="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-card text-fg ring-card [&_svg]:size-[14px]">{icon}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[0.8125rem] font-medium leading-[1rem] text-fg">{name}</span>
-          {subtitle && <span className="block truncate text-[0.71875rem] leading-[0.875rem] text-subtle">{subtitle}</span>}
+          <span className="block truncate text-[13px] font-medium leading-4 text-white">{name}</span>
+          {subtitle && <span className="block truncate text-[11px] leading-[14px] text-subtle">{subtitle}</span>}
         </span>
-        <span className="ml-1 text-[0.6875rem] tabular-nums text-fg-soft">{money(run * costPerSecond)}</span>
-        <span role="status" className={cn("flex h-[1.1875rem] items-center gap-[0.375rem] rounded-[0.3125rem] px-[0.375rem] text-[0.6875rem] font-medium transition-colors duration-300", chip[status])}>
-          <span className={cn("size-[0.3125rem] rounded-[1.5px] bg-current", status === "running" && "animate-pulse-soft")} />
-          {t.statuses[status]}
+        <span aria-label={t.costSoFar(cost)} className={cn("text-[11px] leading-[14px] tabular-nums", lit ? shineText : "text-subtle")}>
+          {cost}
+        </span>
+        <span role="status" className={cn("flex h-[18px] items-center gap-[5px] rounded-[4px] px-1.5 text-[11px] font-medium transition-colors duration-300", chip[status])}>
+          <span className={cn("size-1.5 rounded-[2px] bg-current transition-colors duration-300", (status === "paused" || status === "cancelled") && "opacity-55", lit && "animate-[ui-pulse_1.4s_ease-in-out_infinite] [--pulse-min:0.37]")} />
+          <Morph id={status} y={12.6} className="overflow-hidden">
+            {t.statuses[status]}
+          </Morph>
         </span>
         <button
           type="button"
           aria-label={collapsed ? t.expand : t.collapse}
           aria-expanded={!collapsed}
           onClick={() => setCollapsed((c) => !c)}
-          className="-mr-1 ml-1 flex size-5 items-center justify-center rounded-sm text-subtle transition-colors hover:bg-raised hover:text-fg"
+          className="-ml-0.5 -mr-1 flex size-[22px] items-center justify-center rounded-md text-white/28 transition-colors duration-150 hover:bg-white/7 hover:text-white/90"
         >
           {collapsed ? <ChevronsUpDown className="size-3" /> : <ChevronsDownUp className="size-3" />}
         </button>
       </header>
 
-      <div
-        aria-live="polite"
-        className="mt-[0.75rem] flex h-[2.25rem] items-center gap-[0.4375rem] rounded-lg bg-[#161618] pl-[0.375rem] pr-[0.625rem]"
-      >
-        {active || (finished && last) ? (
-          <>
-            <span key={(active ?? last).id} className="flex size-6 shrink-0 animate-pop-in items-center justify-center rounded-sm border border-line bg-[#1e1e20]">
-              {(active ?? last).icon}
-            </span>
-            <span key={`${(active ?? last).id}-l`} className="min-w-0 flex-1 animate-fade-in truncate text-[0.75rem] font-medium text-fg">
-              {active ? active.label : last.doneLabel}
-            </span>
-            <span className="text-[0.75rem] tabular-nums text-subtle" role="timer">{clockFmt(run)}</span>
-          </>
-        ) : (
-          <span className="pl-1 text-[0.75rem] text-faint">{emptyLabel}</span>
-        )}
-      </div>
-
-      {!collapsed && started && (
+      {!collapsed && (
         <>
-          <div
-            role="progressbar"
-            aria-label={t.stepTiming}
-            aria-valuemin={0}
-            aria-valuemax={steps.length}
-            aria-valuenow={doneSteps.length}
-            className="mt-[0.75rem] flex h-[0.375rem] gap-[0.125rem]"
-          >
-            {doneSteps.map((s) => (
-              <span key={s.id} className="h-full min-w-[0.1875rem] rounded-full bg-[#343437]" style={{ flexGrow: s.duration, flexBasis: 0 }} />
-            ))}
-            {active && (
-              <span
-                className={cn("relative h-full min-w-[0.375rem] overflow-hidden rounded-full", status === "paused" ? "bg-[#4a3d26]" : "bg-[#2c446f]")}
-                style={{ flexGrow: Math.max(activeElapsed, 0.02), flexBasis: 0 }}
+          <div aria-live="polite" className="mt-2.5 flex h-9 items-center gap-2 overflow-hidden rounded-[8px] bg-[#161618] pl-1.5 pr-2.5">
+            <Morph id={`${shown?.id ?? "none"}:${status}`} y={16.8} className="min-w-0 flex-1">
+              {shown ? (
+                <span className="flex min-w-0 flex-1 items-center gap-[7px]">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-card text-white ring-card [&_svg]:size-[14px]">{shown.icon}</span>
+                  <span className={cn("min-w-0 flex-1 truncate text-[12px] leading-[15px]", lit ? shineText : paused || cancelled ? "text-white/28" : "text-white", !(paused || cancelled) && "font-medium", lit && "font-medium")}>{task}</span>
+                </span>
+              ) : (
+                <span className="pl-1 text-[12px] text-faint">{task}</span>
+              )}
+            </Morph>
+            <span
+              role="timer"
+              aria-label={t.runningFor(Math.floor(run))}
+              className="shrink-0 animate-[ui-in_0.38s_var(--ease-grow)_both] text-[12px] leading-[15px] tabular-nums text-subtle [--in-blur:3px] [--in-scale:0.88] [--in-y:0px]"
+            >
+              {clockFmt(run)}
+            </span>
+          </div>
+
+          {started && (
+            <>
+              <div
+                role="img"
+                aria-label={bar.length ? t.stepTimingSummary(bar.map((b) => `${b.label}, ${t.stepDuration(b.seconds)}`)) : t.stepTiming}
+                className="mt-3 flex h-1.5 gap-0.5"
               >
-                {status === "running" && (
-                  <span className="absolute inset-0 animate-shimmer bg-[linear-gradient(90deg,transparent_30%,rgb(160_190_240/0.55)_50%,transparent_70%)] bg-[length:200%_100%]" />
-                )}
+                {bar.map((b) => (
+                  <span
+                    key={b.id}
+                    style={{ flexGrow: b.grow, flexBasis: 0, "--grow-radius": "3px" } as CSSProperties}
+                    className={cn(
+                      "h-full min-w-[3px] animate-[ui-grow-x_0.42s_var(--ease-grow)_backwards] rounded-[3px] transition-[flex-grow,background-color] [transition-duration:300ms,400ms] [transition-timing-function:linear,ease]",
+                      b.live ? "bg-[#5b9aff]/28" : b.cancelled ? "bg-white/40" : "bg-white/9",
+                    )}
+                  />
+                ))}
+              </div>
+              {listed.length > 0 && (
+                <ol className="mt-3 flex flex-col-reverse" aria-label={t.finishedSteps}>
+                  {listed.map(({ step: s, duration, text }) => (
+                    <li key={s.id} className="animate-[ui-in_0.46s_var(--ease-grow)_backwards] [--in-blur:2px] [--in-y:-6px]">
+                      <button
+                        type="button"
+                        aria-label={t.stepDetails(text)}
+                        onClick={() => onStepClick?.(s)}
+                        className="flex h-[26px] w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-white/5"
+                      >
+                        <span className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-card text-subtle ring-card [&_svg]:size-[11px]">{s.icon}</span>
+                        <span className="min-w-0 flex-1 truncate text-[12px] leading-[15px] text-fg-soft">{text}</span>
+                        <span className="text-[12px] leading-[15px] tabular-nums text-faint">{t.stepDuration(duration)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </>
+          )}
+
+          <footer className="mt-3 flex h-6 items-center">
+            {(status === "running" || status === "paused") && (
+              <span className="flex animate-[ui-in_0.38s_var(--ease-grow)_both] gap-1 [--in-blur:3px] [--in-scale:0.88] [--in-y:0px]">
+                <button
+                  type="button"
+                  className={ghostBtn}
+                  onClick={() => {
+                    setPaused((p) => !p);
+                    (paused ? onResume : onPause)?.();
+                  }}
+                >
+                  {paused ? <Play className="fill-current" /> : <Pause strokeWidth={2.5} />}
+                  <Morph id={paused ? "resume" : "pause"} y={0} scale={0.88} blur={3}>
+                    {paused ? t.resume : t.pause}
+                  </Morph>
+                </button>
+                <button
+                  type="button"
+                  className={ghostBtn}
+                  onClick={() => {
+                    setCancelled(true);
+                    onCancel?.();
+                  }}
+                >
+                  <X strokeWidth={2} />
+                  {t.cancel}
+                </button>
               </span>
             )}
-          </div>
-          {doneSteps.length > 0 && (
-            <ol className="mt-[0.75rem] flex flex-col-reverse" aria-label={t.finishedSteps}>
-              {(finished ? doneSteps.slice(0, -1) : doneSteps).map((s) => (
-                <li key={s.id} className="flex h-[1.625rem] animate-slide-up items-center gap-2 pl-[0.4375rem] pr-2">
-                  <span className="flex size-[1.1875rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-line bg-[#1e1e20]">{s.icon}</span>
-                  <span className="min-w-0 flex-1 truncate text-[0.75rem] text-muted">{s.doneLabel}</span>
-                  <span className="text-[0.75rem] tabular-nums text-subtle">{t.stepDuration(s.duration)}</span>
-                </li>
-              ))}
-            </ol>
-          )}
+            <span className="ml-auto text-[11px] tabular-nums text-white/28">
+              {counter}/{cancelled ? counter : steps.length}
+            </span>
+            <button
+              type="button"
+              onClick={onOpenLog}
+              className="-mr-1 ml-2 flex h-[26px] items-center gap-[5px] rounded-md px-2 text-[12px] font-medium text-subtle transition-colors duration-150 hover:bg-white/7 hover:text-white/90 [&_svg]:size-3"
+            >
+              {t.log} <ArrowUpRight strokeWidth={2} />
+            </button>
+          </footer>
         </>
       )}
-
-      <footer className="mt-[0.8125rem] flex h-6 items-center gap-1">
-        {(status === "running" || status === "paused") && (
-          <>
-            <button
-              type="button"
-              className={ghostBtn}
-              onClick={() => {
-                setPaused((p) => !p);
-                (paused ? onResume : onPause)?.();
-              }}
-            >
-              {paused ? <Play className="size-[0.5625rem] fill-current" /> : <Pause className="size-[0.5625rem]" strokeWidth={2.5} />}
-              {paused ? t.resume : t.pause}
-            </button>
-            <button
-              type="button"
-              className={ghostBtn}
-              onClick={() => {
-                setCancelled(true);
-                onCancel?.();
-              }}
-            >
-              <X className="size-[0.625rem]" strokeWidth={2} />
-              {t.cancel}
-            </button>
-          </>
-        )}
-        <span className="ml-auto text-[0.71875rem] tabular-nums text-subtle">
-          {Math.min(steps.length, Math.max(1, current + 1))}/{steps.length}
-        </span>
-        <button
-          type="button"
-          onClick={onOpenLog}
-          className="ml-[0.625rem] flex h-6 items-center gap-[0.4375rem] rounded-sm px-[0.375rem] text-[0.71875rem] font-medium text-muted transition-colors hover:bg-raised hover:text-fg"
-        >
-          {t.log} <ArrowUpRight className="size-[0.625rem]" strokeWidth={2} />
-        </button>
-      </footer>
     </section>
   );
 }
