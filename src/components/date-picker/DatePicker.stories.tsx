@@ -5,6 +5,16 @@ import { DatePicker } from "./DatePicker";
 
 const today = new Date(2026, 11, 10);
 
+const nextWeekday = (from: Date) => {
+  const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  return d;
+};
+const startOfToday = () => {
+  const n = new Date();
+  return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+};
+
 const meta = {
   title: "Forms/Date Picker",
   component: DatePicker,
@@ -24,18 +34,24 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/date-picker-dark.mp4`). */
 export const Overview: Story = {
-  render: (args) => (
-    <div className="flex w-[325px] flex-col gap-[18px] rounded-xl border border-line bg-sunken p-5 shadow-card">
-      <DatePicker
-        {...args}
-        label="First run"
-        defaultValue={new Date(2026, 11, 11)}
-        description="Research Agent only runs on weekdays."
-        isDateDisabled={(d) => d.getDay() === 0 || d.getDay() === 6}
-      />
-      <DatePicker {...args} label="Stop after" optional placeholder="Keeps running" clearable />
-    </div>
-  ),
+  render: (args) => {
+    const now = startOfToday();
+    return (
+      <div className="flex w-[320px] flex-col gap-[18px] rounded-[10px] bg-sunken p-5 ring-card">
+        <DatePicker
+          {...args}
+          today={now}
+          minDate={now}
+          animateIn
+          label="First run"
+          defaultValue={nextWeekday(now)}
+          description="Research Agent only runs on weekdays."
+          isDateDisabled={(d) => d.getDay() === 0 || d.getDay() === 6}
+        />
+        <DatePicker {...args} today={now} minDate={now} label="Stop after" optional placeholder="Keeps running" clearable />
+      </div>
+    );
+  },
 };
 
 export const Playground: Story = { args: { label: "Start date", defaultValue: new Date(2026, 11, 11) } };

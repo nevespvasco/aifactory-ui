@@ -1,4 +1,5 @@
-import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import { motion } from "motion/react";
 import { cn } from "@/lib/cn";
 
 // api-audit-ignore format the default `locale` is the original "en-US" so the look does not change; apps pass `locale` or `formatCount`.
@@ -16,8 +17,12 @@ export interface ReactionBarItem {
   toggle?: boolean;
   /** Initial active state of a toggle. */
   active?: boolean;
-  /** Icon and text colour while active. */
+  /** Icon and text colour while active (also tints the background and ring). Defaults to the accent blue. */
   activeColor?: string;
+  /** Names the count for assistive tech, e.g. `(n) => `${n} likes``. Defaults to the formatted count. */
+  countLabel?: (count: number) => string;
+  /** Hides the count while it is 0, so a toggle can start as an icon and grow a count once active. */
+  hideZero?: boolean;
   /** Fills the icon while active (hearts, bookmarks). */
   fillWhenActive?: boolean;
   /** Disables the button. */
@@ -45,11 +50,33 @@ export interface ReactionBarProps extends Omit<HTMLAttributes<HTMLDivElement>, "
   labels?: Partial<ReactionBarLabels>;
   /** Accessible name of the toolbar. */
   "aria-label"?: string;
+  /** Roll the counts in on the first paint too (a changed count always rolls). */
+  animateIn?: boolean;
   /** Class for the root. */
   className?: string;
 }
 
 const defaultLabels: ReactionBarLabels = { reactions: "Reactions" };
+
+/** A count whose changed digits roll in from below. */
+function RollingCount({ text, animateIn }: { text: string; animateIn?: boolean }) {
+  const [first, setFirst] = useState(true);
+  useEffect(() => setFirst(false), []);
+  const roll = !first || !!animateIn;
+  const chars = [...text];
+  return (
+    <span className="flex pr-[3.5px] pl-[7.5px]">
+      {chars.map((ch, i) => {
+        const fromRight = chars.length - 1 - i;
+        return (
+          <span key={`${fromRight}-${ch}`} className={cn("block py-[3px]", roll && "animate-[ui-in_0.4s_cubic-bezier(0.85,0,0.15,1)_both] [--in-y:14px]")}>
+            {ch}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 /** Row of post reactions: like, reply, repost, share. Toggles animate their icon and roll their count. */
 export function ReactionBar({
@@ -59,6 +86,7 @@ export function ReactionBar({
   locale = "en-US",
   formatCount = (count) => count.toLocaleString(locale),
   labels,
+  animateIn,
   className,
   ...props
 }: ReactionBarProps) {
@@ -67,17 +95,20 @@ export function ReactionBar({
   useEffect(() => setActive(Object.fromEntries(items.map((i) => [i.id, !!i.active]))), [items]);
 
   return (
-    <div {...props} role="toolbar" aria-label={props["aria-label"] ?? t.reactions} className={cn("flex items-center gap-[0.3125rem]", className)}>
+    <div {...props} role="group" aria-label={props["aria-label"] ?? t.reactions} className={cn("flex items-center gap-[5px]", className)}>
       {items.map((item) => {
         const on = !!active[item.id];
         const count = item.count === undefined ? undefined : item.count + (item.toggle && on && !item.active ? 1 : 0) - (item.toggle && !on && item.active ? 1 : 0);
+        const shown = count !== undefined && !(item.hideZero && count === 0);
+        const tint = { "--rb-fg": item.activeColor ?? "#4fb0fe", "--rb-bg": item.activeColor ?? "#4d8dff" } as CSSProperties;
         return (
           <button
             key={item.id}
             type="button"
             disabled={item.disabled}
-            aria-label={count === undefined ? item.label : `${item.label}, ${formatCount(count)}`}
+            aria-label={shown ? `${item.label}, ${(item.countLabel ?? formatCount)(count)}` : item.label}
             aria-pressed={item.toggle ? on : undefined}
+            data-on={on || undefined}
             onClick={() => {
               if (item.toggle) {
                 setActive((prev) => ({ ...prev, [item.id]: !on }));
@@ -85,29 +116,28 @@ export function ReactionBar({
               }
               onAction?.(item.id);
             }}
-            style={on && item.activeColor ? { color: item.activeColor } : undefined}
+            style={tint}
             className={cn(
-              "group flex h-9 items-center gap-2 rounded-[0.625rem] border border-line bg-[#1c1c1e] text-[1rem] tabular-nums text-[#a8a8ad]",
-              "transition-[background-color,color,border-color,transform] duration-150 ease-out-quint",
-              "hover:border-line-strong hover:bg-[#242426] hover:text-fg active:scale-[0.96] disabled:pointer-events-none disabled:opacity-45",
-              count === undefined ? "w-[2.5625rem] justify-center" : "pl-[0.6875rem] pr-3",
+              "group flex h-[36.5px] items-center rounded-lg text-[17px] font-medium text-white/62 tabular-nums ring-inset-soft",
+              "[transition:color_0.16s_ease,background-color_0.09s_ease,box-shadow_0.16s_ease]",
+              "hover:bg-white/4 hover:text-white/90 disabled:pointer-events-none disabled:opacity-45",
+              "data-[on]:bg-[color-mix(in_srgb,var(--rb-bg)_14%,transparent)] data-[on]:text-(--rb-fg) data-[on]:shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--rb-bg)_40%,transparent)]",
+              shown ? "pr-[9.5px] pl-[10.5px]" : "pr-2.5 pl-[10.5px]",
             )}
           >
-            <span
+            <motion.span
               key={String(on)}
+              initial={on && item.toggle ? { scale: 1 } : false}
+              animate={{ scale: on && item.toggle ? [1, 1.25, 1] : 1 }}
+              transition={{ duration: 0.32, ease: [0.65, 0, 0.35, 1] }}
               className={cn(
-                "flex size-5 items-center justify-center [&_svg]:size-5 [&_svg]:stroke-[1.5]",
-                item.toggle && on && "animate-pop-in [animation-duration:0.35s] [animation-timing-function:var(--ease-spring)]",
+                "flex size-[21px] items-center justify-center text-white/46 transition-colors duration-160 group-hover:text-white/90 group-data-[on]:text-(--rb-fg) [&_svg]:size-[21px] [&_svg]:stroke-[1.5]",
                 on && item.fillWhenActive && "[&_svg]:fill-current",
               )}
             >
               {item.icon}
-            </span>
-            {count !== undefined && (
-              <span key={count} className={cn(item.toggle && count !== item.count && "animate-slide-up")}>
-                {formatCount(count)}
-              </span>
-            )}
+            </motion.span>
+            {shown && <RollingCount text={formatCount(count)} animateIn={animateIn} />}
           </button>
         );
       })}

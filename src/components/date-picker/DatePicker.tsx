@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { Popover } from "radix-ui";
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { motion } from "motion/react";
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -317,6 +318,145 @@ export function CalendarPanel({ defaultFocusedDate, minDate, maxDate, selected, 
 }
 
 /* ------------------------------------------------------------------ */
+/* Calendar used inside DatePicker                                     */
+/* ------------------------------------------------------------------ */
+
+const calNav =
+  "grid size-7 place-items-center rounded-md text-white/50 transition-colors hover:bg-white/8 hover:text-white " +
+  "disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-4 [&_svg]:stroke-[1.5]";
+
+interface DatePickerCalendarProps {
+  selected: Date | null;
+  today?: Date;
+  weekStartsOn: WeekDay;
+  locale: string;
+  labels: CalendarHeaderLabels;
+  minDate?: Date;
+  maxDate?: Date;
+  isDisabled: (date: Date) => boolean;
+  onSelect: (date: Date) => void;
+}
+
+function DatePickerCalendar({ selected, today, weekStartsOn, locale, labels, minDate, maxDate, isDisabled, onSelect }: DatePickerCalendarProps) {
+  const now = today ?? new Date();
+  const [focused, setFocused] = useState(() => startOfDay(selected ?? now));
+  const [month, setMonth] = useState(() => startOfMonth(focused));
+  const [dir, setDir] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+  const mounted = useRef(false);
+
+  const move = (d: Date) => {
+    setDir(Math.sign(startOfMonth(d).getTime() - month.getTime()));
+    setFocused(d);
+    setMonth(startOfMonth(d));
+  };
+  const goMonth = (n: number) => move(addMonths(focused, n));
+
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
+    ref.current?.querySelector<HTMLButtonElement>('button[tabindex="0"]')?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focused.getTime()]);
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    const col = (focused.getDay() - weekStartsOn + 7) % 7;
+    const map: Record<string, Date | undefined> = {
+      ArrowLeft: addDays(focused, -1),
+      ArrowRight: addDays(focused, 1),
+      ArrowUp: addDays(focused, -7),
+      ArrowDown: addDays(focused, 7),
+      PageUp: addMonths(focused, e.shiftKey ? -12 : -1),
+      PageDown: addMonths(focused, e.shiftKey ? 12 : 1),
+      Home: addDays(focused, -col),
+      End: addDays(focused, 6 - col),
+    };
+    const next = map[e.key];
+    if (next) {
+      e.preventDefault();
+      move(next);
+    }
+  };
+
+  const title = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(month);
+  const ariaFmt = new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  const longDays = new Intl.DateTimeFormat(locale, { weekday: "long" });
+  const shortDays = getWeekdayLabels(weekStartsOn, locale, "short");
+  const weeks = getMonthGrid(month, weekStartsOn);
+  const prevDisabled = !!minDate && compareDays(addDays(startOfMonth(month), -1), minDate) < 0;
+  const nextDisabled = !!maxDate && compareDays(addMonths(startOfMonth(month), 1), maxDate) > 0;
+
+  return (
+    <div ref={ref} className="flex flex-col">
+      <div className="mb-1 flex h-7 items-center gap-1">
+        <button type="button" aria-label={labels.previousMonth} className={calNav} disabled={prevDisabled} onClick={() => goMonth(-1)}>
+          <ChevronLeft />
+        </button>
+        <span key={title} aria-live="polite" className="flex-1 animate-[ui-fade_0.22s_var(--ease-out-quint)_both] text-center text-[0.8125rem] font-medium text-white">
+          {title}
+        </span>
+        <button type="button" aria-label={labels.nextMonth} className={calNav} disabled={nextDisabled} onClick={() => goMonth(1)}>
+          <ChevronRight />
+        </button>
+      </div>
+      <div role="grid" onKeyDown={onKeyDown}>
+        <div role="row" className="grid grid-cols-7">
+          {shortDays.map((l, i) => (
+            <span key={l} role="columnheader" aria-label={longDays.format(new Date(2023, 0, 1 + ((i + weekStartsOn) % 7)))} className="flex h-6 items-center justify-center">
+              <abbr className="text-[0.625rem] font-medium tracking-[0.5px] text-white/46 no-underline">{l.slice(0, 2)}</abbr>
+            </span>
+          ))}
+        </div>
+        <div
+          key={month.getTime()}
+          style={{ "--in-x": `${(dir || 1) * 12}px`, "--in-y": "0px" } as React.CSSProperties}
+          className="animate-[ui-in_0.26s_var(--ease-out-quint)_both]"
+        >
+          {weeks.map((week, wi) => (
+            <div key={wi} role="row" className="grid grid-cols-7">
+              {week.map((date) => {
+                const outside = !isSameMonth(date, month);
+                const disabled = isDisabled(date);
+                const sel = isSameDay(date, selected);
+                const isToday = isSameDay(date, now);
+                return (
+                  <span key={date.getTime()} role="gridcell" aria-selected={sel || undefined} className="flex size-8 items-center justify-center">
+                    <motion.button
+                      type="button"
+                      initial={sel ? { scale: 0.82 } : false}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 0.38, ease: [0.34, 1.56, 0.64, 1] }}
+                      tabIndex={isSameDay(date, focused) ? 0 : -1}
+                      disabled={disabled}
+                      aria-label={ariaFmt.format(date)}
+                      aria-current={isToday ? "date" : undefined}
+                      onClick={() => onSelect(date)}
+                      className={cn(
+                        "size-7 rounded-[6px] text-[0.8125rem] tabular-nums outline-none transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:pointer-events-none",
+                        sel
+                          ? "bg-solid font-medium text-[#111113]"
+                          : cn(
+                              !disabled && "hover:bg-white/8",
+                              isToday ? "font-medium text-[#4fb0fe]" : disabled ? "text-white/28" : outside ? "text-white/46" : "text-white/90",
+                            ),
+                      )}
+                    >
+                      {date.getDate()}
+                    </motion.button>
+                  </span>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* DatePicker                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -375,28 +515,57 @@ export interface DatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, "o
   clearable?: boolean;
   /** Id for the trigger button. */
   id?: string;
+  /** Play the entrance of the value and the description on the first paint too (later changes always animate). */
+  animateIn?: boolean;
+}
+
+const enterValue = "animate-[ui-in_0.24s_var(--ease-out-quint)_both] [--in-y:3px]";
+const enterMessage = "animate-[ui-in_0.26s_var(--ease-out-quint)] [--in-y:-3px] [--in-blur:2px]";
+
+/** True for content that changed after the first paint, or always when `animateIn` asks for the first paint too. */
+function useEnter(content: unknown, animateIn?: boolean) {
+  const first = useRef<unknown>(content);
+  const changed = first.current !== content;
+  useEffect(() => {
+    if (changed) first.current = undefined;
+  });
+  return !!animateIn || changed;
 }
 
 /** Trigger button (calendar icon, value / placeholder, chevron). Reusable by range pickers. */
 export const DatePickerTrigger = forwardRef<
   HTMLButtonElement,
-  React.ButtonHTMLAttributes<HTMLButtonElement> & { placeholder?: ReactNode; hasValue?: boolean }
->(function DatePickerTrigger({ children, placeholder, hasValue, className, ...props }, ref) {
+  React.ButtonHTMLAttributes<HTMLButtonElement> & {
+    placeholder?: ReactNode;
+    hasValue?: boolean;
+    /** Play the value's entrance on the first paint too (a changed value always animates). */
+    animateIn?: boolean;
+  }
+>(function DatePickerTrigger({ children, placeholder, hasValue, animateIn, className, ...props }, ref) {
+  const text = hasValue ? children : placeholder;
+  const enter = useEnter(text, animateIn);
   return (
     <button
       ref={ref}
       type="button"
       className={cn(
-        "flex h-[1.9375rem] w-full items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-left text-[0.8125rem] " +
-          "transition-colors hover:bg-raised disabled:pointer-events-none disabled:opacity-45" +
-          "data-[state=open]:bg-raised",
+        "group flex h-8 w-full items-center gap-2 rounded-[7px] bg-surface pr-2 pl-2.5 text-left text-[0.8125rem] ring-card-strong " +
+          "transition-shadow hover:shadow-[0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_0_rgb(0_0_0/0.4)] " +
+          "data-[state=open]:shadow-[0_0_0_1px_rgb(255_255_255/0.3),0_1px_2px_0_rgb(0_0_0/0.4)] disabled:pointer-events-none disabled:opacity-45",
         className,
       )}
       {...props}
     >
-      <CalendarDays className="size-4 shrink-0 stroke-[1.5] text-muted" />
-      <span className={cn("flex-1 truncate", hasValue ? "text-fg" : "text-subtle")}>{hasValue ? children : placeholder}</span>
-      <ChevronDown className="size-4 shrink-0 stroke-[1.5] text-muted" />
+      <Calendar className="size-4 shrink-0 stroke-[1.5] text-white/50" />
+      <span
+        key={typeof text === "string" ? text : undefined}
+        className={cn("flex-1 truncate", hasValue ? "tabular-nums" : "", hasValue ? "text-white/90" : "text-white/28", enter && enterValue)}
+      >
+        {text}
+      </span>
+      <span className="grid size-4 shrink-0 place-items-center transition-transform duration-240 ease-out-quint group-data-[state=open]:[transform:rotate(180deg)]">
+        <ChevronDown className="size-3.5 stroke-[1.5] text-white/50" />
+      </span>
     </button>
   );
 });
@@ -434,6 +603,7 @@ export function DatePicker({
   clearable,
   className,
   id,
+  animateIn,
   ...rest
 }: DatePickerProps) {
   const auto = useId();
@@ -448,26 +618,33 @@ export function DatePicker({
     },
   });
   const [open, setOpen] = useControllableState({ value: openProp, defaultValue: defaultOpen, onChange: onOpenChange });
+  const enter = useEnter(description, animateIn);
   const disabledFn = (d: Date) =>
     (!!minDate && compareDays(d, minDate) < 0) || (!!maxDate && compareDays(d, maxDate) > 0) || !!isDateDisabled?.(d);
 
   return (
     <div className={cn("flex flex-col", className)} {...rest}>
       {label && (
-        <label htmlFor={triggerId} className="mb-1.5 flex items-baseline gap-2 text-[0.8125rem] font-medium text-fg">
-          {label}
-          {optional && <span className="text-[0.75rem] font-normal text-subtle">{t.optional}</span>}
-        </label>
+        <div className="mb-1.5 flex items-baseline gap-1.5">
+          <label htmlFor={triggerId} className="text-[0.8125rem] font-medium text-white/92">
+            {label}
+          </label>
+          {optional && <span className="text-[0.75rem] leading-4 text-muted">{t.optional}</span>}
+        </div>
       )}
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>
-          <DatePickerTrigger id={triggerId} disabled={disabled} hasValue={!!value} placeholder={placeholder ?? t.placeholder}>
+          <DatePickerTrigger id={triggerId} disabled={disabled} animateIn={animateIn} hasValue={!!value} placeholder={placeholder ?? t.placeholder}>
             {value && (formatValue ?? ((d) => formatDate(d, locale)))(value)}
           </DatePickerTrigger>
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Content align={align} sideOffset={6} className={datePickerPopoverClass}>
-            <CalendarPanel
+          <Popover.Content
+            align={align}
+            sideOffset={6}
+            className="z-50 w-60 animate-[ui-in_0.26s_var(--ease-out-quint)_both] rounded-[10px] bg-canvas p-2 shadow-[0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_32px_-8px_rgb(0_0_0/0.6)] outline-none [--in-scale:0.98] [--in-y:-4px]"
+          >
+            <DatePickerCalendar
               selected={value}
               today={today}
               weekStartsOn={weekStartsOn}
@@ -476,7 +653,6 @@ export function DatePicker({
               minDate={minDate}
               maxDate={maxDate}
               isDisabled={disabledFn}
-              autoFocus
               onSelect={(d) => {
                 const next = clearable && isSameDay(d, value) ? null : d;
                 setValue(next);
@@ -486,7 +662,11 @@ export function DatePicker({
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
-      {description && <p className="mt-1.5 text-[0.75rem] leading-4 text-subtle">{description}</p>}
+      {description && (
+        <p key={typeof description === "string" ? description : undefined} className={cn("mt-1.5 text-[0.75rem] leading-4 text-muted", enter && enterMessage)}>
+          {description}
+        </p>
+      )}
     </div>
   );
 }
