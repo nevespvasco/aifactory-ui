@@ -29,7 +29,7 @@ const issues: AgentIssue[] = [
   {
     id: "auth-key",
     icon: <Key />,
-    color: "#ec4899",
+    color: "#ee3e9e",
     refKind: "pull-request",
     refLabel: "#412",
     time: "4 min ago",
@@ -38,7 +38,7 @@ const issues: AgentIssue[] = [
       "New accounts failed to create sessions once the signing key rotated. Triage found the cause and is preparing a patch for the session service.",
     priority: "high",
     stats: [users(78)],
-    agent: { name: "Triage", color: "#4f7fe8", pattern: ["000", "101", "111"] },
+    agent: { name: "Triage", color: "#4d8dff", pattern: ["000", "101", "111"] },
   },
   {
     id: "csv-export",
@@ -52,7 +52,7 @@ const issues: AgentIssue[] = [
       "Customers asked to download their invoices in bulk. Coder is adding an export with date range and currency filters to the billing page.",
     priority: "medium",
     stats: [{ label: "+214", title: "214 lines added" }, { label: "−12", title: "12 lines removed" }],
-    agent: { name: "Coder", color: "#8b5cf6", pattern: ["101", "010", "110"] },
+    agent: { name: "Coder", color: "#8b5cf6", pattern: ["101", "101", "010"] },
   },
   {
     id: "search-latency",
@@ -61,12 +61,12 @@ const issues: AgentIssue[] = [
     refKind: "issue",
     refLabel: "#398",
     time: "32 min ago",
-    title: "Search results take seconds on large workspaces",
+    title: "Upgrade the app to React 19.2",
     description:
       "P95 latency tripled after the index rebuild. Profiler is tracing the slow query path and comparing it with last week's plan.",
     priority: "high",
     stats: [users(240)],
-    agent: { name: "Profiler", color: "#14a89a", pattern: ["010", "111", "010"] },
+    agent: { name: "Profiler", color: "#14a89a", pattern: ["010", "111", "010"], working: false },
   },
   {
     id: "webhook-retries",
@@ -75,12 +75,12 @@ const issues: AgentIssue[] = [
     refKind: "pull-request",
     refLabel: "#405",
     time: "1 h ago",
-    title: "Retry failed webhook deliveries with backoff",
+    title: "API docs updated for v2.4",
     description:
       "Deliveries were dropped after a single timeout. Reviewer is checking the new retry queue and its idempotency keys.",
     priority: "medium",
     stats: [{ label: "+96", title: "96 lines added" }, { label: "−31", title: "31 lines removed" }],
-    agent: { name: "Reviewer", color: "#f0883a", pattern: ["111", "101", "111"], status: "is reviewing" },
+    agent: { name: "Reviewer", color: "#f0883a", pattern: ["111", "111", "101"] },
   },
   {
     id: "orders-index",
@@ -89,7 +89,7 @@ const issues: AgentIssue[] = [
     refKind: "branch",
     refLabel: "chore/orders-index",
     time: "2 h ago",
-    title: "Add a composite index to the orders table",
+    title: "Researcher loops on a rate-limited tool",
     description:
       "The dashboard query scans the whole table. Migrator is building the index concurrently and watching replication lag.",
     priority: "low",
@@ -103,12 +103,12 @@ const issues: AgentIssue[] = [
     refKind: "issue",
     refLabel: "#377",
     time: "3 h ago",
-    title: "Invite emails land in spam for Outlook users",
+    title: "Round invoice totals once, not per line",
     description:
       "DKIM alignment fails for the new sending domain. Triage reproduced it and is drafting the DNS change for review.",
     priority: "urgent",
     stats: [users(31)],
-    agent: { name: "Triage", color: "#4f7fe8", pattern: ["000", "101", "111"] },
+    agent: { name: "Triage", color: "#4d8dff", pattern: ["000", "101", "111"] },
   },
 ];
 

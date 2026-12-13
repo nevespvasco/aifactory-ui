@@ -1,6 +1,5 @@
 import { useId, type HTMLAttributes, type ReactNode } from "react";
 import { Check } from "lucide-react";
-import { Button } from "@/components/button";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -15,6 +14,8 @@ export interface Tip {
   action: string;
   /** Renders the button in the solid primary style (one upsell per panel). */
   emphasis?: boolean;
+  /** Text that replaces the button once the tip is done. Defaults to `labels.done`. */
+  doneLabel?: string;
   /** Initial done state (uncontrolled) or current state (with `done` on the panel). */
   done?: boolean;
 }
@@ -55,6 +56,14 @@ export interface TipsPanelProps extends Omit<HTMLAttributes<HTMLElement>, "title
   closeLabel?: string;
   /** Called when the footer button is pressed. Omit to hide the footer. */
   onClose?: () => void;
+  /** Controlled visibility. The footer button closes the panel with a fade and shrink. */
+  open?: boolean;
+  /** Initial visibility when uncontrolled. */
+  defaultOpen?: boolean;
+  /** Called when the panel opens or closes. */
+  onOpenChange?: (open: boolean) => void;
+  /** Play the staggered entrance of the cards when the panel mounts. */
+  animateOnMount?: boolean;
   /** Height of the scrolling grid in px. */
   bodyHeight?: number;
   /** Override any built-in UI text. */
@@ -64,7 +73,7 @@ export interface TipsPanelProps extends Omit<HTMLAttributes<HTMLElement>, "title
 /** Inline keyboard-shortcut chip for tip copy. */
 export function TipKbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="mx-0.5 inline-flex h-[1.125rem] items-center rounded-[0.3125rem] border border-line bg-sunken px-1 align-[1px] font-sans text-[0.6875rem] font-medium text-fg-soft">
+    <kbd className="mx-0.5 inline-flex h-3.5 items-center rounded-[5px] bg-[#1c1c1e] px-[3px] align-[1px] font-sans text-[0.6875rem] font-medium text-white/90 ring-card">
       {children}
     </kbd>
   );
@@ -80,6 +89,10 @@ export function TipsPanel({
   onDoneChange,
   closeLabel,
   onClose,
+  open,
+  defaultOpen = true,
+  onOpenChange,
+  animateOnMount,
   bodyHeight = 330,
   labels,
   className,
@@ -92,6 +105,7 @@ export function TipsPanel({
     defaultValue: defaultDone ?? tips.filter((x) => x.done).map((x) => x.id),
     onChange: onDoneChange,
   });
+  const [isOpen, setOpen] = useControllableState<boolean>({ value: open, defaultValue: defaultOpen, onChange: onOpenChange });
   const mark = (tip: Tip) => {
     onAction?.(tip.id, tip);
     setCompleted((c) => (c.includes(tip.id) ? c : [...c, tip.id]));
@@ -100,50 +114,62 @@ export function TipsPanel({
   return (
     <section
       {...rest}
-      aria-labelledby={`${uid}-title`}
-      className={cn("flex w-[45rem] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card", className)}
+      aria-label={title == null || typeof title === "string" ? (title ?? t.tips) : undefined}
+      aria-labelledby={title == null || typeof title === "string" ? undefined : `${uid}-title`}
+      aria-hidden={isOpen ? undefined : true}
+      className={cn(
+        "flex w-[45rem] max-w-full flex-col overflow-hidden rounded-[10px] bg-surface ring-card",
+        "[transition-property:opacity,transform,visibility] [transition-duration:260ms,320ms,0s] [transition-timing-function:ease,var(--ease-out-quint),linear]",
+        !isOpen && "invisible opacity-0 [transform:scale(0.98)] [transition-delay:0s,0s,320ms]",
+        className,
+      )}
     >
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-line px-4">
-        <h2 id={`${uid}-title`} className="text-[0.9375rem] font-medium text-fg">
+      <header className="flex h-[49px] shrink-0 items-center justify-between border-b border-white/8 px-4">
+        <h2 id={`${uid}-title`} className="text-[0.9375rem] font-medium leading-[19px] text-white">
           {title ?? t.tips}
         </h2>
-        <span className="text-xs tabular-nums text-subtle" aria-live="polite">
+        <span className="text-xs tabular-nums text-white/46" aria-live="polite">
           {t.progress(completed.length, tips.length)}
         </span>
       </header>
       <ul
-        tabIndex={0}
         aria-label={t.tips}
-        className="grid grid-cols-3 gap-2 overflow-y-auto p-3 [&>li]:px-[0.6875rem] [scrollbar-color:var(--color-hover)_transparent] [scrollbar-width:thin]"
+        className="grid grid-cols-3 gap-2 overflow-y-auto p-3 [scrollbar-color:var(--color-hover)_transparent] [scrollbar-width:thin]"
         style={{ maxHeight: bodyHeight }}
       >
-        {tips.map((tip) => {
+        {tips.map((tip, i) => {
           const isDone = completed.includes(tip.id);
           return (
             <li
               key={tip.id}
+              style={animateOnMount ? { animationDelay: `${80 + i * 50}ms` } : undefined}
               className={cn(
-                "flex min-h-[7.625rem] flex-col rounded-lg border border-line bg-[#1c1c1e] px-2.5 py-[0.6875rem] transition-[border-color,opacity] duration-200 ease-out-quint",
-                !isDone && "hover:border-line-strong",
+                "flex flex-col rounded-[8px] px-3 pb-3 pt-3.5 ring-inset-soft [transition:background-color_0.26s_ease]",
+                isDone && "bg-white/3",
+                animateOnMount && "animate-[ui-in_0.48s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:4px]",
               )}
             >
-              <h3 className={cn("text-[0.8125rem] font-medium leading-5", isDone ? "text-muted" : "text-fg")}>{tip.title}</h3>
-              <p className={cn("mt-0.5 text-[0.8125rem] leading-5", isDone ? "text-subtle" : "text-muted")}>{tip.body}</p>
+              <h3 className="text-[0.8125rem] font-medium leading-4 text-white">{tip.title}</h3>
+              <p className="mt-1 text-[0.8125rem] leading-5 text-white/62">{tip.body}</p>
               <div className="mt-auto pt-3">
                 {isDone ? (
-                  <span className="inline-flex h-7 animate-fade-in items-center gap-1.5 text-[0.8125rem] text-success">
+                  <span className="inline-flex h-7 animate-[ui-pop_0.36s_var(--ease-out-quint)_backwards] items-center gap-1.5 text-[0.8125rem] font-medium text-[#5fc88a] [--pop-from:0.94]">
                     <Check className="size-3.5 stroke-2" />
-                    {t.done}
+                    {tip.doneLabel ?? t.done}
                   </span>
                 ) : (
-                  <Button
-                    size="sm"
-                    variant={tip.emphasis ? "primary" : "secondary"}
-                    className="text-[0.8125rem]"
+                  <button
+                    type="button"
+                    className={cn(
+                      "h-7 rounded-[6px] px-2.5 text-[0.8125rem] font-medium transition-[background-color,box-shadow]",
+                      tip.emphasis
+                        ? "bg-white/90 text-[#1c1c1e] hover:bg-white/80 light:bg-solid light:text-solid-fg light:hover:bg-solid-hover"
+                        : "bg-[#232326] text-white ring-card hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)] light:bg-surface light:text-fg",
+                    )}
                     onClick={() => mark(tip)}
                   >
                     {tip.action}
-                  </Button>
+                  </button>
                 )}
               </div>
             </li>
@@ -151,10 +177,17 @@ export function TipsPanel({
         })}
       </ul>
       {onClose ? (
-        <footer className="flex h-11 shrink-0 items-center justify-end border-t border-line px-2">
-          <Button size="sm" className="text-[0.8125rem]" onClick={onClose}>
+        <footer className="flex h-[45px] shrink-0 items-center justify-end border-t border-white/8 px-2">
+          <button
+            type="button"
+            className="h-7 rounded-[6px] bg-[#232326] px-2.5 text-[0.8125rem] font-medium text-white transition-[background-color,box-shadow] ring-card hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)] light:bg-surface light:text-fg"
+            onClick={() => {
+              onClose?.();
+              setOpen(false);
+            }}
+          >
             {closeLabel ?? t.close}
-          </Button>
+          </button>
         </footer>
       ) : null}
     </section>
