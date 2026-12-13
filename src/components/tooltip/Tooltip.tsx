@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, type FocusEvent, type ReactElement, type ReactNode } from "react";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { cn } from "@/lib/cn";
 
@@ -52,6 +52,16 @@ export interface TooltipProps {
   children: ReactNode;
 }
 
+let keyboardModality = false;
+let modalityTracked = false;
+
+function trackModality() {
+  if (modalityTracked || typeof document === "undefined") return;
+  modalityTracked = true;
+  document.addEventListener("keydown", () => (keyboardModality = true), true);
+  document.addEventListener("pointerdown", () => (keyboardModality = false), true);
+}
+
 function PortalIf({ enabled, children }: { enabled: boolean; children: ReactNode }) {
   return enabled ? <TooltipPrimitive.Portal>{children}</TooltipPrimitive.Portal> : <>{children}</>;
 }
@@ -77,6 +87,7 @@ export function Tooltip({
   className,
   children,
 }: TooltipProps) {
+  useEffect(trackModality, []);
   if (disabled) return <>{children}</>;
   return (
     <TooltipPrimitive.Root
@@ -85,7 +96,17 @@ export function Tooltip({
       onOpenChange={onOpenChange}
       delayDuration={delayDuration}
     >
-      <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+      <style href="ui-tooltip-in" precedence="default">{"@keyframes ui-tooltip-in{from{opacity:0;transform:translate(var(--in-x),var(--in-y))}to{opacity:1;transform:none}}"}</style>
+      <TooltipPrimitive.Trigger asChild>
+        {isValidElement(children)
+          ? cloneElement(children as ReactElement<{ onFocus?: (event: FocusEvent<HTMLElement>) => void }>, {
+              onFocus: (event: FocusEvent<HTMLElement>) => {
+                (children.props as { onFocus?: (event: FocusEvent<HTMLElement>) => void }).onFocus?.(event);
+                if (!keyboardModality) event.preventDefault();
+              },
+            })
+          : children}
+      </TooltipPrimitive.Trigger>
       <PortalIf enabled={portal}>
         <TooltipPrimitive.Content
           side={side}
@@ -98,7 +119,7 @@ export function Tooltip({
             variant === "raised"
               ? "border border-line-strong bg-raised text-fg shadow-overlay"
               : "bg-[#fafafa]/94 text-[#111113] [box-shadow:0_4px_12px_-4px_rgb(0_0_0/0.6)]",
-            "origin-(--radix-tooltip-content-transform-origin) animate-[ui-in_0.14s_var(--ease-out-quint)_both] [--in-y:-2px]",
+            "origin-(--radix-tooltip-content-transform-origin) animate-[ui-tooltip-in_0.14s_cubic-bezier(0.22,1,0.36,1)_both] [--in-x:0px] [--in-y:-2px]",
             "data-[side=top]:[--in-y:2px] data-[side=left]:[--in-x:2px] data-[side=right]:[--in-x:-2px] data-[side=left]:[--in-y:0px] data-[side=right]:[--in-y:0px]",
             "data-[state=closed]:animate-none",
             className,
@@ -106,7 +127,7 @@ export function Tooltip({
         >
           <span>{content}</span>
           {shortcut != null && (
-            <kbd className={cn("font-sans text-xs font-medium", variant === "raised" ? "text-muted" : "text-black/50")}>{shortcut}</kbd>
+            <kbd className={cn("font-sans text-xs font-medium tracking-[0.24px]", variant === "raised" ? "text-muted" : "text-black/50")}>{shortcut}</kbd>
           )}
         </TooltipPrimitive.Content>
       </PortalIf>

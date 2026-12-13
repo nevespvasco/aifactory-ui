@@ -39,7 +39,7 @@ const ToolButton = ({ className, children, ...props }: ButtonHTMLAttributes<HTML
     )}
     {...props}
   >
-    <span className="inline-flex text-subtle transition-colors group-hover:text-fg">{children}</span>
+    <span className="inline-flex">{children}</span>
   </button>
 );
 
@@ -53,7 +53,7 @@ const ActionButton = ({ active, children, ...props }: ButtonHTMLAttributes<HTMLB
     )}
     {...props}
   >
-    <span className={cn("inline-flex transition-colors group-hover:text-fg", active ? "text-fg" : "text-subtle")}>{children}</span>
+    <span className="inline-flex">{children}</span>
   </button>
 );
 

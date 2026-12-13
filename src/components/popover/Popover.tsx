@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useState, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { useControllableState } from "@/lib/use-controllable-state";
-import { Popover as RadixPopover, RadioGroup } from "radix-ui";
+import { Popover as RadixPopover } from "radix-ui";
 import { cn } from "@/lib/cn";
 
 export interface PopoverOption {
@@ -49,6 +49,10 @@ export interface PopoverProps {
   align?: "start" | "center" | "end";
   /** Extra content rendered between the description and the footer. */
   children?: ReactNode;
+  /** Close the panel when focus moves outside it (default). Turn off to keep it open until a pointer press outside, Escape or an action. */
+  closeOnFocusOutside?: boolean;
+  /** Pressing the trigger while the panel is open closes it (default). Turn off to leave it open. */
+  closeOnTriggerClick?: boolean;
   /** Class for the panel. */
   className?: string;
   /** Render the panel in a portal on `document.body` (default). Turn off to keep it inside its parent in the DOM. */
@@ -84,6 +88,8 @@ export function Popover({
   children,
   className,
   portal = true,
+  closeOnFocusOutside = true,
+  closeOnTriggerClick = true,
   labels,
 }: PopoverProps) {
   const [shown, setOpen] = useControllableState({ value: open, defaultValue: defaultOpen ?? false, onChange: onOpenChange });
@@ -92,6 +98,7 @@ export function Popover({
     defaultValue: defaultValue,
     onChange: (next) => next !== undefined && onValueChange?.(next),
   });
+  const groupName = useId();
   const [draft, setDraft] = useState(current);
 
   useEffect(() => {
@@ -105,7 +112,17 @@ export function Popover({
 
   return (
     <RadixPopover.Root open={shown} onOpenChange={setOpen}>
-      <RadixPopover.Trigger asChild>{trigger}</RadixPopover.Trigger>
+      <style href="ui-popover-in" precedence="default">{"@keyframes ui-popover-in{from{opacity:0;transform:translateY(var(--in-y)) scale(.96)}to{opacity:1;transform:none}}"}</style>
+      <RadixPopover.Trigger asChild>
+        {closeOnTriggerClick || !isValidElement(trigger)
+          ? trigger
+          : cloneElement(trigger as ReactElement<{ onClick?: (event: MouseEvent) => void }>, {
+              onClick: (event: MouseEvent) => {
+                (trigger.props as { onClick?: (event: MouseEvent) => void }).onClick?.(event);
+                if (shown) event.preventDefault();
+              },
+            })}
+      </RadixPopover.Trigger>
       <PortalIf enabled={portal}>
         <RadixPopover.Content
           side={side}
@@ -113,6 +130,9 @@ export function Popover({
           sideOffset={6}
           collisionPadding={8}
           tabIndex={-1}
+          onFocusOutside={(event) => {
+            if (!closeOnFocusOutside) event.preventDefault();
+          }}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             (event.currentTarget as HTMLElement | null)?.focus();
@@ -120,7 +140,7 @@ export function Popover({
           className={cn(
             "z-50 w-70 origin-(--radix-popover-content-transform-origin) rounded-xl bg-surface p-3.5 pt-4 outline-none",
             "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_12px_32px_-8px_rgb(0_0_0/0.6)]",
-            "data-[state=open]:animate-[ui-in_0.22s_var(--ease-out-quint)_both] [--in-y:-3.84px] [--in-scale:0.96] data-[side=top]:[--in-y:3.84px]",
+            "data-[state=open]:animate-[ui-popover-in_0.22s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:-3.84px] data-[side=top]:[--in-y:3.84px]",
             "data-[state=closed]:animate-none",
             className,
           )}
@@ -128,30 +148,32 @@ export function Popover({
           {(title || description) && (
             <div>
               {title && <p className="w-fit text-[13px] leading-4 font-medium text-white">{title}</p>}
-              {description && <p className="mt-1 w-fit max-w-[243px] text-xs leading-[1.3] text-muted">{description}</p>}
+              {description && <p className="mt-1 w-fit max-w-full text-xs leading-[1.3] text-muted">{description}</p>}
             </div>
           )}
           {options && options.length > 0 && (
-            <RadioGroup.Root
-              aria-label={labels?.options ?? title}
-              value={draft}
-              onValueChange={(next) => {
-                setDraft(next);
-                if (!saveLabel) commit(next);
-              }}
-              className="-mx-1.5 mt-[13px] flex flex-col gap-0.5"
-            >
+            <div role="radiogroup" aria-label={labels?.options ?? title} className="-mx-1.5 mt-[13px] flex flex-col gap-0.5">
               {options.map((option) => (
-                <RadioGroup.Item
+                <label
                   key={option.value}
-                  value={option.value}
-                  disabled={option.disabled}
                   className={cn(
-                    "group relative flex h-12 w-full items-center gap-2.5 rounded-md px-1.5 text-left transition-colors",
-                    "data-[state=checked]:after:absolute data-[state=checked]:after:right-2.5 data-[state=checked]:after:top-1/2 data-[state=checked]:after:size-1.5 data-[state=checked]:after:-translate-y-1/2 data-[state=checked]:after:rounded-full data-[state=checked]:after:bg-white",
-                    "hover:bg-fill-faint data-[state=checked]:bg-white/7 disabled:pointer-events-none disabled:opacity-45",
+                    "group relative flex h-12 w-full cursor-default items-center gap-2.5 rounded-md px-1.5 text-left transition-colors",
+                    "has-checked:after:absolute has-checked:after:right-2.5 has-checked:after:top-1/2 has-checked:after:size-1.5 has-checked:after:-translate-y-1/2 has-checked:after:rounded-full has-checked:after:bg-white",
+                    "hover:bg-fill-faint has-checked:bg-white/7 has-disabled:pointer-events-none has-disabled:opacity-45 has-focus-visible:outline-1 has-focus-visible:-outline-offset-1 has-focus-visible:outline-white/40",
                   )}
                 >
+                  <input
+                    type="radio"
+                    name={groupName}
+                    value={option.value}
+                    checked={draft === option.value}
+                    disabled={option.disabled}
+                    onChange={() => {
+                      setDraft(option.value);
+                      if (!saveLabel) commit(option.value);
+                    }}
+                    className="pointer-events-none absolute size-0 appearance-none opacity-0"
+                  />
                   {option.icon && (
                     <span className="flex size-4 shrink-0 items-center justify-center text-muted [&_svg]:size-4 [&_svg]:stroke-[1.5]">
                       {option.icon}
@@ -163,9 +185,9 @@ export function Popover({
                       <span className="mt-0.5 block w-fit max-w-full truncate text-xs leading-[15px] text-muted">{option.description}</span>
                     )}
                   </span>
-                </RadioGroup.Item>
+                </label>
               ))}
-            </RadioGroup.Root>
+            </div>
           )}
           {children}
           {(cancelLabel || saveLabel) && (

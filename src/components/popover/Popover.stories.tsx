@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { BriefcaseBusiness, Calendar1, CalendarDays, Info, Sun } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { Popover, type PopoverOption, type PopoverProps } from "./Popover";
 
 const options: PopoverOption[] = [
@@ -46,7 +47,7 @@ function DigestCard(props: PopoverProps) {
   return (
     <section
       aria-label="Weekly digest"
-      className="ring-card w-[420px] max-w-full self-center rounded-[10px] bg-sunken"
+      className="ring-card [&_[data-radix-popper-content-wrapper]]:pointer-events-none w-[420px] max-w-full self-center rounded-[10px] bg-sunken"
       style={{ marginBottom: 260 }}
     >
       <div className="flex items-start justify-between gap-4 pb-[15px] pl-4 pr-3.5 pt-4">
@@ -58,8 +59,11 @@ function DigestCard(props: PopoverProps) {
         </div>
         <Popover
           {...props}
+          className={cn("pointer-events-none [&_button]:pointer-events-auto [&_label]:pointer-events-auto", props.className)}
           value={value}
           portal={false}
+          closeOnFocusOutside={false}
+          closeOnTriggerClick={false}
           labels={{ options: "How often" }}
           onValueChange={(next) => {
             setValue(next);
@@ -87,7 +91,7 @@ function DigestCard(props: PopoverProps) {
             <button
               type="button"
               aria-label="How credits are counted"
-              className="flex size-5 items-center justify-center rounded-full text-muted transition-colors hover:text-fg"
+              className="flex size-5 items-center justify-center rounded-full text-muted"
             >
               <Info className="size-3.5 stroke-[1.5]" />
             </button>
