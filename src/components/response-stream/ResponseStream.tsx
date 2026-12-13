@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type HTMLAttributes } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useCallback, useEffect, useMemo, useRef, useState, type HTMLAttributes } from "react";
 import { Play, Square, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -9,6 +8,10 @@ export type ResponseStreamStatus = "streaming" | "stopped" | "done" | "dismissed
 export interface ResponseStreamLabels {
   /** Shown next to the agent name while streaming. */
   writing: string;
+  /** Shimmering placeholder shown before the first word arrives. */
+  thinking: string;
+  /** Announced to screen readers while the answer is being written. */
+  writingAnswer: string;
   /** Stop button label. */
   stop: string;
   /** Key hint inside the stop button. */
@@ -23,6 +26,8 @@ export interface ResponseStreamLabels {
 
 const defaultLabels: ResponseStreamLabels = {
   writing: "Writing",
+  thinking: "Thinking",
+  writingAnswer: "Writing an answer",
   stop: "Stop",
   stopKey: "Esc",
   stopped: "Stopped",
@@ -49,8 +54,8 @@ export interface ResponseStreamProps extends Omit<HTMLAttributes<HTMLDivElement>
   defaultRevealed?: number;
   /** Called with the revealed word count each time a word is revealed. */
   onRevealedChange?: (revealed: number) => void;
-  /** Milliseconds between words. */
-  wordInterval?: number;
+  /** Milliseconds between words. An array gives the gap before each word in turn (the last value repeats). */
+  wordInterval?: number | number[];
   /** Delay before the first word, in ms. */
   startDelay?: number;
   /** Demo: stop automatically once this many words are revealed (as if Stop was pressed). */
@@ -71,22 +76,18 @@ export interface ResponseStreamProps extends Omit<HTMLAttributes<HTMLDivElement>
 
 /** 3x3 dot grid; ripples while the agent writes. */
 function AgentMark({ active }: { active: boolean }) {
-  const reduce = useReducedMotion();
   return (
     <span aria-hidden className="grid size-3 shrink-0 grid-cols-3 gap-[1.5px]">
       {Array.from({ length: 9 }, (_, i) => {
         const d = (i % 3) + Math.floor(i / 3);
         return (
-          <motion.span
+          <i
             key={i}
-            className="rounded-[0.5px] bg-accent"
-            initial={false}
-            animate={active && !reduce ? { opacity: [1, 0.25, 1] } : { opacity: 1 }}
-            transition={
-              active && !reduce
-                ? { duration: 1.2, repeat: Infinity, ease: "easeInOut", delay: d * 0.12 }
-                : { duration: 0.3 }
-            }
+            style={active ? { animationDelay: `${d * 0.12}s` } : undefined}
+            className={cn(
+              "rounded-[1px] bg-[#4d8dff]/85",
+              active && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both] motion-reduce:animate-none",
+            )}
           />
         );
       })}
@@ -95,9 +96,21 @@ function AgentMark({ active }: { active: boolean }) {
 }
 
 const ctrlBtn =
-  "inline-flex h-7 items-center gap-2 rounded-md bg-hover px-2.5 text-[0.8125rem] text-fg " +
-  "transition-[background-color,transform] duration-150 ease-out-quint hover:bg-[#353538] active:scale-[0.97] " +
-  "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3 [&_svg]:shrink-0 [&_svg]:stroke-[2] [&_svg]:text-fg-soft";
+  "inline-flex h-7 items-center gap-1.5 rounded-[6px] bg-hover px-2 text-[13px] text-fg ring-card " +
+  "transition-[background-color,transform] hover:bg-[#353538] active:scale-[0.97] " +
+  "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[2]";
+
+const gapAt = (interval: number | number[], i: number) =>
+  typeof interval === "number" ? interval : (interval[Math.min(i, interval.length - 1)] ?? 95);
+
+const lastSentence = (words: string[]) => {
+  let end = -1;
+  for (let i = 0; i < words.length; i++) if (/[.!?]$/.test(words[i]!)) end = i;
+  if (end < 0) return "";
+  let start = end;
+  while (start > 0 && !/[.!?]$/.test(words[start - 1]!)) start--;
+  return words.slice(start, end + 1).join(" ");
+};
 
 /** Agent response that streams in word by word, with Stop / Continue / Dismiss controls. */
 export function ResponseStream({
@@ -123,7 +136,6 @@ export function ResponseStream({
   ...props
 }: ResponseStreamProps) {
   const labels = { ...defaultLabels, ...labelsProp };
-  const reduce = useReducedMotion();
   const words = useMemo(() => text.split(/\s+/).filter(Boolean), [text]);
   const [status, setStatus] = useControllableState<ResponseStreamStatus>({
     value: statusProp,
@@ -151,20 +163,25 @@ export function ResponseStream({
   }, [onContinue, setStatus]);
 
   // Reveal words while streaming.
+  const revealedNow = useRef(revealed);
+  revealedNow.current = revealed;
   useEffect(() => {
     if (status !== "streaming") return;
-    let interval: ReturnType<typeof setInterval> | undefined;
-    const tick = () => setRevealed((n) => Math.min(n + 1, words.length));
-    const begin = () => {
-      started.current = true;
-      tick();
-      interval = setInterval(tick, wordInterval);
+    let timer: ReturnType<typeof setTimeout>;
+    let count = revealedNow.current;
+    const next = (first: boolean) => {
+      timer = setTimeout(
+        () => {
+          started.current = true;
+          count += 1;
+          setRevealed((n) => Math.min(n + 1, words.length));
+          next(false);
+        },
+        first && !started.current ? startDelay : gapAt(wordInterval, count),
+      );
     };
-    const t = setTimeout(begin, started.current ? wordInterval : startDelay);
-    return () => {
-      clearTimeout(t);
-      if (interval) clearInterval(interval);
-    };
+    next(true);
+    return () => clearTimeout(timer);
   }, [status, wordInterval, startDelay, words.length, setRevealed]);
 
   // Completion and demo auto-stop.
@@ -195,78 +212,88 @@ export function ResponseStream({
     return () => window.removeEventListener("keydown", onKey);
   }, [status, stop]);
 
+  const sentence = lastSentence(words.slice(0, revealed));
+  const [announced, setAnnounced] = useState(sentence);
+  useEffect(() => {
+    const t = setTimeout(() => setAnnounced(sentence), 90);
+    return () => clearTimeout(t);
+  }, [sentence]);
+
   const streaming = status === "streaming";
-  const fade = { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const };
+  const thinking = streaming && revealed === 0;
+  const fadeIn = "animate-[ui-in_0.2s_ease_both] [--in-y:0px] motion-reduce:animate-none";
 
   return (
     <div className={cn("@container flex h-[20.625rem] w-full max-w-[32.375rem] flex-col @max-[30rem]:h-auto @max-[30rem]:min-h-[20.625rem]", className)} {...props}>
       {prompt && (
-        <div className="self-end rounded-xl border border-line bg-surface px-3 py-2 text-[0.8125rem] leading-5 text-fg">
+        <div className="self-end rounded-xl bg-surface py-2 pr-2.5 pl-3 ring-card text-[0.8125rem] leading-5 text-fg">
           {prompt}
         </div>
       )}
 
-      <div className={cn("flex flex-col", prompt && "mt-[0.9375rem]")}>
-        <div className="flex h-5 items-center gap-2.5">
-          <AgentMark active={streaming} />
-          <span className="text-[0.8125rem] font-medium text-fg">{agentName}</span>
-          <AnimatePresence initial={false}>
-            {streaming && (
-              <motion.span
-                key="writing"
-                className="text-[0.8125rem] text-muted"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={fade}
-              >
-                {labels.writing}
-              </motion.span>
-            )}
-          </AnimatePresence>
+      <div className={cn("relative flex flex-col", prompt && "mt-4")}>
+        <span className="sr-only top-[3px] left-px text-[13px] leading-4 text-fg" aria-live="polite">
+          {announced}
+        </span>
+        {streaming && (
+          <span role="status" className="sr-only top-[3px] left-px text-[13px] leading-4 text-fg">
+            {labels.writingAnswer}
+          </span>
+        )}
+        <div className="flex h-5 items-center gap-2">
+          <span className="grid size-4 shrink-0 place-items-center">
+            <AgentMark active={streaming} />
+          </span>
+          <span className="text-[13px] font-medium text-white">{agentName}</span>
+          {streaming && revealed > 0 && (
+            <span className="text-xs text-muted">
+              {labels.writing}
+            </span>
+          )}
         </div>
 
-        <p
-          className="mt-2 pl-[1.375rem] text-[0.8125rem] leading-5 text-fg"
-          aria-live="polite"
-          aria-busy={streaming}
-        >
+        <p className="mt-2 whitespace-pre-wrap pl-6 text-[13px] leading-5 text-fg" aria-hidden aria-busy={streaming}>
+          {thinking && (
+            <span className="bg-[linear-gradient(90deg,rgb(255_255_255/0.4)_0%,white_50%,rgb(255_255_255/0.4)_100%)] bg-[length:200%_100%] bg-clip-text text-transparent animate-[ui-shine_1.8s_linear_infinite] motion-reduce:animate-none">
+              {labels.thinking}
+            </span>
+          )}
           {words.slice(0, revealed).map((w, i) => (
-            <motion.span
+            <span
               key={i}
-              initial={reduce || i < mountRevealed.current ? false : { opacity: 0, filter: "blur(4px)" }}
-              animate={{ opacity: 1, filter: "blur(0px)" }}
-              transition={{ duration: 0.4, ease: "easeOut" }}
+              className={
+                i < mountRevealed.current
+                  ? undefined
+                  : "animate-[ui-in_0.18s_ease-out_both] [--in-blur:4px] [--in-y:0px] motion-reduce:animate-none"
+              }
             >
-              {w}{" "}
-            </motion.span>
+              {`${w} `}
+            </span>
           ))}
           {streaming && (
-            <motion.span
+            <span
               aria-hidden
-              className="ml-1 inline-block h-4 w-[0.125rem] translate-y-[0.1875rem] rounded-full bg-accent"
-              animate={reduce ? undefined : { opacity: [1, 1, 0.35, 1] }}
-              transition={{ duration: 1, repeat: Infinity, ease: "easeInOut" }}
+              className={cn(
+                "inline-block h-[15px] w-0.5 translate-y-[3px] rounded-[1px] bg-[#4d8dff]/90 align-top [box-shadow:0_0_6px_1px_rgb(77_141_255/0.4)]",
+                revealed > 0 ? "ml-[1.5px]" : "ml-0.5",
+                "animate-[ui-pulse_1.1s_ease-in-out_infinite] [--pulse-min:0.4] motion-reduce:animate-none",
+              )}
             />
           )}
         </p>
 
-        <div className="mt-2.5 pl-[1.375rem]">
+        <div className="mt-2.5 pl-6">
           {streaming && (
             <button type="button" className={ctrlBtn} onClick={stop}>
               <Square />
               {labels.stop}
-              <kbd className="-mr-1 inline-flex h-[1.125rem] items-center rounded-[0.25rem] border border-line-strong px-1 font-sans text-[0.6875rem] text-muted">
+              <kbd className="ml-1 inline-flex h-3.5 items-center rounded-[4px] bg-white/5 px-px font-sans text-[11px] text-muted ring-inset-soft">
                 {labels.stopKey}
               </kbd>
             </button>
           )}
           {status === "stopped" && (
-            <motion.div
-              initial={reduce ? false : { opacity: 0, y: 2 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={fade}
-            >
+            <div className={fadeIn}>
               <div className="flex items-center gap-2">
                 <span className="text-[0.75rem] leading-4 text-subtle">{labels.stopped}</span>
                 <span className="h-px flex-1 bg-line" />
@@ -288,7 +315,7 @@ export function ResponseStream({
                   {labels.dismiss}
                 </button>
               </div>
-            </motion.div>
+            </div>
           )}
         </div>
       </div>

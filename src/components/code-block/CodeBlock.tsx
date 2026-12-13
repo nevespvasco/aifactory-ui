@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export type CodeLanguage = "ts" | "js" | "json" | "bash" | "text";
@@ -9,6 +9,21 @@ export interface CodeToken {
   type: CodeTokenType;
   text: string;
 }
+
+export interface CodeBlockLabels {
+  /** Accessible name of the copy button. */
+  copy: string;
+  /** Accessible name of the copy button right after copying. */
+  copied: string;
+  /** Spoken to screen readers after copying. */
+  copiedAnnouncement: string;
+}
+
+const defaultLabels: CodeBlockLabels = {
+  copy: "Copy code",
+  copied: "Copied",
+  copiedAnnouncement: "Copied to clipboard",
+};
 
 export interface CodeBlockProps {
   /** Source code. */
@@ -27,8 +42,10 @@ export interface CodeBlockProps {
   onCopy?: (code: string) => void;
   /** Max height before the code scrolls. */
   maxHeight?: number;
-  /** Fill the width of the container instead of the fixed 484px of the demo. */
+  /** Fill the width of the container instead of the fixed 480px of the demo. */
   fluid?: boolean;
+  /** UI copy. */
+  labels?: Partial<CodeBlockLabels>;
   className?: string;
 }
 
@@ -37,14 +54,16 @@ const KEYWORDS =
 const LITERALS = /^(true|false|null|undefined)$/;
 
 const colors: Record<CodeTokenType, string> = {
-  plain: "text-code-plain",
-  keyword: "text-code-keyword",
-  string: "text-code-string",
-  number: "text-code-number",
-  comment: "text-[#92929a]",
-  function: "text-code-function",
-  command: "text-code-function",
+  plain: "",
+  keyword: "text-[#cfaef5] in-data-[theme=light]:text-code-keyword",
+  string: "text-[#4fc3b4] in-data-[theme=light]:text-code-string",
+  number: "text-[#f2a15c] in-data-[theme=light]:text-code-number",
+  comment: "text-white/38",
+  function: "text-[#7cb4ff] in-data-[theme=light]:text-code-function",
+  command: "text-[#7cb4ff] in-data-[theme=light]:text-code-function",
 };
+
+const HL_BAR = "[box-shadow:inset_2px_0_0_0_rgb(77_141_255/0.6)]";
 
 /** Minimal tokenizer: good enough for snippets, not a parser. */
 export function tokenizeLine(line: string, language: CodeLanguage): CodeToken[] {
@@ -82,6 +101,20 @@ export function tokenizeLine(line: string, language: CodeLanguage): CodeToken[] 
   return out;
 }
 
+function CopyIcon() {
+  return (
+    <svg viewBox="0 0 15 15" fill="none" aria-hidden className="size-[15px]">
+      <path
+        d="M5.5 11.2H5a2.2 2.2 0 0 1-2.2-2.2V5A2.2 2.2 0 0 1 5 2.8h4A2.2 2.2 0 0 1 11.2 5v.5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <rect x="5.5" y="5.5" width="8" height="8" rx="2.5" fill="currentColor" />
+    </svg>
+  );
+}
+
 /** Code snippet with a header, copy action, line numbers and highlighted lines. */
 export function CodeBlock({
   code,
@@ -93,8 +126,10 @@ export function CodeBlock({
   onCopy,
   maxHeight,
   fluid,
+  labels: labelsProp,
   className,
 }: CodeBlockProps) {
+  const labels = { ...defaultLabels, ...labelsProp };
   const lines = useMemo(() => code.replace(/\n$/, "").split("\n"), [code]);
   const tokens = useMemo(() => lines.map((l) => tokenizeLine(l, language)), [lines, language]);
   const [copied, setCopied] = useState(false);
@@ -111,22 +146,30 @@ export function CodeBlock({
   const gutter = String(lines.length).length;
 
   return (
-    <figure className={cn("m-0 overflow-x-auto overflow-y-hidden rounded-lg border border-line bg-code-bg", fluid ? "w-full" : "w-[30.25rem] max-w-full", className)}>
+    <figure
+      className={cn(
+        "relative m-0 overflow-x-auto overflow-y-hidden rounded-lg bg-surface [--cb-line:rgb(255_255_255/0.08)] in-data-[theme=light]:[--cb-line:rgb(0_0_0/0.08)] [box-shadow:0_0_0_0.5px_var(--cb-line)]",
+        fluid ? "w-full" : "w-[30rem] max-w-full",
+        className,
+      )}
+    >
+      {copyable && (
+        <span role="status" className="sr-only [margin:0]">
+          {copied ? labels.copiedAnnouncement : ""}
+        </span>
+      )}
       {(title || copyable) && (
-        <figcaption className="flex h-9 items-center justify-between border-b border-line pl-3.5 pr-1.5">
-          <span className="truncate text-[0.75rem] text-muted">{title}</span>
+        <figcaption className="flex h-9 items-center justify-between pl-3.5 pr-1.5 [box-shadow:inset_0_-0.5px_0_0_var(--cb-line)]">
+          <span className="truncate text-xs font-medium text-muted">{title}</span>
           {copyable && (
             <button
               type="button"
               onClick={copy}
-              aria-label={copied ? "Copied" : "Copy code"}
-              className="grid size-7 shrink-0 place-items-center rounded-sm text-muted transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-raised hover:text-fg active:scale-90"
+              aria-label={copied ? labels.copied : labels.copy}
+              className="grid size-6 shrink-0 place-items-center rounded-sm text-white/50 transition-[background-color,color,transform] hover:bg-raised hover:text-fg active:scale-90"
             >
-              <span key={String(copied)} className="grid animate-pop-in place-items-center">
-                {copied ? <Check className="size-3.5 text-success" strokeWidth={2} /> : <Copy className="size-[0.8125rem]" strokeWidth={1.75} />}
-              </span>
-              <span aria-live="polite" className="sr-only">
-                {copied ? "Copied to clipboard" : ""}
+              <span key={String(copied)} className={cn("grid place-items-center", copied && "animate-pop-in")}>
+                {copied ? <Check className="size-[15px] text-success" strokeWidth={2} /> : <CopyIcon />}
               </span>
             </button>
           )}
@@ -134,37 +177,40 @@ export function CodeBlock({
       )}
       <pre
         tabIndex={0}
-        className="m-0 overflow-auto py-2.5 font-mono text-[0.75rem] leading-5 tracking-[0.2px] [font-variant-ligatures:none] outline-offset-[-0.125rem] [scrollbar-width:thin]"
+        className="m-0 overflow-auto py-2.5 text-[12px] leading-5 [font-variant-ligatures:none] outline-offset-[-0.125rem] [scrollbar-width:thin]"
         style={{ maxHeight }}
       >
-        <code className="block min-w-fit">
+        <code className="block min-w-fit [font-family:ui-monospace,SFMono-Regular,Menlo,monospace]">
           {tokens.map((line, i) => {
             const hl = highlightLines.includes(i + 1);
             return (
-              <span
-                key={i}
-                data-highlighted={hl || undefined}
-                className={cn(
-                  "flex border-l-2 border-transparent pr-3.5",
-                  showLineNumbers ? "pl-3" : "pl-3",
-                  hl && "border-accent bg-info-bg",
-                )}
-              >
+              <span key={i} data-highlighted={hl || undefined} className={cn("flex", hl && "bg-[#4d8dff]/10", hl && HL_BAR)}>
                 {showLineNumbers && (
                   <span
                     aria-hidden
-                    className={cn("mr-3.5 shrink-0 select-none text-right", hl ? "text-muted" : "text-subtle")}
-                    style={{ width: `${Math.max(gutter, 2)}ch` }}
+                    className={cn(
+                      "sticky left-0 z-[1] shrink-0 select-none bg-surface pr-3.5 pl-4 text-right tabular-nums",
+                      hl
+                        ? cn("bg-[image:linear-gradient(rgb(77_141_255/0.1),rgb(77_141_255/0.1))] text-muted", HL_BAR)
+                        : "text-white/28",
+                    )}
+                    style={{ minWidth: `calc(${Math.max(gutter, 2)}ch + 30px)` }}
                   >
                     {i + 1}
                   </span>
                 )}
-                <span className="whitespace-pre">
-                  {line.length === 0 ? "\n" : line.map((t, j) => (
-                    <span key={j} className={colors[t.type]}>
-                      {t.text}
-                    </span>
-                  ))}
+                <span className={cn("whitespace-pre pr-3.5 text-fg", !showLineNumbers && "pl-3.5")}>
+                  {line.length === 0
+                    ? "\n"
+                    : line.map((t, j) =>
+                        t.type === "plain" ? (
+                          t.text
+                        ) : (
+                          <span key={j} className={colors[t.type]}>
+                            {t.text}
+                          </span>
+                        ),
+                      )}
                 </span>
               </span>
             );
