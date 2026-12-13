@@ -16,6 +16,13 @@ const meta = {
   title: "Agents/Agent Plan",
   component: AgentPlan,
   tags: ["autodocs"],
+  decorators: [
+    (Story) => (
+      <div className="h-[430px] w-full max-w-[27.5rem]">
+        <Story />
+      </div>
+    ),
+  ],
   args: {
     title: "Prepare the Q3 board update",
     steps,
@@ -33,14 +40,11 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * Mirrors the reference recording (`videos/components/agent-plan-dark.mp4`): the memo is moved above
- * the slides, then the plan is run.
+ * the slides. See Running and Done for the live timeline.
  */
 export const Overview: Story = {
   args: {
-    script: [
-      { at: 1.1, type: "move", from: 3, to: 2 },
-      { at: 2.6, type: "run" },
-    ],
+    script: [{ at: 1.5, type: "move", from: 3, to: 2 }],
   },
 };
 
@@ -85,7 +89,11 @@ export const Translated: Story = {
       seconds: (s) => <>{s} s</>,
       status: (state, current, total) => <>{state} · {current} de {total}</>,
       addStep: "Adicionar passo",
+      addStepLabel: "Adicionar um passo no fim",
       newStep: "Novo passo",
+      removeStep: (n, title) => `Remover passo ${n}: ${title}`,
+      removed: (title) => `Removido \u201c${title}\u201d`,
+      keyboardHelp: "Prima Enter para renomear, Alt mais setas para mover, Delete para remover.",
       cancel: "Cancelar",
       run: "Executar plano",
     },

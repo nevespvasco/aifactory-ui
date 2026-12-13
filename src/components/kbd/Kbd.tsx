@@ -1,15 +1,16 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import { ToggleGroup } from "radix-ui";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
-export type KbdSize = "sm" | "md";
+export type KbdSize = "xs" | "sm" | "md";
 
 /** Text of a single key cap, so it can be translated. */
 export interface KbdLabels {
-  /** Accessible name of every key after the first in a multi-key cap. */
+  /** @deprecated Keys are now announced as one phrase through `keyName`; this is no longer read. */
   then: (key: string) => string;
+  /** Spoken name of one key, e.g. `⌘` → "Command". The cap is announced as its keys' names joined by spaces. */
+  keyName: (key: string) => string;
 }
 
 export interface KbdProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
@@ -17,13 +18,37 @@ export interface KbdProps extends Omit<HTMLAttributes<HTMLElement>, "children"> 
   keys?: string[];
   /** Alternative to `keys` for a single key. */
   children?: ReactNode;
-  /** Cap height: sm 18px, md 20px. */
+  /** Cap height: xs 16px, sm 18px, md 20px. */
   size?: KbdSize;
   /** Override any UI text. */
   labels?: Partial<KbdLabels>;
 }
 
-const defaultKbdLabels: KbdLabels = { then: (k) => `then ${k}` };
+const KEY_NAMES: Record<string, string> = {
+  "⌘": "Command",
+  "⌥": "Option",
+  "⌃": "Control",
+  "⇧": "Shift",
+  "↵": "Return",
+  "⏎": "Return",
+  "⌫": "Backspace",
+  "⇥": "Tab",
+  "↑": "Up arrow",
+  "↓": "Down arrow",
+  "←": "Left arrow",
+  "→": "Right arrow",
+  Ctrl: "Control",
+  Esc: "Escape",
+  ".": "Period",
+  ",": "Comma",
+  "?": "Question mark",
+  "/": "Slash",
+  "+": "Plus",
+  "-": "Minus",
+};
+
+const defaultKbdLabels: KbdLabels = { then: (k) => `then ${k}`, keyName: (k) => KEY_NAMES[k] ?? k };
+const SYMBOL = /^[^\u0000-\u007f]$/u;
 
 /** Keyboard key cap. */
 export function Kbd({ keys, children, size = "md", labels, className, ...props }: KbdProps) {
@@ -31,20 +56,31 @@ export function Kbd({ keys, children, size = "md", labels, className, ...props }
   return (
     <kbd
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-[0.1875rem] rounded-[0.3125rem] bg-raised font-sans font-medium whitespace-nowrap text-fg-soft",
-        "shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_1px_0_rgb(0_0_0/0.35)]",
-        size === "md" ? "h-5 min-w-5 px-[0.3125rem] text-[0.75rem]" : "h-[1.125rem] min-w-[1.125rem] px-1 text-[0.6875rem]",
+        "inline-flex shrink-0 items-center justify-center bg-white/6 [line-height:1] font-sans font-medium whitespace-nowrap text-fg-soft",
+        "[box-shadow:inset_0_0_0_0.5px_color-mix(in_oklab,var(--color-white)_5%,transparent)]",
+        size === "md" && "h-5 min-w-5 rounded-[5px] px-[5px] text-[0.75rem]",
+        size === "sm" && "h-[1.125rem] min-w-[1.125rem] rounded-[5px] px-1 text-[0.6875rem]",
+        size === "xs" && "h-4 min-w-4 rounded-[4px] px-1 text-[10.5px]",
         className,
       )}
       {...props}
     >
-      {keys
-        ? keys.map((k, i) => (
-            <span key={i} aria-label={i > 0 ? t.then(k) : undefined}>
+      {keys ? (
+        <>
+          {keys.map((k, i) => (
+            <span
+              key={i}
+              aria-hidden
+              className={cn(i > 0 && (size === "md" && (SYMBOL.test(k) || SYMBOL.test(keys[i - 1])) ? "ml-px" : "ml-[3px]"), size === "md" && SYMBOL.test(k) && "text-[0.8125rem]")}
+            >
               {k}
             </span>
-          ))
-        : children}
+          ))}
+          <span className="sr-only">{keys.map((k) => t.keyName(k)).join(" ")}</span>
+        </>
+      ) : (
+        children
+      )}
     </kbd>
   );
 }
@@ -91,7 +127,7 @@ export interface ShortcutListProps extends Omit<HTMLAttributes<HTMLElement>, "ti
   className?: string;
 }
 
-const defaultListLabels: ShortcutListLabels = { ...defaultKbdLabels, keyboardShortcuts: "Keyboard shortcuts", platform: "Platform" };
+const defaultListLabels: ShortcutListLabels = { ...defaultKbdLabels, keyboardShortcuts: "Keyboard shortcuts", platform: "Keyboard" };
 
 /** Card listing keyboard shortcuts with a per-platform toggle. */
 export function ShortcutList({
@@ -107,7 +143,6 @@ export function ShortcutList({
   ...rest
 }: ShortcutListProps) {
   const t = { ...defaultListLabels, ...labels };
-  const reduce = useReducedMotion();
   const [platform, setPlatform] = useControllableState({
     value: platformProp,
     defaultValue: defaultPlatform ?? platforms[0]?.id ?? "",
@@ -115,9 +150,9 @@ export function ShortcutList({
   });
 
   return (
-    <section {...rest} className={cn("w-[25.125rem] max-w-full overflow-hidden rounded-xl border border-line bg-sunken shadow-card", className)}>
-      <header className="flex h-12 items-center justify-between border-b border-line pr-[0.6875rem] pl-4">
-        <h3 className="text-[0.625rem] font-medium tracking-[0.06em] text-muted uppercase">{title ?? t.keyboardShortcuts}</h3>
+    <section {...rest} className={cn("w-[25rem] max-w-full overflow-hidden rounded-[10px] bg-sunken ring-card", className)}>
+      <header className="flex h-12 items-center justify-between pr-2.5 pl-4 [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.08)] light:[box-shadow:inset_0_-0.5px_0_0_rgb(0_0_0/0.1)]">
+        <h3 className="text-[0.625rem] font-medium tracking-[0.5px] text-fg-soft uppercase">{title ?? t.keyboardShortcuts}</h3>
         <ToggleGroup.Root
           type="single"
           value={platform}
@@ -125,22 +160,15 @@ export function ShortcutList({
           onValueChange={(v) => {
             if (v) setPlatform(v);
           }}
-          className="flex rounded-md bg-surface p-px shadow-[0_0_0_1px_rgb(255_255_255/0.05)]"
+          className="flex gap-0.5 rounded-[7px] bg-white/6 p-0.5"
         >
           {platforms.map((p) => (
             <ToggleGroup.Item
               key={p.id}
               value={p.id}
-              className="relative h-[1.5625rem] rounded-[0.4375rem] px-2 text-[0.75rem] text-muted transition-colors hover:text-fg data-[state=on]:text-fg"
+              className="h-6 rounded-[5px] px-2 text-[0.75rem] text-fg-soft transition-[color,background-color,border-color,box-shadow] data-[state=on]:bg-[#2a2a2e] data-[state=on]:text-fg data-[state=on]:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1)] light:data-[state=on]:bg-surface light:data-[state=on]:shadow-button"
             >
-              {platform === p.id && (
-                <motion.span
-                  layoutId={reduce ? undefined : "kbd-platform-pill"}
-                  transition={{ type: "spring", stiffness: 500, damping: 38 }}
-                  className="absolute inset-0 rounded-[0.4375rem] bg-raised shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_1px_2px_rgb(0_0_0/0.3)]"
-                />
-              )}
-              <span className="relative">{p.label}</span>
+              {p.label}
             </ToggleGroup.Item>
           ))}
         </ToggleGroup.Root>
@@ -149,25 +177,12 @@ export function ShortcutList({
         {shortcuts.map((s) => (
           <div key={s.label} className="flex h-10 items-center justify-between pr-4 pl-4">
             <dt className="text-[0.8125rem] text-fg">{s.label}</dt>
-            <dd className="m-0">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={platform}
-                  className="block"
-                  initial={reduce ? false : { opacity: 0, y: 2 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.12 }}
-                >
-                  {s.keys[platform] && <Kbd keys={s.keys[platform]} labels={{ then: t.then }} />}
-                </motion.span>
-              </AnimatePresence>
-            </dd>
+            <dd className="m-0">{s.keys[platform] && <Kbd keys={s.keys[platform]} labels={{ then: t.then, keyName: t.keyName }} />}</dd>
           </div>
         ))}
       </dl>
       {footer && (
-        <footer className="flex h-[2.6875rem] items-center gap-1.5 border-t border-line px-4 text-[0.75rem] text-subtle">{footer}</footer>
+        <footer className="flex h-11 items-center gap-[5px] px-4 text-[0.75rem] text-subtle [box-shadow:inset_0_0.5px_0_0_rgb(255_255_255/0.08)] light:[box-shadow:inset_0_0.5px_0_0_rgb(0_0_0/0.1)]">{footer}</footer>
       )}
     </section>
   );

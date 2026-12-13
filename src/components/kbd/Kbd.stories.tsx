@@ -7,7 +7,7 @@ const meta = {
   component: Kbd,
   tags: ["autodocs"],
   args: { keys: ["Ctrl", "K"], size: "md" },
-  argTypes: { size: { control: "inline-radio", options: ["sm", "md"] } },
+  argTypes: { size: { control: "inline-radio", options: ["xs", "sm", "md"] } },
 } satisfies Meta<typeof Kbd>;
 
 export default meta;
@@ -23,7 +23,7 @@ const shortcuts: Shortcut[] = [
 ];
 
 const list = (defaultPlatform: string) => (
-  <div className="w-full max-w-[25.125rem] pb-10">
+  <div className="w-full max-w-[25rem] pb-10">
   <ShortcutList
     title="Keyboard shortcuts"
     platforms={[
@@ -34,7 +34,7 @@ const list = (defaultPlatform: string) => (
     shortcuts={shortcuts}
     footer={
       <>
-        Press <Kbd size="sm" className="-mx-0.5 text-muted">?</Kbd> anytime to open this list
+        Press <Kbd size="xs" keys={["?"]} className="bg-white/5 text-subtle [box-shadow:inset_0_0_0_0.5px_color-mix(in_oklab,var(--color-white)_3.6%,transparent)]" /> anytime to open this list
       </>
     }
   />
@@ -42,8 +42,8 @@ const list = (defaultPlatform: string) => (
 );
 
 /** Mirrors the reference recording (`videos/components/kbd-dark.mp4`). */
-export const Overview: Story = { render: () => list("win") };
-export const MacOS: Story = { render: () => list("mac") };
+export const Overview: Story = { render: () => list("mac") };
+export const Windows: Story = { render: () => list("win") };
 export const Single: Story = { args: { keys: undefined, children: "Esc" } };
 export const Small: Story = { args: { size: "sm", keys: ["?"] } };
 
@@ -52,7 +52,7 @@ export const Controlled: Story = {
   render: () => {
     const [platform, setPlatform] = useState("mac");
     return (
-      <div className="w-full max-w-[25.125rem] pb-10">
+      <div className="w-full max-w-[25rem] pb-10">
         <ShortcutList platforms={[{ id: "mac", label: "macOS" }, { id: "win", label: "Windows" }]} shortcuts={shortcuts} platform={platform} onPlatformChange={setPlatform} />
       </div>
     );
@@ -62,7 +62,7 @@ export const Controlled: Story = {
 /** Every UI text replaced through `labels`. */
 export const Translated: Story = {
   render: () => (
-    <div className="w-full max-w-[25.125rem] pb-10">
+    <div className="w-full max-w-[25rem] pb-10">
       <ShortcutList
         platforms={[{ id: "mac", label: "macOS" }, { id: "win", label: "Windows" }]}
         shortcuts={shortcuts}

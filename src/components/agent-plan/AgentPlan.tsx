@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { Check, Clock, List, Loader, Play, Plus } from "lucide-react";
-import { Button } from "@/components/button";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Check, Clock, GripVertical, List, Loader, Plus, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -17,6 +16,7 @@ export interface AgentPlanStep {
 
 /** A scripted interaction, used to self-play the component (e.g. in a product tour). */
 export type AgentPlanScriptAction =
+  /** Moves the step that starts at `from` to where the step that starts at `to` is now; skipped if either was removed. */
   | { at: number; type: "move"; from: number; to: number }
   | { at: number; type: "run" };
 
@@ -40,10 +40,18 @@ export interface AgentPlanLabels {
   seconds: (seconds: string | number) => ReactNode;
   /** Footer status while the plan runs or after it, e.g. "Running · 2 of 5"; `state` is `running` or `done` above. */
   status: (state: string, current: number, total: number) => ReactNode;
-  /** Button that appends a step. */
+  /** Placeholder of the field that appends a step. */
   addStep: string;
-  /** Title of a step added with the button. */
+  /** Accessible name of the field that appends a step. */
+  addStepLabel: string;
+  /** Title of a step added from an empty field. */
   newStep: string;
+  /** Accessible name of a step's remove button, e.g. "Remove step 2: Summarize product launches". */
+  removeStep: (position: number, title: string) => string;
+  /** Spoken confirmation after a step is removed. */
+  removed: (title: string) => string;
+  /** Keyboard help read with each step. */
+  keyboardHelp: string;
   cancel: string;
   /** Button that runs the plan. */
   run: string;
@@ -98,12 +106,21 @@ const defaultLabels: AgentPlanLabels = {
     </>
   ),
   addStep: "Add step",
+  addStepLabel: "Add a step at the end",
   newStep: "New step",
+  removeStep: (n, title) => `Remove step ${n}: ${title}`,
+  removed: (title) => `Removed \u201c${title}\u201d`,
+  keyboardHelp: "Press Enter to rename, Alt plus arrow keys to move, Delete to remove.",
   cancel: "Cancel",
   run: "Run plan",
 };
 
 const ROW = 54;
+const PlayGlyph = () => (
+  <svg viewBox="0 0 16 16" className="size-4 shrink-0" aria-hidden>
+    <path d="M5.75 4.25v7.5l5.5-3.75z" fill="currentColor" />
+  </svg>
+);
 const move = <T,>(list: T[], from: number, to: number) => {
   const next = list.slice();
   const [it] = next.splice(from, 1);
@@ -133,20 +150,73 @@ export function AgentPlan({
   const [steps, setSteps] = useState(initial);
   useEffect(() => setSteps(initial), [initial]);
   const [phase, setPhase] = useControllableState<AgentPlanPhase>({ value: phaseProp, defaultValue: defaultPhase, onChange: onPhaseChange });
+  const helpId = useId();
+  const titleId = useId();
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   // True while the current run was started by `script`: such a run is a demo and never reports `onRun` / `onComplete`.
   const scripted = useRef(false);
   const [elapsed, setElapsed] = useState(0);
   const [editing, setEditing] = useState<string | null>(null);
+  const [announce, setAnnounce] = useState("");
+  const [leaving, setLeaving] = useState<string[]>([]);
+  const [draft, setDraft] = useState("");
   const [drag, setDrag] = useState<{ id: string; from: number; dy: number } | null>(null);
   const dragStart = useRef<{ y: number; id: string; from: number; active: boolean } | null>(null);
+  const rows = useRef(new Map<string, HTMLLIElement>());
+  const tops = useRef(new Map<string, number>());
+  const settle = useRef(false);
+  const refocus = useRef<string | null>(null);
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
+
+  // Rows that changed place start at their old position and glide to the new one (FLIP); a dropped drag is already there.
+  useLayoutEffect(() => {
+    const next = new Map<string, number>();
+    rows.current.forEach((el, id) => next.set(id, el.offsetTop));
+    if (!settle.current) {
+      rows.current.forEach((el, id) => {
+        const was = tops.current.get(id);
+        const now = next.get(id) ?? 0;
+        if (was === undefined || was === now) return;
+        el.style.transition = "none";
+        el.style.transform = `translateY(${was - now}px)`;
+        void el.offsetHeight;
+        el.style.transition = "";
+        el.style.transform = "";
+      });
+    }
+    settle.current = false;
+    tops.current = next;
+    if (refocus.current) {
+      rows.current.get(refocus.current)?.focus();
+      refocus.current = null;
+    }
+  });
 
   const commit = (next: AgentPlanStep[]) => {
     setSteps(next);
     onStepsChange?.(next);
+  };
+  const remove = (id: string, focusNext = false) => {
+    const at = stepsRef.current.findIndex((x) => x.id === id);
+    if (at < 0 || leaving.includes(id)) return;
+    const gone = stepsRef.current[at];
+    const next = stepsRef.current[at + 1] ?? stepsRef.current[at - 1];
+    setLeaving((l) => [...l, id]);
+    setAnnounce(text.removed(gone.title));
+    window.setTimeout(() => {
+      if (focusNext && next) refocus.current = next.id;
+      commit(stepsRef.current.filter((x) => x.id !== id));
+      setLeaving((l) => l.filter((x) => x !== id));
+    }, 250);
+  };
+  const append = () => {
+    const title = draft.trim();
+    const id = `step-${Date.now()}`;
+    commit([...steps, { id, title: title || text.newStep }]);
+    setDraft("");
+    if (!title) setEditing(id);
   };
   const run = (fromScript = false) => {
     if (phaseRef.current !== "edit") return;
@@ -161,10 +231,14 @@ export function AgentPlan({
   const scriptable = phaseProp === undefined;
   useEffect(() => {
     if (!scriptable || !script?.length) return;
+    const first = stepsRef.current.map((x) => x.id);
     const ids = script.map((a) =>
       window.setTimeout(() => {
-        if (a.type === "run") run(true);
-        else commit(move(stepsRef.current, a.from, a.to));
+        if (a.type === "run") return run(true);
+        const list = stepsRef.current;
+        const from = list.findIndex((x) => x.id === first[a.from]);
+        const to = list.findIndex((x) => x.id === first[a.to]);
+        if (from >= 0 && to >= 0) commit(move(list, from, to));
       }, a.at * 1000),
     );
     return () => ids.forEach((id) => window.clearTimeout(id));
@@ -225,7 +299,10 @@ export function AgentPlan({
   const onPointerUp = () => {
     const s = dragStart.current;
     dragStart.current = null;
-    if (s?.active && drag && target !== drag.from) commit(move(steps, drag.from, target));
+    if (s?.active && drag && target !== drag.from) {
+      settle.current = true;
+      commit(move(steps, drag.from, target));
+    }
     setDrag(null);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLLIElement>, i: number) => {
@@ -233,10 +310,14 @@ export function AgentPlan({
     const dir = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
     if (dir && e.altKey && i + dir >= 0 && i + dir < steps.length) {
       e.preventDefault();
+      refocus.current = steps[i].id;
       commit(move(steps, i, i + dir));
     } else if (dir) {
       e.preventDefault();
       (e.currentTarget.parentElement?.children[i + dir] as HTMLElement | undefined)?.focus();
+    } else if (e.key === "Delete" || e.key === "Backspace") {
+      e.preventDefault();
+      remove(steps[i].id, true);
     } else if (e.key === "Enter" || e.key === "F2") {
       e.preventDefault();
       setEditing(steps[i].id);
@@ -244,28 +325,33 @@ export function AgentPlan({
   };
 
   const live = phase !== "edit";
-  // Keep DOM order stable (by id) so rows animate when the order changes.
-  const domOrder = steps.map((s, i) => ({ s, i })).sort((a, b) => (a.s.id < b.s.id ? -1 : 1));
 
   return (
-    <section {...props} aria-label={title} className={cn("w-[27.5rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}>
-      <header className="px-4 pt-[0.875rem]">
-        <div className="flex h-5 items-center gap-2 text-[0.75rem] text-muted">
-          <List className="size-[0.8125rem]" strokeWidth={1.75} aria-hidden />
+    <section {...props} aria-labelledby={titleId} className={cn("relative w-[27.5rem] max-w-full rounded-[10px] bg-[#1c1c1e] ring-card", className)}>
+      <p role="status" className="sr-only text-[0.8125rem]">
+        {announce}
+      </p>
+      <header className="px-4 pt-4">
+        <div className="flex h-4 items-center gap-1.5 text-[0.75rem] leading-[15px] text-muted">
+          <List className="size-4 text-white/50" strokeWidth={1.5} aria-hidden />
           <span>{text.plan(steps.length)}</span>
           {estimate && (
-            <span className={cn("ml-auto flex items-center gap-[0.375rem] transition-opacity duration-300", live && "opacity-0")}>
-              <Clock className="size-[0.75rem]" strokeWidth={1.75} aria-hidden />
+            <span className={cn("ml-auto mr-px flex items-center gap-1.5 transition-opacity duration-300", live && "opacity-0")}>
+              <Clock className="size-4 text-white/50" strokeWidth={1.5} aria-hidden />
               {estimate}
             </span>
           )}
         </div>
-        <h3 className="mt-[0.25rem] text-[0.9375rem] font-medium leading-5 text-fg">{title}</h3>
+        <h3 id={titleId} className="mt-1.5 text-[0.9375rem] font-medium leading-[19px] text-white">{title}</h3>
       </header>
 
+      <div className="mt-[0.8125rem]">
+      <p id={helpId} className="sr-only text-[0.8125rem] leading-5 text-fg">
+        {text.keyboardHelp}
+      </p>
       <ol
-        className="relative mt-[0.8125rem]"
-        style={{ height: steps.length * ROW }}
+        className="relative transition-[height] duration-[260ms] ease-out-quint"
+        style={{ height: steps.length * ROW + 6 }}
         aria-label={live ? text.progress : text.stepsHelp}
       >
         {live && (
@@ -276,14 +362,19 @@ export function AgentPlan({
             />
           </span>
         )}
-        {domOrder.map(({ s, i }) => {
+        {steps.map((s, i) => {
           const dragging = drag?.id === s.id;
           const st = timing[i];
           return (
             <li
               key={s.id}
+              ref={(el) => {
+                if (el) rows.current.set(s.id, el);
+                else rows.current.delete(s.id);
+              }}
               tabIndex={live ? -1 : 0}
               aria-current={st.state === "running" ? "step" : undefined}
+              aria-describedby={live ? undefined : helpId}
               onPointerDown={(e) => onPointerDown(e, s.id, i)}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
@@ -291,17 +382,17 @@ export function AgentPlan({
               onKeyDown={(e) => onKeyDown(e, i)}
               onDoubleClick={() => phase === "edit" && setEditing(s.id)}
               className={cn(
-                "absolute inset-x-0 top-0 flex h-[3.375rem] items-start rounded-lg pr-4 outline-offset-[-0.1875rem] transition-[transform,padding,background-color,box-shadow] duration-300 ease-out-quint",
-                live ? "pl-[0.875rem]" : "cursor-grab touch-none select-none pl-[1.5rem] hover:bg-white/[0.02]",
-                dragging && "z-10 cursor-grabbing bg-[#242426] shadow-overlay duration-0",
+                "group/row relative mx-1.5 flex h-[3.375rem] items-start rounded-[6px] pr-2.5 outline-offset-[-0.1875rem] [transition-property:transform,padding,background-color,box-shadow] [transition-duration:420ms,300ms,140ms,140ms] [transition-timing-function:var(--ease-out-quint),var(--ease-out-quint),ease,ease]",
+                live ? "pl-2" : "cursor-grab touch-none select-none pl-[1.875rem] hover:bg-white/4",
+                leaving.includes(s.id) && "pointer-events-none mb-[53px] h-px opacity-0 [transition-property:opacity,transform] [transition-duration:150ms,420ms] [transition-timing-function:cubic-bezier(0.4,0,0.2,1),var(--ease-out-quint)]",
+                dragging && "z-10 cursor-grabbing bg-[#242426] shadow-overlay [transition-duration:0ms]",
               )}
-              style={{ transform: `translateY(${dragging ? drag.from * ROW + drag.dy : slot(i) * ROW}px)` }}
+              style={drag ? { transform: `translateY(${dragging ? drag.dy : (slot(i) - i) * ROW}px)` } : undefined}
             >
               <span
                 className={cn(
-                  "relative mt-[0.375rem] flex size-5 shrink-0 items-center justify-center rounded-full border text-[0.6875rem] tabular-nums text-muted transition-[border-color,background-color] duration-300",
-                  live ? "border-transparent bg-[#1c1c1e]" : "border-line-strong",
-                  live ? "mr-[0.625rem]" : "mr-[0.6875rem]",
+                  "relative mt-2 mr-2.5 flex size-5 shrink-0 items-center justify-center rounded-[50%] bg-[#1c1c1e] text-[0.6875rem] font-medium tabular-nums text-muted transition-[box-shadow] duration-300",
+                  live ? "shadow-none" : "ring-inset",
                 )}
               >
                 {st.state === "running" ? (
@@ -311,10 +402,10 @@ export function AgentPlan({
                     <Check className="size-[0.625rem] text-white" strokeWidth={3} aria-label={text.done} />
                   </span>
                 ) : (
-                  i + 1
+                  <span>{i + 1}</span>
                 )}
               </span>
-              <span className="min-w-0 flex-1 pt-[0.375rem]">
+              <span className="min-w-0 flex-1 pt-2">
                 {editing === s.id ? (
                   <input
                     autoFocus
@@ -330,20 +421,36 @@ export function AgentPlan({
                       if (e.key === "Enter") e.currentTarget.blur();
                       if (e.key === "Escape") setEditing(null);
                     }}
-                    className="-mx-[0.3125rem] -my-px block h-[1.375rem] w-full rounded-[0.3125rem] border border-line-strong bg-[#161618] px-1 text-[0.84375rem] font-medium text-fg outline-none focus:border-accent"
+                    className="-mx-[0.3125rem] -my-px block h-[1.375rem] w-full rounded-[0.3125rem] border border-line-strong bg-[#161618] px-1 text-[0.8125rem] font-medium text-fg outline-none focus:border-accent"
                   />
                 ) : (
-                  <span className={cn("block truncate text-[0.84375rem] font-medium leading-5 transition-colors duration-300", st.state === "pending" ? "text-fg-soft" : "text-[#e4e4e7]")}>
+                  <span className={cn("block truncate text-[0.8125rem] font-medium leading-5 text-fg transition-colors duration-300", st.state === "pending" && "text-fg-soft")}>
                     {s.title}
                   </span>
                 )}
-                <span className="flex items-center gap-2 text-[0.75rem] leading-5 text-subtle">
-                  {s.description && <span className="truncate text-subtle">{s.description}</span>}
+                <span className="flex min-h-5 items-center gap-2 text-[0.75rem] leading-5 text-muted">
+                  {s.description && <span className="truncate">{s.description}</span>}
                   {s.tool && (
-                    <code className="shrink-0 rounded-[0.3125rem] bg-[#28282b] px-[0.3125rem] font-mono text-[0.6875rem] leading-4 text-muted">{s.tool}</code>
+                    <code className="shrink-0 rounded-[0.3125rem] bg-white/[0.07] px-[0.3125rem] font-mono text-[0.6875rem] leading-4 text-fg-soft">{s.tool}</code>
                   )}
                 </span>
               </span>
+              {!live && (
+                <>
+                  <span aria-hidden className="absolute left-1 top-2 flex h-5 w-[18px] items-center justify-center text-white/30 opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-visible/row:opacity-100">
+                    <GripVertical className="size-3.5" strokeWidth={1.5} />
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={text.removeStep(i + 1, s.title)}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={() => remove(s.id)}
+                    className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-[6px] stroke-current text-white/50 opacity-0 transition-[opacity,color,background-color] hover:bg-white/4 hover:text-white/90 focus-visible:opacity-100 group-hover/row:opacity-100 group-focus-visible/row:opacity-100"
+                  >
+                    <X className="size-4" strokeWidth={1.5} aria-hidden />
+                  </button>
+                </>
+              )}
               {live && st.state !== "pending" && (
                 <span className={cn("ml-2 animate-fade-in pt-[0.375rem] text-[0.75rem] tabular-nums leading-5", st.state === "running" ? "text-fg-soft" : "text-subtle")}>
                   {text.seconds(st.spent.toFixed(1))}
@@ -353,26 +460,32 @@ export function AgentPlan({
           );
         })}
       </ol>
+      </div>
 
       <div className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out-quint", live ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]")}>
         <div className="min-h-0 overflow-hidden">
-          <button
-            type="button"
-            tabIndex={live ? -1 : 0}
-            onClick={() => {
-              const id = `step-${Date.now()}`;
-              commit([...steps, { id, title: text.newStep }]);
-              setEditing(id);
-            }}
-            className="ml-[1.5rem] flex h-[2.125rem] items-center gap-[1.0625rem] rounded-md pl-[0.3125rem] pr-3 text-[0.8125rem] text-subtle transition-colors hover:text-fg"
-          >
-            <Plus className="size-[0.6875rem]" strokeWidth={2} aria-hidden />
-            {text.addStep}
-          </button>
+          <label className="mx-1.5 -mt-1 mb-2 flex h-8 cursor-text items-center gap-3 rounded-[6px] pl-8 pr-2.5 transition-colors hover:bg-white/4">
+            <Plus className="size-4 shrink-0 text-white/50" strokeWidth={1.5} aria-hidden />
+            <input
+              type="text"
+              tabIndex={live ? -1 : 0}
+              aria-label={text.addStepLabel}
+              placeholder={text.addStep}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  append();
+                }
+              }}
+              className="h-5 min-w-0 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-white/30"
+            />
+          </label>
         </div>
       </div>
 
-      <footer className={cn("mt-[0.5625rem] flex h-[2.9375rem] items-center border-t border-line pl-4 pr-[0.5625rem]", live && "mt-[0.1875rem] pr-4")} aria-live="polite">
+      <footer className={cn("flex h-12 items-center border-t border-white/8 pl-4 pr-[0.5625rem]", live && "-mt-[0.1875rem] pr-4")} aria-live="polite">
         {live ? (
           <span key="live" className="flex flex-1 animate-fade-in items-center gap-[0.625rem] text-[0.8125rem] text-muted">
             {phase === "running" ? (
@@ -385,14 +498,24 @@ export function AgentPlan({
           </span>
         ) : (
           <>
-            <span className="text-[0.75rem] text-subtle">{hint}</span>
-            <span className="ml-auto flex items-center gap-2">
-              <Button variant="ghost" size="sm" className="border border-line bg-[#19191b] px-[0.6875rem] text-[0.8125rem] text-fg" onClick={onCancel}>
+            <span className="animate-[ui-in_0.32s_cubic-bezier(0.22,1,0.36,1)_both] text-[0.75rem] text-muted [--in-y:3px]">{hint}</span>
+            <span className="ml-auto flex animate-[ui-in_0.32s_cubic-bezier(0.22,1,0.36,1)_both] items-center gap-2 [--in-y:3px]">
+              <button
+                type="button"
+                onClick={onCancel}
+                className="h-7 select-none rounded-[6px] bg-[#1c1c1e] px-[0.6875rem] text-[0.8125rem] font-medium text-white ring-card transition-shadow hover:ring-card-strong active:scale-[0.97]"
+              >
                 {text.cancel}
-              </Button>
-              <Button variant="primary" size="sm" className="gap-[0.5625rem] pl-[0.625rem] pr-[0.875rem] text-[0.8125rem]" onClick={() => run()} disabled={steps.length === 0} trailingIcon={<Play className="!size-[0.5rem] fill-current" />}>
+              </button>
+              <button
+                type="button"
+                onClick={() => run()}
+                disabled={steps.length === 0}
+                className="flex h-7 select-none items-center gap-1.5 rounded-[6px] bg-white/90 px-[0.5625rem] text-[0.8125rem] font-medium text-[#1c1c1e] transition-[background-color,transform] hover:bg-white/82 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
+              >
                 {text.run}
-              </Button>
+                <PlayGlyph />
+              </button>
             </span>
           </>
         )}
