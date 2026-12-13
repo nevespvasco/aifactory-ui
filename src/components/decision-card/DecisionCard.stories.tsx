@@ -73,12 +73,27 @@ const retryDecision: DecisionData = {
   ],
 };
 
+const weeklyDecision: DecisionData = {
+  id: "weekly-update",
+  context: "Weekly update",
+  question: "Send the weekly update to Northwind?",
+  details: [
+    { label: "To", value: "Dana Reyes, Northwind" },
+    { label: "Subject", value: "Week 45: ingest is live, dashboard in review" },
+    { label: "Body", value: "Ingest runs on staging and took Tuesday's spike without losing an event…" },
+  ],
+  options: [
+    { id: "approve", label: "Approve" },
+    { id: "decline", label: "Decline" },
+  ],
+};
+
 const meta = {
   title: "Agents/Decision Card",
   component: DecisionCard,
   tags: ["autodocs"],
   args: {
-    decisions: [queueDecision, emptyStateDecision, retryDecision],
+    decisions: [queueDecision, emptyStateDecision, weeklyDecision],
     status: "Three tasks wait on you – everything else keeps running.",
     ackLabel: (a) => (a.kind === "option" ? `${a.option.label} – on it.` : "On it."),
     badgeLabel: "Needs you",
@@ -103,7 +118,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/decision-card-dark.mp4`, 894x620 stage). */
 export const Overview: Story = {
-  args: { autoPlay: true },
+  args: { animated: true },
   parameters: { stage: false },
   render: (args) => (
     <div className="ui-stage" style={{ minHeight: 620 }}>

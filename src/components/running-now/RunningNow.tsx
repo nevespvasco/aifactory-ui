@@ -1,6 +1,12 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Popover } from "radix-ui";
-import { ChevronDown, ChevronRight, ClipboardCheck, Pause, Play } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  ClipboardCheck,
+  Pause,
+  Play,
+} from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export type RunningTaskStatus = "running" | "paused" | "needs-you";
@@ -21,6 +27,31 @@ export interface RunningTask {
   /** Ring colour while active; paused tasks are always grey. */
   tone?: "amber" | "orange" | "teal" | "blue";
 }
+
+/** Fixed UI texts of the pill and panel. */
+export interface RunningNowLabels {
+  /** Word after the running count in the pill. */
+  running: string;
+  /** Word after the waiting count in the pill. */
+  needsYou: string;
+  /** Prefix of the detail line of a paused task. */
+  paused: string;
+  /** Pause button name prefix ("Pause Ingest pipeline"). */
+  pause: string;
+  /** Resume button name prefix. */
+  resume: string;
+  /** Text and name prefix of the button of a task that needs you. */
+  open: string;
+}
+
+const defaultLabels: RunningNowLabels = {
+  running: "running",
+  needsYou: "needs you",
+  paused: "Paused",
+  pause: "Pause",
+  resume: "Resume",
+  open: "Open",
+};
 
 export interface RunningNowProps {
   /** Background tasks, in display order. */
@@ -45,34 +76,120 @@ export interface RunningNowProps {
   openAllLabel?: ReactNode;
   /** Called when the footer link is pressed. */
   onOpenAll?: () => void;
+  /** Called when the main area of a task row is pressed. */
+  onTaskClick?: (id: string) => void;
+  /** Summary read by assistive tech for the pill; receives the running and waiting counts. */
+  formatSummary?: (running: number, waiting: number) => string;
+  /** Fixed UI texts. */
+  labels?: Partial<RunningNowLabels>;
   /** Keep focus/scroll free outside the panel (non-modal, default) or trap it. */
   modal?: boolean;
   className?: string;
 }
 
-const tones = { amber: "#e9c24a", orange: "#f0a04f", teal: "#4fd1c5", blue: "#5b8def" } as const;
+const tones = {
+  amber: "#e6c24d",
+  orange: "#f2a15c",
+  teal: "#4fc3b4",
+  blue: "#5b8def",
+} as const;
+
+const SWAP_MS = 340;
+
+/** Text that slides out and in when `value` changes (a counter, a status line). */
+function Swap({
+  value,
+  children,
+  className,
+}: {
+  value: string | number;
+  children: ReactNode;
+  className?: string;
+}) {
+  const last = useRef<{ value: string | number; node: ReactNode }>({
+    value,
+    node: children,
+  });
+  const [prev, setPrev] = useState<ReactNode>(null);
+  const [animate, setAnimate] = useState(false);
+  useEffect(() => {
+    if (last.current.value === value) {
+      last.current.node = children;
+      return;
+    }
+    const old = last.current.node;
+    last.current = { value, node: children };
+    setPrev(old);
+    setAnimate(true);
+    const t = window.setTimeout(() => setPrev(null), SWAP_MS);
+    return () => window.clearTimeout(t);
+  }, [value, children]);
+  return (
+    <span className={cn("relative inline-block", className)}>
+      <style href="ui-running-now-swap" precedence="default">
+        {
+          "@keyframes ui-running-now-out{to{opacity:0;transform:translateY(-9.6px)}}@keyframes ui-running-now-in{from{opacity:0;transform:translateY(9.6px)}}"
+        }
+      </style>
+      <span
+        key={value}
+        className={cn(
+          "block",
+          animate &&
+            "animate-[ui-running-now-in_0.34s_cubic-bezier(0.22,1,0.36,1)_both]",
+        )}
+      >
+        {children}
+      </span>
+      {prev !== null && (
+        <span
+          aria-hidden
+          className="absolute inset-0 block animate-[ui-running-now-out_0.34s_cubic-bezier(0.22,1,0.36,1)_both]"
+        >
+          {prev}
+        </span>
+      )}
+    </span>
+  );
+}
 
 /** Ring with a pie wedge showing step/total. */
 function ProgressPie({ value, color }: { value: number; color: string }) {
-  const r = 3.4;
-  const c = 2 * Math.PI * (r / 2);
+  const c = 2 * Math.PI * 2;
   return (
-    <svg viewBox="0 0 14 14" className="size-3.5 shrink-0" aria-hidden>
-      <circle cx="7" cy="7" r="5.75" fill="none" stroke={color} strokeWidth="1.5" />
+    <svg
+      viewBox="0 0 14 14"
+      className="size-3.5 shrink-0 transition-colors duration-400"
+      style={{ color }}
+      aria-hidden
+    >
       <circle
         cx="7"
         cy="7"
-        r={r / 2}
+        r="5.75"
         fill="none"
-        stroke={color}
-        strokeWidth={r}
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <circle
+        cx="7"
+        cy="7"
+        r="2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="4"
         strokeDasharray={`${Math.min(1, Math.max(0, value)) * c} ${c}`}
         transform="rotate(-90 7 7)"
-        style={{ transition: "stroke-dasharray 500ms cubic-bezier(0.22,1,0.36,1)" }}
+        style={{
+          transition: "stroke-dasharray 0.7s cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
       />
     </svg>
   );
 }
+
+const pillRing =
+  "[box-shadow:0_0_0_0.5px_rgba(255,255,255,0.1),0_1px_2px_rgba(0,0,0,0.4)]";
 
 /** Top-bar status pill that opens a panel of background tasks with progress and quick controls. */
 export function RunningNow({
@@ -84,16 +201,28 @@ export function RunningNow({
   onPause,
   onResume,
   onOpenTask,
+  onTaskClick,
   needsYouLabel = "Needs you",
   openAllLabel = "Open Tasks",
   onOpenAll,
+  formatSummary,
+  labels,
   modal = false,
   className,
 }: RunningNowProps) {
+  const text = { ...defaultLabels, ...labels };
   const [inner, setInner] = useState(defaultOpen);
+  const [said, setSaid] = useState("");
   const open = openProp ?? inner;
   const running = tasks.filter((t) => t.status === "running").length;
   const waiting = tasks.filter((t) => t.status === "needs-you").length;
+  const summary = formatSummary
+    ? formatSummary(running, waiting)
+    : `${typeof heading === "string" ? heading : "Background tasks"}: ${running} ${text.running}${waiting > 0 ? `, ${waiting} ${text.needsYou}` : ""}`;
+  const needsYouText =
+    typeof needsYouLabel === "string"
+      ? needsYouLabel.toLowerCase()
+      : text.needsYou;
 
   return (
     <Popover.Root
@@ -104,102 +233,186 @@ export function RunningNow({
         onOpenChange?.(o);
       }}
     >
-      <Popover.Trigger
-        className={cn(
-          "group inline-flex h-7 select-none items-center gap-2 rounded-md border border-line bg-surface pl-2.5 pr-2 text-[0.75rem] text-muted",
-          "transition-colors hover:bg-raised data-[state=open]:bg-[#202022]",
-          className,
-        )}
-      >
-        <span aria-hidden className="size-2 rounded-full border-[1.5px] border-[#4fd1c5]" />
-        <span>
-          <b className="font-medium tabular-nums text-fg">{running}</b> running
+      <span className="relative inline-flex">
+        <Popover.Trigger
+          aria-label={summary}
+          className={cn(
+            "group inline-flex h-7 select-none items-center gap-1.5 rounded-[6px] bg-[#1c1c1e] pl-2.5 pr-2 text-[12px] text-fg-soft",
+            pillRing,
+            "transition-colors hover:bg-[#252527]",
+            className,
+          )}
+        >
+          <span
+            aria-hidden
+            className="size-2 rounded-[50%] [box-shadow:inset_0_0_0_1.5px_#4fc3b4]"
+          />
+          <span>
+            <Swap value={running} className="font-medium tabular-nums text-fg">
+              {running}
+            </Swap>{" "}
+            {text.running}
+          </span>
+          {waiting > 0 && (
+            <>
+              <span aria-hidden className="mx-[2.75px] text-white/30">
+                ·
+              </span>
+              <span
+                aria-hidden
+                className="mr-px size-1.5 rounded-[50%] bg-[#e6c24d]"
+              />
+              <span>
+                <Swap
+                  value={waiting}
+                  className="font-medium tabular-nums text-fg"
+                >
+                  {waiting}
+                </Swap>{" "}
+                {text.needsYou}
+              </span>
+            </>
+          )}
+          <ChevronDown
+            className="size-3 text-muted transition-transform duration-200 ease-out-quint group-data-[state=open]:rotate-180"
+            strokeWidth={1.5}
+          />
+        </Popover.Trigger>
+        <span
+          role="status"
+          className="absolute left-full top-0 size-px overflow-hidden whitespace-nowrap"
+        >
+          {said}
         </span>
-        {waiting > 0 && (
-          <>
-            <span aria-hidden className="px-0.5 text-faint">
-              ·
-            </span>
-            <span aria-hidden className="size-1.5 rounded-full bg-[#e9c24a]" />
-            <span>
-              <b className="font-medium tabular-nums text-fg">{waiting}</b> needs you
-            </span>
-          </>
-        )}
-        <ChevronDown
-          className="size-3.5 text-subtle transition-transform duration-200 ease-out-quint group-data-[state=open]:rotate-180"
-          strokeWidth={1.5}
-        />
-      </Popover.Trigger>
+      </span>
       <Popover.Portal>
         <Popover.Content
           align="end"
           sideOffset={6}
+          aria-label={typeof heading === "string" ? heading : undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
-          onInteractOutside={modal ? undefined : (e) => openProp === true && e.preventDefault()}
-          className="z-50 w-[21.25rem] max-w-[var(--radix-popover-content-available-width)] origin-[var(--radix-popover-content-transform-origin)] animate-pop-in overflow-hidden rounded-xl border border-line bg-[#1e1e20] shadow-overlay outline-none"
+          onInteractOutside={
+            modal ? undefined : (e) => openProp === true && e.preventDefault()
+          }
+          className="z-50 w-[21.25rem] max-w-[var(--radix-popover-content-available-width)] origin-[var(--radix-popover-content-transform-origin)] animate-[ui-pop_0.18s_cubic-bezier(0.22,1,0.36,1)_both] [--pop-from:0.98] [--pop-y:-4px] overflow-hidden rounded-[10px] bg-[#1c1c1e] [box-shadow:0_0_0_0.5px_rgba(255,255,255,0.1),0_16px_32px_-12px_rgba(0,0,0,0.7)] outline-none"
         >
-          <h4 className="m-0 flex h-[1.9375rem] items-end gap-1.5 px-3 pb-[0.3125rem] text-[0.625rem] font-medium uppercase leading-4 tracking-[0.07em] text-subtle">
+          <h4 className="m-0 flex h-3 items-center gap-1.5 px-3 pt-0 text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-muted mt-3">
             {heading}
-            <span className="tabular-nums text-faint">{tasks.length}</span>
+            <span className="tracking-normal tabular-nums text-white/30">
+              {tasks.length}
+            </span>
           </h4>
-          <ul className="m-0 list-none p-0 pb-[0.25rem] pt-[0.125rem]">
+          <ul className="m-0 mt-2 list-none px-1 pb-1">
             {tasks.map((t) => {
               const paused = t.status === "paused";
-              const color = paused ? "#77777c" : tones[t.tone ?? "amber"];
+              const waitingOnYou = t.status === "needs-you";
+              const color = paused
+                ? "rgba(255,255,255,0.46)"
+                : tones[t.tone ?? "amber"];
               const label = typeof t.name === "string" ? t.name : "task";
+              const word = paused
+                ? text.paused
+                : waitingOnYou
+                  ? String(needsYouLabel)
+                  : text.running;
+              const detailText =
+                paused &&
+                typeof t.detail === "string" &&
+                !t.detail.startsWith(text.paused)
+                  ? `${text.paused} · ${t.detail}`
+                  : t.detail;
+              const rowName = `${label} – ${word}${typeof t.detail === "string" ? `. ${t.detail}` : ""}. ${t.step} of ${t.total} steps`;
               return (
-                <li key={t.id} className="flex h-[3.25rem] items-center gap-2.5 pl-[0.8125rem] pr-2.5 transition-colors hover:bg-white/[0.02]">
-                  <ProgressPie value={t.total ? t.step / t.total : 0} color={color} />
-                  <div className="min-w-0 flex-1">
-                    <p className="m-0 truncate text-[0.8125rem] font-medium leading-[1.125rem] text-fg">{t.name}</p>
-                    {t.detail != null && <p className="m-0 truncate text-[0.75rem] leading-[1.125rem] text-subtle">{t.detail}</p>}
-                  </div>
-                  {t.status === "needs-you" ? (
-                    <>
-                      <span className="-mr-1 inline-flex h-[1.125rem] shrink-0 items-center rounded-[0.3125rem] bg-warning-bg px-1.5 text-[0.6875rem] font-medium text-[#e9c24a]">
+                <li
+                  key={t.id}
+                  className="flex h-[52px] items-center rounded-[6px] pr-1.5 transition-colors hover:bg-white/5"
+                >
+                  <button
+                    type="button"
+                    aria-label={rowName}
+                    onClick={() => onTaskClick?.(t.id)}
+                    className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-[6px] pl-[9px] pr-1.5 text-left outline-none focus-visible:bg-white/5"
+                  >
+                    <ProgressPie
+                      value={t.total ? t.step / t.total : 0}
+                      color={color}
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="truncate text-[13px] font-medium leading-4 text-fg">
+                        {t.name}
+                      </span>
+                      {detailText != null && (
+                        <Swap
+                          value={
+                            typeof detailText === "string" ? detailText : ""
+                          }
+                          className="block h-[15px] overflow-hidden whitespace-nowrap text-[12px] leading-[15px] text-muted"
+                        >
+                          {detailText}
+                        </Swap>
+                      )}
+                    </span>
+                    {waitingOnYou ? (
+                      <span className="shrink-0 animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:0px] [--in-scale:0.92] rounded-[5px] bg-[#e6c24d]/16 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-[#e6c24d]">
                         {needsYouLabel}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => onOpenTask?.(t.id)}
-                        className="inline-flex h-7 shrink-0 items-center rounded-md border border-line bg-surface px-2 text-[0.75rem] font-medium text-fg shadow-card transition-colors hover:bg-raised active:scale-[0.97]"
-                      >
-                        Open
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <span
-                        className="shrink-0 text-[0.75rem] tabular-nums text-subtle"
-                        aria-label={`${t.step} of ${t.total} steps`}
-                      >
+                    ) : (
+                      <Swap value={`${t.step}/${t.total}`} className="shrink-0 text-[12px] tabular-nums text-muted">
                         {t.step}/{t.total}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={paused ? `Resume ${label}` : `Pause ${label}`}
-                        onClick={() => (paused ? onResume?.(t.id) : onPause?.(t.id))}
-                        className="ml-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-subtle transition-colors hover:bg-raised hover:text-fg active:scale-[0.94]"
-                      >
-                        {paused ? <Play className="size-3" strokeWidth={1.5} /> : <Pause className="size-3" strokeWidth={1.5} />}
-                      </button>
-                    </>
+                      </Swap>
+                    )}
+                  </button>
+                  {waitingOnYou ? (
+                    <button
+                      type="button"
+                      aria-label={`${text.open} ${label} – ${needsYouText}`}
+                      onClick={() => onOpenTask?.(t.id)}
+                      className={cn(
+                        "inline-flex h-7 shrink-0 animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] items-center rounded-[6px] bg-[#1c1c1e] px-2 [--in-y:0px] [--in-scale:0.92] text-[12px] font-medium text-fg transition-colors hover:bg-[#272729]",
+                        pillRing,
+                      )}
+                    >
+                      {text.open}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label={`${paused ? text.resume : text.pause} ${label}`}
+                      onClick={() => {
+                        setSaid(
+                          `${paused ? text.resume : text.pause} ${label}`,
+                        );
+                        if (paused) onResume?.(t.id);
+                        else onPause?.(t.id);
+                      }}
+                      className="ml-1.5 inline-flex size-7 shrink-0 items-center justify-center rounded-[6px] text-muted outline-none transition-colors hover:bg-white/9 hover:text-fg"
+                    >
+                      {paused ? (
+                        <Play className="size-3.5" strokeWidth={1.5} />
+                      ) : (
+                        <Pause className="size-3.5" strokeWidth={1.5} />
+                      )}
+                    </button>
                   )}
                 </li>
               );
             })}
           </ul>
           {onOpenAll && (
-            <button
-              type="button"
-              onClick={onOpenAll}
-              className="group flex h-[2.375rem] w-full items-center gap-2 border-t border-line pl-[0.8125rem] pr-[0.5625rem] text-left text-[0.8125rem] font-medium text-fg -outline-offset-2 transition-colors hover:bg-white/[0.03]"
-            >
-              <ClipboardCheck className="size-3.5 text-subtle" strokeWidth={1.5} />
-              <span className="flex-1">{openAllLabel}</span>
-              <ChevronRight className="size-3.5 text-subtle transition-transform duration-200 ease-out-quint group-hover:translate-x-0.5" strokeWidth={1.5} />
-            </button>
+            <div className="border-t border-white/8 p-1">
+              <button
+                type="button"
+                onClick={onOpenAll}
+                className="group flex h-8 w-full items-center gap-2 rounded-lg pl-[9px] pr-2 text-left text-[13px] text-fg outline-none transition-colors hover:bg-white/5 focus-visible:bg-white/5"
+              >
+                <ClipboardCheck
+                  className="size-3.5 text-muted"
+                  strokeWidth={1.5}
+                />
+                <span className="flex-1">{openAllLabel}</span>
+                <ChevronRight className="size-3 text-muted" strokeWidth={1.5} />
+              </button>
+            </div>
           )}
         </Popover.Content>
       </Popover.Portal>
