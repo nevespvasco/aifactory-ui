@@ -71,6 +71,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 
 ### Changed defaults (labels, timing)
 
+- Agent screens (`AgentFrame`, `DetailPanel`): `resizable` is on by default (sidebar and aside resize separators); `labels.closeTab` is "Close {tab}"; the toggle label is "Close step" (activity) / "Close memory" (memory). New optional props: `asideName`/`name`, `PillTab.countLabel`, `MemoryGroup.accent`/`icon`, memory `onAppliesToPress`, activity `onOpenTask`, labels `show`, `savedCount`, `groupCount`, `groupCountOne`, `detail`, `openTask`.
 - `ApprovalGates`: `previousGate` / `nextGate` read "Previous request" / "Next request"; `added` / `removed` read "Added:" / "Removed:".
 - `RateLimitPlanner`: `startTime` label is the run name.
 - `AgentFinder`: `agentsOf` is the title; `details` "Preview"; `thisAgent` "Information".

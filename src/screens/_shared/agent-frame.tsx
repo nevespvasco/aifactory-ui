@@ -3,7 +3,7 @@
  * icons, optional promo + progress footer) and an optional right detail panel with a tab strip.
  * Reuses: screens/_layouts AppShell, screens/app-shell (ShellPromoCard, ShellProgressCard), lucide-react.
  */
-import type { HTMLAttributes, ReactNode } from "react";
+import { useId, type HTMLAttributes, type ReactNode } from "react";
 import {
   Activity,
   BarChart3,
@@ -101,6 +101,10 @@ export interface AgentFrameProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
   aside?: ReactNode;
   /** Width of the aside in native px. Default 410. */
   asideWidth?: number;
+  /** Accessible name of the aside ("Step"); its resize handle is "Resize step". `shell.labels` overrides both. */
+  asideName?: string;
+  /** Drag handles on the sidebar and aside edges. Default true. */
+  resizable?: boolean;
   /** Main card content. */
   children?: ReactNode;
   /** Extra classes on the scrolling main area. */
@@ -108,7 +112,7 @@ export interface AgentFrameProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
 }
 
 /** Sidebar + main card (+ detail panel) used by every agent screen. */
-export function AgentFrame({ shell, brand, nav, activeId, footer, aside, asideWidth = 410, children, contentClassName, ...rest }: AgentFrameProps) {
+export function AgentFrame({ shell, brand, nav, activeId, footer, aside, asideWidth = 410, asideName, resizable = true, children, contentClassName, ...rest }: AgentFrameProps) {
   return (
     <AppShell
       {...rest}
@@ -123,8 +127,11 @@ export function AgentFrame({ shell, brand, nav, activeId, footer, aside, asideWi
           </>
         )
       }
+      labels={{ ...(asideName ? { details: asideName, resizeAside: `Resize ${asideName.toLowerCase()}` } : {}), ...shell?.labels }}
+      resizable={resizable}
       aside={aside}
       asideWidth={asideWidth}
+      asideClassName="[background-image:linear-gradient(rgb(0_0_0/0.12),rgb(0_0_0/0.12))]"
       contentClassName={cn("overflow-hidden", contentClassName)}
     >
       {children}
@@ -141,30 +148,59 @@ export interface DetailPanelProps {
   onClose?: () => void;
   /** Called when the panel toggle (top right) is pressed. */
   onTogglePanel?: () => void;
-  /** Accessible names of the two buttons. */
+  /** Accessible names of the two buttons; `{tab}` in `closeTab` is replaced by the tab label. */
   labels?: { closeTab?: string; togglePanel?: string };
+  /** Accessible name of the tab strip and the body ("Step"). Default "Details". */
+  name?: string;
   /** Panel body. */
   children: ReactNode;
   className?: string;
 }
 
 /** Right-hand detail panel: tab strip (tab pill + panel toggle) above a scrolling body. */
-export function DetailPanel({ tab, tabIcon, onClose, onTogglePanel, labels, children, className }: DetailPanelProps) {
+export function DetailPanel({ tab, tabIcon, onClose, onTogglePanel, labels, name = "Details", children, className }: DetailPanelProps) {
+  const id = useId();
+  const closeName = (labels?.closeTab ?? "Close tab").replace("{tab}", tab);
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-11 shrink-0 items-center justify-between px-2">
-        <div className="flex h-7 w-[10.3125rem] max-w-full items-center gap-2 rounded-md bg-surface px-2.5 text-[0.875rem] text-fg">
-          {tabIcon && <span className="inline-flex shrink-0 text-muted [&_svg]:size-4 [&_svg]:stroke-[1.5]">{tabIcon}</span>}
-          <span className="min-w-0 flex-1 truncate">{tab}</span>
-          <button type="button" aria-label={labels?.closeTab ?? "Close tab"} onClick={onClose} className="inline-flex text-muted hover:text-fg">
-            <X className="size-3.5" />
-          </button>
+      <div className="flex h-[51px] shrink-0 items-start justify-between px-[5px] pt-[8.5px]">
+        <div role="tablist" aria-label={name} className="flex min-w-0 items-center px-[1.7px] py-[2px]">
+          <span className="relative flex h-[30px] w-[165.5px] max-w-full items-center rounded-[7.7px] bg-surface ring-card">
+            <button
+              type="button"
+              role="tab"
+              id={`${id}-tab`}
+              aria-selected
+              aria-controls={`${id}-panel`}
+              className="flex h-full min-w-0 flex-1 items-center gap-[6.8px] rounded-[7.7px] pl-[10.2px] pr-[28px] text-left text-[13.77px] text-fg outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+            >
+              {tabIcon && <span className="inline-flex shrink-0 text-subtle [&_svg]:size-[14.5px] [&_svg]:stroke-[1.5]">{tabIcon}</span>}
+              <span className="min-w-0 flex-1 overflow-hidden whitespace-nowrap [mask-image:linear-gradient(to_right,#000_calc(100%-14px),transparent)]">{tab}</span>
+            </button>
+            <button
+              type="button"
+              aria-label={closeName}
+              onClick={onClose}
+              className="absolute right-[5px] top-1/2 inline-flex size-[17px] -translate-y-1/2 items-center justify-center rounded text-subtle outline-none hover:text-fg focus-visible:ring-1 focus-visible:ring-white/40 [&_svg]:size-[10.2px]"
+            >
+              <X />
+            </button>
+          </span>
         </div>
-        <button type="button" aria-label={labels?.togglePanel ?? "Toggle panel"} onClick={onTogglePanel} className="mr-1 inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
-          <PanelRight className="size-[1.125rem] stroke-[1.5]" />
+        <button
+          type="button"
+          aria-label={labels?.togglePanel ?? "Toggle panel"}
+          onClick={onTogglePanel}
+          className="mr-px mt-[2.5px] inline-flex size-[30px] items-center justify-center rounded-md text-subtle outline-none transition-colors hover:bg-white/5 hover:text-fg focus-visible:ring-1 focus-visible:ring-white/40"
+        >
+          <PanelRight className="size-[17px] stroke-[1.5]" />
         </button>
       </div>
-      <div className={cn("mx-1.5 mb-1.5 min-h-0 flex-1 overflow-hidden rounded-lg bg-surface px-4 pt-4", className)}>{children}</div>
+      <div className="min-h-0 flex-1 overflow-hidden rounded-[10.2px] bg-surface px-[13.6px] pb-3 pt-[17px] [box-shadow:0_-0.5px_0_0_rgb(255_255_255/0.08),0_-1px_2px_0_rgb(0_0_0/0.03)]">
+        <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab`} className={cn("flow-root h-full", className)}>
+          {children}
+        </div>
+      </div>
     </div>
   );
 }

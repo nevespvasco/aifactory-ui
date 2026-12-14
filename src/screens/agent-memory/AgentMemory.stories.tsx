@@ -1,27 +1,27 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { CalendarClock, LayoutDashboard } from "lucide-react";
+import { CalendarClock, LayoutDashboard, User } from "lucide-react";
 import { AgentMemoryScreen, type MemoryGroup } from "./AgentMemoryScreen";
 
 const groups: MemoryGroup[] = [
-  { id: "you", label: "About you", rows: [
+  { id: "you", label: "About you", accent: "#b98af0", icon: <User />, rows: [
     { id: "lead", text: "Lead with the decision, then the reasons – three lines or fewer", source: "Thread", uses: 34, last: "26m" },
     { id: "vienna", text: "Works from Vienna – times in CET, nothing booked before 9:00", source: "You", uses: 12, last: "5h" },
     { id: "friday", text: "Nothing goes out to clients on a Friday afternoon", source: "Decision", uses: 6, last: "2d" },
     { id: "euros", text: "Prices in euros with the sign after the number: 1 240 €", source: "writing-style.md", uses: 9, last: "1d" },
     { id: "british", text: "Writes in British English – colour, organise, analyse", source: "You", uses: 21, last: "1h" },
   ] },
-  { id: "northwind", label: "Northwind", rows: [
+  { id: "northwind", label: "Northwind", accent: "#4fb0fe", rows: [
     { id: "priya", text: "Priya Shah signs off on anything that reaches Northwind's customers", source: "Thread", uses: 8, last: "42m" },
     { id: "events", text: "Order events are JSON with a version field", source: "Decision", uses: 5, last: "4h" },
     { id: "dash", text: "Their team opens the dashboard at 8:30 – the numbers are ready by 8:00", source: "Thread", uses: 3, last: "3d" },
   ] },
-  { id: "platform", label: "Platform", rows: [
-    { id: "staging", text: "Staging gets a deploy only once every test passes – no skipping, not even for a ho…" /* truncated in recording, not completed */, source: "You", uses: 14, last: "6m", bump: { at: 3.5, uses: 15, last: "now" } },
+  { id: "platform", label: "Platform", accent: "#7dcf9f", rows: [
+    { id: "staging", text: "Staging gets a deploy only once every test passes – no skipping, not even for a hotfix", source: "You", uses: 14, last: "6m", bump: { at: 3.5, uses: 15, last: "now" } },
     { id: "api", text: "Two clients still call API v1 – write to them before anything changes", source: "v1-traffic.csv", uses: 2, last: "3h" },
   ] },
-  { id: "evalkit", label: "Evalkit", rows: [
+  { id: "evalkit", label: "Evalkit", accent: "#f2a15c", rows: [
     { id: "scores", text: "Scores show one decimal – 87.4, never 87.38", source: "Decision", uses: 4, last: "2d" },
   ] },
 ];
@@ -33,7 +33,7 @@ const meta = {
   parameters: { stage: "screen" },
   args: {
     groups,
-    tabs: [{ id: "memory", label: "Memory", count: 11 }, { id: "saved", label: "Saved" }, { id: "review", label: "To review", count: 2, hot: true }],
+    tabs: [{ id: "saved", label: "Saved" }, { id: "review", label: "To review", count: 2, hot: true, countLabel: "waiting" }],
     selectedId: "friday",
     detail: {
       appliesTo: "Everywhere",
@@ -64,6 +64,7 @@ const meta = {
     onOpenSource: fn(),
     onCloseDetail: fn(),
     onToggleDetail: fn(),
+    onAppliesToPress: fn(),
   },
   argTypes: { groups: { control: false }, detail: { control: false }, tabs: { control: false }, labels: { control: false } },
 } satisfies Meta<typeof AgentMemoryScreen>;
@@ -98,7 +99,7 @@ export const Controlled: Story = {
   args: { autoPlay: false },
   render: (args) => {
     const [selected, setSelected] = useState("vienna");
-    const [tab, setTab] = useState("memory");
+    const [tab, setTab] = useState("saved");
     const [query, setQuery] = useState("");
     const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ northwind: false });
     const [forgotten, setForgotten] = useState<string[]>([]);

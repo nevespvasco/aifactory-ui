@@ -4,10 +4,9 @@
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/button, lucide-react.
  */
 import type { HTMLAttributes, ReactNode } from "react";
-import { Brain, ChevronDown, ChevronRight, FileText, FolderOpen, Globe, Inbox, MessageCircle, Plus, Search, Trash2, User } from "lucide-react";
+import { Brain, ChevronDown, ChevronRight, FileText, Folder, Globe, Inbox, Lightbulb, MessageCircle, Plus, Search, Trash2, User } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
-import { Button } from "@/components/button";
 import { AgentFrame, DetailPanel, navSection, type AgentShell } from "../_shared/agent-frame";
 import { Caption, KeyValue, PillTabs } from "../_shared/agent-bits";
 import { useSimClock } from "../_shared/use-sim-clock";
@@ -27,6 +26,10 @@ export interface MemoryRow {
 export interface MemoryGroup {
   id: string;
   label: string;
+  /** Colour of the group icon ("#4fb0fe"). */
+  accent?: string;
+  /** Group icon; a folder by default. */
+  icon?: ReactNode;
   rows: MemoryRow[];
 }
 
@@ -58,9 +61,17 @@ export interface AgentMemoryLabels {
   forget: string;
   /** Badge on the Inbox sidebar item. */
   inboxBadge: string;
-  /** Accessible name of the tab strip. */
+  /** Title of the screen, accessible name of the detail panel and its tab strip. */
   memory: string;
-  /** Accessible name of the detail tab's close button. */
+  /** Accessible name of the tab strip. */
+  show: string;
+  /** Accessible name of the memory count next to the title; `{count}` is the number. */
+  savedCount: string;
+  /** Accessible name suffix of a group with several memories; `{count}` is the number. */
+  groupCount: string;
+  /** Accessible name suffix of a group with one memory. */
+  groupCountOne: string;
+  /** Accessible name of the detail tab's close button; `{tab}` is replaced by the tab label. */
   closeTab: string;
   /** Accessible name of the detail panel toggle. */
   togglePanel: string;
@@ -81,8 +92,12 @@ const defaultLabels: AgentMemoryLabels = {
   forget: "Forget",
   inboxBadge: "5",
   memory: "Memory",
-  closeTab: "Close tab",
-  togglePanel: "Toggle panel",
+  show: "Show",
+  savedCount: "{count} saved",
+  groupCount: "{count} memories",
+  groupCountOne: "{count} memory",
+  closeTab: "Close {tab}",
+  togglePanel: "Close memory",
   noMemory: "No memory",
   noMemoryHint: "Nothing remembered yet",
 };
@@ -91,7 +106,7 @@ export interface AgentMemoryScreenProps extends Omit<HTMLAttributes<HTMLDivEleme
   /** App wiring of the sidebar: navigation, search, user, translated labels, `fluid`. */
   shell?: AgentShell;
   groups: MemoryGroup[];
-  tabs: { id: string; label: string; count?: number; hot?: boolean }[];
+  tabs: { id: string; label: string; count?: number; hot?: boolean; countLabel?: string }[];
   /** Memory shown in the detail panel at load (use `selected` to control it). */
   selectedId: string;
   /** Controlled selected memory id; `onSelectedChange` reports every change. */
@@ -140,11 +155,13 @@ export interface AgentMemoryScreenProps extends Omit<HTMLAttributes<HTMLDivEleme
   onCloseDetail?: (id: string, row: MemoryRow) => void;
   /** Called when the detail panel toggle is pressed. */
   onToggleDetail?: () => void;
+  /** Called with the memory id and the memory when the "Applies to" control is pressed. */
+  onAppliesToPress?: (id: string, row: MemoryRow) => void;
 }
 
 /** Agent memory screen. */
 export function AgentMemoryScreen({
-  shell, groups, tabs, selectedId, selected, onSelectedChange, tab, defaultTab, onTabChange, query: queryProp, defaultQuery, onQueryChange, openGroups, defaultOpenGroups, onOpenGroupsChange, forgotten, defaultForgotten, onForgottenChange, detail, labels: labelsProp, autoPlay = true, onForget, onRemember, onSelectMemory, onToggleGroup, onOpenSource, onCloseDetail, onToggleDetail, ...rest
+  shell, groups, tabs, selectedId, selected, onSelectedChange, tab, defaultTab, onTabChange, query: queryProp, defaultQuery, onQueryChange, openGroups, defaultOpenGroups, onOpenGroupsChange, forgotten, defaultForgotten, onForgottenChange, detail, labels: labelsProp, autoPlay = true, onForget, onRemember, onSelectMemory, onToggleGroup, onOpenSource, onCloseDetail, onToggleDetail, onAppliesToPress, ...rest
 }: AgentMemoryScreenProps) {
   const labels = { ...defaultLabels, ...labelsProp };
   const t = useSimClock(autoPlay, 0, 1, 99, 200);
@@ -156,85 +173,123 @@ export function AgentMemoryScreen({
   const all = groups.flatMap((g) => g.rows);
   const cur = all.find((r) => r.id === sel) ?? all[0];
 
+  const memoryCount = all.length - all.filter((r) => gone.includes(r.id)).length;
+  const [learnedText, learnedAgo] = splitMeta(detail.learned);
+  const [usedText, usedAgo] = splitMeta(detail.used);
+  const [metaText, metaAgo] = splitMeta(detail.cameFrom.meta);
+  const fill = (tpl: string, vars: Record<string, string | number>) => tpl.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
+
   return (
     <AgentFrame
       {...rest}
       brand="Fieldwork"
       activeId="Memory"
       shell={shell}
+      asideName={labels.memory}
       nav={[navSection("a", ["Thread", "Inbox", "Tasks", "Memory"], { Inbox: labels.inboxBadge }), navSection("w", ["Settings"], {}, "Workspace")]}
       asideWidth={389}
       aside={
         !cur ? (
-          <DetailPanel tab={labels.noMemory} tabIcon={<Brain />} labels={labels} onTogglePanel={onToggleDetail}>
-            <p className="text-[0.875rem] text-muted">{labels.noMemoryHint}</p>
+          <DetailPanel tab={labels.noMemory} tabIcon={<Brain />} name={labels.memory} labels={labels} onTogglePanel={onToggleDetail}>
+            <p className="px-[4.3px] text-[13.77px] text-muted">{labels.noMemoryHint}</p>
           </DetailPanel>
         ) : (
-        <DetailPanel tab={cur.text} tabIcon={<Brain />} labels={labels} onClose={() => onCloseDetail?.(cur.id, cur)} onTogglePanel={onToggleDetail}>
-          <h2 className="text-[1.0625rem] font-medium leading-6 text-fg">{cur.text}</h2>
-          <div className="mt-3">
-            <KeyValue label={labels.appliesTo} labelWidth={78}>
-              <span className="inline-flex items-center gap-1.5"><Globe className="size-4 stroke-[1.5] text-muted" />{detail.appliesTo}<ChevronDown className="size-3.5 text-[#909096]" /></span>
+        <DetailPanel tab={cur.text} tabIcon={<Brain />} name={labels.memory} labels={labels} onClose={() => onCloseDetail?.(cur.id, cur)} onTogglePanel={onToggleDetail}>
+          <h2 className="-mx-[6.8px] -mt-[6.8px] px-[6.8px] text-[15.89px] font-medium leading-8 text-fg">{cur.text}</h2>
+          <div className="mt-3 px-[4.3px]">
+            <KeyValue label={labels.appliesTo} labelWidth={80}>
+              <button type="button" aria-label={`${labels.appliesTo}: ${detail.appliesTo}`} onClick={() => onAppliesToPress?.(cur.id, cur)} className="inline-flex h-[29.9px] items-center gap-[6px] rounded-[6px] pl-[11px] pr-[10.2px] text-[13.77px] font-medium text-fg outline-none transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40">
+                <Globe className="size-[14.5px] stroke-[1.5] text-subtle" />
+                <span>{detail.appliesTo}</span>
+                <ChevronDown className="size-[12.8px] text-subtle" />
+              </button>
             </KeyValue>
-            <KeyValue label={labels.learned} labelWidth={78}>{detail.learned}</KeyValue>
-            <KeyValue label={labels.used} labelWidth={78}>{detail.used}</KeyValue>
+            <KeyValue label={labels.learned} labelWidth={80}>
+              <span className="inline-flex items-center gap-[6.8px] pl-[8.5px]">
+                <Lightbulb className="size-[14.5px] stroke-[1.5] text-subtle" />
+                <span>{learnedText}</span>
+                {learnedAgo && <span className="text-[#909096]">· {learnedAgo}</span>}
+              </span>
+            </KeyValue>
+            <KeyValue label={labels.used} labelWidth={80}>
+              <span className="inline-flex items-center gap-[6.8px] pl-[8.5px]">
+                <span>{usedText}</span>
+                {usedAgo && <span className="text-[#909096]">· {usedAgo}</span>}
+              </span>
+            </KeyValue>
           </div>
-          <Caption className="mt-4">{labels.cameFrom}</Caption>
-          <div className="mt-2 rounded-lg border border-line bg-sunken p-3">
-            <p className="text-[0.875rem] leading-5 text-muted">{detail.cameFrom.question}</p>
-            <p className="mt-1.5 border-l-2 border-line-strong pl-2.5 text-[0.875rem] leading-5 text-fg">{detail.cameFrom.answer}</p>
-            <div className="mt-2 flex items-center justify-between text-[0.8125rem] text-[#909096]">
-              {detail.cameFrom.meta}
-              <button type="button" onClick={() => onOpenSource?.(cur.id, cur)} className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-muted hover:bg-white/[0.04] hover:text-fg">{detail.cameFrom.open}<ChevronRight className="size-3.5" /></button>
+          <Caption className="mt-[22px] px-[4.3px]">{labels.cameFrom}</Caption>
+          <figure className="-mx-[6.8px] mt-[8.5px] rounded-[10.2px] bg-black/10 pb-[7.7px] pl-[11px] pr-[6px] pt-[10px]">
+            <p className="text-[12.71px] leading-[18px] text-subtle">{detail.cameFrom.question}</p>
+            <blockquote className="mt-2 pl-[10.2px] text-[13.77px] leading-[18px] text-fg [box-shadow:inset_2px_0_0_0_rgb(255_255_255/0.14)]">{detail.cameFrom.answer}</blockquote>
+            <div className="mt-[9.7px] flex h-[25.6px] items-center justify-between text-[12.71px] text-[#909096]">
+              <span className="inline-flex items-center gap-[6px]">
+                <User className="size-[13.65px] stroke-[1.5] text-subtle" />
+                <span>{metaText}</span>
+                {metaAgo && <span className="text-[#909096]">· {metaAgo}</span>}
+              </span>
+              <button type="button" onClick={() => onOpenSource?.(cur.id, cur)} className="inline-flex h-full items-center gap-[6.8px] rounded-md px-[6px] text-subtle outline-none transition-colors hover:text-fg focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40">
+                <span>{detail.cameFrom.open}</span>
+                <ChevronRight className="size-[12.8px]" />
+              </button>
             </div>
-          </div>
-          <Caption className="mt-4" count={detail.usedIn.length}>{labels.usedWhere}</Caption>
-          <ul className="mt-2 flex flex-col gap-1">
-            {detail.usedIn.map((u) => (
-              <li key={u.id} className="flex items-start gap-2.5 rounded-lg px-1 py-1.5 hover:bg-white/[0.03]">
-                <span className="mt-0.5 text-muted [&_svg]:size-4 [&_svg]:stroke-[1.5]">{u.icon}</span>
-                <div className="min-w-0 text-[0.875rem] leading-5">
-                  <div className="text-fg">{u.title}</div>
-                  <div className="text-[0.8125rem] text-muted">{u.note}</div>
+          </figure>
+          <Caption className="mt-[22px] px-[4.3px]" count={detail.usedIn.length}>{labels.usedWhere}</Caption>
+          <ul className="-mx-[6.8px] mt-[8.5px] rounded-[10.2px] bg-surface px-[11px] ring-card">
+            {detail.usedIn.map((u, i) => (
+              <li key={u.id} className={cn("flex items-center gap-3 px-[1.7px] py-[8.8px]", i > 0 && "[box-shadow:inset_0_0.5px_0_0_rgb(255_255_255/0.08)]")}>
+                <span className="text-subtle [&_svg]:size-[13.65px] [&_svg]:stroke-[1.5]">{u.icon}</span>
+                <div className="min-w-0">
+                  <div className="text-[13.77px] leading-[19.2px] text-fg">{u.title}</div>
+                  <div className="text-[12.71px] leading-[19.2px] text-subtle">{u.note}</div>
                 </div>
               </li>
             ))}
           </ul>
-          <button type="button" onClick={() => { setGone((g) => [...g, cur.id]); onForget?.(cur.id, cur); }} className="mt-3 inline-flex h-8 items-center gap-2 rounded-md px-1 text-[0.875rem] text-muted hover:bg-white/[0.04] hover:text-danger">
-            <Trash2 className="size-4 stroke-[1.5]" />{labels.forget}
+          <button type="button" onClick={() => { setGone((g) => [...g, cur.id]); onForget?.(cur.id, cur); }} className="-ml-[4.3px] mt-[21px] inline-flex h-[29.9px] items-center gap-[7.7px] rounded-md px-[8.5px] text-[13.77px] font-medium text-fg-soft outline-none transition-colors hover:bg-white/[0.04] hover:text-danger focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40">
+            <Trash2 className="size-[14.5px] stroke-[1.5]" />
+            <span>{labels.forget}</span>
           </button>
         </DetailPanel>
         )
       }
     >
       <div className="flex h-full flex-col">
-        <header className="flex h-[2.875rem] shrink-0 items-center gap-3 px-3 @max-[45rem]/main:h-auto @max-[45rem]/main:flex-wrap @max-[45rem]/main:py-1.5">
-          <PillTabs tabs={tabs} value={filter} onValueChange={setFilter} aria-label={labels.memory} />
-          <label className="ml-auto flex h-8 w-[14.5rem] items-center gap-2 rounded-lg bg-surface px-2.5 text-[#909096] focus-within:ring-1 focus-within:ring-line-strong @max-[45rem]/main:w-auto @max-[45rem]/main:min-w-[8rem] @max-[45rem]/main:flex-1">
-            <Search className="size-4 stroke-[1.5]" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={labels.search} aria-label={labels.search} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
+        <header className="flex h-[51.2px] shrink-0 items-center gap-3 pl-[21.3px] pr-[12.8px] [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.08)] @max-[45rem]/main:h-auto @max-[45rem]/main:flex-wrap @max-[45rem]/main:py-1.5">
+          <div className="flex items-center gap-[8.5px] text-[13.77px]">
+            <h1 className="font-medium text-fg">{labels.memory}</h1>
+            <span aria-label={fill(labels.savedCount, { count: memoryCount })} className="tabular-nums text-[#909096]">{memoryCount}</span>
+          </div>
+          <PillTabs tabs={tabs} value={filter} onValueChange={setFilter} aria-label={labels.show} />
+          <label className="ml-auto flex h-[30px] w-[233px] items-center gap-[6.8px] rounded-[6px] bg-white/6 px-[8.5px] text-[#909096] focus-within:ring-1 focus-within:ring-line-strong @max-[45rem]/main:w-auto @max-[45rem]/main:min-w-[8rem] @max-[45rem]/main:flex-1">
+            <Search className="size-[14.5px] shrink-0 stroke-[1.5]" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={labels.search} aria-label={labels.search} className="h-full min-w-0 flex-1 bg-transparent text-[13.77px] text-fg outline-none placeholder:text-[#909096]" />
           </label>
-          <Button variant="secondary" size="sm" leadingIcon={<Plus />} onClick={onRemember}>{labels.remember}</Button>
+          <button type="button" aria-label={labels.remember} onClick={onRemember} className="inline-flex h-[29.9px] shrink-0 items-center gap-[6.8px] rounded-[6px] bg-surface pl-[8.5px] pr-[10.2px] text-[13.77px] font-medium text-fg outline-none ring-card focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40">
+            <Plus className="size-[14.5px] stroke-[1.5] text-subtle" />
+            <span>{labels.remember}</span>
+          </button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-[0.625rem] pb-3 pt-3">
+        <div className="min-h-0 flex-1 overflow-y-auto px-[8.5px] pb-3 pt-[8.5px]">
           {groups.map((g) => {
             const rows = g.rows.filter((r) => !gone.includes(r.id));
             const isOpen = open[g.id] ?? true;
             return (
-              <section key={g.id} className="mb-3">
+              <section key={g.id} className="mb-[14.5px]">
                 <button
                   type="button"
                   aria-expanded={isOpen}
+                  aria-label={`${g.label}, ${fill(rows.length === 1 ? labels.groupCountOne : labels.groupCount, { count: rows.length })}`}
                   onClick={() => { setOpen((o) => ({ ...o, [g.id]: !isOpen })); onToggleGroup?.(g.id, g, !isOpen); }}
-                  className="flex h-9 w-full items-center gap-2 rounded-lg bg-[#1e1e1e] px-3 text-[0.875rem] font-medium text-fg hover:bg-[#222]"
+                  className="flex h-[35.8px] w-full items-center gap-[8.5px] rounded-[10.2px] bg-[#1e1e1e] px-[12.8px] text-[13.24px] font-medium text-fg outline-none transition-colors hover:bg-[#222] focus-visible:ring-1 focus-visible:ring-white/40"
                 >
-                  <FolderOpen className="size-4 stroke-[1.5] text-muted" />
-                  {g.label}
-                  <span className="rounded-md bg-raised px-1.5 text-[0.75rem] font-normal leading-[1.125rem] text-muted">{rows.length}</span>
-                  <ChevronDown className={cn("ml-auto size-3.5 text-[#909096] transition-transform", !isOpen && "-rotate-90")} />
+                  <span className="inline-flex shrink-0 text-muted [&_svg]:size-[14.5px] [&_svg]:stroke-[1.5]" style={g.accent ? { color: g.accent } : undefined}>{g.icon ?? <Folder />}</span>
+                  <span>{g.label}</span>
+                  <span className="ml-[0.9px] inline-flex h-[18.8px] min-w-[22px] items-center justify-center rounded-[6px] bg-surface px-[6.8px] text-[12.18px] font-normal tabular-nums text-muted [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.07)]">{rows.length}</span>
+                  <ChevronDown className={cn("ml-auto size-[14.5px] text-[#909096] transition-transform", !isOpen && "-rotate-90")} />
                 </button>
                 {isOpen && (
-                  <ul className="mt-1">
+                  <ul className="mt-[6px] space-y-[2.6px]">
                     {rows.map((r) => {
                       const b = r.bump && t >= r.bump.at ? r.bump : undefined;
                       return (
@@ -242,14 +297,15 @@ export function AgentMemoryScreen({
                           <button
                             type="button"
                             aria-pressed={r.id === sel}
+                            aria-label={`${r.text}, ${r.source}`}
                             onClick={() => { setSel(r.id); onSelectMemory?.(r.id, r); }}
-                            className={cn("flex h-[2.875rem] w-full items-center gap-3 rounded-lg px-3 text-left text-[0.875rem] transition-colors hover:bg-white/[0.03] @max-[40rem]/main:gap-2", r.id === sel && "bg-[#202022]")}
+                            className={cn("flex h-[42.7px] w-full items-center rounded-[8.5px] pl-[13.65px] pr-[12.8px] text-left text-[13.77px] outline-none transition-colors hover:bg-white/[0.03] focus-visible:ring-1 focus-visible:ring-white/40", r.id === sel && "bg-white/6 hover:bg-white/6")}
                           >
                             <SourceIcon source={r.source} />
-                            <span className="min-w-0 flex-1 truncate text-fg">{r.text}</span>
-                            <span className="w-[6.875rem] truncate text-right @max-[40rem]/main:w-[4.5rem] text-[0.8125rem] text-[#909096]">{r.source}</span>
-                            <span className="w-[2.75rem] text-right text-[0.8125rem] text-muted @max-[40rem]/main:w-8">{b ? b.uses : r.uses}×</span>
-                            <span className="w-[2.75rem] text-right text-[0.8125rem] text-muted @max-[40rem]/main:w-8">{b ? b.last : r.last}</span>
+                            <span className="ml-[14.5px] min-w-0 flex-1 truncate text-fg">{r.text}</span>
+                            <span className="ml-3 w-[102px] truncate text-right text-[12.71px] text-[#909096] @max-[40rem]/main:w-[4.5rem]">{r.source}</span>
+                            <span className="ml-3 w-[49.5px] text-right text-[12.71px] tabular-nums text-muted @max-[40rem]/main:w-8">{b ? b.uses : r.uses}×</span>
+                            <span className="ml-3 w-[30.7px] text-right text-[12.71px] tabular-nums text-subtle @max-[40rem]/main:w-8">{b ? b.last : r.last}</span>
                           </button>
                         </li>
                       );
@@ -265,7 +321,13 @@ export function AgentMemoryScreen({
   );
 }
 
+/** Splits "From a decision · 16 days ago" into its text and its muted tail. */
+function splitMeta(v: string): [string, string] {
+  const i = v.indexOf(" · ");
+  return i < 0 ? [v, ""] : [v.slice(0, i), v.slice(i + 3)];
+}
+
 function SourceIcon({ source }: { source: string }) {
   const Icon = source === "Thread" ? MessageCircle : source === "You" ? User : source === "Decision" ? Inbox : source.includes(".") ? FileText : Brain;
-  return <Icon className="size-4 shrink-0 stroke-[1.5] text-[#909096]" />;
+  return <Icon className="size-[14.5px] shrink-0 stroke-[1.5] text-subtle" />;
 }

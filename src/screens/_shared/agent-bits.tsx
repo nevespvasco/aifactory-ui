@@ -3,7 +3,7 @@
  * section captions, status dots. Reuses: radix-ui Tabs, @/components/button.
  */
 import type { ReactNode } from "react";
-import { Select } from "radix-ui";
+import { Select, Tabs as TabsPrimitive } from "radix-ui";
 import { useControllableState } from "@/lib/use-controllable-state";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tabs";
 import { ChevronDown } from "lucide-react";
@@ -16,6 +16,8 @@ export interface PillTab {
   count?: number | string;
   /** Count shown in the accent colour (needs attention). */
   hot?: boolean;
+  /** Screen-reader text after a `hot` count ("waiting" is read as ", 2 waiting"). */
+  countLabel?: string;
 }
 
 export interface PillTabsProps {
@@ -32,47 +34,74 @@ export interface PillTabsProps {
   "aria-label"?: string;
 }
 
-/** Tab strip with optional counts (thin wrapper over `@/components/tabs`). */
+/** Tab strip with optional counts. */
 export function PillTabs({ tabs, value, defaultValue, onValueChange, variant = "pill", className, ...aria }: PillTabsProps) {
   const [cur, setCur] = useControllableState<string>({ value, defaultValue: defaultValue ?? tabs[0]?.id ?? "", onChange: onValueChange });
+  if (variant === "underline") {
+    return (
+      <Tabs variant={variant} value={cur} onValueChange={setCur}>
+        <TabsList aria-label={aria["aria-label"]} className={className}>
+          {tabs.map((t) => (
+            <TabsTrigger key={t.id} value={t.id} count={t.count} hot={t.hot} aria-controls={undefined}>
+              {t.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+    );
+  }
   return (
-    <Tabs variant={variant} value={cur} onValueChange={setCur}>
-      <TabsList aria-label={aria["aria-label"]} className={className}>
+    <TabsPrimitive.Root value={cur} onValueChange={setCur}>
+      <TabsPrimitive.List aria-label={aria["aria-label"]} className={cn("flex items-center gap-[2.5px]", className)}>
         {tabs.map((t) => (
-          <TabsTrigger key={t.id} value={t.id} count={t.count} hot={t.hot} aria-controls={undefined}>
-            {t.label}
-          </TabsTrigger>
+          <TabsPrimitive.Trigger
+            key={t.id}
+            value={t.id}
+            aria-controls={undefined}
+            className="inline-flex h-[30px] items-center gap-[6.8px] whitespace-nowrap rounded-[6px] px-[8.5px] text-[13.77px] text-subtle outline-none transition-colors hover:text-fg focus-visible:ring-1 focus-visible:ring-white/40 data-[state=active]:bg-white/6 data-[state=active]:text-fg"
+          >
+            {t.count === undefined ? t.label : <span>{t.label}</span>}
+            {t.count !== undefined &&
+              (t.hot ? (
+                <span className="inline-flex h-[18.8px] min-w-[18.8px] items-center justify-center rounded-[4.3px] bg-[#fb6a00]/14 px-[5px] text-[11.66px] font-medium tabular-nums text-[#ffb35c]">
+                  <span aria-hidden={t.countLabel ? true : undefined}>{t.count}</span>
+                  {t.countLabel && <span className="sr-only">{`, ${t.count} ${t.countLabel}`}</span>}
+                </span>
+              ) : (
+                <span className="text-[12.71px] tabular-nums text-subtle">{t.count}</span>
+              ))}
+          </TabsPrimitive.Trigger>
         ))}
-      </TabsList>
-    </Tabs>
+      </TabsPrimitive.List>
+    </TabsPrimitive.Root>
   );
 }
 
 /** Muted caption above a block of a detail panel ("What happened"). */
 export function Caption({ children, count, className }: { children: ReactNode; count?: number | string; className?: string }) {
   return (
-    <div className={cn("flex items-center gap-1.5 text-[0.8125rem] text-muted", className)}>
+    <h3 className={cn("flex items-center gap-[6.8px] text-[12.71px] font-medium leading-[18px] text-muted", className)}>
       {children}
-      {count !== undefined && <span className="text-[#909096]">{count}</span>}
-    </div>
+      {count !== undefined && <span className="tabular-nums text-[#909096]">{count}</span>}
+    </h3>
   );
 }
 
 /** Label + value row of a detail panel. */
 export function KeyValue({ label, children, className, labelWidth = 72 }: { label: ReactNode; children: ReactNode; className?: string; labelWidth?: number }) {
   return (
-    <div className={cn("flex min-h-8 items-center text-[0.875rem]", className)}>
-      <span className="shrink-0 text-muted" style={{ width: labelWidth }}>
+    <div className={cn("flex min-h-[31.6px] items-center", className)}>
+      <span className="shrink-0 text-[12.71px] text-muted" style={{ width: labelWidth }}>
         {label}
       </span>
-      <span className="min-w-0 flex-1 text-fg">{children}</span>
+      <span className="min-w-0 flex-1 text-[13.77px] text-fg">{children}</span>
     </div>
   );
 }
 
 /** Coloured status dot. */
 export function Dot({ className }: { className?: string }) {
-  return <span className={cn("inline-block size-1.5 shrink-0 rounded-full", className)} />;
+  return <span className={cn("inline-block size-1.5 shrink-0 rounded-[53px]", className)} />;
 }
 
 /** 3x3 pixel-dot agent mark. `pattern` rows of 1/0, e.g. ["111","101","010"]. */
