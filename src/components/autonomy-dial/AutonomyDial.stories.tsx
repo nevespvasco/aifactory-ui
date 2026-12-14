@@ -1,9 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useRef, useState } from "react";
 import { fn } from "storybook/test";
-import { Sparkles } from "lucide-react";
 import { AutonomyDial, type AutonomyAction, type AutonomyMode } from "./AutonomyDial";
 import { DriveIcon, GmailIcon, HubSpotIcon, NotionIcon, StripeIcon } from "./brandIcons";
+
+const SparkIcon = () => (
+  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden>
+    <path d="M7 1.5c.5 3.3 2.2 5 5.5 5.5-3.3.5-5 2.2-5.5 5.5-.5-3.3-2.2-5-5.5-5.5 3.3-.5 5-2.2 5.5-5.5Z" />
+    <circle cx="13" cy="13.2" r="1.3" />
+  </svg>
+);
 
 const actions: AutonomyAction[] = [
   { id: "read", label: "Read files and docs", icon: <NotionIcon />, risk: "safe" },
@@ -21,7 +27,7 @@ const meta = {
   args: {
     title: "Sales agent",
     description: "What it may do without asking you",
-    icon: <Sparkles />,
+    icon: <SparkIcon />,
     actions,
     defaultMode: "risky",
     defaultLockedIds: ["spend"],
@@ -40,7 +46,7 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * Mirrors the reference recording (`videos/components/autonomy-dial-dark.mp4`):
- * choose "Full auto" to move rows up, then lock "Delete files" to send it back.
+ * choose "Full auto" to move rows up, then lock "Delete files" to send it back. Any click or key press in the dial stops the demo.
  */
 export const Overview: Story = {
   render: (args) => {
@@ -50,12 +56,15 @@ export const Overview: Story = {
       demo.current = setTimeout(() => setMode("auto"), 2000);
       return () => clearTimeout(demo.current);
     }, []);
+    const stop = () => clearTimeout(demo.current);
     return (
       <AutonomyDial
         {...args}
         mode={mode}
+        onPointerDownCapture={stop}
+        onKeyDownCapture={stop}
         onModeChange={(m) => {
-          clearTimeout(demo.current);
+          stop();
           setMode(m);
           args.onModeChange?.(m);
         }}

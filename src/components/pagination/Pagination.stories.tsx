@@ -44,8 +44,7 @@ function secs(n: number) {
 }
 
 function runAt(i: number, r: number) {
-  const start = (18 + 37 * (i - r)) % 290;
-  const d = start + 37 * r;
+  const d = ((18 + 37 * (i - r)) % 290) + 37 * r;
   return {
     id: `#${4821 - i}`,
     title: titles[i % titles.length],
@@ -57,14 +56,15 @@ function runAt(i: number, r: number) {
 function Card(args: React.ComponentProps<typeof Pagination>) {
   const [page, setPage] = useState(args.page);
   const [size, setSize] = useState(args.pageSize);
-  const rows = Array.from({ length: 6 }, (_, r) => runAt((page - 1) * size + r, r));
+  const start = (page - 1) * size;
+  const rows = Array.from({ length: Math.max(0, Math.min(size, args.total - start)) }, (_, r) => runAt(start + r, r));
   return (
-    <section aria-label="Runs" className="w-[640px] max-w-full overflow-hidden rounded-[10px] bg-[#141416] ring-card">
+    <section aria-label="Runs" className="w-[640px] max-w-full overflow-hidden rounded-[10px] bg-[#141416] ring-card light:bg-[#fff]">
       <header className="flex h-11 items-center gap-1.5 px-4 shadow-[inset_0_-0.5px_0_0_rgba(255,255,255,0.08)]">
         <span className="text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-fg-soft">Runs</span>
         <span className="text-[10px] font-medium leading-3 tabular-nums text-white/28">{args.total.toLocaleString("en-US")}</span>
       </header>
-      <ul key={`${page}-${size}`} className="animate-[ui-in_0.22s_cubic-bezier(0.22,1,0.36,1)_both] py-1 [--in-y:0px]">
+      <ul key={`${page}-${size}`} className="h-[224px] animate-[ui-in_0.22s_cubic-bezier(0.22,1,0.36,1)_both] overflow-hidden py-1 [--in-y:0px]">
         {rows.map((r) => (
           <li key={r.id} className="flex h-9 items-center gap-3 px-4 text-[13px]">
             <span className="w-11 tabular-nums text-subtle">{r.id}</span>

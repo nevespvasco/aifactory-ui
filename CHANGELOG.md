@@ -312,3 +312,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `Dropzone`: **changed default:** `labels.files` is "Uploads". File icons and tiles carry type colours by extension;
   the empty text moved into the footer.
 - `AgentTrail`: keyboard focus on the running step is visible.
+- `MeteringChart`: the section is named by its heading (`aria-labelledby`). `Pagination`: focus returns to the clicked
+  page button after the re-render. `AutonomyDial`: rows move between groups with a CSS FLIP and keep the lock button's
+  focus.

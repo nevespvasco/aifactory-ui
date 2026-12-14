@@ -1,4 +1,4 @@
-import { useMemo, type HTMLAttributes } from "react";
+import { useEffect, useMemo, useRef, type HTMLAttributes } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -104,6 +104,15 @@ export function Pagination({
   const from = total === 0 ? 0 : (current - 1) * pageSize + 1;
   const to = Math.min(current * pageSize, total);
   const go = (p: number) => p !== current && p >= 1 && p <= pageCount && onPageChange?.(p);
+  const listRef = useRef<HTMLUListElement>(null);
+  const refocus = useRef<number | null>(null);
+  useEffect(() => {
+    const p = refocus.current;
+    refocus.current = null;
+    const list = listRef.current;
+    if (p !== current || !list || !list.contains(document.activeElement)) return;
+    list.querySelector<HTMLButtonElement>(`[data-page="${p}"]`)?.focus();
+  }, [current]);
   const options = pageSizeOptions.includes(pageSize) ? pageSizeOptions : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
 
   return (
@@ -116,7 +125,7 @@ export function Pagination({
               value={pageSize}
               disabled={disabled}
               onChange={(e) => onPageSizeChange?.(Number(e.target.value))}
-              className="h-7 w-[3.875rem] cursor-pointer appearance-none rounded-[6px] bg-[#1b1b1e] pl-2.5 pr-6 text-[0.8125rem] text-fg ring-card transition-shadow hover:shadow-[0_0_0_0.5px_rgba(255,255,255,0.1),0_0_0_0.5px_rgba(255,255,255,0.16)] disabled:opacity-45"
+              className="h-7 w-[3.875rem] cursor-pointer appearance-none rounded-[6px] bg-[#1b1b1e] light:bg-[#fff] pl-2.5 pr-6 text-[0.8125rem] text-fg ring-card transition-shadow hover:shadow-[0_0_0_0.5px_rgba(255,255,255,0.1),0_0_0_0.5px_rgba(255,255,255,0.16)] disabled:opacity-45"
             >
               {options.map((o) => (
                 <option key={o} value={o} className="bg-overlay">
@@ -131,47 +140,62 @@ export function Pagination({
       <span aria-live="polite" className="tabular-nums text-fg-soft">
         {fmt(from)}–{fmt(to)} <span className="text-subtle">{t.of}</span> {fmt(total)}
       </span>
-      <div className="ml-auto flex items-center gap-0.5">
-        <button
-          type="button"
-          aria-label={t.previousPage}
-          disabled={disabled}
-          aria-disabled={current <= 1 || undefined}
-          onClick={() => go(current - 1)}
-          className={arrowBtn}
-        >
-          <ChevronLeft className="size-3.5" />
-        </button>
-        {items.map((it) =>
+      <ul ref={listRef} className="ml-auto flex items-center gap-0.5">
+        <li className="flex">
+          <button
+            type="button"
+            aria-label={t.previousPage}
+            disabled={disabled}
+            aria-disabled={current <= 1 || undefined}
+            onClick={() => {
+              refocus.current = null;
+              go(current - 1);
+            }}
+            className={arrowBtn}
+          >
+            <ChevronLeft className="size-3.5" />
+          </button>
+        </li>
+        {items.map((it, i) =>
           typeof it === "number" ? (
-            <button
-              key={it}
-              type="button"
-              disabled={disabled}
-              aria-label={t.page(it)}
-              aria-current={it === current ? "page" : undefined}
-              onClick={() => go(it)}
-              className={cn(pageBtn, it === current ? "bg-white/9 font-medium text-fg hover:bg-white/9" : "text-fg-soft")}
-            >
-              {it}
-            </button>
+            <li key={i} className="flex">
+              <button
+                type="button"
+                data-page={it}
+                disabled={disabled}
+                aria-label={t.page(it)}
+                aria-current={it === current ? "page" : undefined}
+                onClick={() => {
+                  refocus.current = it;
+                  go(it);
+                }}
+                className={cn(pageBtn, it === current ? "bg-white/9 font-medium text-fg hover:bg-white/9 light:bg-white/6 light:hover:bg-white/6" : "text-fg-soft")}
+              >
+                {it}
+              </button>
+            </li>
           ) : (
-            <span key={it} aria-hidden className="inline-flex h-7 min-w-5 items-center text-[0.8125rem] text-white/28">
+            <li key={i} aria-hidden className="inline-flex h-7 min-w-5 items-center text-[0.8125rem] text-white/28">
               …
-            </span>
+            </li>
           ),
         )}
-        <button
-          type="button"
-          aria-label={t.nextPage}
-          disabled={disabled}
-          aria-disabled={current >= pageCount || undefined}
-          onClick={() => go(current + 1)}
-          className={arrowBtn}
-        >
-          <ChevronRight className="size-3.5" />
-        </button>
-      </div>
+        <li className="flex">
+          <button
+            type="button"
+            aria-label={t.nextPage}
+            disabled={disabled}
+            aria-disabled={current >= pageCount || undefined}
+            onClick={() => {
+              refocus.current = null;
+              go(current + 1);
+            }}
+            className={arrowBtn}
+          >
+            <ChevronRight className="size-3.5" />
+          </button>
+        </li>
+      </ul>
     </nav>
   );
 }

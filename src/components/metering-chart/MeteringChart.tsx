@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { cn } from "@/lib/cn";
 
 export interface MeteringChartStat {
@@ -95,10 +96,23 @@ const PLOT_H = 168;
 const TIP_W = 212;
 const TIP_GAP = 14;
 const TRACK_W = 36;
-const FIRST_TICK_MS = 242;
-const COUNT_RATE = 0.47;
+const COUNT_MS = 875;
 const COUNT_STEP_MS = 48;
-const FIRST_STEP_MS = 60;
+const LIVE_RGB = "94 92 255";
+
+/** cubic-bezier(0.22, 1, 0.36, 1), the count-up curve of the running total. */
+function easeOutQuint(x: number) {
+  const sx = (t: number) => ((1 - 3 * 0.36 + 3 * 0.22) * t + (3 * 0.36 - 6 * 0.22)) * t * t + 3 * 0.22 * t;
+  const sy = (t: number) => ((1 - 3 + 3) * t + (3 - 6)) * t * t + 3 * t;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const m = (lo + hi) / 2;
+    if (sx(m) < x) lo = m;
+    else hi = m;
+  }
+  return sy((lo + hi) / 2);
+}
 
 const STOPS: [number, [number, number, number]][] = [
   [0, [108, 190, 214]],
@@ -107,17 +121,30 @@ const STOPS: [number, [number, number, number]][] = [
   [0.7, [194, 166, 214]],
   [1, [172, 178, 216]],
 ];
-function barColor(t: number) {
-  for (let i = 1; i < STOPS.length; i++) {
-    const [t1, c1] = STOPS[i];
-    const [t0, c0] = STOPS[i - 1];
+/** Lighter tints of the same ramp, for the share bars in the tooltip. */
+const TINTS: [number, [number, number, number]][] = [
+  [0, [185, 218, 250]],
+  [3 / 19, [196.7, 210.8, 245.5]],
+  [6 / 19, [209.2, 204.4, 243.4]],
+  [7 / 19, [212.8, 203.4, 242.8]],
+  [10 / 19, [220, 207, 241]],
+  [13 / 19, [230.8, 221.4, 236.5]],
+  [14 / 19, [229.6, 222.4, 236.6]],
+  [17 / 19, [219, 219.5, 239.4]],
+  [1, [213, 216.5, 241.8]],
+];
+function ramp(stops: [number, [number, number, number]][], t: number) {
+  for (let i = 1; i < stops.length; i++) {
+    const [t1, c1] = stops[i];
+    const [t0, c0] = stops[i - 1];
     if (t <= t1) {
       const k = (t - t0) / (t1 - t0);
       return c0.map((c, j) => Math.round(c + (c1[j] - c) * k)).join(" ");
     }
   }
-  return STOPS[STOPS.length - 1][1].join(" ");
+  return stops[stops.length - 1][1].join(" ");
 }
+const barColor = (t: number) => ramp(STOPS, t);
 
 /** Usage-metering bar chart whose last bar and running total fill up in real time. */
 export function MeteringChart({
@@ -152,6 +179,7 @@ export function MeteringChart({
   ...rest
 }: MeteringChartProps) {
   const l = { ...defaultLabels, ...labelOverrides };
+  const titleId = useId();
   const [added, setAdded] = useState(0);
   const [activeState, setActiveState] = useState<number | null>(defaultActiveIndex);
   const controlled = activeProp !== undefined;
@@ -185,23 +213,20 @@ export function MeteringChart({
       const from = cur;
       goal += d;
       const to = goal;
-      const span = (to - from) / COUNT_RATE;
       let j = 0;
       clearTimeout(step);
       const advance = () => {
+        const k = Math.min(1, ((j + 1) * COUNT_STEP_MS) / COUNT_MS);
         j++;
-        const k = Math.min(1, (j === 1 ? 0.0001 : FIRST_STEP_MS + (j - 2) * COUNT_STEP_MS) / span);
-        cur = from + (to - from) * k;
-        setAdded(cur);
-        if (k < 1) step = setTimeout(advance, j === 1 ? FIRST_STEP_MS : COUNT_STEP_MS);
+        cur = from + (to - from) * easeOutQuint(k);
+        const next = cur;
+        flushSync(() => setAdded(next));
+        if (k < 1) step = setTimeout(advance, COUNT_STEP_MS);
       };
       advance();
     };
-    let every: ReturnType<typeof setInterval> | undefined;
-    const first = setTimeout(() => {
-      tick();
-      every = setInterval(tick, tickMs);
-    }, FIRST_TICK_MS);
+    const first = setTimeout(tick, 0);
+    const every = setInterval(tick, tickMs);
     return () => {
       clearTimeout(first);
       clearInterval(every);
@@ -240,18 +265,26 @@ export function MeteringChart({
   };
 
   const tipIndex = shown ?? 0;
+  const rgbOf = (i: number) => (i === last ? LIVE_RGB : barColor(i / Math.max(1, last - 1)));
+  const tintOf = (i: number) => (i === last ? LIVE_RGB : ramp(TINTS, i / Math.max(1, last - 1)));
   const rows = breakdown?.(tipIndex, values[tipIndex]);
   const open = active !== null;
 
   return (
-    <section {...rest} className={cn("@container w-[32.5rem] max-w-full rounded-[10px] bg-surface tabular-nums px-4 pb-3 pt-[14px] ring-card", className)} aria-label={title}>
+    <section
+      {...rest}
+      aria-labelledby={rest["aria-labelledby"] ?? (rest["aria-label"] ? undefined : titleId)}
+      className={cn("@container w-[32.5rem] max-w-full rounded-[10px] bg-surface tabular-nums px-4 pb-3 pt-[14px] ring-card", className)}
+    >
       <header className="flex items-start @max-[30rem]:flex-wrap">
-        <h3 className="h-6 text-[0.9375rem] font-medium leading-6 text-white">{title}</h3>
+        <h3 id={titleId} className="h-6 text-[0.9375rem] font-medium leading-6 text-white">{title}</h3>
         {live && (
-          <span className="ml-2.5 mt-0.5 flex h-5 items-center gap-[5.5px] rounded-[5px] bg-[#ee3e9e]/[0.18] pl-[5px] pr-1.5 text-xs text-[#f472b6]">
-            <svg aria-hidden viewBox="0 0 12 12" className="size-[13.5px] animate-[spin_0.9s_linear_infinite]">
-              <circle cx="6" cy="6" r="4.25" fill="none" stroke="currentColor" strokeOpacity=".3" strokeWidth="1.5" />
-              <path d="M6 1.75A4.25 4.25 0 0 1 10.25 6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <span className="ml-2.5 mt-0.5 flex h-5 items-center gap-[5.5px] rounded-[5px] bg-[#ee3e9e]/[0.18] pl-[5px] pr-1.5 text-xs text-[#f472b6] light:bg-[#ee3e9e]/10 light:text-[#e0338f]">
+            <svg aria-hidden viewBox="-0.75 -0.75 13.5 13.5" className="size-[13.5px]">
+              <g className="origin-center animate-[spin_0.9s_linear_infinite] [transform-box:fill-box]">
+                <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" strokeOpacity=".3" strokeWidth="1.25" />
+                <path d="M6 1.5A4.5 4.5 0 0 1 10.5 6" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+              </g>
             </svg>
             {liveLabel}
           </span>
@@ -303,20 +336,20 @@ export function MeteringChart({
         >
           {values.map((v, i) => {
             const isLive = i === last;
-            const rgb = barColor(i / Math.max(1, last - 1));
+            const rgb = rgbOf(i);
             return (
               <div key={i} className="flex flex-1 items-end justify-center">
                 <span
                   className={cn(
-                    "block w-[11px] origin-bottom rounded-[3.5px] transition-[height,opacity] duration-[0.18s] ease-[ease] animate-[ui-grow-y_0.9s_var(--ease-out-quint)_both] motion-reduce:animate-none @max-[30rem]:w-[70%]",
-                    isLive && "[transition:height_0.6s_var(--ease-out-quint),opacity_0.18s_ease]",
+                    "block w-[11px] origin-bottom rounded-[3.5px] animate-[ui-grow-y_0.9s_var(--ease-out-quint)_both] motion-reduce:animate-none @max-[30rem]:w-[70%]",
+                    isLive ? "[transition:height_0.6s_var(--ease-out-quint),opacity_0.18s_ease]" : "[transition:height_0.18s_ease,opacity_0.18s_ease]",
                     open && active !== i && "opacity-30",
                   )}
                   style={{
                     height: Math.max(2, (Math.min(v, max) / max) * PLOT_H),
                     animationDelay: `${i * 0.028}s`,
                     background: isLive
-                      ? "linear-gradient(180deg,#5e5cff,#5e5cff 0%,rgb(94 92 255 / 0.7))"
+                      ? `linear-gradient(180deg,rgb(${rgb}),rgb(${rgb}) 0%,rgb(${rgb} / 0.7))`
                       : `linear-gradient(180deg,rgb(${rgb}) 0%,rgb(${rgb} / 0.72) 45%,rgb(${rgb} / 0.3) 100%)`,
                   }}
                 />
@@ -349,8 +382,8 @@ export function MeteringChart({
                         <span className="w-[88px] text-[#4f4f4f]">{r.label}</span>
                         <span className="h-1 rounded-[2px] bg-[#d5d5d5]" style={{ width: TRACK_W }}>
                           <span
-                            className="block h-1 rounded-[2px] bg-[#dccff1] transition-[width] duration-[0.3s] ease-out-quint"
-                            style={{ width: (r.share / 100) * TRACK_W }}
+                            className="block h-1 rounded-[2px] transition-[width] duration-[0.3s] ease-out-quint"
+                            style={{ width: (r.share / 100) * TRACK_W, background: `rgb(${tintOf(tipIndex)})` }}
                           />
                         </span>
                         <span className="w-[30px] text-right font-medium">{Math.round(r.share)}%</span>
