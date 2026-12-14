@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, type HTMLAttributes, type KeyboardEvent } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent } from "react";
+import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -18,6 +18,10 @@ export interface ExperimentVariant {
   badgeBg?: string;
   /** Badge letter colour (any CSS colour). Defaults to muted text. */
   badgeFg?: string;
+  /** Visitors the variant has seen, shown in the footer when the variant is hovered or picked. */
+  visitors?: number;
+  /** Confidence (0–100) that the variant beats the baseline, shown next to `visitors`. Leave it out on the baseline. */
+  confidence?: number;
 }
 
 export interface ExperimentMetricFormat {
@@ -60,6 +64,10 @@ export interface ExperimentCardLabels {
   up: (percent: string) => string;
   /** Change part of a row that is down against the baseline, e.g. "down 4.8 percent". */
   down: (percent: string) => string;
+  /** Footer line next to the letter of a hovered or picked variant, e.g. "· 4,812 visitors · 96% confidence". `visitors` comes formatted with `locale`; `confidence` is undefined on the baseline. */
+  stats: (visitors: string, confidence: number | undefined) => string;
+  /** Footer action once a variant is picked, e.g. "Ship B". */
+  ship: (letter: string, name: string) => string;
 }
 
 export interface ExperimentCardProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
@@ -91,16 +99,18 @@ export interface ExperimentCardProps extends Omit<HTMLAttributes<HTMLDivElement>
   defaultMetric?: string;
   /** Called when a metric tab is selected. */
   onMetricChange?: (metricId: string) => void;
-  /** Controlled id of the selected variant in the winner list. Defaults to the variant leading on the active metric. */
+  /** Controlled id of the variant picked in the winner list (none by default). */
   variant?: string;
   /** Initial selected variant id when uncontrolled. */
   defaultVariant?: string;
   /** Called when a variant row is selected. */
   onVariantChange?: (variantId: string) => void;
-  /** Called when the footer action is pressed, with the variant currently leading on the active metric. */
+  /** Called when the footer action is pressed, with the picked variant (the one leading on the active metric if none is picked). */
   onPickWinner?: (variantId: string, variant: ExperimentVariant) => void;
-  /** Self-plays the demo (uncontrolled state only): `"expand"` only opens the card, `true` also steps through each metric once. */
+  /** Self-plays the demo (uncontrolled state only): `"expand"` only opens the card, `true` also steps through each metric once, until the user picks one. */
   autoPlay?: boolean | "expand";
+  /** Locale used to format visitor counts (BCP 47, e.g. "pt-PT"). Defaults to the browser's. */
+  locale?: string;
   /** Override any UI text. */
   labels?: Partial<ExperimentCardLabels>;
 }
@@ -114,16 +124,19 @@ const defaultLabels: ExperimentCardLabels = {
   baseline: "baseline",
   up: (percent) => `up ${percent} percent`,
   down: (percent) => `down ${percent} percent`,
+  stats: (visitors, confidence) =>
+    `· ${visitors} visitors · ${confidence === undefined ? "baseline" : `${confidence}% confidence`}`,
+  ship: (letter) => `Ship ${letter}`,
 };
 
 const STATUS_STYLES: Record<ExperimentStatus, { pill: string; dot: string }> = {
-  running: { pill: "bg-[#7dcf9f]/14 text-[#5fc88a]", dot: "" },
+  running: { pill: "bg-[#7dcf9f]/14 text-[#5fc88a] light:bg-[#5fc88a]/8 light:text-[#1e8a4f]", dot: "" },
   paused: { pill: "bg-warning-bg text-warning", dot: "" },
   concluded: { pill: "bg-fill text-muted", dot: "" },
 };
 
-const GOOD = "bg-[#7dcf9f]/14 text-[#5fc88a]";
-const BAD = "bg-[#ff6b5f]/14 text-[#ff8a7a]";
+const GOOD = "bg-[#7dcf9f]/14 text-[#5fc88a] light:bg-[#5fc88a]/8 light:text-[#1e8a4f]";
+const BAD = "bg-[#ff6b5f]/14 text-[#ff8a7a] light:bg-[#f04438]/8 light:text-[#f04438]";
 const MINUS = "−";
 const EASE_QUINT = "ease-out-quint";
 
@@ -171,6 +184,7 @@ export function ExperimentCard({
   onVariantChange,
   onPickWinner,
   autoPlay,
+  locale,
   labels: labelOverrides,
   className,
   ...props
@@ -183,6 +197,9 @@ export function ExperimentCard({
   const reduced = !!useReducedMotion();
   const bodyId = useId();
   const tabsRef = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState<{ x: number; w: number; ready: boolean } | null>(null);
+  const [previewId, setPreview] = useState<string | undefined>(undefined);
+  const userMetric = useRef(false);
   const [expanded, setExpanded] = useControllableState<boolean>({
     value: expandedProp,
     defaultValue: defaultExpanded,
@@ -208,7 +225,7 @@ export function ExperimentCard({
     if (!expandedControlled) timers.push(window.setTimeout(() => setExpanded(true), 700));
     if (autoPlay === true && !metricControlled)
       metrics.slice(1).forEach((m, i) => {
-        timers.push(window.setTimeout(() => setMetric(m.id), 2450 + i * 2150));
+        timers.push(window.setTimeout(() => !userMetric.current && setMetric(m.id), 2900 + i * 2150));
       });
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -227,10 +244,37 @@ export function ExperimentCard({
   const isGood = (d: number) => (metric?.lowerIsBetter ? d < 0 : d > 0);
   const statusStyle = STATUS_STYLES[status];
   const statusText = statusLabel ?? text.statuses[status];
-  const selected = variants.find((v) => v.id === pickedId) ?? variants[winner];
+  const picked = variants.find((v) => v.id === pickedId);
+  const selected = picked ?? variants[winner];
+  const preview = variants.find((v) => v.id === previewId);
+  const focusVariant = preview ?? picked;
+  const shown = preview ?? picked;
   const pct = (d: number) => Math.abs(d).toFixed(1);
   const headerName =
     winner !== 0 ? `${title}, ${statusText}, ${text.ahead(variants[winner].name, pct(winnerDelta))}` : `${title}, ${statusText}`;
+
+  const pickMetric = (id: string) => {
+    userMetric.current = true;
+    setMetric(id);
+  };
+
+  useLayoutEffect(() => {
+    const group = tabsRef.current;
+    if (!group) return;
+    const measure = () => {
+      const b = group.querySelector<HTMLButtonElement>('[aria-checked="true"]');
+      if (!b) return;
+      setTab((prev) => {
+        const x = b.offsetLeft, w = b.offsetWidth;
+        if (prev && prev.x === x && prev.w === w) return prev;
+        return { x, w, ready: !!prev };
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    group.querySelectorAll("button").forEach((b) => ro.observe(b));
+    return () => ro.disconnect();
+  }, [metric?.id, metrics]);
 
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
@@ -238,7 +282,7 @@ export function ExperimentCard({
     e.preventDefault();
     const i = metrics.findIndex((m) => m.id === metric?.id);
     const next = metrics[(i + step + metrics.length) % metrics.length];
-    setMetric(next.id);
+    pickMetric(next.id);
     tabsRef.current?.querySelector<HTMLButtonElement>(`[data-metric="${CSS.escape(next.id)}"]`)?.focus();
   };
 
@@ -268,7 +312,10 @@ export function ExperimentCard({
               return (
                 <span
                   key={v.id}
-                  className="w-1.5 rounded-[1.5px] transition-[height] duration-[620ms] ease-out-quint"
+                  className={cn(
+                    "w-1.5 rounded-[1.5px] [transition:height_0.62s_var(--ease-out-quint),transform_0.26s_var(--ease-out-quint),opacity_0.22s_ease]",
+                    focusVariant && (focusVariant.id === v.id ? "rounded-[2px] [transform:scaleX(1.25)]" : picked ? "opacity-35" : "opacity-30"),
+                  )}
                   style={{ height: 8.5 + t * 14.5, background: v.color }}
                 />
               );
@@ -330,8 +377,18 @@ export function ExperimentCard({
                 role="radiogroup"
                 aria-label={text.metric}
                 onKeyDown={onTabKey}
-                className="-mt-[3px] mx-[9px] flex gap-1 p-[3px]"
+                className="relative -mt-[3px] mx-[9px] flex gap-1 p-[3px]"
               >
+                {tab && (
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "absolute left-0 top-[3px] h-7 rounded-[6px] bg-fill",
+                      tab.ready && !reduced && "[transition:transform_0.09s_ease-out,width_0.09s_ease-out]",
+                    )}
+                    style={{ transform: `translateX(${tab.x}px)`, width: tab.w }}
+                  />
+                )}
                 {metrics.map((m) => {
                   const active = m.id === metric.id;
                   return (
@@ -342,19 +399,12 @@ export function ExperimentCard({
                       aria-checked={active}
                       data-metric={m.id}
                       tabIndex={active ? 0 : -1}
-                      onClick={() => setMetric(m.id)}
+                      onClick={() => pickMetric(m.id)}
                       className={cn(
-                        "relative z-0 h-7 rounded-[6px] px-2.5 text-[13px] font-medium leading-4 ring-inset-soft transition-colors",
+                        "relative h-7 rounded-[6px] px-2.5 text-[13px] font-medium leading-4 ring-inset-soft transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white/30",
                         active ? "text-fg" : "text-fg-soft hover:bg-white/4 hover:text-fg",
                       )}
                     >
-                      {active && (
-                        <motion.span
-                          layoutId={`${bodyId}-tab`}
-                          className="absolute inset-0 -z-10 rounded-[6px] bg-fill"
-                          transition={reduced ? { duration: 0 } : { duration: 0.09, ease: "easeOut" }}
-                        />
-                      )}
                       {m.label}
                     </button>
                   );
@@ -366,25 +416,58 @@ export function ExperimentCard({
                   const d = delta(value, baseValue);
                   const formatted = formatValue(value, metric.format);
                   const change = i === 0 ? text.baseline : d < 0 ? text.down(pct(d)) : text.up(pct(d));
+                  const isPicked = picked?.id === v.id;
                   return (
                     <button
                       key={v.id}
                       type="button"
                       role="radio"
-                      aria-checked={selected?.id === v.id}
+                      aria-checked={isPicked}
                       aria-label={text.variantRow(v.name, formatted, change)}
                       onClick={() => setPicked(v.id)}
-                      className="-mx-1.5 flex h-11 flex-col rounded-lg px-1.5 pt-[7px] text-left outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                      onPointerEnter={() => setPreview(v.id)}
+                      onPointerLeave={() => setPreview((p) => (p === v.id ? undefined : p))}
+                      onFocus={() => setPreview(v.id)}
+                      onBlur={() => setPreview((p) => (p === v.id ? undefined : p))}
+                      className={cn(
+                        "-mx-1.5 flex h-11 flex-col rounded-[6px] px-1.5 pt-[7px] text-left outline-none [transition:background-color_0.12s_ease-out,box-shadow_0.16s_ease,opacity_0.22s_ease] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white/30",
+                        isPicked
+                          ? "bg-[#4d8dff]/14 shadow-[0_0_0_0.5px_rgb(77_141_255/0.4)]"
+                          : preview?.id === v.id && "bg-white/4",
+                        focusVariant && focusVariant.id !== v.id && "opacity-55",
+                      )}
                     >
                       <span className="flex h-5 w-full items-center gap-2">
                         <span
-                          className="flex size-5 shrink-0 items-center justify-center rounded-[5px] text-[11px] font-medium leading-[14px]"
+                          className="relative flex size-5 shrink-0 items-center justify-center rounded-[5px] text-[11px] font-medium leading-[14px] [transition:background-color_0.22s_ease,color_0.22s_ease]"
                           style={{
-                            background: v.badgeBg ?? "rgb(255 255 255 / 0.04)",
-                            color: v.badgeFg ?? "rgb(255 255 255 / 0.48)",
+                            background: isPicked ? v.color : (v.badgeBg ?? "rgb(255 255 255 / 0.04)"),
+                            color: isPicked ? "var(--color-surface)" : (v.badgeFg ?? "rgb(255 255 255 / 0.48)"),
                           }}
                         >
-                          <span>{v.letter}</span>
+                          <span
+                            className={cn(
+                              "[transition:opacity_0.18s_ease,transform_0.26s_var(--ease-out-quint)]",
+                              isPicked && "opacity-0 [transform:scale(0.5)]",
+                            )}
+                          >
+                            {v.letter}
+                          </span>
+                          <svg
+                            aria-hidden
+                            viewBox="0 0 12 12"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.75"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className={cn(
+                              "absolute size-3 [transition:opacity_0.18s_ease,transform_0.26s_var(--ease-out-quint)]",
+                              !isPicked && "opacity-0 [transform:scale(0.5)]",
+                            )}
+                          >
+                            <path d="M3 6.2 5 8.2 9 3.8" />
+                          </svg>
                         </span>
                         <span className="min-w-0 flex-1 truncate text-[13px] leading-4 text-fg">{v.name}</span>
                         <span className="text-[13px] font-medium leading-4 tabular-nums text-white">{formatted}</span>
@@ -421,13 +504,42 @@ export function ExperimentCard({
       {pickWinnerLabel !== null && (
         <div inert={!expanded} className={reveal}>
           <div className="min-h-0 overflow-hidden">
-            <button
-              type="button"
-              onClick={() => selected && onPickWinner?.(selected.id, selected)}
-              className="flex h-11 w-full items-center border-t border-white/8 px-3 text-left text-xs transition-colors hover:bg-fill-faint hover:text-fg disabled:opacity-45"
-            >
-              <span className="animate-[ui-in_0.28s_var(--ease-out-quint)_both] text-muted [--in-y:3px]">{pickWinnerLabel}</span>
-            </button>
+            <div className="flex h-11 w-full items-center justify-between gap-2 border-t border-white/8 pl-3 pr-2 text-xs tabular-nums">
+              <span key={shown?.id ?? "pick"} className="min-w-0 truncate animate-[ui-in_0.28s_var(--ease-out-quint)_both] text-muted [--in-y:3px]">
+                {shown ? (
+                  <>
+                    <b className="font-medium text-fg">{shown.letter}</b>{" "}
+                    {shown.visitors !== undefined
+                      ? text.stats(new Intl.NumberFormat(locale).format(shown.visitors), variants.indexOf(shown) === 0 ? undefined : shown.confidence)
+                      : shown.name}
+                  </>
+                ) : (
+                  pickWinnerLabel
+                )}
+              </span>
+              {picked && (
+                <button
+                  key={picked.id}
+                  type="button"
+                  onClick={() => onPickWinner?.(selected.id, selected)}
+                  className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[6px] bg-white/90 pl-2.5 pr-[7px] text-[13px] font-medium leading-4 text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/40 animate-[ui-pop_0.36s_var(--ease-out-quint)_both] [--pop-from:0.94]"
+                >
+                  <span className="leading-5">{text.ship(picked.letter, picked.name)}</span>
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="size-4"
+                  >
+                    <path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" />
+                  </svg>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

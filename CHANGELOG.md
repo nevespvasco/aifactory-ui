@@ -305,3 +305,10 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `TreeView`: `selectableFolders` (default false). `MemoryPanel`: label `usedInAnswers`.
 - `ResponseStream`: `labels.answerStopped` (announced with the partial sentence when stopped).
 - `Rating`: the star and thumbs pops are CSS (`ui-rating-pop`); the star uses the rounded shape.
+- `ExperimentCard`: variant `visitors`, `confidence`; `locale`; labels `stats`, `ship`. Hovering or picking a row
+  previews it in the footer. **Behaviour changes:** no row is picked by default; "Pick a winner" is text, and
+  `onPickWinner` fires from the "Ship X" button shown once a row is picked; `autoPlay` steps the metrics from 2.9 s and
+  stops when the user picks one.
+- `Dropzone`: **changed default:** `labels.files` is "Uploads". File icons and tiles carry type colours by extension;
+  the empty text moved into the footer.
+- `AgentTrail`: keyboard focus on the running step is visible.

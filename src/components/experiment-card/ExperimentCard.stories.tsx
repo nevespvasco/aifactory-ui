@@ -1,32 +1,48 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
+import { cn } from "@/lib/cn";
 import { ExperimentCard, type ExperimentMetric, type ExperimentVariant } from "./ExperimentCard";
+
+/** The demo's variant colours, per theme (the card takes any CSS colour). */
+const VARIANT_COLORS = cn(
+  "[--xc-a:rgb(255_255_255/0.3)] [--xc-a-bg:rgb(255_255_255/0.04)] [--xc-a-fg:rgb(255_255_255/0.48)]",
+  "[--xc-b:#4fb0fe] [--xc-b-bg:rgb(79_176_254/0.14)] [--xc-b-fg:#7bc4fe]",
+  "[--xc-c:#b98af0] [--xc-c-bg:rgb(185_138_240/0.14)] [--xc-c-fg:#cba7f4]",
+  "light:[--xc-a:rgb(0_0_0/0.22)] light:[--xc-a-bg:rgb(0_0_0/0.03)] light:[--xc-a-fg:rgb(0_0_0/0.38)]",
+  "light:[--xc-b:rgb(0_96_226/0.77)] light:[--xc-b-bg:rgb(0_96_226/0.11)] light:[--xc-b-fg:rgb(0_72_170/0.81)]",
+  "light:[--xc-c:#a651f0] light:[--xc-c-bg:rgb(166_81_240/0.14)] light:[--xc-c-fg:#8541c0]",
+);
 
 const variants: ExperimentVariant[] = [
   {
     id: "a",
     letter: "A",
     name: "Start free trial",
-    color: "rgb(255 255 255 / 0.3)",
-    badgeBg: "rgb(255 255 255 / 0.04)",
-    badgeFg: "rgb(255 255 255 / 0.48)",
+    color: "var(--xc-a)",
+    badgeBg: "var(--xc-a-bg)",
+    badgeFg: "var(--xc-a-fg)",
+    visitors: 4790,
   },
   {
     id: "b",
     letter: "B",
     name: "Try it free",
-    color: "#4fb0fe",
-    badgeBg: "rgb(79 176 254 / 0.14)",
-    badgeFg: "#7bc4fe",
+    color: "var(--xc-b)",
+    badgeBg: "var(--xc-b-bg)",
+    badgeFg: "var(--xc-b-fg)",
+    visitors: 4812,
+    confidence: 96,
   },
   {
     id: "c",
     letter: "C",
     name: "Get started – $0",
-    color: "#b98af0",
-    badgeBg: "rgb(185 138 240 / 0.14)",
-    badgeFg: "#cba7f4",
+    color: "var(--xc-c)",
+    badgeBg: "var(--xc-c-bg)",
+    badgeFg: "var(--xc-c-fg)",
+    visitors: 4755,
+    confidence: 62,
   },
 ];
 
@@ -67,6 +83,7 @@ const meta = {
     pickWinnerLabel: "Pick a winner",
     onExpandedChange: fn(),
     onMetricChange: fn(),
+    onVariantChange: fn(),
     onPickWinner: fn(),
   },
   argTypes: {
@@ -79,7 +96,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="flex h-[300px] flex-col items-center">
+      <div className={cn("flex h-[300px] flex-col items-center", VARIANT_COLORS)}>
         <Story />
       </div>
     ),
@@ -89,8 +106,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the reference recording (`videos/components/experiment-card-dark.mp4`): expands, then steps through the metrics. */
-export const Overview: Story = { args: { autoPlay: "expand" } };
+/** Mirrors the reference demo: expands, then steps through the metrics. Hover a variant to preview it, click it to pick it. */
+export const Overview: Story = { args: { autoPlay: true } };
 
 export const Collapsed: Story = {};
 export const Conversion: Story = {
@@ -101,6 +118,10 @@ export const Revenue: Story = {
 };
 export const Bounce: Story = {
   args: { defaultExpanded: true, defaultMetric: "bounce" },
+};
+/** A variant picked: the footer shows its numbers and the action to ship it. */
+export const Picked: Story = {
+  args: { defaultExpanded: true, defaultVariant: "b" },
 };
 export const Paused: Story = {
   args: { defaultExpanded: true, status: "paused", statusLabel: "Paused" },
@@ -126,6 +147,8 @@ export const Translated: Story = {
     baseLabel: "Base",
     pickWinnerLabel: "Escolher vencedor",
     defaultExpanded: true,
+    defaultVariant: "b",
+    locale: "pt-PT",
     labels: {
       metric: "Métrica",
       winner: "Vencedor",
@@ -139,6 +162,9 @@ export const Translated: Story = {
       baseline: "base",
       up: (percent) => `mais ${percent} por cento`,
       down: (percent) => `menos ${percent} por cento`,
+      stats: (visitors, confidence) =>
+        `· ${visitors} visitantes · ${confidence === undefined ? "base" : `${confidence}% de confiança`}`,
+      ship: (letter) => `Lançar ${letter}`,
     },
   },
 };

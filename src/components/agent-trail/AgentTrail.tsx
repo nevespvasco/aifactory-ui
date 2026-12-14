@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -83,14 +83,17 @@ const defaultLabels: AgentTrailLabels = {
   approval: "Approval",
   inProgress: "In progress",
 };
-const tileShadow = "[box-shadow:0_0_0_0.5px_rgba(255,255,255,0.12),0_1px_2px_rgba(0,0,0,0.4)]";
+const tileShadow =
+  "[box-shadow:0_0_0_0.5px_rgba(255,255,255,0.12),0_1px_2px_rgba(0,0,0,0.4)] light:[box-shadow:0_0_0_0.5px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.08)]";
 const rise = "animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:3px]";
+const cluster = cn("ml-auto flex shrink-0 items-center pl-3", rise);
+const runKeyframes = "@keyframes ui-agent-trail-run{0%{stroke-dashoffset:var(--run-from);animation-timing-function:cubic-bezier(0.4,0,0.2,1)}62.5%,100%{stroke-dashoffset:var(--run-to)}}";
 
 function Node({ status }: { status: TrailStepStatus }) {
   if (status === "done") {
     return (
       <svg viewBox="0 0 16 16" className="size-4 text-white/90" aria-hidden>
-        <circle cx="8" cy="8" r="8" fill="#1f3b5a" />
+        <circle cx="8" cy="8" r="8" fill="#1f3b5a" className="light:fill-[#0190fe]/12" />
         <path
           d="M4.9 8.2 7 10.3l4.1-4.5"
           fill="none"
@@ -100,7 +103,7 @@ function Node({ status }: { status: TrailStepStatus }) {
           strokeLinejoin="round"
           pathLength={1}
           strokeDasharray={1}
-          className="animate-[ui-draw_0.36s_cubic-bezier(0.22,1,0.36,1)_0.12s_both]"
+          className="light:stroke-[#0190fe] animate-[ui-draw_0.36s_cubic-bezier(0.22,1,0.36,1)_0.12s_both]"
         />
       </svg>
     );
@@ -108,21 +111,21 @@ function Node({ status }: { status: TrailStepStatus }) {
   if (status === "running") {
     return (
       <svg viewBox="0 0 16 16" className="size-4 text-white/90" aria-hidden>
-        <circle cx="8" cy="8" r="6.6" fill="none" stroke="#1f3550" strokeWidth="1.5" />
+        <circle cx="8" cy="8" r="6.6" fill="none" stroke="#1f3550" strokeWidth="1.5" className="light:stroke-[#0190fe]/12" />
         <path
           d="M8 1.4A6.6 6.6 0 0 1 14.6 8"
           fill="none"
           stroke={BLUE}
           strokeWidth="1.5"
           strokeLinecap="round"
-          className="origin-center animate-[spin_0.9s_linear_infinite] [transform-box:fill-box]"
+          className="origin-center animate-[spin_0.9s_linear_infinite] [transform-box:fill-box] light:stroke-[#0190fe]"
         />
       </svg>
     );
   }
   return (
     <svg viewBox="0 0 16 16" className="size-4 text-white/90" aria-hidden>
-      <circle cx="8" cy="8" r="6.6" fill="none" stroke="#f0a251" strokeWidth="1.5" strokeDasharray="3.2 2.72" strokeLinecap="round" />
+      <circle cx="8" cy="8" r="6.6" fill="none" stroke="#f0a251" strokeWidth="1.5" strokeDasharray="3.2 2.72" strokeLinecap="round" className="light:stroke-[#f28a2e]" />
     </svg>
   );
 }
@@ -135,7 +138,7 @@ function Timer({ seconds, tick }: { seconds: number; tick: boolean }) {
     const t = setInterval(() => setExtra((e) => e + 1), 1000);
     return () => clearInterval(t);
   }, [seconds, tick]);
-  return <span className="tabular-nums">{seconds + extra}s</span>;
+  return <span className="w-[26px] text-right text-xs tabular-nums text-faint">{seconds + extra}s</span>;
 }
 
 /** Vertical trail of an agent's steps with live sub-progress under the running one. */
@@ -160,7 +163,7 @@ export function AgentTrail({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className={cn("w-[22.5rem] max-w-full rounded-xl bg-surface pb-2.5 pt-[11px] ring-card", className)}
+      className={cn("w-[22.5rem] max-w-full rounded-xl bg-surface pb-[9px] pt-[11px] ring-card", className)}
     >
       <header className="flex h-[22px] items-center gap-3 px-4">
         <h3 id={`${id}-title`} className="min-w-0 flex-1 truncate text-[13px] font-medium text-white">
@@ -219,7 +222,7 @@ export function AgentTrail({
                   aria-label={name}
                   aria-expanded={hasSubs ? expanded : undefined}
                   onClick={() => hasSubs && setExpanded(!expanded)}
-                  className="group flex h-8 w-full items-center rounded-lg text-left transition-colors hover:bg-white/5 focus-visible:outline-none"
+                  className="group flex h-8 w-full items-center rounded-lg pr-2 text-left transition-[background-color,opacity] hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white/20"
                 >
                   {nodeSlot}
                   {tile}
@@ -228,46 +231,40 @@ export function AgentTrail({
                     <ChevronDown
                       aria-hidden
                       className={cn(
-                        "ml-1 size-3 shrink-0 text-white/45 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100",
+                        "ml-1 size-3 shrink-0 text-white/45 opacity-0 [transition:opacity_0.14s_ease,rotate_0.2s_var(--ease-out-quint)] group-hover:opacity-100 group-focus-visible:opacity-100",
+                        !expanded && "-rotate-90",
                       )}
                     />
                   )}
-                  <span className="ml-auto flex shrink-0 items-center gap-[2.5px] pr-2">
+                  <span className={cn(cluster, "gap-[2.5px]")}>
                     {step.activity && (
                       <span
                         key={step.activity}
-                        className="animate-[ui-shine_1.3s_linear_infinite] bg-clip-text text-xs font-medium text-transparent motion-reduce:animate-none"
-                        style={{
-                          backgroundImage: `linear-gradient(90deg, ${BLUE} 35%, #25527d 50%, ${BLUE} 65%)`,
-                          backgroundSize: "200% 100%",
-                        }}
+                        className="animate-[ui-shine_1.3s_linear_infinite] bg-[linear-gradient(90deg,#4fb0fe_35%,#25527d_50%,#4fb0fe_65%)] bg-clip-text text-xs font-medium text-transparent motion-reduce:animate-none light:bg-[linear-gradient(90deg,#0190fe_35%,#9ad2ff_50%,#0190fe_65%)]"
+                        style={{ backgroundSize: "200% 100%" }}
                       >
                         {step.activity}
                       </span>
                     )}
-                    {step.elapsedSeconds !== undefined && (
-                      <span className={cn("w-[26px] text-right text-xs text-faint", rise)}>
-                        <Timer seconds={step.elapsedSeconds} tick={tick} />
-                      </span>
-                    )}
+                    {step.elapsedSeconds !== undefined && <Timer seconds={step.elapsedSeconds} tick={tick} />}
                   </span>
                 </button>
               ) : (
-                <div role="group" aria-label={name} className="flex h-8 items-center">
+                <div role="group" aria-label={name} className="flex h-8 items-center pr-2">
                   {nodeSlot}
                   {tile}
                   <span className={labelCls}>{step.label}</span>
-                  <span className="ml-auto flex shrink-0 items-center pr-2">
-                    {step.status === "done" && step.duration && <span className={cn("w-[26px] text-right text-xs tabular-nums text-faint", rise)}>{step.duration}</span>}
+                  <span className={cluster}>
+                    {step.status === "done" && step.duration && <span className="text-right text-xs tabular-nums text-faint">{step.duration}</span>}
                     {step.status === "approval" && (
-                      <span className="mr-1 rounded-[6px] bg-[#f2a15c]/14 px-[3px] text-xs font-medium text-[#ffb35c]">{step.badge ?? t.approval}</span>
+                      <span className="mr-1 rounded-[6px] bg-[#f2a15c]/14 px-[3px] text-xs font-medium text-[#ffb35c] light:bg-[#f28a2e]/12 light:text-[#b25e00]">{step.badge ?? t.approval}</span>
                     )}
                   </span>
                 </div>
               )}
 
               {hasSubs && (
-                <div className={cn("grid transition-[grid-template-rows] duration-[360ms] ease-out-quint", expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+                <div className={cn("grid transition-[grid-template-rows] duration-[420ms] ease-out-quint", expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
                   <div className="min-h-0 overflow-hidden">
                     <div className="relative py-0.5">
                       <svg aria-hidden viewBox="0 0 28 14" className="absolute -top-2 left-2 h-3.5 w-7 text-white/12" fill="none">
@@ -294,17 +291,19 @@ export function AgentTrail({
                             viewBox={`0 0 28 ${24 * subs.length}`}
                             fill="none"
                           >
+                            <style href="ui-agent-trail-run" precedence="default">
+                              {runKeyframes}
+                            </style>
                             {Array.from({ length: 14 }, (_, k) => (
-                              <motion.path
+                              <path
                                 key={k}
                                 d={`M9 0C9 9 21 5 21 14L21 ${24 * subs.length - 2}`}
                                 stroke={BLUE}
                                 strokeWidth="1.5"
                                 strokeDasharray="2 200"
                                 opacity={0.15 + (0.85 * k) / 13}
-                                initial={{ strokeDashoffset: 28 - 2 * k }}
-                                animate={{ strokeDashoffset: [28 - 2 * k, -52 - 2 * k, -52 - 2 * k] }}
-                                transition={{ duration: 2.4, times: [0, 0.625, 1], ease: "linear", repeat: Infinity }}
+                                className="animate-[ui-agent-trail-run_2.4s_linear_infinite] light:stroke-[#0190fe]"
+                                style={{ "--run-from": `${28 - 2 * k}px`, "--run-to": `${-52 - 2 * k}px`, strokeDashoffset: 28 - 2 * k } as CSSProperties}
                               />
                             ))}
                           </svg>
@@ -317,25 +316,28 @@ export function AgentTrail({
                             return (
                               <motion.li
                                 key={sub.id}
-                                initial={reduced ? false : { height: 0, opacity: 0 }}
-                                animate={{ height: 24, opacity: expanded ? 1 : 0 }}
+                                initial={reduced ? false : { height: 0 }}
+                                animate={{ height: 24 }}
                                 exit={{ height: 0, opacity: 0 }}
                                 transition={{ height: { duration: 0.3, ease }, opacity: { duration: 0.26, ease: "easeInOut" } }}
-                                className="relative flex h-6 items-center pl-[46px]"
+                                className={cn(
+                                  "relative flex h-6 items-center pl-[46px] [transition:translate_0.36s_var(--ease-out-quint),opacity_0.26s_ease]",
+                                  !expanded && "-translate-y-1 opacity-0",
+                                )}
                               >
                                 <span
                                   aria-hidden
                                   className={cn(
                                     "absolute left-[26.5px] top-[9.5px] size-[5px] rounded-[50px] transition-colors",
                                     live
-                                      ? "bg-[#4fb0fe]"
+                                      ? "bg-[#4fb0fe] light:bg-[#0190fe]"
                                       : "bg-surface bg-[linear-gradient(rgb(255_255_255/0.3),rgb(255_255_255/0.3))]",
                                   )}
                                 />
                                 <span className={cn("min-w-0 flex-1 truncate text-xs transition-colors", live ? "text-fg-soft" : "text-muted")}>
                                   {sub.label}
                                 </span>
-                                {sub.meta && <span className={cn("ml-2 shrink-0 pr-2 text-[11px] tabular-nums text-faint", rise)}>{sub.meta}</span>}
+                                {sub.meta && <span className="ml-2 shrink-0 pr-2 text-[11px] tabular-nums text-faint">{sub.meta}</span>}
                               </motion.li>
                             );
                           })}
@@ -349,7 +351,7 @@ export function AgentTrail({
           );
         })}
       </ol>
-      <span role="status" className="sr-only ml-2" />
+      <span role="status" className="mx-2 block size-px overflow-hidden whitespace-nowrap [clip:rect(0,0,0,0)]" />
     </section>
   );
 }

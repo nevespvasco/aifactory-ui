@@ -65,40 +65,49 @@ const mixed: DropzoneFile[] = [
 
 const SIZES = { "1": 4.2 * MB, "2": 2.6 * MB, "3": 1.3 * MB };
 const NAMES = { "1": "Q3-Board-Report.pdf", "2": "Hero-Shot.png", "3": "Budget-2027.xlsx" };
+/** When each simulated upload starts (ms after mount) and how fast it goes (MB per second). */
+const UPLOADS = [
+  { id: "1", start: 1900, rate: 0.783 / 0.663 },
+  { id: "2", start: 2014, rate: 0.4755 / 0.549 },
+  { id: "3", start: 2180, rate: 0.179 / 0.383 },
+] as const;
+/** Demo steps (ms after mount) of the reference: drag over, drop, the next files arrive, then progress ticks. */
+const TICKS = [2116, 2375, 2475, 2563];
+const TOO_LARGE: DropzoneFile = { id: "4", name: "Product-Demo.mp4", size: 48 * MB, status: "error", error: "Too large – max 25 MB" };
 
-/** Mirrors the recording (`videos/components/dropzone-dark.mp4`): empty, drag over, drop, simulated uploads. */
+const filesAt = (ms: number, withError: boolean): DropzoneFile[] => {
+  const list: DropzoneFile[] = UPLOADS.filter((u) => ms >= u.start).map((u) => {
+    const size = SIZES[u.id];
+    const uploaded = Math.min(size, ((ms - u.start) / 1000) * u.rate * MB);
+    if (uploaded >= size) return { id: u.id, name: NAMES[u.id], size, uploaded: size, status: "done" };
+    const hint = uploaded === 0 ? "starting" : `${Math.ceil((size - uploaded) / MB / u.rate)}s left`;
+    return { id: u.id, name: NAMES[u.id], size, uploaded, status: "uploading", hint };
+  });
+  return withError ? [...list, TOO_LARGE] : list;
+};
+
+/** Mirrors the reference demo: empty, drag over, drop, simulated uploads, one file too large. */
 export const Overview: Story = {
   render: (args) => {
     const [files, setFiles] = useState<DropzoneFile[]>([]);
     const [dragging, setDragging] = useState(false);
     useEffect(() => {
       const timers: number[] = [];
+      let withError = false;
       const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
-      const put = (id: keyof typeof SIZES, uploaded: number, hint: string) => {
-        const next: DropzoneFile = { id, name: NAMES[id], size: SIZES[id], uploaded: uploaded * MB, status: "uploading", hint };
-        setFiles((prev) => (prev.some((f) => f.id === id) ? prev.map((f) => (f.id === id ? next : f)) : [...prev, next]));
-      };
-      at(1000, () => setDragging(true));
-      at(2200, () => {
+      const show = (ms: number) => setFiles(filesAt(ms, withError));
+      at(700, () => setDragging(true));
+      at(1900, () => {
         setDragging(false);
-        put("1", 0, "starting");
+        show(1900);
       });
-      at(2325, () => {
-        put("1", 0.17, "starting");
-        put("2", 0, "starting");
+      for (const u of UPLOADS.slice(1)) at(u.start, () => show(u.start));
+      at(2300, () => {
+        withError = true;
+        show(2300);
       });
-      at(2425, () => {
-        put("1", 0.34, "4s left");
-        put("2", 0.07, "starting");
-        put("3", 0.009, "starting");
-      });
-      at(2495, () => put("2", 0.148, "3s left"));
-      at(2510, () =>
-        setFiles((prev) => [
-          ...prev,
-          { id: "4", name: "Product-Demo.mp4", size: 48 * MB, status: "error", error: "Too large – max 25 MB" },
-        ]),
-      );
+      for (const ms of TICKS) at(ms, () => show(ms));
+      for (let ms = 2663; ms <= 5500; ms += 100) at(ms, () => show(ms));
       return () => timers.forEach(window.clearTimeout);
     }, []);
     return (
