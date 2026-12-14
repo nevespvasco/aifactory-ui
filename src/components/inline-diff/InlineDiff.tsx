@@ -4,11 +4,12 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type FocusEvent,
   type HTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { Check, ChevronLeft, ChevronRight, Sparkles, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles, Undo2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -68,6 +69,13 @@ export interface InlineDiffLabels {
     remaining: number,
     noun: string,
   ) => string;
+  /** Announcement after "Accept all" / "Reject all". */
+  resolvedAll: (
+    decision: DiffDecision,
+    count: number,
+    noun: string,
+    reviewed: string,
+  ) => string;
 }
 
 export interface InlineDiffProps extends Omit<
@@ -94,8 +102,8 @@ export interface InlineDiffProps extends Omit<
   onRejectAll?: () => void;
   /** Scripted walkthrough: activates each pending suggestion in turn and applies these decisions. Only runs when uncontrolled; it reports through `onDecisionsChange`, never `onResolve`. */
   autoPlay?: DiffDecision[];
-  /** Delay before the toolbar opens on the next suggestion during `autoPlay`, ms. */
-  autoPlayDelay?: number;
+  /** Delay before the toolbar opens on the next suggestion during `autoPlay`, ms. A list gives one delay per step (the last one repeats). */
+  autoPlayDelay?: number | number[];
   /** Time the toolbar stays open before the decision is applied during `autoPlay`, ms. */
   autoPlayHold?: number;
   /** Singular / plural noun in the footer. */
@@ -121,73 +129,101 @@ const defaultLabels: InlineDiffLabels = {
   acceptSuggestion: "Accept suggestion",
   rejectSuggestion: "Reject suggestion",
   resolved: (decision, del, ins, remaining, noun) =>
-    `${decision === "accept" ? "Accepted" : "Rejected"}: ${del && ins ? `Replace “${del.trim()}” with “${ins.trim()}”` : del ? `Remove “${del.trim()}”` : `Insert “${ins?.trim()}”`}. ${remaining} ${noun}`,
+    `${decision === "accept" ? "Accepted" : "Rejected"}: ${del && ins ? `Replace “${del.trim()}” with “${ins.trim()}”` : del ? `Remove “${del.trim()}”` : `Insert “${ins?.trim()}”`}. ${remaining} ${noun} left.`,
+  resolvedAll: (decision, count, noun, reviewed) =>
+    `${decision === "accept" ? "Accepted" : "Rejected"}: ${count} ${noun}. ${reviewed}.`,
 };
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-const navButton =
-  "grid size-8 place-items-center rounded-lg text-white/50 transition-colors duration-160 hover:bg-white/4 hover:text-white/90 disabled:pointer-events-none disabled:opacity-45";
+const QUINT = "cubic-bezier(0.22,1,0.36,1)";
 const isSuggestion = (s: DiffSegment): s is DiffSuggestion =>
   typeof s !== "string";
 
-/** Text that fades and collapses (font size and padding) before it unmounts. CSS transitions only. */
-function Vanish({
-  children,
-  className,
-  onDone,
-}: {
-  children: string;
-  className?: string;
-  onDone: () => void;
-}) {
-  const [out, setOut] = useState(false);
-  useEffect(() => {
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const t1 = setTimeout(() => setOut(true), reduce ? 0 : 20);
-    const t2 = setTimeout(onDone, reduce ? 0 : 700);
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        className,
-        "inline-block overflow-hidden whitespace-nowrap leading-[1.6667]",
-      )}
-      style={{
-        opacity: out ? 0 : 1,
-        fontSize: out ? 0 : undefined,
-        paddingLeft: out ? 0 : undefined,
-        paddingRight: out ? 0 : undefined,
-        marginLeft: out ? 0 : undefined,
-        transition:
-          "opacity 0.3s ease, font-size 0.46s cubic-bezier(0.22, 1, 0.36, 1), padding 0.46s cubic-bezier(0.22, 1, 0.36, 1), margin 0.46s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.36s ease",
-      }}
-    >
-      {children}
-    </span>
-  );
-}
+/** Every piece of a suggestion animates between pending, kept and dropped with the same transitions. */
+const morph =
+  "[transition:background-color_.36s_ease,color_.36s_ease,text-decoration-color_.3s_ease,padding_.46s_cubic-bezier(0.22,1,0.36,1),font-size_.46s_cubic-bezier(0.22,1,0.36,1),margin-left_.46s_cubic-bezier(0.22,1,0.36,1),opacity_.3s_ease]";
+const gone = "bg-clip-padding p-0 text-[0px] opacity-0";
+const navButton =
+  "grid size-8 place-items-center rounded-lg text-white/50 [transition:color_.16s_ease,background-color_.16s_ease,opacity_.16s_ease] hover:bg-white/4 hover:text-white/90 disabled:pointer-events-none disabled:opacity-40";
 
-const delClass =
-  "rounded-[4.5px] bg-[#ff6b5f]/14 px-[2px] text-white/46 line-through";
-const insClass = "rounded-[4.5px] bg-[#7dcf9f]/14 px-[2px] text-fg";
+const delClass = (state: "pending" | "keep" | "drop") =>
+  cn(
+    "box-decoration-clone rounded-[4.5px] line-through",
+    morph,
+    state === "pending" &&
+      "bg-[#ff6b5f]/14 px-[2.3px] py-[1.1px] text-muted decoration-white/46 group-hover:bg-[#ff6b5f]/22 group-data-active:bg-[#ff6b5f]/22",
+    state === "keep" && "bg-transparent p-0 text-fg decoration-transparent",
+    state === "drop" &&
+      cn("bg-[#ff6b5f]/14 text-muted decoration-white/46", gone),
+  );
+const insClass = (state: "pending" | "keep" | "drop", spaced: boolean) =>
+  cn(
+    "box-decoration-clone rounded-[4.5px] text-fg no-underline",
+    morph,
+    state === "pending" &&
+      cn(
+        "bg-[#7dcf9f]/14 px-[2.3px] py-[1.1px] group-hover:bg-[#7dcf9f]/22 group-data-active:bg-[#7dcf9f]/22",
+        spaced && "ml-[3.4px]",
+      ),
+    state === "keep" && "ml-0 bg-transparent p-0",
+    state === "drop" && cn("ml-0 bg-[#7dcf9f]/14", gone),
+  );
+
+const CheckIcon = () => (
+  <svg
+    aria-hidden
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.75}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="size-[18.5px] shrink-0"
+  >
+    <path d="M5.5 12.5l4.5 4.5 8.5-9.5" />
+  </svg>
+);
+const CrossIcon = () => (
+  <svg
+    aria-hidden
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.75}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="size-[18.5px] shrink-0"
+  >
+    <path d="M7 7l10 10M17 7 7 17" />
+  </svg>
+);
 const Cap = ({ children, dark }: { children: string; dark?: boolean }) => (
   <kbd
     className={cn(
-      "grid size-[1.125rem] place-items-center rounded-[0.25rem] font-sans text-[0.65625rem] font-medium",
-      dark ? "bg-raised text-muted" : "bg-black/10 text-black/50",
+      "flex size-[18.5px] items-center justify-center rounded-[4.5px] font-sans text-[11.5px] leading-none font-medium",
+      dark ? "bg-white/8 text-muted" : "bg-black/8 text-surface/60",
     )}
   >
     {children}
   </kbd>
 );
+
+/** A footer layer: the open one fades in a beat after the other has left. */
+const layerStyle = (open: boolean) =>
+  open
+    ? {
+        opacity: 1,
+        transform: "none",
+        filter: "none",
+        visibility: "visible" as const,
+        transition: `opacity .32s ease .08s, transform .46s ${QUINT} .08s, filter .32s ease .08s, visibility 0s`,
+      }
+    : {
+        opacity: 0,
+        transform: "translateY(4px)",
+        filter: "blur(2px)",
+        visibility: "hidden" as const,
+        transition: `opacity .26s ease, transform .42s ${QUINT}, filter .26s ease, visibility 0s ease .42s`,
+      };
 
 /** Paragraph with inline AI suggestions that can be accepted or rejected one by one or all at once. */
 export function InlineDiff({
@@ -220,22 +256,23 @@ export function InlineDiff({
     defaultValue: defaultDecisions ?? {},
     onChange: onDecisionsChange,
   });
-  const [gone, setGone] = useState<Record<string, true>>({});
   const [active, setActive] = useState<string | null>(null);
-  const [pos, setPos] = useState<{
-    x: number;
-    y: number;
-    below: boolean;
-  } | null>(null);
+  const [pos, setPos] = useState({ x: 0, y: 0, below: false });
   const suggestionIds = segments.filter(isSuggestion).map((x) => x.id);
   const total = suggestionIds.length;
   const bodyRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const spans = useRef(new Map<string, HTMLSpanElement>());
   const step = useRef(0);
+  const touched = useRef(false);
+  const started = useRef(false);
   const pendingCount = useRef(0);
+  const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const pending = segments.filter(isSuggestion).filter((s) => !resolved[s.id]);
   const pendingIds = pending.map((s) => s.id).join("|");
+  const reviewed = total > 0 && pending.length === 0;
+  const decided = total - pending.length;
   const [announce, setAnnounce] = useState("");
   pendingCount.current = pending.length;
 
@@ -263,6 +300,14 @@ export function InlineDiff({
       ...Object.fromEntries(pending.map((s) => [s.id, d])),
     }));
     setActive(null);
+    setAnnounce(
+      t.resolvedAll(
+        d,
+        pending.length,
+        pending.length === 1 ? t.noun[0] : t.noun[1],
+        t.allReviewed,
+      ),
+    );
     pending.forEach((s) => onResolve?.(s.id, d));
     (d === "accept" ? onAcceptAll : onRejectAll)?.();
   };
@@ -274,6 +319,15 @@ export function InlineDiff({
     setActive(next.id);
     spans.current.get(next.id)?.focus({ preventScroll: true });
   };
+  const open = (id: string) => {
+    clearTimeout(closeTimer.current);
+    setActive(id);
+  };
+  const close = () => {
+    clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setActive(null), 100);
+  };
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
 
   // Toolbar placement: centred above the suggestion, below when it sits on the first line.
   useLayoutEffect(() => {
@@ -287,14 +341,14 @@ export function InlineDiff({
       const para =
         body.querySelector("p")?.getBoundingClientRect().top ?? b.top;
       const below = r.top - para < 12;
-      const half = 120;
+      const half = 121.25;
       const x = Math.max(
         half + 22,
         Math.min(b.width - half - 22, r.left + r.width / 2 - b.left),
       );
       setPos({
         x,
-        y: below ? r.bottom - b.top + 8 : r.top - b.top - 48,
+        y: below ? r.bottom - b.top + 7 : r.top - b.top - 48.5,
         below,
       });
     };
@@ -302,7 +356,7 @@ export function InlineDiff({
     const ro = new ResizeObserver(place);
     ro.observe(body);
     return () => ro.disconnect();
-  }, [active, pendingIds]);
+  }, [active]);
 
   // Scripted walkthrough.
   useEffect(() => {
@@ -310,12 +364,20 @@ export function InlineDiff({
     const first = pendingIds.split("|")[0];
     if (!first) return;
     const decision = autoPlay[step.current];
-    const t1 = setTimeout(() => setActive(first), autoPlayDelay);
+    const delay = Array.isArray(autoPlayDelay)
+      ? (autoPlayDelay[Math.min(step.current, autoPlayDelay.length - 1)] ?? 550)
+      : autoPlayDelay;
+    const t1 = setTimeout(() => {
+      if (touched.current) return;
+      started.current = true;
+      setActive(first);
+    }, delay);
     const t2 = decision
       ? setTimeout(() => {
+          if (!started.current) return;
           step.current += 1;
           apply(first, decision);
-        }, autoPlayDelay + autoPlayHold)
+        }, delay + autoPlayHold)
       : undefined;
     return () => {
       clearTimeout(t1);
@@ -341,105 +403,103 @@ export function InlineDiff({
     else return;
     e.preventDefault();
   };
+  const onBlur = (e: FocusEvent, id: string) => {
+    const to = e.relatedTarget as Node | null;
+    if (to && toolbarRef.current?.contains(to)) return;
+    if (to && [...spans.current.values()].includes(to as HTMLSpanElement))
+      return;
+    setActive((a) => (a === id ? null : a));
+  };
 
   return (
     <section
       {...rest}
+      onPointerEnter={(e) => {
+        touched.current = true;
+        rest.onPointerEnter?.(e);
+      }}
+      onFocus={(e) => {
+        touched.current = true;
+        rest.onFocus?.(e);
+      }}
       className={cn(
-        "@container relative w-full overflow-x-clip max-w-[520px] rounded-[11.5px] bg-surface ring-card",
+        "@container relative w-full max-w-[520px] rounded-[11.5px] bg-surface ring-card",
         className,
       )}
     >
-      <span role="status" className="sr-only">
+      <span
+        role="status"
+        className="absolute -top-px -left-px size-px overflow-hidden text-[14.95px] leading-[1.5] whitespace-nowrap text-fg [clip:rect(0,0,0,0)]"
+      >
         {announce}
       </span>
-      <div ref={bodyRef} className="relative px-[18.5px] pt-[18.5px] pb-[22px]">
-        {title && (
-          <header className="mb-[8.5px] flex items-center gap-[7px] text-[14px] leading-[16px] text-fg-soft">
-            <span className="grid size-[18.5px] place-items-center [&_svg]:size-[18.5px] [&_svg]:stroke-[1.5]">
-              {icon}
-            </span>
-            {title}
-          </header>
-        )}
-        <p className="text-[15px] leading-[25px] text-fg">
-          {segments.map((s, i) => {
-            if (!isSuggestion(s)) return <span key={i}>{s}</span>;
-            const d = resolved[s.id];
-            if (d) {
-              const keep = d === "accept" ? s.ins : s.del;
-              const drop = d === "accept" ? s.del : s.ins;
-              return (
-                <span key={s.id}>
-                  {d === "reject" && keep}
-                  {drop && !gone[s.id] && (
-                    <Vanish
-                      className={
-                        d === "accept" ? delClass : cn(insClass, "ml-2")
-                      }
-                      onDone={() => setGone((p) => ({ ...p, [s.id]: true }))}
-                    >
-                      {drop}
-                    </Vanish>
+      <div className="overflow-x-clip rounded-[inherit]">
+        <div
+          ref={bodyRef}
+          className="relative px-[18.5px] pt-[18.5px] pb-[20.7px]"
+        >
+          {title && (
+            <div className="mb-[9px] flex items-center gap-[6.5px] text-[13.8px] leading-[16px] text-fg-soft">
+              <span className="grid size-[18.5px] shrink-0 place-items-center [&_svg]:size-[18.5px] [&_svg]:stroke-[1.5]">
+                {icon}
+              </span>
+              <span className="relative -top-[0.5px]">{title}</span>
+            </div>
+          )}
+          <p className="text-[14.95px] leading-[25.3px] text-fg">
+            {segments.map((s, i) => {
+              if (!isSuggestion(s)) return <span key={i}>{s}</span>;
+              const d = resolved[s.id];
+              const delState = d === "accept" ? "drop" : d ? "keep" : "pending";
+              const insState = d === "reject" ? "drop" : d ? "keep" : "pending";
+              const parts = (
+                <>
+                  {s.del && <del className={delClass(delState)}>{s.del}</del>}
+                  {s.ins && (
+                    <ins className={insClass(insState, !!s.del)}>{s.ins}</ins>
                   )}
-                  {d === "accept" && keep}
+                </>
+              );
+              if (d) return <span key={s.id}>{parts}</span>;
+              const isActive = active === s.id;
+              return (
+                <span
+                  key={s.id}
+                  ref={(el) => {
+                    if (el) spans.current.set(s.id, el);
+                    else spans.current.delete(s.id);
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isActive}
+                  aria-label={t.suggestionLabel(
+                    suggestionIds.indexOf(s.id) + 1,
+                    total,
+                    s.del,
+                    s.ins,
+                  )}
+                  onClick={() => open(s.id)}
+                  onFocus={() => open(s.id)}
+                  onBlur={(e) => onBlur(e, s.id)}
+                  onMouseEnter={() => open(s.id)}
+                  onMouseLeave={close}
+                  onKeyDown={(e) => onKey(e, s.id)}
+                  data-active={isActive || undefined}
+                  className="group cursor-pointer"
+                >
+                  {parts}
                 </span>
               );
-            }
-            const isActive = active === s.id;
-            return (
-              <span
-                key={s.id}
-                ref={(el) => {
-                  if (el) spans.current.set(s.id, el);
-                  else spans.current.delete(s.id);
-                }}
-                role="button"
-                tabIndex={0}
-                aria-pressed={isActive}
-                aria-label={t.suggestionLabel(
-                  suggestionIds.indexOf(s.id) + 1,
-                  total,
-                  s.del,
-                  s.ins,
-                )}
-                onClick={() => setActive(isActive ? null : s.id)}
-                onFocus={() => setActive(s.id)}
-                onKeyDown={(e) => onKey(e, s.id)}
-                data-active={isActive || undefined}
-                className="group cursor-pointer rounded-[4.5px] px-[2px]"
-              >
-                {s.del && (
-                  <del
-                    className={cn(
-                      delClass,
-                      "box-decoration-clone px-0 transition-colors duration-360 ease-[ease] group-hover:bg-[#ff6b5f]/22 group-data-active:bg-[#ff6b5f]/22",
-                    )}
-                  >
-                    {s.del}
-                  </del>
-                )}
-                {s.ins && (
-                  <ins
-                    className={cn(
-                      insClass,
-                      "box-decoration-clone px-0 no-underline transition-colors duration-360 ease-[ease] group-hover:bg-[#7dcf9f]/22 group-data-active:bg-[#7dcf9f]/22",
-                      s.del && "ml-2",
-                    )}
-                  >
-                    {s.ins}
-                  </ins>
-                )}
-              </span>
-            );
-          })}
-        </p>
+            })}
+          </p>
 
-        {pos && (
           <div
-            role="toolbar"
+            ref={toolbarRef}
+            role="group"
             aria-label={t.suggestionActions}
             aria-hidden={!active}
+            onMouseEnter={() => clearTimeout(closeTimer.current)}
+            onMouseLeave={close}
             style={{
               left: pos.x,
               top: pos.y,
@@ -448,25 +508,25 @@ export function InlineDiff({
                     opacity: 1,
                     transform: "none",
                     visibility: "visible",
-                    transition: "opacity 0.16s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s",
+                    transition: `opacity .16s ease, transform .28s ${QUINT}, visibility 0s, left .09s ease-out, top .09s ease-out`,
                   }
                 : {
                     opacity: 0,
-                    transform: "translateY(4px) scale(0.96)",
+                    transform: `translateY(${pos.below ? -4 : 4}px) scale(0.96)`,
                     visibility: "hidden",
-                    transition: "opacity 0.16s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s ease 0.24s",
+                    transition: `opacity .16s ease, transform .24s ${QUINT}, visibility 0s ease .24s, left .09s ease-out, top .09s ease-out`,
                   }),
             }}
-            className="absolute z-10 -ml-[7.5rem] flex gap-1 rounded-[0.6875rem] border border-line-strong bg-canvas p-1 shadow-overlay"
+            className="absolute z-10 -ml-[121.25px] flex gap-1 rounded-[11.5px] bg-[#232326] p-[4.75px] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)]"
           >
             <button
               type="button"
               tabIndex={-1}
               aria-label={t.acceptSuggestion}
               onClick={() => active && resolve(active, "accept")}
-              className="flex h-8 items-center gap-[0.5rem] rounded-md bg-solid pr-[0.5rem] pl-[0.625rem] text-[0.9375rem] font-medium text-solid-fg transition-opacity hover:opacity-90 active:scale-[0.97]"
+              className="flex h-8 items-center gap-[7px] rounded-[7px] bg-white/90 pr-[7px] pl-[9px] text-[14.95px] font-medium text-surface transition-opacity hover:opacity-90"
             >
-              <Check className="size-[0.9375rem] stroke-[1.75]" />
+              <CheckIcon />
               {t.accept}
               <Cap>Y</Cap>
             </button>
@@ -475,96 +535,112 @@ export function InlineDiff({
               tabIndex={-1}
               aria-label={t.rejectSuggestion}
               onClick={() => active && resolve(active, "reject")}
-              className="flex h-8 items-center gap-[0.5rem] rounded-md border border-line bg-surface pr-[0.4375rem] pl-[0.625rem] text-[0.9375rem] font-medium text-fg transition-colors hover:bg-raised active:scale-[0.97]"
+              className="flex h-8 items-center gap-[7px] rounded-[7px] bg-[#232326] pr-[7px] pl-[9px] text-[14.95px] font-medium text-white ring-card transition-colors hover:bg-[#2c2c2f]"
             >
-              <X className="size-[0.9375rem] stroke-[1.5] text-muted" />
+              <span className="text-white/50">
+                <CrossIcon />
+              </span>
               {t.reject}
               <Cap dark>N</Cap>
             </button>
           </div>
-        )}
-      </div>
+        </div>
 
-      <footer className="flex h-[51.5px] items-center gap-[9px] border-t border-white/8 pr-[9px] pl-[18px] @max-[32rem]:h-auto @max-[32rem]:flex-wrap @max-[32rem]:gap-y-2 @max-[32rem]:py-2">
-        {total > 0 && pending.length === 0 ? (
-          <div className="flex w-full animate-[ui-in_0.42s_var(--ease-out-quint)_both] items-center gap-2 [--in-y:6px]">
-            <svg
-              aria-hidden
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="size-[18.5px] text-fg-soft"
-            >
-              <path
-                d="M4.5 12.5l5 5L19.5 7"
-                pathLength={1}
-                className="animate-[ui-draw_0.42s_var(--ease-out-quint)_0.22s_both] [stroke-dasharray:1]"
-              />
-            </svg>
-            <span className="text-[15px] text-fg-soft">{t.allReviewed}</span>
+        <footer className="grid border-t border-white/8 pt-[9px] pr-[9px] pb-[9.5px] pl-[18.5px] text-[14.95px]">
+          <div
+            style={layerStyle(reviewed)}
+            aria-hidden={!reviewed}
+            className="col-start-1 row-start-1 flex min-w-0 items-center gap-[9px]"
+          >
+            <span className="flex items-center gap-[6.5px] font-medium text-fg">
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={cn(
+                  "size-[18.5px] [stroke-dashoffset:1]",
+                  reviewed &&
+                    "animate-[ui-draw_0.42s_cubic-bezier(0.22,1,0.36,1)_0.22s_forwards]",
+                )}
+              >
+                <path
+                  d="M4.5 12.5l5 5L19.5 7"
+                  pathLength={1}
+                  className="[stroke-dasharray:1]"
+                />
+              </svg>
+              {t.allReviewed}
+            </span>
             <button
               type="button"
+              disabled={decided === 0}
               onClick={() => {
                 setResolved({});
-                setGone({});
                 setAnnounce("");
                 step.current = 0;
               }}
-              className="ml-auto h-8 rounded-[7px] px-[11.5px] text-[15px] font-medium text-white/90 transition-colors duration-160 hover:bg-white/4"
+              className="ml-auto flex h-8 items-center gap-[7px] rounded-[7px] bg-surface pr-[11.5px] pl-[9px] font-medium text-white ring-card [transition:background-color_.16s_ease,opacity_.16s_ease,transform_.16s_cubic-bezier(0.22,1,0.36,1)] hover:bg-[#232326] active:[transform:scale(0.97)] disabled:pointer-events-none disabled:opacity-40"
             >
+              <Undo2 className="size-[18.5px] text-white/50" />
               {t.undo}
             </button>
           </div>
-        ) : (
-          <>
-            <span className="grid h-6 min-w-6 place-items-center rounded-[6px] bg-white/8 px-1 text-[14px] font-medium text-fg tabular-nums">
+          <div
+            style={layerStyle(!reviewed)}
+            aria-hidden={reviewed}
+            className="col-start-1 row-start-1 flex min-w-0 items-center gap-[9px] @max-[32rem]:flex-wrap @max-[32rem]:gap-y-2"
+          >
+            <span className="grid h-[23px] min-w-[23px] place-items-center rounded-[6px] bg-white/8 px-1 text-[13.8px] font-medium text-fg tabular-nums">
               {pending.length}
             </span>
-            <span className="text-[15px] text-fg-soft">
+            <span className="text-fg-soft">
               {pending.length === 1 ? t.noun[0] : t.noun[1]}
             </span>
-            <span className="ml-auto flex items-center gap-[2px]">
+            <span className="ml-auto flex items-center gap-[9px]">
+              <span className="flex items-center gap-[2.5px]">
+                <button
+                  type="button"
+                  aria-label={t.previous}
+                  disabled={!pending.length}
+                  onClick={() => move(-1)}
+                  className={navButton}
+                >
+                  <ChevronLeft className="size-[18.5px]" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={t.next}
+                  disabled={!pending.length}
+                  onClick={() => move(1)}
+                  className={navButton}
+                >
+                  <ChevronRight className="size-[18.5px]" />
+                </button>
+              </span>
               <button
                 type="button"
-                aria-label={t.previous}
                 disabled={!pending.length}
-                onClick={() => move(-1)}
-                className={navButton}
+                onClick={() => resolveAll("reject")}
+                className="h-8 rounded-[7px] bg-surface px-[11.5px] font-medium text-white ring-card [transition:background-color_.16s_ease,opacity_.16s_ease,transform_.16s_cubic-bezier(0.22,1,0.36,1)] hover:bg-[#232326] active:[transform:scale(0.97)] disabled:pointer-events-none disabled:opacity-40"
               >
-                <ChevronLeft className="size-[18.5px]" />
+                {t.rejectAll}
               </button>
               <button
                 type="button"
-                aria-label={t.next}
                 disabled={!pending.length}
-                onClick={() => move(1)}
-                className={navButton}
+                onClick={() => resolveAll("accept")}
+                className="h-8 rounded-[7px] bg-white/90 px-[11.5px] font-medium text-surface [transition:opacity_.16s_ease] hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
               >
-                <ChevronRight className="size-[18.5px]" />
+                {t.acceptAll}
               </button>
             </span>
-            <button
-              type="button"
-              disabled={!pending.length}
-              onClick={() => resolveAll("reject")}
-              className="h-8 rounded-[7px] bg-surface px-[11.5px] text-[15px] font-medium text-white ring-card transition-colors duration-160 hover:bg-[#232326] disabled:pointer-events-none disabled:opacity-45"
-            >
-              {t.rejectAll}
-            </button>
-            <button
-              type="button"
-              disabled={!pending.length}
-              onClick={() => resolveAll("accept")}
-              className="h-8 rounded-[7px] bg-white/90 px-[11.5px] text-[15px] font-medium text-surface transition-opacity duration-160 hover:opacity-90 disabled:pointer-events-none disabled:opacity-45"
-            >
-              {t.acceptAll}
-            </button>
-          </>
-        )}
-      </footer>
+          </div>
+        </footer>
+      </div>
     </section>
   );
 }

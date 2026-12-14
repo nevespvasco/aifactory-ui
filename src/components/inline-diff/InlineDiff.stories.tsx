@@ -34,7 +34,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/inline-diff-dark.mp4`): the first suggestion is reviewed and accepted, the rest wait for you. */
-export const Overview: Story = { args: { autoPlay: ["accept"], autoPlayDelay: 900, autoPlayHold: 1200 } };
+export const Overview: Story = { args: { autoPlay: ["accept"], autoPlayDelay: [900, 270], autoPlayHold: 1212 } };
 
 /** No script: hover, click or tab to a suggestion, then press Y / N. */
 export const Interactive: Story = {};
