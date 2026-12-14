@@ -189,7 +189,7 @@ function Segmented({
           onKeyDown={(e) => {
             if (move(i, e.key)) e.preventDefault();
           }}
-          className="h-6 rounded-[6px] px-2 text-xs font-medium text-white/62 [background-position:0px_0px] hover:text-white/90 aria-checked:bg-white/10 aria-checked:text-white/90 aria-checked:[background-position:0%_0%]"
+          className="h-6 rounded-[6px] px-2 text-xs font-medium text-white/62 [background-position:0px_0px] hover:text-white/90 aria-checked:bg-white/10 light:aria-checked:bg-white/6 aria-checked:text-white/90 aria-checked:[background-position:0%_0%]"
         >
           {o.label}
         </button>
@@ -421,7 +421,7 @@ export function TrendChart({
                 <span
                   className={cn(
                     "flex h-5 items-center rounded-[5px] px-1.5 text-xs font-medium tracking-normal",
-                    tone === "positive" && "bg-[#7dcf9f]/[0.14] text-[#5fc88a]",
+                    tone === "positive" && "bg-[#7dcf9f]/[0.14] text-[#5fc88a] light:text-[#1e8a4f]",
                     tone === "negative" && "bg-danger/[0.14] text-danger",
                     tone === "neutral" && "bg-white/8 text-white/62",
                   )}

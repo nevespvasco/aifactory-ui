@@ -75,6 +75,8 @@ export interface AgentPlanProps extends Omit<HTMLAttributes<HTMLElement>, "title
   onPhaseChange?: (phase: AgentPlanPhase) => void;
   /** Timed actions (seconds after mount) that drive the plan without user input. Only when `phase` is uncontrolled; never calls `onRun` or `onComplete`. */
   script?: AgentPlanScriptAction[];
+  /** Bring the footer in a beat after mount (hint and buttons fade up) instead of with the first paint. */
+  intro?: boolean;
   /** Hint in the footer while editing. */
   hint?: string;
   /** Called with the next list after a reorder, rename or added step (also for scripted moves). */
@@ -137,6 +139,7 @@ export function AgentPlan({
   defaultPhase = "edit",
   onPhaseChange,
   script,
+  intro = false,
   hint = "Drag to reorder · double-click to rename",
   onStepsChange,
   onRun,
@@ -159,7 +162,13 @@ export function AgentPlan({
   const [elapsed, setElapsed] = useState(0);
   const [editing, setEditing] = useState<string | null>(null);
   const [announce, setAnnounce] = useState("");
-  const [leaving, setLeaving] = useState<string[]>([]);
+  const [footerIn, setFooterIn] = useState(!intro);
+  useEffect(() => {
+    if (!intro) return;
+    const id = window.setTimeout(() => setFooterIn(true), 84);
+    return () => window.clearTimeout(id);
+  }, [intro]);
+  const [leaving, setLeaving] = useState<{ id: string; step: AgentPlanStep; at: number }[]>([]);
   const [draft, setDraft] = useState("");
   const [drag, setDrag] = useState<{ id: string; from: number; dy: number } | null>(null);
   const dragStart = useRef<{ y: number; id: string; from: number; active: boolean } | null>(null);
@@ -168,6 +177,7 @@ export function AgentPlan({
   const settle = useRef(false);
   const refocus = useRef<string | null>(null);
   const stepsRef = useRef(steps);
+  const userEdited = useRef(false);
   stepsRef.current = steps;
 
   // Rows that changed place start at their old position and glide to the new one (FLIP); a dropped drag is already there.
@@ -194,22 +204,21 @@ export function AgentPlan({
     }
   });
 
-  const commit = (next: AgentPlanStep[]) => {
+  const commit = (next: AgentPlanStep[], scripted = false) => {
+    if (!scripted) userEdited.current = true;
     setSteps(next);
     onStepsChange?.(next);
   };
   const remove = (id: string, focusNext = false) => {
     const at = stepsRef.current.findIndex((x) => x.id === id);
-    if (at < 0 || leaving.includes(id)) return;
+    if (at < 0) return;
     const gone = stepsRef.current[at];
     const next = stepsRef.current[at + 1] ?? stepsRef.current[at - 1];
-    setLeaving((l) => [...l, id]);
+    setLeaving((l) => [...l, { id, step: gone, at }]);
+    window.setTimeout(() => setLeaving((l) => l.filter((x) => x.id !== id)), 250);
     setAnnounce(text.removed(gone.title));
-    window.setTimeout(() => {
-      if (focusNext && next) refocus.current = next.id;
-      commit(stepsRef.current.filter((x) => x.id !== id));
-      setLeaving((l) => l.filter((x) => x !== id));
-    }, 250);
+    if (focusNext && next) refocus.current = next.id;
+    commit(stepsRef.current.filter((x) => x.id !== id));
   };
   const append = () => {
     const title = draft.trim();
@@ -238,7 +247,7 @@ export function AgentPlan({
         const list = stepsRef.current;
         const from = list.findIndex((x) => x.id === first[a.from]);
         const to = list.findIndex((x) => x.id === first[a.to]);
-        if (from >= 0 && to >= 0) commit(move(list, from, to));
+        if (from >= 0 && to >= 0 && !userEdited.current) commit(move(list, from, to), true);
       }, a.at * 1000),
     );
     return () => ids.forEach((id) => window.clearTimeout(id));
@@ -325,18 +334,22 @@ export function AgentPlan({
   };
 
   const live = phase !== "edit";
+  const rowsShown: { step: AgentPlanStep; i: number; gone: boolean }[] = steps.map((step, i) => ({ step, i, gone: false }));
+  [...leaving]
+    .sort((a, b) => a.at - b.at)
+    .forEach((g) => rowsShown.splice(g.at, 0, { step: g.step, i: g.at, gone: true }));
 
   return (
-    <section {...props} aria-labelledby={titleId} className={cn("relative w-[27.5rem] max-w-full rounded-[10px] bg-[#1c1c1e] ring-card", className)}>
+    <section {...props} aria-labelledby={titleId} className={cn("relative w-[27.5rem] max-w-full rounded-[10px] bg-surface ring-card", className)}>
       <p role="status" className="sr-only text-[0.8125rem]">
         {announce}
       </p>
       <header className="px-4 pt-4">
-        <div className="flex h-4 items-center gap-1.5 text-[0.75rem] leading-[15px] text-muted">
+        <div className="flex h-4 items-center gap-1.5 text-[0.75rem] leading-[15px] tabular-nums text-muted">
           <List className="size-4 text-white/50" strokeWidth={1.5} aria-hidden />
           <span>{text.plan(steps.length)}</span>
           {estimate && (
-            <span className={cn("ml-auto mr-px flex items-center gap-1.5 transition-opacity duration-300", live && "opacity-0")}>
+            <span className={cn("ml-auto flex items-center gap-1.5 transition-opacity duration-300", live && "opacity-0")}>
               <Clock className="size-4 text-white/50" strokeWidth={1.5} aria-hidden />
               {estimate}
             </span>
@@ -362,9 +375,9 @@ export function AgentPlan({
             />
           </span>
         )}
-        {steps.map((s, i) => {
+        {rowsShown.map(({ step: s, i, gone }) => {
           const dragging = drag?.id === s.id;
-          const st = timing[i];
+          const st = timing[i] ?? { state: "idle" as const, spent: 0 };
           return (
             <li
               key={s.id}
@@ -372,6 +385,7 @@ export function AgentPlan({
                 if (el) rows.current.set(s.id, el);
                 else rows.current.delete(s.id);
               }}
+              inert={gone || undefined}
               tabIndex={live ? -1 : 0}
               aria-current={st.state === "running" ? "step" : undefined}
               aria-describedby={live ? undefined : helpId}
@@ -384,15 +398,15 @@ export function AgentPlan({
               className={cn(
                 "group/row relative mx-1.5 flex h-[3.375rem] items-start rounded-[6px] pr-2.5 outline-offset-[-0.1875rem] [transition-property:transform,padding,background-color,box-shadow] [transition-duration:420ms,300ms,140ms,140ms] [transition-timing-function:var(--ease-out-quint),var(--ease-out-quint),ease,ease]",
                 live ? "pl-2" : "cursor-grab touch-none select-none pl-[1.875rem] hover:bg-white/4",
-                leaving.includes(s.id) && "pointer-events-none mb-[53px] h-px opacity-0 [transition-property:opacity,transform] [transition-duration:150ms,420ms] [transition-timing-function:cubic-bezier(0.4,0,0.2,1),var(--ease-out-quint)]",
+                gone && "pointer-events-none h-0 overflow-hidden opacity-0 [transition-property:opacity,height,transform] [transition-duration:150ms,223ms,420ms] [transition-timing-function:cubic-bezier(0.4,0,0.2,1),ease,var(--ease-out-quint)]",
                 dragging && "z-10 cursor-grabbing bg-[#242426] shadow-overlay [transition-duration:0ms]",
               )}
               style={drag ? { transform: `translateY(${dragging ? drag.dy : (slot(i) - i) * ROW}px)` } : undefined}
             >
               <span
                 className={cn(
-                  "relative mt-2 mr-2.5 flex size-5 shrink-0 items-center justify-center rounded-[50%] bg-[#1c1c1e] text-[0.6875rem] font-medium tabular-nums text-muted transition-[box-shadow] duration-300",
-                  live ? "shadow-none" : "ring-inset",
+                  "relative mt-2 mr-2.5 flex size-5 shrink-0 items-center justify-center rounded-[50%] bg-surface text-[0.6875rem] font-medium tabular-nums text-muted transition-[box-shadow] duration-300",
+                  live ? "shadow-none" : "ring-inset light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.1),0_1px_1px_-1px_rgb(0_0_0/0.1)]",
                 )}
               >
                 {st.state === "running" ? (
@@ -431,7 +445,7 @@ export function AgentPlan({
                 <span className="flex min-h-5 items-center gap-2 text-[0.75rem] leading-5 text-muted">
                   {s.description && <span className="truncate">{s.description}</span>}
                   {s.tool && (
-                    <code className="shrink-0 rounded-[0.3125rem] bg-white/[0.07] px-[0.3125rem] font-mono text-[0.6875rem] leading-4 text-fg-soft">{s.tool}</code>
+                    <code className="shrink-0 rounded-[0.3125rem] bg-white/[0.07] light:bg-white/[0.043] px-[0.3125rem] font-mono text-[0.6875rem] leading-4 text-fg-soft">{s.tool}</code>
                   )}
                 </span>
               </span>
@@ -496,14 +510,14 @@ export function AgentPlan({
             <span>{text.status(phase === "running" ? text.running : text.done, phase === "running" ? current : steps.length, steps.length)}</span>
             <span className="ml-auto text-[0.75rem] tabular-nums text-subtle">{text.seconds(Math.max(1, Math.ceil(t)))}</span>
           </span>
-        ) : (
+        ) : footerIn ? (
           <>
             <span className="animate-[ui-in_0.32s_cubic-bezier(0.22,1,0.36,1)_both] text-[0.75rem] text-muted [--in-y:3px]">{hint}</span>
             <span className="ml-auto flex animate-[ui-in_0.32s_cubic-bezier(0.22,1,0.36,1)_both] items-center gap-2 [--in-y:3px]">
               <button
                 type="button"
                 onClick={onCancel}
-                className="h-7 select-none rounded-[6px] bg-[#1c1c1e] px-[0.6875rem] text-[0.8125rem] font-medium text-white ring-card transition-shadow hover:ring-card-strong active:scale-[0.97]"
+                className="h-7 select-none rounded-[6px] bg-surface px-[0.6875rem] text-[0.8125rem] font-medium text-white ring-card transition-shadow hover:ring-card-strong active:scale-[0.97]"
               >
                 {text.cancel}
               </button>
@@ -511,14 +525,14 @@ export function AgentPlan({
                 type="button"
                 onClick={() => run()}
                 disabled={steps.length === 0}
-                className="flex h-7 select-none items-center gap-1.5 rounded-[6px] bg-white/90 px-[0.5625rem] text-[0.8125rem] font-medium text-[#1c1c1e] transition-[background-color,transform] hover:bg-white/82 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
+                className="flex h-7 select-none items-center gap-1.5 rounded-[6px] bg-white/90 px-[0.5625rem] text-[0.8125rem] font-medium text-surface transition-[background-color,transform] hover:bg-white/82 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
               >
                 {text.run}
                 <PlayGlyph />
               </button>
             </span>
           </>
-        )}
+        ) : null}
       </footer>
     </section>
   );

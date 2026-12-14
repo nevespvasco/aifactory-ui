@@ -44,6 +44,7 @@ type Story = StoryObj<typeof meta>;
  */
 export const Overview: Story = {
   args: {
+    intro: true,
     script: [{ at: 1.5, type: "move", from: 3, to: 2 }],
   },
 };

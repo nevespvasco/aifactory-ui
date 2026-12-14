@@ -12,9 +12,9 @@ const meta = {
     due: "Oct 24",
     dueLabel: "Due",
     members: [
-      { name: "Mara", color: "#315432", textColor: "#b6edb7" },
-      { name: "Jonas", color: "#333154", textColor: "#b9b6ed" },
-      { name: "Priya", color: "#313a54", textColor: "#b6c4ed" },
+      { name: "Mara", color: "#315432", textColor: "#b6edb7", lightColor: "#def7df", lightTextColor: "#37813a" },
+      { name: "Jonas", color: "#333154", textColor: "#b9b6ed", lightColor: "#e0def7", lightTextColor: "#3c3781" },
+      { name: "Priya", color: "#313a54", textColor: "#b6c4ed", lightColor: "#dee5f7", lightTextColor: "#374b81" },
     ],
     tasks: [
       { id: "welcome", label: "Welcome screen", done: true, assignee: "Mara" },

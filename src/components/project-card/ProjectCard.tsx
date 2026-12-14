@@ -23,6 +23,10 @@ export interface ProjectCardMember {
   color?: string;
   /** Initial text colour. */
   textColor?: string;
+  /** Avatar background in the light theme (defaults to `color`). */
+  lightColor?: string;
+  /** Initial text colour in the light theme (defaults to `textColor`). */
+  lightTextColor?: string;
 }
 
 export interface ProjectCardStatus {
@@ -32,6 +36,8 @@ export interface ProjectCardStatus {
   tone?: ProjectCardTone;
   /** Icon inside the pill. */
   icon?: ReactNode;
+  /** Colour of the dot before the label in the picker; defaults to one per `tone`. */
+  dotColor?: string;
 }
 
 export interface ProjectCardLabels {
@@ -122,18 +128,39 @@ const QUINT = "cubic-bezier(0.22,1,0.36,1)";
 const BLUE = "#4fb0fe";
 
 const tones: Record<ProjectCardTone, string> = {
-  warning: "bg-[#e6c24d]/[0.14] text-[#e6c24d] hover:shadow-[inset_0_0_0_0.5px_rgb(230_194_77/0.35)]",
+  warning: "bg-[#e6c24d]/[0.14] text-[#e6c24d] light:text-[#8f6c00] hover:shadow-[inset_0_0_0_0.5px_rgb(230_194_77/0.35)]",
   success: "bg-[#5fd08f]/[0.14] text-[#5fd08f] hover:shadow-[inset_0_0_0_0.5px_rgb(95_208_143/0.35)]",
   info: "bg-[#4fb0fe]/[0.14] text-[#4fb0fe] hover:shadow-[inset_0_0_0_0.5px_rgb(79_176_254/0.35)]",
   danger: "bg-[#f0867d]/[0.14] text-[#f0867d] hover:shadow-[inset_0_0_0_0.5px_rgb(240_134_125/0.35)]",
   neutral: "bg-white/8 text-white/62 hover:shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.3)]",
 };
 
+const dotColors: Record<ProjectCardTone, string> = {
+  warning: "#e6c24d",
+  success: "#5fc88a",
+  info: "#90cdfe",
+  danger: "#f0867d",
+  neutral: "#b98af0",
+};
+
 const memberPalette = [
-  { color: "#315432", textColor: "#b6edb7" },
-  { color: "#333154", textColor: "#b9b6ed" },
-  { color: "#313a54", textColor: "#b6c4ed" },
+  { color: "#315432", textColor: "#b6edb7", lightColor: "#def7df", lightTextColor: "#37813a" },
+  { color: "#333154", textColor: "#b9b6ed", lightColor: "#e0def7", lightTextColor: "#3c3781" },
+  { color: "#313a54", textColor: "#b6c4ed", lightColor: "#dee5f7", lightTextColor: "#374b81" },
 ];
+
+const avatarClass = "bg-(--av-bg) text-(--av-fg) light:bg-(--av-bg-l) light:text-(--av-fg-l)";
+
+function avatarVars(m: ProjectCardMember, p: (typeof memberPalette)[number]): CSSProperties {
+  const color = m.color ?? p.color;
+  const textColor = m.textColor ?? p.textColor;
+  return {
+    "--av-bg": color,
+    "--av-fg": textColor,
+    "--av-bg-l": m.lightColor ?? (m.color ? color : p.lightColor),
+    "--av-fg-l": m.lightTextColor ?? (m.textColor ? textColor : p.lightTextColor),
+  } as CSSProperties;
+}
 
 const iconProps = { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.5 } as const;
 const defaultStatuses: ProjectCardStatus[] = [
@@ -352,7 +379,7 @@ export function ProjectCard({
   useEffect(() => {
     if (!intro) return;
     const show = setTimeout(() => setCounters(true), 288);
-    const open = setTimeout(() => setOpen(defaultExpanded), 750);
+    const open = setTimeout(() => setOpen(defaultExpanded), 1060);
     return () => {
       clearTimeout(show);
       clearTimeout(open);
@@ -486,10 +513,9 @@ export function ProjectCard({
                   }}
                 >
                   <span
-                    className="flex size-5 items-center justify-center rounded-[50%] text-[0.5625rem] font-medium"
+                    className={cn("flex size-5 items-center justify-center rounded-[50%] text-[0.5625rem] font-medium", avatarClass)}
                     style={{
-                      background: m.color ?? palette.color,
-                      color: m.textColor ?? palette.textColor,
+                      ...avatarVars(m, palette),
                       boxShadow: active ? `0 0 0 1.5px var(--color-surface), 0 0 0 3.5px ${BLUE}` : "0 0 0 1.5px var(--color-surface)",
                       transition: "box-shadow 0.2s ease",
                     }}
@@ -506,8 +532,8 @@ export function ProjectCard({
       <Collapse open={isOpen}>
         <div id={panelId}>
           {statuses.length > 0 && (
-            <Collapse open={pickerOpen} className="mx-3">
-              <div role="radiogroup" aria-label={text.statusGroup} className="flex gap-1 pb-3 pt-px">
+            <Collapse open={pickerOpen}>
+              <div role="radiogroup" aria-label={text.statusGroup} className="flex gap-1 px-3 pb-3 pt-[3px]">
                 {statuses.map((s) => {
                   const selected = s.label === statusLabel;
                   return (
@@ -521,10 +547,11 @@ export function ProjectCard({
                         setPickerOpen(false);
                       }}
                       className={cn(
-                        "h-6 rounded-md px-3 text-xs font-medium transition-colors",
-                        selected ? "bg-white/8 text-white" : "text-white/62 hover:bg-white/5 hover:text-white",
+                        "flex h-6 items-center gap-[5px] rounded-[6px] pl-1.5 pr-[7px] text-xs font-medium ring-inset-soft transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/40",
+                        selected ? "bg-white/8 text-white/90" : "text-white/62",
                       )}
                     >
+                      <span aria-hidden className="size-1.5 rounded-[1.5px]" style={{ background: s.dotColor ?? dotColors[s.tone ?? statusTone] }} />
                       <span>{s.label}</span>
                     </button>
                   );
@@ -565,10 +592,9 @@ export function ProjectCard({
                     {owner && (
                       <span
                         aria-hidden
-                        className="flex size-[18px] shrink-0 [transform:translateX(4px)] items-center justify-center rounded-[50%] text-[8px] font-medium opacity-0 group-hover:[transform:none] group-hover:opacity-100 group-focus-visible:[transform:none] group-focus-visible:opacity-100"
+                        className={cn("flex size-[18px] shrink-0 [transform:translateX(4px)] items-center justify-center rounded-[50%] text-[8px] font-medium opacity-0 group-hover:[transform:none] group-hover:opacity-100 group-focus-visible:[transform:none] group-focus-visible:opacity-100", avatarClass)}
                         style={{
-                          background: owner.color ?? palette.color,
-                          color: owner.textColor ?? palette.textColor,
+                          ...avatarVars(owner, palette),
                           transition: `opacity 0.2s ease, transform 0.24s ${QUINT}`,
                         }}
                       >

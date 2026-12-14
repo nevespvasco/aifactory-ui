@@ -217,3 +217,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   Week, Month, Year; arrows and Today move by view; events placed by ISO `dayId`). `labels.calendarView` defaults to
   "View"; the root is an unlabelled `div` (was a labelled `section`); week events render a select button only with
   `onEventSelect`; narrow containers stack the view switcher and the Day panel.
+- `ProjectCard`: `ProjectCardMember.lightColor`, `.lightTextColor`; `ProjectCardStatus.dotColor` (defaults per tone).
+  The status picker follows the reference (dot, label, inset ring).
+- `AgentPlan`: `intro`. Removing a step collapses the row at once (223 ms), `onStepsChange` fires at the click, and the
+  scripted demo stops after a user edit.
