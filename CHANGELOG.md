@@ -259,3 +259,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   listed). Clicking a block dims what it does not touch and opens a detail card. **Behaviour changes:** empty After /
   Unblocks rows are omitted (`labels.none` unused); Reset is disabled while nothing changed; resizing by keyboard uses
   arrow keys on the block instead of a `role=slider` handle; `modelLabel` shows only in the detail card.
+- `ReviewCenter`: items take `risk`, `confidence`, `why`; content types `steps` (`ReviewStep`) and `facts`
+  (`ReviewFact`, optional quote); diff line kind `hunk` with `number`; code tone `string`; labels `mediumRisk`, `row`,
+  `unsureMark`; `filter` defaults to "Filter the queue"; `labels.reviewed` is deprecated (unused). `autoPlay` stops
+  when the user picks a row or a filter.

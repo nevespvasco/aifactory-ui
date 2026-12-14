@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
@@ -6,10 +7,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
 } from "react";
-import { ToggleGroup } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { BadgeCheck, Check, ChevronRight, RotateCcw, SquarePen, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -18,8 +19,10 @@ import { useControllableState } from "@/lib/use-controllable-state";
 /* ------------------------------------------------------------------ types */
 
 export type ReviewRisk = "high" | "unsure";
+/** Risk level shown as the badge next to the agent: high and medium get one, low none. */
+export type ReviewRiskLevel = "high" | "medium" | "low";
 export type ReviewFilter = "all" | ReviewRisk;
-export type CodeTone = "plain" | "keyword" | "fn" | "comment";
+export type CodeTone = "plain" | "keyword" | "fn" | "comment" | "string";
 
 /** A note the agent attached to a highlighted span. */
 export interface ReviewNote {
@@ -36,17 +39,17 @@ export interface ReviewToken {
   text: string;
   /** Syntax colour (code only). */
   tone?: CodeTone;
-  /** Draws the warning highlight; links to a note when `noteId` is set. */
+  /** Marks the run as something the agent is unsure about; links to a note when `noteId` is set. */
   highlight?: boolean;
   /** Id of the `ReviewNote` revealed when this token is hovered or focused. */
   noteId?: string;
 }
 
 export interface ReviewDiffLine {
-  /** Context, added or removed line. */
-  kind: "context" | "add" | "del";
-  /** Line number in the gutter. */
-  number: number;
+  /** Context, added or removed line, or a hunk header (`@@ -0,0 +1,5 @@`). */
+  kind: "context" | "add" | "del" | "hunk";
+  /** Line number in the gutter (hunk headers have none). */
+  number?: number;
   /** Leading spaces are preserved. */
   tokens: ReviewToken[];
 }
@@ -62,9 +65,31 @@ export interface ReviewDiffFile {
   lines?: ReviewDiffLine[];
 }
 
+/** One step of a plan. */
+export interface ReviewStep {
+  text: string;
+  /** Marks the step as one the agent is unsure about. */
+  highlight?: boolean;
+  /** Id of the `ReviewNote` revealed when the highlighted step is hovered or focused. */
+  noteId?: string;
+  /** Tool or system the step runs in. */
+  tool?: { icon?: ReactNode; label: string };
+}
+
+/** A labelled value (amount, order, card). */
+export interface ReviewFact {
+  label: string;
+  value: string;
+  /** Marks the value as one the agent is unsure about. */
+  highlight?: boolean;
+  noteId?: string;
+}
+
 export type ReviewContent =
   | { type: "diff"; files: ReviewDiffFile[] }
-  | { type: "quote"; tokens: ReviewToken[] };
+  | { type: "quote"; tokens: ReviewToken[] }
+  | { type: "steps"; steps: ReviewStep[] }
+  | { type: "facts"; facts: ReviewFact[]; quote?: ReviewToken[] };
 
 export interface ReviewLink {
   icon?: ReactNode;
@@ -83,10 +108,14 @@ export interface ReviewItem {
   /** Icon tile for the row and the agent avatar. */
   icon: ReactNode;
   agent: { name: string; model: string };
-  /** Filter flags; the first one is shown as a badge. */
+  /** Filter flags. Without `risk`, the first one is shown as the badge. */
   risks?: ReviewRisk[];
+  /** Risk level badge (high, medium; low shows none). */
+  risk?: ReviewRiskLevel;
+  /** Agent's confidence in percent, read out with the row. */
+  confidence?: number;
   /** Agent's reason for the change. */
-  why: string;
+  why?: string;
   content: ReviewContent;
   notes?: ReviewNote[];
   links?: ReviewLink[];
@@ -96,7 +125,7 @@ export interface ReviewItem {
 
 /** Every UI text, so the review center can be translated. */
 export interface ReviewCenterLabels {
-  /** Accessible name of the progress bar. */
+  /** @deprecated Unused: the progress bar takes its name from the visible count ("24 of 32 reviewed"). */
   reviewed: string;
   /** "of 12 reviewed" after the count. */
   reviewedOf: (total: number) => string;
@@ -109,9 +138,14 @@ export interface ReviewCenterLabels {
   filter: string;
   all: string;
   highRisk: string;
+  mediumRisk: string;
   unsure: string;
   /** Accessible name of the queue list. */
   queue: string;
+  /** Accessible name of a queue row. */
+  row: (item: ReviewItem, age: string) => string;
+  /** Accessible name of a highlighted run. */
+  unsureMark: (text: string) => string;
   /** Word before the agent's reason. */
   why: string;
   agentsNote: string;
@@ -173,7 +207,7 @@ export interface ReviewCenterProps extends Omit<HTMLAttributes<HTMLElement>, "ti
   defaultSelectedId?: string;
   /** Opens the reject reason prompt on mount (for static states). */
   defaultReasonOpen?: boolean;
-  /** Plays the recording's demo: inspect both notes, then reject with the second reason. Only when uncontrolled; never calls `onReject`. */
+  /** Plays the demo: open the first agent note, then the second, then reject with the second reason. Only when uncontrolled; never calls `onReject`; stops when the user picks a row or a filter. */
   autoPlay?: boolean;
   /** Enables A/E/R/S/Z, 1-9 and Esc shortcuts. */
   shortcuts?: boolean;
@@ -186,17 +220,29 @@ export interface ReviewCenterProps extends Omit<HTMLAttributes<HTMLElement>, "ti
 
 /* --------------------------------------------------------------- helpers */
 
+const riskWord: Record<ReviewRiskLevel, string> = { high: "high", medium: "medium", low: "low" };
 const defaultLabels: ReviewCenterLabels = {
   reviewed: "Reviewed",
   reviewedOf: (total) => `of ${total} reviewed`,
   oldest: "oldest",
   minutes: (m) => `${m}m`,
   undo: "Undo",
-  filter: "Filter",
+  filter: "Filter the queue",
   all: "All",
   highRisk: "High risk",
+  mediumRisk: "Medium risk",
   unsure: "Unsure",
   queue: "Queue",
+  row: (item, age) =>
+    [
+      `${item.title}. ${item.kind}`,
+      item.risk && `${riskWord[item.risk]} risk`,
+      item.confidence != null && `${item.confidence}% confidence`,
+      `waiting ${age}`,
+    ]
+      .filter(Boolean)
+      .join(", "),
+  unsureMark: (text) => `${text} – the agent is unsure`,
   why: "Why",
   agentsNote: "Agent's note",
   rejectPrompt: "Why reject?",
@@ -211,21 +257,33 @@ const defaultLabels: ReviewCenterLabels = {
   added: "added",
   removed: "removed",
 };
-const riskClass: Record<ReviewRisk, string> = {
-  high: "bg-[#382426] text-[#ed8f87]",
-  unsure: "bg-warning-bg text-warning",
-};
+const badgeClass = {
+  high: "bg-[#ff3523]/17 text-[#ff8a7a] light:bg-[#ff3523]/10 light:text-[#dd4425]",
+  medium: "bg-[#fb6a00]/14 text-[#ffb35c] light:bg-[#fb6a00]/10 light:text-[#b25e00]",
+} as const;
 const toneClass: Record<CodeTone, string> = {
-  plain: "text-[#d7d7d9]",
-  keyword: "text-[#e3849f]",
-  fn: "text-[#be8dcf]",
-  comment: "text-[#8a8f8f]",
+  plain: "",
+  keyword: "text-[color(srgb_1.051_0.4863_0.6824)] light:text-[#e93d82]",
+  fn: "text-[#d18ce6] light:text-[#a144af]",
+  comment: "text-white/42 light:text-white/45",
+  string: "text-[#79d382] light:text-[#1e8a4f]",
 };
+const ringSoft = "[box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,var(--color-white)_16%,transparent)]";
+const markRest =
+  "bg-[#f2a15c]/16 [box-shadow:inset_0_-1px_0_0_color-mix(in_srgb,#f2a15c_55%,transparent)] light:bg-[#e8b81c]/20 light:[box-shadow:inset_0_-1px_0_0_color-mix(in_srgb,#f28a2e_55%,transparent)]";
+const markActive =
+  "bg-[#f2a15c]/28 [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#f2a15c_55%,transparent)] light:bg-[#e8b81c]/30 light:[box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#f28a2e_55%,transparent)]";
+const enter = "animate-[ui-review-center-in_0.42s_var(--ease-grow)_0.12s_backwards] [--in-y:8px]";
+const keyframes =
+  "@keyframes ui-review-center-in{from{opacity:0;transform:translateY(var(--in-y,6px)) scale(var(--in-scale,1))}}" +
+  "@keyframes ui-review-center-close{to{opacity:0;height:0;padding-top:0;padding-bottom:0}}";
+/** How long a row takes to fold away when it leaves the list. */
+const CLOSE_MS = 360;
 
 const Kbd = ({ children, className }: { children: ReactNode; className?: string }) => (
   <kbd
     className={cn(
-      "inline-flex h-[1.0625rem] min-w-[1.0625rem] items-center justify-center rounded-[0.25rem] bg-white/[0.08] px-1 font-sans text-[0.6875rem] font-medium text-muted",
+      "ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-[4px] bg-white/8 px-1 font-sans text-[10px] font-medium text-white/45",
       className,
     )}
   >
@@ -233,122 +291,147 @@ const Kbd = ({ children, className }: { children: ReactNode; className?: string 
   </kbd>
 );
 
-/** Odometer-style number that slides when it changes. */
-function RollingNumber({ value }: { value: number }) {
-  const reduce = useReducedMotion();
-  return (
-    <span className="relative inline-flex overflow-hidden tabular-nums">
-      <AnimatePresence initial={false} mode="popLayout">
-        <motion.span
-          key={value}
-          initial={reduce ? false : { y: "100%", opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={reduce ? { opacity: 0 } : { y: "-100%", opacity: 0 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {value}
-        </motion.span>
-      </AnimatePresence>
-    </span>
-  );
-}
+const XIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden>
+    <path d="M18 6 6 18M6 6l12 12" />
+  </svg>
+);
 
-/* --------------------------------------------------------- highlighted token */
+/* ------------------------------------------------------------- marked run */
 
-interface TokenProps {
-  token: ReviewToken;
-  code?: boolean;
+interface MarkProps {
+  text: string;
+  noteId?: string;
   active: boolean;
   /** Prefix that keeps note ids unique when several panels are on a page. */
   idPrefix: string;
+  labels: ReviewCenterLabels;
+  className?: string;
+  /** Starts lit and settles to the resting highlight, so the unsure spots catch the eye when an item opens. */
+  flash?: boolean;
   onActivate: (id: string | null, el: HTMLElement | null) => void;
 }
 
-function Token({ token, code, active, idPrefix, onActivate }: TokenProps) {
-  const tone = code ? toneClass[token.tone ?? "plain"] : undefined;
-  if (!token.highlight) return <span className={tone}>{token.text}</span>;
-  const interactive = !!token.noteId;
+function Mark({ text, noteId, active, idPrefix, labels, className, flash, onActivate }: MarkProps) {
+  const interactive = !!noteId;
+  const [lit, setLit] = useState(!!flash);
+  useEffect(() => {
+    if (!lit) return;
+    const id = requestAnimationFrame(() => setLit(false));
+    return () => cancelAnimationFrame(id);
+  }, [lit]);
   return (
-    <span
-      data-note={token.noteId}
+    <mark
+      data-note={noteId}
       tabIndex={interactive ? 0 : undefined}
-      aria-describedby={interactive && active ? `${idPrefix}note-${token.noteId}` : undefined}
-      onMouseEnter={interactive ? (e) => onActivate(token.noteId!, e.currentTarget) : undefined}
+      aria-label={labels.unsureMark(text)}
+      aria-describedby={interactive && active ? `${idPrefix}note-${noteId}` : undefined}
+      onMouseEnter={interactive ? (e) => onActivate(noteId, e.currentTarget) : undefined}
       onMouseLeave={interactive ? () => onActivate(null, null) : undefined}
-      onFocus={interactive ? (e) => onActivate(token.noteId!, e.currentTarget) : undefined}
+      onFocus={interactive ? (e) => onActivate(noteId, e.currentTarget) : undefined}
       onBlur={interactive ? () => onActivate(null, null) : undefined}
       className={cn(
-        "rounded-[0.1875rem] outline-offset-1 transition-colors",
-        code
-          ? "bg-[#5a3e30] text-[#e5c2a1] shadow-[inset_0_0_0_1px_#8a5d3e]"
-          : "bg-[#4a3626] px-[1px] text-[#efc59a] shadow-[inset_0_-1px_0_#b07a4a]",
+        "rounded-[3px] px-px py-px text-[#ffc88a] outline-offset-1 light:text-[#b25e00] transition-[background-color,box-shadow] duration-[160ms] ease-[ease]",
+        active || lit ? markActive : markRest,
         interactive && "cursor-help",
-        active && "bg-[#6a4834]",
+        className,
       )}
     >
-      {token.text}
-    </span>
+      {text}
+    </mark>
+  );
+}
+
+interface TokensProps {
+  tokens: ReviewToken[];
+  code?: boolean;
+  activeNote: string | null;
+  idPrefix: string;
+  labels: ReviewCenterLabels;
+  /** The highlighted run, step or fact that flashes when the item opens. */
+  flash?: object | null;
+  onActivate: MarkProps["onActivate"];
+}
+
+function Tokens({ tokens, code, activeNote, idPrefix, labels, flash, onActivate }: TokensProps) {
+  const runs: (ReviewToken | ReviewToken[])[] = [];
+  for (const t of tokens) {
+    const prev = runs[runs.length - 1];
+    if (t.highlight) runs.push(t);
+    else if (Array.isArray(prev)) prev.push(t);
+    else runs.push([t]);
+  }
+  return (
+    <>
+      {runs.map((r, k) =>
+        Array.isArray(r) ? (
+          <span key={k}>
+            {r.map((t, j) =>
+              code && t.tone && t.tone !== "plain" ? (
+                <span key={j} className={toneClass[t.tone]}>
+                  {t.text}
+                </span>
+              ) : (
+                <Fragment key={j}>{t.text}</Fragment>
+              ),
+            )}
+          </span>
+        ) : (
+          <Mark key={k} text={r.text} noteId={r.noteId} active={!!r.noteId && r.noteId === activeNote} idPrefix={idPrefix} labels={labels} flash={flash === r} onActivate={onActivate} />
+        ),
+      )}
+    </>
   );
 }
 
 /* ----------------------------------------------------------- detail pane */
 
-function DiffView({
-  files,
-  activeNote,
-  idPrefix,
-  labels,
-  onActivate,
-}: {
-  files: ReviewDiffFile[];
-  activeNote: string | null;
-  idPrefix: string;
-  labels: ReviewCenterLabels;
-  onActivate: TokenProps["onActivate"];
-}) {
+function DiffView({ files, labels, ...rest }: Omit<TokensProps, "tokens" | "code"> & { files: ReviewDiffFile[] }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-line bg-[#1b1b1d] @max-[46rem]:overflow-visible">
+    <div className="overflow-hidden rounded-[10px] bg-card ring-card @max-[46rem]:overflow-visible">
       {files.map((f, i) => (
-        <div key={f.dir + f.name} className={cn(i > 0 && "border-t border-line")}>
-          <div className="flex h-9 items-center justify-between px-4 text-[0.8125rem]">
+        <div key={f.dir + f.name} className={cn(i > 0 && "border-t border-white/8")}>
+          <div className="flex h-9 items-center justify-between gap-3 pr-3 pl-4 text-[13px]">
             <span className="truncate">
-              <span className="text-subtle">{f.dir}</span>
-              <span className="text-fg">{f.name}</span>
+              <span className="text-white/45">{f.dir}</span>
+              <span className="text-white/90">{f.name}</span>
             </span>
-            <span className="flex gap-2 font-mono text-[0.78125rem] tabular-nums">
-              <span className="text-[#77b08d]">+{f.added}</span>
-              <span className="text-[#d0817b]">-{f.removed}</span>
+            <span className="flex gap-2 text-[12px] tabular-nums">
+              <span className="text-[#5fc88a] light:text-[#1e8a4f]">+{f.added}</span>
+              <span className="text-[#ff8a7a] light:text-[#c4320a]">−{f.removed}</span>
             </span>
           </div>
           {f.lines && (
-            <div className="overflow-hidden border-t border-line pb-0.5 pt-2 font-mono text-[0.8rem] leading-5">
-              {f.lines.map((l, j) => (
-                <div
-                  key={j}
-                  className={cn(
-                    "flex whitespace-pre @max-[46rem]:whitespace-break-spaces @max-[46rem]:[overflow-wrap:anywhere]",
-                    l.kind === "del" && "bg-[#2a2021]",
-                    l.kind === "add" && "bg-[#202626]",
-                  )}
-                >
-                  <span
-                    aria-hidden
+            <div className="overflow-x-auto border-t border-white/8 pt-2 pb-0.5 font-[ui-monospace,SFMono-Regular,Menlo,monospace] text-[13px] leading-5 [scrollbar-width:none]">
+              {f.lines.map((l, j) =>
+                l.kind === "hunk" ? (
+                  <div key={j} className="pl-[47px] whitespace-pre text-white/42 light:text-white/45">
+                    {l.tokens.map((t) => t.text).join("")}
+                  </div>
+                ) : (
+                  <div
+                    key={j}
                     className={cn(
-                      "w-3.5 shrink-0 pl-[0.1875rem]",
-                      l.kind === "del" ? "text-[#d08c81]" : "text-[#73a991]",
+                      "flex w-max min-w-full whitespace-pre @max-[46rem]:w-auto @max-[46rem]:whitespace-break-spaces @max-[46rem]:[overflow-wrap:anywhere]",
+                      l.kind === "del" && "bg-[#ff6b5f]/7",
+                      l.kind === "add" && "bg-[#7dcf9f]/7",
                     )}
                   >
-                    {l.kind === "del" ? "-" : l.kind === "add" ? "+" : " "}
-                  </span>
-                  <span className="w-[1.0625rem] shrink-0 text-right text-subtle">{l.number}</span>
-                  <span className="sr-only">{l.kind === "del" ? labels.removed : l.kind === "add" ? labels.added : ""}</span>
-                  <span className="pl-[1.875rem]">
-                    {l.tokens.map((t, k) => (
-                      <Token key={k} token={t} code active={!!t.noteId && t.noteId === activeNote} idPrefix={idPrefix} onActivate={onActivate} />
-                    ))}
-                  </span>
-                </div>
-              ))}
+                    <span className="relative w-[31.5px] shrink-0 text-right tabular-nums text-white/42 light:text-white/45">
+                      {l.kind !== "context" && (
+                        <span aria-hidden className={cn("absolute top-0 left-1 text-[11px]", l.kind === "del" ? "text-[#ff8a7a] light:text-[#c4320a]" : "text-[#5fc88a] light:text-[#1e8a4f]")}>
+                          {l.kind === "del" ? "−" : "+"}
+                        </span>
+                      )}
+                      {l.number}
+                    </span>
+                    {l.kind !== "context" && <span className="sr-only">{l.kind === "del" ? labels.removed : labels.added}</span>}
+                    <span className="pr-2 pl-[15.5px] text-white/88">
+                      <Tokens tokens={l.tokens} code labels={labels} {...rest} />
+                    </span>
+                  </div>
+                ),
+              )}
             </div>
           )}
         </div>
@@ -357,40 +440,48 @@ function DiffView({
   );
 }
 
+function Quote({ tokens, ...rest }: Omit<TokensProps, "code">) {
+  return (
+    <p className={cn("pl-3.5 text-[13px] leading-[22px] whitespace-pre-wrap text-white/90", "[box-shadow:inset_0.5px_0_0_0_color-mix(in_srgb,var(--color-white)_16%,transparent)]")}>
+      <Tokens tokens={tokens} {...rest} />
+    </p>
+  );
+}
+
 function NotePopover({ note, anchor, idPrefix, title }: { note: ReviewNote; anchor: { x: number; y: number }; idPrefix: string; title: string }) {
   return (
-    <motion.div
+    <div
       id={`${idPrefix}note-${note.id}`}
       role="tooltip"
-      initial={{ opacity: 0, y: -4, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -2, scale: 0.98 }}
-      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      style={{ left: anchor.x - 150, top: anchor.y + 12 }}
-      className="pointer-events-none absolute z-20 w-[18.75rem] @max-[46rem]:left-4! @max-[46rem]:right-4! @max-[46rem]:w-auto rounded-xl border border-line-strong bg-[#212123] p-3 pt-2.5 shadow-overlay"
+      style={{ left: anchor.x - 150, top: anchor.y + 8 }}
+      className={cn(
+        "pointer-events-none absolute z-20 w-[300px] origin-top rounded-[10px] bg-card p-3 @max-[46rem]:right-4! @max-[46rem]:left-4! @max-[46rem]:w-auto",
+        "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)]",
+        "light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08),0_12px_28px_-10px_rgb(0_0_0/0.18),0_1px_2px_0_rgb(0_0_0/0.05)]",
+        "animate-[ui-review-center-in_0.2s_var(--ease-grow)_both] [--in-scale:0.96] [--in-y:4px]",
+      )}
     >
-      <div className="flex items-center gap-1.5 text-[0.71875rem] font-medium tracking-[0.04em] text-[#e9b06a] uppercase">
-        <TriangleAlert className="size-3.5" strokeWidth={1.75} />
+      <div className="flex h-3 items-center gap-1.5 text-[10px] font-medium tracking-[0.5px] text-[#ffb35c] uppercase light:text-[#b25e00]">
+        <TriangleAlert className="size-3" strokeWidth={2} />
         {title}
       </div>
-      <p className="mt-1 text-[0.8125rem] leading-5 text-fg">{note.text}</p>
-      {note.chip && (
-        <span className="mt-2 inline-flex h-6 items-center rounded-md bg-white/[0.07] px-1.5 text-[0.78125rem] text-fg-soft">
-          {note.chip}
-        </span>
-      )}
-    </motion.div>
+      <p className="mt-1 text-[13px] leading-5 text-pretty text-white/90">{note.text}</p>
+      {note.chip && <span className="mt-1.5 flex w-fit rounded-[5px] bg-white/8 px-1.5 pt-[3px] pb-px text-[12px] leading-[14px] text-white/62">{note.chip}</span>}
+    </div>
   );
 }
 
 function Detail({
   item,
+  first,
   activeNote,
   setActiveNote,
   idPrefix,
   labels,
 }: {
   item: ReviewItem;
+  /** The first item shown: its blocks rise in one by one instead of the pane fading in as a whole. */
+  first: boolean;
   activeNote: string | null;
   setActiveNote: (id: string | null) => void;
   idPrefix: string;
@@ -414,81 +505,112 @@ function Detail({
     place(wrapRef.current?.querySelector<HTMLElement>(`[data-note="${activeNote}"]`) ?? null);
   }, [activeNote, place]);
 
-  const onActivate = (id: string | null) => setActiveNote(id);
+  const onActivate: MarkProps["onActivate"] = (id, el) => {
+    setActiveNote(id);
+    place(el);
+  };
   const note = item.notes?.find((n) => n.id === activeNote);
-  const stagger = (i: number) =>
-    reduce
-      ? {}
-      : {
-          initial: { opacity: 0, y: 6 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.3, delay: 0.04 * i, ease: [0.22, 1, 0.36, 1] as const },
-        };
+  const block = first && !reduce ? enter : undefined;
+  const badge = item.risk ? (item.risk === "low" ? null : item.risk) : item.risks?.[0] === "high" ? "high" : item.risks?.[0] ? "medium" : null;
+  const badgeText = item.risk ? (item.risk === "high" ? labels.highRisk : labels.mediumRisk) : item.risks?.[0] === "high" ? labels.highRisk : labels.unsure;
+    const c = item.content;
+  const firstMark =
+    first || reduce
+      ? null
+      : c.type === "diff"
+        ? c.files.flatMap((f) => f.lines ?? []).flatMap((l) => l.tokens).find((tk) => tk.highlight)
+        : c.type === "quote"
+          ? c.tokens.find((tk) => tk.highlight)
+          : c.type === "steps"
+            ? c.steps.find((st) => st.highlight)
+            : (c.facts.find((fa) => fa.highlight) ?? c.quote?.find((tk) => tk.highlight));
+  const shared = { activeNote, idPrefix, labels, onActivate, flash: firstMark ?? null };
 
   return (
-    <div ref={wrapRef} className="relative pr-4 pl-[1.1875rem] pt-4 pb-4 @max-[46rem]:pb-44">
-      <motion.div {...stagger(0)} className="flex items-center gap-3">
-        <span className="flex size-[2.0625rem] items-center justify-center rounded-lg border border-line bg-[#1f1f21] [&_svg]:size-[1.125rem]">
-          {item.icon}
-        </span>
+    <div
+      ref={wrapRef}
+      className={cn(
+        "relative bg-card px-5 pt-[18px] pb-[22px] @max-[46rem]:pb-44",
+        !first && !reduce && "animate-[ui-review-center-in_0.28s_var(--ease-grow)] [--in-y:8px]",
+      )}
+    >
+      <div className={cn("flex h-9 items-center gap-2.5", block)}>
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-card ring-card [&_svg]:size-4">{item.icon}</span>
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-[0.875rem] font-medium text-fg">{item.agent.name}</span>
-            {item.risks?.[0] && (
-              <span className={cn("rounded-[0.3125rem] px-1.5 py-px text-[0.78125rem] leading-5", riskClass[item.risks[0]])}>
-                {item.risks[0] === "high" ? labels.highRisk : labels.unsure}
-              </span>
-            )}
+          <div className="flex h-5 items-center gap-2">
+            <span className="text-[13px] leading-5 font-medium text-white">{item.agent.name}</span>
+            {badge && <span className={cn("rounded-[5px] px-[7px] text-[12px] leading-[18px] font-medium", badgeClass[badge])}>{badgeText}</span>}
           </div>
-          <div className="text-[0.78125rem] leading-4 text-subtle">{item.agent.model}</div>
+          <div className="text-[12px] leading-4 text-white/45">{item.agent.model}</div>
         </div>
-      </motion.div>
-      <motion.h3 {...stagger(1)} className="mt-[1.1875rem] text-[0.90625rem] font-medium text-fg">
-        {item.title}
-      </motion.h3>
-      <motion.p {...stagger(2)} className="mt-[0.6875rem] max-w-[26.25rem] text-[0.8125rem] leading-5 text-subtle">
-        <span className="font-medium text-[#a2a2a4]">{labels.why}</span> {item.why}
-      </motion.p>
-      <motion.div {...stagger(3)} className="mt-4">
-        {item.content.type === "diff" ? (
-          <DiffView
-            files={item.content.files}
-            activeNote={activeNote}
-            idPrefix={idPrefix}
-            labels={labels}
-            onActivate={(id, el) => {
-              onActivate(id);
-              place(el);
-            }}
-          />
-        ) : (
-          <blockquote className="ml-[0.8125rem] border-l-2 border-line-strong pl-[0.875rem] text-[0.8125rem] leading-[1.375rem] text-fg">
-            {item.content.tokens.map((t, k) => (
-              <Token
-                key={k}
-                token={t}
-                active={!!t.noteId && t.noteId === activeNote}
-                idPrefix={idPrefix}
-                onActivate={(id, el) => {
-                  onActivate(id);
-                  place(el);
-                }}
-              />
+      </div>
+      <h3 className={cn("mt-4 text-[15px] leading-6 font-medium text-white", block)}>{item.title}</h3>
+      {item.why && (
+        <p className={cn("mt-2.5 text-[13px] leading-5 text-pretty text-white/45", block)}>
+          <b className="font-medium text-white/62">{`${labels.why} `}</b>
+          {item.why}
+        </p>
+      )}
+      <div className={cn("mt-[18px]", block)}>
+        {c.type === "diff" ? (
+          <DiffView files={c.files} {...shared} />
+        ) : c.type === "quote" ? (
+          <Quote tokens={c.tokens} {...shared} />
+        ) : c.type === "steps" ? (
+          <ol className="flex flex-col gap-3">
+            {c.steps.map((s, i) => (
+              <li key={i} className="flex min-h-[22px] items-center text-[13px] text-white/90 @max-[46rem]:flex-wrap">
+                <span
+                  className={cn(
+                    "mr-3 flex size-[22px] shrink-0 items-center justify-center rounded-[50%] text-[11.5px] font-medium tabular-nums",
+                    s.highlight
+                      ? "bg-[#f2a15c]/16 text-[#ffc88a] [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#f2a15c_55%,transparent)] light:bg-[#e8b81c]/20 light:text-[#b25e00] light:[box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#f28a2e_55%,transparent)]"
+                      : cn("text-white/45", ringSoft),
+                  )}
+                >
+                  {i + 1}
+                </span>
+                {s.highlight ? <Mark text={s.text} noteId={s.noteId} active={!!s.noteId && s.noteId === activeNote} {...shared} flash={shared.flash === s} /> : <span>{s.text}</span>}
+                {s.tool && (
+                  <span className="ml-2.5 inline-flex items-center gap-1.5 text-[12px] text-white/45 [&_svg]:size-3">
+                    {s.tool.icon}
+                    {s.tool.label}
+                  </span>
+                )}
+              </li>
             ))}
-          </blockquote>
+          </ol>
+        ) : (
+          <>
+            <dl className="flex flex-wrap gap-x-9 gap-y-2">
+              {c.facts.map((f) => (
+                <div key={f.label} className="flex flex-col">
+                  <dt className="text-[12px] leading-4 text-white/45">{f.label}</dt>
+                  <dd className="mt-1 text-[13px] leading-4 font-medium tabular-nums text-white/90">
+                    {f.highlight ? <Mark text={f.value} noteId={f.noteId} active={!!f.noteId && f.noteId === activeNote} {...shared} flash={shared.flash === f} /> : f.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {c.quote && (
+              <div className="mt-[18px]">
+                <Quote tokens={c.quote} {...shared} />
+              </div>
+            )}
+          </>
         )}
-      </motion.div>
+      </div>
       {item.links && item.links.length > 0 && (
-        <motion.div {...stagger(4)} className="mt-3 flex items-center gap-4 text-[0.78125rem] text-subtle">
+        <div className={cn("mt-[17px] flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12px] leading-[18px] text-white/45", block)}>
           {item.links.map((l) => {
             const inner = (
               <>
-                <span className="text-fg-soft [&_svg]:size-3.5">{l.icon}</span>
+                <span className="flex size-3.5 items-center justify-center [&_svg]:size-3">{l.icon}</span>
                 {l.label}
               </>
             );
             return l.href ? (
-              <a key={l.label} href={l.href} className="flex items-center gap-1.5 rounded-sm hover:text-fg">
+              <a key={l.label} href={l.href} className="flex items-center gap-1.5 rounded-sm hover:text-white/90">
                 {inner}
               </a>
             ) : (
@@ -497,9 +619,9 @@ function Detail({
               </span>
             );
           })}
-        </motion.div>
+        </div>
       )}
-      <AnimatePresence>{note && anchor && <NotePopover key={note.id} note={note} anchor={anchor} idPrefix={idPrefix} title={labels.agentsNote} />}</AnimatePresence>
+      {note && anchor && <NotePopover key={note.id} note={note} anchor={anchor} idPrefix={idPrefix} title={labels.agentsNote} />}
     </div>
   );
 }
@@ -507,10 +629,11 @@ function Detail({
 /* ------------------------------------------------------------ component */
 
 const actionBtn =
-  "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 text-[0.8125rem] font-medium transition-colors" +
-  "disabled:pointer-events-none [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.75]";
+  "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-1.5 text-[13px] font-medium disabled:pointer-events-none [&_svg]:size-4";
+const secondaryBtn =
+  "bg-[#26262a] text-white ring-card hover:bg-[#2c2c30] light:bg-[#fff] light:hover:bg-[#f7f7f8] [&_svg]:text-white/50 [&_kbd]:light:bg-white/6";
 
-/** Review queue for agent output: a list of pending items with the selected one open (code or quoted text with the agent's notes), Approve / Edit / Reject / Skip with reject reasons, undo and keyboard shortcuts. */
+/** Review queue for agent output: a list of pending items with the selected one open (code, quoted text, plan steps or key facts with the agent's notes), Approve / Edit / Reject / Skip with reject reasons, undo and keyboard shortcuts. */
 export function ReviewCenter({
   items: itemsProp,
   onItemsChange,
@@ -553,6 +676,8 @@ export function ReviewCenter({
   /** Snapshot of the leaving item, so it stays on screen even if the app already dropped it from `items`. */
   const [leavingSnap, setLeavingSnap] = useState<{ item: ReviewItem; index: number } | null>(null);
   const [last, setLast] = useState<{ item: ReviewItem; index: number; label: string; rejected: boolean } | null>(null);
+  /** Id of the first item shown, whose blocks play the entrance. */
+  const firstShown = useRef(selectedId).current;
   const items = useMemo(() => {
     if (!leaving || !leavingSnap || storedItems.some((i) => i.id === leavingSnap.item.id)) return storedItems;
     const copy = storedItems.slice();
@@ -560,9 +685,14 @@ export function ReviewCenter({
     return copy;
   }, [storedItems, leaving, leavingSnap]);
   const timers = useRef<number[]>([]);
+  const demo = useRef<number[]>([]);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
+  const stopDemo = () => {
+    demo.current.forEach(clearTimeout);
+    demo.current = [];
+  };
 
   const live = items.filter((i) => i.id !== leaving);
   const counts = {
@@ -573,6 +703,31 @@ export function ReviewCenter({
   const visible = filter === "all" ? items : items.filter((i) => i.risks?.includes(filter) || i.id === leaving);
   const oldest = live.reduce<ReviewItem | undefined>((o, i) => (!o || i.ageMinutes > o.ageMinutes ? i : o), undefined);
   const selected = items.find((i) => i.id === selectedId);
+
+  // Rows that leave the list (filtered out or resolved) fold away before they are dropped.
+  const prevVisible = useRef(visible);
+  const [closing, setClosing] = useState<{ item: ReviewItem; index: number }[]>([]);
+  const visibleKey = visible.map((i) => i.id).join("\u0000");
+  useLayoutEffect(() => {
+    const prev = prevVisible.current;
+    prevVisible.current = visible;
+    if (reduce) return;
+    const ids = new Set(visible.map((i) => i.id));
+    const gone = prev.map((item, index) => ({ item, index })).filter((r) => !ids.has(r.item.id));
+    if (!gone.length) return;
+    const goneIds = new Set(gone.map((g) => g.item.id));
+    setClosing((c) => [...c.filter((x) => !goneIds.has(x.item.id)), ...gone]);
+    later(() => setClosing((c) => c.filter((x) => !goneIds.has(x.item.id))), CLOSE_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleKey]);
+  const rows = useMemo(() => {
+    const list = visible.map((item) => ({ item, closing: false }));
+    closing
+      .filter((c) => !visible.some((v) => v.id === c.item.id))
+      .sort((a, b) => a.index - b.index)
+      .forEach((c) => list.splice(Math.min(c.index, list.length), 0, { item: c.item, closing: true }));
+    return list;
+  }, [visible, closing]);
 
   const resolve = useCallback(
     (id: string, label: string, rejected: boolean) => {
@@ -655,7 +810,7 @@ export function ReviewCenter({
     return () => window.removeEventListener("keydown", h);
   }, [shortcuts]);
 
-  // Demo script, timed to the recording (60fps frame numbers in comments).
+  // Demo script (ms after mount).
   const playRef = useRef({ items, reject });
   playRef.current = { items, reject };
   useEffect(() => {
@@ -663,14 +818,14 @@ export function ReviewCenter({
     const first = itemsProp.find((i) => i.id === (defaultSelectedId ?? itemsProp[0]?.id));
     const notes = first?.notes ?? [];
     const steps: [number, () => void][] = [
-      [600, () => setActiveNote(notes[0]?.id ?? null)], // f36
-      [2900, () => setActiveNote(notes[1]?.id ?? null)], // f174
-      [4150, () => setActiveNote(null)], // f249
-      [4400, () => setReasonOpen(true)], // f264
-      [4900, () => playRef.current.reject(rejectReasons[1] ?? rejectReasons[0], false)], // f294
+      [900, () => setActiveNote(notes[0]?.id ?? null)],
+      [2900, () => setActiveNote(notes[1]?.id ?? null)],
+      [4150, () => setActiveNote(null)],
+      [4400, () => setReasonOpen(true)],
+      [4900, () => playRef.current.reject(rejectReasons[1] ?? rejectReasons[0], false)],
     ];
-    const ids = steps.map(([ms, fn]) => window.setTimeout(fn, ms));
-    return () => ids.forEach(clearTimeout);
+    demo.current = steps.map(([ms, fn]) => window.setTimeout(fn, ms));
+    return stopDemo;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPlay]);
 
@@ -680,42 +835,48 @@ export function ReviewCenter({
     { value: "unsure", label: t.unsure, count: counts.unsure },
   ];
   const showActions = !!selected && !leaving;
+  const progress = total > 0 ? Math.min(1, reviewed / total) : 0;
 
   return (
     <section
+      aria-labelledby={`${idPrefix}title`}
       {...rest}
-      aria-label={title}
       className={cn(
-        "@container flex h-[37.4375rem] w-[47.25rem] max-w-full flex-col overflow-hidden rounded-[0.875rem] border border-line bg-[#1c1c1e] text-fg shadow-card",
+        "@container flex h-[600px] w-[756px] max-w-full flex-col overflow-hidden rounded-xl bg-card text-white/90 ring-card",
         className,
       )}
     >
+      <style href="ui-review-center" precedence="default">
+        {keyframes}
+      </style>
       {/* Header */}
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-4 text-[0.8125rem] @max-[46rem]:h-auto @max-[46rem]:min-h-12 @max-[46rem]:flex-wrap @max-[46rem]:gap-y-1 @max-[46rem]:py-2">
-        <BadgeCheck className="size-[0.9375rem] text-[#74b0e4]" strokeWidth={1.75} />
-        <h2 className="text-[0.84375rem] font-medium text-fg">{title}</h2>
-        <div
+      <header className="flex h-12 shrink-0 items-center border-b border-white/8 px-4 text-[12px] @max-[46rem]:h-auto @max-[46rem]:min-h-12 @max-[46rem]:flex-wrap @max-[46rem]:gap-y-1 @max-[46rem]:py-2">
+        <BadgeCheck className="size-4 shrink-0 text-[#4fb0fe] light:text-[#0060e2]" strokeWidth={1.75} />
+        <h2 id={`${idPrefix}title`} className="ml-2 text-[13px] font-medium text-white">
+          {title}
+        </h2>
+        <span
           role="progressbar"
-          aria-label={t.reviewed}
+          aria-labelledby={`${idPrefix}count`}
           aria-valuemin={0}
           aria-valuemax={total}
           aria-valuenow={reviewed}
-          className="ml-1 h-[0.3125rem] w-20 overflow-hidden rounded-full bg-[#2a2a2c]"
+          className="ml-3 h-1.5 w-20 shrink-0 overflow-hidden rounded-[3px] bg-white/7"
         >
-          <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-[#2b3a49] to-[#6a8bab]"
-            animate={{ width: `${total > 0 ? (reviewed / total) * 100 : 0}%` }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          <span
+            className="block h-full rounded-[3px] bg-[#4fb0fe]/16 [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#4fb0fe_42%,transparent)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_96_226/0.32)] transition-[width] duration-500 ease-grow"
+            style={{ width: `${progress * 100}%` }}
           />
-        </div>
-        <span className="flex items-center gap-1 text-[#88888a]">
-          <span className="font-medium text-fg">
-            <RollingNumber value={reviewed} />
-          </span>
-          {t.reviewedOf(total)}
-          <span className="px-1.5 text-faint">·</span>
-          {t.oldest}
-          {oldest && <span className="font-medium text-[#efba88]">{t.minutes(oldest.ageMinutes)}</span>}
+        </span>
+        <span id={`${idPrefix}count`} className="ml-2 text-white/45 tabular-nums">
+          <b key={reviewed} className={cn("inline-block font-medium text-white/90", !reduce && "animate-[ui-review-center-in_0.42s_var(--ease-grow)_both] [--in-y:-6px]")}>
+            {reviewed}
+          </b>
+          {` ${t.reviewedOf(total)}`}
+        </span>
+        <span className="ml-2 text-white/45 before:mr-2 before:text-white/30 before:content-['·']">
+          {`${t.oldest} `}
+          {oldest && <b className="font-medium text-[#ffb35c] tabular-nums light:text-[#b25e00]">{t.minutes(oldest.ageMinutes)}</b>}
         </span>
         <AnimatePresence>
           {last && !leaving && (
@@ -726,20 +887,12 @@ export function ReviewCenter({
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               className="ml-auto flex items-center gap-3"
             >
-              <span role="status" className="flex items-center gap-1.5 text-[#88888a]">
-                {last.rejected ? (
-                  <X className="size-3.5 text-danger" strokeWidth={2} />
-                ) : (
-                  <Check className="size-3.5 text-success" strokeWidth={2} />
-                )}
+              <span role="status" className="flex items-center gap-1.5 text-white/45">
+                {last.rejected ? <X className="size-3.5 text-danger" strokeWidth={2} /> : <Check className="size-3.5 text-success" strokeWidth={2} />}
                 {last.label}
               </span>
-              <button
-                type="button"
-                onClick={undo}
-                className="-mr-1 inline-flex h-7 items-center gap-1.5 rounded-md px-1 font-medium text-fg hover:bg-raised"
-              >
-                <RotateCcw className="size-3.5 text-fg-soft" strokeWidth={1.75} />
+              <button type="button" onClick={undo} className="-mr-1 inline-flex h-7 items-center gap-1.5 rounded-md px-1 text-[13px] font-medium text-white/90 hover:bg-white/6">
+                <RotateCcw className="size-3.5 text-white/62" strokeWidth={1.75} />
                 {t.undo}
                 <Kbd>Z</Kbd>
               </button>
@@ -750,207 +903,155 @@ export function ReviewCenter({
 
       <div className="flex min-h-0 flex-1 @max-[46rem]:flex-col">
         {/* Queue */}
-        <aside className="flex w-[16.6875rem] shrink-0 flex-col border-r border-line bg-canvas @max-[46rem]:max-h-[12.5rem] @max-[46rem]:w-full @max-[46rem]:border-r-0 @max-[46rem]:border-b">
-          <ToggleGroup.Root
-            type="single"
-            value={filter}
-            onValueChange={(v) => v && setFilter(v as ReviewFilter)}
-            aria-label={t.filter}
-            className="flex h-[2.5625rem] shrink-0 items-center gap-1 border-b border-line px-2"
-          >
-            {tabs.map((tab) => (
-              <ToggleGroup.Item
-                key={tab.value}
-                value={tab.value}
-                className={cn(
-                  "inline-flex h-6 items-center gap-1.5 rounded-md border border-transparent px-[0.5625rem] text-[0.8125rem] text-[#878689] transition-colors hover:text-fg",
-                  "data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg",
-                )}
-              >
-                {tab.label}
-                <span className="text-[#7f838c] tabular-nums">{tab.count}</span>
-              </ToggleGroup.Item>
-            ))}
-          </ToggleGroup.Root>
-          <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2" aria-label={t.queue}>
-            <AnimatePresence initial={!reduce}>
-              {visible.map((it, i) => {
-                const isSel = it.id === selectedId && !leaving;
-                const isLeaving = it.id === leaving;
+        <aside className="flex w-[268px] shrink-0 flex-col border-r border-white/8 bg-white/2 @max-[46rem]:max-h-[12.5rem] @max-[46rem]:w-full @max-[46rem]:border-r-0 @max-[46rem]:border-b">
+          <div className="shrink-0 border-b border-white/8 bg-card p-2">
+            <div role="group" aria-label={t.filter} className="flex gap-1">
+              {tabs.map((tab) => {
+                const on = filter === tab.value;
                 return (
-                  <motion.li
-                    key={it.id}
-                    layout={!reduce}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: isLeaving ? 0.45 : 1, y: 0 }}
-                    exit={{ opacity: 0, height: 0, marginTop: -2 }}
-                    transition={{ duration: 0.3, delay: isLeaving ? 0 : Math.min(i, 8) * 0.03, ease: [0.22, 1, 0.36, 1] }}
+                  <button
+                    key={tab.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      stopDemo();
+                      setFilter(tab.value);
+                    }}
+                    className={cn(
+                      "inline-flex h-6 items-center gap-[5px] rounded-sm px-2.5 text-[12px] font-medium transition-[color,background-color,box-shadow] duration-[160ms] ease-[ease]",
+                      on ? "bg-card text-white/90 ring-card" : "text-white/45 hover:text-white/90",
+                    )}
                   >
-                    <button
-                      type="button"
-                      aria-current={isSel || undefined}
-                      disabled={isLeaving}
-                      onClick={() => {
-                        setSelectedId(it.id);
-                        setReasonOpen(false);
-                        setActiveNote(null);
-                      }}
-                      className={cn(
-                        "flex h-14 w-full items-center gap-[0.5625rem] rounded-[0.625rem] pr-2.5 pl-2 text-left transition-colors",
-                        isSel ? "bg-[#2a2a2c]" : "hover:bg-[#252527]",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "flex size-[1.625rem] shrink-0 items-center justify-center rounded-md border border-line [&_svg]:size-4",
-                          isSel ? "bg-[#202022]" : "bg-[#19191b]",
-                        )}
-                      >
-                        {it.icon}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-baseline gap-2">
-                          <span className="min-w-0 flex-1 truncate text-[0.8125rem] leading-5 text-[#e6e6e8]">
-                            {it.title}
-                          </span>
-                          {isLeaving ? (
-                            <X className="size-3.5 self-center text-danger" strokeWidth={2} />
-                          ) : (
-                            <span
-                              className={cn(
-                                "text-[0.78125rem] tabular-nums",
-                                it.id === oldest?.id ? "text-[#efba88]" : "text-subtle",
-                              )}
-                            >
-                              {t.minutes(it.ageMinutes)}
-                            </span>
-                          )}
-                        </span>
-                        <span className="block truncate text-[0.78125rem] leading-[1.125rem] text-[#929294]">{it.kind}</span>
-                      </span>
-                    </button>
-                  </motion.li>
+                    {tab.label}
+                    <span className={cn("text-[11.5px] tabular-nums", on ? "text-white/45" : "text-white/28")}>{tab.count}</span>
+                  </button>
                 );
               })}
-            </AnimatePresence>
+            </div>
+          </div>
+          <ul className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pt-2" aria-label={t.queue}>
+            {rows.map(({ item: it, closing: isClosing }, i) => {
+              const isSel = it.id === selectedId && !leaving;
+              const isLeaving = it.id === leaving;
+              const age = t.minutes(it.ageMinutes);
+              return (
+                <li
+                  key={it.id}
+                  inert={isClosing || undefined}
+                  className={cn(
+                    "h-[58px] px-1 py-px transition-opacity",
+                    isLeaving && "opacity-45",
+                    isClosing
+                      ? "pointer-events-none overflow-hidden animate-[ui-review-center-close_0.36s_var(--ease-grow)_forwards]"
+                      : !reduce && "animate-[ui-review-center-in_0.46s_var(--ease-grow)_backwards] [--in-y:6px]",
+                  )}
+                  style={isClosing ? undefined : ({ animationDelay: `${Math.min(80 + 50 * i, 420)}ms` } as CSSProperties)}
+                >
+                  <button
+                    type="button"
+                    aria-current={isSel || undefined}
+                    aria-label={t.row(it, age)}
+                    disabled={isLeaving}
+                    onClick={() => {
+                      stopDemo();
+                      setSelectedId(it.id);
+                      setReasonOpen(false);
+                      setActiveNote(null);
+                    }}
+                    className={cn(
+                      "flex h-14 w-full items-center gap-2.5 rounded-md px-2.5 text-left transition-[background-color,box-shadow] duration-[160ms,200ms] ease-[ease]",
+                      isSel ? "bg-white/6 ring-card light:bg-card" : "hover:bg-white/3",
+                    )}
+                  >
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-card ring-card [&_svg]:size-[13px]">{it.icon}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex gap-2">
+                        <span className="min-w-0 flex-1 truncate text-[13px] leading-[18px] font-medium text-white/90">{it.title}</span>
+                        {isLeaving ? (
+                          <X className="size-3.5 shrink-0 self-center text-danger" strokeWidth={2} />
+                        ) : (
+                          <span className={cn("shrink-0 text-[12px] leading-[18px] tabular-nums", it.id === oldest?.id ? "text-[#ffb35c] light:text-[#b25e00]" : "text-white/28")}>{age}</span>
+                        )}
+                      </span>
+                      <span className="mt-px block truncate text-[12px] leading-[18px] text-white/45">{it.kind}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </aside>
 
         {/* Detail */}
         <div className="relative flex min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-hidden @max-[46rem]:overflow-auto">
-            <AnimatePresence mode="wait" initial={false}>
-              {selected && (
-                <motion.div
-                  key={selected.id}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.12 }}
-                >
-                  <Detail item={selected} activeNote={activeNote} setActiveNote={setActiveNote} idPrefix={idPrefix} labels={t} />
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {selected && (
+              <Detail
+                key={selected.id}
+                item={selected}
+                first={selected.id === firstShown}
+                activeNote={activeNote}
+                setActiveNote={setActiveNote}
+                idPrefix={idPrefix}
+                labels={t}
+              />
+            )}
           </div>
 
-          <AnimatePresence>
-            {showActions && (
-              <motion.div
-                initial={reduce ? false : { opacity: 0 }}
-                animate={{ opacity: 1, height: reasonOpen ? 83 : 51 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute inset-x-0 bottom-0 z-10 overflow-hidden border-t border-line bg-[#1c1c1e] px-4 @max-[46rem]:h-auto!"
-              >
-                <AnimatePresence mode="wait" initial={false}>
-                  {reasonOpen ? (
-                    <motion.div
-                      key="why"
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.18 }}
-                      role="group"
-                      aria-label={t.rejectPrompt}
-                    >
-                      <div className="flex h-[3.125rem] items-center gap-2 @max-[46rem]:h-auto @max-[46rem]:min-h-[3.125rem] @max-[46rem]:flex-wrap @max-[46rem]:py-2">
-                        <span className="mr-1 text-[0.84375rem] text-[#a0a0a2]">{t.rejectQuestion}</span>
-                        {rejectReasons.map((r, i) => (
-                          <button
-                            key={r}
-                            type="button"
-                            onClick={() => reject(r)}
-                            className={cn(actionBtn, "border border-line bg-[#232325] pl-1.5 text-fg hover:bg-raised")}
-                          >
-                            <Kbd className="text-subtle">{i + 1}</Kbd>
-                            {r}
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setReasonOpen(false)}
-                        className="-mt-1 rounded-sm text-[0.8125rem] text-subtle hover:text-muted"
-                      >
-                        {t.escape}
-                      </button>
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="actions"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.15 }}
-                      className="flex h-[3.125rem] items-center gap-[0.4375rem] @max-[46rem]:h-auto @max-[46rem]:min-h-[3.125rem] @max-[46rem]:flex-wrap @max-[46rem]:py-2"
-                    >
-                      <button
-                        type="button"
-                        onClick={approve}
-                        className={cn(actionBtn, "bg-solid pr-1.5 text-solid-fg shadow-button hover:bg-solid-hover")}
-                      >
-                        <Check />
-                        {t.approve}
-                        <Kbd className="ml-1 h-4 min-w-4 bg-black/[0.12] text-[#555]">A</Kbd>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!selected?.editable}
-                        onClick={() => selected && onEdit?.(selected.id, selected)}
-                        className={cn(
-                          actionBtn,
-                          "border border-line pr-1.5 text-fg hover:bg-raised disabled:border-white/[0.04] disabled:text-[#5c5c5f]",
-                          selected?.editable && "bg-[#232325]",
-                        )}
-                      >
-                        <SquarePen />
-                        {t.edit}
-                        <Kbd className={cn("ml-1 h-4 min-w-4", !selected?.editable && "text-faint")}>E</Kbd>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setReasonOpen(true)}
-                        aria-expanded={reasonOpen}
-                        className={cn(actionBtn, "border border-line bg-[#232325] pr-1.5 text-fg hover:bg-raised [&_svg]:text-fg-soft")}
-                      >
-                        <X />
-                        {t.reject}
-                        <Kbd className="ml-1">R</Kbd>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={skip}
-                        className={cn(actionBtn, "border border-line bg-[#232325] pr-1.5 text-fg hover:bg-raised [&_svg]:text-fg-soft")}
-                      >
-                        <ChevronRight />
-                        {t.skip}
-                        <Kbd className="ml-1">S</Kbd>
-                      </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {showActions && (
+            <div className="absolute inset-x-0 bottom-0 z-10 border-t border-white/8 bg-card px-4 py-3 @max-[46rem]:static">
+              {reasonOpen ? (
+                <div
+                  key="why"
+                  role="group"
+                  aria-label={t.rejectPrompt}
+                  className={cn("flex min-h-7 flex-wrap items-center gap-2", !reduce && "animate-[ui-review-center-in_0.22s_var(--ease-grow)_both] [--in-y:6px]")}
+                >
+                  <span className="mr-1 text-[13px] text-white/62">{t.rejectQuestion}</span>
+                  {rejectReasons.map((r, i) => (
+                    <button key={r} type="button" onClick={() => reject(r)} className={cn(actionBtn, secondaryBtn)}>
+                      <Kbd className="ml-0">{i + 1}</Kbd>
+                      <span>{r}</span>
+                    </button>
+                  ))}
+                  <button type="button" onClick={() => setReasonOpen(false)} className="ml-1 rounded-sm text-[13px] text-white/45 hover:text-white/62">
+                    {t.escape}
+                  </button>
+                </div>
+              ) : (
+                <div
+                  key="actions"
+                  className={cn("flex gap-2 @max-[46rem]:flex-wrap", !reduce && "animate-[ui-review-center-in_0.22s_var(--ease-grow)_both] [--in-y:6px]")}
+                >
+                  <button type="button" onClick={approve} className={cn(actionBtn, "bg-white/92 text-[#111113] [box-shadow:0_1px_2px_0_rgb(0_0_0/0.16)] hover:bg-white light:bg-white/88 light:text-[#fcfcfc] light:hover:bg-white/80")}>
+                    <Check strokeWidth={1.75} />
+                    <span>{t.approve}</span>
+                    <Kbd className="bg-black/10 text-black/55 light:bg-[rgb(255_255_255/0.16)] light:text-[rgb(255_255_255/0.72)]">A</Kbd>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!selected?.editable}
+                    onClick={() => selected && onEdit?.(selected.id, selected)}
+                    className={cn(actionBtn, secondaryBtn, "transition-opacity duration-200 ease-[ease] disabled:opacity-45")}
+                  >
+                    <SquarePen strokeWidth={1.75} />
+                    <span>{t.edit}</span>
+                    <Kbd>E</Kbd>
+                  </button>
+                  <button type="button" onClick={() => setReasonOpen(true)} aria-expanded={reasonOpen} className={cn(actionBtn, secondaryBtn)}>
+                    <XIcon />
+                    <span>{t.reject}</span>
+                    <Kbd>R</Kbd>
+                  </button>
+                  <button type="button" onClick={skip} className={cn(actionBtn, secondaryBtn)}>
+                    <ChevronRight strokeWidth={1.75} />
+                    <span>{t.skip}</span>
+                    <Kbd>S</Kbd>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </section>
