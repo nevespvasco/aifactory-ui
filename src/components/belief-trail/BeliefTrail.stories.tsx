@@ -20,7 +20,7 @@ const trails = [
   {
     id: "soc2",
     tab: "SOC 2 claim",
-    question: "Can our pricing page say we have SOC 2?",
+    question: "Can our pricing page say we are SOC 2 certified?",
     steps: [
       { id: "sales", title: "#sales – “we're SOC 2, right?”", icon: <SlackIcon />, delta: 9, summary: "Sales already says it on calls" },
       { id: "report", title: "SOC 2 Type I report.pdf", icon: <DriveIcon />, delta: 14, summary: "A Type I report exists" },
@@ -70,10 +70,14 @@ export const Overview: Story = {
               key={t.id}
               type="button"
               aria-pressed={t.id === active}
-              onClick={() => (setActive(t.id), setRun((r) => ({ n: r.n + 1, sameTab: t.id === active })))}
+              onClick={() => {
+                if (t.id === active) return;
+                setActive(t.id);
+                setRun((r) => ({ n: r.n + 1, sameTab: false }));
+              }}
               className={cn(
                 "h-6 rounded-[6px] px-3 text-[12px] font-medium",
-                t.id === active ? "bg-white/12 text-fg" : "text-white/50 hover:text-fg",
+                t.id === active ? "bg-white/12 text-fg light:bg-[#fff] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.08)]" : "text-white/50 hover:text-fg",
               )}
             >
               {t.tab}
@@ -84,7 +88,8 @@ export const Overview: Story = {
           key={`${trail.id}-${run.n}`}
           {...args}
           entrance={run.n === 0}
-          timing={{ waitMs: run.n === 0 ? 800 : 0, readMs: 800, settleMs: run.sameTab ? 100 : 800 }}
+          startConcluded
+          timing={{ waitMs: run.n === 0 ? 812 : 0, readMs: 806, settleMs: 806 }}
           question={trail.question}
           steps={trail.steps}
         />

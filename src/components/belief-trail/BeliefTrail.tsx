@@ -1,4 +1,4 @@
-import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export interface BeliefStep {
@@ -56,7 +56,9 @@ export interface BeliefTrailProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   /** With `autoPlay`, animates the placeholder rows in when the trail mounts. Turn it off when the trail restarts in place, e.g. after a tab switch. Defaults to `true`. */
   entrance?: boolean;
   /** Auto-play pacing in milliseconds: before the header starts counting, between the header naming a source and the row reading it, and while the row reads. */
-  timing?: { waitMs: number; readMs: number; settleMs: number };
+  timing?: { waitMs: number; readMs: number; settleMs: number; /** Settle before the very first row reads; defaults to `settleMs`. */ firstSettleMs?: number };
+  /** With `autoPlay` and a `timing.waitMs` above 0, shows the finished trail until the replay starts instead of the empty one. */
+  startConcluded?: boolean;
   /** Called when auto-play reaches the conclusion. */
   onConclude?: (belief: number) => void;
   /** Override any UI text. */
@@ -91,7 +93,7 @@ function Glyph({ busy }: { busy?: boolean }) {
         ) : (
           <span
             key={i}
-            className={cn("size-[3px] rounded-[0.5px] bg-[#4d8dff]/85", busy && "animate-pixel motion-reduce:animate-none")}
+            className={cn("size-[3px] rounded-[0.5px] bg-[#4d8dff]/85 light:bg-[#1f74e5]/89", busy && "animate-pixel motion-reduce:animate-none")}
             style={busy ? { animationDelay: `${((i % 3) + Math.floor(i / 3)) * 0.12}s` } : undefined}
           />
         ),
@@ -136,6 +138,7 @@ export function BeliefTrail({
   autoPlay = false,
   entrance = true,
   timing = defaultTiming,
+  startConcluded = false,
   onConclude,
   labels: labelOverrides,
   className,
@@ -143,24 +146,44 @@ export function BeliefTrail({
 }: BeliefTrailProps) {
   const text = { ...defaultLabels, ...labelOverrides };
   const n = steps.length;
-  const [auto, setAuto] = useState({ count: 0, reading: false, headed: autoPlay && timing.waitMs === 0, concluded: false });
+  const firstSettle = timing.firstSettleMs ?? timing.settleMs;
+  const startsReading = autoPlay && n > 0 && timing.waitMs === 0 && firstSettle === 0;
+  const showsConcluded = autoPlay && startConcluded && timing.waitMs > 0 && n > 0;
+  const freshAuto = () =>
+    showsConcluded
+      ? { count: 0, reading: false, headed: false, concluded: true }
+      : { count: 0, reading: startsReading, headed: autoPlay && timing.waitMs === 0, concluded: false };
+  const [auto, setAuto] = useState(freshAuto);
+  const replayed = useRef(!showsConcluded);
+  const firstFrame = useRef(true);
+  useEffect(() => {
+    firstFrame.current = false;
+  }, []);
 
   useEffect(() => {
     if (!autoPlay) return;
-    setAuto({ count: 0, reading: false, headed: timing.waitMs === 0, concluded: false });
+    if (!showsConcluded) setAuto(freshAuto());
     const timers: ReturnType<typeof setTimeout>[] = [];
-    const at = (ms: number, next: typeof auto) => timers.push(setTimeout(() => setAuto(next), ms));
+    const at = (ms: number, next: typeof auto) =>
+      timers.push(
+        setTimeout(() => {
+          replayed.current = true;
+          setAuto(next);
+        }, ms),
+      );
     let t = timing.waitMs;
     for (let i = 0; i < n; i++) {
-      at(t, { count: i, reading: false, headed: true, concluded: false });
-      t += timing.settleMs;
-      at(t, { count: i, reading: true, headed: true, concluded: false });
+      const now = i === 0 && startsReading;
+      if (!now) at(t, { count: i, reading: false, headed: true, concluded: false });
+      t += i === 0 ? firstSettle : timing.settleMs;
+      if (!now) at(t, { count: i, reading: true, headed: true, concluded: false });
       t += timing.readMs;
       at(t, { count: i + 1, reading: false, headed: i + 1 < n, concluded: false });
     }
     at(n === 0 ? timing.waitMs : t + timing.settleMs / 2, { count: n, reading: false, headed: false, concluded: true });
     return () => timers.forEach(clearTimeout);
-  }, [autoPlay, n, timing.waitMs, timing.readMs, timing.settleMs]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPlay, n, timing.waitMs, timing.readMs, timing.settleMs, timing.firstSettleMs]);
 
   const count = autoPlay ? auto.count : Math.min(n, readCountProp ?? n);
   const reading = autoPlay ? auto.reading : readingProp && count < n;
@@ -176,7 +199,7 @@ export function BeliefTrail({
   const verdict = final >= 50 ? `${axis[1]} · ${Math.round(final)}%` : `${axis[0]} · ${Math.round(100 - final)}%`;
 
   useEffect(() => {
-    if (autoPlay && auto.concluded) onConclude?.(final);
+    if (autoPlay && auto.concluded && replayed.current) onConclude?.(final);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto.concluded]);
 
@@ -199,6 +222,7 @@ export function BeliefTrail({
   const badge = "inline-flex h-[1.1875rem] items-center rounded-[0.3125rem] bg-[#20243d] px-[0.4375rem] text-[0.75rem] font-medium tabular-nums text-[#73a1ef]";
   const IN = "animate-[ui-in_0.24s_var(--ease-grow)_both] [--in-y:4px] [--in-blur:4px] motion-reduce:animate-none";
   const POP = "animate-[ui-pop_0.14s_var(--ease-grow)_0.22s_both] [--pop-from:0.3] motion-reduce:animate-none";
+  const HIDDEN = "pointer-events-none absolute top-[21.5px] max-w-full text-[13px] leading-4 text-fg-soft [clip-path:inset(50%)]";
   const center = { transformBox: "fill-box", transformOrigin: "center" } as const;
 
   return (
@@ -215,7 +239,7 @@ export function BeliefTrail({
         <h3 className="shrink-0 text-[0.8125rem] font-medium leading-6 text-white">{label}</h3>
         <p className="min-w-0 flex-1 truncate text-[0.8125rem] leading-6 text-subtle">{question}</p>
         <span role="status" className="relative flex shrink-0 items-center">
-          <span className="sr-only text-[12px] text-subtle">{statusText}</span>
+          <span className="pointer-events-none absolute left-0 top-[9.5px] whitespace-nowrap text-[12px] tabular-nums text-subtle [clip-path:inset(50%)]">{statusText}</span>
           {concluded ? (
             <span key="verdict" aria-hidden className={cn(badge, autoPlay && IN)}>{verdict}</span>
           ) : (
@@ -284,6 +308,17 @@ export function BeliefTrail({
           )}
           {concluded && n > 0 && (
             <g>
+              <line
+                x1="0"
+                x2={W}
+                y1={cy(n)}
+                y2={cy(n)}
+                stroke="#303032"
+                strokeWidth="1"
+                strokeDasharray="1.5 3"
+                style={autoPlay ? { ...center, transformOrigin: "left", animation: "belief-trail-rung 0.3s var(--ease-grow) 0.22s both" } : undefined}
+                className="motion-reduce:!animate-none"
+              />
               <path d={`M${px(n - 1)} ${cy(n - 1)}L${px(n - 1)} ${cy(n)}`} pathLength={1} stroke={UP} strokeWidth="1.3" strokeLinecap="round" style={{ strokeDasharray: 1 }} className={autoPlay ? "animate-[ui-draw_0.26s_ease-out_both] motion-reduce:animate-none" : undefined} />
               <g className={autoPlay ? POP : undefined} style={center}>
                 <circle cx={px(n - 1)} cy={cy(n)} r="2" fill={UP} />
@@ -307,7 +342,7 @@ export function BeliefTrail({
               <li
                 key={s.id}
                 className={cn(
-                  "flex h-9 items-center pl-2",
+                  "relative flex h-9 items-center pl-2",
                   isReading
                     ? cn(
                         "[mask-image:linear-gradient(90deg,#000_40%,rgb(0_0_0/0.55)_50%,#000_60%)] [mask-size:250%_100%] motion-reduce:animate-none",
@@ -318,7 +353,7 @@ export function BeliefTrail({
                     : autoPlay && IN,
                 )}
               >
-                {agent && <span className="sr-only text-[13px] text-fg-soft">{agent}</span>}
+                {agent && <span className={cn(HIDDEN, "left-[6px]")}>{agent}</span>}
                 <Glyph busy={isReading} />
                 <span className="ml-2 shrink-0 text-[0.8125rem] text-fg-soft">{isReading ? text.isReading : text.read}</span>
                 <span className="ml-1.5 inline-flex h-[1.375rem] min-w-0 items-center gap-1.5 rounded-[0.375rem] bg-white/7 pl-[0.3125rem] pr-[0.4375rem] text-[0.78125rem] text-fg">
@@ -327,12 +362,14 @@ export function BeliefTrail({
                 </span>
                 {isRead && (
                   <>
-                    <span className="sr-only text-[13px] text-fg-soft">
+                    <span className={cn(HIDDEN, "left-0")}>
                       {text.after(Math.round(beliefs[i]! >= 50 ? beliefs[i]! : 100 - beliefs[i]!), beliefs[i]! >= 50 ? axis[1].toLowerCase() : axis[0].toLowerCase(), s.summary)}
                     </span>
                     <span
-                      className="ml-auto shrink-0 pl-3 pr-1.5 text-[0.75rem] tabular-nums"
-                      style={{ color: s.delta >= 0 ? UP : "#dd5f9c" }}
+                      className={cn(
+                        "ml-auto shrink-0 pl-3 pr-1.5 text-[0.75rem] tabular-nums",
+                        s.delta >= 0 ? "text-[#4d8dff] light:text-[#1f7fe8]" : "text-[#dd5f9c]",
+                      )}
                       aria-label={text.delta(s.delta)}
                     >
                       {s.delta >= 0 ? "+" : "−"}
@@ -344,14 +381,14 @@ export function BeliefTrail({
             );
           })}
           {concluded ? (
-            <li className={cn("flex h-9 items-center pl-2", autoPlay && IN)}>
-              {agent && <span className="sr-only text-[13px] text-fg-soft">{agent}</span>}
+            <li key="verdict" className={cn("relative flex h-9 items-center pl-2", autoPlay && IN)}>
+              {agent && <span className={cn(HIDDEN, "left-[6px]")}>{agent}</span>}
               <Glyph />
               <span className="ml-2 text-[0.8125rem] text-fg-soft">{text.concluded}</span>
-              <span className={cn(badge, "ml-1.5 h-[1.375rem] rounded-[0.375rem] text-[0.8125rem] text-[#7a9ff7]")}>{verdict}</span>
+              <span className={cn(badge, "ml-1.5 h-[1.375rem] rounded-[0.375rem] text-[0.8125rem] text-[#7a9ff7]", autoPlay && IN)}>{verdict}</span>
             </li>
           ) : (
-            <li aria-hidden className={cn("flex h-9 items-center pl-2", autoPlay && entrance && IN)}>
+            <li key="pending" aria-hidden className={cn("flex h-9 items-center pl-2", autoPlay && entrance && firstFrame.current && IN)}>
               <span className="-ml-0.5 h-[7px] rounded-[4px] bg-white/6" style={{ width: `${bar(n)}%` }} />
             </li>
           )}

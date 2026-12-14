@@ -33,7 +33,7 @@ const Dot = ({ status }: { status: Run["status"] }) =>
   status === "running" ? (
     <span
       aria-hidden
-      className="size-[11px] animate-spin rounded-full border border-[#4d8dff]/90 [animation-duration:0.9s]"
+      className="size-[11px] animate-spin rounded-[50%] border border-[#4d8dff]/90 [animation-duration:0.9s]"
     />
   ) : status === "failed" ? (
     <span aria-hidden className="size-2.5 rounded-[50%] border border-[#ff6369]" />
@@ -54,7 +54,7 @@ function Demo({ onLayout, direction }: { onLayout?: (s: number[]) => void; direc
             {runs.map((r, i) => (
               <li
                 key={r.title}
-                className={`flex items-center gap-2.5 rounded-[6px] px-2 pb-[7px] pt-2 ${i === 0 ? "bg-white/6" : ""}`}
+                className={`flex items-center gap-2.5 rounded-[6px] px-2 pb-[7px] pt-2 ${i === 0 ? "bg-white/6 light:bg-[#000]/4" : ""}`}
               >
                 <span className="flex w-2.5 items-center justify-center">
                   <Dot status={r.status} />
@@ -80,10 +80,10 @@ function Demo({ onLayout, direction }: { onLayout?: (s: number[]) => void; direc
             <ResizableHandle aria-label="Resize the log" />
             <ResizablePanel>
               <Label>Log</Label>
-              <ul className="space-y-0 px-[14px] font-mono text-[11.5px] leading-[20px]">
+              <ul className="-translate-y-px space-y-0 px-[14px] font-[ui-monospace,SFMono-Regular,Menlo,monospace] text-[11.5px] leading-[20px]">
                 {log.map((l) => (
                   <li key={l.time} className="flex gap-2.5 whitespace-nowrap">
-                    <span className="text-white/36">{l.time}</span>
+                    <span className="tabular-nums text-white/36">{l.time}</span>
                     <span className="truncate text-fg-soft">{l.text}</span>
                   </li>
                 ))}

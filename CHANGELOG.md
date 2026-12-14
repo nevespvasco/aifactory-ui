@@ -186,3 +186,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `ExtractionReview`: per-example `source` / `document` / `fields` (the demo restarts on example change),
   `onActiveFieldChange`, `onSaveFailure`, `scale`; provenance steps take `quote` (`icon` optional); new type
   `ExtractionCorrection`; new labels. `onReject` also opens the correction form.
+- `PermissionRequest`: opt-in `resolvable`, `decision` / `defaultDecision` / `onDecisionChange`; labels `denied`,
+  `deniedMeta`, `change`, `revoke`; `PermissionScope.grantedLabel`, `.grantedMeta`, `.grantedProgress`. With
+  `resolvable`, Allow or Deny collapses the card to a one-row result with Revoke / Change.
+- `BeliefTrail`: `startConcluded`, `timing.firstSettleMs`.

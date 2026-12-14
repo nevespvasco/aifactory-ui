@@ -44,7 +44,7 @@ const pushArgs: PermissionRequestProps = {
       label: "src/checkout/cart.ts",
       meta: (
         <>
-          <span className="text-[#5fc88a]">+12</span> <span className="text-[#ff8a7a]">−4</span>
+          <span className="text-[#5fc88a] light:text-[#1f8d47]">+12</span> <span className="text-[#ff8a7a] light:text-[#dd4425]">−4</span>
         </>
       ),
     },
@@ -54,18 +54,19 @@ const pushArgs: PermissionRequestProps = {
       label: "tests/checkout.spec.ts",
       meta: (
         <>
-          <span className="text-[#5fc88a]">+31</span> <span className="text-[#ff8a7a]">−2</span>
+          <span className="text-[#5fc88a] light:text-[#1f8d47]">+31</span> <span className="text-[#ff8a7a] light:text-[#dd4425]">−2</span>
         </>
       ),
     },
     { id: "deploy", icon: <Rocket />, label: "Deploys to production after the merge" },
   ],
   scopes: [
-    { value: "once", label: "Just once", allowLabel: "Allow once" },
-    { value: "hour", label: "1 hour", allowLabel: "Allow for 1 hour" },
-    { value: "always", label: "Always", allowLabel: "Always allow" },
+    { value: "once", label: "Just once", allowLabel: "Allow once", grantedLabel: "Allowed once", grantedMeta: "Used for this push only", grantedProgress: 1 },
+    { value: "hour", label: "1 hour", allowLabel: "Allow for 1 hour", grantedLabel: "Allowed for 1 hour", grantedMeta: "1 h left · until 11:30 AM", grantedProgress: 1 },
+    { value: "always", label: "Always", allowLabel: "Always allow", grantedLabel: "Always allowed", grantedMeta: "Until you revoke it", grantedProgress: 1 },
   ],
   defaultScope: "once",
+  resolvable: true,
   onAllow: fn(),
   onDeny: fn(),
   onScopeChange: fn(),
@@ -107,18 +108,20 @@ export const Playground: Story = {
   render: function PlaygroundStory(args) {
     const [scope, setScope] = useState(args.defaultScope ?? "once");
     useEffect(() => {
-      const t = setTimeout(() => setScope("hour"), 1480);
+      const t = setTimeout(() => setScope("hour"), 1500);
       return () => clearTimeout(t);
     }, []);
     return (
-      <PermissionRequest
-        {...args}
-        scope={scope}
-        onScopeChange={(v) => {
-          args.onScopeChange?.(v);
-          setScope(v);
-        }}
-      />
+      <div className="h-[358.5px]">
+        <PermissionRequest
+          {...args}
+          scope={scope}
+          onScopeChange={(v) => {
+            args.onScopeChange?.(v);
+            setScope(v);
+          }}
+        />
+      </div>
     );
   },
 };
@@ -153,7 +156,7 @@ export const Overview: Story = {
             onRevoke={() => (setScope("once"), setPhase("first"))}
           />
         )}
-        {phase === "first" && <PermissionRequest {...pushArgs} scope={scope} onScopeChange={setScope} onAllow={() => setPhase("granted")} />}
+        {phase === "first" && <PermissionRequest {...pushArgs} resolvable={false} scope={scope} onScopeChange={setScope} onAllow={() => setPhase("granted")} />}
         {phase === "second" && <PermissionRequest {...emailArgs} />}
       </div>
     );
