@@ -606,7 +606,7 @@ export function GuardrailFunnel({
                       </code>
                       <span className="flex items-center gap-2 text-[11px] leading-[14px] text-muted">
                         <span className="truncate">{e.reason}</span>
-                        <span className="shrink-0 tabular-nums text-faint">{e.time}</span>
+                        <span className="shrink-0 tabular-nums text-subtle">{e.time}</span>
                       </span>
                     </span>
                     {e.action && !done && (

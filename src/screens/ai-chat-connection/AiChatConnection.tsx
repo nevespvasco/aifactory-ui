@@ -251,7 +251,7 @@ export function AiChatConnection({
         <dl className="mt-[13.7px] overflow-hidden rounded-[10.2px] bg-white/5">
           {settings.map((s, i) => (
             <div key={s.id} className={cn("flex items-center pl-[15.4px]", i === 0 ? "h-[50.3px]" : "h-[51.2px] border-t-[0.85px] border-white/8")}>
-              <dt className="flex w-[147.6px] shrink-0 items-center gap-[8.5px] text-[13.77px] leading-[17px] text-white/48 [&_svg]:size-[14.5px] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]">
+              <dt className="flex w-[147.6px] shrink-0 items-center gap-[8.5px] text-[13.77px] leading-[17px] text-white/50 [&_svg]:size-[14.5px] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]">
                 {s.icon}
                 {s.label}
               </dt>

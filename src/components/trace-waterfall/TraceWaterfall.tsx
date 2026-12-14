@@ -587,7 +587,7 @@ export function TraceWaterfall({
           <SparkMark />
           <p className="ml-[0.5625rem] flex min-w-0 flex-1 text-[13px] leading-5">
             <span className="shrink-0 font-medium text-white">{title}</span>
-            {subtitle && <span className="ml-2 min-w-0 flex-1 truncate text-white/45">{subtitle}</span>}
+            {subtitle && <span className="ml-2 min-w-0 flex-1 truncate text-white/50">{subtitle}</span>}
           </p>
           <span
             role="status"
@@ -614,7 +614,7 @@ export function TraceWaterfall({
               key={i}
               className={cn("flex flex-col pb-[3px] pr-4", i === 0 ? "pl-[1.375rem]" : "border-l border-white/7 pl-4")}
             >
-              <dt className="text-[10px] font-medium uppercase leading-4 tracking-[0.5px] text-white/45">{statLabels[i]}</dt>
+              <dt className="text-[10px] font-medium uppercase leading-4 tracking-[0.5px] text-white/50">{statLabels[i]}</dt>
               <dd className="mt-1 leading-[19px]">
                 <span
                   className={cn(
@@ -642,7 +642,7 @@ export function TraceWaterfall({
                 )}
                 style={{ left: pct(v) }}
               >
-                <span className="absolute left-1.5 top-[7px] whitespace-nowrap text-[12px] leading-[15px] text-white/45 tabular-nums">
+                <span className="absolute left-1.5 top-[7px] whitespace-nowrap text-[12px] leading-[15px] text-white/50 tabular-nums">
                   {v}s
                 </span>
               </span>
@@ -658,7 +658,7 @@ export function TraceWaterfall({
           </div>
 
           {/* Axis header */}
-          <div className="flex h-[1.875rem] items-center border-b border-white/7 pl-4 text-[10px] font-medium uppercase leading-4 tracking-[0.5px] text-white/45">
+          <div className="flex h-[1.875rem] items-center border-b border-white/7 pl-4 text-[10px] font-medium uppercase leading-4 tracking-[0.5px] text-white/50">
             {spanLabel}
           </div>
 
@@ -719,7 +719,7 @@ export function TraceWaterfall({
                             e.stopPropagation();
                             toggle(s.id);
                           }}
-                          className="ml-0.5 flex text-white/45 transition-colors hover:text-white/90"
+                          className="ml-0.5 flex text-white/50 transition-colors hover:text-white/90"
                         >
                           <ChevronDown
                             aria-hidden
@@ -734,7 +734,7 @@ export function TraceWaterfall({
                     </span>
                     <span className="ml-2 flex min-w-0 flex-1 items-baseline text-[13px] leading-5">
                       <span className={cn("max-w-full shrink-0 truncate", kids ? "font-medium text-white" : "text-white/90")}>{s.name}</span>
-                      {s.detail && <span className="ml-1.5 min-w-0 truncate text-[12px] text-white/45">{s.detail}</span>}
+                      {s.detail && <span className="ml-1.5 min-w-0 truncate text-[12px] text-white/50">{s.detail}</span>}
                     </span>
                     {running && !kids && <Spinner className="ml-2" />}
                   </div>
@@ -841,7 +841,7 @@ function Details({
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-medium leading-4 text-white">{s.name}</p>
-          <p className="truncate text-[12px] leading-4 text-white/45">
+          <p className="truncate text-[12px] leading-4 text-white/50">
             {kind}
             {s.detail && ` · ${s.detail}`}
           </p>
@@ -865,7 +865,7 @@ function Details({
             e.stopPropagation();
             onClose();
           }}
-          className="-ml-1 flex size-7 shrink-0 items-center justify-center rounded-md text-white/45 transition-colors hover:bg-white/5 hover:text-white/90"
+          className="-ml-1 flex size-7 shrink-0 items-center justify-center rounded-md text-white/50 transition-colors hover:bg-white/5 hover:text-white/90"
         >
           <CloseMark />
         </button>
@@ -873,14 +873,14 @@ function Details({
       <dl className="mt-[11px] grid grid-cols-3 gap-x-2 gap-y-3 rounded-lg bg-white/3 p-2.5 ring-inset-soft">
         {fields.map(([k, v]) => (
           <div key={k} className="min-w-0">
-            <dt className="truncate text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/45">{k}</dt>
+            <dt className="truncate text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/50">{k}</dt>
             <dd className="mt-1 text-[13px] font-medium leading-4 text-white/90 tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>
       {s.input != null && (
         <>
-          <span className="mt-3 block text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/45">
+          <span className="mt-3 block text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/50">
             {text.input}
           </span>
           <p className="mt-1 text-[12px] leading-4 text-white/62">{s.input}</p>
@@ -888,7 +888,7 @@ function Details({
       )}
       {s.output != null && (
         <>
-          <span className="mt-3 block text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/45">
+          <span className="mt-3 block text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/50">
             {text.output}
           </span>
           <p className="mt-1 text-[12px] leading-4 text-white/62">{s.output}</p>

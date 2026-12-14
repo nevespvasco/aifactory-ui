@@ -188,7 +188,7 @@ export function KanbanScreen({
             ) : (
               <span>{first!.label}</span>
             )}
-            <span className="text-faint">/</span>
+            <span className="text-subtle">/</span>
             <b className="font-medium text-fg">{current!.label}</b>
             <button type="button" aria-label={lbl.favourite} onClick={onFavourite} className="inline-flex size-[27.3px] items-center justify-center rounded-[8.5px] text-subtle outline-none transition-colors hover:bg-white/5 hover:text-fg focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60">
               <Star className="size-[16.2px] stroke-[1.5]" />
@@ -282,7 +282,7 @@ export function KanbanScreen({
                 {c.tasks.map((t) => (
                   <li key={t.id}>
                     <article
-                      aria-label={t.title}
+                      aria-label={onSelectTask ? undefined : t.title}
                       {...(onSelectTask && {
                         role: "button",
                         tabIndex: 0,

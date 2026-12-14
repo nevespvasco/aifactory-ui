@@ -274,10 +274,10 @@ export function WorkflowBuilderScreen({
             {p.crumbs.workspace}
             <span className="rounded-[0.3125rem] bg-[#1f3352] px-1.5 py-[0.125rem] text-[0.65625rem] font-medium uppercase tracking-[0.04em] text-[#58aef5]">{p.crumbs.team}</span>
             <ChevronDown className="size-3.5 text-muted" />
-            <span className="mx-1 text-faint">/</span>
+            <span className="mx-1 text-subtle">/</span>
             {p.crumbs.flow}
             <ChevronDown className="size-3.5 text-muted" />
-            <span className="mx-1 text-faint">/</span>
+            <span className="mx-1 text-subtle">/</span>
             {p.crumbs.branch}
             <span className="rounded-[0.3125rem] bg-raised px-1.5 py-[0.125rem] text-[0.65625rem] font-medium uppercase tracking-[0.04em] text-muted">{p.crumbs.env}</span>
             <ChevronDown className="size-3.5 text-muted" />

@@ -945,7 +945,7 @@ export function AgentCursors({
                       className={cn(
                         gap,
                         b.level === 2 ? "text-[14.5px] leading-[17px] font-medium tracking-[-0.145px]" : "text-[20px] leading-6 font-medium tracking-[-0.2px]",
-                        b.muted ? "text-white/40" : "text-white",
+                        b.muted ? "text-white/50" : "text-white",
                       )}
                     >
                       {renderText(b.id, b.text)}
@@ -957,7 +957,7 @@ export function AgentCursors({
                     <p
                       key={b.id}
                       ref={setEl(`b:${b.id}`)}
-                      className={cn(gap, "text-[13.5px] leading-[22px]", b.muted ? "text-white/40" : "text-white/70")}
+                      className={cn(gap, "text-[13.5px] leading-[22px]", b.muted ? "text-white/50" : "text-white/70")}
                     >
                       {renderText(b.id, b.text)}
                     </p>

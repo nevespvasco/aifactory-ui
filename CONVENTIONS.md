@@ -61,7 +61,46 @@ Recordings under `videos/{motion,illustrations,blocks,screens}/` follow the same
   recording whose height differs, `scripts/diff.sh` automatically screenshots at the recording's own height.
 - Component recordings can also be taller than 520 (e.g. 546): trust `ffprobe`, not the 894x520 default.
 
-## Quality gate (numbers first, pictures only on failure)
+## Quality gate: diff against the site (0.7)
+The reference for every item is the live page, captured in `.refs/mirror/ref/<item>/`; the brief for working on one item is
+`scripts/mirror/README.md`. The gate is the **diff against that reference**, not a score:
+1. `node scripts/mirror/capture.mjs kit =<item>` (Storybook on :6006), then `node scripts/mirror/diff.mjs <item>`
+   (`--variant=light|classic`, `--only=pixel,dom,motion,inter`). `.refs/mirror/status.csv` keeps the latest line per item and variant.
+2. **Pass = `dom`, `motion` and `inter` at 0.** `pixel` (SSIM against the reference) is only a check: a pixel below ~0.90
+   with dom 0 means artwork the spec cannot describe (glyphs, gradients), not structure.
+3. What is still open goes in `.refs/mirror/queue.md` as `- <item>: <what and why>`. Differences kept on purpose are written as
+   `a11y: kept (...)` or `DECISION (user): ...`; they are accepted diff lines, not failures.
+4. **Accessibility wins over the reference** (see "Accessibility"). Never copy the reference's CSS source: use measured values.
+5. Before a release: `npm run typecheck`, `npm run build`, `node scripts/a11y.mjs`, `node scripts/responsive.mjs`,
+   `node scripts/api-audit.mjs` over everything. Add every API or default-rendering change to `CHANGELOG.md`.
+
+## Motion
+`theme.css` carries the motion scale measured on the reference; use it instead of per-item numbers:
+- hover / state change: 140 ms `ease` (the default of every `transition-*` utility, `--default-transition-duration`);
+- press / pop: 180-220 ms `ease-out-quint`; enter: 260-360 ms `ease` or `ease-out-quint`; grow / draw: 420-900 ms `ease-grow`.
+- Shared keyframes, in order of use: `ui-in`, `ui-out`, `ui-pop`, `ui-fade`, `ui-pixel`, `ui-draw` (needs `pathLength="1"`),
+  `ui-shine`, `ui-sweep`, `ui-grow-x`, `ui-grow-y`, `ui-pulse`, `ui-ping`, `ui-glow`. Tune one use with the custom properties
+  (`[--in-y:3px]`, `[--in-blur:4px]`, `[--pop-from:0.6]`) or an arbitrary animation; do not add a new `@keyframes` per item.
+- Reduced motion: a global override in `theme.css` shortens every CSS animation and transition; JS-driven motion uses
+  `useReducedMotion`. (Capturing the reference with `reducedMotion: 'reduce'` to replace the generic override is open.)
+
+## Variants: light and classic
+- `data-theme="light"` on any ancestor flips the colour tokens (`--color-white` itself becomes `#000`, so every `white/NN`
+  utility follows). `data-style="classic"` selects the Classic look (opaque greys, one surface step up, 1 px rings).
+- For values that are not tokens use the `light:` and `classic:` variants; do not branch in JS.
+- Light is compared at rest only (`diff.mjs --variant=light`); semantic backgrounds and code colours are derived, not measured.
+- Loading, empty and flat variants of the items are not built yet (0.8).
+
+## Accessibility
+- Text colour: `text-fg` (0.9), `text-fg-soft` (0.62), `text-muted` and `text-subtle` (both 0.5 on dark) are AA (4.5:1) on every
+  dark surface including hover fills. `text-faint` (0.3) and `white/<=42` are for icons, dividers, placeholders and disabled
+  states only: any text a user must read uses `muted` or above. The light theme still sits at 0.45 black (about 3.4:1): open.
+- A control's accessible name starts with its visible text (WCAG 2.5.3): `aria-label` templates begin with the visible words.
+- No `aria-expanded` / `aria-valuetext` on roles that do not allow them; no interactive roles nested in `role=button|slider`;
+  `<header>` inside a card gets `role="none"` so it is not a page banner; every progressbar and dialog has a name.
+- Check with `node scripts/a11y.mjs [filter] [--details=path]` (axe over every Overview story, plus a focus-style pass).
+
+## Recording gate (history: items first built from recordings)
 1. `scripts/diff.sh <story-id> <cat>/<name>` → best SSIM across all frames + best frame number.
    **>=0.97 pass**, 0.93-0.97 review, <0.93 fix. (Animated items: also try `WAIT_MS=500|2500|5500`.)
 2. Only if < 0.97: `scripts/sheet.sh <story-id> <cat>/<name> <frame>` → one composite (ref | story | difference); open it once.

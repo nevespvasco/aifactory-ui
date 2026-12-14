@@ -522,7 +522,7 @@ export function BillingSchedule({
             onChange={(e) => setName(e.target.value)}
             className="-ml-1 h-5 rounded-[4px] bg-transparent px-1 text-[13px] font-medium text-white outline-none [field-sizing:content] [transition:background-color_0.12s_ease,box-shadow_0.12s_ease] hover:bg-white/4 focus:bg-surface focus:shadow-[0_0_0_0.5px_rgb(255_255_255/0.18)] disabled:opacity-45"
           />
-          <span aria-hidden className="text-faint">·</span>
+          <span aria-hidden className="text-subtle">·</span>
           <span>{dateText}</span>
           <ArrowRight aria-hidden className="size-3.5 text-faint" strokeWidth={1.5} />
           <span className="sr-only"> {t.to} </span>

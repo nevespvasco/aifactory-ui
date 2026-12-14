@@ -93,7 +93,7 @@ export function FolderScreen({
             const last = i === trail.length - 1;
             return (
               <Fragment key={c.id}>
-                {i > 0 && <span className="text-faint">/</span>}
+                {i > 0 && <span className="text-subtle">/</span>}
                 {last ? (
                   <b className="font-medium text-fg">{c.label}</b>
                 ) : onCrumbSelect ? (

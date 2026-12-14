@@ -80,10 +80,10 @@ export function PillTabs({ tabs, value, defaultValue, onValueChange, variant = "
 /** Muted caption above a block of a detail panel ("What happened"). */
 export function Caption({ children, count, className }: { children: ReactNode; count?: number | string; className?: string }) {
   return (
-    <h3 className={cn("flex items-center gap-[6.8px] text-[12.71px] font-medium leading-[18px] text-muted", className)}>
+    <h2 className={cn("flex items-center gap-[6.8px] text-[12.71px] font-medium leading-[18px] text-muted", className)}>
       {children}
       {count !== undefined && <span className="tabular-nums text-[#909096]">{count}</span>}
-    </h3>
+    </h2>
   );
 }
 

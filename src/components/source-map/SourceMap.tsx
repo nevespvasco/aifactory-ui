@@ -296,7 +296,7 @@ export function SourceMap({
 
       {/* Source */}
       <div ref={leftCardRef} className="w-[23.40625rem] shrink-0 rounded-xl bg-surface p-1.5 ring-card-soft">
-        <header className="flex h-7 items-center gap-2.5 box-content px-1.5 pt-2 pb-3">
+        <header role="none" className="flex h-7 items-center gap-2.5 box-content px-1.5 pt-2 pb-3">
           <span className={cn(headerIcon, "[&_svg]:size-4")}>{source.icon}</span>
           <div className="min-w-0 flex-1">
             <b className="block text-[13px] leading-4 font-medium text-white">{source.name}</b>
@@ -384,7 +384,7 @@ export function SourceMap({
 
       {/* Extractor */}
       <div aria-busy={!done} className="w-[20.34375rem] shrink-0 rounded-xl bg-surface p-1.5 ring-card-soft">
-        <header className="flex h-7 items-center gap-2.5 box-content px-1.5 pt-2 pb-3">
+        <header role="none" className="flex h-7 items-center gap-2.5 box-content px-1.5 pt-2 pb-3">
           <span className={headerIcon}>
             <ExtractorMark done={done} />
           </span>
@@ -433,7 +433,7 @@ export function SourceMap({
                   >
                     {f.name}
                   </code>
-                  <span className="ml-1.5 [font-family:ui-monospace,SFMono-Regular,Menlo,monospace] text-[10.5px] leading-3 text-faint">{f.type}</span>
+                  <span className="ml-1.5 [font-family:ui-monospace,SFMono-Regular,Menlo,monospace] text-[10.5px] leading-3 text-subtle">{f.type}</span>
                   <span className="ml-auto flex items-center gap-1.5">
                     {!on ? (
                       <span key="reading" aria-hidden className="flex w-[4.5rem] px-0.5">

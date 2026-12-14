@@ -932,7 +932,7 @@ export function FlowBuilder({
                       else openMenu(p, ev.currentTarget);
                     }}
                     className={cn(
-                      "absolute left-0.5 grid size-5 place-items-center rounded-[50%] bg-surface text-white/46 ring-card-soft outline-none [transition:color_0.16s_ease,box-shadow_0.16s_ease] hover:text-fg hover:ring-card-strong focus-visible:outline-2 focus-visible:outline-white/30",
+                      "absolute left-0.5 grid size-5 place-items-center rounded-[50%] bg-surface text-white/50 ring-card-soft outline-none [transition:color_0.16s_ease,box-shadow_0.16s_ease] hover:text-fg hover:ring-card-strong focus-visible:outline-2 focus-visible:outline-white/30",
                       p.stub ? "bottom-0" : "top-[calc(50%-10px)]",
                       animateIn && "animate-[ui-flbc-pop_0.3s_cubic-bezier(0.32,0.72,0.24,1)_both]",
                       open && "text-fg ring-card-strong ![transform:rotate(90deg)_scale(1.15)]",

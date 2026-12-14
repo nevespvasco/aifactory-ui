@@ -361,7 +361,7 @@ function Details({ commit, indent, labels, onCopyHash }: { commit: Commit; inden
                 <span className="text-fg-soft">{commit.author}</span>
                 {commit.coAuthor && (
                   <>
-                    <span className="px-[3px] text-faint">{labels.with}</span>
+                    <span className="px-[3px] text-subtle">{labels.with}</span>
                     <span className="inline-flex items-center gap-[3px] pl-px text-fg-soft">
                       <PixelMark />
                       {commit.coAuthor}
@@ -370,7 +370,7 @@ function Details({ commit, indent, labels, onCopyHash }: { commit: Commit; inden
                 )}
               </span>
             )}
-            {commit.author && commit.date && <span className="text-faint">·</span>}
+            {commit.author && commit.date && <span className="text-subtle">·</span>}
             {commit.date && <span className="text-muted">{commit.date}</span>}
           </div>
         )}
@@ -387,7 +387,7 @@ function Details({ commit, indent, labels, onCopyHash }: { commit: Commit; inden
             </button>
             {commit.files !== undefined && (
               <>
-                <span className="text-faint">·</span>
+                <span className="text-subtle">·</span>
                 <span className="text-muted">{labels.files(commit.files)}</span>
               </>
             )}
@@ -604,7 +604,7 @@ export function CommitTrail({
                 )}
                 {c.time && (
                   <span className={cn("-ml-1 pl-3.5", fade, dim(c.id))}>
-                    <span className="block min-w-[26px] text-right text-[12px] leading-[15px] tabular-nums text-faint">{c.time}</span>
+                    <span className="block min-w-[26px] text-right text-[12px] leading-[15px] tabular-nums text-subtle">{c.time}</span>
                   </span>
                 )}
               </>
@@ -669,7 +669,7 @@ export function CommitTrail({
                                 {labels.by(authorOf(b))}
                               </Hidden>
                             )}
-                            {b.time && <span className={cn("text-[11px] leading-[14px] tabular-nums text-faint", fade, dim(b.id))}>{b.time}</span>}
+                            {b.time && <span className={cn("text-[11px] leading-[14px] tabular-nums text-subtle", fade, dim(b.id))}>{b.time}</span>}
                           </>
                         )}
                       />
@@ -757,10 +757,10 @@ export function CommitTrail({
             return renderRow(c, i, i === rows.length - 1, c === incoming ? 0 : mainIndex);
           })}
         </AnimatePresence>
-        <li role="status" className="pointer-events-none absolute size-px overflow-hidden">
-          {phase === "committed" && incoming ? labels.committed(plain(incoming.message)) : ""}
-        </li>
       </ol>
+      <div role="status" className="pointer-events-none absolute size-px overflow-hidden">
+        {phase === "committed" && incoming ? labels.committed(plain(incoming.message)) : ""}
+      </div>
     </section>
   );
   return minHeight === undefined ? card : <div style={{ minHeight }} className="w-[27.5rem] max-w-full">{card}</div>;

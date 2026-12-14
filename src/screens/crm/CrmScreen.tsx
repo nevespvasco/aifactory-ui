@@ -193,7 +193,7 @@ export function CrmScreen({
         <header className="flex h-[3.25rem] shrink-0 items-center gap-2 pl-[1.125rem] text-[0.875rem] text-muted">
           <FolderClosed className="size-[1.125rem] stroke-[1.5]" />
           <span>{crumbs.parent}</span>
-          <span className="text-faint">/</span>
+          <span className="text-subtle">/</span>
           <button type="button" onClick={() => onTitleClick?.(crumbs.title)} className="inline-flex items-center gap-1 text-fg hover:text-muted">
             {crumbs.title}
             <ChevronDown className="size-3.5" />

@@ -249,7 +249,7 @@ export function TagInput({
             <span />
           )}
           {max !== undefined ? (
-            <span className="shrink-0 tabular-nums text-faint">
+            <span className="shrink-0 tabular-nums text-subtle">
               {tags.length}/{max}
             </span>
           ) : null}

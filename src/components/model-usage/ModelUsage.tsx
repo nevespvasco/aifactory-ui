@@ -281,7 +281,7 @@ export function ModelUsage({
               <div key={ti} aria-hidden>
                 <span className="absolute inset-x-0 h-px border-t border-white/8" style={{ top }} />
                 <span
-                  className="absolute right-[calc(100%+10px)] whitespace-nowrap text-right text-xs leading-[18px] text-white/46"
+                  className="absolute right-[calc(100%+10px)] whitespace-nowrap text-right text-xs leading-[18px] text-white/50"
                   style={{ top: top - 8 }}
                 >
                   <Roll value={tick.label} className="[--roll-y:12.6px]" />
@@ -319,7 +319,7 @@ export function ModelUsage({
                     <span
                       className={cn(
                         "absolute inset-x-0 text-center text-xs leading-4 transition-colors duration-[200ms]",
-                        on ? "font-medium text-white" : "text-white/46",
+                        on ? "font-medium text-white" : "text-white/50",
                       )}
                       style={{ bottom: height + 6, transition: `all 0.2s ease, bottom ${SLIDE}` }}
                     >
@@ -367,7 +367,7 @@ export function ModelUsage({
                           <li key={i} className="contents">
                             <i className="size-2 rounded-[2px] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.06)]" style={{ background: tint(vendor.color, i) }} />
                             <span className="text-white/62">{r.label}</span>
-                            <em className="text-white/46 not-italic">{r.share}%</em>
+                            <em className="text-white/50 not-italic">{r.share}%</em>
                             <b className="w-11 text-right font-medium text-white">{r.value}</b>
                           </li>
                         ))}
@@ -405,7 +405,7 @@ export function ModelUsage({
 
       {tasks.length > 0 && (
         <div className="mx-3 border-t border-white/8 px-2 pb-[5px] pt-3">
-          <p className="flex h-5 items-center gap-2 text-xs leading-5 text-white/46">
+          <p className="flex h-5 items-center gap-2 text-xs leading-5 text-white/50">
             {active ? (
               <>
                 {t.tasks}

@@ -299,7 +299,7 @@ export function AgentLanes({
             {ticks.map((m) => (
               <span
                 key={m}
-                className="absolute top-[0.40625rem] -translate-x-1/2 text-[11.55px] leading-[14px] tabular-nums text-white/28"
+                className="absolute top-[0.40625rem] -translate-x-1/2 text-[11.55px] leading-[14px] tabular-nums text-white/50"
                 style={{ left: x(m) }}
               >
                 {text.tick(m)}

@@ -445,7 +445,7 @@ export function ModelPicker({
         {!prompt && (
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-2.5 top-3.5 h-[34px] px-1 pt-0.5 text-[13px] leading-4 text-white/30 light:text-black/27"
+            className="pointer-events-none absolute inset-x-2.5 top-3.5 h-[34px] px-1 pt-0.5 text-[13px] leading-4 text-white/50 light:text-black/27"
           >
             {placeholder}
           </div>
@@ -517,7 +517,7 @@ export function ModelPicker({
                 "data-[state=closed]:animate-[ui-mdpc-fade-out_0.16s_ease_both,ui-mdpc-out_0.22s_cubic-bezier(0.32,0.72,0.24,1)_both]",
               )}
             >
-              <div className="flex h-8 items-end px-3 pb-1.5 text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/46">
+              <div className="flex h-8 items-end px-3 pb-1.5 text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/50">
                 <span className="flex-1">{modelLabel}</span>
                 <span className="flex gap-[7.5px]">
                   {metrics.map((m) => (
@@ -611,7 +611,7 @@ export function ModelPicker({
                           </span>
                         ) : (
                           <span
-                            className="text-center text-xs leading-[15px] text-white/46"
+                            className="text-center text-xs leading-[15px] text-white/50"
                             style={{ width: metrics.length * 48 - 7.5 }}
                           >
                             {variesLabel}
@@ -673,7 +673,7 @@ export function ModelPicker({
                 </div>
               )}
 
-              <div className="relative mt-1 flex h-9 items-center border-t border-white/8 pl-3 pr-[13px] text-xs tabular-nums text-white/46">
+              <div className="relative mt-1 flex h-9 items-center border-t border-white/8 pl-3 pr-[13px] text-xs tabular-nums text-white/50">
                 <span
                   key={active?.id}
                   className={cn(
@@ -688,7 +688,7 @@ export function ModelPicker({
                     </span>
                   )}
                   {latencyText != null && priceText != null && (
-                    <span className="whitespace-pre text-white/30 light:text-black/27">{" · "}</span>
+                    <span className="whitespace-pre text-white/50 light:text-black/27">{" · "}</span>
                   )}
                   {priceText != null && (
                     <span>
@@ -700,7 +700,7 @@ export function ModelPicker({
                 </span>
                 <span
                   aria-hidden
-                  className="ml-3 flex gap-3 text-[11px] font-medium text-white/46"
+                  className="ml-3 flex gap-3 text-[11px] font-medium text-white/50"
                 >
                   <kbd
                     className={cn(

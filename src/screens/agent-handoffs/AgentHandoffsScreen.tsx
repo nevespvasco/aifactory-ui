@@ -212,7 +212,7 @@ export function AgentHandoffsScreen({ shell, title, lanes, steps, edges, rows, c
                 <button type="button" aria-label={labels.lane(l.name, l.role, taskCount(l.id))} onClick={() => onSelectLane?.(l.id)} className={cn("flex h-full w-[112.6px] items-center rounded-[5.97px] pl-[4.3px] text-left [background-image:linear-gradient(to_right,rgb(20_20_22)_88%,transparent)]", focusRing)}>
                   {l.icon ? <span aria-hidden className="flex size-[12.8px] shrink-0 items-center justify-center">{l.icon}</span> : <Glyph pattern={l.glyph} color={l.color} opacity={l.glyphOpacity} />}
                   <span className="ml-[9.4px] block w-[75.1px] min-w-0 tracking-[-0.152px]">
-                    <span className="block truncate text-[13.1px] font-medium leading-[16.2px] text-fg">{l.name}</span>
+                    <span className="block truncate text-[13.1px] font-medium leading-[16.2px] text-fg">{l.name}</span>{" "}
                     <span className="mt-[1.7px] block truncate text-[12.1px] leading-[14.5px] text-muted">{l.role}</span>
                   </span>
                 </button>

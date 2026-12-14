@@ -551,7 +551,7 @@ export function AgentBranches({
             <span
               key={s}
               aria-hidden
-              className="absolute top-2 -translate-x-1/2 text-[11px] leading-[14px] tabular-nums text-faint light:text-black/30 after:absolute after:left-1/2 after:top-[14.5px] after:w-px after:bg-[repeating-linear-gradient(to_bottom,rgb(255_255_255/0.09)_0_1px,transparent_1px_3px)] after:h-(--rule-h)"
+              className="absolute top-2 -translate-x-1/2 text-[11px] leading-[14px] tabular-nums text-subtle light:text-black/30 after:absolute after:left-1/2 after:top-[14.5px] after:w-px after:bg-[repeating-linear-gradient(to_bottom,rgb(255_255_255/0.09)_0_1px,transparent_1px_3px)] after:h-(--rule-h)"
               style={{ left: nowCardX - s * pxPerSecond }}
             >
               {l.tick(s)}

@@ -163,7 +163,7 @@ export function LatencyRange({
         <div className="w-[40%] shrink-0 pt-[2.3125rem] pl-[1.125rem] shadow-[inset_-0.5px_0_0_0_rgb(255_255_255/0.08)] @max-[30.5rem]:w-full @max-[30.5rem]:pt-[1.125rem] @max-[30.5rem]:pb-3 @max-[30.5rem]:shadow-[inset_0_-0.5px_0_0_rgb(255_255_255/0.08)]">
           <span className="inline-flex h-5 items-center gap-1 rounded-[0.375rem] bg-card px-2 text-[0.625rem] font-medium tracking-[0.5px] text-fg uppercase ring-card">
             {nowLabel}
-            <span className="text-white/28">·</span>
+            <span className="text-white/50">·</span>
             <b className="font-medium text-[#f45cae] tabular-nums light:text-[#ee3e9e]">
               {f(hi)}
               {unit}
@@ -226,7 +226,7 @@ export function LatencyRange({
                 className={cn(
                   "absolute top-[7.5rem] w-8 text-center text-[0.625rem] leading-[0.875rem] tabular-nums [transition:color_0.16s_ease,left_0.62s_var(--ease-grow)]",
                   on ? "visible" : "invisible",
-                  shown === i ? "text-fg" : "text-white/28",
+                  shown === i ? "text-fg" : "text-white/50",
                 )}
                 style={{ left: col(i), transform: `translateX(calc(-50% - ${i === size - 1 ? 2.5 : 0}px))` }}
               >

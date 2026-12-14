@@ -65,7 +65,7 @@ export const SettingsInput = forwardRef<
         boxClassName,
       )}
     >
-      {prefix && <span className="shrink-0 text-white/46">{prefix}</span>}
+      {prefix && <span className="shrink-0 text-white/50">{prefix}</span>}
       <input ref={ref} className={cn("h-full min-w-0 flex-1 bg-transparent text-white/90 outline-none placeholder:text-white/30", className)} {...input} />
     </div>
   );

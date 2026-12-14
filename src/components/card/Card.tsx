@@ -150,6 +150,7 @@ export function CardOptionGroup({ label, options, value, defaultValue, onValueCh
           {options.map((o) => (
             <li
               key={o.value}
+              role="presentation"
               className="relative min-w-0 flex-1 basis-0 rounded-[10px] bg-surface p-4 text-left ring-card transition-[background-color,box-shadow] duration-[160ms] hover:ring-card-strong has-[[data-state=checked]]:bg-raised has-[[data-state=checked]]:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_rgb(0_0_0/0.4)] has-[:disabled]:opacity-45"
             >
               <RadioGroup.Item

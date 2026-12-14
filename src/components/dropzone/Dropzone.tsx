@@ -443,7 +443,7 @@ export function Dropzone({
                               : t.fileProgress(formatSize(f.uploaded ?? 0), formatSize(f.size))}
                           {f.status === "uploading" && f.hint && (
                             <>
-                              <span className="mx-[5px] text-faint">·</span>
+                              <span className="mx-[5px] text-subtle">·</span>
                               {f.hint}
                             </>
                           )}
@@ -509,7 +509,7 @@ export function Dropzone({
             ) : uploading.length > 0 ? (
               <>
                 <span>{t.uploadingOf(uploading.length, files.length)}</span>
-                <span className="mx-[5px] text-faint">·</span>
+                <span className="mx-[5px] text-subtle">·</span>
                 {t.bytesOf(formatSize(upBytes), formatSize(upTotal))}
               </>
             ) : (

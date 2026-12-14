@@ -304,18 +304,20 @@ export function AgentActivityScreen({
                 {shown
                   .filter((r) => r.group === g.id)
                   .map((r) => (
-                    <li key={r.id} className={cn("flex h-[59.7px] items-center rounded-[8.5px] transition-colors hover:bg-white/[0.03]", r.id === current.id && "bg-white/6 hover:bg-white/6")}>
+                    <li key={r.id} className={cn("relative flex h-[59.7px] items-center rounded-[8.5px] transition-colors hover:bg-white/[0.03]", r.id === current.id && "bg-white/6 hover:bg-white/6")}>
+                      {/* The icon sits outside the row button (positioned over its spacer) so text inside an icon is not read as part of the button's visible label. */}
+                      <span aria-hidden className="pointer-events-none absolute left-[65.7px] top-[16.2px] inline-flex size-[27.3px] items-center justify-center overflow-hidden rounded-[7.7px] bg-white text-[#18181a] [box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_0_rgb(0_0_0/0.05)] [&_svg]:size-[16.2px]">{r.icon}</span>
                       <button
                         type="button"
                         aria-pressed={r.id === current.id}
-                        aria-label={`${r.time}, ${r.title}, ${r.context}, ${r.mode === "own" ? labels.own : labels.approved}`}
+                        aria-label={`${r.time}, ${r.title}, ${r.mode === "own" ? labels.own : labels.approved}, ${r.context}`}
                         onClick={() => choose(r)}
                         className="flex h-full min-w-0 flex-1 items-center gap-[12.8px] rounded-[8.5px] pl-[12.8px] text-left outline-none focus-visible:ring-1 focus-visible:ring-white/40"
                       >
-                        <span className="w-[40.1px] shrink-0 text-[12.71px] tabular-nums text-[#909096]">{r.time}</span>
-                        <span className="inline-flex size-[27.3px] shrink-0 items-center justify-center overflow-hidden rounded-[7.7px] bg-white text-[#18181a] [box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_0_rgb(0_0_0/0.05)] [&_svg]:size-[16.2px]">{r.icon}</span>
+                        <span className="w-[40.1px] shrink-0 text-[12.71px] tabular-nums text-[#909096]">{r.time}</span>{" "}
+                        <span aria-hidden className="size-[27.3px] shrink-0" />
                         <span className={cn("min-w-0 flex-1", r.state === "undone" && "opacity-60")}>
-                          <span className={cn("block truncate text-[13.77px] leading-[18px] text-fg", r.state === "undone" && "line-through")}>{r.title}</span>
+                          <span className={cn("block truncate text-[13.77px] leading-[18px] text-fg", r.state === "undone" && "line-through")}>{r.title}</span>{" "}
                           <span className={cn("flex items-center gap-[6px] text-[12.71px] leading-[18px]", r.state === "undone" ? "text-[#cdcdd0]" : "text-muted")}>
                             <Dot className={cn("mr-[0.8px]", r.state === "undone" ? "bg-white/28" : r.mode === "own" ? "bg-[#4fb0fe]" : "bg-[#e6c24d]")} />
                             {r.mode === "own" ? labels.own : labels.approved}

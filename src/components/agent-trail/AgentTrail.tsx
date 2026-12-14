@@ -138,7 +138,7 @@ function Timer({ seconds, tick }: { seconds: number; tick: boolean }) {
     const t = setInterval(() => setExtra((e) => e + 1), 1000);
     return () => clearInterval(t);
   }, [seconds, tick]);
-  return <span className="w-[26px] text-right text-xs tabular-nums text-faint">{seconds + extra}s</span>;
+  return <span className="w-[26px] text-right text-xs tabular-nums text-subtle">{seconds + extra}s</span>;
 }
 
 /** Vertical trail of an agent's steps with live sub-progress under the running one. */
@@ -231,7 +231,7 @@ export function AgentTrail({
                     <ChevronDown
                       aria-hidden
                       className={cn(
-                        "ml-1 size-3 shrink-0 text-white/45 opacity-0 [transition:opacity_0.14s_ease,rotate_0.2s_var(--ease-out-quint)] group-hover:opacity-100 group-focus-visible:opacity-100",
+                        "ml-1 size-3 shrink-0 text-white/50 opacity-0 [transition:opacity_0.14s_ease,rotate_0.2s_var(--ease-out-quint)] group-hover:opacity-100 group-focus-visible:opacity-100",
                         !expanded && "-rotate-90",
                       )}
                     />
@@ -255,7 +255,7 @@ export function AgentTrail({
                   {tile}
                   <span className={labelCls}>{step.label}</span>
                   <span className={cluster}>
-                    {step.status === "done" && step.duration && <span className="text-right text-xs tabular-nums text-faint">{step.duration}</span>}
+                    {step.status === "done" && step.duration && <span className="text-right text-xs tabular-nums text-subtle">{step.duration}</span>}
                     {step.status === "approval" && (
                       <span className="mr-1 rounded-[6px] bg-[#f2a15c]/14 px-[3px] text-xs font-medium text-[#ffb35c] light:bg-[#f28a2e]/12 light:text-[#b25e00]">{step.badge ?? t.approval}</span>
                     )}
@@ -337,7 +337,7 @@ export function AgentTrail({
                                 <span className={cn("min-w-0 flex-1 truncate text-xs transition-colors", live ? "text-fg-soft" : "text-muted")}>
                                   {sub.label}
                                 </span>
-                                {sub.meta && <span className="ml-2 shrink-0 pr-2 text-[11px] tabular-nums text-faint">{sub.meta}</span>}
+                                {sub.meta && <span className="ml-2 shrink-0 pr-2 text-[11px] tabular-nums text-subtle">{sub.meta}</span>}
                               </motion.li>
                             );
                           })}

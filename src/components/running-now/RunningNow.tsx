@@ -262,7 +262,7 @@ export function RunningNow({
           </span>
           {waiting > 0 && (
             <>
-              <span aria-hidden className="mx-[2.75px] text-white/30 light:text-black/27">
+              <span aria-hidden className="mx-[2.75px] text-white/50 light:text-black/27">
                 ·
               </span>
               <span
@@ -308,7 +308,7 @@ export function RunningNow({
         >
           <h4 className="m-0 flex h-3 items-center gap-1.5 px-3 pt-0 text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-muted mt-3">
             {heading}
-            <span className="tracking-normal tabular-nums text-white/30 light:text-black/27">
+            <span className="tracking-normal tabular-nums text-white/50 light:text-black/27">
               {tasks.length}
             </span>
           </h4>

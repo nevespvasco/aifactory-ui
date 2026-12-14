@@ -106,11 +106,11 @@ export function BreadcrumbExplorer({
                   onClick={() => open(nodes.length - 1, child)}
                   className="flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.8125rem] text-white/90 transition-colors hover:bg-white/3 [&_svg]:shrink-0"
                 >
-                  <span className="flex size-4 shrink-0 items-center justify-center text-white/45 [&_svg]:size-4 [&_svg]:stroke-[1.5]">
+                  <span className="flex size-4 shrink-0 items-center justify-center text-white/50 [&_svg]:size-4 [&_svg]:stroke-[1.5]">
                     {child.icon ?? <Folder aria-hidden />}
                   </span>
                   <span className="min-w-0 flex-1 truncate">{child.label}</span>
-                  {child.meta && <span className="shrink-0 text-xs tabular-nums text-white/45">{child.meta}</span>}
+                  {child.meta && <span className="shrink-0 text-xs tabular-nums text-white/50">{child.meta}</span>}
                   <ChevronRight aria-hidden className="size-3.5 stroke-[1.5] text-white/30" />
                 </button>
               </li>
@@ -118,12 +118,12 @@ export function BreadcrumbExplorer({
           </ul>
         ) : (
           <div className="flex items-start gap-2.5 px-4 pt-4">
-            <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center text-white/45 [&_svg]:size-4 [&_svg]:stroke-[1.5]">
+            <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center text-white/50 [&_svg]:size-4 [&_svg]:stroke-[1.5]">
               {current.icon}
             </span>
             <div className="min-w-0">
               <p className="text-[0.8125rem] leading-5 text-white/90">{current.label}</p>
-              {current.meta && <p className="mt-0.5 text-xs tabular-nums leading-[0.9375rem] text-white/45">{current.meta}</p>}
+              {current.meta && <p className="mt-0.5 text-xs tabular-nums leading-[0.9375rem] text-white/50">{current.meta}</p>}
             </div>
           </div>
         )}

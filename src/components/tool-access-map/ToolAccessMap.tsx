@@ -546,7 +546,7 @@ function CallsView({
   const history = tool.history ?? [];
   const call = history[Math.min(index, history.length - 1)];
   const heading = "block text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-subtle";
-  const stamp = "text-[11px] font-medium leading-[14px] text-white/28 tabular-nums";
+  const stamp = "text-[11px] font-medium leading-[14px] text-white/50 tabular-nums";
   const pre = "m-0 mt-[7px] whitespace-pre-wrap rounded-[7px] bg-white/4 p-2.5 font-mono text-[11.5px] leading-[1.41] text-fg ring-inset-soft";
   return (
     <section aria-label={text.callsOf(tool.name)} className="absolute inset-x-0 bottom-0 top-2 animate-[ui-fade_0.2s_ease_both] rounded-xl bg-card ring-card">

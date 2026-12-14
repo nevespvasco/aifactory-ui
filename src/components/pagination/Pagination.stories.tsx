@@ -62,7 +62,7 @@ function Card(args: React.ComponentProps<typeof Pagination>) {
     <section aria-label="Runs" className="w-[640px] max-w-full overflow-hidden rounded-[10px] bg-[#141416] ring-card light:bg-[#fff]">
       <header className="flex h-11 items-center gap-1.5 px-4 shadow-[inset_0_-0.5px_0_0_rgba(255,255,255,0.08)]">
         <span className="text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-fg-soft">Runs</span>
-        <span className="text-[10px] font-medium leading-3 tabular-nums text-white/28">{args.total.toLocaleString("en-US")}</span>
+        <span className="text-[10px] font-medium leading-3 tabular-nums text-white/50">{args.total.toLocaleString("en-US")}</span>
       </header>
       <ul key={`${page}-${size}`} className="h-[224px] animate-[ui-in_0.22s_cubic-bezier(0.22,1,0.36,1)_both] overflow-hidden py-1 [--in-y:0px]">
         {rows.map((r) => (

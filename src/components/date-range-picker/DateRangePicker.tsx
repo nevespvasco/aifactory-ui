@@ -214,7 +214,7 @@ function RangeMonth({ month, shown, focused, today, weekStartsOn, locale, isDisa
                     sel
                       ? "animate-[ui-drpc-pick_0.38s_cubic-bezier(0.34,1.56,0.64,1)] bg-white/90 font-medium text-[#111113] light:text-[#fcfcfc]"
                       : disabled
-                        ? "text-faint"
+                        ? "text-subtle"
                         : "text-fg hover:bg-white/8",
                     isToday &&
                       "after:absolute after:bottom-[3px] after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-[#0a84ff] after:content-['']",
@@ -608,7 +608,7 @@ export function DateRangePicker({
                               aria-disabled
                               className={cn(
                                 "flex h-7 shrink-0 items-center rounded-[6px] px-2.5 text-[13px] font-medium leading-5",
-                                active ? "bg-white/8 text-fg" : "text-faint",
+                                active ? "bg-white/8 text-fg" : "text-subtle",
                               )}
                             >
                               {p.label}

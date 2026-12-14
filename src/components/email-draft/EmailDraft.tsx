@@ -432,7 +432,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
               <Pencil className="size-[17.5px] p-[2px]" strokeWidth={1.5} />
             </button>
           </ToggleGroup.Root>
-          {hint && <span className="-mr-[4.5px] ml-auto text-[13px] leading-[17.5px] text-faint">{hint}</span>}
+          {hint && <span className="-mr-[4.5px] ml-auto text-[13px] leading-[17.5px] text-subtle">{hint}</span>}
         </div>
       </div>
       </div>

@@ -452,7 +452,7 @@ export function AgentPlan({
               </span>
               {!live && (
                 <>
-                  <span aria-hidden className="absolute left-1 top-2 flex h-5 w-[18px] items-center justify-center text-white/30 opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-visible/row:opacity-100">
+                  <span aria-hidden className="absolute left-1 top-2 flex h-5 w-[18px] items-center justify-center text-white/50 opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-visible/row:opacity-100">
                     <GripVertical className="size-3.5" strokeWidth={1.5} />
                   </span>
                   <button

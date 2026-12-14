@@ -348,7 +348,7 @@ function CardHead({ agent, statusLabel, compact }: { agent: FleetAgent; statusLa
         </span>
         <span className={cn("min-w-0 flex-1", compact && "pt-[1px]")}>
           <span className={cn("block truncate font-medium text-white", compact ? "text-[0.63125rem] leading-[0.8125rem]" : "text-[13px] leading-4")}>{agent.name}</span>
-          <span className={cn("block truncate text-white/45", compact ? "text-[0.525rem] leading-[0.6875rem]" : "text-[11px] leading-[14px]")}>{agent.model}</span>
+          <span className={cn("block truncate text-white/50", compact ? "text-[0.525rem] leading-[0.6875rem]" : "text-[11px] leading-[14px]")}>{agent.model}</span>
         </span>
         <span className={compact ? "-mt-[1px]" : "self-start"}>
           <StatusBadge status={agent.status} label={statusLabel} compact={compact} />
@@ -385,7 +385,7 @@ function Spend({
     <span className={cn("shrink-0 whitespace-nowrap tabular-nums", compact ? "text-[0.58125rem] leading-3" : "text-[11px] leading-[14px]")}>
       <span className={cn("font-medium text-white/90", agent.status === "running" && SHINE)}>{money(liveCost(agent, t))}</span>
       {agent.status !== "queued" && agent.elapsedSeconds != null && (
-        <span className="text-white/45"> · {clock(agent.elapsedSeconds + (ticks(agent.status) ? Math.floor(t) : 0))}</span>
+        <span className="text-white/50"> · {clock(agent.elapsedSeconds + (ticks(agent.status) ? Math.floor(t) : 0))}</span>
       )}
     </span>
   );
@@ -453,7 +453,7 @@ function TaskPopover({
       )}
       <div className={cn("flex items-center justify-between px-1.5", ask ? "h-[31px] border-t border-white/8" : "h-[30px]")}>
         <span className="text-[12px] font-medium leading-4 tabular-nums text-white/90">{l.tasksTitle}</span>
-        <span className="text-[11px] leading-[14px] tabular-nums text-white/45">{l.tasksDone(done, steps.length)}</span>
+        <span className="text-[11px] leading-[14px] tabular-nums text-white/50">{l.tasksDone(done, steps.length)}</span>
       </div>
       <ol className="mt-0.5 rounded-[7px] bg-white/4 p-0.5">
         {steps.map((s, i) => {
@@ -466,7 +466,7 @@ function TaskPopover({
             >
               {s.tool ? <ToolTile tool={s.tool} /> : <span aria-hidden className="size-4 shrink-0" />}
               <span className={cn("min-w-0 flex-1 truncate text-[12px] leading-4", active ? "font-medium text-white" : "text-white/62")}>{s.label}</span>
-              <span className={cn("shrink-0 text-[11px] leading-[14px] tabular-nums", active ? "font-medium text-white/90" : "text-white/45")}>
+              <span className={cn("shrink-0 text-[11px] leading-[14px] tabular-nums", active ? "font-medium text-white/90" : "text-white/50")}>
                 {s.status === "done" ? (
                   <>
                     <span className="sr-only">{l.stepDone} </span>
@@ -693,7 +693,7 @@ export function AgentFleet({
             }}
             tabIndex={a.steps?.length && !disabled ? 0 : undefined}
             aria-haspopup={a.steps?.length ? "dialog" : undefined}
-            aria-expanded={a.steps?.length ? isOpen : undefined}
+            data-open={a.steps?.length ? isOpen : undefined}
             onClick={() => toggle(a)}
             onKeyDown={(e) => onItemKey(e, i, a)}
             className={cn(
@@ -731,7 +731,7 @@ export function AgentFleet({
                 </button>
               ) : (
                 count != null && (
-                  <span className={cn("shrink-0 tabular-nums text-white/45", compact ? "text-[0.58125rem] leading-3" : "text-[11px] leading-[14px]")}>
+                  <span className={cn("shrink-0 tabular-nums text-white/50", compact ? "text-[0.58125rem] leading-3" : "text-[11px] leading-[14px]")}>
                     {l.tasks(count)}
                   </span>
                 )
@@ -813,7 +813,7 @@ export function AgentFleet({
       <div className={cn("flex items-center", compact ? "h-6 pl-1 text-[0.75rem]" : "h-5 text-[12px]")}>
         {icon ?? <FleetMark />}
         <h3 className={cn("font-medium text-white", compact ? "ml-2 text-[0.8125rem]" : "ml-[9px] text-[13px] leading-4")}>{title}</h3>
-        <p className="ml-auto flex items-center gap-2.5 whitespace-nowrap leading-4 tabular-nums text-white/45">
+        <p className="ml-auto flex items-center gap-2.5 whitespace-nowrap leading-4 tabular-nums text-white/50">
           <span>{l.fleetSize(agents.length, all.length)}</span>
           <span>{l.running(running)}</span>
           {needs > 0 && <span>{l.needYou(needs)}</span>}
@@ -871,7 +871,7 @@ export function AgentFleet({
                   <CardHead agent={a} statusLabel={l.status[a.status]} compact={compact} />
                   <span
                     className={cn(
-                      "flex items-center gap-[5px] text-white/45",
+                      "flex items-center gap-[5px] text-white/50",
                       compact ? "mt-[0.375rem] h-3 text-[0.58125rem] leading-3" : "mt-2 h-4 text-[11px] leading-[14px]",
                     )}
                   >

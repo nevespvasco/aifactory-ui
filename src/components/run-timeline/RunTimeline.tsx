@@ -80,7 +80,7 @@ export interface RunTimelineProps extends Omit<HTMLAttributes<HTMLOListElement>,
 }
 
 const glyph: Record<TimelineStepStatus, ReactNode> = {
-  pending: <Circle className="text-faint" />,
+  pending: <Circle className="text-subtle" />,
   running: <LoaderCircle className="animate-spin text-info" />,
   waiting: <Pause className="text-warning" />,
   succeeded: <Check className="text-success" />,

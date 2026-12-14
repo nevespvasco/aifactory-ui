@@ -229,8 +229,8 @@ function IssueRef({ issue, className }: { issue: AgentIssue; className?: string 
   const RefIcon = REF_ICON[issue.refKind ?? "issue"];
   return (
     <span className={cn("flex min-w-0 items-center", className)}>
-      <RefIcon aria-hidden className="size-3.5 shrink-0 text-white/45" strokeWidth={1.75} />
-      <span className="ml-1 min-w-0 truncate text-xs font-medium tracking-[-0.15px] tabular-nums text-white/45">{issue.refLabel}</span>
+      <RefIcon aria-hidden className="size-3.5 shrink-0 text-white/50" strokeWidth={1.75} />
+      <span className="ml-1 min-w-0 truncate text-xs font-medium tracking-[-0.15px] tabular-nums text-white/50">{issue.refLabel}</span>
     </span>
   );
 }
@@ -241,7 +241,7 @@ function IssueCardBody({ issue, agentStatusLabel, t, active }: { issue: AgentIss
       <div className="flex h-6 items-center">
         <IssueTile issue={issue} />
         <IssueRef issue={issue} className="ml-2" />
-        <span className="ml-auto shrink-0 pl-3 text-xs tracking-[-0.15px] text-white/45">{issue.time}</span>
+        <span className="ml-auto shrink-0 pl-3 text-xs tracking-[-0.15px] text-white/50">{issue.time}</span>
       </div>
       <h3 className="mt-2.5 truncate text-[0.875rem] font-medium leading-5 tracking-[-0.15px] text-white">{issue.title}</h3>
       <p className="mt-1 line-clamp-2 text-[0.8125rem] leading-5 tracking-[-0.15px] text-white/62">{issue.description}</p>
@@ -256,14 +256,14 @@ function IssueCardBody({ issue, agentStatusLabel, t, active }: { issue: AgentIss
           <span
             key={i}
             title={s.title}
-            className={cn("flex items-center gap-1 tracking-[-0.15px] tabular-nums [&_svg]:size-3.5 [&_svg]:text-white/45", s.icon || i === 0 ? "ml-2.5" : "ml-2")}
+            className={cn("flex items-center gap-1 tracking-[-0.15px] tabular-nums [&_svg]:size-3.5 [&_svg]:text-white/50", s.icon || i === 0 ? "ml-2.5" : "ml-2")}
           >
             {s.icon}
             {s.label}
           </span>
         ))}
         {issue.agent && (
-          <span className="ml-auto flex shrink-0 items-center gap-2 pl-3 tracking-[-0.15px] text-white/45">
+          <span className="ml-auto flex shrink-0 items-center gap-2 pl-3 tracking-[-0.15px] text-white/50">
             <span>
               {issue.agent.name} {issue.agent.status ?? agentStatusLabel}
             </span>
@@ -508,7 +508,7 @@ export function AgentIssueStack({
           <button type="button" aria-label={t.previous} disabled={!canPrev} onClick={() => go(index - 1)} className={pagerBtn}>
             <ChevronLeft aria-hidden className="size-4" strokeWidth={1.75} />
           </button>
-          <span role="status" aria-label={`${t.issuePrefix}${n ? index + 1 : 0} / ${n}`} className="w-[3.75rem] text-center text-xs tracking-[-0.15px] text-white/45 tabular-nums">
+          <span role="status" aria-label={`${t.issuePrefix}${n ? index + 1 : 0} / ${n}`} className="w-[3.75rem] text-center text-xs tracking-[-0.15px] text-white/50 tabular-nums">
             {n ? index + 1 : 0} / {n}
           </span>
           <button type="button" aria-label={t.next} disabled={!canNext} onClick={() => go(index + 1)} className={pagerBtn}>

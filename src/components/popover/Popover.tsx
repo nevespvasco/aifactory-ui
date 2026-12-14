@@ -125,6 +125,7 @@ export function Popover({
       </RadixPopover.Trigger>
       <PortalIf enabled={portal}>
         <RadixPopover.Content
+          aria-label={title ?? labels?.options}
           side={side}
           align={align}
           sideOffset={6}

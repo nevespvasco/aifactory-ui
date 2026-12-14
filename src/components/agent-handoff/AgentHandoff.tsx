@@ -503,7 +503,7 @@ export function AgentHandoff({
           }}
           className="rounded-[14px] bg-card px-3.5 pt-4 pb-3 text-left [box-shadow:0_0_0_1px_rgb(255_255_255/0.08),0_10px_16px_-6px_rgb(0_0_0/0.5)]"
         >
-          <header className="flex h-[26px] items-center @max-[40rem]:h-auto @max-[40rem]:flex-col @max-[40rem]:items-start @max-[40rem]:gap-1 @max-[40rem]:[&>*]:ml-0 @max-[40rem]:[&>*]:mr-0 @max-[40rem]:[&>div]:w-full">
+          <header role="none" className="flex h-[26px] items-center @max-[40rem]:h-auto @max-[40rem]:flex-col @max-[40rem]:items-start @max-[40rem]:gap-1 @max-[40rem]:[&>*]:ml-0 @max-[40rem]:[&>*]:mr-0 @max-[40rem]:[&>div]:w-full">
             {agent.icon && <Tile className="mr-2 size-[26px] rounded-[7px] [&_svg]:size-3.5">{agent.icon}</Tile>}
             <div className="min-w-0 flex-1">
               <h3 className="truncate text-[13px] leading-4 font-medium text-white">{agent.name}</h3>
@@ -553,7 +553,7 @@ export function AgentHandoff({
                     )}
                   </>
                 ) : (
-                  <span className="truncate text-white/28">{readyLabel}</span>
+                  <span className="truncate text-white/50">{readyLabel}</span>
                 )}
             </Swap>
           </div>
@@ -583,7 +583,7 @@ export function AgentHandoff({
               {task.brief && <p className="text-[12.5px] leading-[17px] text-fg-soft">{task.brief}</p>}
               {task.tools && task.tools.length > 0 && (
                 <>
-                  <p className="mt-3 text-[11px] leading-3.5 font-medium text-white/28">{t.tools}</p>
+                  <p className="mt-3 text-[11px] leading-3.5 font-medium text-white/50">{t.tools}</p>
                   <ul className="mt-1.5 flex flex-col gap-0.5">
                     {task.tools.map((tool, i) => (
                       <li key={tool.id} className="flex animate-[ui-ahc-in_0.26s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center gap-2 py-[5px] text-[12px] leading-4" style={{ animationDelay: `${i * 0.04}s` }}>
@@ -622,7 +622,7 @@ export function AgentHandoff({
           WebkitMaskImage: "linear-gradient(to bottom, #000 calc(100% - 52px), transparent calc(100% - 4px))",
         }}
       >
-        <header className="flex h-[30px] items-center px-2 text-[11.5px] font-medium text-subtle">
+        <header role="none" className="flex h-[30px] items-center px-2 text-[11.5px] font-medium text-subtle">
           {from?.icon && <Tile className="mr-[5px] size-4 rounded-[4px] [&_svg]:size-2.5">{from.icon}</Tile>}
           <span className="truncate">{from?.name}</span>
           <ArrowRight aria-hidden className="mx-[7px] size-3 shrink-0 text-white/28" strokeWidth={1.5} />

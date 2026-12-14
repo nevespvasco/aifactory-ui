@@ -221,7 +221,7 @@ function Glyph({
   return (
     <span
       aria-hidden
-      className={cn("relative block shrink-0", tint ? TINT : !color && "text-white/28")}
+      className={cn("relative block shrink-0", tint ? TINT : !color && "text-white/50")}
       style={{ ...tintStyle(tint), width: box, height: box, color: color === "inherit" ? undefined : color }}
     >
       {pattern.split("").map((c, i) => {
@@ -541,7 +541,7 @@ export function HandoffRelay({
                 <span
                   className={cn(
                     "grid size-[38px] place-items-center rounded-[9px] bg-surface group-focus-visible/agent:outline group-focus-visible/agent:outline-2 group-focus-visible/agent:outline-offset-2 group-focus-visible/agent:outline-white/40",
-                    reached ? TINT : "text-white/28",
+                    reached ? TINT : "text-white/50",
                     open ? tileOpen : "ring-card",
                     !reduce && state === "active" && "animate-[ui-handoff-relay-take_0.52s_cubic-bezier(0.32,0.72,0.24,1)]",
                   )}
@@ -621,7 +621,7 @@ export function HandoffRelay({
                   {handoff ? (
                     <>
                       <span className="text-fg">{agents[from]?.name}</span>
-                      <span className="ml-[5px] mr-[5.5px] text-white/28" aria-label={text.to}>
+                      <span className="ml-[5px] mr-[5.5px] text-white/50" aria-label={text.to}>
                         →
                       </span>
                       <span className="text-fg">{agents[to].name}</span>
@@ -660,7 +660,7 @@ export function HandoffRelay({
                 <span className="text-fg">{current?.name}</span>
                 {current?.status && (
                   <>
-                    <span className="whitespace-pre text-white/28"> · </span>
+                    <span className="whitespace-pre text-white/50"> · </span>
                     <span className="text-fg-soft">{current.status}</span>
                   </>
                 )}
@@ -672,7 +672,7 @@ export function HandoffRelay({
           type="button"
           aria-label={text.restartRun}
           onClick={restart}
-          className="mr-1 grid size-7 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-white/45 outline-none transition-colors duration-[160ms] hover:bg-white/5 hover:text-white/70 focus-visible:ring-2 focus-visible:ring-white/40"
+          className="mr-1 grid size-7 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-white/50 outline-none transition-colors duration-[160ms] hover:bg-white/5 hover:text-white/70 focus-visible:ring-2 focus-visible:ring-white/40"
         >
           <RotateCcw className="size-4" />
         </button>
@@ -683,11 +683,11 @@ export function HandoffRelay({
           className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[6px] border-0 bg-card pl-1.5 pr-2.5 text-[13px] font-medium leading-4 text-white outline-none ring-card transition-colors duration-[160ms] hover:bg-white/8 focus-visible:ring-2 focus-visible:ring-white/40"
         >
           {done ? (
-            <RotateCcw className="size-4 text-white/45" />
+            <RotateCcw className="size-4 text-white/50" />
           ) : playing ? (
-            <Pause className="size-4 text-white/45" fill="currentColor" strokeWidth={0} />
+            <Pause className="size-4 text-white/50" fill="currentColor" strokeWidth={0} />
           ) : (
-            <Play className="size-4 text-white/45" fill="currentColor" strokeWidth={0} />
+            <Play className="size-4 text-white/50" fill="currentColor" strokeWidth={0} />
           )}
           {done ? replayLabel : playing ? pauseLabel : resumeLabel}
         </button>
@@ -795,7 +795,7 @@ function AgentCard({
           type="button"
           aria-label={text.close}
           onClick={onClose}
-          className="-mr-1 grid size-[22px] cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-white/45 outline-none transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-white/40"
+          className="-mr-1 grid size-[22px] cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-white/50 outline-none transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-white/40"
         >
           <X className="size-3.5" />
         </button>
@@ -852,7 +852,7 @@ function AgentCard({
         onClick={() => onJump(jump)}
         className="mx-auto mt-2.5 flex h-7 cursor-pointer items-center gap-1.5 rounded-[6px] border-0 bg-card px-2.5 text-[13px] font-medium leading-4 text-white outline-none ring-card transition-colors hover:bg-white/8 focus-visible:ring-2 focus-visible:ring-white/40"
       >
-        <CornerDownRight className="size-3 text-white/45" />
+        <CornerDownRight className="size-3 text-white/50" />
         {fill(text.jumpTo, { time: sec(jump) })}
       </button>
     </div>

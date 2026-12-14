@@ -44,7 +44,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const Label = ({ children, id }: { children: string; id?: string }) => (
-  <p id={id} className="m-0 text-[12px] font-medium leading-4 text-white/46 light:text-muted">{children}</p>
+  <p id={id} className="m-0 text-[12px] font-medium leading-4 text-white/50 light:text-muted">{children}</p>
 );
 
 /**

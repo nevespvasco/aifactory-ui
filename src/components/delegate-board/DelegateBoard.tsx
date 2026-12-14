@@ -473,7 +473,7 @@ export function DelegateBoard({
                             )}
                           </p>
                           <p className="mt-[3px] flex gap-[6.5px] text-[12.6px] leading-[15px] text-subtle">
-                            {a.model} <span className="text-white/28 tabular-nums">{text.perMinute(money(a.rate))}</span>
+                            {a.model} <span className="text-white/50 tabular-nums">{text.perMinute(money(a.rate))}</span>
                           </p>
                         </div>
                         {target ? (

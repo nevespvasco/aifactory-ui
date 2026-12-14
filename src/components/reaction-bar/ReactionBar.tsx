@@ -130,7 +130,7 @@ export function ReactionBar({
             <span
               key={String(on)}
               className={cn(
-                "flex size-[21px] items-center justify-center text-white/46 transition-colors duration-160 group-hover:text-white/90 group-data-[on]:text-(--rb-fg) [&_svg]:size-[21px] [&_svg]:stroke-[1.5]",
+                "flex size-[21px] items-center justify-center text-white/50 transition-colors duration-160 group-hover:text-white/90 group-data-[on]:text-(--rb-fg) [&_svg]:size-[21px] [&_svg]:stroke-[1.5]",
                 on && item.toggle && "animate-[ui-rbc-pop_0.32s_cubic-bezier(0.65,0,0.35,1)]",
                 on && item.fillWhenActive && "[&_svg]:fill-current",
               )}

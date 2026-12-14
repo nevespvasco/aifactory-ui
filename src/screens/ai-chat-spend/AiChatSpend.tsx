@@ -199,7 +199,7 @@ function BarCard({ c, fmt, onBarSelect }: { c: AiChatSpendProps["chart"]; fmt: A
         {c.yTicks.map((v) => (
           <div key={v} aria-hidden>
             <span className="absolute left-[67.4px] w-[716px] border-t-[0.5px] border-white/8" style={{ top: at(v) }} />
-            <span className="absolute left-0 w-[57.2px] -translate-y-1/2 text-right text-[12.71px] leading-[16px] tabular-nums text-white/46" style={{ top: at(v) }}>{fmt(v, "barAxis")}</span>
+            <span className="absolute left-0 w-[57.2px] -translate-y-1/2 text-right text-[12.71px] leading-[16px] tabular-nums text-white/50" style={{ top: at(v) }}>{fmt(v, "barAxis")}</span>
           </div>
         ))}
         <div role="group" aria-label={c.groupLabel ?? c.hint} className="absolute left-[67.4px] flex w-[716px] gap-[13.6px] px-[8.5px]" style={{ top: PLOT_TOP, height: PLOT_H }}>
@@ -209,11 +209,11 @@ function BarCard({ c, fmt, onBarSelect }: { c: AiChatSpendProps["chart"]; fmt: A
               <button
                 key={b.label}
                 type="button"
-                aria-label={`${b.label}: ${fmt(b.amount ?? sum, "barFull")}`}
+                aria-label={`${b.total}, ${b.label}: ${fmt(b.amount ?? sum, "barFull")}`}
                 onClick={() => onBarSelect?.(b.label)}
                 className={cn("flex h-full shrink-0 flex-col items-center justify-end", COL_W)}
               >
-                <span className="mb-[7.7px] text-[12.71px] leading-[16px] tabular-nums text-white/46">{b.total}</span>
+                <span className="mb-[7.7px] text-[12.71px] leading-[16px] tabular-nums text-white/50">{b.total}</span>
                 <span className="flex w-[67.4px] flex-col-reverse gap-[1.7px]">
                   {b.segments.map((v, k) => (
                     <i key={k} className="block" style={{ height: `${(v / span) * PLOT_H}px`, background: b.colors[k] }} />

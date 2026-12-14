@@ -159,7 +159,7 @@ export function ScreenBreadcrumb({
         if (grouped)
           return (
             <span key={c.id} className="flex items-center gap-2">
-              {i > 0 && <span className="text-faint">/</span>}
+              {i > 0 && <span className="text-subtle">/</span>}
               {onSelect && !last ? (
                 <button type="button" onClick={() => onSelect(c.id, c)} className="text-muted transition-colors hover:text-fg">
                   {c.label}
@@ -171,7 +171,7 @@ export function ScreenBreadcrumb({
           );
         return [
           i > 0 && (
-            <span key={`${c.id}-sep`} className="text-faint">
+            <span key={`${c.id}-sep`} className="text-subtle">
               /
             </span>
           ),

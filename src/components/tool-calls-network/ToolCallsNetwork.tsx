@@ -758,7 +758,7 @@ export function ToolCallsNetwork({
           style={{ "--tcn-now": `${509 + nowX}px` } as CSSProperties}
         >
           <div role="row" className={cn(GRID, "h-7 items-center [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.08)]")}>
-            <span role="columnheader" aria-label={text.columnStatus} className="h-full" />
+            <span role="columnheader" className="h-full"><span className="sr-only">{text.columnStatus}</span></span>
             <span role="columnheader" aria-sort={ariaSort("name")} className="flex h-full items-center">
               {sortButton("name", text.columnName, "start")}
             </span>
@@ -864,7 +864,7 @@ export function ToolCallsNetwork({
                       {agent && <AgentGlyph agent={agent} running={running} />}
                       <span className="ml-2 truncate leading-4 text-fg-soft">{agent?.name ?? c.agent}</span>
                     </span>
-                    <span role="gridcell" className={cn("flex h-full items-center justify-end tabular-nums", running && c.kind !== "llm" ? "text-white/28" : "text-fg-soft")}>
+                    <span role="gridcell" className={cn("flex h-full items-center justify-end tabular-nums", running && c.kind !== "llm" ? "text-white/50" : "text-fg-soft")}>
                       {c.kind === "llm" && c.liveTokens != null
                         ? text.tokensShort(formatTokens(c.liveTokens))
                         : running || c.size == null

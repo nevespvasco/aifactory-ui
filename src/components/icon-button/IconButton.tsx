@@ -21,13 +21,13 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
 
 const variants: Record<IconButtonVariant, string> = {
   secondary:
-    "bg-[#1b1b1e] text-white/45 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)] " +
+    "bg-[#1b1b1e] text-white/50 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)] " +
     "hover:text-white/90 hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)] " +
     "aria-pressed:bg-white/9 aria-pressed:text-white/90 aria-pressed:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)] " +
     "light:bg-surface light:text-muted light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_1px_-1px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.05)] light:hover:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_1px_-1px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.05)] " +
     "light:hover:bg-raised light:hover:text-fg light:aria-pressed:bg-raised light:aria-pressed:text-fg light:aria-pressed:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_1px_-1px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.05)]",
   ghost:
-    "text-white/45 hover:bg-white/6 hover:text-white/90 aria-pressed:bg-white/9 aria-pressed:text-white/90 aria-pressed:hover:bg-white/6 " +
+    "text-white/50 hover:bg-white/6 hover:text-white/90 aria-pressed:bg-white/9 aria-pressed:text-white/90 aria-pressed:hover:bg-white/6 " +
     "light:text-muted light:hover:bg-raised light:hover:text-fg light:aria-pressed:bg-raised light:aria-pressed:text-fg light:aria-pressed:hover:bg-raised",
   solid: "bg-white/90 text-[#161618] hover:bg-white/82 light:bg-solid light:text-solid-fg light:hover:bg-solid-hover",
   danger: "bg-[#3e2a2a] text-[#ff8a7a] hover:bg-[#4a3030] light:bg-danger-bg light:text-danger light:hover:bg-danger-bg-hover",

@@ -755,7 +755,7 @@ export function OnboardingPreview({ top = 0, labels, workspace, crumb, tabs, sta
       {sidebar}
       <At x={144} y={5} w={526.5} h={1183.5} className={cn("bg-[#18181a]", ringRef)} style={{ borderRadius: u(6) }}>
         <At x={0} y={0} w={526.5} h={30} className={hairBottom}>
-          <PanelLeft aria-hidden className="absolute text-white/42" style={{ left: u(10), top: u(10.5), width: u(8.5), height: u(8.5) }} />
+          <PanelLeft aria-hidden className="absolute text-white/50" style={{ left: u(10), top: u(10.5), width: u(8.5), height: u(8.5) }} />
           {crumb ? (
             <At x={26} y={10} className="whitespace-nowrap text-[13.77px] font-medium text-white/60" style={{ lineHeight: u(10) }}>{crumb}</At>
           ) : (
@@ -778,7 +778,7 @@ export function OnboardingPreview({ top = 0, labels, workspace, crumb, tabs, sta
                 <At x={8.5} y={7.5} w={244} className="text-[13.77px] text-white/92" style={{ lineHeight: u(11.25) }}>{assistant.greeting}</At>
               </At>
               <At x={10} y={83} className="flex items-center whitespace-nowrap" style={{ gap: u(4.5), height: u(9.5) }}>
-                <span className="text-[12.71px] text-white/42" style={{ lineHeight: u(9.5) }}>{assistant.answersToLabel}</span>
+                <span className="text-[12.71px] text-white/50" style={{ lineHeight: u(9.5) }}>{assistant.answersToLabel}</span>
                 <Pill tone="info">{assistant.answersTo}</Pill>
               </At>
             </>

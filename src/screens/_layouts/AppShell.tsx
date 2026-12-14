@@ -309,7 +309,7 @@ const row =
   "group/nav flex h-[31.75px] w-full items-center gap-[8.5px] rounded-[8.5px] px-[6.75px] text-left text-[13.77px] text-white/62 transition-colors " +
   "outline-none focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60 not-data-[active=true]:hover:bg-white/5 hover:text-white/90 " +
   "data-[active=true]:bg-white/8 light:data-[active=true]:bg-black/[0.055] data-[active=true]:font-medium data-[active=true]:text-white/90 " +
-  "[&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:stroke-[1.5] [&>svg]:text-white/45 data-[active=true]:[&>svg]:text-white/90";
+  "[&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:stroke-[1.5] [&>svg]:text-white/50 data-[active=true]:[&>svg]:text-white/90";
 
 /** Sidebar navigation list shared by AppShell and SettingsLayout. */
 export function AppNav({
@@ -338,7 +338,7 @@ export function AppNav({
         <div key={s.id} className={cn("flex flex-col", collapsed && "items-center gap-1")}>
           {s.label && !collapsed && (
             <div
-              className="px-[6.75px] pb-[4.5px] pt-[6.75px] text-[13.24px] leading-[17px] text-white/45"
+              className="px-[6.75px] pb-[4.5px] pt-[6.75px] text-[13.24px] leading-[17px] text-white/50"
               style={labelGap === undefined ? undefined : { paddingBottom: labelGap }}
             >
               {s.label}
@@ -452,7 +452,7 @@ export function AppShell({
                 aria-label={t.toggleSidebar}
                 aria-expanded={false}
                 onClick={onToggleSidebar}
-                className="inline-flex size-[29.75px] items-center justify-center rounded-[8.5px] text-white/45 outline-none transition-colors hover:bg-white/5 hover:text-white/90 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60"
+                className="inline-flex size-[29.75px] items-center justify-center rounded-[8.5px] text-white/50 outline-none transition-colors hover:bg-white/5 hover:text-white/90 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60"
               >
                 <PanelLeft className="size-[17px] stroke-[1.5]" />
               </button>
@@ -479,7 +479,7 @@ export function AppShell({
               aria-label={t.toggleSidebar}
               aria-expanded={railToggle ? true : undefined}
               onClick={onToggleSidebar}
-              className="inline-flex size-[29.75px] shrink-0 items-center justify-center rounded-[8.5px] text-white/45 outline-none transition-colors hover:bg-white/5 hover:text-white/90 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60"
+              className="inline-flex size-[29.75px] shrink-0 items-center justify-center rounded-[8.5px] text-white/50 outline-none transition-colors hover:bg-white/5 hover:text-white/90 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60"
             >
               <PanelLeft className="size-[17px] stroke-[1.5]" />
             </button>
@@ -493,7 +493,7 @@ export function AppShell({
             aria-expanded={searchExpanded}
             aria-label={rail ? searchPlaceholder : undefined}   // expanded: the visible text is the accessible name
             className={cn(
-              "flex shrink-0 items-center rounded-[8.5px] bg-surface text-[13.77px] text-white/46 outline-none ring-card transition-[color,box-shadow] hover:text-white/62",
+              "flex shrink-0 items-center rounded-[8.5px] bg-surface text-[13.77px] text-white/50 outline-none ring-card transition-[color,box-shadow] hover:text-white/62",
               "hover:[box-shadow:0_0_0_0.5px_rgba(255,255,255,0.16),0_1px_2px_0_rgba(0,0,0,0.4)] focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60",
               rail ? "mb-3 size-8 justify-center" : "mb-[12.75px] h-[31.5px] w-full gap-[8.5px] pl-[8.5px] pr-[6px]",
             )}
@@ -504,7 +504,7 @@ export function AppShell({
               <>
                 <span className="flex-1 truncate text-left">{searchPlaceholder}</span>
                 {searchShortcut && (
-                  <kbd className="rounded-[4.25px] px-[4.6px] font-sans text-[11.66px] leading-[14.5px] text-white/46 ring-inset">{searchShortcut}</kbd>
+                  <kbd className="rounded-[4.25px] px-[4.6px] font-sans text-[11.66px] leading-[14.5px] text-white/50 ring-inset">{searchShortcut}</kbd>
                 )}
               </>
             )}

@@ -635,7 +635,7 @@ export function RunControls({
                   <path d="M2.5 9.5h9" />
                 </svg>
                 <span className="flex-1 truncate text-[12.5px] text-fg">{q.text}</span>
-                {i === 0 && <span className="text-[11.5px] text-faint">{text.next}</span>}
+                {i === 0 && <span className="text-[11.5px] text-subtle">{text.next}</span>}
                 <button
                   type="button"
                   aria-label={text.removeQueued(q.text)}

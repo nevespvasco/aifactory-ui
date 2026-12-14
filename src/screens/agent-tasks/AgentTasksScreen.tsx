@@ -84,8 +84,8 @@ const defaultLabels: AgentTasksLabels = {
   total: (n) => `${n} active`,
   show: "Show",
   detail: "Task",
-  row: (t, needs) => [t.title, t.activity, t.needsYou ? needs : "", `${t.progress.replace("/", " of ")} steps`, `${t.agents} artifacts`, `updated ${t.age}`].filter(Boolean).join(", "),
-  group: (g) => `${g.name}, ${g.tasks.length} tasks`,
+  row: (t, needs) => [t.title, t.activity, t.needsYou ? needs : "", `${t.progress} (steps) ${t.agents} (artifacts) ${t.age} (updated)`].filter(Boolean).join(", "),
+  group: (g) => `${g.name} ${g.tasks.length} tasks`,
   decideIn: (q) => `Decide in Inbox: ${q}`,
   stepDone: ", done",
   stepWaiting: ", waiting on you",
@@ -290,6 +290,7 @@ export function AgentTasksScreen({
               {closed[g.id] ? <ChevronRight aria-hidden className="size-[14.5px] shrink-0 stroke-[1.5] text-[#909096]" /> : <ChevronDown aria-hidden className="size-[14.5px] shrink-0 stroke-[1.5] text-[#909096]" />}
               <Folder aria-hidden className="ml-[7.7px] size-[14.5px] shrink-0 stroke-[1.5] text-fg-soft" />
               <span className="ml-[6.8px] text-[13.77px] font-medium text-fg">{g.name}</span>
+              {" "}
               <span className={cn("ml-[6px]", dim)}>{g.tasks.length}</span>
             </div>
             {!closed[g.id] && g.tasks.map((k) => (
@@ -305,10 +306,15 @@ export function AgentTasksScreen({
               >
                 <StateIcon s={k.state} color={k.color} />
                 <span className="ml-[14.55px] shrink-0 whitespace-nowrap text-[13.77px] text-fg">{k.title}</span>
+                {" "}
                 <span className="ml-[10.2px] min-w-0 flex-1 truncate text-[13.77px] text-muted @max-[38rem]/main:basis-full">{k.activity}</span>
+                {" "}
                 <span className="mr-[22.1px] flex w-[71.7px] shrink-0 justify-end">{k.needsYou && <StatusTag tone="warning">{needsYou}</StatusTag>}</span>
+                {" "}
                 <span className={cn("w-[43.5px] shrink-0", dim)}>{k.progress}</span>
+                {" "}
                 <span className={cn("flex w-[28.3px] shrink-0 items-center gap-[4.3px]", dim)}><Layers aria-hidden className="size-[13.65px] shrink-0 stroke-[1.5]" />{k.agents}</span>
+                {" "}
                 <span className="w-[40px] shrink-0 text-right text-[12.71px] tabular-nums text-muted">{k.age}</span>
               </div>
             ))}

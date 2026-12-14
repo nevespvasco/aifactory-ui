@@ -316,7 +316,7 @@ function WeekGrid({
             <button type="button" aria-label={labels.nextWeek} onClick={onNext} className={cn(iconBtn, "ml-[2.6px] text-fg-soft")}><ChevronRight /></button>
           </div>
           {days.map((d) => (
-            <div key={d.id} className={cn("flex-1 pt-[6.8px] text-center text-[12.71px] leading-[16.2px] tabular-nums", bg, d.today ? "text-white" : "text-white/45")}>
+            <div key={d.id} className={cn("flex-1 pt-[6.8px] text-center text-[12.71px] leading-[16.2px] tabular-nums", bg, d.today ? "text-white" : "text-white/50")}>
               <span>{d.date}</span> {d.weekday}
             </div>
           ))}
@@ -325,7 +325,7 @@ function WeekGrid({
           <div className="relative flex" style={{ height: hours.length * hourHeight }}>
             <div className={cn("sticky left-0 z-[2] w-[84.5px] shrink-0", bg)}>
               {hours.map((h) => (
-                <span key={h} className="absolute left-[17px] whitespace-nowrap text-[12.71px] leading-[16.2px] tabular-nums text-white/45" style={{ top: y(h) - 8.5 }}>
+                <span key={h} className="absolute left-[17px] whitespace-nowrap text-[12.71px] leading-[16.2px] tabular-nums text-white/50" style={{ top: y(h) - 8.5 }}>
                   {formatHour(h)}
                 </span>
               ))}
@@ -386,7 +386,7 @@ export function ScheduleScreen({
         <div className="mt-[8.5px] flex h-[25.6px] shrink-0 items-center">
           <h2 className="flex items-baseline gap-[6px] text-[12.71px] font-medium text-subtle">
             {l.upNext}
-            <span className="font-normal text-white/34">{upNextDate}</span>
+            <span className="font-normal text-white/50">{upNextDate}</span>
           </h2>
           <span className="ml-auto flex gap-[1.7px]">
             <button type="button" aria-label={l.earlier} onClick={onEarlier} className={iconBtn}><ChevronLeft /></button>

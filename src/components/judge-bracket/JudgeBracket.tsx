@@ -158,7 +158,7 @@ function connector(x: number, y1: number, y2: number) {
 }
 
 const JudgeMark = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden className="text-white/45">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden className="text-white/50">
     <path d="M2 3.5h2.5v9H2M4.5 8h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     <circle cx="11.5" cy="8" r="2.3" fill="currentColor" />
   </svg>
@@ -414,7 +414,7 @@ export function JudgeBracket({
       <header className="flex h-5 items-center gap-2 px-0.5">
         <JudgeMark />
         <span className="text-[13px] leading-4 font-medium text-white">{title}</span>
-        <span className="min-w-0 flex-1 truncate text-[13px] leading-4 text-white/45">{task}</span>
+        <span className="min-w-0 flex-1 truncate text-[13px] leading-4 text-white/50">{task}</span>
         <span
           className={cn(
             "mr-[1.4375rem] flex h-[18px] items-center gap-[3.5px] rounded-[4px] pr-1.5 pl-[3.5px] text-[11px] leading-[14px] font-medium transition-opacity duration-200",
@@ -432,14 +432,14 @@ export function JudgeBracket({
           )}
           {status === "done" ? text.done : judgingLabel}
         </span>
-        <span className="shrink-0 text-[12px] leading-[15px] text-white/45 tabular-nums" aria-live="polite">
+        <span className="shrink-0 text-[12px] leading-[15px] text-white/50 tabular-nums" aria-live="polite">
           {text.progress(roundLabels[roundOf(live)], decided, TOTAL)}
         </span>
       </header>
 
       <div className="mt-[9px] grid h-4 items-center text-[10px] font-medium tracking-[0.5px] uppercase" style={{ gridTemplateColumns: `${COL_X[1]}px ${COL_X[2] - COL_X[1]}px 1fr`, ...fitStyle }}>
         {roundLabels.map((l, r) => (
-          <span key={l} className={r === activeRound ? "text-white/45" : "text-white/28"}>
+          <span key={l} className={r === activeRound ? "text-white/50" : "text-white/50"}>
             {l}
           </span>
         ))}
@@ -455,7 +455,7 @@ export function JudgeBracket({
       <section aria-label={text.panel} className={cn("mt-[18px] rounded-xl bg-card px-3.5 pt-3.5 pb-3 ring-card", !reduce && "animate-[ui-fade_0.22s_ease_both]")}>
         <div className="flex h-4 items-center justify-between gap-4">
           <span className="text-[13px] leading-4 font-medium text-white">{matchTitle(shown)}</span>
-          <span className="truncate text-[12px] leading-[15px] text-white/45">{panelStatus}</span>
+          <span className="truncate text-[12px] leading-[15px] text-white/50">{panelStatus}</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 @max-[34rem]:grid-cols-1">
           {[a, b].map((e, k) => {
@@ -470,7 +470,7 @@ export function JudgeBracket({
                     <span className={cn("ml-auto text-[12px] tabular-nums", out ? "text-subtle" : "text-muted")}>{results[shown]?.scores[k] !== undefined ? formatScore(results[shown].scores[k]) : undefined}</span>
                   )}
                 </div>
-                {e.meta && <p className="mt-[5px] truncate text-[11px] leading-3.5 text-white/28 tabular-nums">{e.meta}</p>}
+                {e.meta && <p className="mt-[5px] truncate text-[11px] leading-3.5 text-white/50 tabular-nums">{e.meta}</p>}
                 {(e.summary || e.snippet || e.fails) && (
                   <p
                     role="group"

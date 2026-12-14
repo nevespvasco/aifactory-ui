@@ -193,7 +193,7 @@ function PanelComment({
       <div className="flex h-5 items-center gap-2">
         <Face author={author} />
         <span className="truncate text-[13px] font-medium leading-4 text-white">{author.name}</span>
-        <span className="ml-auto shrink-0 text-[12px] leading-[15px] tabular-nums text-faint">{time}</span>
+        <span className="ml-auto shrink-0 text-[12px] leading-[15px] tabular-nums text-subtle">{time}</span>
         <button
           type="button"
           aria-label={resolved ? t.reopenComment : t.resolveComment}
@@ -238,7 +238,7 @@ function PanelComment({
               onClick={onRun}
               className={cn(
                 "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[6px] bg-surface pl-2 pr-2.5 text-[13px] font-medium text-white ring-card",
-                "transition-[background-color,color] duration-[120ms] hover:bg-[#232326] disabled:pointer-events-none disabled:text-white/46",
+                "transition-[background-color,color] duration-[120ms] hover:bg-[#232326] disabled:pointer-events-none disabled:text-white/50",
               )}
             >
               {state === "running" ? (

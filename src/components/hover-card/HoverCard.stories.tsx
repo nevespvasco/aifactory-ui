@@ -58,7 +58,7 @@ const Row = ({ glyph, time, children }: { glyph: string[]; time: string; childre
       <DotGlyph rows={glyph} still={glyph === ledger} />
     </span>
     <p className="min-w-0 flex-1">{children}</p>
-    <time className="shrink-0 pt-[2.5px] text-[12px] leading-[15px] text-faint tabular-nums">{time}</time>
+    <time className="shrink-0 pt-[2.5px] text-[12px] leading-[15px] text-subtle tabular-nums">{time}</time>
   </li>
 );
 

@@ -75,7 +75,7 @@ export function Hint({ children }: { children: ReactNode }) {
 }
 
 const act =
-  "flex size-[30px] items-center justify-center rounded-md text-white/45 transition-colors hover:bg-white/6 hover:text-fg focus-visible:bg-white/6 [&_svg]:size-[14.5px] [&_svg]:stroke-[1.5]";
+  "flex size-[30px] items-center justify-center rounded-md text-white/50 transition-colors hover:bg-white/6 hover:text-fg focus-visible:bg-white/6 [&_svg]:size-[14.5px] [&_svg]:stroke-[1.5]";
 /** Accessible names of the message actions of `SourcesBar`. */
 export interface SourcesBarLabels {
   copy: string;
@@ -118,7 +118,7 @@ export function SourcesBar({
     [t.regenerate, <RotateCw key="r" />, onRegenerate],
   ] as const;
   return (
-    <div className="mt-[19.8px] flex items-center gap-[7px] text-[12.71px] text-white/45">
+    <div className="mt-[19.8px] flex items-center gap-[7px] text-[12.71px] text-white/50">
       {from}
       {sources.map((s) => {
         const chip = (

@@ -56,8 +56,8 @@ export interface AgentSchedulesLabels {
   togglePanel: string;
   /** Accessible name of the detail panel; its resize handle is "Resize" + this, lower-cased. */
   detail: string;
-  /** Accessible name of a schedule's row button. */
-  row: (row: ScheduleRow) => string;
+  /** Accessible name of a schedule's row button. Optional: by default the button is named by its visible text (name, cadence, next run, status, cost). */
+  row?: (row: ScheduleRow) => string;
   /** Accessible name of a "Skip" button, from the run. */
   skipRun: (run: ScheduleRunRow, skip: string) => string;
 }
@@ -66,7 +66,6 @@ const defaultLabels: AgentSchedulesLabels = {
   closeTab: "Close {tab}",
   togglePanel: "Close schedule",
   detail: "Schedule",
-  row: (r) => [r.name, r.cadence, r.next ? `next ${r.next}` : r.nextRel, `last run ${r.status}`].filter(Boolean).join(", "),
   skipRun: (run, skip) => `${skip}: ${run.title}`,
 };
 const ringSoft = "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08),0_1px_2px_0_rgb(0_0_0/0.3)]";
@@ -251,7 +250,7 @@ export function AgentSchedulesScreen({
             <li key={r.id} data-selected={sel === r.id} className={cn("flex h-[44.4px] items-center gap-[8.5px] rounded-[10.2px] pr-[11.1px] transition-colors hover:bg-white/[0.03] @max-[38rem]/main:h-auto @max-[38rem]/main:flex-wrap @max-[38rem]/main:py-2", sel === r.id && "bg-white/6 hover:bg-white/6")}>
               <button
                 type="button"
-                aria-label={l.row(r)}
+                aria-label={l.row?.(r)}
                 aria-pressed={sel === r.id}
                 onClick={() => { setSel(r.id); onSelectSchedule?.(r.id, r); }}
                 className="flex h-full min-w-0 flex-1 items-center rounded-[10.2px] pl-[11.95px] text-left outline-none focus-visible:ring-1 focus-visible:ring-white/40"

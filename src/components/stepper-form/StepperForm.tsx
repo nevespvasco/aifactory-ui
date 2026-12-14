@@ -408,7 +408,7 @@ export function StepperForm({
                   <span
                     className={cn(
                       stepNumber,
-                      state === "current" ? "text-[#4fb0fe]" : "text-faint",
+                      state === "current" ? "text-[#4fb0fe]" : "text-subtle",
                     )}
                   >
                     <span>{i + 1}</span>

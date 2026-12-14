@@ -268,7 +268,7 @@ export function FilterMenu({
                   style={{ transform: isOpen ? "none" : "rotate(-90deg)" }}
                 />
                 <span className="text-[14.3px] leading-[17px] font-medium text-fg">{g.label}</span>
-                <span className="text-[13.2px] leading-4 text-faint tabular-nums">{g.options.length}</span>
+                <span className="text-[13.2px] leading-4 text-subtle tabular-nums">{g.options.length}</span>
                 {count > 0 && (
                   <span
                     key={count}

@@ -118,7 +118,7 @@ function CodeBlock({ label, value, labels, onCodeCopy, pending, tall }: { label:
   return (
     <div>
       <div className="flex h-[30px] items-center justify-between">
-        <span className="text-[10.8px] font-medium uppercase leading-[17.5px] tracking-[0.54px] text-white/46">{label}</span>
+        <span className="text-[10.8px] font-medium uppercase leading-[17.5px] tracking-[0.54px] text-white/50">{label}</span>
         <button
           type="button"
           onClick={copy}
@@ -136,7 +136,7 @@ function CodeBlock({ label, value, labels, onCodeCopy, pending, tall }: { label:
           tall && "transition-opacity duration-[420ms] ease-out-quint",
         )}
       >
-        <code className={cn(MONO, "block text-[12.96px] leading-[21.6px] text-white/46 whitespace-pre-wrap break-words")}>
+        <code className={cn(MONO, "block text-[12.96px] leading-[21.6px] text-white/50 whitespace-pre-wrap break-words")}>
           {!pending && <Json value={value} />}
         </code>
       </pre>
@@ -232,11 +232,11 @@ export function ToolCallCard({
         >
           {running && (
             <>
-              <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-[17px] animate-[spin_0.8s_linear_infinite] text-white/46">
+              <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-[17px] animate-[spin_0.8s_linear_infinite] text-white/50">
                 <circle cx="12" cy="12" r="8" opacity="0.25" />
                 <path d="M12 4a8 8 0 0 1 8 8" stroke="#4aa3f5" />
               </svg>
-              <span className="min-w-[27px] text-white/46">{formatDuration(time)}</span>
+              <span className="min-w-[27px] text-white/50">{formatDuration(time)}</span>
             </>
           )}
           {call.status === "success" && (
@@ -249,12 +249,12 @@ export function ToolCallCard({
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="size-[15px] animate-[ui-pop_0.46s_cubic-bezier(0.34,1.56,0.64,1)_both] text-white/46 [--pop-from:0.6]"
+                className="size-[15px] animate-[ui-pop_0.46s_cubic-bezier(0.34,1.56,0.64,1)_both] text-white/50 [--pop-from:0.6]"
               >
                 <circle cx="12" cy="12" r="11" fill="#4aa3f5" stroke="none" />
                 <path d="m7.5 12.5 3 3 6-6.5" stroke="white" pathLength="1" strokeDasharray="1" className="animate-[ui-draw_0.36s_var(--ease-out-quint)_0.16s_forwards]" />
               </svg>
-              <span className="min-w-[27px] text-white/46">{formatDuration(time)}</span>
+              <span className="min-w-[27px] text-white/50">{formatDuration(time)}</span>
             </>
           )}
           {call.status === "error" && (
@@ -458,14 +458,14 @@ export function ToolCallGroup({
             </span>
           ))}
         </span>
-        <span aria-hidden className="flex animate-[ui-in_0.36s_var(--ease-out-quint)_backwards] items-center [--in-blur:2px] [--in-y:3px]">
+        <span className="flex animate-[ui-in_0.36s_var(--ease-out-quint)_backwards] items-center [--in-blur:2px] [--in-y:3px]">
           {anyRunning ? (
             <span className="font-medium text-muted">{runningLabel}</span>
           ) : (
             <span className="font-medium text-fg">{text.used(calls.length)}</span>
           )}
           {!anyRunning && failed > 0 && <span className="ml-1.5 text-[#f0796c]">{text.failedCount(failed)}</span>}
-          <span className="ml-1.5 tabular-nums text-faint">· {formatDuration(total)}</span>
+          <span className="ml-1.5 tabular-nums text-subtle">· {formatDuration(total)}</span>
         </span>
         <ChevronDown
           aria-hidden

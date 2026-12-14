@@ -691,7 +691,7 @@ export function AgentRouter({
               <span className="mt-[10px] block px-[10px] text-[11px] leading-[14px] text-muted">{routing ? text.matching : text.inQueue}</span>
             </button>
           ) : (
-            <p className={cn(CARD, "m-0 flex h-[95px] items-center justify-center text-[12px] text-faint")}>{text.inboxEmpty}</p>
+            <p className={cn(CARD, "m-0 flex h-[95px] items-center justify-center text-[12px] text-subtle")}>{text.inboxEmpty}</p>
           )}
         </div>
 

@@ -62,7 +62,7 @@ export interface StageStripProps extends Omit<HTMLAttributes<HTMLElement>, "chil
 }
 
 const glyph: Record<StageStatus, ReactNode> = {
-  pending: <Circle className="text-faint" />,
+  pending: <Circle className="text-subtle" />,
   running: <LoaderCircle className="animate-spin text-info" />,
   waiting: <Pause className="text-warning" />,
   succeeded: <Check className="text-success" />,

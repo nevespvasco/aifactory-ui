@@ -113,7 +113,7 @@ function SignalBars({ strength, tone }: { strength: number; tone?: SignalTone })
 }
 
 const pill =
-  "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] bg-surface pr-2.5 pl-2 text-[13px] leading-5 font-medium whitespace-nowrap text-white ring-card outline-none transition-[background-color,box-shadow] hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_0_rgb(0_0_0/0.4)] focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/30 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-white/46";
+  "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] bg-surface pr-2.5 pl-2 text-[13px] leading-5 font-medium whitespace-nowrap text-white ring-card outline-none transition-[background-color,box-shadow] hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_0_rgb(0_0_0/0.4)] focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/30 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-white/50";
 
 /** An AI suggestion card: what to do and why, how confident the signal is, and accept / alternative actions. */
 export function SmartRecommendation({
@@ -203,7 +203,7 @@ export function SmartRecommendation({
         <span className="flex-1 leading-5 font-medium text-white">{title}</span>
         <span
           className={cn(
-            "-mr-1 inline-flex size-5 items-center justify-center text-white/46 transition-[color,transform] [transition-duration:140ms,280ms] [transition-timing-function:ease,cubic-bezier(0.22,1,0.36,1)] group-hover:text-fg",
+            "-mr-1 inline-flex size-5 items-center justify-center text-white/50 transition-[color,transform] [transition-duration:140ms,280ms] [transition-timing-function:ease,cubic-bezier(0.22,1,0.36,1)] group-hover:text-fg",
             !open && "[transform:rotate(-90deg)]",
           )}
         >

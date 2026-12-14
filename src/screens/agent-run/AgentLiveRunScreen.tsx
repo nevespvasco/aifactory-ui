@@ -62,7 +62,7 @@ const defaultLabels: AgentLiveRunLabels = {
   closeTab: "Close {tab}",
   runDetails: "Run details",
   suggestion: (i, n, removed, added) =>
-    `Suggestion ${i} of ${n}: ${removed && added ? `replace “${removed}” with “${added}”` : removed ? `remove “${removed}”` : `add “${added}”`}. Press Y to accept, N to reject`,
+    `${removed}${added}: suggestion ${i} of ${n}, ${removed && added ? `replace “${removed}” with “${added}”` : removed ? `remove “${removed}”` : `add “${added}”`}. Press Y to accept, N to reject`,
 };
 
 export interface AgentLiveRunScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
@@ -175,7 +175,7 @@ export function AgentLiveRunScreen({
         }}
         className={cn("rounded-[4.3px]", focus)}
       >
-        {g.del !== undefined && <del className="rounded-[4.3px] bg-[#ff6b5f]/14 px-[2.5px] text-white/46 decoration-[#ff6b5f]/60 [box-decoration-break:clone]">{g.del}</del>}
+        {g.del !== undefined && <del className="rounded-[4.3px] bg-[#ff6b5f]/14 px-[2.5px] text-white/50 decoration-[#ff6b5f]/60 [box-decoration-break:clone]">{g.del}</del>}
         {g.ins !== undefined && <ins className={cn("rounded-[4.3px] bg-[#7dcf9f]/14 px-[2.5px] text-fg no-underline [box-decoration-break:clone]", g.del !== undefined && "ml-[1.7px]")}>{g.ins}</ins>}
       </span>
     );
@@ -199,7 +199,7 @@ export function AgentLiveRunScreen({
             ) : (
               <span className="inline-flex items-center gap-[7.7px] text-subtle"><Play className="size-[16.2px] stroke-[1.5]" />{crumbs.runs}</span>
             )}
-            <i className="not-italic text-faint">/</i>
+            <i className="not-italic text-subtle">/</i>
             <b className="font-medium text-fg">{crumbs.title}</b>
             <span className="ml-[6px] inline-flex h-[18.8px] items-center gap-[6.8px] rounded-[1058px] bg-[#4fb0fe]/16 px-[6px] text-[12.71px] font-medium text-[#4fb0fe]"><span aria-hidden className="size-[6px] rounded-[53px] bg-[#4fb0fe]" />{finished ? l.done : crumbs.status}</span>
           </div>
@@ -249,7 +249,7 @@ export function AgentLiveRunScreen({
         <div className="mx-auto w-full max-w-[864px] px-[50.3px] pt-[26.4px]">
           <div className="flex items-center gap-[9.4px] text-[13.24px] text-subtle">
             <span className="inline-flex size-[23px] items-center justify-center rounded-[7.7px] bg-white/6 text-fg"><FileText className="size-[14.5px] stroke-[1.5]" /></span>
-            <span className="inline-flex items-center gap-[8.5px]">{source.agent}<i className="not-italic text-faint">·</i>{source.startedBy}</span>
+            <span className="inline-flex items-center gap-[8.5px]">{source.agent}<i className="not-italic text-subtle">·</i>{source.startedBy}</span>
           </div>
           <h1 className="mt-[12.8px] text-[23.3px] font-medium leading-[27.3px] tracking-[-0.466px] text-white">{title}</h1>
           <div className="mt-[18.8px] h-[4.27px] w-full rounded-[1.7px] bg-white/6"><div className="h-full rounded-[1.7px] bg-[#4fb0fe] transition-[width] duration-[350ms]" style={{ width: `${((finished ? steps.length : done) / steps.length) * 100}%` }} /></div>
@@ -283,7 +283,7 @@ export function AgentLiveRunScreen({
             </ol>
             <div className="mx-[16.2px] flex h-[35px] items-end justify-between border-t-[0.5px] border-white/8 pb-[2.6px] text-[13.77px] text-muted">
               <span className="flex items-center gap-[8.5px] tabular-nums">{finished ? <Check className="size-[14.5px] stroke-[1.5]" /> : <Spinner size={14} label="" className="text-[#4fb0fe]" />}<span>{running} · {shown} {l.of} {steps.length}</span></span>
-              <span className="text-[12.71px] tabular-nums text-faint">{Math.round(t)}{l.seconds}</span>
+              <span className="text-[12.71px] tabular-nums text-subtle">{Math.round(t)}{l.seconds}</span>
             </div>
             <div className="h-[16.2px]" />
           </section>
@@ -305,7 +305,7 @@ export function AgentLiveRunScreen({
                       <button type="button" className={cn("-ml-[6px] mt-[10.2px] flex h-[34px] items-center gap-[10.2px] rounded-[6px] pl-[7.7px] pr-[11px] text-[13.77px]", focus)}>
                         {marks(st === "done" ? s.used : s.used.slice(0, 1))}
                         <span className={cn("font-medium", st === "done" ? "text-fg" : "text-muted")}>{st === "done" ? usedTools.replace("{n}", String(s.used.length)) : usingTools}</span>
-                        <span className="-ml-[3.4px] tabular-nums text-faint">· {secs.toFixed(1)}{l.seconds}</span>
+                        <span className="-ml-[3.4px] tabular-nums text-subtle">· {secs.toFixed(1)}{l.seconds}</span>
                         {st === "done" ? <ChevronRight className="size-[12.8px] stroke-[1.5] text-fg" /> : <ChevronDown className="size-[12.8px] stroke-[1.5] text-fg" />}
                       </button>
                       {st === "run" && current === i && s.call && (

@@ -637,7 +637,7 @@ export function DecisionTree({
               <Kbd>1</Kbd> – <Kbd>{branchCount}</Kbd>
               {decisions.length > 1 && (
                 <>
-                  <span className="px-0.5 text-white/28">·</span>
+                  <span className="px-0.5 text-white/50">·</span>
                   {` ${text.next} `}
                   <Kbd className="-ml-px">→</Kbd>
                 </>

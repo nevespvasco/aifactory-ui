@@ -299,7 +299,7 @@ function useBoardParts({
             <DetailRow label={labels.status}>
               <StatusIcon s={cur.status} />
               <span>{cur.statusText}</span>
-              <span className="tabular-nums text-faint">{time(cur)}</span>
+              <span className="tabular-nums text-subtle">{time(cur)}</span>
             </DetailRow>
             <DetailRow label={labels.agent}>
               <Glyph task={cur} className="ml-[1.7px] mr-[2.6px]" />
@@ -318,13 +318,13 @@ function useBoardParts({
             <>
               <h3 className="mt-[20.3px] flex items-center gap-[6px] text-[12.71px] font-medium leading-[16px] text-subtle">
                 {labels.whatItDid}
-                <span className="font-normal tabular-nums text-faint">{cur.log.length}</span>
+                <span className="font-normal tabular-nums text-subtle">{cur.log.length}</span>
               </h3>
               <ol className="mt-[14.2px] flex flex-col gap-[10.24px] rounded-[10.24px] bg-white/3 pb-[13.4px] pl-[29px] pr-[15.4px] pt-[12.2px]">
                 {cur.log.map((l) => (
                   <li key={l.id} className="flex items-start gap-[20.5px] text-[13.77px] leading-[21.3px]">
                     <span className="min-w-0 flex-1 text-fg-soft">{l.text}</span>
-                    <time className="shrink-0 text-faint">{l.time}</time>
+                    <time className="shrink-0 text-subtle">{l.time}</time>
                   </li>
                 ))}
               </ol>
@@ -348,7 +348,7 @@ function useBoardParts({
                   className={cn("inline-flex h-[34.1px] items-center gap-[6px] whitespace-nowrap rounded-[8.5px] px-[12.8px] text-[13.77px] text-subtle transition-colors hover:text-fg data-[state=active]:bg-white/6 data-[state=active]:font-medium data-[state=active]:text-fg", focusRing)}
                 >
                   {x.label}
-                  <span className="text-[12.71px] font-normal tabular-nums text-faint">{x.count}</span>
+                  <span className="text-[12.71px] font-normal tabular-nums text-subtle">{x.count}</span>
                 </TabsPrimitive.Trigger>
               ))}
             </TabsPrimitive.List>
@@ -383,17 +383,17 @@ function useBoardParts({
                       <button
                         type="button"
                         aria-pressed={x.id === sel}
-                        aria-label={`${x.title} – ${x.statusText ?? x.status}${x.agent ? `, ${x.agent}` : ""}`}
+                        aria-label={`${x.title}${x.description ? ` ${x.description}` : ""} – ${x.statusText ?? x.status}${x.agent ? `, ${x.agent}` : ""}`}
                         onClick={() => choose(x)}
                         className={cn("absolute inset-0 flex flex-col rounded-[10.24px] pl-[17px] pr-[14.5px] pt-[14.5px] text-left transition-colors hover:bg-white/3", focusRing, x.id === sel && "ring-1 ring-inset ring-white/14")}
                       >
-                        <span className="flex items-center gap-[10.24px] text-[13.77px] font-medium leading-[17px] text-fg"><Glyph task={x} animate={x.status === "running"} />{x.title}</span>
+                        <span className="flex items-center gap-[10.24px] text-[13.77px] font-medium leading-[17px] text-fg"><Glyph task={x} animate={x.status === "running"} />{x.title}</span>{" "}
                         <span className="mt-[8.9px] line-clamp-3 block pl-[23px] text-[13.24px] leading-[20px] text-subtle">{x.description}</span>
                       </button>
                       <div className="pointer-events-none absolute left-[40.1px] right-[14.5px] top-[93px] flex h-[16.2px] items-center gap-[7.7px] text-[13.24px] text-fg-soft">
                         <StatusIcon s={x.status} />
                         <span className={cn(x.status !== "failed" && "tabular-nums")}>{time(x)}</span>
-                        <span className="ml-auto flex items-center gap-[8.5px] text-[12.71px] tabular-nums text-faint">
+                        <span className="ml-auto flex items-center gap-[8.5px] text-[12.71px] tabular-nums text-subtle">
                           {x.searches !== undefined && <span className="inline-flex items-center gap-[4.27px]"><Search className="size-[12.8px] stroke-[1.5]" />{x.searches}</span>}
                           {x.toolCalls !== undefined && <span className="inline-flex items-center gap-[4.27px] pl-[8.5px] [box-shadow:-0.85px_0_0_0_rgb(255_255_255/0.14)]"><SquareTerminal className="size-[12.8px] stroke-[1.5]" />{x.toolCalls}</span>}
                         </span>

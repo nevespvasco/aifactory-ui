@@ -428,7 +428,7 @@ export function AiAnswer({
                       </span>
                     )}
                     <span className="min-w-0 flex-1 truncate">{s.name}</span>
-                    <span className="text-[10px] font-medium tracking-[0.5px] tabular-nums text-white/28">{i + 1}</span>
+                    <span className="text-[10px] font-medium tracking-[0.5px] tabular-nums text-white/50">{i + 1}</span>
                   </span>
                   <span className="mt-[5px] line-clamp-2 text-[13px] font-medium leading-5 text-white">{s.title}</span>
                 </>

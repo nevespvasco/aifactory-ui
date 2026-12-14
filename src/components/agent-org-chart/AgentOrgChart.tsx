@@ -614,7 +614,7 @@ export function AgentOrgChart({
                   "ml-auto text-[11.5px] font-medium leading-4",
                   status === "working" &&
                     "animate-[ui-aoc-sheen_2.4s_linear_infinite] bg-[linear-gradient(100deg,var(--color-fg-soft)_40%,var(--color-fg)_50%,var(--color-fg-soft)_60%)] bg-[length:250%_100%] bg-clip-text text-transparent",
-                  status === "idle" && "text-faint",
+                  status === "idle" && "text-subtle",
                   status === "waiting" &&
                     "-mr-1 rounded-[5px] bg-[color-mix(in_srgb,var(--aoc-amber)_14%,transparent)] px-[5px] leading-[18px] text-(--aoc-amber-fg)",
                 )}
@@ -1019,7 +1019,7 @@ function OrgDetail({
                     className={cn(
                       "text-[11.5px] font-medium",
                       st === "working" && "text-fg-soft",
-                      st === "idle" && "text-faint",
+                      st === "idle" && "text-subtle",
                       st === "waiting" &&
                         "rounded-[5px] bg-[color-mix(in_srgb,var(--aoc-amber)_14%,transparent)] px-[5px] leading-[18px] text-(--aoc-amber-fg)",
                     )}

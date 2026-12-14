@@ -751,7 +751,7 @@ export function ExtractionReview({
               ref={sourceRef}
               className="w-[417.5px] shrink-0 rounded-xl bg-surface p-1.5 ring-card-soft"
             >
-              <header className="box-content flex h-7 items-center gap-2.5 px-1.5 pt-2 pb-3">
+              <header role="none" className="box-content flex h-7 items-center gap-2.5 px-1.5 pt-2 pb-3">
                 <span
                   className={cn(
                     tile,
@@ -821,7 +821,7 @@ export function ExtractionReview({
               aria-busy={!done}
               className="w-[363px] shrink-0 rounded-xl bg-surface p-1.5 ring-card-soft"
             >
-              <header className="box-content flex h-7 items-center gap-2.5 px-1.5 pt-2 pb-3">
+              <header role="none" className="box-content flex h-7 items-center gap-2.5 px-1.5 pt-2 pb-3">
                 <span className={cn(tile, "size-7 rounded-[8px]")}>
                   <ExtractorMark key={selectedExample} done={done} />
                 </span>
@@ -891,7 +891,7 @@ export function ExtractionReview({
                         </code>
                         <span
                           className={cn(
-                            "ml-1.5 text-[10.5px] leading-5 text-white/30",
+                            "ml-1.5 text-[10.5px] leading-5 text-white/50",
                             mono,
                           )}
                         >
@@ -1215,7 +1215,7 @@ export function ExtractionReview({
         {/* Failure cases */}
         {failureCases.length > 0 && (
           <div className="w-[720px] shrink-0 rounded-xl bg-surface p-3 ring-card-soft">
-            <header className="flex items-center px-0.5">
+            <header role="none" className="flex items-center px-0.5">
               <div className="min-w-0 flex-1">
                 <b className="block text-[13px] leading-4 font-medium text-white">
                   {t.failureTitle}
@@ -1259,7 +1259,7 @@ export function ExtractionReview({
                       data-sr={`${t.changedFrom} `}
                       className={cn(
                         "ml-1.5 before:absolute before:size-px before:overflow-hidden before:whitespace-nowrap before:[clip-path:inset(50%)] before:content-[attr(data-sr)]",
-                        "text-[12px] leading-[15px] text-faint decoration-[#e5484d]/70",
+                        "text-[12px] leading-[15px] text-subtle decoration-[#e5484d]/70",
                         c.mono && mono,
                       )}
                     >
@@ -1307,7 +1307,7 @@ function DetailHeader({
   return (
     <div className="flex h-5 items-center">
       <code className={cn(chip, "bg-white/7 text-fg")}>{field.name}</code>
-      <span className={cn("ml-1.5 text-[10.5px] leading-3 text-white/30", mono)}>
+      <span className={cn("ml-1.5 text-[10.5px] leading-3 text-white/50", mono)}>
         {field.type}
       </span>
       <span

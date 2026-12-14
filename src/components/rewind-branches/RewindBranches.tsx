@@ -657,7 +657,7 @@ export function RewindBranches({
             <span
               key={s}
               aria-hidden
-              className={cn("absolute top-[9px] text-[11px] leading-[14px] tabular-nums text-white/30", s > 0 && "-translate-x-1/2")}
+              className={cn("absolute top-[9px] text-[11px] leading-[14px] tabular-nums text-white/50", s > 0 && "-translate-x-1/2")}
               style={{ left: x(s) }}
             >
               {clockText(s)}

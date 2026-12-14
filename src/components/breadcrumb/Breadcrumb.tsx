@@ -41,7 +41,7 @@ export interface BreadcrumbProps {
 }
 
 const linkClass =
-  "inline-flex h-5 min-w-0 shrink-0 items-center gap-1.5 rounded-sm text-[0.8125rem] leading-4 text-white/45 " +
+  "inline-flex h-5 min-w-0 shrink-0 items-center gap-1.5 rounded-sm text-[0.8125rem] leading-4 text-white/50 " +
   "transition-colors duration-[120ms] hover:text-white/90 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
 
 /** Path navigation that collapses long trails into an ellipsis menu and truncates the current page. */
@@ -64,7 +64,7 @@ export function Breadcrumb({
   const current = items[items.length - 1];
 
   const Sep = () => (
-    <li role="presentation" className="-ml-[0.5px] shrink-0 select-none text-[0.8125rem] leading-4 text-white/[0.28]">
+    <li aria-hidden className="-ml-[0.5px] shrink-0 select-none text-[0.8125rem] leading-4 text-white/[0.28]">
       {separator}
     </li>
   );
@@ -103,7 +103,7 @@ export function Breadcrumb({
                 <DropdownMenu.Trigger
                   aria-label={typeof moreLabel === "function" ? moreLabel(hidden.length) : moreLabel}
                   className={cn(
-                    "inline-flex h-5 w-6 items-center justify-center rounded-[0.25rem] text-white/45",
+                    "inline-flex h-5 w-6 items-center justify-center rounded-[0.25rem] text-white/50",
                     "transition-colors duration-[120ms] hover:bg-white/6 hover:text-white/90 data-[state=open]:bg-white/6 data-[state=open]:text-white/90",
                   )}
                 >
@@ -135,7 +135,7 @@ export function Breadcrumb({
                           const style = { paddingLeft: 10 + depth * 12 };
                           const inner = (
                             <>
-                              <span className="flex size-4 shrink-0 items-center justify-center text-white/45 [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.5]">
+                              <span className="flex size-4 shrink-0 items-center justify-center text-white/50 [&_svg]:size-[0.9375rem] [&_svg]:stroke-[1.5]">
                                 <CornerDownRight aria-hidden />
                               </span>
                               <span>{item.label}</span>
@@ -167,7 +167,7 @@ export function Breadcrumb({
             key={current.id ?? current.label}
             aria-current="page"
             title={current.label}
-            className="flex min-w-0 animate-[ui-in_0.26s_var(--ease-out-quint)_both] h-5 items-center gap-1.5 text-[0.8125rem] font-medium leading-4 text-white/90 [--in-x:-4px] [--in-y:0px] [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[1.5] [&_svg]:text-white/45"
+            className="flex min-w-0 animate-[ui-in_0.26s_var(--ease-out-quint)_both] h-5 items-center gap-1.5 text-[0.8125rem] font-medium leading-4 text-white/90 [--in-x:-4px] [--in-y:0px] [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[1.5] [&_svg]:text-white/50"
           >
             {current.icon}
             <span className="truncate">{current.label}</span>

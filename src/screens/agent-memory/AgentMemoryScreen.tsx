@@ -279,13 +279,12 @@ export function AgentMemoryScreen({
                 <button
                   type="button"
                   aria-expanded={isOpen}
-                  aria-label={`${g.label}, ${fill(rows.length === 1 ? labels.groupCountOne : labels.groupCount, { count: rows.length })}`}
                   onClick={() => { setOpen((o) => ({ ...o, [g.id]: !isOpen })); onToggleGroup?.(g.id, g, !isOpen); }}
                   className="flex h-[35.8px] w-full items-center gap-[8.5px] rounded-[10.2px] bg-[#1e1e1e] px-[12.8px] text-[13.24px] font-medium text-fg outline-none transition-colors hover:bg-[#222] focus-visible:ring-1 focus-visible:ring-white/40"
                 >
                   <span className="inline-flex shrink-0 text-muted [&_svg]:size-[14.5px] [&_svg]:stroke-[1.5]" style={g.accent ? { color: g.accent } : undefined}>{g.icon ?? <Folder />}</span>
                   <span>{g.label}</span>
-                  <span className="ml-[0.9px] inline-flex h-[18.8px] min-w-[22px] items-center justify-center rounded-[6px] bg-surface px-[6.8px] text-[12.18px] font-normal tabular-nums text-muted [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.07)]">{rows.length}</span>
+                  <span className="ml-[0.9px] inline-flex h-[18.8px] min-w-[22px] items-center justify-center rounded-[6px] bg-surface px-[6.8px] text-[12.18px] font-normal tabular-nums text-muted [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.07)]"><span aria-hidden>{rows.length}</span><span className="sr-only">{fill(rows.length === 1 ? labels.groupCountOne : labels.groupCount, { count: rows.length })}</span></span>
                   <ChevronDown className={cn("ml-auto size-[14.5px] text-[#909096] transition-transform", !isOpen && "-rotate-90")} />
                 </button>
                 {isOpen && (
@@ -297,7 +296,6 @@ export function AgentMemoryScreen({
                           <button
                             type="button"
                             aria-pressed={r.id === sel}
-                            aria-label={`${r.text}, ${r.source}`}
                             onClick={() => { setSel(r.id); onSelectMemory?.(r.id, r); }}
                             className={cn("flex h-[42.7px] w-full items-center rounded-[8.5px] pl-[13.65px] pr-[12.8px] text-left text-[13.77px] outline-none transition-colors hover:bg-white/[0.03] focus-visible:ring-1 focus-visible:ring-white/40", r.id === sel && "bg-white/6 hover:bg-white/6")}
                           >

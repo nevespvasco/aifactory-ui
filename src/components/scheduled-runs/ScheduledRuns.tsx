@@ -280,13 +280,13 @@ function CardBody({ task, percent, part }: { task: ScheduledTask; percent: numbe
         <span className={tile}>{task.icon}</span>
         <span className="min-w-0 flex-1 truncate text-[11.5px] font-medium leading-[15px] text-white/90">{task.title}</span>
         {part && (
-          <span className="shrink-0 text-[10px] leading-[15px] tabular-nums text-white/47">
+          <span className="shrink-0 text-[10px] leading-[15px] tabular-nums text-white/50">
             {`${part[0]}/${part[1]}`}
           </span>
         )}
       </span>
-      <span className="block truncate pl-6 text-[10.5px] leading-[14px] tabular-nums text-white/47">{`${task.agent} · ${task.description}`}</span>
-      <span className="flex h-4 items-center gap-2.5 pl-6 text-[10.5px] leading-4 tabular-nums text-white/47">
+      <span className="block truncate pl-6 text-[10.5px] leading-[14px] tabular-nums text-white/50">{`${task.agent} · ${task.description}`}</span>
+      <span className="flex h-4 items-center gap-2.5 pl-6 text-[10.5px] leading-4 tabular-nums text-white/50">
         {task.metrics?.map((m, i) => (
           <span key={i} aria-label={m.label} className="flex items-center gap-[3px] [&_svg]:size-3 [&_svg]:shrink-0">
             {m.icon}
@@ -605,7 +605,7 @@ export function ScheduledRuns({
       <header className="flex h-7 items-center gap-3 @max-[49rem]:h-auto @max-[49rem]:flex-wrap @max-[49rem]:gap-y-2">
         <div className="flex min-w-0 items-baseline gap-2">
           <h2 className="text-[15px] font-medium leading-6 text-white">{title}</h2>
-          {subtitle && <span className="text-[12px] leading-5 text-white/47">{subtitle}</span>}
+          {subtitle && <span className="text-[12px] leading-5 text-white/50">{subtitle}</span>}
         </div>
         <div className="ml-auto flex items-center gap-3 @max-[49rem]:flex-wrap">
           {agents.length > 0 && (
@@ -640,7 +640,7 @@ export function ScheduledRuns({
               })}
             </div>
           )}
-          <span className="text-[12px] leading-5 tabular-nums text-white/47">{formatTaskCount(shown)}</span>
+          <span className="text-[12px] leading-5 tabular-nums text-white/50">{formatTaskCount(shown)}</span>
           <div
             role="radiogroup"
             aria-label={text.mode}
@@ -689,7 +689,7 @@ export function ScheduledRuns({
           className="relative flex w-[220px] shrink-0 flex-col rounded-[14px] bg-[#161618] px-1 pb-[14.5px] light:bg-[#f4f4f5] @max-[49rem]:w-auto"
         >
           <div className="mb-[8.5px] mt-[9px] flex h-5 shrink-0 items-center justify-between pl-2 pr-1.5">
-            <span className="text-[11.5px] font-medium leading-5 text-white/47">{queueLabel}</span>
+            <span className="text-[11.5px] font-medium leading-5 text-white/50">{queueLabel}</span>
             <span
               aria-label={text.queueCount(queueRest.length)}
               className="grid h-[18px] min-w-5 place-items-center rounded-[6px] bg-white/8 px-1 pt-[2px] light:bg-[#a651f0]/6 text-[11px] font-medium leading-[14px] tabular-nums text-white/62"
@@ -748,7 +748,7 @@ export function ScheduledRuns({
             })}
           </ul>
           {queueRest.length === 0 && (
-            <p className="pointer-events-none absolute inset-0 grid animate-[ui-fade_0.4s_ease_0.15s_both] place-items-center text-[11.5px] text-white/47">
+            <p className="pointer-events-none absolute inset-0 grid animate-[ui-fade_0.4s_ease_0.15s_both] place-items-center text-[11.5px] text-white/50">
               {emptyLabel}
             </p>
           )}
@@ -766,7 +766,7 @@ export function ScheduledRuns({
               <span
                 key={d.id}
                 role="columnheader"
-                className="mt-0.5 flex h-[26px] items-center gap-1 rounded-[8px] bg-white/3 pl-2 text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/48 ring-inset-soft"
+                className="mt-0.5 flex h-[26px] items-center gap-1 rounded-[8px] bg-white/3 pl-2 text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/50 ring-inset-soft"
               >
                 {d.weekday}
                 <b className="text-[12px] font-medium normal-case leading-4 tracking-normal tabular-nums text-white/62">{d.date}</b>
@@ -775,7 +775,7 @@ export function ScheduledRuns({
           </div>
           {sessions.map((time, si) => (
             <div key={time} role="row" className="grid h-[156px] shrink-0 gap-x-1" style={{ gridTemplateColumns: gridCols }}>
-              <span role="rowheader" className="pt-1.5 text-[11px] leading-4 tabular-nums text-white/47">
+              <span role="rowheader" className="pt-1.5 text-[11px] leading-4 tabular-nums text-white/50">
                 {time}
               </span>
               {days.map((d, di) => {
@@ -878,9 +878,9 @@ export function ScheduledRuns({
           </div>
           <p className="mt-2 text-[12px] leading-[17px] text-white/62">{openTask.description}</p>
           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-white/8 pt-2 text-[12px] leading-4">
-            <dt className="text-white/47">{text.agent}</dt>
+            <dt className="text-white/50">{text.agent}</dt>
             <dd className="tabular-nums text-white/90">{openTask.agent}</dd>
-            <dt className="text-white/47">{text.session}</dt>
+            <dt className="text-white/50">{text.session}</dt>
             <dd className="tabular-nums text-white/90">
               {openDay && openSlot ? text.sessionName(openDay, sessions[Number(openSlot[1])] ?? "") : text.notScheduled}
             </dd>
@@ -888,11 +888,11 @@ export function ScheduledRuns({
               ?.filter((m) => m.name)
               .map((m, i) => (
                 <div key={i} className="contents">
-                  <dt className="text-white/47">{m.name}</dt>
+                  <dt className="text-white/50">{m.name}</dt>
                   <dd className="tabular-nums text-white/90">{m.value}</dd>
                 </div>
               ))}
-            <dt className="text-white/47">{text.needs}</dt>
+            <dt className="text-white/50">{text.needs}</dt>
             <dd className="tabular-nums text-white/90">
               {openPlaced
                 ? text.needsPlaced(Math.round(openPlaced.percent))
@@ -900,7 +900,7 @@ export function ScheduledRuns({
             </dd>
           </dl>
           {(!openPlaced || closed.has(openPlaced.slot)) && (
-            <p className="mt-2 text-[11px] leading-[15px] text-white/47">{openPlaced ? text.sessionOver : text.dragHint}</p>
+            <p className="mt-2 text-[11px] leading-[15px] text-white/50">{openPlaced ? text.sessionOver : text.dragHint}</p>
           )}
         </div>
       )}

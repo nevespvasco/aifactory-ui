@@ -437,12 +437,12 @@ export function AgentMetroMap({
                 <h4 id={`${panelId}-title`} className={cn("m-0 text-[13px] font-medium leading-5 text-white", TRACKING)}>
                   {openTrain.line.name}
                 </h4>
-                <Popover.Close aria-label={t.close} className="-mr-1 ml-auto grid size-[22px] place-items-center rounded-md text-white/46 outline-none focus-visible:ring-2 focus-visible:ring-[#5b8def]">
+                <Popover.Close aria-label={t.close} className="-mr-1 ml-auto grid size-[22px] place-items-center rounded-md text-white/50 outline-none focus-visible:ring-2 focus-visible:ring-[#5b8def]">
                   <X className="size-3" strokeWidth={1.75} aria-hidden />
                 </Popover.Close>
               </div>
               {(openTrain.line.model || openTrain.line.modelIcon || openTrain.line.icon) && (
-                <div className={cn("mt-[7px] flex h-[18px] items-center gap-1.5 text-xs leading-[18px] text-white/46", TRACKING)}>
+                <div className={cn("mt-[7px] flex h-[18px] items-center gap-1.5 text-xs leading-[18px] text-white/50", TRACKING)}>
                   {(openTrain.line.modelIcon ?? openTrain.line.icon) && (
                     <span className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-[#2c2c2f] ring-card-strong [&_svg]:size-[11px]">
                       {openTrain.line.modelIcon ?? openTrain.line.icon}
@@ -459,7 +459,7 @@ export function AgentMetroMap({
                   const color = openTrain.line.color;
                   const label = stations.find((s) => s.id === st.id)?.label ?? st.id;
                   return (
-                    <li key={`${st.id}-${k}`} aria-current={now ? "step" : undefined} className={cn("relative flex h-[22px] items-center pl-[21px] transition-colors", reached ? "text-white/90" : "text-white/46")}>
+                    <li key={`${st.id}-${k}`} aria-current={now ? "step" : undefined} className={cn("relative flex h-[22px] items-center pl-[21px] transition-colors", reached ? "text-white/90" : "text-white/50")}>
                       <span
                         aria-hidden
                         className="absolute left-[2px] top-1/2 size-[11px] -translate-y-1/2 rounded-full bg-[#2c2c2f] transition-[color,box-shadow]"
@@ -548,7 +548,7 @@ export function AgentMetroMap({
                   className={cn(
                     "absolute whitespace-nowrap rounded-[4px] bg-surface px-[3px] text-xs/4 font-medium transition-colors duration-200",
                     TRACKING,
-                    heading ? "text-white" : hit ? "text-white/90" : "text-white/46",
+                    heading ? "text-white" : hit ? "text-white/90" : "text-white/50",
                   )}
                   style={labelBox(s, { x: 0, y: 0 })}
                 >

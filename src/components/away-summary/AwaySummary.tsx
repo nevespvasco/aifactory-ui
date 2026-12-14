@@ -264,7 +264,7 @@ export function AwaySummary({
           <span className="truncate text-[13px] font-medium leading-4 text-fg">{t.title}</span>
           <span
             key={t.detail}
-            className="block truncate text-[12px] leading-[15px] text-white/45 animate-[ui-awc-fade_0.32s_ease_both]"
+            className="block truncate text-[12px] leading-[15px] text-white/50 animate-[ui-awc-fade_0.32s_ease_both]"
           >
             {t.detail}
           </span>
@@ -310,7 +310,7 @@ export function AwaySummary({
         <h3 id={`${id}-title`} className="text-[13px] font-medium leading-4 text-white">
           {title}
           {duration && (
-            <span className="font-normal tabular-nums text-white/45">
+            <span className="font-normal tabular-nums text-white/50">
               <span aria-hidden className="whitespace-pre">
                 {" · "}
               </span>
@@ -321,11 +321,11 @@ export function AwaySummary({
             </span>
           )}
         </h3>
-        <div className="flex shrink-0 items-center gap-[6px] pt-[3px] text-[12px] leading-[15px] text-white/45" aria-live="polite">
+        <div className="flex shrink-0 items-center gap-[6px] pt-[3px] text-[12px] leading-[15px] text-white/50" aria-live="polite">
           {counts.map(([s, n], i) => (
             <span key={s} className="flex items-center gap-[6px]">
               {i > 0 && (
-                <span aria-hidden className="text-white/28">
+                <span aria-hidden className="text-white/50">
                   ·
                 </span>
               )}
@@ -382,7 +382,7 @@ export function AwaySummary({
               }}
               className="inline-flex h-7 items-center gap-1.5 pb-[3px] rounded-[6px] px-2 text-[12px] font-medium leading-[15px] text-fg-soft transition-colors hover:bg-fill-soft hover:text-fg"
             >
-              <Check className="size-[14px] text-white/45" strokeWidth={1.75} />
+              <Check className="size-[14px] text-white/50" strokeWidth={1.75} />
               {dismissLabel}
             </button>
           )}

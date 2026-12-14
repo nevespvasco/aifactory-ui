@@ -436,7 +436,7 @@ export function RerankList({
                 <span
                   className={cn(
                     "pointer-events-none relative min-w-[7px] text-[11px] tabular-nums transition-colors duration-300",
-                    inTop ? "font-medium text-fg" : "text-faint",
+                    inTop ? "font-medium text-fg" : "text-subtle",
                   )}
                 >
                   {p + 1}
@@ -474,7 +474,7 @@ export function RerankList({
                   className={cn(
                     "pointer-events-none relative ml-[18px] flex w-7 shrink-0 items-center gap-0.5 pl-px text-[10.5px] leading-[13px] tabular-nums transition-opacity duration-300",
                     !settled && "opacity-0",
-                    up ? "text-white/62" : "text-white/30",
+                    up ? "text-white/62" : "text-white/50",
                   )}
                 >
                   {delta !== 0 && (

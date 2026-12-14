@@ -178,9 +178,9 @@ export function AiChatWorkflow({
     <div className="flex h-full flex-col">
       <div className="relative min-h-0 flex-1 bg-sunken" style={{ backgroundImage: "radial-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px)", backgroundSize: "24px 24px" }}>
         <div className="absolute left-[10.2px] top-[11px] flex h-[30px] items-center gap-[8.5px] rounded-[6px] bg-card px-[8.5px] text-[13.77px] ring-card @max-[26rem]/main:max-w-[calc(100%-6.5rem)]">
-          <Building2 aria-hidden className="size-[14.5px] shrink-0 text-white/45" />
-          <span className="text-white/45 @max-[26rem]/main:truncate">{p.workspace}</span>
-          <span aria-hidden className="text-white/45">/</span>
+          <Building2 aria-hidden className="size-[14.5px] shrink-0 text-white/50" />
+          <span className="text-white/50 @max-[26rem]/main:truncate">{p.workspace}</span>
+          <span aria-hidden className="text-white/50">/</span>
           <span className="font-medium text-fg @max-[26rem]/main:truncate">{drafting ? p.draftName : p.workflowName}</span>
         </div>
         <Button size="sm" variant="secondary" className="absolute right-[11px] top-[11px] !bg-fg !text-canvas hover:!bg-fg-soft" disabled={drafting} onClick={p.onPublish}>{p.publishLabel}</Button>
@@ -210,14 +210,14 @@ export function AiChatWorkflow({
             {n.tag && <span className={cn("absolute -top-[1.375rem] left-0 rounded-[4.3px] px-1.5 text-[11.65px] font-medium leading-[14.5px]", tones[n.tone ?? "blue"])}>{n.tag}</span>}
             <div className="h-[93px] rounded-[8.5px] bg-card px-[11px] pt-[11px] ring-card">
               <div className="flex items-start gap-[8.5px]">
-                <span className="flex size-[23px] shrink-0 items-center justify-center rounded-[6px] bg-card text-white/45 ring-card [&_svg]:size-[13.65px]">{n.icon}</span>
+                <span className="flex size-[23px] shrink-0 items-center justify-center rounded-[6px] bg-card text-white/50 ring-card [&_svg]:size-[13.65px]">{n.icon}</span>
                 <div className="-mt-1">
                   <p className="text-[13.77px] font-medium leading-[17px] text-white">{n.title}</p>
-                  {n.subtitle && <p className="text-[11.65px] leading-[14.5px] text-white/45">{n.subtitle}</p>}
+                  {n.subtitle && <p className="text-[11.65px] leading-[14.5px] text-white/50">{n.subtitle}</p>}
                 </div>
               </div>
               <p className="mt-[1.5px] text-[12.71px] leading-[16px] text-white/62">{n.description}</p>
-              <p className="mt-[10.5px] text-[11.65px] leading-[14px] tabular-nums text-white/45">{n.status}</p>
+              <p className="mt-[10.5px] text-[11.65px] leading-[14px] tabular-nums text-white/50">{n.status}</p>
             </div>
           </div>
         ))}
@@ -231,7 +231,7 @@ export function AiChatWorkflow({
           <IconButton aria-label={L.select} variant="ghost" size="sm" pressed className={cn(toolBtn, "aria-pressed:!bg-[#0077ff]/23 aria-pressed:!text-[#4fb0fe] light:aria-pressed:!text-[#0070d6]")} onClick={onSelectTool}><Navigation /></IconButton>
         </div>
         <button type="button" onClick={p.onTest} className="absolute bottom-3 left-1/2 flex h-[30px] -translate-x-1/2 items-center gap-[6.8px] rounded-[6px] bg-card px-[11px] text-[13.77px] font-medium text-white/90 ring-card transition-colors hover:bg-white/6 @max-[26rem]/main:left-auto @max-[26rem]/main:right-3 @max-[26rem]/main:translate-x-0">
-          <Play className="size-[13.65px] text-white/45" />
+          <Play className="size-[13.65px] text-white/50" />
           {p.testLabel}
         </button>
       </div>
@@ -239,23 +239,23 @@ export function AiChatWorkflow({
         <aside className="w-[245.7px] shrink-0 [box-shadow:inset_-0.5px_0_0_0_rgb(255_255_255/0.08)] light:[box-shadow:inset_-0.5px_0_0_0_rgb(0_0_0/0.08)] @max-[40rem]/main:w-auto">
           <header className={cn("flex h-[42.7px] items-center px-[14.5px]", bar)}>
             <button type="button" aria-expanded={logsOpen} onClick={() => setLogsOpen((v) => !v)} className="flex items-center gap-[6.8px] text-[13.77px] font-medium text-white">
-              <ChevronDown className={cn("size-[14.5px] text-white/45 transition-transform", !logsOpen && "-rotate-90")} />
+              <ChevronDown className={cn("size-[14.5px] text-white/50 transition-transform", !logsOpen && "-rotate-90")} />
               {p.logs.title}
             </button>
           </header>
-          <p inert={!logsOpen} hidden={!logsOpen} className="px-[14.5px] pt-[13.65px] text-[12.71px] leading-[17.5px] text-white/45">{p.logs.empty}</p>
+          <p inert={!logsOpen} hidden={!logsOpen} className="px-[14.5px] pt-[13.65px] text-[12.71px] leading-[17.5px] text-white/50">{p.logs.empty}</p>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <header className={cn("flex h-[42.7px] shrink-0 items-center justify-between pl-[14.5px] pr-[72px]", bar)}>
             <b className="text-[13.77px] font-medium text-white">{p.output.title}</b>
             <div role="tablist" aria-label={p.output.tabsLabel ?? "Data"} className="flex">
               {p.output.tabs.map((t) => (
-                <button key={t} role="tab" type="button" aria-selected={t === tab} onClick={() => setTab(t)} className={cn("h-[27px] rounded-[6px] px-[11px] text-[12.71px] font-medium text-white/45 transition-colors hover:text-fg", t === tab && "bg-white/6 text-white/90")}>{t}</button>
+                <button key={t} role="tab" type="button" aria-selected={t === tab} onClick={() => setTab(t)} className={cn("h-[27px] rounded-[6px] px-[11px] text-[12.71px] font-medium text-white/50 transition-colors hover:text-fg", t === tab && "bg-white/6 text-white/90")}>{t}</button>
               ))}
             </div>
           </header>
           <div role="region" aria-label={p.output.dataLabel ?? "Step data"} className="min-h-0 flex-1 px-[14.5px] pt-[13.65px]">
-            <p className="text-[12.71px] leading-[17.5px] text-white/45">{p.output.empty}</p>
+            <p className="text-[12.71px] leading-[17.5px] text-white/50">{p.output.empty}</p>
           </div>
         </div>
       </div>

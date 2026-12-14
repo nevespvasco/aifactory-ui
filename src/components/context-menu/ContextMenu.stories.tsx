@@ -83,7 +83,7 @@ function FilesDemo({ openOn, modal, onSelect }: { openOn?: string; modal?: boole
       <section ref={ref} aria-label="Run files" className="w-[400px] max-w-full rounded-[10px] bg-[#141416] ring-card light:bg-[#fff]">
         <div className="flex h-12 items-center gap-2 px-4">
           <h3 className="m-0 text-[10px] font-medium uppercase tracking-[0.5px] text-muted">Files</h3>
-          <span className="text-xs tabular-nums text-white/28">{files.length}</span>
+          <span className="text-xs tabular-nums text-white/50">{files.length}</span>
         </div>
         <ul className="m-0 -mt-1 flex list-none flex-col gap-0.5 p-0 px-2 pb-[50px]">
           {files.map((f) => (

@@ -90,7 +90,7 @@ export function ToggleGroup({ items, variant = "pills", size = "md", className, 
     >
       {item.icon ? (
         variant === "toolbar" ? (
-          <span className={cn("inline-flex text-white/46 group-data-[state=off]:group-hover:text-fg group-data-[state=on]:text-fg [&_svg]:text-white/46 group-data-[state=off]:group-hover:[&_svg]:text-fg group-data-[state=on]:[&_svg]:text-fg [&_svg]:[transition:color_0.09s_ease]", motion)}>{item.icon}</span>
+          <span className={cn("inline-flex text-white/50 group-data-[state=off]:group-hover:text-fg group-data-[state=on]:text-fg [&_svg]:text-white/50 group-data-[state=off]:group-hover:[&_svg]:text-fg group-data-[state=on]:[&_svg]:text-fg [&_svg]:[transition:color_0.09s_ease]", motion)}>{item.icon}</span>
         ) : (
           item.icon
         )

@@ -166,7 +166,7 @@ function test(cond: DecisionCondition | undefined, v: number | string | undefine
 }
 
 function ConditionText({ cond, failed }: { cond: DecisionCondition | undefined; failed?: boolean }) {
-  if (!cond) return <span className="text-[13px] text-faint">–</span>;
+  if (!cond) return <span className="text-[13px] text-subtle">–</span>;
   if (cond.op === "in")
     return (
       <span className={cn("flex gap-[3px]", failed && "opacity-50")}>
@@ -407,7 +407,7 @@ export function DecisionTable({
           <Avatar c={current} size={32} />
           <div className="min-w-0">
             <b className="block truncate text-[13px] leading-4 font-medium text-white">{current.name}</b>
-            <span className="flex h-4 items-center gap-[5px] text-[12px] text-white/48">
+            <span className="flex h-4 items-center gap-[5px] text-[12px] text-white/50">
               {current.source?.icon && <span className="grid size-[13px] place-items-center [&_svg]:size-[13px]">{current.source.icon}</span>}
               {current.source && <span>{current.source.label}</span>}
               {current.reference && <span className="ml-[3px]">{current.reference}</span>}
@@ -481,16 +481,16 @@ export function DecisionTable({
                   const cond = rule.when[col.key];
                   const mark = c < shown ? failAt[r] !== c : null;
                   return (
-                    <span role="cell" key={col.key} className={cn("flex items-center gap-2 pl-2.5", failed && "opacity-55")}>
+                    <span role="cell" key={col.key} className={cn("flex items-center gap-2 pl-2.5", failed && "grayscale")}>
                       <ConditionText cond={cond} failed={mark === false} />
                       {mark !== null && <Mark ok={mark} labels={t} />}
                     </span>
                   );
                 })}
-                <span role="cell" className={cn("flex items-center pl-[11px]", divider, failed && "opacity-55")}>
+                <span role="cell" className={cn("flex items-center pl-[11px]", divider, failed && "grayscale")}>
                   <Outcome rule={rule} pop={matched} />
                 </span>
-                <span role="cell" className={cn("flex items-center pl-2.5", failed && "opacity-55")}>
+                <span role="cell" className={cn("flex items-center pl-2.5", failed && "grayscale")}>
                   <NextStep rule={rule} pop={matched} />
                 </span>
               </div>
@@ -507,7 +507,7 @@ export function DecisionTable({
               className="flex animate-[ui-in_0.36s_var(--ease-grow)_both] items-center gap-2 [--in-y:-4px] motion-reduce:animate-none"
             >
               <span className="text-[12.5px] text-muted">{t.rule(frame.rule + 1)}</span>
-              <span aria-hidden className="text-faint">
+              <span aria-hidden className="text-subtle">
                 →
               </span>
               <Outcome rule={rules[frame.rule]} />

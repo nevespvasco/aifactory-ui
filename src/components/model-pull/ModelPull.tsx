@@ -200,12 +200,12 @@ export function ModelPull({
       className={cn("@container w-full max-w-[520px] rounded-[14px] bg-surface p-4 text-[13px] tabular-nums ring-card-soft", className)}
     >
       <div className="flex min-h-8 items-center gap-2.5">
-        <span className="flex size-[30px] shrink-0 items-center justify-center rounded-md bg-surface text-white/46 ring-card-soft [&_svg]:size-4">
+        <span className="flex size-[30px] shrink-0 items-center justify-center rounded-md bg-surface text-white/50 ring-card-soft [&_svg]:size-4">
           {model.icon}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium leading-4 text-white">{model.name}</span>
-          <span className="truncate text-[12px] leading-[15px] text-white/46">{model.detail ?? fmt(total)}</span>
+          <span className="truncate text-[12px] leading-[15px] text-white/50">{model.detail ?? fmt(total)}</span>
         </span>
         <span role="status" className="flex h-6 shrink-0 items-center gap-[5px] rounded-[7px] bg-white/6 pr-[9px] pl-[7.5px] text-[12px] font-medium text-white/90">
           {stage === "ready" ? <Check aria-hidden className="size-[13.5px] text-[#7dcf9f] light:text-[#1e8a4f]" strokeWidth={2} /> : <Spinner className="text-[#0190fe]" />}
@@ -214,7 +214,7 @@ export function ModelPull({
       </div>
 
       {files.length === 0 ? (
-        <p className="mt-5 text-white/46">{t.empty}</p>
+        <p className="mt-5 text-white/50">{t.empty}</p>
       ) : (
         <ul className="mt-5">
           {files.map((f, i) => {
@@ -229,8 +229,8 @@ export function ModelPull({
                 style={{ animationDelay: `${i * 0.05}s` }}
               >
                 <span className={cn("flex min-w-0 shrink-0 items-center @max-[28rem]:w-full", done ? "w-[210.5px]" : "w-[209px]")}>
-                  <span aria-hidden className="flex size-4 shrink-0 items-center justify-center text-white/46 [&_svg]:size-[15px]">{f.icon}</span>
-                  <span className={cn("ml-2.5 truncate leading-4", started ? "text-white/90" : "text-white/46")}>{f.name}</span>
+                  <span aria-hidden className="flex size-4 shrink-0 items-center justify-center text-white/50 [&_svg]:size-[15px]">{f.icon}</span>
+                  <span className={cn("ml-2.5 truncate leading-4", started ? "text-white/90" : "text-white/50")}>{f.name}</span>
                   {f.part && (
                     <span className="ml-[7px] flex h-[18px] shrink-0 items-center rounded-[5px] bg-white/6 px-1.5 text-[11.5px] text-white/62">
                       {t.part(f.part.index, f.part.count)}
@@ -247,7 +247,7 @@ export function ModelPull({
                     style={{ width: `${(r / f.size) * 100}%` }}
                   />
                 </span>
-                <span aria-hidden className={cn("flex w-[92px] shrink-0 justify-end text-[12px] leading-[15px] whitespace-nowrap", done ? "ml-2.5" : "ml-[12.5px]", done || !started ? "text-white/46" : "text-white/90")}>
+                <span aria-hidden className={cn("flex w-[92px] shrink-0 justify-end text-[12px] leading-[15px] whitespace-nowrap", done ? "ml-2.5" : "ml-[12.5px]", done || !started ? "text-white/50" : "text-white/90")}>
                   {done ? fmt(f.size) : t.received(fmt(r), fmt(f.size))}
                 </span>
                 <span
@@ -274,7 +274,7 @@ export function ModelPull({
             <li
               key={s}
               aria-current={i === stageAt ? "step" : undefined}
-              className={cn("flex items-center gap-1 leading-[15px]", i === stageAt ? "font-medium text-white/90" : i < stageAt ? "text-white/62" : "text-white/28")}
+              className={cn("flex items-center gap-1 leading-[15px]", i === stageAt ? "font-medium text-white/90" : i < stageAt ? "text-white/62" : "text-white/50")}
             >
               {i === stageAt && s !== "ready" && <Spinner className="text-[#0190fe]" />}
               {(i < stageAt || (i === stageAt && s === "ready")) && <Check aria-hidden className="size-[13.5px] text-[#7dcf9f] light:text-[#1e8a4f]" strokeWidth={2} />}
@@ -285,7 +285,7 @@ export function ModelPull({
         {stage === "pull" && speed > 0 && (
           <span className="flex shrink-0 items-center gap-2.5 leading-4">
             <span className="text-white/90">{t.speed(fmt(speed))}</span>
-            {left && <span className="text-white/46">{t.left(left)}</span>}
+            {left && <span className="text-white/50">{t.left(left)}</span>}
           </span>
         )}
       </div>

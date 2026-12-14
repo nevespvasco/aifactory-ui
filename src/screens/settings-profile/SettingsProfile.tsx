@@ -40,7 +40,7 @@ export function SettingsProfile(p: SettingsProfileProps) {
   return (
     <SettingsPage activeKey="profile" userName={p.userName} title={p.title} description={p.description}>
       <p className="-mb-[24.5px] flex items-center gap-[7.7px] rounded-[10.25px] bg-white/3 px-[12.8px] py-[12.8px] text-[13.77px] leading-[19.25px] text-white/62 ring-inset-soft">
-        <Info className="size-[16.2px] shrink-0 stroke-[1.5] text-white/45" />
+        <Info className="size-[16.2px] shrink-0 stroke-[1.5] text-white/50" />
         {p.notice}
       </p>
       <SettingsCard aria-label={p.title}>

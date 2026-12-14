@@ -32,13 +32,13 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
       {icon && (
         <div
           aria-hidden
-          className="mb-4 grid size-[2.625rem] shrink-0 place-items-center rounded-[0.6875rem] bg-white/6 text-white/45 [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]"
+          className="mb-4 grid size-[2.625rem] shrink-0 place-items-center rounded-[0.6875rem] bg-white/6 text-white/50 [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]"
         >
           {icon}
         </div>
       )}
       <h3 className="text-[0.8125rem] font-medium leading-5 text-white">{title}</h3>
-      {description && <p className="mt-1 max-w-[13.875rem] text-[0.8125rem] leading-5 text-white/45">{description}</p>}
+      {description && <p className="mt-1 max-w-[13.875rem] text-[0.8125rem] leading-5 text-white/50">{description}</p>}
       {action && <div className="mt-[1.09375rem]">{action}</div>}
     </div>
   );

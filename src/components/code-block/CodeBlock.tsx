@@ -58,7 +58,7 @@ const colors: Record<CodeTokenType, string> = {
   keyword: "text-[#cfaef5] in-data-[theme=light]:text-code-keyword",
   string: "text-[#4fc3b4] in-data-[theme=light]:text-code-string",
   number: "text-[#f2a15c] in-data-[theme=light]:text-code-number",
-  comment: "text-white/38",
+  comment: "text-white/50",
   function: "text-[#7cb4ff] in-data-[theme=light]:text-code-function",
   command: "text-[#7cb4ff] in-data-[theme=light]:text-code-function",
 };
@@ -192,7 +192,7 @@ export function CodeBlock({
                       "sticky left-0 z-[1] shrink-0 select-none bg-surface pr-3.5 pl-4 text-right tabular-nums",
                       hl
                         ? cn("bg-[image:linear-gradient(rgb(77_141_255/0.1),rgb(77_141_255/0.1))] text-muted", HL_BAR)
-                        : "text-white/28",
+                        : "text-white/50",
                     )}
                     style={{ minWidth: `calc(${Math.max(gutter, 2)}ch + 30px)` }}
                   >

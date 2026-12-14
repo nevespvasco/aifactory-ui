@@ -273,7 +273,7 @@ export function ThinkingState({
           <span className={cn("font-medium text-muted transition-colors duration-[160ms]", open && "group-hover/head:text-fg")}>
             {label ?? text.thinking}
           </span>
-          <span className="tabular-nums text-faint">{text.seconds(shownSeconds)}</span>
+          <span className="tabular-nums text-subtle">{text.seconds(shownSeconds)}</span>
         </span>
         <span
           aria-hidden

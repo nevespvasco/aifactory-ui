@@ -241,7 +241,7 @@ export function TreeView({
             <span
               aria-hidden
               className={cn(
-                "flex size-4 shrink-0 items-center justify-center text-white/28 [transform:none] [transition:transform_0.2s_cubic-bezier(0.25,0.9,0.3,1),color_0.09s_ease,border-color_0.09s_ease] group-hover/row:text-white/45",
+                "flex size-4 shrink-0 items-center justify-center text-white/28 [transform:none] [transition:transform_0.2s_cubic-bezier(0.25,0.9,0.3,1),color_0.09s_ease,border-color_0.09s_ease] group-hover/row:text-white/50",
                 !isFolder && "invisible",
                 open && "[transform:rotate(90deg)]",
               )}

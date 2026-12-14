@@ -230,7 +230,7 @@ export function SegmentedControl({
                 <span
                   className={cn(
                     "inline-flex transition-[color] duration-[90ms] ease-std",
-                    selected ? tone.on : variant === "track" ? "text-white/46 light:text-muted" : tone.off,
+                    selected ? tone.on : variant === "track" ? "text-white/50 light:text-muted" : tone.off,
                   )}
                 >
                   {o.icon}

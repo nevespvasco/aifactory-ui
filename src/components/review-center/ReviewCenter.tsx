@@ -265,7 +265,7 @@ const toneClass: Record<CodeTone, string> = {
   plain: "",
   keyword: "text-[color(srgb_1.051_0.4863_0.6824)] light:text-[#e93d82]",
   fn: "text-[#d18ce6] light:text-[#a144af]",
-  comment: "text-white/42 light:text-white/45",
+  comment: "text-white/50 light:text-white/50",
   string: "text-[#79d382] light:text-[#1e8a4f]",
 };
 const ringSoft = "[box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,var(--color-white)_16%,transparent)]";
@@ -283,7 +283,7 @@ const CLOSE_MS = 360;
 const Kbd = ({ children, className }: { children: ReactNode; className?: string }) => (
   <kbd
     className={cn(
-      "ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-[4px] bg-white/8 px-1 font-sans text-[10px] font-medium text-white/45",
+      "ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-[4px] bg-white/8 px-1 font-sans text-[10px] font-medium text-white/50",
       className,
     )}
   >
@@ -393,7 +393,7 @@ function DiffView({ files, labels, ...rest }: Omit<TokensProps, "tokens" | "code
         <div key={f.dir + f.name} className={cn(i > 0 && "border-t border-white/8")}>
           <div className="flex h-9 items-center justify-between gap-3 pr-3 pl-4 text-[13px]">
             <span className="truncate">
-              <span className="text-white/45">{f.dir}</span>
+              <span className="text-white/50">{f.dir}</span>
               <span className="text-white/90">{f.name}</span>
             </span>
             <span className="flex gap-2 text-[12px] tabular-nums">
@@ -405,7 +405,7 @@ function DiffView({ files, labels, ...rest }: Omit<TokensProps, "tokens" | "code
             <div className="overflow-x-auto border-t border-white/8 pt-2 pb-0.5 font-[ui-monospace,SFMono-Regular,Menlo,monospace] text-[13px] leading-5 [scrollbar-width:none]">
               {f.lines.map((l, j) =>
                 l.kind === "hunk" ? (
-                  <div key={j} className="pl-[47px] whitespace-pre text-white/42 light:text-white/45">
+                  <div key={j} className="pl-[47px] whitespace-pre text-white/50 light:text-white/50">
                     {l.tokens.map((t) => t.text).join("")}
                   </div>
                 ) : (
@@ -417,7 +417,7 @@ function DiffView({ files, labels, ...rest }: Omit<TokensProps, "tokens" | "code
                       l.kind === "add" && "bg-[#7dcf9f]/7",
                     )}
                   >
-                    <span className="relative w-[31.5px] shrink-0 text-right tabular-nums text-white/42 light:text-white/45">
+                    <span className="relative w-[31.5px] shrink-0 text-right tabular-nums text-white/50 light:text-white/50">
                       {l.kind !== "context" && (
                         <span aria-hidden className={cn("absolute top-0 left-1 text-[11px]", l.kind === "del" ? "text-[#ff8a7a] light:text-[#c4320a]" : "text-[#5fc88a] light:text-[#1e8a4f]")}>
                           {l.kind === "del" ? "−" : "+"}
@@ -541,12 +541,12 @@ function Detail({
             <span className="text-[13px] leading-5 font-medium text-white">{item.agent.name}</span>
             {badge && <span className={cn("rounded-[5px] px-[7px] text-[12px] leading-[18px] font-medium", badgeClass[badge])}>{badgeText}</span>}
           </div>
-          <div className="text-[12px] leading-4 text-white/45">{item.agent.model}</div>
+          <div className="text-[12px] leading-4 text-white/50">{item.agent.model}</div>
         </div>
       </div>
       <h3 className={cn("mt-4 text-[15px] leading-6 font-medium text-white", block)}>{item.title}</h3>
       {item.why && (
-        <p className={cn("mt-2.5 text-[13px] leading-5 text-pretty text-white/45", block)}>
+        <p className={cn("mt-2.5 text-[13px] leading-5 text-pretty text-white/50", block)}>
           <b className="font-medium text-white/62">{`${labels.why} `}</b>
           {item.why}
         </p>
@@ -565,14 +565,14 @@ function Detail({
                     "mr-3 flex size-[22px] shrink-0 items-center justify-center rounded-[50%] text-[11.5px] font-medium tabular-nums",
                     s.highlight
                       ? "bg-[#f2a15c]/16 text-[#ffc88a] [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#f2a15c_55%,transparent)] light:bg-[#e8b81c]/20 light:text-[#b25e00] light:[box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#f28a2e_55%,transparent)]"
-                      : cn("text-white/45", ringSoft),
+                      : cn("text-white/50", ringSoft),
                   )}
                 >
                   {i + 1}
                 </span>
                 {s.highlight ? <Mark text={s.text} noteId={s.noteId} active={!!s.noteId && s.noteId === activeNote} {...shared} flash={shared.flash === s} /> : <span>{s.text}</span>}
                 {s.tool && (
-                  <span className="ml-2.5 inline-flex items-center gap-1.5 text-[12px] text-white/45 [&_svg]:size-3">
+                  <span className="ml-2.5 inline-flex items-center gap-1.5 text-[12px] text-white/50 [&_svg]:size-3">
                     {s.tool.icon}
                     {s.tool.label}
                   </span>
@@ -585,7 +585,7 @@ function Detail({
             <dl className="flex flex-wrap gap-x-9 gap-y-2">
               {c.facts.map((f) => (
                 <div key={f.label} className="flex flex-col">
-                  <dt className="text-[12px] leading-4 text-white/45">{f.label}</dt>
+                  <dt className="text-[12px] leading-4 text-white/50">{f.label}</dt>
                   <dd className="mt-1 text-[13px] leading-4 font-medium tabular-nums text-white/90">
                     {f.highlight ? <Mark text={f.value} noteId={f.noteId} active={!!f.noteId && f.noteId === activeNote} {...shared} flash={shared.flash === f} /> : f.value}
                   </dd>
@@ -601,7 +601,7 @@ function Detail({
         )}
       </div>
       {item.links && item.links.length > 0 && (
-        <div className={cn("mt-[17px] flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12px] leading-[18px] text-white/45", block)}>
+        <div className={cn("mt-[17px] flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12px] leading-[18px] text-white/50", block)}>
           {item.links.map((l) => {
             const inner = (
               <>
@@ -868,13 +868,13 @@ export function ReviewCenter({
             style={{ width: `${progress * 100}%` }}
           />
         </span>
-        <span id={`${idPrefix}count`} className="ml-2 text-white/45 tabular-nums">
+        <span id={`${idPrefix}count`} className="ml-2 text-white/50 tabular-nums">
           <b key={reviewed} className={cn("inline-block font-medium text-white/90", !reduce && "animate-[ui-review-center-in_0.42s_var(--ease-grow)_both] [--in-y:-6px]")}>
             {reviewed}
           </b>
           {` ${t.reviewedOf(total)}`}
         </span>
-        <span className="ml-2 text-white/45 before:mr-2 before:text-white/30 before:content-['·']">
+        <span className="ml-2 text-white/50 before:mr-2 before:text-white/30 before:content-['·']">
           {`${t.oldest} `}
           {oldest && <b className="font-medium text-[#ffb35c] tabular-nums light:text-[#b25e00]">{t.minutes(oldest.ageMinutes)}</b>}
         </span>
@@ -887,7 +887,7 @@ export function ReviewCenter({
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               className="ml-auto flex items-center gap-3"
             >
-              <span role="status" className="flex items-center gap-1.5 text-white/45">
+              <span role="status" className="flex items-center gap-1.5 text-white/50">
                 {last.rejected ? <X className="size-3.5 text-danger" strokeWidth={2} /> : <Check className="size-3.5 text-success" strokeWidth={2} />}
                 {last.label}
               </span>
@@ -919,11 +919,11 @@ export function ReviewCenter({
                     }}
                     className={cn(
                       "inline-flex h-6 items-center gap-[5px] rounded-sm px-2.5 text-[12px] font-medium transition-[color,background-color,box-shadow] duration-[160ms] ease-[ease]",
-                      on ? "bg-card text-white/90 ring-card" : "text-white/45 hover:text-white/90",
+                      on ? "bg-card text-white/90 ring-card" : "text-white/50 hover:text-white/90",
                     )}
                   >
                     {tab.label}
-                    <span className={cn("text-[11.5px] tabular-nums", on ? "text-white/45" : "text-white/28")}>{tab.count}</span>
+                    <span className={cn("text-[11.5px] tabular-nums", on ? "text-white/50" : "text-white/50")}>{tab.count}</span>
                   </button>
                 );
               })}
@@ -970,10 +970,10 @@ export function ReviewCenter({
                         {isLeaving ? (
                           <X className="size-3.5 shrink-0 self-center text-danger" strokeWidth={2} />
                         ) : (
-                          <span className={cn("shrink-0 text-[12px] leading-[18px] tabular-nums", it.id === oldest?.id ? "text-[#ffb35c] light:text-[#b25e00]" : "text-white/28")}>{age}</span>
+                          <span className={cn("shrink-0 text-[12px] leading-[18px] tabular-nums", it.id === oldest?.id ? "text-[#ffb35c] light:text-[#b25e00]" : "text-white/50")}>{age}</span>
                         )}
                       </span>
-                      <span className="mt-px block truncate text-[12px] leading-[18px] text-white/45">{it.kind}</span>
+                      <span className="mt-px block truncate text-[12px] leading-[18px] text-white/50">{it.kind}</span>
                     </span>
                   </button>
                 </li>
@@ -1014,7 +1014,7 @@ export function ReviewCenter({
                       <span>{r}</span>
                     </button>
                   ))}
-                  <button type="button" onClick={() => setReasonOpen(false)} className="ml-1 rounded-sm text-[13px] text-white/45 hover:text-white/62">
+                  <button type="button" onClick={() => setReasonOpen(false)} className="ml-1 rounded-sm text-[13px] text-white/50 hover:text-white/62">
                     {t.escape}
                   </button>
                 </div>

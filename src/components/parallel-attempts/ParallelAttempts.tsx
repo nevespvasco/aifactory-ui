@@ -99,7 +99,7 @@ export interface ParallelAttemptsProps extends Omit<HTMLAttributes<HTMLElement>,
 }
 
 const defaultLabels: ParallelAttemptsLabels = {
-  attemptProgress: "",
+  attemptProgress: "Attempt progress",
   doneOf: (done, total) => (
     <>
       {done} of {total} done

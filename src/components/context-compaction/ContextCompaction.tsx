@@ -133,12 +133,12 @@ function DotGrid({ cells, className }: { cells: number[]; className: string }) {
 
 function KindIcon({ kind }: { kind: ContextItemKind }) {
   switch (kind) {
-    case "system": return <Settings className="text-white/40 light:text-white/33" />;
+    case "system": return <Settings className="text-white/50 light:text-white/33" />;
     case "definitions": return <Wrench className="text-[#e6c24d] light:text-[#e8b000]" />;
     case "you": return <DotGrid cells={[0, 1, 2, 3, 4, 5, 6, 7, 8]} className="bg-fg" />;
     case "agent": return <DotGrid cells={[1, 3, 5, 6, 8]} className="bg-[#4fb0fe] light:bg-[#0190fe]" />;
     case "tool": return <Search className="text-[#4fc3b4] light:text-[#13b3a0]" />;
-    case "file": return <FileText className="text-white/45" />;
+    case "file": return <FileText className="text-white/50" />;
     case "summary": return <ScrollText className="text-[#7dcf9f] light:text-[#5fc88a]" />;
   }
 }

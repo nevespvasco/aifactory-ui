@@ -172,7 +172,7 @@ export const Comment = forwardRef<HTMLDivElement, CommentProps>(function Comment
           <Avatar name={author.name} size="xs" />
         )}
         <span className="text-[13px] font-medium text-white">{author.name}</span>
-        <time className="ml-auto text-xs tabular-nums text-white/30">{time}</time>
+        <time className="ml-auto text-xs tabular-nums text-white/50">{time}</time>
       </div>
       {(body || command) && (
         <p className={cn("mt-1 pl-7 text-[13px] leading-5 text-white/90", entrance)} style={at(0.08)}>

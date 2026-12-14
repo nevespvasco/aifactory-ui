@@ -478,7 +478,7 @@ export function FanOutGrid({
                 onClick={() => setFilter((f) => (f === k ? null : k))}
                 className={cn(
                   "flex h-6 items-center gap-1.5 rounded-[6px] px-1.5 text-[12px] leading-4 [transition:color_.16s_ease,background-color_.16s_ease,opacity_.2s_ease] hover:bg-white/8 hover:text-white/90",
-                  on ? "bg-white/8 text-white/90" : "text-white/45",
+                  on ? "bg-white/8 text-white/90" : "text-white/50",
                   filter !== null && !on && "opacity-45",
                 )}
               >

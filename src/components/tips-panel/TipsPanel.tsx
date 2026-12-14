@@ -128,7 +128,7 @@ export function TipsPanel({
         <h2 id={`${uid}-title`} className="text-[0.9375rem] font-medium leading-[19px] text-white">
           {title ?? t.tips}
         </h2>
-        <span className="text-xs tabular-nums text-white/46" aria-live="polite">
+        <span className="text-xs tabular-nums text-white/50" aria-live="polite">
           {t.progress(completed.length, tips.length)}
         </span>
       </header>

@@ -143,7 +143,7 @@ const defaultLabels: RateLimitPlannerLabels = {
 };
 
 const rowAction =
-  "grid size-5 place-items-center rounded-[5px] bg-black/5 text-white/46 transition-colors duration-[140ms] hover:bg-white/8 hover:text-white/90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/40";
+  "grid size-5 place-items-center rounded-[5px] bg-black/5 text-white/50 transition-colors duration-[140ms] hover:bg-white/8 hover:text-white/90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/40";
 
 const W = 548;
 const HOURS = 24;
@@ -399,7 +399,7 @@ export function RateLimitPlanner({
       <header className="flex items-start gap-2 px-4 @max-[46rem]:flex-wrap">
         <div className="min-w-0 flex-1 @max-[46rem]:basis-full">
           <h3 className="text-[15px] font-medium leading-[19px] text-white/90">{title}</h3>
-          {subtitle && <p className="mt-1.5 text-[12px] leading-[15px] tabular-nums text-white/46">{subtitle}</p>}
+          {subtitle && <p className="mt-1.5 text-[12px] leading-[15px] tabular-nums text-white/50">{subtitle}</p>}
         </div>
         <span
           role="status"
@@ -420,7 +420,7 @@ export function RateLimitPlanner({
               spreadOut(700);
               onSpreadOut?.();
             }}
-            className="-mt-0.5 inline-flex h-7 items-center gap-1.5 rounded-[7px] bg-surface pl-[7.5px] pr-[10.5px] text-[12.5px] font-medium text-white/90 ring-card transition-[box-shadow] duration-[160ms] hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_0_rgb(0_0_0/0.4)] disabled:pointer-events-none [&_svg]:size-4 [&_svg]:text-white/46"
+            className="-mt-0.5 inline-flex h-7 items-center gap-1.5 rounded-[7px] bg-surface pl-[7.5px] pr-[10.5px] text-[12.5px] font-medium text-white/90 ring-card transition-[box-shadow] duration-[160ms] hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_0_rgb(0_0_0/0.4)] disabled:pointer-events-none [&_svg]:size-4 [&_svg]:text-white/50"
           >
             {spreadIcon}
             {spreadLabel}
@@ -476,18 +476,18 @@ export function RateLimitPlanner({
 
         <span
           ref={nowRef}
-          className={cn("absolute top-[-19px] -translate-x-1/2 whitespace-nowrap text-[11px] font-medium leading-[14px] text-white/46", nowCovered && "opacity-0")}
+          className={cn("absolute top-[-19px] -translate-x-1/2 whitespace-nowrap text-[11px] font-medium leading-[14px] text-white/50", nowCovered && "opacity-0")}
           style={{ left: xOf(now) }}
         >
           {nowLabel} {fmtTime(now)}
         </span>
         {marker && (
-          <span className="absolute top-[-19px] -translate-x-full whitespace-nowrap text-[11px] leading-[14px] text-white/46" style={{ left: xOf(marker.time) - 6 }}>
+          <span className="absolute top-[-19px] -translate-x-full whitespace-nowrap text-[11px] leading-[14px] text-white/50" style={{ left: xOf(marker.time) - 6 }}>
             {marker.label} {fmtTime(marker.time)}
           </span>
         )}
         {softLimit !== undefined && (
-          <span className="absolute -translate-x-full whitespace-nowrap text-[11px] leading-[14px] text-white/30" style={{ left: -10, top: yOf(softLimit) - 7 }}>
+          <span className="absolute -translate-x-full whitespace-nowrap text-[11px] leading-[14px] text-white/50" style={{ left: -10, top: yOf(softLimit) - 7 }}>
             {softLimit}k
           </span>
         )}
@@ -497,7 +497,7 @@ export function RateLimitPlanner({
         {ticks.map((tick, i) => (
           <span
             key={tick}
-            className={cn("absolute top-[138px] whitespace-nowrap text-[11px] leading-[14px] text-white/30", i > 0 && "-translate-x-1/2")}
+            className={cn("absolute top-[138px] whitespace-nowrap text-[11px] leading-[14px] text-white/50", i > 0 && "-translate-x-1/2")}
             style={{ left: xOf(tick) }}
           >
             {fmtTime(tick)}
@@ -540,9 +540,9 @@ export function RateLimitPlanner({
             >
               <div className="flex w-[184px] shrink-0 items-center pl-[18px]">
                 <span className={cn("relative mr-2.5 size-3 shrink-0 [&_svg]:size-3", run.running && "opacity-[0.56]")}>{run.glyph}</span>
-                <span className={cn("min-w-0 flex-1 truncate text-[13px]", run.running ? "text-white/46" : "text-white/90")}>{run.name}</span>
+                <span className={cn("min-w-0 flex-1 truncate text-[13px]", run.running ? "text-white/50" : "text-white/90")}>{run.name}</span>
                 <span
-                  className="text-right text-[12px] tabular-nums text-white/46"
+                  className="text-right text-[12px] tabular-nums text-white/50"
                   style={isSelected && !run.running ? { color: run.color } : undefined}
                 >
                   {run.running ? runningLabel : fmtTime(start)}
@@ -566,7 +566,7 @@ export function RateLimitPlanner({
                 className={cn(
                   "absolute top-[9px] flex h-4 touch-none select-none items-center justify-end overflow-hidden rounded-[5px] pr-1.5 text-[10.5px] font-medium tabular-nums transition-[box-shadow,background-color] duration-[160ms]",
                   run.running
-                    ? "cursor-default bg-white/4 text-white/46 [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.2)] light:bg-black/3 light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.13)]"
+                    ? "cursor-default bg-white/4 text-white/50 [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.2)] light:bg-black/3 light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.13)]"
                     : "cursor-grab text-(--bar-fg) active:cursor-grabbing light:text-(--bar-fg-light)",
                 )}
                 style={
@@ -610,7 +610,7 @@ export function RateLimitPlanner({
           <button
             type="button"
             onClick={onAddRun}
-            className="ml-2.5 mt-[5px] flex h-6 items-center gap-1.5 rounded-md px-1.5 text-[12.5px] text-white/46 transition-colors hover:bg-white/7 hover:text-white/90"
+            className="ml-2.5 mt-[5px] flex h-6 items-center gap-1.5 rounded-md px-1.5 text-[12.5px] text-white/50 transition-colors hover:bg-white/7 hover:text-white/90"
           >
             <Plus aria-hidden className="size-3.5 stroke-[1.75]" />
             {addLabel}
@@ -618,7 +618,7 @@ export function RateLimitPlanner({
         )}
       </div>
 
-      <div className="mt-[18px] flex min-h-[15px] items-center gap-3 pl-4 pr-[0.6875rem] text-[12.5px] leading-[15px] text-white/46" aria-live="polite">
+      <div className="mt-[18px] flex min-h-[15px] items-center gap-3 pl-4 pr-[0.6875rem] text-[12.5px] leading-[15px] text-white/50" aria-live="polite">
         {over && selected && model.fit !== null ? (
           <>
             <p className="min-w-0 flex-1 truncate">

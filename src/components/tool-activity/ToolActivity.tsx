@@ -217,7 +217,7 @@ export function ToolActivity({
         <div className="flex w-[198.5px] shrink-0 flex-col justify-center pl-[18px] shadow-[inset_-0.5px_0_0_0_var(--color-line)] @max-[30rem]:w-full @max-[30rem]:py-4 @max-[30rem]:shadow-[inset_0_-0.5px_0_0_var(--color-line)]">
           <span className="flex h-[22px] w-fit items-center gap-1 rounded-[6px] bg-card px-2 text-[10px] font-medium uppercase tracking-[0.5px] text-white/90 ring-card">
             {todayLabel}
-            <span className="text-white/28">·</span>
+            <span className="text-white/50">·</span>
             <b className="font-medium tabular-nums" style={{ color: accent }}>{today}</b>
           </span>
           <p className="mt-3 flex items-baseline gap-1 text-[18px] leading-6 tracking-[-0.2px] tabular-nums" aria-live="off">
@@ -268,7 +268,7 @@ export function ToolActivity({
           {axis.map((c, i) => (
             <span
               key={i}
-              className={cn("absolute -translate-x-1/2 text-center text-[10px] leading-3 tabular-nums transition-colors duration-[160ms]", c === col ? "text-white/90" : "text-white/28")}
+              className={cn("absolute -translate-x-1/2 text-center text-[10px] leading-3 tabular-nums transition-colors duration-[160ms]", c === col ? "text-white/90" : "text-white/50")}
               style={{ left: 20 + c * COL + 3.5, top: 115 }}
             >
               {days[c].label}

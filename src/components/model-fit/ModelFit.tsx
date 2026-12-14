@@ -179,7 +179,7 @@ export function ModelFit({
         </span>
         <span className="flex min-w-0 flex-1 flex-col -ml-0.5">
           <span className="truncate font-medium leading-4 text-white">{device.name}</span>
-          {device.detail && <span className="truncate text-[12px] leading-[15px] text-white/46">{device.detail}</span>}
+          {device.detail && <span className="truncate text-[12px] leading-[15px] text-white/50">{device.detail}</span>}
         </span>
         {quantizations.length > 0 && (
           <RadioGroup.Root
@@ -194,7 +194,7 @@ export function ModelFit({
                 key={x.id}
                 value={x.id}
                 className={cn(
-                  "h-6 min-w-[34px] rounded-[6px] px-[7px] text-[12px] font-medium text-white/46 outline-none [transition:color_0.18s_ease,background-color_0.18s_ease,box-shadow_0.18s_ease]",
+                  "h-6 min-w-[34px] rounded-[6px] px-[7px] text-[12px] font-medium text-white/50 outline-none [transition:color_0.18s_ease,background-color_0.18s_ease,box-shadow_0.18s_ease]",
                   "hover:text-white/90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0190fe]/60",
                   "data-[state=checked]:bg-surface data-[state=checked]:text-white/90 data-[state=checked]:ring-card-soft",
                 )}
@@ -207,7 +207,7 @@ export function ModelFit({
       </div>
 
       {rows.length === 0 ? (
-        <p className="mt-7 text-white/46">{t.empty}</p>
+        <p className="mt-7 text-white/50">{t.empty}</p>
       ) : (
         <ul className="mt-7 grid grid-cols-2 gap-x-7 gap-y-[18px] @max-[30rem]:grid-cols-1">
           {rows.map(({ m, needs, fit }, i) => {
@@ -221,7 +221,7 @@ export function ModelFit({
                 style={{ animationDelay: `${i * 0.06}s` }}
               >
                 <div className="flex h-[22px] items-center">
-                  <span aria-hidden className="flex size-[22px] shrink-0 items-center justify-center rounded-[6px] bg-surface text-white/46 ring-card-soft [&_svg]:size-[13px]">
+                  <span aria-hidden className="flex size-[22px] shrink-0 items-center justify-center rounded-[6px] bg-surface text-white/50 ring-card-soft [&_svg]:size-[13px]">
                     {m.icon}
                   </span>
                   <span className="ml-[7px] truncate font-medium leading-4 text-white">{m.name}</span>
@@ -232,7 +232,7 @@ export function ModelFit({
                   </span>
                   <span aria-hidden className="ml-auto shrink-0 whitespace-pre pl-2 leading-4">
                     <b className="font-medium text-white">{fmt(count < COUNT_STEPS ? (needs * count) / COUNT_STEPS : needs, "visible")}</b>
-                    <span className="text-white/46">{t.of(free)}</span>
+                    <span className="text-white/50">{t.of(free)}</span>
                   </span>
                 </div>
                 <span
@@ -264,10 +264,10 @@ export function ModelFit({
         className={cn("mt-7 flex min-h-[38px] items-center gap-2 rounded-md bg-white/6 px-3 py-1 @max-[26rem]:flex-wrap", IN)}
         style={{ animationDelay: `${models.length * 0.06}s` }}
       >
-        <Layers aria-hidden className="size-[15px] shrink-0 text-white/46" strokeWidth={1.75} />
+        <Layers aria-hidden className="size-[15px] shrink-0 text-white/50" strokeWidth={1.75} />
         <span className="leading-4 text-white/90">{t.summary(fitting, models.length, q?.label ?? "")}</span>
-        <MemoryStick aria-hidden className="ml-auto size-[15px] shrink-0 text-white/46" strokeWidth={1.75} />
-        <span className="-ml-0.5 leading-4 text-white/46">{t.free(free)}</span>
+        <MemoryStick aria-hidden className="ml-auto size-[15px] shrink-0 text-white/50" strokeWidth={1.75} />
+        <span className="-ml-0.5 leading-4 text-white/50">{t.free(free)}</span>
       </p>
       <style href="ui-model-fit-grow" precedence="default">
         {"@keyframes ui-model-fit-grow{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0% 0 0)}}"}

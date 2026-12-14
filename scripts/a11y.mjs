@@ -1,5 +1,6 @@
 // Accessibility + interaction sweep over every "Overview" story.
-// usage: node scripts/a11y.mjs [filter] [--conc=4] [--settle=1500]   (Storybook must run on :6006)
+// usage: node scripts/a11y.mjs [filter] [--conc=4] [--settle=1500] [--details=path]   (Storybook must run on :6006)
+// --details: write the violation details there instead of .refs/a11y-details.txt and leave .refs/a11y.csv alone (for parallel runs).
 // --settle: ms to wait after load before measuring. Stories with entrance fades report transient contrast at the default; use e.g. --settle=9000 to measure the settled state.
 import { spawn, execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from "node:fs";
@@ -11,6 +12,7 @@ import { CHROME } from "./chrome-path.mjs";
 const args = process.argv.slice(2);
 const conc = Number((args.find((a) => a.startsWith("--conc=")) ?? "--conc=4").slice(7));
 const settle = Number((args.find((a) => a.startsWith("--settle=")) ?? "--settle=1500").slice(9));
+const detailsOut = (args.find((a) => a.startsWith("--details=")) ?? "").slice(10);
 const filter = args.find((a) => !a.startsWith("--"));
 const axeSrc = readFileSync("node_modules/axe-core/axe.min.js", "utf8");
 const tmp = mkdtempSync(join(tmpdir(), "a11y-"));
@@ -140,8 +142,8 @@ if (filter) { try { for (const l of readFileSync(csvPath, "utf8").split("\n").sl
 const line = (r) => [r.id, r.category, r.violations, r.critical ?? 0, r.serious ?? 0, r.reducedMotionMoving, r.focusWithoutStyle].join(",");
 for (const r of rows) existing.set(r.id, line(r));
 mkdirSync(".refs", { recursive: true });
-writeFileSync(csvPath, "id,category,violations,critical,serious,reducedMotionMoving,focusWithoutStyle\n" + [...existing.entries()].sort((a, b) => a[0].localeCompare(b[0])).map((x) => x[1]).join("\n") + "\n");
-writeFileSync(".refs/a11y-details.txt", rows.filter((r) => r.details.length).map((r) => `${r.id}\n  ${r.details.join("\n  ")}`).join("\n") + "\n");
+if (!detailsOut) writeFileSync(csvPath, "id,category,violations,critical,serious,reducedMotionMoving,focusWithoutStyle\n" + [...existing.entries()].sort((a, b) => a[0].localeCompare(b[0])).map((x) => x[1]).join("\n") + "\n");
+writeFileSync(detailsOut || ".refs/a11y-details.txt", rows.filter((r) => r.details.length).map((r) => `${r.id}\n  ${r.details.join("\n  ")}`).join("\n") + "\n");
 const sum = (f) => rows.reduce((n, r) => n + f(r), 0);
 console.log(`stories ${rows.length}; with violations ${rows.filter((r) => r.violations).length}`);
 console.log(`impact: critical ${sum((r) => r.critical ?? 0)} serious ${sum((r) => r.serious ?? 0)} moderate ${sum((r) => r.moderate ?? 0)} minor ${sum((r) => r.minor ?? 0)}`);

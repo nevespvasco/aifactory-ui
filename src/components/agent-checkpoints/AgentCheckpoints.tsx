@@ -43,7 +43,7 @@ const ROW_H = 30;
 
 function CheckpointsGlyph() {
   return (
-    <svg aria-hidden viewBox="0 0 14 14" className="size-4 shrink-0 text-white/45">
+    <svg aria-hidden viewBox="0 0 14 14" className="size-4 shrink-0 text-white/50">
       <path d="M4 3.500v5.200a2 2 0 0 0 2 2h2.500" fill="none" stroke="currentColor" strokeWidth="1.400" strokeLinecap="round" />
       <circle cx="4" cy="3.200" r="2" fill="currentColor" />
       <circle cx="10" cy="10.700" r="2" fill="currentColor" />
@@ -121,8 +121,8 @@ export function AgentCheckpoints({
       <div className="flex h-[2.375rem] items-start gap-2 pl-3.5 pr-3.5 pt-3.5">
         <CheckpointsGlyph />
         <h3 className="text-[0.8125rem] font-medium leading-4 text-white">{title}</h3>
-        {subtitle && <p className="min-w-0 flex-1 truncate text-[0.8125rem] leading-4 text-white/45">{subtitle}</p>}
-        <p role="status" aria-live="polite" className="ml-auto mr-[1.5px] shrink-0 text-xs tabular-nums leading-[0.9375rem] text-white/45">
+        {subtitle && <p className="min-w-0 flex-1 truncate text-[0.8125rem] leading-4 text-white/50">{subtitle}</p>}
+        <p role="status" aria-live="polite" className="ml-auto mr-[1.5px] shrink-0 text-xs tabular-nums leading-[0.9375rem] text-white/50">
           {count} {count === 1 ? "checkpoint" : "checkpoints"}
           {last?.cost ? ` · ${last.cost}` : ""}
         </p>
@@ -218,13 +218,13 @@ export function AgentCheckpoints({
                   </span>
                   {c.files != null && (
                     <span className="mr-[1.3125rem] flex shrink-0 items-center gap-1 text-xs leading-[0.9375rem] text-white/[0.28]">
-                      <Folder aria-hidden className="size-3 fill-white/45 text-white/45" strokeWidth={0} />
+                      <Folder aria-hidden className="size-3 fill-white/45 text-white/50" strokeWidth={0} />
                       <span className="tabular-nums">
                         {c.files} {c.files === 1 ? "file" : "files"}
                       </span>
                     </span>
                   )}
-                  <span className="shrink-0 text-right text-xs leading-[0.9375rem] tabular-nums text-white/45">{c.time}</span>
+                  <span className="shrink-0 text-right text-xs leading-[0.9375rem] tabular-nums text-white/50">{c.time}</span>
                 </Row>
               </li>
             );

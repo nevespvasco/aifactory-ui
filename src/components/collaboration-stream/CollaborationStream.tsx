@@ -367,7 +367,7 @@ function Attachments({
             }}
             className="inline-flex h-6 items-center gap-[5px] rounded-[7px] bg-white/5 pr-2 pl-[7px] text-[12px] text-white/62 transition-colors outline-offset-1 hover:bg-white/8 hover:text-white/90 focus-visible:outline focus-visible:outline-white/40"
           >
-            <Icon aria-hidden className="size-3 shrink-0 text-white/45" strokeWidth={2} />
+            <Icon aria-hidden className="size-3 shrink-0 text-white/50" strokeWidth={2} />
             <span>{a.label}</span>
           </button>
         );
@@ -395,7 +395,7 @@ function TargetChip({
   if (!target.quote)
     return (
       <span className="mt-[7px] inline-flex h-6 w-fit items-center rounded-[8px] bg-white/5 pr-2.5 pl-2 text-[11.5px]">
-        {target.to && <span className="mr-[12.5px] text-white/45">{toLabel}</span>}
+        {target.to && <span className="mr-[12.5px] text-white/50">{toLabel}</span>}
         <CollabAgentGlyph key={beat} agent={agent} size={10} className="mr-2" />
         <span className="font-medium text-white/62">{agent.name}</span>
       </span>
@@ -411,11 +411,11 @@ function TargetChip({
       className="mt-[7px] flex w-full flex-col rounded-[8px] bg-white/5 pr-2.5 pl-2 pt-1.5 pb-[7px] text-left transition-colors outline-offset-1 hover:bg-white/7 focus-visible:outline focus-visible:outline-white/40"
     >
       <span className="flex h-3.5 items-center text-[11.5px]">
-        {target.to && <span className="mr-[4.5px] text-white/45">{toLabel}</span>}
+        {target.to && <span className="mr-[4.5px] text-white/50">{toLabel}</span>}
         <CollabAgentGlyph key={beat} agent={agent} size={10} className="mr-2" />
         <span className="font-medium text-white/62">{agent.name}</span>
       </span>
-      <span className="mt-[3px] block text-[12px] leading-[15px] text-white/45">{target.quote}</span>
+      <span className="mt-[3px] block text-[12px] leading-[15px] text-white/50">{target.quote}</span>
     </button>
   );
 }
@@ -455,16 +455,16 @@ function Detail({
             className="flex max-h-full w-[35rem] max-w-[calc(100%-1rem)] flex-col overflow-hidden rounded-2xl bg-card ring-card-strong outline-none [--in-scale:0.98] [--in-y:6px] animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none"
           >
             <div className="flex h-[60px] shrink-0 items-center gap-2.5 border-b border-line pr-3 pl-3.5">
-              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-card text-white/45 ring-card">
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-card text-white/50 ring-card">
                 {Icon && <Icon aria-hidden className="size-3.5" strokeWidth={2} />}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <Dialog.Title className="truncate text-[13px] leading-5 font-medium text-fg">{title}</Dialog.Title>
-                <Dialog.Description className="truncate text-[12px] leading-4 text-white/45">{heading}</Dialog.Description>
+                <Dialog.Description className="truncate text-[12px] leading-4 text-white/50">{heading}</Dialog.Description>
               </span>
               <Dialog.Close
                 aria-label={close}
-                className="grid size-7 shrink-0 place-items-center rounded-lg text-white/45 transition-colors outline-offset-1 hover:bg-white/7 hover:text-fg focus-visible:outline focus-visible:outline-white/40"
+                className="grid size-7 shrink-0 place-items-center rounded-lg text-white/50 transition-colors outline-offset-1 hover:bg-white/7 hover:text-fg focus-visible:outline focus-visible:outline-white/40"
               >
                 <X aria-hidden className="size-4" />
               </Dialog.Close>
@@ -473,7 +473,7 @@ function Detail({
               <div className="overflow-auto px-3.5 pt-3 pb-3.5">
                 <table className="w-full border-collapse text-left text-[12.5px]">
                   <thead>
-                    <tr className="h-[26px] text-white/45">
+                    <tr className="h-[26px] text-white/50">
                       {att.table.columns.map((c) => (
                         <th key={c} className="px-2 font-normal first:pl-0">
                           {c}
@@ -668,7 +668,7 @@ export function CollaborationStream({
               onMouseEnter={() => setHoverTab(a.id)}
               onMouseLeave={() => setHoverTab((h) => (h === a.id ? null : h))}
               className={cn(
-                "inline-flex h-7 shrink-0 items-center rounded-[7px] text-[12.5px] text-white/45 transition-[color,background-color] duration-[160ms] outline-offset-1",
+                "inline-flex h-7 shrink-0 items-center rounded-[7px] text-[12.5px] text-white/50 transition-[color,background-color] duration-[160ms] outline-offset-1",
                 "hover:text-white/62 focus-visible:outline focus-visible:outline-white/40 aria-pressed:bg-white/7 aria-pressed:text-fg aria-pressed:hover:text-fg",
                 a.id === "all" ? "px-2" : "gap-[7px] pr-2 pl-2",
               )}
@@ -679,7 +679,7 @@ export function CollaborationStream({
           ))}
         </div>
         {liveLabel !== null && (
-          <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-white/45">
+          <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-white/50">
             <span aria-hidden className="size-1.5 animate-pulse rounded-[50%] bg-[#4fb0fe] light:bg-[#3b84e8]" />
             {liveLabel}
           </span>
@@ -709,14 +709,14 @@ export function CollaborationStream({
                 <div
                   key={it.id}
                   className={cn(
-                    "-mx-2 flex h-[30px] items-center pr-2 pl-[34px] text-[12px] text-white/28 transition-opacity duration-[240ms]",
+                    "-mx-2 flex h-[30px] items-center pr-2 pl-[34px] text-[12px] text-white/50 transition-opacity duration-[240ms]",
                     dim && "opacity-30",
                     fresh && enter,
                   )}
                 >
                   <span>
                     {`${actor?.name ?? it.actor} ${it.action} `}
-                    <span className="text-white/45">{subject?.name ?? it.subject}</span>
+                    <span className="text-white/50">{subject?.name ?? it.subject}</span>
                   </span>
                 </div>
               );
@@ -766,7 +766,7 @@ export function CollaborationStream({
                   <header className="flex h-5 items-center justify-between gap-6">
                     <span className="text-[13px] leading-4 font-medium text-fg">{author.name}</span>
                     {!writing && it.time && (
-                      <time className="translate-y-px text-[12px] tabular-nums text-white/28">{it.time}</time>
+                      <time className="translate-y-px text-[12px] tabular-nums text-white/50">{it.time}</time>
                     )}
                   </header>
                   {it.target && (
@@ -823,14 +823,14 @@ export function CollaborationStream({
             placeholder={placeholder}
             aria-label={text.messageAgents}
             rows={2}
-            className="h-10 w-full resize-none bg-transparent text-[13px] leading-5 text-fg outline-none placeholder:text-white/45"
+            className="h-10 w-full resize-none bg-transparent text-[13px] leading-5 text-fg outline-none placeholder:text-white/50"
           />
           <div className="mt-2 flex items-center gap-2">
             <Popover.Root open={menuOpen} onOpenChange={setMenuOpen}>
               <Popover.Trigger
                 type="button"
                 aria-label={text.nameAgent}
-                className="grid size-7 place-items-center rounded-lg text-[14px] font-medium text-white/45 transition-[color,background-color] duration-[160ms] outline-offset-1 hover:bg-white/7 hover:text-fg focus-visible:outline focus-visible:outline-white/40 data-[state=open]:bg-white/7 data-[state=open]:text-fg"
+                className="grid size-7 place-items-center rounded-lg text-[14px] font-medium text-white/50 transition-[color,background-color] duration-[160ms] outline-offset-1 hover:bg-white/7 hover:text-fg focus-visible:outline focus-visible:outline-white/40 data-[state=open]:bg-white/7 data-[state=open]:text-fg"
               >
                 @
               </Popover.Trigger>
@@ -870,14 +870,14 @@ export function CollaborationStream({
                         >
                           <CollabAgentGlyph agent={a} size={12} />
                           <span>{a.name}</span>
-                          {a.model && <span className="ml-auto text-[11.5px] text-white/45">{a.model}</span>}
+                          {a.model && <span className="ml-auto text-[11.5px] text-white/50">{a.model}</span>}
                         </button>
                       ))}
                   </div>
                 </Popover.Content>
               </Popover.Portal>
             </Popover.Root>
-            <span className="text-[12px] text-white/45">{named ? `${text.to} ${named.name}` : audienceLabel}</span>
+            <span className="text-[12px] text-white/50">{named ? `${text.to} ${named.name}` : audienceLabel}</span>
             <button
               type="submit"
               aria-label={text.send}

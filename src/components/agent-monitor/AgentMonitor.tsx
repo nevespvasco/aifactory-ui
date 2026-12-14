@@ -415,10 +415,10 @@ export function AgentMonitor({
               {shown ? (
                 <span className={cn("flex min-w-0 flex-1 items-center gap-[7px]", quiet && "pl-1")}>
                   {!quiet && <span className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-card text-white ring-card [&_svg]:size-[14px]">{shown.icon}</span>}
-                  <span className={cn("min-w-0 flex-1 truncate text-[12px] leading-[15px]", lit ? shineText : quiet ? "text-white/28" : "text-white", !quiet && "font-medium", lit && "font-medium")}>{task}</span>
+                  <span className={cn("min-w-0 flex-1 truncate text-[12px] leading-[15px]", lit ? shineText : quiet ? "text-white/50" : "text-white", !quiet && "font-medium", lit && "font-medium")}>{task}</span>
                 </span>
               ) : (
-                <span className="pl-1 text-[12px] text-faint">{task}</span>
+                <span className="pl-1 text-[12px] text-subtle">{task}</span>
               )}
             </Morph>
             {!cancelled && <span
@@ -461,7 +461,7 @@ export function AgentMonitor({
                       >
                         <span className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-card text-subtle ring-card [&_svg]:size-[11px]">{s.icon}</span>
                         <span className="min-w-0 flex-1 truncate text-[12px] leading-[15px] text-fg-soft">{text}</span>
-                        <span className="text-[12px] leading-[15px] tabular-nums text-faint">{t.stepDuration(duration)}</span>
+                        <span className="text-[12px] leading-[15px] tabular-nums text-subtle">{t.stepDuration(duration)}</span>
                       </button>
                     </li>
                   ))}
@@ -506,7 +506,7 @@ export function AgentMonitor({
                 </button>
               </span>
             )}
-            <span className="ml-auto text-[11px] tabular-nums text-white/28">
+            <span className="ml-auto text-[11px] tabular-nums text-white/50">
               {counter}/{cancelled ? counter : steps.length}
             </span>
             <button

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.7.0): pixel mirror of the reference
+## 0.7.0 (2026-12-14): pixel mirror of the reference
 
 Items are being rebuilt to match the reference at rest, in motion and on hover, focus and click (branch `mirror`).
 New props are optional and nothing was renamed or removed unless a line below says so. This list collects what changes
@@ -90,6 +90,11 @@ What an existing app can notice without touching its code, and how to get the 0.
 | `TreeView` default `height` is 334. | Pass `height`. |
 | `SetupGuide` keeps one section open at a time (was several). | Pass `multiple`. |
 | `DecisionTable` default `labels.passes` / `labels.fails` read "passes" / "fails" (were "true" / "false"). | Pass `labels={{ passes: "true", fails: "false" }}`. |
+| Secondary text is lighter for AA: `--color-muted` and `--color-subtle` are 0.50 white (were 0.46 / 0.45), and the literal `text-white/45`..`/47` and `/28`..`/42` text in the items moved to `/50`. Dark theme only; icons, placeholders and disabled states keep their level. | Override `--color-muted` / `--color-subtle` after the theme import (`:root { --color-subtle: rgb(255 255 255 / 0.45) }`). |
+| `DecisionTable` rows that did not match are drawn in greyscale (were `opacity-55`), so their text keeps its contrast. | `className` on the row cannot restore it: wrap with a CSS `filter` override if needed. |
+| Accessible names start from the visible text (WCAG 2.5.3): `AgentTasksScreen` default `labels.row` reads "Ingest pipeline, Picking a queue, Needs you, 2/4 (steps) 4 (artifacts) 4m (updated)" and `labels.group` "Northwind 4 tasks"; `AgentLiveRunScreen` default `labels.suggestion` starts with the visible removed and added text ("1821: suggestion 1 of 9, replace …"); `AgentSchedulesLabels.row` is optional with no default (the row is named by its content); `AgentMemoryScreen` group and memory-row buttons are named by their content (`labels.groupCount` / `groupCountOne` are read by screen readers only); activity rows read time, title, mode, context; inbox-board cards include the description; `AiChatSpend` bars read "$37k, Anthropic: $37,300"; clickable `kanban` cards are named by their content. | Pass the old text in `labels` where a key exists; otherwise none (update tests and selectors). |
+| `ParallelAttempts` default `labels.attemptProgress` is "Attempt progress" (was empty, so the progress bars had no name). | Pass the old (empty) text. |
+| `Popover` content is named by `title`, else `labels.options`. `AgentFleet` cards that open a step list no longer carry `aria-expanded` (it was not valid on that element; `aria-haspopup="dialog"` stays). `CriticalPath` bars drop `aria-valuetext` (the duration is in their `aria-label`). `ToolCallCard` group toggle is named by its visible text. | None: update tests and selectors. |
 
 ### Changed defaults (labels, timing)
 

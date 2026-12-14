@@ -210,7 +210,7 @@ const BARS = 16;
 const tool =
   "inline-flex h-[34px] items-center gap-[7.5px] rounded-[9.5px] px-[9.5px] text-[15.79px] text-white/50 transition-colors duration-[160ms] ease-[ease] hover:bg-white/4 hover:text-white/90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/40 disabled:pointer-events-none disabled:opacity-45 data-[state=open]:bg-white/4 data-[state=open]:text-white/90 [&_svg]:size-[19.5px] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
 const foot =
-  "flex h-[31.5px] items-center rounded-[9.5px] pl-[8.5px] pr-2.5 text-[14.57px] leading-[18px] text-white/46 transition-colors duration-[160ms] ease-[ease] hover:bg-white/5 hover:text-white/90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/40 disabled:pointer-events-none data-[state=open]:bg-white/5 data-[state=open]:text-white/90";
+  "flex h-[31.5px] items-center rounded-[9.5px] pl-[8.5px] pr-2.5 text-[14.57px] leading-[18px] text-white/50 transition-colors duration-[160ms] ease-[ease] hover:bg-white/5 hover:text-white/90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/40 disabled:pointer-events-none data-[state=open]:bg-white/5 data-[state=open]:text-white/90";
 const pop =
   "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto overscroll-contain bg-surface outline-none [transition:clip-path_0.38s_cubic-bezier(0.32,0.72,0,1)]";
 const listPop = cn(
@@ -220,7 +220,7 @@ const listPop = cn(
 const fadeIn = "[transition:opacity_0.22s_ease-out_0.1s] starting:opacity-0";
 const row =
   "flex cursor-default select-none items-center rounded-[9.5px] px-[9.5px] text-[15.79px] leading-[19.5px] text-white/90 outline-none transition-colors duration-[160ms] ease-[ease] data-[highlighted]:bg-white/5 data-[state=checked]:text-white [&_svg]:size-[19.5px] [&_svg]:shrink-0";
-const heading = "flex h-[29.15px] items-start px-[9.5px] pt-[7.5px] text-[14.57px] leading-[18px] text-white/46";
+const heading = "flex h-[29.15px] items-start px-[9.5px] pt-[7.5px] text-[14.57px] leading-[18px] text-white/50";
 
 type MenuName = "add" | "approval" | "mode" | "folder" | "apps";
 
@@ -412,7 +412,7 @@ export function ChatComposer({
       onClick={approvalMenu ? undefined : () => setApprovalOn(!approvalOn)}
       className={cn(
         tool,
-        "pr-3 text-white/46 [transition:background-color_0.2s_ease,color_0.16s_ease] [&>span>svg]:text-white/50",
+        "pr-3 text-white/50 [transition:background-color_0.2s_ease,color_0.16s_ease] [&>span>svg]:text-white/50",
         approvalIconOnly && "gap-0 px-[7.5px]",
         !approvalMenu && approvalOn && "bg-white/[0.07] text-white/90",
         selectedApproval?.tone === "danger" && "text-[#ff8a7a] hover:text-[#ff8a7a] data-[state=open]:text-[#ff8a7a] light:text-[#d4422f] light:hover:text-[#d4422f] light:data-[state=open]:text-[#d4422f] [&>span>svg]:text-[#ff8a7a] light:[&>span>svg]:text-[#d4422f]",
@@ -509,7 +509,7 @@ export function ChatComposer({
               <DropdownMenu.Item key={i.id} onSelect={() => onAddSelect?.(i.id)} className={cn(row, "h-[38.86px] leading-[24.5px]")}>
                 <RowIcon icon={i.icon} show={addHasIcons} />
                 <span className="shrink-0">{i.label}</span>
-                {i.description && <span className="ml-[9.5px] min-w-0 truncate text-white/36">{i.description}</span>}
+                {i.description && <span className="ml-[9.5px] min-w-0 truncate text-white/50">{i.description}</span>}
               </DropdownMenu.Item>
             ))}
         </DropdownMenu.Group>
@@ -521,9 +521,9 @@ export function ChatComposer({
   const approvalContent = (
     <DropdownMenu.Content {...contentProps} align="start" aria-label={t.approvalMenu} className={cn(listPop, "w-[568.5px] max-w-[calc(100vw-19px)]", zoomed)}>
       <div className={cn("flex h-[31.5px] items-start justify-between gap-3 pl-[9.5px] pr-[10px] pt-[7.5px] text-[14.57px] leading-[18px]", fadeIn)}>
-        <span className="text-white/36">{t.approvalMenu}</span>
+        <span className="text-white/50">{t.approvalMenu}</span>
         {onLearnMore && (
-          <DropdownMenu.Item onSelect={onLearnMore} className="cursor-pointer rounded-[4px] text-white/46 outline-none transition-colors duration-[160ms] ease-[ease] data-[highlighted]:text-white/90">
+          <DropdownMenu.Item onSelect={onLearnMore} className="cursor-pointer rounded-[4px] text-white/50 outline-none transition-colors duration-[160ms] ease-[ease] data-[highlighted]:text-white/90">
             {t.learnMore}
           </DropdownMenu.Item>
         )}
@@ -534,7 +534,7 @@ export function ChatComposer({
             <RowIcon icon={o.icon} show={approvalHasIcons} className={cn(o.tone === "danger" && "text-[#ff8a7a] light:text-[#d4422f]")} />
             <span className="min-w-0 flex-1">
               <span className="block">{o.label}</span>
-              {o.description && <span className="mt-[2.5px] block text-[14.57px] leading-[18px] text-white/36">{o.description}</span>}
+              {o.description && <span className="mt-[2.5px] block text-[14.57px] leading-[18px] text-white/50">{o.description}</span>}
             </span>
             <Tick />
           </DropdownMenu.RadioItem>
@@ -552,7 +552,7 @@ export function ChatComposer({
             <RowIcon icon={m.icon} show={modeHasIcons} />
             <span className="min-w-0 flex-1">
               <span className="block truncate">{m.label}</span>
-              {m.description && <span className="mt-[2.5px] block text-[14.57px] leading-[18px] text-white/36">{m.description}</span>}
+              {m.description && <span className="mt-[2.5px] block text-[14.57px] leading-[18px] text-white/50">{m.description}</span>}
             </span>
             <Tick />
           </DropdownMenu.RadioItem>
@@ -648,7 +648,7 @@ export function ChatComposer({
             )}
           />
           {recordingOn && (
-            <div className="pointer-events-none absolute inset-0 overflow-hidden text-[15.79px] leading-[22px] text-white/30">
+            <div className="pointer-events-none absolute inset-0 overflow-hidden text-[15.79px] leading-[22px] text-white/50">
               <span>{transcript}</span>
             </div>
           )}
@@ -674,7 +674,7 @@ export function ChatComposer({
                 disabled={!canSend}
                 className={cn(
                   "ml-[3px] grid size-[34px] shrink-0 place-items-center rounded-[9.5px] transition-colors duration-[160ms] ease-[ease] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/40",
-                  canSend ? "bg-solid text-solid-fg hover:bg-solid-hover" : "bg-white/8 text-white/30",
+                  canSend ? "bg-solid text-solid-fg hover:bg-solid-hover" : "bg-white/8 text-white/50",
                 )}
               >
                 {sending ? (

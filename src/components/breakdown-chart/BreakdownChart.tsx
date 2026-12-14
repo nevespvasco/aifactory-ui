@@ -144,7 +144,7 @@ function ControlSelect({
   const current = control.options.some((o) => o.value === control.value) ? control.value : value;
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
-      <label id={id} className="px-0.5 text-[12px] leading-[15px] text-white/46">
+      <label id={id} className="px-0.5 text-[12px] leading-[15px] text-white/50">
         {control.label}
       </label>
       <Select.Root
@@ -257,7 +257,7 @@ export function BreakdownChart({
       <div className="px-4 pt-4">
         <header className="flex items-baseline justify-between">
           <h3 className="text-[15px] font-medium leading-5 text-white">{title}</h3>
-          <span className="text-[12px] text-white/46">
+          <span className="text-[12px] text-white/50">
             <strong className={cn("text-[15px] font-medium leading-5 text-white/90", unit && "mr-1")}>
               {formatNumber ? formatNumber(grand) : grand.toLocaleString(locale)}
             </strong>
@@ -279,7 +279,7 @@ export function BreakdownChart({
               className={cn("absolute inset-x-0 h-0 border-t", i === ticks ? "border-white/16" : "border-white/8")}
               style={{ bottom: `${((ticks - i) / ticks) * 100}%` }}
             >
-              <span className="absolute left-full top-0 w-7 -translate-y-1/2 text-right text-[11px] leading-[14px] text-white/46">
+              <span className="absolute left-full top-0 w-7 -translate-y-1/2 text-right text-[11px] leading-[14px] text-white/50">
                 {v}
               </span>
             </span>
@@ -379,7 +379,7 @@ export function BreakdownChart({
       <div className="overflow-x-auto border-t border-white/8">
         <table aria-label={t.table(title)} className="w-full border-separate border-spacing-0 text-[13px]">
           <thead>
-            <tr className="text-[10px] font-medium uppercase tracking-[0.5px] text-white/46">
+            <tr className="text-[10px] font-medium uppercase tracking-[0.5px] text-white/50">
               <th scope="col" className="h-8 bg-surface pl-4 pr-2.5 text-left font-medium">
                 {rowHeader}
               </th>

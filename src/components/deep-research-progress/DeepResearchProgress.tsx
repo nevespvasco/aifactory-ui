@@ -299,11 +299,11 @@ function SourceCard({
         <SiteTile source={source} />
         <span className="min-w-0 flex-1">
           <b className="block truncate text-[13px] leading-4 font-medium text-white">{source.title}</b>
-          <span className="block truncate text-xs leading-4 text-white/46">{source.domain}</span>
+          <span className="block truncate text-xs leading-4 text-white/50">{source.domain}</span>
         </span>
       </div>
       {source.quote && <Quote text={source.quote} highlight={source.highlight} />}
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs leading-5 text-white/46">
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs leading-5 text-white/50">
         {state === "read" && cited.length > 0 ? (
           <>
             <span>{t.citedIn}</span>
@@ -374,11 +374,11 @@ function SectionCard({
       </span>
       <span className={cn("min-w-0 flex-1", status === "waiting" && "opacity-60")}>
         <span className="flex h-5 items-center text-[13px] leading-5">
-          <span className="text-white/46 tabular-nums">{n}</span>
+          <span className="text-white/50 tabular-nums">{n}</span>
           <span className={cn("ml-1.5 truncate font-medium text-white/90", status === "writing" && SHINE)}>{section.title}</span>
           <span
             className={cn(
-              "ml-auto pl-1.5 text-xs whitespace-nowrap text-white/46 tabular-nums",
+              "ml-auto pl-1.5 text-xs whitespace-nowrap text-white/50 tabular-nums",
               dig && "transition-opacity duration-160 group-hover/card:opacity-0 group-has-[:focus-visible]/card:opacity-0",
             )}
           >
@@ -386,7 +386,7 @@ function SectionCard({
           </span>
         </span>
         <span className="mt-0.5 flex h-[18px] items-center gap-2.5">
-          <span className="min-w-0 flex-1 truncate text-xs leading-[18px] text-white/46">
+          <span className="min-w-0 flex-1 truncate text-xs leading-[18px] text-white/50">
             {status === "done" ? section.summary : status === "writing" ? t.writing : t.waitingForSources}
           </span>
           {icons.length > 0 && (
@@ -401,7 +401,7 @@ function SectionCard({
                   </span>
                 ))}
               </span>
-              {extra > 0 && <span className="ml-1 text-[11.5px] leading-5 text-white/46">+{extra}</span>}
+              {extra > 0 && <span className="ml-1 text-[11.5px] leading-5 text-white/50">+{extra}</span>}
             </span>
           )}
         </span>
@@ -411,7 +411,7 @@ function SectionCard({
           type="button"
           aria-label={t.digDeeper(section.title)}
           onClick={dig}
-          className="absolute top-[9px] right-2 grid size-[22px] place-items-center rounded-[6px] text-white/46 opacity-0 transition-[opacity,color,background-color] duration-160 group-hover/card:opacity-100 hover:bg-white/5 hover:text-white/90 focus-visible:opacity-100"
+          className="absolute top-[9px] right-2 grid size-[22px] place-items-center rounded-[6px] text-white/50 opacity-0 transition-[opacity,color,background-color] duration-160 group-hover/card:opacity-100 hover:bg-white/5 hover:text-white/90 focus-visible:opacity-100"
         >
           <DigIcon />
         </button>
@@ -423,7 +423,7 @@ function SectionCard({
 function Stat({ icon, label, children, className }: { icon: ReactNode; label: string; children: ReactNode; className?: string }) {
   return (
     <span className={cn("flex items-center", className)}>
-      <span className="text-white/46 [&_svg]:size-3.5">{icon}</span>
+      <span className="text-white/50 [&_svg]:size-3.5">{icon}</span>
       <span className="ml-1.5 text-xs leading-5 text-white/62">{label}</span>
       <b className="ml-1.5 text-[13px] leading-5 font-medium text-white tabular-nums">{children}</b>
     </span>
@@ -718,10 +718,10 @@ export function DeepResearchProgress({
           </span>
         )}
         {stopped ? (
-          <span className="ml-auto text-xs leading-5 text-white/46">{t.stopped}</span>
+          <span className="ml-auto text-xs leading-5 text-white/50">{t.stopped}</span>
         ) : (
           <>
-            <span role="timer" className="ml-auto text-xs leading-5 text-white/46">
+            <span role="timer" className="ml-auto text-xs leading-5 text-white/50">
               {clock}
             </span>
             <button
@@ -742,7 +742,7 @@ export function DeepResearchProgress({
 
       <div className="relative flex gap-9 p-3.5">
         <div className="flex w-[301px] shrink-0 flex-col">
-          <div className="flex h-5 items-center justify-between px-1.5 text-xs leading-5 text-white/46">
+          <div className="flex h-5 items-center justify-between px-1.5 text-xs leading-5 text-white/50">
             <span id={`${uid}-sources`}>{t.sources}</span>
             {readingIdx >= 0 && (
               <span className="h-[18px] rounded-[5px] bg-[#4d8dff]/12 px-1.5 text-[11px] leading-[18px] font-medium text-[#8ab4ff] light:bg-[#0060e2]/6 light:text-[#0060e2]">
@@ -786,7 +786,7 @@ export function DeepResearchProgress({
                     <SiteTile source={s} />
                     <span className="min-w-0 flex-1">
                       <span className={cn("block truncate text-[13px] leading-[15px] text-white/90", st === "reading" && SHINE)}>{s.title}</span>
-                      <span className="block truncate text-[11.5px] leading-[15px] text-white/46">{s.domain}</span>
+                      <span className="block truncate text-[11.5px] leading-[15px] text-white/50">{s.domain}</span>
                     </span>
                     <span className="grid size-3.5 shrink-0 place-items-center">
                       {st === "read" && <Check aria-hidden strokeWidth={3} className="size-2.5 text-[#77d09c] light:text-[#1e8a4f]" />}
@@ -811,7 +811,7 @@ export function DeepResearchProgress({
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex h-5 items-center gap-1.5 pl-1.5 text-xs leading-5 text-white/46">
+          <div className="flex h-5 items-center gap-1.5 pl-1.5 text-xs leading-5 text-white/50">
             <span className="[&_svg]:size-3.5">
               <ReportIcon />
             </span>
@@ -861,7 +861,7 @@ export function DeepResearchProgress({
       <footer className="flex h-[52px] items-center border-t border-white/8 pr-3.5 pl-[18px]">
         <Stat icon={<GlobeIcon />} label={t.sources}>
           {read}
-          <i className="font-normal text-white/46 not-italic"> / {total}</i>
+          <i className="font-normal text-white/50 not-italic"> / {total}</i>
         </Stat>
         <Stat icon={<QuoteIcon />} label={t.citations} className="ml-[18px]">
           {shownCites}

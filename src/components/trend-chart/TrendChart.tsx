@@ -375,7 +375,7 @@ export function TrendChart({
       <div {...rest} className={cn("@container flex w-full max-w-[36.25rem] flex-col gap-3 tabular-nums", className)}>
         <section className="rounded-[10px] bg-surface px-4 pb-3 pt-3.5 ring-card">
           <h3 className="text-[0.8125rem] font-medium leading-5 text-white/62">{title}</h3>
-          <p className="mt-1.5 text-[0.8125rem] text-white/45">{text.empty}</p>
+          <p className="mt-1.5 text-[0.8125rem] text-white/50">{text.empty}</p>
         </section>
       </div>
     );
@@ -444,7 +444,7 @@ export function TrendChart({
 
         <div className="relative mt-5 pl-[38.5px]">
           {ticks.map((t, i) => (
-            <span key={i} className="absolute left-0 block w-[28.5px] -translate-y-1/2 text-right text-[11px] leading-4 text-white/46" style={{ top: (i / 2) * H }}>
+            <span key={i} className="absolute left-0 block w-[28.5px] -translate-y-1/2 text-right text-[11px] leading-4 text-white/50" style={{ top: (i / 2) * H }}>
               {formatValue(t)}
             </span>
           ))}
@@ -547,7 +547,7 @@ export function TrendChart({
               </div>
             )}
           </div>
-          <div className="relative mt-2 h-4 text-[11px] leading-4 text-white/46">
+          <div className="relative mt-2 h-4 text-[11px] leading-4 text-white/50">
             {labelIdx.map((i) => {
               const edge = i === 0 || i === n - 1;
               const left = `${(x(i) / W) * 100}%`;

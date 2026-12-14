@@ -310,7 +310,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
             )}
             {showCount && maxLength ? (
               <span
-                className="shrink-0 tabular-nums text-faint"
+                className="shrink-0 tabular-nums text-subtle"
                 aria-live="polite"
               >
                 {current.length}/{maxLength}

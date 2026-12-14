@@ -240,7 +240,7 @@ function Row({
               {undone && (
                 <span
                   className={cn(
-                    "absolute right-0.5 whitespace-nowrap text-xs leading-[15px] tabular-nums text-faint transition-opacity",
+                    "absolute right-0.5 whitespace-nowrap text-xs leading-[15px] tabular-nums text-subtle transition-opacity",
                     hasButton && "group-focus-within:opacity-0 group-hover:opacity-0",
                   )}
                 >

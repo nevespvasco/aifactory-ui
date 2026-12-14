@@ -515,7 +515,7 @@ export function Calendar({
               onClick={goToday}
               className={cn(
                 "h-6 rounded-[7px] bg-surface px-[8.5px] pb-[2px] text-[11.05px] font-medium leading-[14px] transition-colors hover:text-white",
-                showsToday ? "text-white/45" : "text-white",
+                showsToday ? "text-white/50" : "text-white",
                 lift,
                 focusRing,
               )}
@@ -685,7 +685,7 @@ function TimeGrid({
                 key={c.key}
                 className={cn(
                   "flex-1 bg-surface pt-[8px] text-center text-[10.2px] leading-[12px]",
-                  c.today ? "text-white" : c.weekend ? "text-white/28" : "text-white/45",
+                  c.today ? "text-white" : c.weekend ? "text-white/50" : "text-white/50",
                 )}
               >
                 {c.header}
@@ -699,7 +699,7 @@ function TimeGrid({
               {hours.map((h) => (
                 <span
                   key={h}
-                  className="absolute left-[13.5px] text-[10.2px] leading-[12px] whitespace-nowrap text-white/45"
+                  className="absolute left-[13.5px] text-[10.2px] leading-[12px] whitespace-nowrap text-white/50"
                   style={{ top: y(h) - 7 }}
                 >
                   {formatHour(h)}
@@ -870,7 +870,7 @@ function MiniMonth({
   const anchor = `${month}-01`;
   const grid = monthGrid(anchor, 6);
   const mini =
-    "grid size-[20.5px] place-items-center rounded-[6px] text-white/45 transition-colors hover:bg-white/7 hover:text-white [&_svg]:size-[13.5px]";
+    "grid size-[20.5px] place-items-center rounded-[6px] text-white/50 transition-colors hover:bg-white/7 hover:text-white [&_svg]:size-[13.5px]";
   return (
     <div className="pt-[5px]">
       <div className="flex h-[20.5px] items-center justify-between">
@@ -884,7 +884,7 @@ function MiniMonth({
           </button>
         </span>
       </div>
-      <div className="mt-[8.5px] grid grid-cols-7 text-center text-[9.35px] leading-[12px] text-white/45" aria-hidden>
+      <div className="mt-[8.5px] grid grid-cols-7 text-center text-[9.35px] leading-[12px] text-white/50" aria-hidden>
         {grid.slice(0, 7).map((iso) => (
           <span key={iso}>{fmt.weekdayNarrow(iso)}</span>
         ))}
@@ -905,7 +905,7 @@ function MiniMonth({
                 iso === today
                   ? "font-semibold text-[#f799c8]"
                   : !inMonth
-                    ? "text-white/28"
+                    ? "text-white/50"
                     : weekday(iso) > 4
                       ? "text-white/62"
                       : "text-white/90",
@@ -986,7 +986,7 @@ function MonthGrid({
       <div className={cn("@max-[44rem]:min-w-[44rem]", className)}>
         <div className="grid h-[30.5px] grid-cols-7" aria-hidden>
           {grid.slice(0, 7).map((iso) => (
-            <span key={iso} className={cn("pt-[8px] pr-[8.5px] text-right text-[10.2px] leading-[12px]", weekday(iso) > 4 ? "text-white/28" : "text-white/45")}>
+            <span key={iso} className={cn("pt-[8px] pr-[8.5px] text-right text-[10.2px] leading-[12px]", weekday(iso) > 4 ? "text-white/50" : "text-white/50")}>
               {fmt.weekdayShort(iso)}
             </span>
           ))}
@@ -1011,7 +1011,7 @@ function MonthGrid({
                 <div
                   className={cn(
                     "pointer-events-none relative pt-[7px] pr-[8.5px] text-right text-[10.2px] leading-[12px]",
-                    iso === today ? "font-semibold text-[#f799c8]" : inMonth ? "text-white/90" : "text-white/28",
+                    iso === today ? "font-semibold text-[#f799c8]" : inMonth ? "text-white/90" : "text-white/50",
                   )}
                 >
                   <span>{first ? fmt.monthDay(iso) : Number(iso.slice(8))}</span>
@@ -1027,11 +1027,11 @@ function MonthGrid({
                       )}
                     >
                       <bdi className="min-w-0 flex-1 truncate text-white/90">{e.title}</bdi>
-                      <span className="shrink-0 text-white/45">{formatClock(locale, e.start)}</span>
+                      <span className="shrink-0 text-white/50">{formatClock(locale, e.start)}</span>
                     </li>
                   ))}
                   {list.length > shown.length && (
-                    <li className="h-[17px] pl-[16px] text-[9.35px] leading-[12px] text-white/45">
+                    <li className="h-[17px] pl-[16px] text-[9.35px] leading-[12px] text-white/50">
                       <span>{labels.more(list.length - shown.length)}</span>
                     </li>
                   )}
@@ -1090,7 +1090,7 @@ function YearGrid({
             >
               {fmt.monthLong(first)}
             </button>
-            <div className="mt-[9.5px] grid grid-cols-7 text-center text-[9.35px] leading-[12px] text-white/45" aria-hidden>
+            <div className="mt-[9.5px] grid grid-cols-7 text-center text-[9.35px] leading-[12px] text-white/50" aria-hidden>
               {grid.slice(0, 7).map((iso) => (
                 <span key={iso}>{fmt.weekdayNarrow(iso)}</span>
               ))}

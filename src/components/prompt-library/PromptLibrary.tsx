@@ -346,7 +346,7 @@ export function PromptLibrary({
       const trimmed = value.trim();
       return (
         <span key={key} className="whitespace-nowrap">
-          {trimmed ? <span className="font-medium text-fg">{trimmed}</span> : <span className="text-faint">{`{${key}}`}</span>}
+          {trimmed ? <span className="font-medium text-fg">{trimmed}</span> : <span className="text-subtle">{`{${key}}`}</span>}
           {tail}
         </span>
       );
@@ -402,7 +402,7 @@ export function PromptLibrary({
           <div className="flex w-[13.75rem] shrink-0 flex-col border-r border-white/8 px-2 pt-3 @max-[32rem]:w-full @max-[32rem]:border-b @max-[32rem]:border-r-0 @max-[32rem]:pb-3">
             <h3 className="flex h-5 items-center gap-1.5 px-2 text-[13px] font-medium text-white">
               <span>{title}</span>
-              <span className="text-xs font-normal tabular-nums text-faint">{templates.length}</span>
+              <span className="text-xs font-normal tabular-nums text-subtle">{templates.length}</span>
             </h3>
             <label className="mt-2.5 flex h-7 items-center gap-1.5 rounded-[6px] pl-1.5 pr-2 [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.12)] transition-shadow duration-[160ms] ease-[ease] hover:[box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.18)] focus-within:[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.12)]">
               <Search aria-hidden className="size-4 shrink-0 stroke-[1.75] text-white/50" />
@@ -546,7 +546,7 @@ export function PromptLibrary({
             onBlur={() => setUseHover(false)}
             className={cn(
               "inline-flex h-7 items-center gap-1.5 rounded-[6px] pl-2.5 pr-2 text-[13px] font-medium transition-[background-color,color,transform] duration-300 ease-out-quint",
-              ready ? "bg-[#f0f0f0] text-solid-fg hover:bg-white active:scale-[0.97]" : "cursor-default bg-fill text-white/46",
+              ready ? "bg-[#f0f0f0] text-solid-fg hover:bg-white active:scale-[0.97]" : "cursor-default bg-fill text-white/50",
             )}
           >
             <span>{useLabel}</span>

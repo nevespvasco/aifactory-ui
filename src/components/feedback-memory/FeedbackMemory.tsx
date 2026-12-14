@@ -185,7 +185,7 @@ export function FeedbackMemory({
         {learning ? t.statusLearning(learningCount) : t.statusLearned(shownRules.length, linked.length)}
       </span>
       <div className="grid grid-cols-[278px_278px] gap-x-[92px]">
-        <span className="h-4 translate-y-px text-[12px] leading-4 font-medium text-white/45">{t.feedback}</span>
+        <span className="h-4 translate-y-px text-[12px] leading-4 font-medium text-white/50">{t.feedback}</span>
         <span className="flex h-4 translate-y-px items-center gap-1.5 text-[12px] leading-4 font-medium">
           <span aria-hidden className="relative size-4 shrink-0">
             {DOT_CELLS.map((c, i) => (
@@ -199,13 +199,13 @@ export function FeedbackMemory({
               />
             ))}
           </span>
-          <span key={`${demo.cycle}-${learning}`} className={cn("animate-[ui-fade_0.3s_ease_both] motion-reduce:animate-none", learning ? SHINE : "text-white/45")}>
+          <span key={`${demo.cycle}-${learning}`} className={cn("animate-[ui-fade_0.3s_ease_both] motion-reduce:animate-none", learning ? SHINE : "text-white/50")}>
             {learning ? t.learning : t.learned}
           </span>
         </span>
 
         {items.length === 0 ? (
-          <p className="col-span-2 mt-3 text-[13px] text-white/45">{t.empty}</p>
+          <p className="col-span-2 mt-3 text-[13px] text-white/50">{t.empty}</p>
         ) : (
           <>
             <div className="relative mt-3">
@@ -226,11 +226,11 @@ export function FeedbackMemory({
                       <span className="ml-1.5 truncate font-medium text-white/90">{f.author}</span>
                       {f.source && (
                         <>
-                          {f.source.icon && <span aria-hidden className="ml-1.5 flex size-3 shrink-0 text-white/45 [&_svg]:size-3">{f.source.icon}</span>}
-                          <span className="ml-1 truncate text-white/45">{f.source.label}</span>
+                          {f.source.icon && <span aria-hidden className="ml-1.5 flex size-3 shrink-0 text-white/50 [&_svg]:size-3">{f.source.icon}</span>}
+                          <span className="ml-1 truncate text-white/50">{f.source.label}</span>
                         </>
                       )}
-                      {f.time && <span className="ml-auto shrink-0 pl-2 text-white/28 tabular-nums">{f.time}</span>}
+                      {f.time && <span className="ml-auto shrink-0 pl-2 text-white/50 tabular-nums">{f.time}</span>}
                     </span>
                     <span className={cn("mt-1 block truncate text-[13px] leading-4 text-white/90 before:content-['“'] after:content-['”']", isLearning && SHINE)}>
                       {f.text}
@@ -305,13 +305,13 @@ export function FeedbackMemory({
                           {rule.tag}
                         </span>
                       )}
-                      <span key={count} className="ml-1.5 truncate text-white/45 animate-[ui-fade_0.3s_ease_0.476s_both] motion-reduce:animate-none">
+                      <span key={count} className="ml-1.5 truncate text-white/50 animate-[ui-fade_0.3s_ease_0.476s_both] motion-reduce:animate-none">
                         {t.corrections(count)}
                       </span>
                       {rule.uses !== undefined && (
                         <>
                           <MessageCircle aria-hidden className="ml-auto size-3.5 shrink-0 text-white/28" strokeWidth={1.75} />
-                          <span className="ml-[5px] shrink-0 text-white/45">{t.used(nf.format(rule.uses))}</span>
+                          <span className="ml-[5px] shrink-0 text-white/50">{t.used(nf.format(rule.uses))}</span>
                         </>
                       )}
                     </span>

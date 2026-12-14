@@ -408,7 +408,7 @@ export function CostWaterfall({
           {group && (
             <ChevronRight
               aria-hidden
-              className={cn("absolute left-3 size-3 text-white/45 transition-transform", !isCollapsed && "rotate-90")}
+              className={cn("absolute left-3 size-3 text-white/50 transition-transform", !isCollapsed && "rotate-90")}
               strokeWidth={2}
             />
           )}

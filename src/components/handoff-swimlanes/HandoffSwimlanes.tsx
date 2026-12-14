@@ -752,7 +752,7 @@ export function HandoffSwimlanes({
                   <g
                     className={cn(
                       "transition-colors duration-300",
-                      ts === "pending" ? "text-white/16" : ts === "done" ? "text-white/30" : "text-transparent",
+                      ts === "pending" ? "text-white/16" : ts === "done" ? "text-white/50" : "text-transparent",
                     )}
                   >
                     <path d={d} fill="none" stroke="currentColor" strokeWidth={1.25} strokeDasharray={ts === "pending" ? "4 3" : undefined} />
@@ -830,7 +830,7 @@ export function HandoffSwimlanes({
                     <span
                       className={cn(
                         "absolute left-1/2 top-[30.5px] -translate-x-1/2 whitespace-nowrap rounded-[0.3125rem] bg-hover light:bg-[#fff] px-[5px] text-[10.86px] font-medium leading-[0.875rem] tracking-[-0.148px] ring-card-soft transition-colors",
-                        waiting ? "text-white" : done ? "text-white/62" : "text-white/46",
+                        waiting ? "text-white" : done ? "text-white/62" : "text-white/50",
                       )}
                     >
                       {done && <Check aria-hidden className="mr-1 inline size-3 align-[-0.125rem] text-success" />}
@@ -860,7 +860,7 @@ export function HandoffSwimlanes({
                 className={cn(
                   "absolute cursor-pointer rounded-[8px] border-0 bg-hover light:bg-[#fff] py-[5px] pl-[9.5px] pr-[20px] text-left text-[11.85px] leading-[14.5px] tracking-[-0.148px] transition-[box-shadow] duration-200",
                   !active && "ring-card-soft hover:ring-card-strong",
-                  active ? "text-white" : done ? "text-white/62" : "text-white/46",
+                  active ? "text-white" : done ? "text-white/62" : "text-white/50",
                   focusRing,
                   enter.className,
                 )}

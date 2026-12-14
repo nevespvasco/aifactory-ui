@@ -340,7 +340,7 @@ export function AgentGuardrailsScreen({
           </ul>
         </div>
         <div role="table" className="mt-[22.6px] min-h-0 flex-1 overflow-y-auto px-[22.2px] @max-[34rem]/main:px-2">
-          <div role="row" className={cn("grid h-[29.9px] items-center whitespace-nowrap text-[12.18px] text-faint @max-[52rem]/main:hidden", COLS)}>
+          <div role="row" className={cn("grid h-[29.9px] items-center whitespace-nowrap text-[12.18px] text-subtle @max-[52rem]/main:hidden", COLS)}>
             <span role="columnheader">{columns.rule}</span>
             <span role="columnheader">{columns.agents}</span>
             <span role="columnheader">{columns.last60}</span>

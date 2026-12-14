@@ -222,7 +222,7 @@ export function CitedAnswer({
   const foot = activeSource ? (
     <>
       {open === activeSource.id && !hover ? t.quoteFrom : null}
-      <b className="font-medium text-white/90">{activeSource.name}</b> <span className="text-faint">·</span> {activeSource.title}
+      <b className="font-medium text-white/90">{activeSource.name}</b> <span className="text-subtle">·</span> {activeSource.title}
     </>
   ) : (
     t.backed(<span className="font-medium text-white/90">{backed}</span>, all.length)
@@ -253,7 +253,7 @@ export function CitedAnswer({
           </span>
           {summaryParts.map((part, i) => (
             <span key={i} className="text-[12px] leading-[15px] text-muted">
-              {i > 0 && <span className="whitespace-pre text-faint">{" · "}</span>}
+              {i > 0 && <span className="whitespace-pre text-subtle">{" · "}</span>}
               {part}
             </span>
           ))}
@@ -323,7 +323,7 @@ export function CitedAnswer({
                 >
                   <Favicon source={s} />
                   <span>{s.name}</span>
-                  <span className="-ml-0.5 text-[11px] font-normal text-faint">{num(s.id)}</span>
+                  <span className="-ml-0.5 text-[11px] font-normal text-subtle">{num(s.id)}</span>
                 </button>
               </span>
             );
@@ -348,7 +348,7 @@ export function CitedAnswer({
                     <span>{openSource.domain ?? openSource.name}</span>
                     {openSource.date && (
                       <>
-                        <span className="whitespace-pre text-faint">{" · "}</span>
+                        <span className="whitespace-pre text-subtle">{" · "}</span>
                         <span className="text-muted">{openSource.date}</span>
                       </>
                     )}

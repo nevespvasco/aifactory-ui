@@ -296,7 +296,7 @@ export function BlockedOnYou({
               {text.waitingCount(openCount)}
             </span>
           ) : null}
-          <span className="text-[12px] leading-5 text-white/47 light:text-[#6b6b6c] tabular-nums">
+          <span className="text-[12px] leading-5 text-white/50 light:text-[#6b6b6c] tabular-nums">
             {text.lost(dur(lost))}
           </span>
         </span>
@@ -312,7 +312,7 @@ export function BlockedOnYou({
                 Math.abs(xOf(m) - nowX) < 36 ? null : (
                   <span
                     key={m}
-                    className="absolute top-0.5 -translate-x-1/2 text-[11px] leading-4 whitespace-nowrap text-white/47 light:text-[#6b6b6c] tabular-nums"
+                    className="absolute top-0.5 -translate-x-1/2 text-[11px] leading-4 whitespace-nowrap text-white/50 light:text-[#6b6b6c] tabular-nums"
                     style={{ left: xOf(m) }}
                   >
                     {time(m)}
@@ -328,7 +328,7 @@ export function BlockedOnYou({
                 </b>
               ) : null}
             </span>
-            <span className="pt-0.5 text-right text-[11px] leading-4 text-white/47 light:text-[#6b6b6c]">
+            <span className="pt-0.5 text-right text-[11px] leading-4 text-white/50 light:text-[#6b6b6c]">
               {text.waited}
             </span>
           </div>
@@ -443,7 +443,7 @@ export function BlockedOnYou({
                 <span
                   className={cn(
                     "self-center text-right text-[12px] leading-5 tabular-nums transition-colors duration-300",
-                    waiting ? "font-medium text-[#f9a8d4] light:text-[#b8055f]" : "text-white/47 light:text-[#6b6b6c]",
+                    waiting ? "font-medium text-[#f9a8d4] light:text-[#b8055f]" : "text-white/50 light:text-[#6b6b6c]",
                   )}
                 >
                   {waited > 0 ? dur(waited) : ""}
@@ -556,7 +556,7 @@ function WaitDetails({
       <span className="mt-2 flex gap-2 border-t border-white/8 pt-2.5">
         {meta.map(([k, v]) => (
           <span key={k} className="flex w-20 flex-col text-[12px] leading-[18px] text-fg tabular-nums">
-            <small className="text-[11px] leading-4 text-white/47 light:text-[#6b6b6c]">{k}</small>
+            <small className="text-[11px] leading-4 text-white/50 light:text-[#6b6b6c]">{k}</small>
             {v}
           </span>
         ))}

@@ -261,22 +261,7 @@ export function RunWindow({
               style={{ left: `${pct(t)}%` }}
             />
           ))}
-          <div
-            role="slider"
-            tabIndex={0}
-            aria-label={labels.move(fmtTime(w0), fmtTime(w1))}
-            aria-valuemin={r0}
-            aria-valuemax={r1}
-            aria-valuenow={w0}
-            aria-valuetext={`${fmtTime(w0)} - ${fmtTime(w1)}`}
-            onPointerDown={onDown("move")}
-            onPointerMove={onMove}
-            onPointerUp={onUp}
-            onPointerCancel={onUp}
-            onKeyDown={onKey("move")}
-            className="absolute inset-y-0 cursor-grab touch-none rounded-[7px] outline-none focus-visible:outline-2 focus-visible:outline-white/40 active:cursor-grabbing"
-            style={{ left: `${pct(w0)}%`, width: `${pct(w1) - pct(w0)}%` }}
-          >
+          <div className="absolute inset-y-0" style={{ left: `${pct(w0)}%`, width: `${pct(w1) - pct(w0)}%` }}>
             <span
               className="absolute inset-0 flex items-center gap-2 overflow-hidden rounded-[7px] pl-[15.5px] pr-2 shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.06),0_4px_14px_-6px_rgb(242_90_78/0.7)]"
               style={{ background: "linear-gradient(90deg,#e2449c 0%,#ec5670 55%,#f2614a 100%)" }}
@@ -284,6 +269,21 @@ export function RunWindow({
               {slot.icon ?? <PixelGrid live={state === "running"} />}
               <span className="flex-1 truncate text-[12px]/[15px] font-medium text-white light:text-[#fff]">{slot.label}</span>
             </span>
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label={labels.move(fmtTime(w0), fmtTime(w1))}
+              aria-valuemin={r0}
+              aria-valuemax={r1}
+              aria-valuenow={w0}
+              aria-valuetext={`${fmtTime(w0)} - ${fmtTime(w1)}`}
+              onPointerDown={onDown("move")}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onPointerCancel={onUp}
+              onKeyDown={onKey("move")}
+              className="absolute inset-0 cursor-grab touch-none rounded-[7px] outline-none focus-visible:outline-2 focus-visible:outline-white/40 active:cursor-grabbing"
+            />
             <span
               role="slider"
               tabIndex={0}
@@ -324,7 +324,7 @@ export function RunWindow({
         <div className="mt-3 flex h-[15px] items-start justify-between text-[12px]/[15px]">
           <p className="m-0 text-white/90">
             {task}
-            {task != null && <span className="text-white/28">{" · "}</span>}
+            {task != null && <span className="text-white/50">{" · "}</span>}
             <span className="text-subtle tabular-nums">{fmtDur(w1 - w0)}</span>
           </p>
           <p

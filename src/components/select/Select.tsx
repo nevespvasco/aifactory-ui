@@ -143,7 +143,7 @@ export function Select({
           aria-describedby={invalid || description != null ? messageId : undefined}
           className={cn(
             "group flex h-8 w-full items-center gap-2 rounded-[7px] bg-surface pr-2 pl-2.5 text-left text-[13px] text-white/90 outline-none",
-            "transition-shadow disabled:pointer-events-none disabled:opacity-45 data-[placeholder]:text-faint",
+            "transition-shadow disabled:pointer-events-none disabled:opacity-45 data-[placeholder]:text-subtle",
             invalid
               ? "[box-shadow:0_0_0_1px_color(srgb_1_0.419608_0.372549/0.5),0_1px_2px_0_rgb(0_0_0/0.05)]"
               : "ring-card-strong hover:shadow-[0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_0_rgb(0_0_0/0.4)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/30 data-[state=open]:shadow-[0_0_0_1px_rgb(255_255_255/0.3),0_1px_2px_0_rgb(0_0_0/0.4)]",

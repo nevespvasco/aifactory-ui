@@ -113,7 +113,7 @@ function Path({ path, className }: { path: string; className?: string }) {
   const i = path.lastIndexOf("/") + 1;
   return (
     <span className={className}>
-      <span className="text-faint light:text-black/30">{path.slice(0, i)}</span>
+      <span className="text-subtle light:text-black/30">{path.slice(0, i)}</span>
       <span className="text-fg">{path.slice(i)}</span>
     </span>
   );
@@ -336,14 +336,14 @@ export function DiffTimeline({
         onKeyDown={onKey}
       >
         {ticks.map((v) => (
-          <span key={v} className="absolute right-full mr-2.5 -translate-y-1/2 text-[11px] leading-3.5 text-faint light:text-black/30" style={{ top: y(v) }}>
+          <span key={v} className="absolute right-full mr-2.5 -translate-y-1/2 text-[11px] leading-3.5 text-subtle light:text-black/30" style={{ top: y(v) }}>
             {v}
           </span>
         ))}
         {xticks.map((s, i) => (
           <span
             key={s}
-            className={cn("absolute top-[163px] text-[11px] leading-3.5 text-faint light:text-black/30", i === 0 ? "" : i === xticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
+            className={cn("absolute top-[163px] text-[11px] leading-3.5 text-subtle light:text-black/30", i === 0 ? "" : i === xticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
             style={{ left: x(s) }}
           >
             {fmt(s)}
@@ -485,7 +485,7 @@ export function DiffTimeline({
                   <span className="text-[#7dcf9f] light:text-[#1e8a4f]">
                     <span>+{a}</span>
                   </span>
-                  <span className={r > 0 ? "text-[#ff8a7a] light:text-[#c4320a]" : "text-faint light:text-black/30"}>
+                  <span className={r > 0 ? "text-[#ff8a7a] light:text-[#c4320a]" : "text-subtle light:text-black/30"}>
                     <span>−{r}</span>
                   </span>
                 </span>

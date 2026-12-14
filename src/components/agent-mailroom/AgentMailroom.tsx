@@ -552,13 +552,13 @@ export function AgentMailroom({
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-[13px] leading-4 font-medium text-fg">{text.inboxTitle}</span>
-              <span className="truncate text-[11.5px] leading-[14px] text-white/47 light:text-[#6b6b6c]">
+              <span className="truncate text-[11.5px] leading-[14px] text-white/50 light:text-[#6b6b6c]">
                 {text.inboxSubtitle}
               </span>
             </span>
             <span
               key={`n-${stepRaw}`}
-              className="flex h-[18px] min-w-5 shrink-0 items-center justify-center rounded-[4px] bg-white/6 px-1.5 text-[11px] leading-[14px] font-medium text-white/47 light:text-[#6b6b6c] tabular-nums"
+              className="flex h-[18px] min-w-5 shrink-0 items-center justify-center rounded-[4px] bg-white/6 px-1.5 text-[11px] leading-[14px] font-medium text-white/50 light:text-[#6b6b6c] tabular-nums"
             >
               {count(state?.inboxCount ?? inbox.length)}
             </span>
@@ -582,7 +582,7 @@ export function AgentMailroom({
                   {m.source?.icon}
                 </Icon>
                 <span className="ml-[9px] min-w-0 flex-1 truncate text-[12px] leading-5 text-fg-soft">{m.title}</span>
-                <span className="ml-2 shrink-0 text-[11.5px] leading-5 text-white/47 light:text-[#6b6b6c] tabular-nums">
+                <span className="ml-2 shrink-0 text-[11.5px] leading-5 text-white/50 light:text-[#6b6b6c] tabular-nums">
                   {m.received}
                 </span>
               </motion.div>
@@ -598,7 +598,7 @@ export function AgentMailroom({
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-[13px] leading-4 font-medium text-fg">{text.dispatcherTitle}</span>
-              <span className="truncate text-[11.5px] leading-[14px] text-white/47 light:text-[#6b6b6c]">
+              <span className="truncate text-[11.5px] leading-[14px] text-white/50 light:text-[#6b6b6c]">
                 {text.dispatcherSubtitle}
               </span>
             </span>
@@ -640,7 +640,7 @@ export function AgentMailroom({
                     {readingCat.label}
                   </span>
                 ) : (
-                  <span className="ml-2 shrink-0 text-[11.5px] leading-5 text-white/47 light:text-[#6b6b6c]">
+                  <span className="ml-2 shrink-0 text-[11.5px] leading-5 text-white/50 light:text-[#6b6b6c]">
                     {text.reading}
                   </span>
                 )}
@@ -666,7 +666,7 @@ export function AgentMailroom({
                 >
                   {cat ? <Pix pattern={cat.glyph} color={cat.color} /> : null}
                   <span className="ml-[7px] shrink-0 text-[12px] leading-5 font-medium text-fg-soft">{cat?.label}</span>
-                  <span className="ml-2 min-w-0 flex-1 truncate text-[12px] leading-5 text-white/47 light:text-[#6b6b6c]">
+                  <span className="ml-2 min-w-0 flex-1 truncate text-[12px] leading-5 text-white/50 light:text-[#6b6b6c]">
                     {m.title}
                   </span>
                 </motion.div>
@@ -683,7 +683,7 @@ export function AgentMailroom({
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-[13px] leading-4 font-medium text-fg">{text.youTitle}</span>
-              <span className="truncate text-[11.5px] leading-[14px] text-white/47 light:text-[#6b6b6c]">
+              <span className="truncate text-[11.5px] leading-[14px] text-white/50 light:text-[#6b6b6c]">
                 {text.youSubtitle}
               </span>
             </span>
@@ -704,13 +704,13 @@ export function AgentMailroom({
                     {m.source?.icon}
                   </Icon>
                   <span className="ml-[7px] min-w-0 flex-1 truncate text-[12px] leading-5 text-fg-soft">{m.title}</span>
-                  <span className="ml-2 shrink-0 text-[11.5px] leading-5 text-white/47 light:text-[#6b6b6c] tabular-nums">
+                  <span className="ml-2 shrink-0 text-[11.5px] leading-5 text-white/50 light:text-[#6b6b6c] tabular-nums">
                     {m.received}
                   </span>
                 </div>
               ))
             ) : (
-              <div className="flex h-[30px] items-center gap-[7px] rounded-md bg-[#161618] light:bg-[#f4f4f5] pl-2.5 text-[12px] leading-5 text-white/47 light:text-[#6b6b6c]">
+              <div className="flex h-[30px] items-center gap-[7px] rounded-md bg-[#161618] light:bg-[#f4f4f5] pl-2.5 text-[12px] leading-5 text-white/50 light:text-[#6b6b6c]">
                 <Icon size={13}>
                   <CheckCircleMark />
                 </Icon>
@@ -742,12 +742,12 @@ export function AgentMailroom({
                     />
                   ))}
                 </span>
-                <span className="pointer-events-none absolute right-0 left-[2px] text-center text-[10.5px] leading-5 font-medium tracking-[0.63px] uppercase text-white/47 light:text-[#6b6b6c]">
+                <span className="pointer-events-none absolute right-0 left-[2px] text-center text-[10.5px] leading-5 font-medium tracking-[0.63px] uppercase text-white/50 light:text-[#6b6b6c]">
                   {t.label}
                 </span>
                 <span
                   key={`c-${col.count}`}
-                  className="ml-auto px-[3px] text-[10.5px] leading-5 text-white/47 light:text-[#6b6b6c] tabular-nums animate-[ui-agent-mailroom-pop_0.42s_cubic-bezier(0.32,0.72,0.24,1)_both]"
+                  className="ml-auto px-[3px] text-[10.5px] leading-5 text-white/50 light:text-[#6b6b6c] tabular-nums animate-[ui-agent-mailroom-pop_0.42s_cubic-bezier(0.32,0.72,0.24,1)_both]"
                 >
                   {count(col.count)}
                 </span>
@@ -779,7 +779,7 @@ export function AgentMailroom({
                           {m.title}
                         </span>
                       </span>
-                      <span className="mt-px block truncate pl-[23px] text-[12px] leading-4 text-white/47 light:text-[#6b6b6c]">
+                      <span className="mt-px block truncate pl-[23px] text-[12px] leading-4 text-white/50 light:text-[#6b6b6c]">
                         {m.subtitle}
                       </span>
                       <span className="mt-2 flex h-4 items-center gap-2.5 pl-[23px]">
@@ -789,7 +789,7 @@ export function AgentMailroom({
                           </span>
                           <span className="truncate text-[11.5px] leading-4 text-fg-soft">{cat?.label}</span>
                         </span>
-                        <span className="flex shrink-0 items-center gap-1 text-white/47 light:text-[#6b6b6c]">
+                        <span className="flex shrink-0 items-center gap-1 text-white/50 light:text-[#6b6b6c]">
                           <Icon size={11}>
                             <ClockMark />
                           </Icon>
@@ -868,7 +868,7 @@ function MailroomDetails({
 
   const row = (label: string, icon: ReactNode, value: ReactNode) => (
     <div className="flex h-6 items-center">
-      <dt className="w-[76px] shrink-0 text-[12px] leading-6 text-white/47 light:text-[#6b6b6c]">{label}</dt>
+      <dt className="w-[76px] shrink-0 text-[12px] leading-6 text-white/50 light:text-[#6b6b6c]">{label}</dt>
       <dd className="flex min-w-0 items-center gap-2">
         <span className="flex size-3 shrink-0 items-center justify-center">{icon}</span>
         <span className="truncate text-[12px] leading-6 text-fg-soft">{value}</span>
@@ -920,7 +920,7 @@ function MailroomDetails({
           <Icon size={15}>{m.source?.icon}</Icon>
         </span>
         <div className="mt-2.5 rounded-[10px] bg-white/6 px-3 pt-2.5 pb-3">
-          <span className="flex h-3.5 items-center gap-[5px] text-[11.5px] leading-[14px] text-white/47 light:text-[#6b6b6c]">
+          <span className="flex h-3.5 items-center gap-[5px] text-[11.5px] leading-[14px] text-white/50 light:text-[#6b6b6c]">
             <Icon size={11}>
               <ClockMark />
             </Icon>
@@ -930,7 +930,7 @@ function MailroomDetails({
             {m.title}
           </h2>
           {m.body ? (
-            <p className="mt-1 text-[12px] leading-[17px] text-white/47 light:text-[#6b6b6c]">{m.body}</p>
+            <p className="mt-1 text-[12px] leading-[17px] text-white/50 light:text-[#6b6b6c]">{m.body}</p>
           ) : null}
         </div>
         <dl className="mt-3.5 grid grid-cols-2 gap-x-6 px-0.5">

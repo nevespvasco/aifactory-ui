@@ -91,7 +91,7 @@ export function SettingsLayout({
           aria-label={`${backLabel}, ${backHint}`}
           className="group/back flex h-[31.5px] items-center gap-[6px] rounded-[8.5px] pl-[4.25px] pr-[8.5px] text-[14.83px] font-medium text-white outline-none transition-colors hover:bg-white/5 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60"
         >
-          <ChevronLeft className="size-[16.25px] stroke-[1.5] text-white/45 transition-[translate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/back:-translate-x-[3.4px]" />
+          <ChevronLeft className="size-[16.25px] stroke-[1.5] text-white/50 transition-[translate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/back:-translate-x-[3.4px]" />
           {backLabel}
         </button>
       }
@@ -133,7 +133,7 @@ export function SettingsSection({
       {(title || description) && (
         <div className="flex flex-col gap-[3.75px]">
           {title && <h2 className="text-[14.83px] font-medium leading-[18.5px] text-white">{title}</h2>}
-          {description && <p className="max-w-[40rem] text-[13.77px] leading-[21.3px] text-white/45">{description}</p>}
+          {description && <p className="max-w-[40rem] text-[13.77px] leading-[21.3px] text-white/50">{description}</p>}
         </div>
       )}
       {children}
@@ -179,7 +179,7 @@ export function SettingsRow({
     <Tag {...rest} className={cn("flex min-h-[63.7px] items-center justify-between gap-6 py-2 pl-[17px] pr-[12.4px]", className)}>
       <div className="min-w-0">
         <b className="block text-[13.77px] font-medium leading-[1.4] text-white">{label}</b>
-        {hint && <small className="block text-[12.71px] leading-[1.4] text-white/45">{hint}</small>}
+        {hint && <small className="block text-[12.71px] leading-[1.4] text-white/50">{hint}</small>}
       </div>
       {children && <div className="shrink-0">{children}</div>}
     </Tag>

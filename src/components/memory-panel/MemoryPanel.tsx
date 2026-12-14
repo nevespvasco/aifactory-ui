@@ -602,7 +602,7 @@ export function MemoryPanel({
                                       <p className={cn("truncate text-[0.8125rem] leading-5 transition-colors duration-[240ms] ease-[ease]", m.paused ? "text-muted" : "text-fg")}>{m.text}</p>
                                       <p className="mt-1 flex h-[0.9375rem] items-center text-xs leading-[0.9375rem] text-muted">
                                         <span>{m.source}</span>
-                                        <span className="text-faint">{" · "}</span>
+                                        <span className="text-subtle">{" · "}</span>
                                         <span>{m.date}</span>
                                         {m.paused && (
                                           <span className="ml-1.5 animate-[ui-in_0.28s_var(--ease-out-quint)_both] rounded-[5px] bg-[#e6c24d]/14 px-1.5 text-[0.6875rem] font-medium leading-[1.125rem] text-[#e6c24d] light:text-[#8f6c00] [--in-scale:0.9] [--in-y:0px]">
