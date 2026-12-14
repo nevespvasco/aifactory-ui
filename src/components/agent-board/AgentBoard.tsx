@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { useFitScale } from "@/lib/use-fit-scale";
@@ -71,6 +71,8 @@ export interface AgentBoardLabels {
   outputTile: (name: string, count: number, latest?: string) => string;
   /** Count of updates, e.g. "1 update" / "3 updates". */
   updates: (count: number) => string;
+  /** Announcement of the latest update, e.g. "Keith: Rewrote the welcome checklist in Onboarding". */
+  announce: (agent: string, text: string, project: string) => string;
 }
 
 export interface AgentBoardProps extends HTMLAttributes<HTMLDivElement> {
@@ -88,10 +90,21 @@ export interface AgentBoardProps extends HTMLAttributes<HTMLDivElement> {
   autoPlay?: boolean;
   /** Delay before the first incoming update, in ms. */
   initialDelayMs?: number;
-  /** Pause between two incoming updates, in ms. */
+  /** Pause between two incoming updates, in ms (after the previous one is delivered). */
   intervalMs?: number;
+  /** Time between the starts of two incoming updates, in ms. Overrides `intervalMs`; pulses may overlap. */
+  stepMs?: number;
+  /** How long a pulse takes from the agent to the output, in ms. */
+  travelMs?: number;
+  /**
+   * Number of incoming updates already shown when the board mounts. While playing, each of them is first taken back
+   * and then travels in again.
+   */
+  initialApplied?: number;
   /** Start over once every incoming update has been played. */
   loop?: boolean;
+  /** Play the entrance on mount: activity bars grow and contributor avatars fade in. */
+  animateIn?: boolean;
   /** Number of slots in each project's activity strip. */
   slots?: number;
   /** Word after an output's item count. */
@@ -108,24 +121,51 @@ export interface AgentBoardProps extends HTMLAttributes<HTMLDivElement> {
   labels?: Partial<AgentBoardLabels>;
 }
 
-const COL_W = 185;
-const COL_GAP = 10.5;
+const COL_W = 185.5;
+const COL_GAP = 10;
+const AGENT_H = 48;
+const PROJECT_H = 194;
+const OUTPUT_H = 48;
 const WIRE_H = 72;
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-const NEUTRAL = "#77777d";
+const TOP_Y = AGENT_H;
+const MID_Y = TOP_Y + WIRE_H;
+const BOT_Y = MID_Y + PROJECT_H;
+const OUT_Y = BOT_Y + WIRE_H;
+const HEIGHT = OUT_Y + OUTPUT_H;
+const R = 5;
+const TRAIL = 10;
+const TRAIL_STEP = 0.016;
+const TRAVEL = 1 + TRAIL * TRAIL_STEP;
+const SWAP_MS = 460;
 
 const colX = (i: number) => i * (COL_W + COL_GAP) + COL_W / 2;
 
-function wirePath(x1: number, x2: number, level: number) {
-  if (x1 === x2) return `M${x1} 0 V${WIRE_H}`;
-  const r = 5;
+function wireSegment(x1: number, x2: number, y1: number, level: number) {
+  if (x1 === x2) return { d: `V${y1 + WIRE_H}`, len: WIRE_H };
   const s = x2 > x1 ? 1 : -1;
-  return `M${x1} 0 V${level - r} Q${x1} ${level} ${x1 + s * r} ${level} H${x2 - s * r} Q${x2} ${level} ${x2} ${level + r} V${WIRE_H}`;
+  const y = y1 + level;
+  return {
+    d: `V${y - R} Q${x1} ${y} ${x1 + s * R} ${y} H${x2 - s * R} Q${x2} ${y} ${x2} ${y + R} V${y1 + WIRE_H}`,
+    len: WIRE_H + Math.abs(x2 - x1) - 4 * R + Math.PI * R,
+  };
 }
 
 function spread(count: number, from: number, to: number) {
   if (count <= 1) return [(from + to) / 2];
   return Array.from({ length: count }, (_, i) => from + ((to - from) * i) / (count - 1));
+}
+
+/** Inverse of CSS `ease-in-out` (cubic-bezier(0.42, 0, 0.58, 1)): progress of time for a progress of distance. */
+function easeInOutInverse(y: number) {
+  const coord = (t: number, a: number, b: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 30; i++) {
+    const m = (lo + hi) / 2;
+    if (coord(m, 0, 1) < y) lo = m;
+    else hi = m;
+  }
+  return coord((lo + hi) / 2, 0.42, 0.58);
 }
 
 const defaultLabels: AgentBoardLabels = {
@@ -138,6 +178,7 @@ const defaultLabels: AgentBoardLabels = {
   projectCard: (name, latest) => `${name}${latest ? `, last update: ${latest}` : ""}`,
   outputTile: (name, count, latest) => `${name}: ${count}${latest ? `, latest ${latest}` : ""}`,
   updates: (n) => `${n} ${n === 1 ? "update" : "updates"}`,
+  announce: (agent, text, project) => `${agent}: ${text} in ${project}`,
 };
 
 function FolderIcon() {
@@ -149,52 +190,94 @@ function FolderIcon() {
   );
 }
 
-/* Keyframes are scoped by prefix; CSS animations keep running in sync with timers (and honour reduced motion globally). */
-const KEYFRAMES = `
-@keyframes agent-board-in { from { opacity: 0; filter: blur(5px); transform: translateY(3px); } to { opacity: 1; filter: blur(0); transform: none; } }
-@keyframes agent-board-out { from { opacity: 1; filter: blur(0); transform: none; } to { opacity: 0; filter: blur(5px); transform: translateY(-3px); } }
-@keyframes agent-board-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes agent-board-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes agent-board-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes agent-board-pulse { from { stroke-dashoffset: 0.22; } to { stroke-dashoffset: -1; } }
-`;
+const pulseOffset = (k: number) => +(TRAIL_STEP * (k + 1)).toFixed(3);
+
+/** CSS `ease-in-out` (cubic-bezier(0.42, 0, 0.58, 1)) at time progress `x`. */
+function easeInOut(x: number) {
+  const coord = (t: number, a: number, b: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 30; i++) {
+    const m = (lo + hi) / 2;
+    if (coord(m, 0.42, 0.58) < x) lo = m;
+    else hi = m;
+  }
+  return coord((lo + hi) / 2, 0, 1);
+}
+
+/** A comet of short dashes running once along `d` (agent -> project -> output), frame by frame. */
+function PulseTrail({ d, color, ms }: { d: string; color: string; ms: number }) {
+  const refs = useRef<(SVGPathElement | null)[]>([]);
+  useEffect(() => {
+    let start: number | null = null;
+    let raf = requestAnimationFrame(function tick(now) {
+      start ??= now;
+      const e = easeInOut(Math.min(1, (now - start) / ms));
+      refs.current.forEach((el, k) => el?.style.setProperty("stroke-dashoffset", `${+(pulseOffset(k) - TRAVEL * e).toFixed(6)}`));
+      if (e < 1) raf = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [ms]);
+  return (
+    <g style={{ filter: `drop-shadow(0 0 3px ${color})` }}>
+      {Array.from({ length: TRAIL }, (_, k) => (
+        <path
+          key={k}
+          ref={(el) => {
+            refs.current[k] = el;
+          }}
+          d={d}
+          pathLength={1}
+          fill="none"
+          stroke={`color-mix(in srgb, ${color} ${55 + k * 4}%, white)`}
+          strokeOpacity={1 - k / TRAIL}
+          strokeWidth={1.75}
+          strokeLinecap="round"
+          strokeDasharray={`${TRAIL_STEP} 2`}
+          style={{ strokeDashoffset: pulseOffset(k) }}
+        />
+      ))}
+    </g>
+  );
+}
 
 /** Content that blurs out / in when `value` changes. */
-function Swap({
-  value,
-  children,
-  block,
-  align = "left",
-}: {
-  value: string;
-  children?: ReactNode;
-  block?: boolean;
-  align?: "left" | "right";
-}) {
+function Swap({ value, children, block, className }: { value: string; children?: ReactNode; block?: boolean; className?: string }) {
   const content = children ?? value;
   const last = useRef<ReactNode>(content);
-  const [st, setSt] = useState<{ value: string; prev: ReactNode; n: number }>({ value, prev: null, n: 0 });
-  if (st.value !== value) setSt({ value, prev: last.current, n: st.n + 1 });
+  const [st, setSt] = useState<{ value: string; prev: ReactNode; n: number; out: boolean }>({ value, prev: null, n: 0, out: false });
+  if (st.value !== value) setSt({ value, prev: last.current, n: st.n + 1, out: true });
   useEffect(() => {
     last.current = content;
   });
+  useEffect(() => {
+    if (!st.out) return;
+    const id = setTimeout(() => setSt((s) => (s.n === st.n ? { ...s, out: false, prev: null } : s)), SWAP_MS);
+    return () => clearTimeout(id);
+  }, [st.n, st.out]);
   const Tag = block ? "div" : "span";
   return (
-    <Tag className={cn("relative", block ? "block" : "inline-block")}>
-      {st.n > 0 && (
+    <Tag className={cn("relative", block ? "block h-full" : "inline-block align-top")}>
+      {st.out && (
         <Tag
           key={`out-${st.n}`}
           aria-hidden
-          className={cn("pointer-events-none absolute top-0", block ? "inset-x-0" : "whitespace-nowrap", !block && (align === "right" ? "right-0" : "left-0"))}
-          style={{ animation: `agent-board-out 0.25s ease-in both` }}
+          className={cn(
+            "pointer-events-none absolute top-0 left-0 animate-[ui-out_0.26s_ease_both] [--out-blur:6px] [--out-y:-6px]",
+            block ? "inset-x-0 h-full" : "whitespace-nowrap",
+            className,
+          )}
         >
           {st.prev}
         </Tag>
       )}
       <Tag
         key={`in-${st.n}`}
-        className={block ? "block" : "inline-block"}
-        style={st.n > 0 ? { animation: `agent-board-in 0.4s ${EASE} 0.08s both` } : undefined}
+        className={cn(
+          block ? "block h-full" : "inline-block",
+          st.out && "animate-[ui-in_0.46s_cubic-bezier(0.32,0.72,0.24,1)_0.08s_both] [--in-blur:6px] [--in-y:6px]",
+          className,
+        )}
       >
         {content}
       </Tag>
@@ -202,31 +285,16 @@ function Swap({
   );
 }
 
-function Node({ x, y, color, show, delay }: { x: number; y: number; color: string; show: boolean; delay: number }) {
-  return (
-    <circle
-      cx={x}
-      cy={y}
-      r={3}
-      fill="#1f1f21"
-      stroke={color}
-      strokeWidth={1.25}
-      style={show ? { animation: `agent-board-fade 0.25s ease-out ${delay}s both` } : undefined}
-    />
-  );
-}
-
 interface Pulse {
   key: number;
-  kind: "top" | "bottom";
+  agentId: string;
   d: string;
   color: string;
-  ms: number;
 }
 
-const tile =
-  "flex h-12 w-full items-center gap-[0.5625rem] rounded-xl bg-[#1c1c1e] pl-[0.6875rem] pr-2.5 text-left [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08),0_1px_2px_rgb(0_0_0/0.4)] " +
-  "transition-colors duration-150 ease-out-quint hover:bg-[#232325]";
+const tile = "flex h-12 w-full items-center gap-[9px] rounded-xl bg-surface pr-2.5 pl-3 text-left ring-card-soft";
+
+const keyOf = (i: number) => `n${i}`;
 
 /**
  * Live board of agents (top), the projects they work on (middle) and where the results land (bottom).
@@ -241,7 +309,11 @@ export function AgentBoard({
   autoPlay = true,
   initialDelayMs = 2100,
   intervalMs = 150,
+  stepMs,
+  travelMs = 1900,
+  initialApplied = 0,
   loop = false,
+  animateIn = false,
   slots = 14,
   countLabel = "today",
   onUpdate,
@@ -255,16 +327,23 @@ export function AgentBoard({
   const t = { ...defaultLabels, ...labelOverrides };
   const reduced = useReducedMotion();
   const play = autoPlay && !reduced && incoming.length > 0;
+  const preset = Math.max(0, Math.min(initialApplied, incoming.length));
+  const presetSet = () => new Set(Array.from({ length: preset }, (_, i) => i));
+  const allSet = () => new Set(incoming.map((_, i) => i));
 
-  /** Incoming updates applied to project cards / delivered to outputs. */
-  const [applied, setApplied] = useState(play ? 0 : incoming.length);
-  const [delivered, setDelivered] = useState(play ? 0 : incoming.length);
-  const [busy, setBusy] = useState<string[]>([]);
-  const [pulse, setPulse] = useState<Pulse | null>(null);
-  const [hoverAgent, setHoverAgent] = useState<string | null>(null);
+  /** Incoming updates shown on agents and project cards. */
+  const [shownSet, setShownSet] = useState<Set<number>>(() => (play ? presetSet() : allSet()));
+  /** Incoming updates delivered to their output. */
+  const [landedSet, setLandedSet] = useState<Set<number>>(() => (play ? presetSet() : allSet()));
+  /** Incoming updates that have filled a slot of the activity strip. */
+  const [stripSet, setStripSet] = useState<Set<number>>(() => (play ? new Set() : allSet()));
+  const [pulses, setPulses] = useState<Pulse[]>([]);
 
   const all = useMemo(() => [...updates, ...incoming], [updates, incoming]);
   const agentById = useMemo(() => new Map(agents.map((a) => [a.id, a])), [agents]);
+  const agentIndex = useMemo(() => new Map(agents.map((a, i) => [a.id, i])), [agents]);
+  const projectIndex = useMemo(() => new Map(projects.map((p, i) => [p.id, i])), [projects]);
+  const outputIndex = useMemo(() => new Map(outputs.map((o, i) => [o.id, i])), [outputs]);
 
   // Wiring is derived from the full history so wires do not pop in mid-play.
   const topWires = useMemo(() => {
@@ -277,8 +356,11 @@ export function AgentBoard({
     });
     list.sort((a, b) => a.ai - b.ai || a.pi - b.pi);
     const bent = list.filter((w) => w.ai !== w.pi);
-    const levels = spread(bent.length, 25.5, 46.5);
-    return list.map((w) => ({ ...w, d: wirePath(colX(w.ai), colX(w.pi), levels[bent.indexOf(w)] ?? 0) }));
+    const levels = spread(bent.length, 25, 46);
+    return list.map((w) => {
+      const seg = wireSegment(colX(w.ai), colX(w.pi), TOP_Y, levels[bent.indexOf(w)] ?? 0);
+      return { ...w, seg, d: `M${colX(w.ai)} ${TOP_Y} ${seg.d}` };
+    });
   }, [agents, projects, all]);
 
   const bottomWires = useMemo(() => {
@@ -291,135 +373,146 @@ export function AgentBoard({
       });
     });
     const bent = list.filter((w) => w.pi !== w.oi);
-    const levels = spread(bent.length, 30, 49);
-    return list.map((w) => ({ ...w, d: wirePath(colX(w.pi), colX(w.oi), levels[bent.indexOf(w)] ?? 0) }));
+    const levels = spread(bent.length, 30, 48);
+    return list.map((w) => {
+      const seg = wireSegment(colX(w.pi), colX(w.oi), BOT_Y, levels[bent.indexOf(w)] ?? 0);
+      return { ...w, seg, d: `M${colX(w.pi)} ${BOT_Y} ${seg.d}` };
+    });
   }, [projects, outputs, all]);
+
+  const onUpdateRef = useRef(onUpdate);
+  onUpdateRef.current = onUpdate;
 
   useEffect(() => {
     if (!play) {
-      setApplied(incoming.length);
-      setDelivered(incoming.length);
-      setBusy([]);
-      setPulse(null);
+      setShownSet(allSet());
+      setLandedSet(allSet());
+      setStripSet(allSet());
+      setPulses([]);
       return;
     }
-    let cancelled = false;
     const timers: ReturnType<typeof setTimeout>[] = [];
-    const wait = (ms: number) => new Promise<void>((res) => timers.push(setTimeout(res, ms)));
-    let key = 0;
-    (async () => {
-      for (;;) {
-        setApplied(0);
-        setDelivered(0);
-        setBusy([]);
-        await wait(initialDelayMs);
-        for (let i = 0; i < incoming.length; i++) {
-          if (cancelled) return;
-          const u = incoming[i];
-          const color = agentById.get(u.agentId)?.color ?? NEUTRAL;
-          setBusy((b) => (b.includes(u.agentId) ? b : [...b, u.agentId]));
-          const top = topWires.find((w) => w.agent.id === u.agentId && w.projectId === u.projectId);
-          if (top) {
-            const ms = top.ai === top.pi ? 450 : 750;
-            setPulse({ key: ++key, kind: "top", d: top.d, color, ms });
-            await wait(ms);
-            if (cancelled) return;
-          }
-          setApplied(i + 1);
-          onUpdate?.(u);
-          const bottom = bottomWires.find((w) => w.projectId === u.projectId && w.outputId === u.outputId);
-          await wait(300);
-          if (cancelled) return;
-          if (bottom) {
-            const ms = bottom.pi === bottom.oi ? 700 : 800;
-            setPulse({ key: ++key, kind: "bottom", d: bottom.d, color, ms });
-            await wait(ms);
-            if (cancelled) return;
-          }
-          setDelivered(i + 1);
-          setPulse(null);
-          await wait(intervalMs);
-        }
-        if (!loop || cancelled) return;
-        await wait(intervalMs * 2);
-      }
-    })();
-    return () => {
-      cancelled = true;
-      timers.forEach(clearTimeout);
+    const at = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
+    const add = (i: number) => (s: Set<number>) => new Set(s).add(i);
+    const remove = (i: number) => (s: Set<number>) => {
+      if (!s.has(i)) return s;
+      const next = new Set(s);
+      next.delete(i);
+      return next;
     };
+    let key = 0;
+    const run = (start: number) => {
+      let tStep = start;
+      incoming.forEach((u, i) => {
+        const agent = agentById.get(u.agentId);
+        const color = agent?.color ?? "currentColor";
+        const top = topWires.find((w) => w.agent.id === u.agentId && w.projectId === u.projectId);
+        const bottom = bottomWires.find((w) => w.projectId === u.projectId && w.outputId === u.outputId);
+        const ai = agentIndex.get(u.agentId);
+        const pi = projectIndex.get(u.projectId);
+        const oi = u.outputId ? outputIndex.get(u.outputId) : undefined;
+        let d = "";
+        let toProject = 0;
+        let total = 0;
+        if (pi !== undefined) {
+          const x1 = colX(ai ?? pi);
+          const topSeg = top?.seg ?? wireSegment(x1, x1, TOP_Y, 0);
+          d = `M${x1} ${TOP_Y} ${topSeg.d} V${BOT_Y}`;
+          toProject = topSeg.len;
+          total = topSeg.len + PROJECT_H;
+          if (oi !== undefined) {
+            const botSeg = bottom?.seg ?? wireSegment(colX(pi), colX(pi), BOT_Y, 0);
+            d += ` ${botSeg.d}`;
+            total += botSeg.len;
+          }
+        }
+        const landAt = total > 0 ? travelMs * easeInOutInverse(toProject / total) : 0;
+        const k = ++key;
+        at(tStep, () => {
+          setShownSet(remove(i));
+          setLandedSet(remove(i));
+          setStripSet(remove(i));
+          if (d) setPulses((p) => [...p.filter((x) => x.agentId !== u.agentId), { key: k, agentId: u.agentId, d, color }]);
+        });
+        at(tStep + landAt, () => {
+          setShownSet(add(i));
+          setStripSet(add(i));
+          onUpdateRef.current?.(u);
+        });
+        at(tStep + travelMs, () => {
+          setLandedSet(add(i));
+          setPulses((p) => p.filter((x) => x.key !== k));
+        });
+        tStep += stepMs ?? travelMs + intervalMs;
+      });
+      const end = tStep - (stepMs ?? travelMs + intervalMs) + travelMs;
+      if (loop) {
+        at(end + intervalMs * 2, () => {
+          setShownSet(presetSet());
+          setLandedSet(presetSet());
+          setStripSet(new Set());
+        });
+        at(end + intervalMs * 2, () => run(0));
+      }
+    };
+    setShownSet(presetSet());
+    setLandedSet(presetSet());
+    setStripSet(new Set());
+    setPulses([]);
+    run(initialDelayMs);
+    return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [play, incoming, initialDelayMs, intervalMs, loop, topWires, bottomWires]);
+  }, [play, incoming, initialDelayMs, intervalMs, stepMs, travelMs, preset, loop, topWires, bottomWires]);
 
-  const shown = useMemo(() => [...updates, ...incoming.slice(0, applied)], [updates, incoming, applied]);
-  const landed = useMemo(() => [...updates, ...incoming.slice(0, delivered)], [updates, incoming, delivered]);
+  const shown = useMemo(() => [...updates, ...incoming.filter((_, i) => shownSet.has(i))], [updates, incoming, shownSet]);
+  const landed = useMemo(() => [...updates, ...incoming.filter((_, i) => landedSet.has(i))], [updates, incoming, landedSet]);
+  const strip = useMemo(
+    () => [
+      ...updates.map((u, i) => ({ u, key: `u${i}` })),
+      ...incoming.map((u, i) => ({ u, key: keyOf(i) })).filter((_, i) => stripSet.has(i)),
+    ],
+    [updates, incoming, stripSet],
+  );
+  const busy = useMemo(() => new Set(pulses.map((p) => p.agentId)), [pulses]);
 
-  const baseCount = (projectId: string) => updates.filter((u) => u.projectId === projectId).length;
+  const latestAll = shown[shown.length - 1];
+  const announce = latestAll
+    ? t.announce(
+        agentById.get(latestAll.agentId)?.name ?? latestAll.agentId,
+        latestAll.text,
+        projects.find((p) => p.id === latestAll.projectId)?.name ?? latestAll.projectId,
+      )
+    : "";
 
   const cols = Math.max(agents.length, projects.length, outputs.length, 1);
   const width = cols * COL_W + (cols - 1) * COL_GAP;
   const fit = useFitScale<HTMLDivElement>(width);
   const grid = { display: "grid", gridTemplateColumns: `repeat(${cols}, ${COL_W}px)`, gap: COL_GAP } as const;
+  const enter = !reduced;
 
-  const renderPulse = (kind: Pulse["kind"]) =>
-    pulse?.kind === kind && (
-      <g key={pulse.key}>
-        {[5, 1.75].map((w) => (
-          <path
-            key={w}
-            d={pulse.d}
-            pathLength={1}
-            fill="none"
-            stroke={`color-mix(in srgb, ${pulse.color} 78%, #ffd9a8)`}
-            strokeWidth={w}
-            strokeLinecap="round"
-            strokeDasharray="0.22 2"
-            opacity={w > 2 ? 0.28 : 1}
-            style={{
-              animation: `agent-board-pulse ${pulse.ms}ms ease-in-out both`,
-            }}
-          />
-        ))}
-      </g>
-    );
+  const nodes: { x: number; y: number; stroke?: string }[] = [];
+  agents.forEach((a, i) => {
+    if (topWires.some((w) => w.ai === i)) nodes.push({ x: colX(i), y: TOP_Y, stroke: a.color });
+  });
+  projects.forEach((_, i) => {
+    const ws = topWires.filter((w) => w.pi === i);
+    if (ws.length) nodes.push({ x: colX(i), y: MID_Y, stroke: ws.length === 1 ? ws[0].agent.color : undefined });
+  });
+  projects.forEach((_, i) => {
+    if (bottomWires.some((w) => w.pi === i)) nodes.push({ x: colX(i), y: BOT_Y });
+  });
+  outputs.forEach((_, i) => {
+    if (bottomWires.some((w) => w.oi === i)) nodes.push({ x: colX(i), y: OUT_Y });
+  });
 
   return (
-    <div {...props} ref={fit.ref} className={cn("relative", className)} style={{ width, ...props.style, ...fit.style }}>
-      <style>{KEYFRAMES}</style>
-      <ul aria-label={t.agents} style={grid}>
-        {agents.map((a) => {
-          const count = shown.filter((u) => u.agentId === a.id).length;
-          const active = busy.includes(a.id);
-          return (
-            <li key={a.id}>
-              <button
-                type="button"
-                aria-label={t.agentTile(a.name, active, t.updates(count))}
-                className={tile}
-                onClick={() => onAgentSelect?.(a)}
-                onPointerEnter={() => setHoverAgent(a.id)}
-                onPointerLeave={() => setHoverAgent(null)}
-                onFocus={() => setHoverAgent(a.id)}
-                onBlur={() => setHoverAgent(null)}
-              >
-                <span className="flex size-5 shrink-0 items-center justify-center [&>svg]:size-5">{a.icon}</span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[0.8125rem] font-medium leading-4 text-white">{a.name}</span>
-                  <span className="truncate text-xs leading-4 text-[#848486]">
-                    <Swap value={t.updates(count)} />
-                  </span>
-                </span>
-                <span
-                  aria-hidden
-                  className={cn("size-1.5 shrink-0 -translate-y-px rounded-[50px] transition-colors duration-300", active ? "bg-[#5fc88a]" : "bg-[#454547]")}
-                />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-
-      <svg aria-hidden width={width} height={WIRE_H} className="relative z-10 block overflow-visible">
+    <div
+      {...props}
+      ref={fit.ref}
+      className={cn("relative text-[13px] text-white/62 tabular-nums", className)}
+      style={{ width, ...props.style, ...fit.style }}
+    >
+      <svg aria-hidden width={width} height={HEIGHT} className="pointer-events-none absolute top-0 left-0 overflow-visible">
         {topWires.map((w) => (
           <path
             key={`${w.agent.id}-${w.projectId}`}
@@ -427,34 +520,83 @@ export function AgentBoard({
             pathLength={1}
             fill="none"
             stroke={w.agent.color}
+            strokeOpacity={0.6}
             strokeWidth={1.25}
             strokeDasharray="1 1"
-            className="transition-opacity duration-200"
-            style={{
-              opacity: hoverAgent ? (hoverAgent === w.agent.id ? 1 : 0.2) : 0.6,
-              animation: reduced ? undefined : "agent-board-draw 0.45s ease-in-out both",
-            }}
+            className={cn(enter && "animate-[ui-draw_0.7s_cubic-bezier(0.32,0.72,0.24,1)_both]")}
           />
         ))}
-        {renderPulse("top")}
-        {agents.map((a, i) =>
-          topWires.some((w) => w.ai === i) ? (
-            <Node key={a.id} x={colX(i)} y={0} color={a.color} show={!reduced} delay={0.1} />
-          ) : null,
-        )}
-        {projects.map((p, i) => {
-          const ws = topWires.filter((w) => w.pi === i);
-          if (!ws.length) return null;
-          return <Node key={p.id} x={colX(i)} y={WIRE_H} color={ws.length === 1 ? ws[0].agent.color : NEUTRAL} show={!reduced} delay={0.4} />;
-        })}
+        {bottomWires.map((w) => (
+          <path
+            key={`${w.projectId}-${w.outputId}`}
+            d={w.d}
+            pathLength={1}
+            fill="none"
+            stroke="currentColor"
+            strokeOpacity={0.4}
+            strokeWidth={1.25}
+            strokeDasharray="1 1"
+            className={cn(enter && "animate-[ui-draw_0.7s_cubic-bezier(0.32,0.72,0.24,1)_both]")}
+          />
+        ))}
+        {pulses.map((p) => (
+          <PulseTrail key={p.key} d={p.d} color={p.color} ms={travelMs} />
+        ))}
+      </svg>
+      <svg aria-hidden width={width} height={HEIGHT} className="pointer-events-none absolute top-0 left-0 z-10 overflow-visible">
+        {nodes.map((n) => (
+          <circle
+            key={`${n.x}-${n.y}`}
+            cx={n.x}
+            cy={n.y}
+            r={3.25}
+            strokeWidth={1.25}
+            className={cn("fill-canvas", !n.stroke && "stroke-white/40", enter && "animate-[ui-fade_0.3s_ease_0.2s_both]")}
+            stroke={n.stroke}
+          />
+        ))}
       </svg>
 
-      <ul aria-label={t.projects} style={grid}>
+      <ul aria-label={t.agents} className="relative" style={grid}>
+        {agents.map((a) => {
+          const count = shown.filter((u) => u.agentId === a.id).length;
+          const active = busy.has(a.id);
+          return (
+            <li key={a.id}>
+              <button
+                type="button"
+                aria-label={t.agentTile(a.name, active, t.updates(count))}
+                className={tile}
+                onClick={() => onAgentSelect?.(a)}
+              >
+                <span className="flex size-5 shrink-0 items-center justify-center text-white [&>svg]:size-5">{a.icon}</span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <b className="truncate text-[13px] leading-4 font-medium text-white">{a.name}</b>
+                  <span className="truncate text-xs leading-4 text-muted">
+                    <Swap value={t.updates(count)} />
+                  </span>
+                </span>
+                <i
+                  aria-hidden
+                  className={cn(
+                    "size-1.5 shrink-0 rounded-[50px] transition-[opacity,background-color,box-shadow] duration-[0.24s] ease-[ease]",
+                    active
+                      ? "bg-[#5fc88a] opacity-100 [box-shadow:0_0_0_3px_color-mix(in_srgb,#5fc88a_22%,transparent)]"
+                      : "bg-white/30 opacity-60",
+                  )}
+                />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <ul aria-label={t.projects} className="relative mt-[72px]" style={grid}>
         {projects.map((p) => {
           const mine = shown.filter((u) => u.projectId === p.id);
           const latest = mine[mine.length - 1];
           const author = latest ? agentById.get(latest.agentId) : undefined;
-          const recent = mine.slice(-slots);
+          const recent = strip.filter((s) => s.u.projectId === p.id).slice(-slots);
           const contributors = agents.filter((a) => mine.some((u) => u.agentId === a.id));
           return (
             <li key={p.id}>
@@ -469,69 +611,67 @@ export function AgentBoard({
                     onProjectSelect?.(p);
                   }
                 }}
-                className="flex h-[12.125rem] cursor-pointer flex-col rounded-xl bg-[#1c1c1e] p-[0.3125rem] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08),0_1px_2px_rgb(0_0_0/0.4)] transition-colors duration-150 ease-out-quint hover:bg-[#202022]"
+                className="flex h-[194px] cursor-pointer flex-col rounded-xl bg-surface ring-card-soft"
               >
-                <div className="flex h-[2.875rem] shrink-0 items-center gap-[0.5625rem] px-1.5 pb-1">
-                  <span className="flex size-5 shrink-0 items-center justify-center [&>svg]:size-5">{p.icon}</span>
+                <div className="flex shrink-0 items-center gap-2 pt-3 pl-3">
+                  <span className="flex size-5 shrink-0 items-center justify-center text-white [&>svg]:size-5">{p.icon}</span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-[0.8125rem] font-medium leading-4 text-white">{p.name}</span>
-                    <span className="truncate text-xs leading-4 text-[#848486]">{p.source}</span>
+                    <b className="truncate text-[13px] leading-4 font-medium text-white">{p.name}</b>
+                    <span className="truncate text-xs leading-4 text-muted">{p.source}</span>
                   </span>
                 </div>
 
-                <div aria-live="polite" className="mt-0.5 h-[4.625rem] shrink-0 overflow-hidden rounded-md bg-[#252527] [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.14)] px-2.5 py-2">
+                <div className="mx-1.5 mt-2.5 h-[74px] shrink-0 overflow-hidden rounded-md bg-white/4 px-2.5 ring-inset">
                   {latest && (
                     <Swap block value={`${mine.length}-${latest.text}`}>
-                      <p
-                        className="truncate text-[11px] font-medium leading-[1.125rem]"
-                        style={{ color: `color-mix(in srgb, ${author?.color ?? NEUTRAL} 74%, white)` }}
+                      <span
+                        className="block truncate pt-2 text-[11px] leading-[18px] font-medium text-[color-mix(in_srgb,var(--author)_82%,white)] light:text-[color-mix(in_srgb,var(--author)_82%,black)]"
+                        style={{ "--author": author?.color ?? "currentColor" } as CSSProperties}
                       >
                         {author?.name}
-                      </p>
-                      <p className="line-clamp-2 text-[0.75rem] leading-[1.125rem] text-[#e9e9e9]">{latest.text}</p>
+                      </span>
+                      <span className="mt-px line-clamp-2 block text-xs leading-[18px] text-fg">{latest.text}</span>
                     </Swap>
                   )}
                 </div>
 
-                <div aria-hidden className="mt-2.5 flex h-4 shrink-0 justify-between pl-2 pr-1.5">
-                  {Array.from({ length: slots }, (_, s) => {
-                    const u = recent[s - (slots - recent.length)];
-                    const color = u ? agentById.get(u.agentId)?.color : undefined;
-                    const newest = !!u && s === slots - 1;
+                <div aria-hidden className="mt-2.5 flex h-4 shrink-0 justify-between pr-[11.5px] pl-3">
+                  {Array.from({ length: slots - recent.length }, (_, s) => (
+                    <i key={`e${s}`} className="h-4 w-[9px] rounded-[2px] bg-white/7" />
+                  ))}
+                  {recent.map(({ u, key }) => {
+                    const color = agentById.get(u.agentId)?.color ?? "currentColor";
                     return (
-                      <span key={s} className="relative h-4 w-[0.5625rem] overflow-hidden rounded-[0.125rem] bg-[#2b2b2e]">
-                        {color &&
-                          (newest && mine.length > baseCount(p.id) ? (
-                            <span
-                              key={mine.length}
-                              className="absolute inset-0 origin-bottom"
-                              style={{ background: color, animation: play ? `agent-board-grow 0.4s ${EASE} both` : undefined }}
-                            />
-                          ) : (
-                            <span className="absolute inset-0 transition-colors duration-300" style={{ background: color }} />
-                          ))}
-                      </span>
+                      <i
+                        key={key}
+                        className={cn(
+                          "h-4 w-[9px] origin-bottom rounded-[2px]",
+                          enter && (key.startsWith("n") ? play : animateIn) && "animate-[ui-grow-y_0.42s_cubic-bezier(0.32,0.72,0.24,1)_both]",
+                        )}
+                        style={{ background: `color-mix(in srgb, ${color} 70%, transparent)` }}
+                      />
                     );
                   })}
                 </div>
 
-                <div className="mt-auto flex h-[1.875rem] shrink-0 items-center justify-between pt-[0.1875rem] pl-1.5 pr-0.5">
+                <div className="mt-2.5 flex h-[22px] shrink-0 items-center justify-between pr-2 pl-3">
                   <span className="flex items-center">
                     {contributors.map((a, i) => (
                       <span
                         key={a.id}
                         title={a.name}
                         className={cn(
-                          "flex size-[1.375rem] items-center justify-center rounded-[50px] bg-[#1c1c1e] [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.16),0_0_0_1.5px_#1c1c1e] [&>svg]:size-3.5",
-                          i > 0 && "-ml-1.5",
+                          "flex size-[22px] items-center justify-center rounded-[50px] bg-surface text-white [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.16),0_0_0_1.5px_var(--color-surface),0_1.5px_2px_-0.5px_rgb(0_0_0/0.12)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.12),0_0_0_1.5px_var(--color-surface),0_1.5px_2px_-0.5px_rgb(0_0_0/0.12)] [&>svg]:size-3.5",
+                          i > 0 && "-ml-[5px]",
+                          enter && animateIn && "animate-[ui-fade_0.3s_ease_both]",
                         )}
                       >
                         {a.icon}
                       </span>
                     ))}
                   </span>
-                  <span className="text-xs tabular-nums text-[#848486]">
-                    <Swap align="right" value={t.updates(mine.length)} />
+                  <span className="text-xs leading-5 text-muted">
+                    <Swap value={t.updates(mine.length)} />
                   </span>
                 </div>
               </div>
@@ -540,29 +680,7 @@ export function AgentBoard({
         })}
       </ul>
 
-      <svg aria-hidden width={width} height={WIRE_H} className="relative z-10 block overflow-visible">
-        {bottomWires.map((w) => (
-          <path
-            key={`${w.projectId}-${w.outputId}`}
-            d={w.d}
-            pathLength={1}
-            fill="none"
-            stroke="#55555a"
-            strokeWidth={1.25}
-            strokeDasharray="1 1"
-            style={{ animation: reduced ? undefined : "agent-board-draw 0.45s ease-in-out both" }}
-          />
-        ))}
-        {renderPulse("bottom")}
-        {projects.map((p, i) =>
-          bottomWires.some((w) => w.pi === i) ? <Node key={p.id} x={colX(i)} y={0} color={NEUTRAL} show={!reduced} delay={0.1} /> : null,
-        )}
-        {outputs.map((o, i) =>
-          bottomWires.some((w) => w.oi === i) ? <Node key={o.id} x={colX(i)} y={WIRE_H} color={NEUTRAL} show={!reduced} delay={0.4} /> : null,
-        )}
-      </svg>
-
-      <ul aria-label={t.outputs} style={grid}>
+      <ul aria-label={t.outputs} className="relative mt-[72px]" style={grid}>
         {outputs.map((o) => {
           const mine = landed.filter((u) => u.outputId === o.id);
           const ref = mine[mine.length - 1]?.ref;
@@ -572,16 +690,11 @@ export function AgentBoard({
               <button type="button" aria-label={t.outputTile(o.name, mine.length, ref)} className={tile} onClick={() => onOutputSelect?.(o)}>
                 <span className="flex size-5 shrink-0 items-center justify-center [&>svg]:size-5">{o.icon ?? <FolderIcon />}</span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[0.8125rem] font-medium leading-4 text-white">{o.name}</span>
-                  <span className="truncate text-xs leading-4 tabular-nums text-[#848486]">
+                  <b className="truncate text-[13px] leading-4 font-medium text-white">{o.name}</b>
+                  <span className="truncate text-xs leading-4 text-muted">
                     <Swap value={label}>
                       {mine.length} {countLabel}
-                      {ref && (
-                        <>
-                          {" "}
-                          <span className="text-muted">· {ref}</span>
-                        </>
-                      )}
+                      {ref && <span className="text-fg-soft"> · {ref}</span>}
                     </Swap>
                   </span>
                 </span>
@@ -590,6 +703,9 @@ export function AgentBoard({
           );
         })}
       </ul>
+      <p aria-live="polite" className="sr-only top-0 left-0 m-0">
+        {announce}
+      </p>
     </div>
   );
 }

@@ -221,3 +221,5 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   The status picker follows the reference (dot, label, inset ring).
 - `AgentPlan`: `intro`. Removing a step collapses the row at once (223 ms), `onStepsChange` fires at the click, and the
   scripted demo stops after a user edit.
+- `AgentBoard`: `stepMs`, `travelMs` (default 1900), `initialApplied`, `animateIn` (opt-in entrance),
+  `labels.announce` (live region).

@@ -61,10 +61,10 @@ const FigmaIcon = () => (
 );
 
 const agents: BoardAgent[] = [
-  { id: "claude", name: "Claude Code", color: "#c97a2e", icon: <ClaudeIcon /> },
-  { id: "kenny", name: "Kenny", color: "#9046c9", icon: <Person color="#a35cf0" /> },
-  { id: "codex", name: "Codex", color: "#1273cf", icon: <CodexIcon /> },
-  { id: "keith", name: "Keith", color: "#c43a82", icon: <Person color="#ef2f4f" /> },
+  { id: "claude", name: "Claude Code", color: "#f28a2e", icon: <ClaudeIcon /> },
+  { id: "kenny", name: "Kenny", color: "#a651f0", icon: <Person color="#a35cf0" /> },
+  { id: "codex", name: "Codex", color: "#0190fe", icon: <CodexIcon /> },
+  { id: "keith", name: "Keith", color: "#ee3e9e", icon: <Person color="#ef2f4f" /> },
 ];
 
 const projects: BoardProject[] = [
@@ -93,7 +93,6 @@ const updates: BoardUpdate[] = [
 const incoming: BoardUpdate[] = [
   { agentId: "kenny", projectId: "onboarding", text: "Split ENG-212 into 3 sub-tasks", outputId: "tickets", ref: "ENG-215" },
   { agentId: "claude", projectId: "support", text: "Answered 6 refund questions", outputId: "replies", ref: "#4830" },
-  { agentId: "claude", projectId: "billing", text: "Backfilled 2,184 invoices", outputId: "prs", ref: "#603" },
 ];
 
 const meta = {
@@ -108,8 +107,11 @@ const meta = {
     incoming,
     autoPlay: true,
     loop: false,
-    initialDelayMs: 2100,
+    initialDelayMs: 1700,
     intervalMs: 150,
+    stepMs: 1708,
+    travelMs: 1900,
+    initialApplied: 1,
     slots: 14,
     countLabel: "today",
     onUpdate: fn(),
@@ -134,8 +136,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the reference recording (`videos/components/agent-board-dark.mp4`): wires draw in, then three updates arrive. */
-export const Overview: Story = {};
+/** Mirrors the reference: wires draw in, then Kenny's update is taken back and travels in again, followed by Claude's. */
+export const Overview: Story = { args: { animateIn: true } };
 
 /** Board before any incoming update, no animation. */
 export const Idle: Story = { args: { autoPlay: false, incoming: [] } };
@@ -144,7 +146,7 @@ export const Idle: Story = { args: { autoPlay: false, incoming: [] } };
 export const Settled: Story = { args: { autoPlay: false } };
 
 /** Keeps replaying the incoming updates. */
-export const Looping: Story = { args: { loop: true, initialDelayMs: 800, intervalMs: 600 } };
+export const Looping: Story = { args: { loop: true, initialDelayMs: 800, intervalMs: 600, stepMs: undefined, initialApplied: 0 } };
 
 /** Portuguese UI text. */
 export const Translated: Story = {
