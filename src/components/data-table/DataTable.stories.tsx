@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
-import { AlignLeft, CalendarDays, LayoutGrid, Link2 } from "lucide-react";
+import { AlignLeft, CalendarDays, LayoutGrid, Link } from "lucide-react";
 import { DataTable, type DataTableColumn, type DataTableSort } from "./DataTable";
 
 interface Tool {
@@ -70,18 +70,18 @@ const tools: Tool[] = [
 ];
 
 const tones: Record<Tool["tone"], string> = {
-  purple: "bg-[#372f44] text-[#b997eb]",
-  blue: "bg-[#222e46] text-[#a7d3ff]",
-  neutral: "bg-[#2d2d2f] text-[#bdbdbf]",
-  pink: "bg-[#3f2936] text-[#f579bf]",
-  green: "bg-[#2a3632] text-[#9ad2b5]",
+  purple: "bg-[#b98af0]/18 text-[#b98af0]",
+  blue: "bg-[#4d8dff]/16 text-[#8bcbfe]",
+  neutral: "bg-fill text-fg-soft",
+  pink: "bg-[#f06db5]/16 text-[#f06db5]",
+  green: "bg-[#7dcf9f]/15 text-[#7dcf9f]",
 };
 
 const columns: DataTableColumn<Tool>[] = [
   {
-    id: "tool", header: "Tool", icon: <AlignLeft />, width: "212px", sortValue: (r) => r.name,
+    id: "tool", header: "Tool", icon: <AlignLeft />, width: "216px", sortValue: (r) => r.name,
     cell: (r) => (
-      <span className="flex items-center gap-2.5 font-medium">
+      <span className="flex items-center gap-2 text-[13px] font-medium text-fg">
         {r.logo}
         {r.name}
       </span>
@@ -89,24 +89,31 @@ const columns: DataTableColumn<Tool>[] = [
   },
   {
     id: "category", header: "Category", icon: <LayoutGrid />, width: "187px", sortValue: (r) => r.category,
-    cell: (r) => <span className={`rounded-md px-2 py-0.5 text-[12.5px] font-medium ${tones[r.tone]}`}>{r.category}</span>,
+    cell: (r) => <span className={`inline-flex h-5 items-center rounded-[5px] px-1.5 text-[12px] font-medium ${tones[r.tone]}`}>{r.category}</span>,
   },
   {
-    id: "website", header: "Website", icon: <Link2 />, width: "147px", sortValue: (r) => r.website,
-    cell: (r) => <span className="text-muted underline decoration-white/25 underline-offset-[3px]">{r.website}</span>,
+    id: "website", header: "Website", icon: <Link />, width: "147px", sortValue: (r) => r.website,
+    cell: (r) => (
+      <a
+        href={`https://${r.website}`}
+        onClick={(e) => e.preventDefault()}
+        className="text-[13px] text-fg-soft underline decoration-white/25 underline-offset-[3px] transition-colors hover:text-fg"
+      >
+        {r.website}
+      </a>
+    ),
   },
   {
     id: "renews", header: "Renews", icon: <CalendarDays />, sortValue: (r) => new Date(r.renews),
-    cell: (r) => <span className="text-muted">{r.renews}</span>,
+    cell: (r) => <span className="text-[13px] tabular-nums text-fg-soft">{r.renews}</span>,
   },
 ];
 
 const TitleIcon = (
-  <span className="grid size-[15px] place-items-center rounded-[4px] bg-[#1a5fe0]">
-    <svg viewBox="0 0 10 10" className="size-2.5" aria-hidden>
-      <path d="M2 3h6M2 5h6M2 7h4" stroke="#fff" strokeWidth="1" strokeLinecap="round" />
-    </svg>
-  </span>
+  <svg viewBox="0 0 18 18" className="size-[18px]" aria-hidden>
+    <rect width="18" height="18" rx="5" fill="#1a5fe0" />
+    <path d="M5 6.5h8M5 9h8M5 11.5h5" stroke="#fff" strokeWidth="1.2" strokeLinecap="round" />
+  </svg>
 );
 
 const meta = {
@@ -119,6 +126,8 @@ const meta = {
     columns: columns as DataTableColumn<unknown>[],
     rows: tools,
     getRowId: (r: unknown) => (r as Tool).id,
+    getRowLabel: (r: unknown) => (r as Tool).name,
+    onDeleteSelected: fn(),
     selectable: true,
     addRowLabel: "Add row",
     footerHint: "Double-click a cell to edit",

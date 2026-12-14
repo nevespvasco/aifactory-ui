@@ -124,3 +124,10 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `AgentMonitor`: the cost ticks on a 0.1 s clock without catching up with wall time; the label under Pause no longer
   plays its entrance on first mount.
 - `CommentsPanel`: times and count badges use tabular numerals.
+- `DataTable`: `getRowLabel`, `onDeleteSelected`, labels `selectedCount`, `deleteSelected`, `clearSelection`. With
+  `onDeleteSelected`, a selection bar replaces "Add row" while rows are selected. Default undo/redo labels follow the
+  reference; `labels.selectRow` receives `{ row }`. Clicking a cell announces its address and highlights its column.
+- `AgentHandoff`: `openAgentId` / `defaultOpenAgentId` / `onOpenAgentChange`, `expandedItemId` /
+  `defaultExpandedItemId` / `onExpandedItemChange`, `onChipAction`, `intro`, labels `close`, `tools`;
+  `HandoffItem.brief`, `.tools`, `.chips`. Default queue label is "Handed from X to Y"; `labels.agent` takes an optional
+  third `task` argument.

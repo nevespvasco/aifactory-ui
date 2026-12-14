@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { AgentHandoff, type HandoffAgent, type HandoffPhase, type HandoffQueue, type HandoffRun } from "./AgentHandoff";
+import { AgentHandoff, type HandoffAgent, type HandoffChip, type HandoffPhase, type HandoffQueue, type HandoffRun } from "./AgentHandoff";
 
 /* Simplified vendor / source glyphs, passed in as icons. */
 const ClaudeMark = () => (
@@ -40,6 +40,28 @@ const NotionMark = () => (
   </svg>
 );
 
+const LinearMark = () => (
+  <svg viewBox="0 0 16 16" fill="none">
+    <circle cx="8" cy="8" r="7" fill="#5e6ad2" />
+    <path d="M3 9.5 6.5 13M3 7.5 8.5 13M3.5 5.5 10.5 12.5M5 4l7 7" stroke="#2b2f66" strokeWidth="0.9" />
+  </svg>
+);
+const FileIcon = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round">
+    <path d="M4 1.8h5l3 3v9.4H4z" />
+  </svg>
+);
+const FlagIcon = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 14V2.5M4 3h8l-1.500 3L12 9H4" />
+  </svg>
+);
+
+const chips = (labels: string[], warning?: Partial<HandoffChip>): HandoffChip[] => [
+  ...labels.map((label, i) => ({ id: `c${i}`, label, icon: <FileIcon /> })),
+  ...(warning ? [{ id: "warn", label: "2 edge cases", icon: <FlagIcon />, tone: "warning" as const, ...warning }] : []),
+];
+
 const agents: HandoffAgent[] = [
   {
     id: "researcher",
@@ -75,9 +97,9 @@ const queues: HandoffQueue[] = [
     fromAgentId: "researcher",
     toAgentId: "writer",
     items: [
-      { id: "r1", icon: <SlackMark />, title: "Support macro for refunds", context: "50 good replies, refund-policy.md", status: "good", statusLabel: "Looks good" },
-      { id: "r2", icon: <GitHubMark />, title: "API release notes", context: "endpoints.yaml, 3 examples, Writing guide", status: "good", statusLabel: "Looks good" },
-      { id: "r3", icon: <NotionMark />, title: "Onboarding email", context: "Welcome flow, 4 quotes", status: "good", statusLabel: "Looks good" },
+      { id: "r1", icon: <SlackMark />, title: "Support macro for refunds", context: "50 good replies, refund-policy.md", status: "good", statusLabel: "Looks good", chips: chips(["50 good replies", "refund-policy.md"], { note: "Cut when the replies were summarized – they were in the long tail.", actionLabel: "Add back" }) },
+      { id: "r2", icon: <GitHubMark />, title: "API release notes", context: "endpoints.yaml, 3 examples, Write for integrators", status: "good", statusLabel: "Looks good", chips: chips(["endpoints.yaml", "3 examples", "Write for integrators"]) },
+      { id: "r3", icon: <NotionMark />, title: "Onboarding email" },
     ],
   },
   {
@@ -87,7 +109,7 @@ const queues: HandoffQueue[] = [
     items: [
       { id: "w1", icon: <SlackMark />, title: "Support macro for refunds", context: "Macro draft, Tone: warm", status: "good", statusLabel: "Looks good" },
       { id: "w2", icon: <GitHubMark />, title: "API release notes", context: "Draft v2, 3 examples", status: "good", statusLabel: "Looks good" },
-      { id: "w3", icon: <NotionMark />, title: "Onboarding email", context: "Draft v1", status: "good", statusLabel: "Looks good" },
+      { id: "w3", icon: <NotionMark />, title: "Onboarding email" },
     ],
   },
 ];
@@ -102,9 +124,15 @@ const run: HandoffRun = {
     context: "reply-brief.md, 12 sources, Lead with the refund",
     status: "handing",
     statusLabel: "Handing on",
+    brief: "Acme left after the outage in March – what happened and what changed since.",
+    tools: [
+      { id: "t1", icon: <SlackMark />, title: "Read Acme’s support thread", count: 46 },
+      { id: "t2", icon: <LinearMark />, title: "Look up the March incident" },
+      { id: "t3", icon: <NotionMark />, title: "Read the postmortem" },
+    ],
   },
-  activity: "Reading 12 sources",
-  costDelta: 0.09,
+  activity: "Reading sources",
+  costDelta: 0.07,
   backlogDelta: 1,
 };
 
@@ -132,7 +160,7 @@ const meta = {
   // The recording's stage is taller than 520px: keep the recording's offset from the stage top.
   decorators: [
     (Story) => (
-      <div className="flex h-[424px] w-full flex-col items-center pt-[82px]">
+      <div className="flex h-[604px] w-full flex-col items-center pt-[75px]">
         <Story />
       </div>
     ),
@@ -143,7 +171,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/agent-handoff-dark.mp4`): the Researcher works, then hands on to the Writer. */
-export const Overview: Story = { args: { autoPlay: true } };
+export const Overview: Story = { args: { autoPlay: true, intro: true, startDelayMs: 1400, workMs: 2400 } };
 
 /** Everyone idle. */
 export const Idle: Story = {};
@@ -188,9 +216,11 @@ export const Translated: Story = {
       status: { idle: "Inativo", working: "A trabalhar" },
       upNext: "A seguir",
       ready: "Pronto para uma tarefa",
-      agent: (name, status) => `${name}, ${status}`,
+      agent: (name, status, task) => (task ? `${name} – ${task}` : `${name}, ${status}`),
+      close: "Fechar",
+      tools: "Ferramentas",
       moreQueued: (count) => `mais ${count} em fila`,
-      queue: (from, to, count) => `${from} para ${to}, ${count} passagens`,
+      queue: (from, to) => `Passado de ${from} para ${to}`,
     },
   },
 };

@@ -1,6 +1,6 @@
-import { useId, useMemo, type HTMLAttributes, type ReactNode } from "react";
+import { useId, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Checkbox } from "radix-ui";
-import { ArrowDown, ArrowUp, Check, Plus, Redo2, Undo2 } from "lucide-react";
+import { ArrowDown, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -34,11 +34,25 @@ export interface DataTableLabels {
   redo: string;
   /** Accessible name of the header checkbox. */
   selectAll: string;
-  /** Accessible name of a row checkbox. */
+  /** Accessible name of a row checkbox; `{row}` is replaced by the row label (see `getRowLabel`). */
   selectRow: string;
+  /** Selection summary in the footer; `{count}` is replaced by the number of selected rows. */
+  selectedCount: string;
+  /** Delete button of the selection bar. */
+  deleteSelected: string;
+  /** Clear button of the selection bar. */
+  clearSelection: string;
 }
 
-const defaultLabels: DataTableLabels = { undo: "Undo", redo: "Redo", selectAll: "Select all rows", selectRow: "Select row" };
+const defaultLabels: DataTableLabels = {
+  undo: "Undo (⌘ Z)",
+  redo: "Redo (⌘ Shift Z)",
+  selectAll: "Select all rows",
+  selectRow: "Select {row}",
+  selectedCount: "{count} selected",
+  deleteSelected: "Delete",
+  clearSelection: "Clear",
+};
 
 export interface DataTableProps<T> extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "children"> {
   /** Table title shown in the toolbar. */
@@ -51,6 +65,8 @@ export interface DataTableProps<T> extends Omit<HTMLAttributes<HTMLDivElement>, 
   rows: T[];
   /** Stable row key. */
   getRowId: (row: T) => string;
+  /** Name of a row, used in the accessible name of its checkbox (`labels.selectRow`). */
+  getRowLabel?: (row: T) => string;
   /** Shows a leading checkbox column. */
   selectable?: boolean;
   /** Controlled selected row ids. */
@@ -65,6 +81,8 @@ export interface DataTableProps<T> extends Omit<HTMLAttributes<HTMLDivElement>, 
   defaultSort?: DataTableSort | null;
   /** Called when a sortable header is activated. */
   onSortChange?: (sort: DataTableSort | null) => void;
+  /** Shows Delete in the selection bar that replaces the add-row button while rows are selected; called with the selected ids. */
+  onDeleteSelected?: (ids: string[]) => void;
   /** Label of the add-row footer button; omit to hide it. */
   addRowLabel?: ReactNode;
   /** Called when the add-row button is pressed. */
@@ -86,8 +104,10 @@ export interface DataTableProps<T> extends Omit<HTMLAttributes<HTMLDivElement>, 
 const NO_IDS: string[] = [];
 
 const iconBtn =
-  "grid size-7 place-items-center rounded-md text-subtle transition-colors hover:bg-raised hover:text-fg" +
-  "disabled:pointer-events-none disabled:opacity-60 [&_svg]:size-4 [&_svg]:stroke-[1.5]";
+  "grid size-7 place-items-center rounded-md text-white/50 transition-colors enabled:hover:bg-fill-soft enabled:hover:text-fg " +
+  "disabled:pointer-events-none [&_svg]:size-4 [&_svg]:stroke-[1.5]";
+
+const cellBorder = "border-b border-white/8";
 
 function RowCheckbox({ checked, onChange, label }: { checked: boolean | "indeterminate"; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -96,12 +116,27 @@ function RowCheckbox({ checked, onChange, label }: { checked: boolean | "indeter
       onCheckedChange={(v) => onChange(v === true)}
       aria-label={label}
       className={cn(
-        "grid size-[0.9375rem] place-items-center rounded-[0.25rem] border border-white/20 bg-transparent transition-colors",
-        "hover:border-white/35 data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=indeterminate]:border-accent data-[state=indeterminate]:bg-accent",
+        "grid size-3.5 place-items-center rounded-[4px] bg-surface [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.28)]",
+        "transition-[background-color,box-shadow] hover:[box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.45)]",
+        "data-[state=checked]:bg-fg data-[state=checked]:[box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0)] data-[state=indeterminate]:bg-fg data-[state=indeterminate]:[box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0)]",
       )}
     >
-      <Checkbox.Indicator className="text-white">
-        {checked === "indeterminate" ? <span className="block h-[1.5px] w-2 bg-white" /> : <Check className="size-3 stroke-[2.5]" />}
+      <Checkbox.Indicator asChild forceMount>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+          className={cn(
+            "size-3 text-surface [transition:opacity_0.14s_ease,transform_0.22s_cubic-bezier(0.34,1.56,0.64,1)]",
+            !checked && "[transform:scale(0.6)] opacity-0",
+          )}
+        >
+          <path d={checked === "indeterminate" ? "M5 12h14" : "M20 6 9 17l-5-5"} />
+        </svg>
       </Checkbox.Indicator>
     </Checkbox.Root>
   );
@@ -114,10 +149,12 @@ export function DataTable<T>({
   columns,
   rows,
   getRowId,
+  getRowLabel,
   selectable,
   selectedIds,
   defaultSelectedIds = NO_IDS,
   onSelectedIdsChange,
+  onDeleteSelected,
   sort: sortProp,
   defaultSort = null,
   onSortChange,
@@ -136,6 +173,7 @@ export function DataTable<T>({
   const t = { ...defaultLabels, ...labelOverrides };
   const [sort, setSort] = useControllableState<DataTableSort | null>({ value: sortProp, defaultValue: defaultSort, onChange: onSortChange });
   const [selected, setSel] = useControllableState<string[]>({ value: selectedIds, defaultValue: defaultSelectedIds, onChange: onSelectedIdsChange });
+  const [activeCell, setActiveCell] = useState<string | null>(null);
 
   const sorted = useMemo(() => {
     const col = columns.find((c) => c.id === sort?.columnId);
@@ -159,22 +197,26 @@ export function DataTable<T>({
 
   const allSelected = rows.length > 0 && rows.every((r) => selected.includes(getRowId(r)));
   const someSelected = !allSelected && selected.length > 0;
+  const showSelectionBar = !!selectable && !!onDeleteSelected && selected.length > 0;
 
   const hasToolbar = title || titleIcon || onUndo || onRedo;
-  const hasFooter = addRowLabel || footerHint;
+  const hasFooter = addRowLabel || footerHint || showSelectionBar;
+  const cellAddress = (rowIndex: number, colIndex: number) => `${String.fromCharCode(65 + colIndex)}${rowIndex + 1}`;
 
   return (
-    <div
-      {...rest}
-      className={cn("@container w-[45.1875rem] max-w-full overflow-x-auto overflow-y-hidden rounded-xl border border-line bg-[#1c1c1e] shadow-card", className)}
+    <section
+      {...(rest as HTMLAttributes<HTMLElement>)}
+      aria-label={typeof title === "string" ? title : undefined}
+      aria-labelledby={typeof title === "string" || !title ? undefined : titleId}
+      className={cn("@container w-[45rem] max-w-full overflow-x-auto overflow-y-hidden rounded-[10px] bg-surface ring-card", className)}
     >
       {hasToolbar && (
-        <div className="flex h-[3.25rem] items-center gap-2.5 border-b border-line px-4">
+        <div className="flex h-[3.25rem] items-center gap-2 px-4">
           {titleIcon}
-          <h3 id={titleId} className="text-[0.96875rem] font-medium text-fg">
+          <h3 id={titleId} className="text-[15px] font-medium text-white">
             {title}
           </h3>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="-mr-1 ml-auto flex items-center gap-0.5">
             {onUndo && (
               <button type="button" className={iconBtn} aria-label={t.undo} disabled={!canUndo} onClick={onUndo}>
                 <Undo2 />
@@ -188,94 +230,135 @@ export function DataTable<T>({
           </div>
         </div>
       )}
-      <table aria-labelledby={title ? titleId : undefined} className="w-full table-fixed border-collapse text-left @max-[44rem]:min-w-[40rem]">
-        <colgroup>
-          {selectable && <col style={{ width: 42 }} />}
-          {columns.map((c) => (
-            <col key={c.id} style={c.width ? { width: c.width } : undefined} />
-          ))}
-        </colgroup>
-        <thead>
-          <tr className="h-9 border-b border-line">
-            {selectable && (
-              <th scope="col" className="pl-3.5 pr-0 text-left font-normal">
-                <RowCheckbox
-                  checked={allSelected ? true : someSelected ? "indeterminate" : false}
-                  onChange={(v) => setSel(v ? rows.map(getRowId) : [])}
-                  label={t.selectAll}
-                />
-              </th>
-            )}
-            {columns.map((c) => {
-              const active = sort?.columnId === c.id;
-              const sortable = !!c.sortValue;
-              const label = (
-                <>
-                  {c.icon && <span className="grid shrink-0 place-items-center [&_svg]:size-4 [&_svg]:stroke-[1.5]">{c.icon}</span>}
-                  <span className="truncate">{c.header}</span>
-                  {sortable && active && (sort.direction === "asc" ? <ArrowUp className="size-3.5" /> : <ArrowDown className="size-3.5" />)}
-                </>
-              );
-              return (
-                <th
-                  key={c.id}
-                  scope="col"
-                  aria-sort={sortable ? (active ? (sort.direction === "asc" ? "ascending" : "descending") : "none") : undefined}
-                  className="px-3 text-[0.8125rem] font-normal text-muted"
-                >
-                  {sortable ? (
-                    <button
-                      type="button"
-                      onClick={() => toggleSort(c.id)}
-                      className="-mx-1.5 flex h-7 max-w-full items-center gap-2 rounded-md px-1.5 transition-colors hover:bg-raised hover:text-fg"
-                    >
-                      {label}
-                    </button>
-                  ) : (
-                    <div className="flex items-center gap-2">{label}</div>
-                  )}
+      <div role="grid" tabIndex={0} className="pb-[0.5px]" aria-label={typeof title === "string" ? title : undefined} aria-labelledby={typeof title === "string" ? undefined : title ? titleId : undefined}>
+        <table role="presentation" className="w-full table-fixed border-collapse text-left @max-[44rem]:min-w-[40rem]">
+          <colgroup>
+            {selectable && <col style={{ width: 40 }} />}
+            {columns.map((c) => (
+              <col key={c.id} style={c.width ? { width: c.width } : undefined} />
+            ))}
+          </colgroup>
+          <thead>
+            <tr role="row" className="h-9">
+              {selectable && (
+                <th role="columnheader" scope="col" className={cn(cellBorder, "pl-[13px] pr-0 text-left font-normal")}>
+                  <RowCheckbox
+                    checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                    onChange={(v) => setSel(v ? rows.map(getRowId) : [])}
+                    label={t.selectAll}
+                  />
                 </th>
+              )}
+              {columns.map((c) => {
+                const active = sort?.columnId === c.id;
+                const sortable = !!c.sortValue;
+                const label = (
+                  <>
+                    {c.icon && <span className="grid shrink-0 place-items-center text-white/50 [&_svg]:size-3.5 [&_svg]:stroke-[1.5]">{c.icon}</span>}
+                    <span className="truncate">{c.header}</span>
+                    {sortable && (
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "ml-auto grid size-3 shrink-0 place-items-center [transition:opacity_0.14s_ease,transform_0.22s_cubic-bezier(0.22,1,0.36,1)] [&_svg]:size-3 [&_svg]:stroke-[1.75]",
+                          active
+                            ? cn("text-fg opacity-100", sort.direction === "asc" ? "[transform:rotate(180deg)]" : "[transform:none]")
+                            : "text-white/50 opacity-0 [transform:none] group-hover/sort:opacity-50",
+                        )}
+                      >
+                        <ArrowDown />
+                      </span>
+                    )}
+                  </>
+                );
+                return (
+                  <th
+                    key={c.id}
+                    role="columnheader"
+                    scope="col"
+                    aria-sort={sortable ? (active ? (sort.direction === "asc" ? "ascending" : "descending") : "none") : undefined}
+                    className={cn(cellBorder, "px-1.5 text-[12px] font-medium text-white/62 transition-colors", activeCell?.[0] === String.fromCharCode(65 + columns.indexOf(c)) && "text-fg")}
+                  >
+                    {sortable ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleSort(c.id)}
+                        className="group/sort flex h-7 w-full items-center gap-1.5 rounded-md px-1.5 transition-colors hover:bg-fill-soft hover:text-fg"
+                      >
+                        {label}
+                      </button>
+                    ) : (
+                      <div className="flex h-7 items-center gap-1.5 px-1.5">{label}</div>
+                    )}
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody className="[&_tr:last-child_td]:border-b-0">
+            {sorted.map((row, rowIndex) => {
+              const id = getRowId(row);
+              const isSel = selected.includes(id);
+              return (
+                <tr
+                  key={id}
+                  role="row"
+                  aria-selected={selectable ? isSel : undefined}
+                  className="h-10 transition-colors duration-120 hover:bg-white/2 data-[selected=true]:bg-[#4d8dff]/14"
+                  data-selected={isSel}
+                >
+                  {selectable && (
+                    <td role="gridcell" className={cn(cellBorder, "pl-[13px] pr-0")}>
+                      <RowCheckbox
+                        checked={isSel}
+                        onChange={(v) => setSel(v ? [...selected, id] : selected.filter((s) => s !== id))}
+                        label={t.selectRow.replace("{row}", getRowLabel ? getRowLabel(row) : "row")}
+                      />
+                    </td>
+                  )}
+                  {columns.map((c, colIndex) => (
+                    <td
+                      key={c.id}
+                      role="gridcell"
+                      onClick={(e) => {
+                        if (!(e.target as HTMLElement).closest("a,button,input,select,textarea")) setActiveCell(cellAddress(rowIndex, colIndex));
+                      }}
+                      className={cn(cellBorder, "truncate px-3 text-[13px] text-fg")}
+                    >
+                      {c.cell(row)}
+                    </td>
+                  ))}
+                </tr>
               );
             })}
-          </tr>
-        </thead>
-        <tbody>
-          {sorted.map((row) => {
-            const id = getRowId(row);
-            const isSel = selected.includes(id);
-            return (
-              <tr
-                key={id}
-                aria-selected={selectable ? isSel : undefined}
-                className="h-10 border-b border-line transition-colors last:border-b-0 hover:bg-white/[0.02] data-[selected=true]:bg-white/[0.03]"
-                data-selected={isSel}
-              >
-                {selectable && (
-                  <td className="pl-3.5 pr-0">
-                    <RowCheckbox
-                      checked={isSel}
-                      onChange={(v) => setSel(v ? [...selected, id] : selected.filter((s) => s !== id))}
-                      label={t.selectRow}
-                    />
-                  </td>
-                )}
-                {columns.map((c) => (
-                  <td key={c.id} className="truncate px-3 text-[0.875rem] text-fg">
-                    {c.cell(row)}
-                  </td>
-                ))}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
+      <span className="sr-only" aria-live="polite">
+        {activeCell}
+      </span>
       {hasFooter && (
-        <div className="flex h-[2.6875rem] items-center justify-between border-t border-line px-4 text-[0.8125rem]">
-          {addRowLabel ? (
+        <div className="flex h-[45px] items-center justify-between border-t border-white/8 px-2 text-[13px] font-medium">
+          {showSelectionBar ? (
+            <div role="status" className="flex h-7 items-center gap-3.5 pl-2 pr-1.5">
+              <span className="text-fg">{t.selectedCount.replace("{count}", String(selected.length))}</span>
+              <button
+                type="button"
+                onClick={() => onDeleteSelected(selected)}
+                className="flex h-7 items-center gap-1.5 rounded-md px-1 text-[#ff6b5f] transition-colors hover:bg-fill-soft [&_svg]:size-4 [&_svg]:stroke-[1.5]"
+              >
+                <Trash2 />
+                {t.deleteSelected}
+              </button>
+              <button type="button" onClick={() => setSel([])} className="flex h-7 items-center rounded-md px-1 text-white/62 transition-colors hover:bg-fill-soft hover:text-fg">
+                {t.clearSelection}
+              </button>
+            </div>
+          ) : addRowLabel ? (
             <button
               type="button"
               onClick={onAddRow}
-              className="-ml-2 flex h-7 items-center gap-2 rounded-md px-2 text-muted transition-colors hover:bg-raised hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5]"
+              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-white/62 transition-colors hover:bg-fill-soft hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5] [&_svg]:text-white/50"
             >
               <Plus />
               {addRowLabel}
@@ -283,9 +366,9 @@ export function DataTable<T>({
           ) : (
             <span />
           )}
-          {footerHint && <span className="text-[0.78125rem] text-subtle">{footerHint}</span>}
+          {footerHint && <span className="mr-2 text-[12px] font-normal tabular-nums text-muted">{footerHint}</span>}
         </div>
       )}
-    </div>
+    </section>
   );
 }
