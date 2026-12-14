@@ -216,6 +216,28 @@
   --ring-inset-soft: inset 0 0 0 0.5px rgb(0 0 0 / 0.06);
 }
 
+/*
+ * Classic style (dark): set data-style="classic" on any ancestor. Measured on the reference by pairing each element in
+ * its Clean and Classic captures, over 185 items; each value is the one most elements take. Classic draws text in
+ * opaque greys, raises surfaces one step, and outlines with a 1px ring where Clean uses a 0.5px hairline (the outer card
+ * of most demos has none). Sizes, weights and radii also change in Classic, but per element: use `classic:` for those.
+ */
+[data-style="classic"]:not([data-theme="light"], [data-theme="light"] *) {
+  --color-fg: #ededed;
+  --color-fg-soft: #a1a1a6;
+  --color-muted: #7c7c82;
+  --color-subtle: #7c7c82;
+  --color-faint: #56565c;
+  --color-surface: #232326;
+  --color-card: #232326;
+  --color-fill: #2a2a2e;
+  --ring-card: 0 0 #0000;
+  --ring-card-soft: 0 0 0 1px #2a2a2e, 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --ring-card-strong: 0 0 0 1px #2e2e31, 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --ring-inset: 0 0 0 1px #2a2a2e, 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --ring-inset-soft: 0 0 #0000;
+}
+
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 @custom-variant classic (&:where([data-style="classic"], [data-style="classic"] *));
 
