@@ -197,3 +197,8 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `TraceWaterfall`: `selectedSpan` / `defaultSelectedSpan` / `onSelectedSpanChange` (row click or Enter opens a details
   popover); `TraceSpan.tokensIn`, `.tokensOut`, `.input`, `.output`; new labels; `spansOf` defaults to the title.
   Keyboard: arrows move, Left/Right collapse and expand, Escape closes the details. The clock ticks every 64 ms.
+- `DeepResearchProgress`: `question` (region name); `ResearchSource.iconFill`, `.quote`, `.highlight`; `foundCount` /
+  `defaultFoundCount` / `onFoundCountChange`; `activeSource` / `defaultActiveSource` / `onActiveSourceChange` (source
+  card on hover, focus or click, arrow-key roving); `closeMs`; new labels (`sectionsWritten` kept, unused). `pauseMs`
+  is only the gap before the next source; defaults 1400/700 → 1700/384/650. The demo pauses while keyboard focus is
+  inside; after Stop the button and clock give way to "Stopped"; the footer total defaults to the sources listed.
