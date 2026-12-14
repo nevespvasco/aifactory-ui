@@ -214,8 +214,7 @@ const keyframes = [
   "@keyframes ui-ahc-drop{from{opacity:0;transform:translateY(-6px) scale(0.97)}}",
   "@keyframes ui-ahc-streak{from{stroke-dashoffset:var(--o);opacity:0}50%{opacity:var(--p)}to{stroke-dashoffset:calc(var(--o) - 240px);opacity:0}}",
   "@keyframes ui-ahc-in{from{opacity:0;transform:translateY(3px)}}",
-  "@keyframes ui-ahc-pop{from{transform:translateY(-4px) scale(0.97)}}",
-  "@keyframes ui-ahc-peek{from{opacity:0;transform:translateY(-6px) scale(0.98)}}",
+  "@keyframes ui-ahc-peek{from{opacity:0;transform:translateY(-4px) scale(0.97)}}",
   "@keyframes ui-ahc-swap-in{from{opacity:0;transform:translateY(14px);filter:blur(2px)}to{opacity:1;transform:none;filter:none}}",
   "@keyframes ui-ahc-swap-out{from{opacity:1;transform:none;filter:none}to{opacity:0;transform:translateY(-14px);filter:blur(2px)}}",
 ].join("");
@@ -478,11 +477,11 @@ export function AgentHandoff({
     const cost = agent.cost === undefined ? undefined : agent.cost + (active ? cents / 100 : 0);
     const more = Math.max((agent.upNextMore ?? 0) - (finished ? (run?.backlogDelta ?? 0) : 0), 0);
     const footerKey = working ? "working" : `idle-${more}`;
-    const task = working && run ? run.task : undefined;
-    const hasPanel = !!task && !!(task.brief || task.tools?.length);
-    const panelOpen = hasPanel && openAgent === agent.id;
+    const task = active && run ? run.task : undefined;
+    const canPanel = !!task && !!(task.brief || task.tools?.length);
+    const panelOpen = canPanel && openAgent === agent.id;
     const toggle = () => {
-      if (hasPanel) setOpenAgent(panelOpen ? null : agent.id);
+      if (canPanel) setOpenAgent(openAgent === agent.id ? null : agent.id);
     };
     return (
       <div key={agent.id} className="relative min-w-0">
@@ -493,8 +492,8 @@ export function AgentHandoff({
           }}
           role="button"
           tabIndex={0}
-          aria-expanded={hasPanel ? panelOpen : undefined}
-          aria-label={t.agent(agent.name, statusText[status], active ? run?.task.title : undefined)}
+          aria-expanded={canPanel ? panelOpen : undefined}
+          aria-label={t.agent(agent.name, statusText[status], working ? run?.task.title : agent.upNext?.title)}
           onClick={toggle}
           onKeyDown={(e) => {
             if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
@@ -568,7 +567,7 @@ export function AgentHandoff({
             <div className="flex items-start gap-2 px-0.5">
               {task.icon && <Tile className="mt-px size-4 rounded-[4px] [&_svg]:size-2.5">{task.icon}</Tile>}
               <div className="min-w-0 flex-1">
-                <p className="origin-left animate-[ui-ahc-pop_0.26s_cubic-bezier(0.32,0.72,0.24,1)_both] truncate text-[13px] leading-4 font-medium text-white">{task.title}</p>
+                <p className="truncate text-[13px] leading-4 font-medium text-white">{task.title}</p>
                 {run?.activity && <p className={cn("mt-[3px] w-fit text-[12px] leading-[15px]", shine)}>{run.activity}</p>}
               </div>
               <button
@@ -580,14 +579,14 @@ export function AgentHandoff({
                 <X />
               </button>
             </div>
-            <div className="mt-[11px] rounded-[10px] bg-[#161618] px-2.5 pt-[11px] pb-[15px]">
+            <div className="mt-[11px] rounded-[10px] bg-[#161618] px-2.5 pt-[11px] pb-2.5">
               {task.brief && <p className="text-[12.5px] leading-[17px] text-fg-soft">{task.brief}</p>}
               {task.tools && task.tools.length > 0 && (
                 <>
                   <p className="mt-3 text-[11px] leading-3.5 font-medium text-white/28">{t.tools}</p>
-                  <ul className="mt-[11px] flex flex-col gap-3">
+                  <ul className="mt-1.5 flex flex-col gap-0.5">
                     {task.tools.map((tool, i) => (
-                      <li key={tool.id} className="flex animate-[ui-ahc-in_0.26s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center gap-2 text-[12px] leading-4" style={{ animationDelay: `${i * 0.04}s` }}>
+                      <li key={tool.id} className="flex animate-[ui-ahc-in_0.26s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center gap-2 py-[5px] text-[12px] leading-4" style={{ animationDelay: `${i * 0.04}s` }}>
                         {tool.icon && <Tile className="size-4 rounded-[4px] [&_svg]:size-2.5">{tool.icon}</Tile>}
                         <span className="min-w-0 flex-1 truncate text-fg">{tool.title}</span>
                         {tool.count !== undefined && <span className="tabular-nums text-subtle">{tool.count}</span>}
@@ -616,7 +615,7 @@ export function AgentHandoff({
           else queueEls.current.delete(queue.id);
         }}
         aria-label={t.queue(from?.name ?? queue.fromAgentId, to?.name ?? queue.toAgentId, items.length)}
-        className="w-[15.75rem] max-w-full min-w-0 rounded-[14px] bg-[#161618] p-1"
+        className="w-[15.75rem] max-w-full min-w-0 overflow-hidden rounded-[14px] bg-[#161618] p-1"
         style={{
           height: queueHeight,
           maskImage: "linear-gradient(to bottom, #000 calc(100% - 52px), transparent calc(100% - 4px))",
@@ -704,7 +703,8 @@ export function AgentHandoff({
                           className="overflow-hidden"
                           inert={!expanded}
                         >
-                          <ul className="mx-2.5 flex flex-col gap-1 border-t border-[#2c2c31] py-2">
+                          <div className="pb-2">
+                          <ul className="mx-2.5 flex flex-col gap-1 border-t border-[#2c2c31] pt-2">
                             {item.chips?.map((chip) => {
                               const warn = chip.tone === "warning";
                               const chipKey = `${itemKey}:${chip.id}`;
@@ -743,6 +743,7 @@ export function AgentHandoff({
                               );
                             })}
                           </ul>
+                          </div>
                         </motion.div>
                     )}
                   </div>

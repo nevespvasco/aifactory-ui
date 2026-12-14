@@ -12,6 +12,8 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `Kbd`: default key cap restyled.
 - `DropdownMenu`: default `sideOffset` is 6; new surface and enter/exit keyframes for every menu built on it.
 - `Dialog`: rebuilt to the reference's structure; props unchanged.
+- `AgentMonitor`: new optional `AgentMonitorStep.tool`, labels `stepPeek` and `unfoldCard`; the default `summary` drops " – task" when the task is empty; `collapsed` renders a folded pill button with step-icon chips.
+- `AgentHandoff`: the agent card opens its panel while idle too, its `aria-label` uses `upNext` while idle, queue sections clip overflow.
 - `Toaster`: default `duration` is 9000; no 300 ms announce delay; new toasts reflow the stack two frames after mount.
 - `OtpInput`: one text field drawn as cells (was one input per cell).
 - `TreeView`: default height 334.

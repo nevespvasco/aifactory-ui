@@ -13,6 +13,8 @@ export interface AgentMonitorStep {
   doneLabel: string;
   /** How long the step takes, in seconds. */
   duration: number;
+  /** Tool the step runs in, shown under the step's name when the folded card announces it, e.g. "Linear". */
+  tool?: string;
 }
 
 export type AgentMonitorStatus = "idle" | "running" | "paused" | "done" | "cancelled";
@@ -39,8 +41,12 @@ export interface AgentMonitorLabels {
   log: string;
   /** Duration of a finished step, e.g. "1.7s". */
   stepDuration: (seconds: number) => string;
-  /** Accessible name of the card: name, status and what it is doing. */
+  /** Accessible name of the card: name, status and what it is doing (the task is empty while paused or cancelled). */
   summary: (name: string, status: string, task: string) => string;
+  /** Second line of the hint a folded card shows for a step, e.g. "Linear · 1.7s". */
+  stepPeek: (tool: string | undefined, duration: string) => string;
+  /** Accessible name of the folded card's button, from the card's own name; pressing it unfolds the card. */
+  unfoldCard: (summary: string) => string;
   /** Accessible name of the cost readout, e.g. "Cost so far $0.013". */
   costSoFar: (cost: string) => string;
   /** Accessible name of the run clock, e.g. "Running for 2s". */
@@ -134,7 +140,9 @@ const defaultLabels: AgentMonitorLabels = {
   cancel: "Cancel",
   log: "Log",
   stepDuration: (s) => `${s.toFixed(1)}s`,
-  summary: (name, status, task) => `${name}: ${status} – ${task}`,
+  summary: (name, status, task) => (task ? `${name}: ${status} – ${task}` : `${name}: ${status}`),
+  stepPeek: (tool, duration) => (tool ? `${tool} · ${duration}` : duration),
+  unfoldCard: (summary) => `${summary} – open`,
   costSoFar: (cost) => `Cost so far ${cost}`,
   runningFor: (s) => `Running for ${s}s`,
   stepDetails: (label) => `${label} – details`,
@@ -142,6 +150,9 @@ const defaultLabels: AgentMonitorLabels = {
   cancelledAfter: (s) => `Cancelled after ${s}s`,
   stepTimingSummary: (parts) => parts.join("; "),
 };
+
+const agmcKeyframes =
+  "@keyframes ui-agmc-in{from{opacity:0;transform:translate(0,var(--in-y,0px)) scale(var(--in-scale,1));filter:blur(var(--in-blur,0px))}to{opacity:1;transform:none;filter:none}}@keyframes ui-agmc-join{from{opacity:0;transform:scale(0.5)}to{opacity:1;transform:none}}@keyframes ui-agmc-peek{0%{opacity:0;transform:translateY(4px) scale(0.97)}12%{opacity:1;transform:none}88%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-2px) scale(0.97)}}@keyframes ui-agmc-morph-in{from{opacity:0;transform:scale(var(--in-scale,1));filter:blur(var(--in-blur,0px))}to{opacity:1;transform:scale(1);filter:blur(0px)}}";
 
 const ghostBtn =
   "flex h-6 items-center gap-1 rounded-[7px] bg-[#161618] light:bg-[#f4f4f5] pl-[7px] pr-[9px] text-[11.5px] font-medium text-fg-soft transition-colors duration-150 hover:bg-white/11 hover:text-fg active:scale-[0.97] [&_svg]:size-[11px] [&_svg]:text-subtle";
@@ -183,7 +194,7 @@ function Morph({ id, children, y, scale = 1, blur = 2, className, still }: { id:
       <span
         key={id}
         style={{ "--in-y": `${y}px`, "--in-scale": scale, "--in-blur": `${blur}px` } as CSSProperties}
-        className={cn("flex min-w-0 flex-1 items-center", (!still || swapped.current) && "animate-[ui-in_0.38s_var(--ease-grow)_both]")}
+        className={cn("flex min-w-0 flex-1 items-center", (!still || swapped.current) && "animate-[ui-agmc-in_0.38s_var(--ease-grow)_both]")}
       >
         {children}
       </span>
@@ -287,27 +298,101 @@ export function AgentMonitor({
   const cost = money(run * costPerSecond);
   const lit = status === "running";
   const counter = Math.min(steps.length, Math.max(1, current + 1));
+  const quiet = paused || cancelled;
+  const controls = status === "running" || status === "paused";
+  const wasControls = useRef(controls);
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    if (wasControls.current && !controls) {
+      setLeaving(true);
+      const id = window.setTimeout(() => setLeaving(false), 260);
+      wasControls.current = controls;
+      return () => window.clearTimeout(id);
+    }
+    wasControls.current = controls;
+  }, [controls]);
+  const summary = t.summary(name, t.statuses[status], quiet ? "" : task);
+
+  if (collapsed) {
+    const joined = [...doneSteps, ...(active ? [active] : [])].slice(-2);
+    return (
+      <button
+        type="button"
+        {...(props as HTMLAttributes<HTMLButtonElement>)}
+        aria-label={t.unfoldCard(summary)}
+        aria-expanded={false}
+        onClick={() => setCollapsed(false)}
+        style={{ "--in-scale": 0.92, "--in-y": "0px" } as CSSProperties}
+        className={cn(
+          "relative mx-auto flex h-11 animate-[ui-agmc-in_0.3s_var(--ease-grow)_both] items-center rounded-[13px] bg-card pl-[9px] pr-[19px] text-left [box-shadow:0_0_0_1px_rgb(255_255_255/0.08),0_10px_16px_-6px_rgb(0_0_0/0.5)] light:[box-shadow:0_0_0_1px_rgb(239_238_238),0_10px_6px_rgb(0_0_0/0.02),0_5px_5px_rgb(0_0_0/0.03),0_1px_2px_rgb(0_0_0/0.04)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60",
+          className,
+        )}
+      >
+        <style href="ui-agmc-keyframes" precedence="default">
+          {agmcKeyframes}
+        </style>
+        <span className="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-card text-fg ring-card [&_svg]:size-[14px]">{icon}</span>
+        <span className="ml-2 text-[12.5px] font-medium leading-5 text-white">{name}</span>
+        <span className="ml-3 flex">
+          {joined.map((s, i) => {
+            const isActive = s === active;
+            const hold = i === joined.length - 1 ? 1.6 : 0.57;
+            return (
+              <span
+                key={s.id}
+                style={{ animationDelay: `${0.17 + i * 0.57}s` }}
+                className={cn(
+                  "relative flex size-6 animate-[ui-agmc-join_0.48s_var(--ease-grow)_backwards] items-center justify-center rounded-[7px] bg-card [box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.08),0_0_0_2px_var(--color-card),0_1px_3px_1px_rgb(0_0_0/0.06)] [&_svg]:size-3",
+                  i > 0 && "-ml-1.5",
+                  i === joined.length - 1 ? "text-white" : "text-subtle",
+                )}
+              >
+                {s.icon}
+                <span aria-hidden className="pointer-events-none absolute bottom-[calc(100%+6px)] left-1/2 z-10 -translate-x-1/2">
+                  <span
+                    style={{ animationDuration: `${hold}s`, animationDelay: `${0.17 + i * 0.57}s` }}
+                    className="block w-max animate-[ui-agmc-peek_1s_var(--ease-grow)_both] rounded-xl bg-card px-2.5 py-[7px] text-left ring-card"
+                  >
+                    <span className="block text-[12px] leading-[15.5px] text-fg">{isActive ? s.label : s.doneLabel}</span>
+                    <span className="block text-[11px] leading-[13.5px] tabular-nums text-subtle">{t.stepPeek(s.tool, t.stepDuration(isActive ? activeElapsed : s.duration))}</span>
+                  </span>
+                </span>
+              </span>
+            );
+          })}
+        </span>
+        <span className={cn("ml-3 text-[12px] font-medium leading-[15px] tabular-nums", lit ? shineText : "text-subtle")}>{clockFmt(run)}</span>
+      </button>
+    );
+  }
 
   return (
     <section
       {...props}
-      aria-label={t.summary(name, t.statuses[status], task)}
+      aria-label={summary}
       className={cn(
         "relative w-[340px] max-w-full animate-[ui-in_0.34s_var(--ease-grow)_both] rounded-[14px] bg-card p-[14px] pb-3 [box-shadow:0_0_0_1px_rgb(255_255_255/0.08),0_10px_16px_-6px_rgb(0_0_0/0.5)] light:[box-shadow:0_0_0_1px_rgb(239_238_238),0_10px_6px_rgb(0_0_0/0.02),0_5px_5px_rgb(0_0_0/0.03),0_1px_2px_rgb(0_0_0/0.04)] [--in-scale:0.92] [--in-y:0px]",
         className,
       )}
     >
+      <style href="ui-agmc-keyframes" precedence="default">
+        {agmcKeyframes}
+      </style>
       <header className="flex h-[30px] items-center gap-2">
         <span className="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-card text-fg ring-card [&_svg]:size-[14px]">{icon}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium leading-4 text-white">{name}</span>
           {subtitle && <span className="block truncate text-[11px] leading-[14px] text-subtle">{subtitle}</span>}
         </span>
-        <span aria-label={t.costSoFar(cost)} className={cn("text-[11px] leading-[14px] tabular-nums", lit ? shineText : "text-subtle")}>
+        <span
+          key={quiet ? status : "live"}
+          aria-label={t.costSoFar(cost)}
+          className={cn("text-[11px] leading-[14px] tabular-nums", lit ? shineText : "text-subtle", quiet && "animate-[ui-agmc-morph-in_0.38s_var(--ease-grow)_both]")}
+        >
           {cost}
         </span>
         <span role="status" className={cn("flex h-[18px] items-center gap-[5px] rounded-[4px] px-1.5 text-[11px] font-medium transition-colors duration-300", chip[status])}>
-          <span className={cn("size-1.5 rounded-[2px] bg-current transition-colors duration-300", (status === "paused" || status === "cancelled") && "opacity-55", lit && "animate-[ui-pulse_1.4s_ease-in-out_infinite] [--pulse-min:0.37]")} />
+          <span className={cn("size-1.5 rounded-[2px] bg-current transition-colors duration-300", quiet && "opacity-55", lit && "animate-[ui-pulse_1.4s_ease-in-out_infinite] [--pulse-min:0.37]")} />
           <Morph id={status} y={12.6} className="overflow-hidden">
             {t.statuses[status]}
           </Morph>
@@ -328,21 +413,21 @@ export function AgentMonitor({
           <div aria-live="polite" className="mt-2.5 flex h-9 items-center gap-2 overflow-hidden rounded-[8px] bg-[#161618] light:bg-[#f4f4f5] pl-1.5 pr-2.5">
             <Morph id={`${shown?.id ?? "none"}:${status}`} y={16.8} className="min-w-0 flex-1">
               {shown ? (
-                <span className="flex min-w-0 flex-1 items-center gap-[7px]">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-card text-white ring-card [&_svg]:size-[14px]">{shown.icon}</span>
-                  <span className={cn("min-w-0 flex-1 truncate text-[12px] leading-[15px]", lit ? shineText : paused || cancelled ? "text-white/28" : "text-white", !(paused || cancelled) && "font-medium", lit && "font-medium")}>{task}</span>
+                <span className={cn("flex min-w-0 flex-1 items-center gap-[7px]", quiet && "pl-1")}>
+                  {!quiet && <span className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-card text-white ring-card [&_svg]:size-[14px]">{shown.icon}</span>}
+                  <span className={cn("min-w-0 flex-1 truncate text-[12px] leading-[15px]", lit ? shineText : quiet ? "text-white/28" : "text-white", !quiet && "font-medium", lit && "font-medium")}>{task}</span>
                 </span>
               ) : (
                 <span className="pl-1 text-[12px] text-faint">{task}</span>
               )}
             </Morph>
-            <span
+            {!cancelled && <span
               role="timer"
               aria-label={t.runningFor(Math.floor(run))}
-              className="shrink-0 animate-[ui-in_0.38s_var(--ease-grow)_both] text-[12px] leading-[15px] tabular-nums text-subtle [--in-blur:3px] [--in-scale:0.88] [--in-y:0px]"
+              className="shrink-0 animate-[ui-agmc-in_0.38s_var(--ease-grow)_both] text-[12px] leading-[15px] tabular-nums text-subtle [--in-blur:3px] [--in-scale:0.88] [--in-y:0px]"
             >
               {clockFmt(run)}
-            </span>
+            </span>}
           </div>
 
           {started && (
@@ -357,7 +442,8 @@ export function AgentMonitor({
                     key={b.id}
                     style={{ flexGrow: b.grow, flexBasis: 0, "--grow-radius": "3px" } as CSSProperties}
                     className={cn(
-                      "h-full min-w-[3px] animate-[ui-grow-x_0.42s_var(--ease-grow)_backwards] rounded-[3px] transition-[flex-grow,background-color] [transition-duration:300ms,400ms] [transition-timing-function:linear,ease]",
+                      "h-full min-w-[3px] animate-[ui-grow-x_0.42s_var(--ease-grow)_backwards] rounded-[3px] transition-[flex-grow,background-color,opacity] [transition-duration:300ms,400ms,200ms] [transition-timing-function:linear,ease,ease]",
+                      paused && b.live && "opacity-45",
                       b.live ? "bg-[#5b9aff]/28 light:bg-[#0070d6]/28" : b.cancelled ? "bg-white/40" : "bg-white/9 light:bg-black/8",
                     )}
                   />
@@ -366,12 +452,12 @@ export function AgentMonitor({
               {listed.length > 0 && (
                 <ol className="mt-3 flex flex-col-reverse" aria-label={t.finishedSteps}>
                   {listed.map(({ step: s, duration, text }) => (
-                    <li key={s.id} className="animate-[ui-in_0.46s_var(--ease-grow)_backwards] [--in-blur:2px] [--in-y:-6px]">
+                    <li key={s.id} className="animate-[ui-agmc-in_0.46s_var(--ease-grow)_backwards] rounded-[7px] transition-colors hover:bg-[#161618] light:hover:bg-[#f4f4f5] [--in-blur:2px] [--in-y:-6px]">
                       <button
                         type="button"
                         aria-label={t.stepDetails(text)}
                         onClick={() => onStepClick?.(s)}
-                        className="flex h-[26px] w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-white/5"
+                        className="flex h-[26px] w-full items-center gap-2 rounded-[7px] px-2 text-left"
                       >
                         <span className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-card text-subtle ring-card [&_svg]:size-[11px]">{s.icon}</span>
                         <span className="min-w-0 flex-1 truncate text-[12px] leading-[15px] text-fg-soft">{text}</span>
@@ -385,8 +471,15 @@ export function AgentMonitor({
           )}
 
           <footer className="mt-3 flex h-6 items-center">
-            {(status === "running" || status === "paused") && (
-              <span className="flex animate-[ui-in_0.38s_var(--ease-grow)_both] gap-1 [--in-blur:3px] [--in-scale:0.88] [--in-y:0px]">
+            {(controls || leaving) && (
+              <span
+                inert={!controls}
+                aria-hidden={!controls || undefined}
+                className={cn(
+                  "flex gap-1",
+                  controls ? "animate-[ui-agmc-in_0.38s_var(--ease-grow)_both] [--in-blur:3px] [--in-scale:0.88] [--in-y:0px]" : "pointer-events-none animate-[ui-out_0.24s_ease_both] [--out-blur:3px] [--out-scale:0.88] [--out-y:0px]",
+                )}
+              >
                 <button
                   type="button"
                   className={ghostBtn}
@@ -419,7 +512,7 @@ export function AgentMonitor({
             <button
               type="button"
               onClick={onOpenLog}
-              className="-mr-1 ml-2 flex h-[26px] items-center gap-[5px] rounded-md px-2 text-[12px] font-medium text-subtle transition-colors duration-150 hover:bg-white/7 hover:text-white/90 [&_svg]:size-3 [&_svg]:transition-colors"
+              className="-mr-1 ml-2 flex h-[26px] items-center gap-[5px] rounded-md px-2 text-[12px] font-medium text-subtle transition-colors duration-150 hover:bg-white/7 hover:text-white/90 [&_svg]:size-3 [&_svg]:text-subtle"
             >
               {t.log} <ArrowUpRight strokeWidth={2} />
             </button>

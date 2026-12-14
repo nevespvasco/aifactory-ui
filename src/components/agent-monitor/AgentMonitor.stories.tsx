@@ -6,12 +6,12 @@ import { Asterisk, FileText, GitCompareArrows, ListChecks, Megaphone, NotebookPe
 
 // The recording shows the first three of six steps; the last three are plausible stand-ins.
 const steps: AgentMonitorStep[] = [
-  { id: "issues", icon: <ListChecks />, label: "Collecting the v3.2 issues", doneLabel: "Collected 14 issues", duration: 1.7 },
-  { id: "compare", icon: <GitCompareArrows />, label: "Comparing v3.1…main", doneLabel: "Compared 38 commits", duration: 2.3 },
-  { id: "draft", icon: <FileText />, label: "Drafting the release notes", doneLabel: "Drafted the release notes", duration: 3.1 },
-  { id: "changelog", icon: <NotebookPen />, label: "Updating the changelog page", doneLabel: "Updated the changelog", duration: 1.4 },
-  { id: "tag", icon: <Tag />, label: "Tagging v3.2.0", doneLabel: "Tagged v3.2.0", duration: 0.9 },
-  { id: "announce", icon: <Megaphone />, label: "Posting to #releases", doneLabel: "Posted to #releases", duration: 1.2 },
+  { id: "issues", tool: "Linear", icon: <ListChecks />, label: "Collecting the v3.2 issues", doneLabel: "Collected 14 issues", duration: 1.7 },
+  { id: "compare", tool: "GitHub", icon: <GitCompareArrows />, label: "Comparing v3.1…main", doneLabel: "Compared 38 commits", duration: 2.3 },
+  { id: "draft", tool: "Notion", icon: <FileText />, label: "Drafting the release notes", doneLabel: "Drafted the release notes", duration: 3.1 },
+  { id: "changelog", tool: "GitHub", icon: <NotebookPen />, label: "Updating the changelog page", doneLabel: "Updated the changelog", duration: 1.4 },
+  { id: "tag", tool: "GitHub", icon: <Tag />, label: "Tagging v3.2.0", doneLabel: "Tagged v3.2.0", duration: 0.9 },
+  { id: "announce", tool: "Slack", icon: <Megaphone />, label: "Posting to #releases", doneLabel: "Posted to #releases", duration: 1.2 },
 ];
 
 const meta = {
