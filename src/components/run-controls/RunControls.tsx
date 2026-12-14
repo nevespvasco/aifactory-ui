@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import { ArrowUp, Check, ChevronDown, CornerDownRight, Shield } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -33,6 +33,14 @@ export interface RunPause {
   at: number;
   /** How long it waits, in ms. */
   ms: number;
+}
+
+/** One recorded moment of a streamed reply: by `at` ms after mount, `chars` characters are shown. */
+export interface RunStreamStep {
+  /** Milliseconds after mount. */
+  at: number;
+  /** Characters of the reply visible from this moment. */
+  chars: number;
 }
 
 export type RunStatus = "thinking" | "writing" | "done" | "stopped";
@@ -122,11 +130,11 @@ const defaultLabels: RunControlsLabels = {
   run: (agent) => `${agent} run`,
   status: ({ agent, status, queued }) => `${agent}: ${status}${queued > 0 ? `, ${queued} queued` : ""}`,
   hintRunning: "Enter steers the agent now, Option Enter queues the message, Escape stops the run",
-  hintIdle: "Enter sends, Shift Enter adds a new line",
+  hintIdle: "Enter sends, Shift Enter adds a line",
   permissions: (current) => `Permissions: ${current}`,
   permissionsTitle: "What the agent may do",
   contextOf: "of the context in use",
-  stoppedAt: (words) => `Stopped at ${words} words`,
+  stoppedAt: (words) => (words === 0 ? "Stopped before it answered" : `Stopped at ${words} words`),
   resume: "Resume",
   dismiss: "Dismiss",
 };
@@ -156,6 +164,8 @@ export interface RunControlsProps extends Omit<HTMLAttributes<HTMLElement>, "chi
   charsPerSecond?: number;
   /** Waits during the auto-played run. */
   pauses?: RunPause[];
+  /** Recorded stream: the reply grows in these steps (stepwise, by time), then continues at `charsPerSecond`. */
+  steps?: RunStreamStep[];
   /** Prompts queued behind the current run (controlled). */
   queue?: QueuedPrompt[];
   /** Initial queue when uncontrolled; removing a prompt then removes it from the panel. */
@@ -216,7 +226,7 @@ function PixelGrid({ live }: { live?: boolean }) {
       {Array.from({ length: 9 }, (_, i) => (
         <i
           key={i}
-          className={cn("block size-[3px] rounded-[1px] bg-[#4d8dff]/85", live && pixelAnim[Math.floor(i / 3) + (i % 3)])}
+          className={cn("block size-[3px] rounded-[1px] bg-[#4d8dff]/85 light:bg-[#156de4]/85", live && pixelAnim[Math.floor(i / 3) + (i % 3)])}
         />
       ))}
     </span>
@@ -264,6 +274,7 @@ export function RunControls({
   thinkingMs = 900,
   charsPerSecond = 95,
   pauses = [],
+  steps,
   queue: queueProp,
   defaultQueue,
   onRemoveQueued,
@@ -300,6 +311,7 @@ export function RunControls({
   const [elapsed, setElapsed] = useState(0);
   const [dismissed, setDismissed] = useState(false);
   const [draft, setDraft] = useState("");
+  const [permOpen, setPermOpen] = useState(false);
   const [queue, setQueue] = useControllableState<QueuedPrompt[]>({ value: queueProp, defaultValue: defaultQueue ?? [] });
   const [mode, setMode] = useControllableState<string | undefined>({
     value: modeProp,
@@ -332,7 +344,7 @@ export function RunControls({
     }
     if (!playing) return;
     const waits = [...pauses].sort((a, b) => a.at - b.at);
-    const charsAt = (ms: number) => {
+    const rate = (ms: number) => {
       let t = ms - thinkingMs;
       if (t <= 0) return 0;
       let n = 0;
@@ -345,6 +357,17 @@ export function RunControls({
         t -= w.ms;
       }
       return Math.min(total, n + (t * charsPerSecond) / 1000);
+    };
+    const recorded = steps && steps.length > 0 && clock.current.chars === 0 ? [...steps].sort((a, b) => a.at - b.at) : undefined;
+    const charsAt = (ms: number) => {
+      if (!recorded) return rate(ms);
+      const last = recorded[recorded.length - 1];
+      if (ms <= last.at) {
+        let n = 0;
+        for (const st of recorded) if (st.at <= ms) n = st.chars;
+        return n;
+      }
+      return rate(timeAt(last.chars) + (ms - last.at));
     };
     const timeAt = (count: number) => {
       let ms = thinkingMs;
@@ -362,8 +385,7 @@ export function RunControls({
       setChars(0);
       setAuto("thinking");
     }
-    const tick = () => {
-      const t = performance.now() - start;
+    const update = (t: number) => {
       setElapsed(t);
       if (t >= thinkingMs) {
         const n = Math.min(total, Math.floor(charsAt(t)));
@@ -377,9 +399,15 @@ export function RunControls({
         setAuto("writing");
       }
     };
+    const tick = () => update(performance.now() - start);
+    const marks = [thinkingMs, ...(recorded ? recorded.map((st) => st.at) : [])];
+    const stamps = marks.map((at) => setTimeout(() => update(at), Math.max(0, at - (performance.now() - start))));
     const timer = setInterval(tick, 16);
-    return () => clearInterval(timer);
-  }, [autoPlay, run, playing, total, thinkingMs, charsPerSecond, pauses]);
+    return () => {
+      clearInterval(timer);
+      stamps.forEach(clearTimeout);
+    };
+  }, [autoPlay, run, playing, total, thinkingMs, charsPerSecond, pauses, steps]);
 
   // keep the newest text in view
   useEffect(() => {
@@ -441,8 +469,9 @@ export function RunControls({
     shown.push({ ...b, text: b.text.slice(0, take), partial: take < b.text.length });
     left -= take;
   }
+  const groups = shown.map((b) => [b]);
   const steered = shown.some((b) => b.steer);
-  const words = shown.reduce((n, b) => n + b.text.split(/\s+/).filter(Boolean).length, 0);
+  const words = shown.reduce((n, b) => n + (b.partial ? 0 : b.text.split(/\s+/).filter(Boolean).length), 0);
   const ctx =
     contextPercent == null
       ? undefined
@@ -470,10 +499,13 @@ export function RunControls({
       aria-label={props["aria-label"] ?? (agent ? text.run(agent) : undefined)}
       onKeyDown={onKeyDown}
       className={cn(
-        "@container relative flex w-full max-w-[32.5rem] flex-col rounded-[10px] bg-surface text-[13px] ring-card",
+        "@container relative flex w-full max-w-[32.5rem] flex-col rounded-[10px] bg-surface text-[13px] text-fg ring-card",
         className,
       )}
     >
+      <style href="ui-rclc-keyframes" precedence="default">
+        {"@keyframes ui-rclc-dot{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}@keyframes ui-rclc-caret{50%{opacity:.25}}"}
+      </style>
       <p role="status" className="sr-only m-0!">
         {text.status({ agent, status: statusLabel, queued: queue.length })}
       </p>
@@ -488,7 +520,7 @@ export function RunControls({
           ref={viewport}
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
           aria-busy={active}
-          className="h-[228px] animate-[ui-in_0.42s_var(--ease-out-quint)_both] overflow-y-auto [--in-blur:2px] [--in-y:6px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="h-[228px] animate-[ui-in_0.42s_var(--ease-out-quint)_both] overflow-y-auto pb-[37px] [--in-blur:2px] [--in-y:6px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={
             scrolled
               ? { maskImage: "linear-gradient(to bottom, transparent 0, #000 22px)", WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 22px)" }
@@ -503,32 +535,38 @@ export function RunControls({
             <span className="font-medium text-fg">{agentName}</span>
             <span className="text-muted">{statusLabel}</span>
           </div>
-          <div className="pt-[9px] pl-6 leading-5 text-fg">
+          <div className="pt-2.5 pl-6 leading-[18.67px] text-fg">
             {status === "thinking" && (
               <span className="flex h-[18px] items-center gap-1 pt-1.5" aria-label={text.thinking}>
                 {["", "[animation-delay:0.14s]", "[animation-delay:0.3s]"].map((d, i) => (
-                  <i key={i} className={cn("block size-[5px] animate-[ui-pulse_1.2s_ease-in-out_infinite] rounded-full bg-fg-soft [--pulse-min:0.3]", d)} />
+                  <i key={i} className={cn("block size-[5px] animate-[ui-rclc-dot_1.2s_ease-in-out_infinite] rounded-full bg-fg-soft", d)} />
                 ))}
               </span>
             )}
             {status !== "thinking" &&
-              shown.map((b, i) => {
-                const last = i === shown.length - 1;
-                return (
-                  <p key={i} className={cn("m-0 whitespace-pre-wrap", i > 0 && "mt-5", b.steer && "mt-[1.125rem] leading-[1.25rem]")}>
-                    {b.steer && (
-                      <span className="mr-1.5 inline-flex h-[1.1875rem] translate-y-[-0.125rem] items-center gap-1.5 rounded-full bg-info-bg pr-2 pl-2 align-middle text-xs font-medium text-[#5aa9f2] animate-pop-in">
-                        <CornerDownRight className="size-3" strokeWidth={1.75} />
-                        {b.steer}
-                      </span>
-                    )}
-                    {b.text}
-                    {last && status === "writing" && (
-                      <span aria-hidden className="ml-1 inline-block h-3.5 w-[7px] translate-y-[2px] animate-[ui-pulse_1s_ease-in-out_infinite] rounded-[2px] bg-fg [--pulse-min:0.25]" />
-                    )}
-                  </p>
-                );
-              })}
+              groups.map((group, gi) => (
+                <p key={gi} className={cn("m-0 whitespace-pre-wrap", gi > 0 && (group[0].steer ? "mt-[26px] leading-5" : "mt-5"))}>
+                  {group.map((b, i) => {
+                    const last = gi === groups.length - 1 && i === group.length - 1;
+                    return (
+                      <Fragment key={i}>
+                        {b.steer && (
+                          <>
+                            <span className="relative -top-[4.5px] mr-1 ml-1 inline-flex h-5 items-center gap-1 rounded-[999px] bg-[#4fb0fe]/16 pr-[7px] pl-[5px] align-middle text-xs text-[#4fb0fe] light:text-[#0070d6] animate-pop-in">
+                              <CornerDownRight className="size-3.5" strokeWidth={1.75} />
+                              <span>{b.steer}</span>
+                            </span>
+                          </>
+                        )}
+                        <span>{b.text}</span>
+                        {last && status === "writing" && (
+                          <span aria-hidden className="ml-0.5 inline-block h-3.5 w-[7px] translate-y-[2px] animate-[ui-rclc-caret_1s_ease-in-out_infinite] rounded-[2px] bg-fg" />
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </p>
+              ))}
           </div>
         </div>
         {status === "stopped" && !dismissed && (
@@ -562,7 +600,7 @@ export function RunControls({
           <div className="absolute bottom-3.5 left-10 flex h-4 items-center gap-1.5 text-xs leading-4 text-muted">
             {active ? (
               <span className="inline-flex animate-[ui-fade_0.24s_ease_both] items-center gap-0.5">
-                <kbd className="inline-flex h-4 items-center rounded-[4px] bg-white/4 px-1 font-sans text-[11px] leading-4 text-muted [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.2)]">
+                <kbd className="inline-flex h-4 items-center rounded-[4px] bg-white/4 px-1 font-sans text-[11px] leading-4 text-muted [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.2)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.13)]">
                   {text.escKey}
                 </kbd>
                 <span className="whitespace-pre">{`${text.toStop} `}</span>
@@ -617,7 +655,8 @@ export function RunControls({
         )}
         <div
           className={cn(
-            "rounded-[8px] bg-surface px-2 pt-2.5 pb-2 transition-shadow duration-[160ms] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.04)] focus-within:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.3),0_1px_2px_rgb(0_0_0/0.04)]",
+            "rounded-[8px] bg-surface px-2 pt-2.5 pb-2 transition-shadow duration-[160ms] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.04)] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.04)] focus-within:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.3),0_1px_2px_rgb(0_0_0/0.04)] light:focus-within:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.3),0_1px_2px_rgb(0_0_0/0.04)]",
+            permOpen && "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.3),0_1px_2px_rgb(0_0_0/0.04)] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.3),0_1px_2px_rgb(0_0_0/0.04)]",
             queue.length > 0 && "mt-1",
           )}
         >
@@ -660,7 +699,7 @@ export function RunControls({
               </div>
             )}
             {permissions.length > 0 && (
-              <DropdownMenu.Root>
+              <DropdownMenu.Root open={permOpen} onOpenChange={setPermOpen}>
                 <DropdownMenu.Trigger
                   aria-label={text.permissions(currentPermission?.label ?? "")}
                   disabled={lockPermissions}
@@ -703,8 +742,8 @@ export function RunControls({
             {ctx != null && (
               <span className="relative mr-1.5 flex items-center gap-[5px] text-xs text-muted" aria-label={text.contextUsed(ctx)}>
                 <ContextRing value={ctx} />
-                <span className="whitespace-pre">{`${ctx}% `}</span>
-                <span className="sr-only m-0!">{text.contextOf}</span>
+                <span className="tabular-nums">{`${ctx}%`}</span>
+                <span className="sr-only top-[9.5px] left-0 m-0!">{text.contextOf}</span>
               </span>
             )}
             {active ? (
@@ -724,7 +763,7 @@ export function RunControls({
                 aria-label={text.send}
                 disabled={!draft.trim()}
                 onClick={submit}
-                className="inline-flex size-7 items-center justify-center rounded-[50%] bg-white/90 text-[#161618] transition-colors duration-[160ms] disabled:bg-white/8 disabled:text-white/30"
+                className="inline-flex size-7 items-center justify-center rounded-[50%] bg-white/90 text-[#161618] transition-[background-color] duration-[160ms] disabled:bg-white/8 disabled:text-white/30"
               >
                 <ArrowUp className="size-4" strokeWidth={1.75} />
               </button>

@@ -347,7 +347,7 @@ export function TokenForecast({
                 onClick={() => setCurrent(r.value)}
                 className={cn(
                   "h-[1.625rem] rounded-[7px] px-2.5 text-[12.5px] font-medium transition-colors duration-[160ms] disabled:opacity-45",
-                  r.value === current ? "bg-white/9 text-white" : "text-muted hover:text-white/90",
+                  r.value === current ? "bg-white/9 text-white light:bg-black/5.5" : "text-muted hover:text-white/90",
                 )}
               >
                 {r.label}
@@ -373,6 +373,11 @@ export function TokenForecast({
         className="relative mt-7 pb-[26px] outline-none focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4"
       >
         <div key={current} className="relative">
+          {animate && (
+            <style href="ui-tkfc-keyframes" precedence="default">
+              {"@keyframes ui-tkfc-sweep{from{clip-path:inset(-20px 100% -20px 0)}to{clip-path:inset(-20px -20px -20px 0)}}@keyframes ui-tkfc-drop{from{opacity:0;transform:translate(-12px,-28px)}to{opacity:1;transform:translate(-12px,-22px)}}@keyframes ui-tkfc-halo{from{opacity:.9;transform:scale(.5)}to{opacity:0;transform:scale(1.5)}}"}
+            </style>
+          )}
           <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="block overflow-visible" aria-hidden>
             <defs>
               <linearGradient id={`${uid}-line`} gradientUnits="userSpaceOnUse" x1={PL} x2={geo.x(geo.hl)} y1={0} y2={0}>
@@ -407,7 +412,7 @@ export function TokenForecast({
             ))}
 
             <g
-              className={anim("animate-[ui-grow-x_1.3s_var(--ease-grow)_0.2s_backwards] [--grow-radius:0px]")}
+              className={anim("animate-[ui-tkfc-sweep_1.3s_var(--ease-grow)_0.2s_backwards]")}
             >
               <path d={geo.area} fill={`url(#${uid}-area)`} />
               <path d={geo.area} fill={`url(#${uid}-hatch)`} />
@@ -440,7 +445,7 @@ export function TokenForecast({
               />
             </g>
 
-            <g className={anim("animate-[ui-grow-x_1s_var(--ease-grow)_1.75s_backwards] [--grow-radius:0px]")}>
+            <g className={anim("animate-[ui-tkfc-sweep_1s_var(--ease-grow)_1.75s_backwards]")}>
               <g mask={`url(#${uid}-fademask)`}>
                 <path d={geo.outer} fill="#c8509f" fillOpacity={0.11} />
                 <path d={geo.inner} fill="#b482e6" fillOpacity={0.22} />
@@ -501,7 +506,7 @@ export function TokenForecast({
               r={5.25}
               fill={PINK}
               fillOpacity={0.5}
-              className={cn(FILL_BOX, anim("animate-[ui-ping_2.4s_ease-out_2s_infinite_backwards] [--ping-to:1.5]"))}
+              className={cn(FILL_BOX, anim("animate-[ui-tkfc-halo_2.4s_ease-out_2s_infinite_backwards]"))}
             />
             <circle
               cx={geo.now[0]}
@@ -546,18 +551,18 @@ export function TokenForecast({
                 key={m.index}
                 type="button"
                 aria-label={text.marker({ label: m.label, point, change })}
-                className="group/marker absolute h-[22px] w-6 -translate-x-1/2 -translate-y-full p-0 outline-none"
+                className={cn(
+                  "group/marker absolute h-[22px] w-6 p-0 outline-none [transform:translate(-12px,-22px)]",
+                  anim("animate-[ui-tkfc-drop_0.42s_var(--ease-grow)_1s_backwards]"),
+                )}
                 style={{ left: pct(geo.x(m.index), W), top: pct(RULE_Y, H) }}
               >
                 <span
-                  className={cn(
-                    "flex size-full items-center justify-center rounded-[6px] bg-hover text-white ring-card group-focus-visible/marker:outline-2 group-focus-visible/marker:outline-accent [&_svg]:size-[13px]",
-                    anim("animate-[ui-pop_0.42s_var(--ease-grow)_1s_backwards] [--pop-from:1] [--pop-y:-6px]"),
-                  )}
+                  className="flex size-full items-center justify-center rounded-[6px] bg-hover text-white ring-card light:bg-surface light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.08),0_2px_6px_-2px_rgb(0_0_0/0.08)] group-focus-visible/marker:outline-2 group-focus-visible/marker:outline-accent [&_svg]:size-[13px]"
                 >
                   {m.icon}
                 </span>
-                <span className="pointer-events-none absolute top-full left-1/2 z-10 mt-2 flex h-[77px] w-[120px] flex-col justify-center rounded-[9px] bg-surface px-2.5 text-left opacity-0 [box-shadow:0_0_0_0.5px_rgba(0,0,0,0.08),0_4px_12px_-2px_rgba(0,0,0,0.12),0_1px_2px_rgba(0,0,0,0.06)] [transform:translate(-50%,-4px)] [transition:opacity_160ms_ease,transform_160ms_var(--ease-grow)] group-hover/marker:opacity-100 group-hover/marker:[transform:translate(-50%,0)]">
+                <span className="pointer-events-none absolute top-full left-1/2 z-10 mt-2 flex h-[77px] w-[120px] flex-col justify-center rounded-[9px] bg-surface px-2.5 text-left opacity-0 [box-shadow:0_0_0_0.5px_rgba(0,0,0,0.08),0_4px_12px_-2px_rgba(0,0,0,0.12),0_1px_2px_rgba(0,0,0,0.06)] [transform:translate(-50%,-4px)] [transition:opacity_160ms_ease,transform_160ms_var(--ease-grow)] group-hover/marker:opacity-100 group-hover/marker:[transform:translate(-50%,0)] group-focus-visible/marker:opacity-100 group-focus-visible/marker:[transform:translate(-50%,0)]">
                   <span className="text-[13px] leading-[18px] font-medium text-white">{m.label}</span>
                   <span className="text-xs leading-[15px] text-muted">{point}</span>
                   <span className="text-xs leading-[15px] font-medium text-[#f472b6]">{change}</span>
@@ -596,14 +601,14 @@ export function TokenForecast({
                 <b
                   className={cn(
                     "text-xl leading-6 font-medium tracking-[-0.4px]",
-                    s.tone === "highlight" ? "text-[#f472b6]" : "text-white",
+                    s.tone === "highlight" ? "text-[#f472b6] light:text-[#dd0674]" : "text-white",
                   )}
                 >
                   {s.value}
                 </b>
                 {s.unit && <span className="text-xs leading-[15px] text-muted">{s.unit}</span>}
                 {s.badge && (
-                  <em className="ml-[2.5px] self-center rounded-[5px] bg-[#f28a2e]/16 px-1.5 text-xs leading-[15px] font-medium text-[#f5a25c] not-italic">
+                  <em className="ml-[2.5px] self-center rounded-[5px] bg-[#f28a2e]/16 px-1.5 text-xs leading-[15px] font-medium text-[#f5a25c] not-italic light:text-[#c8641c]">
                     {s.badge}
                   </em>
                 )}

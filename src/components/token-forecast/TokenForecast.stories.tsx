@@ -65,7 +65,7 @@ const forecast: TokenForecastPoint[] = [
   outer: [p.outer[0] * M, p.outer[1] * M] as [number, number],
 }));
 
-const actual12 = [0.9, 1.0, 1.05, 1.2, 1.3, 1.45, 1.5, 1.7, 1.8, 1.95, 2.1, 2.2, 2.35, 2.46, 2.7, 2.9, 2.98, 3.4, 4.11, 5.3, 7.4].map((v) => v * M);
+const actual12 = [0.9, 1.0, 1.05, 1.2, 1.3, 1.45, 1.5, 1.7, 1.8, 1.95, 2.1, 2.2, 2.35, 2.46, 2.7, 2.9, 2.98, 3.4, 3.93, 5.3, 7.4].map((v) => v * M);
 const forecast12: TokenForecastPoint[] = [7.8, 8.3, 8.9, 9.3, 9.8].map((v, i) => ({
   value: v * M,
   inner: [(v - 0.3 - i * 0.12) * M, (v + 0.3 + i * 0.16) * M] as [number, number],
@@ -118,7 +118,7 @@ const meta = {
           ticks: months.map((label, i) => ({ index: monthTick[i], label })),
           markers: [
             { index: 228 / 14.6, icon: <ClaudeMark />, label: "Claude added" },
-            { index: 18.14, icon: <OpenAIMark />, label: "Codex added" },
+            { index: 18.13, icon: <OpenAIMark />, label: "Codex added" },
           ],
           pointLabel: weekText(Date.UTC(2026, 0, 1), 14.6),
         },

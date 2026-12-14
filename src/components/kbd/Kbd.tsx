@@ -56,11 +56,12 @@ export function Kbd({ keys, children, size = "md", labels, className, ...props }
   return (
     <kbd
       className={cn(
-        "inline-flex shrink-0 items-center justify-center bg-white/6 [line-height:1] font-sans font-medium whitespace-nowrap text-fg-soft",
+        "inline-flex shrink-0 items-center justify-center [line-height:1] font-sans font-medium tracking-[0.02em] whitespace-nowrap tabular-nums text-fg-soft",
         "[box-shadow:inset_0_0_0_0.5px_color-mix(in_oklab,var(--color-white)_5%,transparent)]",
+        size !== "xs" && "bg-white/6 light:bg-black/3",
         size === "md" && "h-5 min-w-5 rounded-[5px] px-[5px] text-[0.75rem]",
         size === "sm" && "h-[1.125rem] min-w-[1.125rem] rounded-[5px] px-1 text-[0.6875rem]",
-        size === "xs" && "h-4 min-w-4 rounded-[4px] px-1 text-[10.5px]",
+        size === "xs" && "bg-white/5 light:bg-black/2 h-4 min-w-4 rounded-[4px] px-1 text-[10.5px]",
         className,
       )}
       {...props}
@@ -71,7 +72,7 @@ export function Kbd({ keys, children, size = "md", labels, className, ...props }
             <span
               key={i}
               aria-hidden
-              className={cn(i > 0 && (size === "md" && (SYMBOL.test(k) || SYMBOL.test(keys[i - 1])) ? "ml-px" : "ml-[3px]"), size === "md" && SYMBOL.test(k) && "text-[0.8125rem]")}
+              className={cn(i > 0 && (size === "md" && (SYMBOL.test(k) || SYMBOL.test(keys[i - 1])) ? "ml-px" : "ml-[3px]"), size === "md" && SYMBOL.test(k) && "text-[1.1em]")}
             >
               {k}
             </span>
@@ -160,13 +161,13 @@ export function ShortcutList({
           onValueChange={(v) => {
             if (v) setPlatform(v);
           }}
-          className="flex gap-0.5 rounded-[7px] bg-white/6 p-0.5"
+          className="flex gap-0.5 rounded-[7px] bg-white/6 p-0.5 light:bg-black/3"
         >
           {platforms.map((p) => (
             <ToggleGroup.Item
               key={p.id}
               value={p.id}
-              className="h-6 rounded-[5px] px-2 text-[0.75rem] text-fg-soft transition-[color,background-color,border-color,box-shadow] data-[state=on]:bg-[#2a2a2e] data-[state=on]:text-fg data-[state=on]:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1)] light:data-[state=on]:bg-surface light:data-[state=on]:shadow-button"
+              className="h-6 rounded-[5px] px-2 text-[0.75rem] text-fg-soft transition-[color,background-color,border-color,box-shadow] data-[state=on]:bg-[#2a2a2e] data-[state=on]:text-fg data-[state=on]:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1)] light:data-[state=on]:bg-surface light:data-[state=on]:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.06)]"
             >
               {p.label}
             </ToggleGroup.Item>

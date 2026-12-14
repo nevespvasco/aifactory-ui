@@ -206,3 +206,8 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `onOpenItemChange`, `onFeedbackSelect`, `locale`, `formatNumber`; new labels; export `AgentLoopOpenItem`. Stages,
   feedback edges and artifacts open popovers; pending artifacts are no longer disabled (`onArtifactSelect` still fires
   only for produced ones). The progress bar is decorative: `stepProgress` is deprecated. The clock ticks every 120 ms.
+- `Kbd`: tracking 0.02em, tabular numerals, 1.1em symbols, light-theme backgrounds; the xs cap uses white/5.
+- `TokenForecast`: the marker card also opens on keyboard focus.
+- `RunControls`: `steps?: RunStreamStep[]` (`{ at, chars }`) plays back a recorded stream, then continues at
+  `charsPerSecond` and `pauses`. Defaults: `stoppedAt(0)` "Stopped before it answered", `hintIdle` "Enter sends, Shift
+  Enter adds a line". The stopped notice counts only completed blocks.

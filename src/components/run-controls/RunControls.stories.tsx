@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
-import { RunControls, type RunBlock, type RunStatus } from "./RunControls";
+import { RunControls, type RunBlock, type RunStatus, type RunStreamStep } from "./RunControls";
 
 const blocks: RunBlock[] = [
   {
@@ -16,6 +16,9 @@ const blocks: RunBlock[] = [
   },
 ];
 
+const stepTimes = [900, 965, 1021, 1095, 1156, 1244, 1316, 1364, 1460, 1540, 1612, 1717, 1764, 1819, 1860, 1956, 2045, 2097, 2181, 2275, 2350, 2400, 2475, 2550];
+const steps: RunStreamStep[] = stepTimes.map((at, i) => ({ at, chars: Math.round(174 * ((i + 1) / stepTimes.length) ** 0.4) }));
+
 const meta = {
   title: "AI/Run Controls",
   component: RunControls,
@@ -27,6 +30,7 @@ const meta = {
     autoPlay: true,
     thinkingMs: 900,
     charsPerSecond: 95,
+    steps,
     defaultQueue: [{ id: "q1", text: "Add a packing list for March weather" }],
     modes: [
       { value: "chat", label: "Chat", readOnly: true },
@@ -40,7 +44,7 @@ const meta = {
     ],
     defaultPermission: "ask",
     contextPercent: 34,
-    contextPercentEnd: 55,
+    contextPercentEnd: 53,
     onStop: fn(),
     onSteer: fn(),
     onSend: fn(),
@@ -61,7 +65,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/run-controls-dark.mp4`): think, stream, get steered, finish. */
 export const Overview: Story = {
-  args: { pauses: [{ at: 153, ms: 8000 }] },
+  args: { pauses: [{ at: 174, ms: 8000 }] },
   decorators: [
     (Story) => (
       <div className="flex min-h-[502px] w-full items-center justify-center">
