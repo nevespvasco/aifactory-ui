@@ -113,8 +113,8 @@ const defaultLabels: AgentOverlapMapLabels = {
 
 /** `--tone` is the severity's colour (legend dot, lit link, lit ring); `--tint` the pill and chip fill. */
 const tone: Record<OverlapSeverity, string> = {
-  decision: "[--tone:#ff6369] [--tint:rgb(255_90_80/0.16)] text-[#ff8f8a] light:[--tone:#e5484d] light:[--tint:rgb(255_90_80/0.12)] light:text-[#dd4425]",
-  "heads-up": "[--tone:#e6c24d] [--tint:rgb(255_170_60/0.16)] text-[#ffb35c] light:[--tone:#e8a200] light:[--tint:rgb(255_170_60/0.2)] light:text-[#b25e00]",
+  decision: "[--tone:#ff6369] [--tint:rgb(255_90_80/0.16)] text-[#ff8f8a] light:[--tone:#e5484d] light:[--tint:rgb(255_90_80/0.12)] light:text-[#c43a1e]",
+  "heads-up": "[--tone:#e6c24d] [--tint:rgb(255_170_60/0.16)] text-[#ffb35c] light:[--tone:#e8a200] light:[--tint:rgb(255_170_60/0.2)] light:text-[#9a5200]",
   minor: "[--tone:rgb(255_255_255/0.34)] [--tint:rgb(255_255_255/0.08)] text-white/70 light:[--tone:rgb(0_0_0/0.3)] light:[--tint:rgb(0_0_0/0.05)] light:text-black/61",
 };
 

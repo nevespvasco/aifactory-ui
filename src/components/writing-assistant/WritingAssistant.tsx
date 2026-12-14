@@ -259,7 +259,7 @@ export function WritingAssistant({
               aria-label={listening ? t.stopDictation : t.dictate}
               className={cn(
                 "size-7 rounded-md [transition:color_0.16s_ease,background-color_0.2s_ease] disabled:pointer-events-none disabled:opacity-50",
-                listening ? "bg-[#4d8dff]/14 text-[#4fb0fe]" : "text-white/50 hover:bg-white/4 hover:text-white/90",
+                listening ? "bg-[#4d8dff]/14 text-[#4fb0fe]" : "text-white/50 light:text-black/60 hover:bg-white/4 hover:text-white/90",
               )}
             >
               <span key={String(listening)} className={cn("relative grid size-7 place-items-center rounded-md transition-colors duration-160", listening && "animate-[wa-ring_1.6s_ease-out_infinite]")}>

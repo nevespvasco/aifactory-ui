@@ -148,7 +148,7 @@ const barTone: Record<AgentLaneTaskStatus, string> = {
   running:
     "bg-[#0077ff]/23 text-[#4fb0fe] [box-shadow:inset_-2px_0_0_0_color-mix(in_srgb,#4fb0fe_60%,transparent)] light:bg-[#008ff5]/10 light:text-[#006dcb]/95 light:[box-shadow:inset_-2px_0_0_0_rgb(0_96_226/0.5)]",
   failed: "bg-[#ff3523]/17 text-[#ff8a7a] light:bg-[#f52b00]/9 light:text-[#d72400]/86",
-  waiting: "bg-[#fb6a00]/14 text-[#ffb35c] light:bg-[#ff9c00]/16 light:text-[#b25e00]",
+  waiting: "bg-[#fb6a00]/14 text-[#ffb35c] light:bg-[#ff9c00]/16 light:text-[#9a5200]",
 };
 
 function useClock(active: boolean, rate: number) {
@@ -277,7 +277,7 @@ export function AgentLanes({
             </span>
           )}
           {needs > 0 && (
-            <span className="flex items-center gap-[7px] text-[12.6px] text-[#ffb35c] before:size-1.5 before:rounded-full before:bg-[#ffb35c] light:text-[#b25e00] light:before:bg-[#b25e00]">
+            <span className="flex items-center gap-[7px] text-[12.6px] text-[#ffb35c] before:size-1.5 before:rounded-full before:bg-[#ffb35c] light:text-[#9a5200] light:before:bg-[#b25e00]">
               {needs} {needsLabel}
             </span>
           )}
@@ -299,7 +299,7 @@ export function AgentLanes({
             {ticks.map((m) => (
               <span
                 key={m}
-                className="absolute top-[0.40625rem] -translate-x-1/2 text-[11.55px] leading-[14px] tabular-nums text-white/50"
+                className="absolute top-[0.40625rem] -translate-x-1/2 text-[11.55px] leading-[14px] tabular-nums text-white/50 light:text-black/60"
                 style={{ left: x(m) }}
               >
                 {text.tick(m)}
@@ -326,7 +326,7 @@ export function AgentLanes({
                         </span>
                       )}
                       {lane.status === "needs-you" && (
-                        <span className="whitespace-nowrap rounded-[4px] bg-[#fb6a00]/14 px-[5px] text-[11.55px] leading-[14px] font-medium text-[#ffb35c] light:bg-[#ff9c00]/16 light:text-[#b25e00]">
+                        <span className="whitespace-nowrap rounded-[4px] bg-[#fb6a00]/14 px-[5px] text-[11.55px] leading-[14px] font-medium text-[#ffb35c] light:bg-[#ff9c00]/16 light:text-[#9a5200]">
                           {needsYouLabel}
                         </span>
                       )}
@@ -425,7 +425,7 @@ export function AgentLanes({
                           ))}
                           <span className="relative ml-[2.5px] min-w-0 flex-1 truncate [text-overflow:clip]">{t.label}</span>{" "}
                           {t.status === "waiting" && open && (
-                            <span className="relative flex h-[19px] shrink-0 animate-[ui-pulse_1.6s_ease-in-out_infinite] items-center gap-1 rounded-[4px] bg-card px-[6.5px] text-[11.55px] leading-[14px] font-medium text-[#ffb35c] ring-card [--pulse-min:0.55] light:text-[#b25e00]">
+                            <span className="relative flex h-[19px] shrink-0 animate-[ui-pulse_1.6s_ease-in-out_infinite] items-center gap-1 rounded-[4px] bg-card px-[6.5px] text-[11.55px] leading-[14px] font-medium text-[#ffb35c] ring-card [--pulse-min:0.55] light:text-[#9a5200]">
                               <TriangleAlert className="size-[12.5px] fill-current" strokeWidth={0} aria-hidden />
                               {needsYouLabel}
                             </span>

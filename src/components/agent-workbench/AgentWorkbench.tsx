@@ -193,7 +193,7 @@ function Details({ rows, className }: { rows: WorkbenchDetail[]; className?: str
     <dl className={cn("mx-3 mt-[11px] rounded-[8px] px-[10px] py-1", panel, className)}>
       {rows.map((r) => (
         <div key={r.label} className="flex h-6 items-center justify-between gap-3 text-[12px]">
-          <dt className="text-white/50">{r.label}</dt>
+          <dt className="text-white/50 light:text-black/60">{r.label}</dt>
           <dd className="truncate text-white/90">{r.value}</dd>
         </div>
       ))}
@@ -339,7 +339,7 @@ export function AgentWorkbench({
       <span className={cn(tile, tileClass)} aria-hidden>{icon}</span>
       <div className="min-w-0 flex-1">
         <b id={id} className="block truncate text-[13px] font-medium leading-4 text-white">{name}</b>
-        {sub && <p className="truncate text-[12px] leading-[15px] text-white/50">{sub}</p>}
+        {sub && <p className="truncate text-[12px] leading-[15px] text-white/50 light:text-black/60">{sub}</p>}
       </div>
       {chip}
     </div>
@@ -419,7 +419,7 @@ export function AgentWorkbench({
                       "min-w-0 flex-1 truncate text-[13px]",
                       running
                         ? "animate-[ui-shine_2s_linear_infinite] bg-[linear-gradient(90deg,rgba(255,255,255,0.9)_0px,rgba(255,255,255,0.9)_calc(50%-24px),#fff_50%,rgba(255,255,255,0.9)_calc(50%+24px),rgba(255,255,255,0.9)_100%)] bg-[length:200%_100%] bg-clip-text text-white/90 [-webkit-text-fill-color:transparent]"
-                        : "text-white/50",
+                        : "text-white/50 light:text-black/60",
                     )}
                   >
                     {s.label}
@@ -469,7 +469,7 @@ export function AgentWorkbench({
                     )}
                   >
                     <span className="min-w-0 flex-1 truncate text-[13px] text-white/90">{f.name}</span>{" "}
-                    {f.meta && <span className="shrink-0 text-[12px] text-white/50">{f.meta}</span>}
+                    {f.meta && <span className="shrink-0 text-[12px] text-white/50 light:text-black/60">{f.meta}</span>}
                   </button>
                   {/* Outside the button: brand icons may carry letters, which would count as visible text of the control. */}
                   <span className="pointer-events-none absolute left-[4.5px] top-0 flex h-7 shrink-0 items-center text-white/62 [&_svg]:size-[15px]" aria-hidden>{f.icon}</span>
@@ -520,7 +520,7 @@ export function AgentWorkbench({
               </div>
               <p className="mt-[13px] flex items-center justify-between gap-3 text-[12px] leading-[15px]">
                 <span className="truncate text-white/62">{calling ? (current!.detail ?? current!.label) : t.lastAction}</span>
-                {!calling && t.lastTime && <span className="shrink-0 text-white/50">{t.lastTime}</span>}
+                {!calling && t.lastTime && <span className="shrink-0 text-white/50 light:text-black/60">{t.lastTime}</span>}
               </p>
               <button
                 type="button"
@@ -534,8 +534,8 @@ export function AgentWorkbench({
                 <div role="dialog" aria-label={name} className={cn(popover, "inset-x-0 top-full mt-2 pb-[17px]")}>
                   <div className="px-[14px]">{header(t.icon, "size-[30px] rounded-[8px] [&_svg]:size-[17px]", t.name, t.description, undefined, chip)}</div>
                   {t.details && <Details rows={t.details} />}
-                  <p className="mx-[14px] mt-[11px] text-[12px] leading-[15px] text-white/50">{text.thisRequest}</p>
-                  <p className="mx-[14px] mt-2 text-[12px] leading-[15px] text-white/50">{calling ? text.callingNow : text.notCalled}</p>
+                  <p className="mx-[14px] mt-[11px] text-[12px] leading-[15px] text-white/50 light:text-black/60">{text.thisRequest}</p>
+                  <p className="mx-[14px] mt-2 text-[12px] leading-[15px] text-white/50 light:text-black/60">{calling ? text.callingNow : text.notCalled}</p>
                 </div>
               )}
             </li>

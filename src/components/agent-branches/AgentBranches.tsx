@@ -589,7 +589,7 @@ export function AgentBranches({
 
           <span
             aria-hidden
-            className="absolute top-2 flex h-3.5 -translate-x-1/2 items-center rounded-[4px] bg-[#4fb0fe]/14 light:bg-[#0190fe]/10 px-[5px] text-[10px] font-medium leading-3 tabular-nums text-[#4fb0fe] light:text-[#0070d6] after:absolute after:left-[calc(50%-0.5px)] after:top-[14.5px] after:w-px after:bg-[#4fb0fe]/50 after:h-(--rule-h)"
+            className="absolute top-2 flex h-3.5 -translate-x-1/2 items-center rounded-[4px] bg-[#4fb0fe]/14 light:bg-[#0190fe]/10 px-[5px] text-[10px] font-medium leading-3 tabular-nums text-[#4fb0fe] light:text-[#005bb0] after:absolute after:left-[calc(50%-0.5px)] after:top-[14.5px] after:w-px after:bg-[#4fb0fe]/50 after:h-(--rule-h)"
             style={{ left: nowCardX + 0.5 }}
           >
             {nowLabel}

@@ -230,7 +230,7 @@ function IssueRef({ issue, className }: { issue: AgentIssue; className?: string 
   return (
     <span className={cn("flex min-w-0 items-center", className)}>
       <RefIcon aria-hidden className="size-3.5 shrink-0 text-white/50" strokeWidth={1.75} />
-      <span className="ml-1 min-w-0 truncate text-xs font-medium tracking-[-0.15px] tabular-nums text-white/50">{issue.refLabel}</span>
+      <span className="ml-1 min-w-0 truncate text-xs font-medium tracking-[-0.15px] tabular-nums text-white/50 light:text-black/60">{issue.refLabel}</span>
     </span>
   );
 }
@@ -241,7 +241,7 @@ function IssueCardBody({ issue, agentStatusLabel, t, active }: { issue: AgentIss
       <div className="flex h-6 items-center">
         <IssueTile issue={issue} />
         <IssueRef issue={issue} className="ml-2" />
-        <span className="ml-auto shrink-0 pl-3 text-xs tracking-[-0.15px] text-white/50">{issue.time}</span>
+        <span className="ml-auto shrink-0 pl-3 text-xs tracking-[-0.15px] text-white/50 light:text-black/60">{issue.time}</span>
       </div>
       <h3 className="mt-2.5 truncate text-[0.875rem] font-medium leading-5 tracking-[-0.15px] text-white">{issue.title}</h3>
       <p className="mt-1 line-clamp-2 text-[0.8125rem] leading-5 tracking-[-0.15px] text-white/62">{issue.description}</p>
@@ -263,7 +263,7 @@ function IssueCardBody({ issue, agentStatusLabel, t, active }: { issue: AgentIss
           </span>
         ))}
         {issue.agent && (
-          <span className="ml-auto flex shrink-0 items-center gap-2 pl-3 tracking-[-0.15px] text-white/50">
+          <span className="ml-auto flex shrink-0 items-center gap-2 pl-3 tracking-[-0.15px] text-white/50 light:text-black/60">
             <span>
               {issue.agent.name} {issue.agent.status ?? agentStatusLabel}
             </span>
@@ -393,7 +393,7 @@ export function AgentIssueStack({
               value={m}
               className={cn(
                 "h-6 rounded-[6px] px-3 text-[0.75rem] font-medium capitalize",
-                "text-white/50 hover:text-white/90 data-[state=on]:bg-white/12 data-[state=on]:text-white/90 light:data-[state=on]:bg-[#fff] light:data-[state=on]:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.08)]",
+                "text-white/50 light:text-black/60 hover:text-white/90 data-[state=on]:bg-white/12 data-[state=on]:text-white/90 light:data-[state=on]:bg-[#fff] light:data-[state=on]:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.08)]",
                 "disabled:pointer-events-none",
               )}
             >
@@ -508,7 +508,7 @@ export function AgentIssueStack({
           <button type="button" aria-label={t.previous} disabled={!canPrev} onClick={() => go(index - 1)} className={pagerBtn}>
             <ChevronLeft aria-hidden className="size-4" strokeWidth={1.75} />
           </button>
-          <span role="status" aria-label={`${t.issuePrefix}${n ? index + 1 : 0} / ${n}`} className="w-[3.75rem] text-center text-xs tracking-[-0.15px] text-white/50 tabular-nums">
+          <span role="status" aria-label={`${t.issuePrefix}${n ? index + 1 : 0} / ${n}`} className="w-[3.75rem] text-center text-xs tracking-[-0.15px] text-white/50 light:text-black/60 tabular-nums">
             {n ? index + 1 : 0} / {n}
           </span>
           <button type="button" aria-label={t.next} disabled={!canNext} onClick={() => go(index + 1)} className={pagerBtn}>

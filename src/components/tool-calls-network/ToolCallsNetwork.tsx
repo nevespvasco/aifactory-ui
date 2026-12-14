@@ -864,7 +864,7 @@ export function ToolCallsNetwork({
                       {agent && <AgentGlyph agent={agent} running={running} />}
                       <span className="ml-2 truncate leading-4 text-fg-soft">{agent?.name ?? c.agent}</span>
                     </span>
-                    <span role="gridcell" className={cn("flex h-full items-center justify-end tabular-nums", running && c.kind !== "llm" ? "text-white/50" : "text-fg-soft")}>
+                    <span role="gridcell" className={cn("flex h-full items-center justify-end tabular-nums", running && c.kind !== "llm" ? "text-white/50 light:text-black/60" : "text-fg-soft")}>
                       {c.kind === "llm" && c.liveTokens != null
                         ? text.tokensShort(formatTokens(c.liveTokens))
                         : running || c.size == null
@@ -922,7 +922,7 @@ export function ToolCallsNetwork({
         <ClockIcon />
         <span className={cn("ml-[5px]", isLive && SHINE)}>{formatClock(now)}</span>
         {isLive && (
-          <span className="ml-auto flex h-5 items-center gap-[5px] rounded-[5px] bg-[#0077ff]/23 px-[7px] font-medium text-[#70b8ff] light:bg-[#0077ff]/10 light:text-[#0c74ce]">
+          <span className="ml-auto flex h-5 items-center gap-[5px] rounded-[5px] bg-[#0077ff]/23 px-[7px] font-medium text-[#70b8ff] light:bg-[#0077ff]/10 light:text-[#0a62ad]">
             <span aria-hidden className="size-1.5 animate-[ui-pulse_1.4s_ease-in-out_infinite] rounded-[50%] bg-[#70b8ff] light:bg-[#0c74ce] motion-reduce:animate-none" />
             <span>{text.live}</span>
           </span>

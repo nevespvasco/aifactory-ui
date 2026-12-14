@@ -110,7 +110,7 @@ const defaultLabels: CitedAnswerLabels = {
 
 const tileTones = {
   neutral: "bg-fill text-fg-soft light:text-black/55",
-  green: "bg-[#7dcf9f]/16 text-[#7dcf9f] light:bg-[#1e8a4f]/6 light:text-[#1e8a4f]",
+  green: "bg-[#7dcf9f]/16 text-[#7dcf9f] light:bg-[#1e8a4f]/6 light:text-[#197a45]",
   blue: "bg-info-bg text-info",
   amber: "bg-warning-bg text-warning",
 };

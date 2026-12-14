@@ -228,7 +228,7 @@ export function SetupGuide({
                     )}
                   >
                     <span
-                      className={cn("font-medium leading-5 [transition:color_0.3s_ease]", complete ? "text-white/50 line-through" : "text-white")}
+                      className={cn("font-medium leading-5 [transition:color_0.3s_ease]", complete ? "text-white/50 light:text-black/60 line-through" : "text-white")}
                     >
                       {s.title}
                     </span>
@@ -258,7 +258,7 @@ export function SetupGuide({
                               onClick={() => toggle(s, it)}
                               className={cn(
                                 "group/item flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-left -outline-offset-2 enabled:hover:bg-white/4",
-                                checked || !current ? "text-white/50" : "text-white/90",
+                                checked || !current ? "text-white/50 light:text-black/60" : "text-white/90",
                                 isOpen ? "opacity-100" : "opacity-0 [transform:translateY(-4px)]",
                               )}
                               style={
@@ -272,7 +272,7 @@ export function SetupGuide({
                                   "relative size-4 shrink-0 rounded-full [transition:box-shadow_0.16s_ease]",
                                   current && !checked
                                     ? "shadow-[inset_0_0_0_1px_rgb(255_255_255/0.26)] group-hover/item:shadow-[inset_0_0_0_1px_#4fb0fe]"
-                                    : "text-white/50",
+                                    : "text-white/50 light:text-black/60",
                                 )}
                               >
                                 {checked ? (

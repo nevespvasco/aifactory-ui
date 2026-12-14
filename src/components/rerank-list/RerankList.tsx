@@ -474,7 +474,7 @@ export function RerankList({
                   className={cn(
                     "pointer-events-none relative ml-[18px] flex w-7 shrink-0 items-center gap-0.5 pl-px text-[10.5px] leading-[13px] tabular-nums transition-opacity duration-300",
                     !settled && "opacity-0",
-                    up ? "text-white/62" : "text-white/50",
+                    up ? "text-white/62" : "text-white/50 light:text-black/60",
                   )}
                 >
                   {delta !== 0 && (

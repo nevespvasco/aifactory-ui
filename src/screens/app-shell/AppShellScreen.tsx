@@ -228,12 +228,12 @@ export function ShellPromoCard({
   return (
     <div className="flex flex-col">
       <div className="ml-[11px] mr-[9.5px] flex h-[51.25px] items-start justify-between rounded-[12.75px] bg-surface pl-[9.5px] pr-[10.25px] pt-[9.5px] ring-card">
-        <span className="text-[12.18px] font-medium leading-[16.25px] text-[#4fb0fe] light:text-[#0070d6]">{promo.tab}</span>
+        <span className="text-[12.18px] font-medium leading-[16.25px] text-[#4fb0fe] light:text-[#005bb0]">{promo.tab}</span>
         <X aria-hidden className="size-[13.65px] text-white/28" />
       </div>
       <div className="relative -mt-[19.75px] rounded-[12.75px] bg-surface ring-card">
         <div className="px-[11px] pt-[11px]">
-          <span className="block text-[12.18px] font-medium leading-[16.25px] text-[#4fb0fe] light:text-[#0070d6]">{promo.eyebrow}</span>
+          <span className="block text-[12.18px] font-medium leading-[16.25px] text-[#4fb0fe] light:text-[#005bb0]">{promo.eyebrow}</span>
           <b className="mt-[5px] block text-[13.77px] font-medium leading-[18.75px] text-white/90">{promo.title}</b>
         </div>
         <button
@@ -247,7 +247,7 @@ export function ShellPromoCard({
         <button
           type="button"
           onClick={onClick}
-          className="mt-[10.25px] flex h-[35.75px] w-full items-center justify-between rounded-b-[12.75px] border-t-[0.5px] border-white/5 pl-[11px] pr-[10.25px] text-[13.24px] text-white/50 outline-none transition-colors hover:text-white/90 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60"
+          className="mt-[10.25px] flex h-[35.75px] w-full items-center justify-between rounded-b-[12.75px] border-t-[0.5px] border-white/5 pl-[11px] pr-[10.25px] text-[13.24px] text-white/50 light:text-black/60 outline-none transition-colors hover:text-white/90 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60"
         >
           {promo.link}
           <ChevronRight className="size-[13.65px]" />
@@ -282,8 +282,8 @@ export function ShellProgressCard({
           {p.title}
           <ChevronRight className="size-[13.65px] text-white/28" />
         </span>
-        <span className="mt-[3.5px] block text-[13.24px] leading-[18px] text-white/50">
-          {p.status} · <span className="text-[#4fb0fe] light:text-[#0070d6]">{p.cta}</span>
+        <span className="mt-[3.5px] block text-[13.24px] leading-[18px] text-white/50 light:text-black/60">
+          {p.status} · <span className="text-[#4fb0fe] light:text-[#005bb0]">{p.cta}</span>
         </span>
         <span className="mt-[9.5px] block h-[4.25px] overflow-hidden rounded-[1.75px] bg-[#1d1d20] light:bg-[#f4f4f4]">
           <i className="block h-full rounded-[1.75px] bg-[#4fb0fe] light:bg-[#0070d6]" style={{ width: `${p.percent}%` }} />
@@ -298,7 +298,7 @@ const panelCard =
 const panelRow =
   "flex w-full items-center gap-[11px] rounded-[8.5px] pl-[8.5px] text-left outline-none transition-colors hover:bg-white/5 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60";
 const panelTile = "inline-flex size-[27.25px] shrink-0 items-center justify-center rounded-[7.75px] bg-white/6 light:bg-black/4";
-const panelHeading = "pl-[4.25px] text-[12.71px] font-medium leading-[17px] text-white/50";
+const panelHeading = "pl-[4.25px] text-[12.71px] font-medium leading-[17px] text-white/50 light:text-black/60";
 const iconBtn =
   "inline-flex size-[29.75px] shrink-0 items-center justify-center rounded-[8.5px] text-white/50 outline-none transition-colors hover:bg-white/5 hover:text-white/90 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60";
 
@@ -381,7 +381,7 @@ export function BrowserPanel({ s }: { s: AppShellScreenProps }) {
               <button key={tool.id} type="button" onClick={() => s.onToolSelect?.(tool.id, tool)} className={cn(panelRow, "h-[42.25px] pr-[8.5px]")}>
                 <span className={cn(panelTile, "text-white/62 [&_svg]:size-[16.25px]")}>{tool.icon}</span>
                 <span className="min-w-0 flex-1 truncate text-[13.77px] font-[450] text-white/90">{tool.label}</span>
-                <kbd className="rounded-[6px] bg-white/6 px-[6px] font-sans text-[11.66px] leading-[21.25px] tabular-nums text-white/50">{tool.shortcut}</kbd>
+                <kbd className="rounded-[6px] bg-white/6 px-[6px] font-sans text-[11.66px] leading-[21.25px] tabular-nums text-white/50 light:text-black/60">{tool.shortcut}</kbd>
               </button>
             ))}
           </div>
@@ -389,10 +389,10 @@ export function BrowserPanel({ s }: { s: AppShellScreenProps }) {
           <div className={cn(panelCard, "mt-[8.5px]")}>
             {s.suggestions.map((sg) => (
               <button key={sg.id} type="button" onClick={() => s.onSuggestionSelect?.(sg.id, sg)} className={cn(panelRow, "h-[51px] pr-[33.25px]")}>
-                <span className={cn(panelTile, "text-[12.18px] font-medium text-white/50")}>{sg.letter}</span>
+                <span className={cn(panelTile, "text-[12.18px] font-medium text-white/50 light:text-black/60")}>{sg.letter}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13.77px] font-[450] leading-[18.75px] text-white/90">{sg.title}</span>
-                  <span className="block truncate text-[12.71px] leading-[17px] text-white/50">{sg.host}</span>
+                  <span className="block truncate text-[12.71px] leading-[17px] text-white/50 light:text-black/60">{sg.host}</span>
                 </span>
               </button>
             ))}
@@ -709,7 +709,7 @@ export function AppShellScreen(s: AppShellScreenProps) {
           <FileText className="size-[18.75px] stroke-[1.5]" />
         </span>
         <p className="mt-[17px] text-[13.77px] font-medium leading-[21.25px] text-white">{emptyTitle}</p>
-        <p className="mt-[4.25px] max-w-[455.5px] text-balance text-[13.77px] leading-[21.25px] text-white/50">{emptyText}</p>
+        <p className="mt-[4.25px] max-w-[455.5px] text-balance text-[13.77px] leading-[21.25px] text-white/50 light:text-black/60">{emptyText}</p>
       </div>
     </AppShell>
   );

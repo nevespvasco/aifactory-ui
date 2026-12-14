@@ -80,7 +80,7 @@ function RunsDemo({ defaultOpen, modal, onSelect }: { defaultOpen?: boolean; mod
           <h3 className="m-0 text-[10px] font-medium uppercase tracking-[0.5px] text-muted">Runs</h3>
           <DropdownMenu
             items={sortOptions.map((o) => ({ type: "radio" as const, id: o.id, label: o.label, icon: o.icon, checked: o.id === sort, onSelect: () => setSort(o.id) }))}
-            header={<div className="px-2.5 pb-[5px] pt-1.5 text-xs font-medium leading-[15px] text-white/50">Sort by</div>}
+            header={<div className="px-2.5 pb-[5px] pt-1.5 text-xs font-medium leading-[15px] text-white/50 light:text-black/60">Sort by</div>}
             sideOffset={4}
             onOpenChange={(o) => o && setActiveId(null)}
           >

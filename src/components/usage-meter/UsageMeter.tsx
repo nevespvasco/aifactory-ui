@@ -386,10 +386,10 @@ export function UsageMeter({
             <div className="min-w-0">
               <h3 className="mt-0.5 text-[15px] font-medium leading-[19px] text-white">{name}</h3>
               {items.length > 0 && (
-                <p className="mt-[3px] flex items-center gap-1.5 text-xs leading-[15px] text-white/50">
+                <p className="mt-[3px] flex items-center gap-1.5 text-xs leading-[15px] text-white/50 light:text-black/60">
                   {items.map((item, i) => (
                     <Fragment key={i}>
-                      {i > 0 && <span aria-hidden className="text-white/50">·</span>}
+                      {i > 0 && <span aria-hidden className="text-white/50 light:text-black/60">·</span>}
                       <span>{item}</span>
                     </Fragment>
                   ))}
@@ -436,7 +436,7 @@ export function UsageMeter({
           <div className="mt-[17px] flex items-end justify-between">
             <p className="flex items-baseline gap-2">
               <span className="text-[24px] font-medium leading-[1.2] tracking-[-0.24px] tabular-nums text-white">{fmt(used)}</span>
-              <span className="text-xs tabular-nums text-white/50">{t_.ofLimit(fmt(cur.limit), unit)}</span>
+              <span className="text-xs tabular-nums text-white/50 light:text-black/60">{t_.ofLimit(fmt(cur.limit), unit)}</span>
             </p>
             <span
               className={cn(
@@ -488,13 +488,13 @@ export function UsageMeter({
                   transform: `translate(-48%, ${seg !== null ? 0 : 4}px) scale(${seg !== null ? 1 : 0.97})`,
                 }}
               >
-                <span key={tipSeg} className="flex h-4 items-center gap-1.5 whitespace-nowrap text-xs text-white/50">
+                <span key={tipSeg} className="flex h-4 items-center gap-1.5 whitespace-nowrap text-xs text-white/50 light:text-black/60">
                   <span className="size-2 rounded-[2px]" style={{ background: tipItem.color }} />
                   <span>{tipItem.label}</span>
                 </span>
                 <span className="mt-0.5 block whitespace-nowrap text-[13px] font-medium leading-5 tabular-nums text-white/90">
                   {t_.amount(fmt(tipItem.value), unit)}
-                  <span className="font-normal text-white/50">{` · ${Math.round((tipItem.value / totalShare) * 100)}%`}</span>
+                  <span className="font-normal text-white/50 light:text-black/60">{` · ${Math.round((tipItem.value / totalShare) * 100)}%`}</span>
                 </span>
               </div>
             )}
@@ -513,15 +513,15 @@ export function UsageMeter({
                   <span aria-hidden className="size-2 rounded-[2px]" style={{ background: b.color }} />
                   <span className="ml-2.5 flex-1 text-white/90">{b.label}</span>
                   <span className="font-medium tabular-nums text-white/90">{fmt(b.shown)}</span>
-                  <span className="w-[50px] text-right text-xs tabular-nums text-white/50">{Math.round((cur.breakdown[i].value / totalShare) * 100)}%</span>
+                  <span className="w-[50px] text-right text-xs tabular-nums text-white/50 light:text-black/60">{Math.round((cur.breakdown[i].value / totalShare) * 100)}%</span>
                 </div>
               </li>
             ))}
           </ul>
 
           <div className="mt-3.5 flex items-center justify-between text-xs leading-[15px]">
-            <span className="relative top-px text-[10px] font-medium uppercase tracking-[0.5px] text-white/50">{t_.perDay}</span>
-            <span key={day ?? "avg"} className={cn("tabular-nums text-white/50", IN)}>
+            <span className="relative top-px text-[10px] font-medium uppercase tracking-[0.5px] text-white/50 light:text-black/60">{t_.perDay}</span>
+            <span key={day ?? "avg"} className={cn("tabular-nums text-white/50 light:text-black/60", IN)}>
               {day !== null ? (
                 <>
                   {cur.dayLabels?.[day] ?? `Day ${day + 1}`} · <b className="font-medium text-white/90">{t_.amount(fmt(cur.daily[day] ?? 0), unit)}</b>
@@ -573,7 +573,7 @@ export function UsageMeter({
                 const shown = u.toFixed(q.precision ?? 0);
                 return (
                   <li key={q.label} className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-xs leading-[15px] text-white/50">
+                    <p className="flex items-center gap-1.5 text-xs leading-[15px] text-white/50 light:text-black/60">
                       {q.label}
                       {(tone === "danger" || tone === "warning") && (
                         <span
@@ -587,7 +587,7 @@ export function UsageMeter({
                     </p>
                     <p className="mt-[3px] text-[13px] font-medium leading-4 tabular-nums text-white/90">
                       {shown}
-                      <span className="font-normal text-white/50">{` ${t_.quotaOf} ${q.limit == null ? t_.unlimited : `${q.limit}${q.unit ? ` ${q.unit}` : ""}`}`}</span>
+                      <span className="font-normal text-white/50 light:text-black/60">{` ${t_.quotaOf} ${q.limit == null ? t_.unlimited : `${q.limit}${q.unit ? ` ${q.unit}` : ""}`}`}</span>
                     </p>
                     {q.limit == null ? (
                       <span
@@ -624,7 +624,7 @@ export function UsageMeter({
               <b className={cn("font-medium tabular-nums text-white/90", IN, "[animation-duration:0.26s]")}>{t_.limitReached}</b>
             </>
           ) : (
-            <span className={cn("tabular-nums text-white/50", IN, "[animation-duration:0.26s]")}>{t_.left(fmt(Math.max(0, cur.limit - used)), unit)}</span>
+            <span className={cn("tabular-nums text-white/50 light:text-black/60", IN, "[animation-duration:0.26s]")}>{t_.left(fmt(Math.max(0, cur.limit - used)), unit)}</span>
           )}
         </p>
         {reached

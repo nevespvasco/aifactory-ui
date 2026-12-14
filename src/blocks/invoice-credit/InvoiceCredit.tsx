@@ -116,7 +116,7 @@ export interface InvoiceCreditProps extends Omit<HTMLAttributes<HTMLElement>, "t
 }
 
 const COLS = "grid-cols-[250px_1fr_128px_80px_152px]";
-const cap = "text-[0.6875rem] font-medium uppercase leading-4 tracking-[0.06em] text-[#909096]";
+const cap = "text-[0.6875rem] font-medium uppercase leading-4 tracking-[0.06em] text-[#909096] light:text-[#68686e]";
 
 function Party({ p }: { p: InvoiceParty }) {
   return (
@@ -197,7 +197,7 @@ export function InvoiceCredit({
             <header className="flex items-start justify-between @max-[36rem]:flex-wrap @max-[36rem]:gap-3">
               <div>
                 <p className="text-[1.75rem] font-medium leading-8 text-fg">{doc.amount}</p>
-                <p className="mt-2 text-[0.875rem] leading-5 text-[#909096]">
+                <p className="mt-2 text-[0.875rem] leading-5 text-[#909096] light:text-[#68686e]">
                   {doc.dueLabel}
                   {doc.payLink && (
                     <a href={doc.payLink.href} className="ml-3 text-[#4aa3ff] underline underline-offset-2">
@@ -225,7 +225,7 @@ export function InvoiceCredit({
             <dl className="mt-3 grid grid-cols-[166px_1fr] text-[0.875rem] leading-[1.6875rem]">
               {doc.terms.map((t) => (
                 <div key={t.label} className="contents">
-                  <dt className="text-[#909096]">{t.label}</dt>
+                  <dt className="text-[#909096] light:text-[#68686e]">{t.label}</dt>
                   <dd className="text-fg">{t.value}</dd>
                 </div>
               ))}
@@ -260,7 +260,7 @@ export function InvoiceCredit({
             <dl className="mt-5 flex flex-col gap-0.5 pl-[27.5rem] text-[0.875rem] @max-[48rem]:pl-[40%] @max-[32rem]:pl-0 leading-[1.625rem]">
               {doc.totals.map((t) => (
                 <div key={t.label} className="flex justify-between">
-                  <dt className={t.strong ? "font-medium text-fg" : "text-[#909096]"}>{t.label}</dt>
+                  <dt className={t.strong ? "font-medium text-fg" : "text-[#909096] light:text-[#68686e]"}>{t.label}</dt>
                   <dd className={t.strong ? "font-medium text-fg" : "text-fg"}>{t.value}</dd>
                 </div>
               ))}

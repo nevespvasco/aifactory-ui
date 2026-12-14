@@ -90,7 +90,7 @@ export function AgentThreadScreen({
       headerActions={
         <>
           <span className="flex items-center gap-1.5 text-[0.8125rem] text-muted"><span className="size-1.5 rounded-full bg-info" /><b className="font-normal text-fg">{running.split(" ")[0]}</b>{running.split(" ").slice(1).join(" ")}</span>
-          <span className="mx-1 text-[#909096]">·</span>
+          <span className="mx-1 text-[#909096] light:text-[#68686e]">·</span>
           <span className="flex items-center gap-1.5 text-[0.8125rem] text-muted"><span className="size-1.5 rounded-full bg-warning" /><b className="font-normal text-fg">{needYou.split(" ")[0]}</b>{needYou.split(" ").slice(1).join(" ")}</span>
           <button type="button" aria-label={t.togglePanel} onClick={onTogglePanel} className="ml-3 inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><PanelRight className="size-[1.125rem] stroke-[1.5]" /></button>
         </>

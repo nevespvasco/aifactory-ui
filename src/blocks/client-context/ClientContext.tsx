@@ -270,7 +270,7 @@ export function ClientContext({
               className="block w-full resize-none bg-transparent text-[0.9375rem] leading-6 text-fg outline-none placeholder:text-[#909096]"
             />
             <div className="mt-1.5 flex items-center justify-between">
-              <button type="button" aria-label={text.attach} onClick={onAttach} className="rounded-md p-1 text-[#909096] transition-colors hover:text-fg">
+              <button type="button" aria-label={text.attach} onClick={onAttach} className="rounded-md p-1 text-[#909096] light:text-[#68686e] transition-colors hover:text-fg">
                 <Paperclip className="size-[1.125rem] stroke-[1.5]" />
               </button>
               <div className="flex items-center gap-2">
@@ -296,7 +296,7 @@ export function ClientContext({
                   {e.person && <Avatar name={e.person} size="sm" />}
                   {e.person && <span className="font-medium text-fg">{e.person}</span>}
                   <span>{e.text}</span>
-                  <span className="text-[#909096]">{e.time}</span>
+                  <span className="text-[#909096] light:text-[#68686e]">{e.time}</span>
                 </p>
                 {e.body && <p className="mt-3 text-fg-soft">{e.body}</p>}
               </div>

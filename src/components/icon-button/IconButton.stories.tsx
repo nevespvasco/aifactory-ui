@@ -32,7 +32,7 @@ function RunsCard() {
     <section className="mb-10 w-[400px] max-w-full overflow-hidden rounded-[10px] bg-[#141416] ring-card light:bg-surface">
       <header className="flex h-[52px] items-center gap-[6px] pr-3 pl-4 [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.08)] light:[box-shadow:inset_0_-0.5px_0_0_rgb(0_0_0/0.06)]">
         <h3 className="mr-auto text-[10px] leading-3 font-medium tracking-[0.5px] text-white/62 uppercase">
-          Runs<span className="ml-1.5 text-white/50 tabular-nums">{pinned ? 3 : 24}</span>
+          Runs<span className="ml-1.5 text-white/50 light:text-black/60 tabular-nums">{pinned ? 3 : 24}</span>
         </h3>
         <IconButton aria-label="Search runs"><Search /></IconButton>
         <IconButton aria-label="Filter"><Settings2 /></IconButton>

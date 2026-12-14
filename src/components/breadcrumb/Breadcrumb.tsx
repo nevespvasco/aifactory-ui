@@ -41,7 +41,7 @@ export interface BreadcrumbProps {
 }
 
 const linkClass =
-  "inline-flex h-5 min-w-0 shrink-0 items-center gap-1.5 rounded-sm text-[0.8125rem] leading-4 text-white/50 " +
+  "inline-flex h-5 min-w-0 shrink-0 items-center gap-1.5 rounded-sm text-[0.8125rem] leading-4 text-white/50 light:text-black/60 " +
   "transition-colors duration-[120ms] hover:text-white/90 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
 
 /** Path navigation that collapses long trails into an ellipsis menu and truncates the current page. */
@@ -103,7 +103,7 @@ export function Breadcrumb({
                 <DropdownMenu.Trigger
                   aria-label={typeof moreLabel === "function" ? moreLabel(hidden.length) : moreLabel}
                   className={cn(
-                    "inline-flex h-5 w-6 items-center justify-center rounded-[0.25rem] text-white/50",
+                    "inline-flex h-5 w-6 items-center justify-center rounded-[0.25rem] text-white/50 light:text-black/60",
                     "transition-colors duration-[120ms] hover:bg-white/6 hover:text-white/90 data-[state=open]:bg-white/6 data-[state=open]:text-white/90",
                   )}
                 >

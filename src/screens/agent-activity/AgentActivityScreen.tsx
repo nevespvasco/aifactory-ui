@@ -225,12 +225,12 @@ export function AgentActivityScreen({
             </div>
             <div className="mt-[26px]">
               <KeyValue label={labels.when}>
-                {detail.when} <span className="text-[#909096]">· {detail.whenAgo}</span>
+                {detail.when} <span className="text-[#909096] light:text-[#68686e]">· {detail.whenAgo}</span>
               </KeyValue>
               <KeyValue label={labels.task}>
                 <span className="inline-flex items-center gap-[6.8px]">
                   {detail.task}
-                  <button type="button" aria-label={`${labels.openTask}: ${detail.task}`} onClick={() => onOpenTask?.(current.id, current)} className="inline-flex size-[25.6px] items-center justify-center rounded-md text-[#909096] outline-none hover:text-fg focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40">
+                  <button type="button" aria-label={`${labels.openTask}: ${detail.task}`} onClick={() => onOpenTask?.(current.id, current)} className="inline-flex size-[25.6px] items-center justify-center rounded-md text-[#909096] light:text-[#68686e] outline-none hover:text-fg focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40">
                     <ChevronRight className="size-[12.8px]" />
                   </button>
                 </span>
@@ -272,7 +272,7 @@ export function AgentActivityScreen({
           <div className="-mx-[4.3px] mt-[8.5px] flex items-center justify-between gap-3 rounded-[10.2px] bg-surface pb-[11px] pl-[12.8px] pr-[10.2px] pt-3 ring-card-soft">
             <div>
               <div className="text-[13.77px] leading-[18.3px] text-fg">{detail.undo.title}</div>
-              <div className="text-[12.71px] leading-[18.3px] text-[#909096]">{detail.undo.hint}</div>
+              <div className="text-[12.71px] leading-[18.3px] text-[#909096] light:text-[#68686e]">{detail.undo.hint}</div>
             </div>
             <button type="button" onClick={() => onUndo?.(current.id, current)} className="inline-flex h-[29.9px] shrink-0 items-center gap-[6.8px] rounded-[6px] bg-white/90 px-[8.5px] text-[13.77px] font-medium text-[#1b1b1e] outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60 focus-visible:outline-offset-2">
               <Undo2 className="size-[14.5px] stroke-[1.5]" />
@@ -287,7 +287,7 @@ export function AgentActivityScreen({
         <header className="flex h-[51.2px] shrink-0 items-center gap-3 pl-[21.3px] pr-[12.8px] [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.08)] @max-[44rem]/main:h-auto @max-[44rem]/main:flex-wrap @max-[44rem]/main:py-1.5">
           <h1 className="text-[13.77px] font-medium text-fg">{labels.title}</h1>
           <PillTabs tabs={tabs} value={filter} onValueChange={setFilter} aria-label={labels.show} className="@max-[44rem]/main:max-w-full @max-[44rem]/main:flex-wrap" />
-          <label className="ml-auto flex h-[30px] w-[233px] items-center gap-[6.8px] rounded-[6px] bg-white/6 px-[8.5px] text-[#909096] focus-within:ring-1 focus-within:ring-line-strong @max-[44rem]/main:ml-0 @max-[44rem]/main:w-full">
+          <label className="ml-auto flex h-[30px] w-[233px] items-center gap-[6.8px] rounded-[6px] bg-white/6 px-[8.5px] text-[#909096] light:text-[#68686e] focus-within:ring-1 focus-within:ring-line-strong @max-[44rem]/main:ml-0 @max-[44rem]/main:w-full">
             <Search className="size-[14.5px] shrink-0 stroke-[1.5]" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={labels.search} aria-label={labels.search} className="h-full min-w-0 flex-1 bg-transparent text-[13.77px] text-fg outline-none placeholder:text-[#909096]" />
           </label>
@@ -314,14 +314,14 @@ export function AgentActivityScreen({
                         onClick={() => choose(r)}
                         className="flex h-full min-w-0 flex-1 items-center gap-[12.8px] rounded-[8.5px] pl-[12.8px] text-left outline-none focus-visible:ring-1 focus-visible:ring-white/40"
                       >
-                        <span className="w-[40.1px] shrink-0 text-[12.71px] tabular-nums text-[#909096]">{r.time}</span>{" "}
+                        <span className="w-[40.1px] shrink-0 text-[12.71px] tabular-nums text-[#909096] light:text-[#68686e]">{r.time}</span>{" "}
                         <span aria-hidden className="size-[27.3px] shrink-0" />
                         <span className={cn("min-w-0 flex-1", r.state === "undone" && "opacity-60")}>
                           <span className={cn("block truncate text-[13.77px] leading-[18px] text-fg", r.state === "undone" && "line-through")}>{r.title}</span>{" "}
                           <span className={cn("flex items-center gap-[6px] text-[12.71px] leading-[18px]", r.state === "undone" ? "text-[#cdcdd0]" : "text-muted")}>
                             <Dot className={cn("mr-[0.8px]", r.state === "undone" ? "bg-white/28" : r.mode === "own" ? "bg-[#4fb0fe]" : "bg-[#e6c24d]")} />
                             {r.mode === "own" ? labels.own : labels.approved}
-                            <span className={r.state === "undone" ? undefined : "text-[#909096]"}>· {r.context}</span>
+                            <span className={r.state === "undone" ? undefined : "text-[#909096] light:text-[#68686e]"}>· {r.context}</span>
                           </span>
                         </span>
                       </button>
@@ -338,7 +338,7 @@ export function AgentActivityScreen({
                           </button>
                         )}
                         {r.state === "final" && (
-                          <span className="inline-flex items-center gap-[5px] text-[12.71px] text-[#909096]">
+                          <span className="inline-flex items-center gap-[5px] text-[12.71px] text-[#909096] light:text-[#68686e]">
                             <ArrowUpFromLine className="size-[12.8px] stroke-[1.5]" />
                             {labels.final}
                           </span>

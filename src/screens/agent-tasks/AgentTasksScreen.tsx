@@ -153,7 +153,7 @@ function StateIcon({ s, color }: { s: TaskState; color?: string }) {
 }
 
 const artifactColor = (l: string) => (l.endsWith(".md") ? "text-[#4fb0fe]" : l.endsWith(".csv") ? "text-[#7dcf9f]" : l.endsWith(".json") ? "text-[#f2a15c]" : "text-[#e6c24d]");
-const dim = "text-[12.71px] tabular-nums text-[#909096]";
+const dim = "text-[12.71px] tabular-nums text-[#909096] light:text-[#68686e]";
 
 /** Tasks board. */
 export function AgentTasksScreen({

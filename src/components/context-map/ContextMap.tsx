@@ -114,8 +114,8 @@ const tones: Record<ContextMapKind, { box: string; label: string; sub: string }>
   },
   file: {
     box: "bg-[#4fb0fe]/18 [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#4fb0fe_45%,transparent)] light:bg-[#0060e2]/8 light:[box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#0060e2_26%,transparent)]",
-    label: "text-[#8bcbfe] light:text-[#0070d6]",
-    sub: "text-[#8bcbfe] light:text-[#0070d6]",
+    label: "text-[#8bcbfe] light:text-[#005bb0]",
+    sub: "text-[#8bcbfe] light:text-[#005bb0]",
   },
   "tool-result": {
     box: "bg-[#f5a45c]/16 [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#f5a45c_42%,transparent)] light:bg-[#e8710a]/9 light:[box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#e8710a_28%,transparent)]",
@@ -360,7 +360,7 @@ export function ContextMap({
                         <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-[6px] bg-[#232326] light:bg-[#fff] ring-card [&_svg]:size-[13px]">{a.icon}</span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[0.8125rem] font-medium leading-4 text-white/90">{a.name}</span>
-                          {a.model && <span className="block truncate text-[11.5px] leading-[14px] text-white/50">{a.model}</span>}
+                          {a.model && <span className="block truncate text-[11.5px] leading-[14px] text-white/50 light:text-black/60">{a.model}</span>}
                         </span>
                         <span className={limitPill}>{fmt(a.limit ?? limit)}</span>
                       </DropdownMenu.RadioItem>
@@ -375,7 +375,7 @@ export function ContextMap({
             )}
           </div>
         )}
-        <span className="ml-auto text-xs tabular-nums text-white/50">
+        <span className="ml-auto text-xs tabular-nums text-white/50 light:text-black/60">
           <b
             className={cn("font-medium", shining ? "animate-[ui-shine_1.1s_linear_infinite] bg-clip-text text-transparent" : "text-white")}
             style={shining ? { backgroundImage: "linear-gradient(90deg, rgb(255 255 255/0.9) 0%, rgb(255 255 255/0.9) 35%, #fff 50%, rgb(255 255 255/0.9) 65%, rgb(255 255 255/0.9) 100%)", backgroundSize: "300% 100%" } : undefined}
@@ -446,11 +446,11 @@ export function ContextMap({
             backgroundRepeat: "no-repeat, no-repeat, no-repeat, no-repeat, repeat",
           }}
         >
-          <span className="block h-[15px] text-xs font-medium leading-[15px] text-white/50">{freeLabel}</span>
-          <span className="mt-px block text-[0.71875rem] leading-[14px] text-white/50 tabular-nums opacity-70">{fmt(Math.max(windowTokens - shownUsed, 0))}</span>
+          <span className="block h-[15px] text-xs font-medium leading-[15px] text-white/50 light:text-black/60">{freeLabel}</span>
+          <span className="mt-px block text-[0.71875rem] leading-[14px] text-white/50 light:text-black/60 tabular-nums opacity-70">{fmt(Math.max(windowTokens - shownUsed, 0))}</span>
         </div>
       </div>
-      {note && <p className="m-0 mt-2.5 text-xs tabular-nums text-white/50">{note}</p>}
+      {note && <p className="m-0 mt-2.5 text-xs tabular-nums text-white/50 light:text-black/60">{note}</p>}
     </section>
   );
 }

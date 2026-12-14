@@ -222,7 +222,7 @@ function Hero({ active, tags }: { active: boolean; tags: [string, string] }) {
             "size-4 transition-colors duration-[160ms]",
             active
               ? "animate-[ui-dropzone-bob_0.9s_ease-in-out_infinite] text-[#4fb0fe] motion-reduce:animate-none"
-              : "text-white/50",
+              : "text-white/50 light:text-black/60",
           )}
         >
           <path d="M8 9.75V3M5.5 5.25 8 2.75l2.5 2.5M3.25 9.5v2.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V9.5" />

@@ -121,7 +121,7 @@ function RegionMap({ tints, legend, label }: { tints: MapTint[]; legend: BrandRe
           </g>
         </g>
       </svg>
-      <div className="absolute bottom-[1.125rem] left-[1.1875rem] flex items-center gap-2 text-[0.6875rem] text-[#909096]">
+      <div className="absolute bottom-[1.125rem] left-[1.1875rem] flex items-center gap-2 text-[0.6875rem] text-[#909096] light:text-[#68686e]">
         {legend.low}
         <span className="h-[0.25rem] w-[5.75rem] rounded-full" style={{ background: "linear-gradient(90deg,#233752,#3763b8)" }} />
         {legend.high}
@@ -224,7 +224,7 @@ export function BrandRegionsScreen({
                 </button>
               ))}
             </div>
-            <div className="mt-[1.3125rem] flex items-center justify-between px-2 text-[0.65625rem] uppercase tracking-[0.06em] text-[#909096]">
+            <div className="mt-[1.3125rem] flex items-center justify-between px-2 text-[0.65625rem] uppercase tracking-[0.06em] text-[#909096] light:text-[#68686e]">
               <span>{regionHeader}</span>
               <span>{col}</span>
             </div>

@@ -543,7 +543,7 @@ export function AgentFlameGraph({
           </div>
           <span
             className={cn(
-              "block truncate text-xs leading-4 text-white/50 tabular-nums",
+              "block truncate text-xs leading-4 text-white/50 light:text-black/60 tabular-nums",
               live &&
                 "animate-[ui-shine_1.4s_linear_infinite] bg-[linear-gradient(90deg,rgb(255_255_255/0.45)_0%,rgb(255_255_255/0.45)_44%,rgb(255_255_255/0.75)_50%,rgb(255_255_255/0.45)_56%,rgb(255_255_255/0.45)_100%)] bg-[length:200%_100%] bg-clip-text [-webkit-text-fill-color:transparent] light:bg-[linear-gradient(90deg,rgb(0_0_0/0.45)_0%,rgb(0_0_0/0.45)_44%,rgb(0_0_0/0.75)_50%,rgb(0_0_0/0.45)_56%,rgb(0_0_0/0.45)_100%)]",
             )}
@@ -606,13 +606,13 @@ export function AgentFlameGraph({
           </span>
           {zoomed ? (
             <>
-              <span aria-hidden className="mx-1 text-xs text-white/50">/</span>
+              <span aria-hidden className="mx-1 text-xs text-white/50 light:text-black/60">/</span>
               <span aria-current="page" className="truncate text-[13px] font-medium leading-5 text-white/62">
                 {nameOf(zoomed.span)}
               </span>
             </>
           ) : (
-            <span key="hint" className="ml-2 animate-[ui-agent-flame-graph-crumb_0.26s_ease_both] truncate text-xs leading-4 text-white/50">
+            <span key="hint" className="ml-2 animate-[ui-agent-flame-graph-crumb_0.26s_ease_both] truncate text-xs leading-4 text-white/50 light:text-black/60">
               {hint}
             </span>
           )}
@@ -642,7 +642,7 @@ export function AgentFlameGraph({
             className={cn("absolute inset-y-0 left-0 w-[0.5px] animate-[ui-fade_0.32s_ease_both]", i === 0 && v === domain[0] ? "bg-white/12" : "bg-white/5")}
             style={{ transform: `translateX(${x(v)}px)` }}
           >
-            <span className="absolute left-[5px] top-0.5 whitespace-nowrap text-xs leading-4 text-white/50 tabular-nums">{tickLabel(v)}</span>
+            <span className="absolute left-[5px] top-0.5 whitespace-nowrap text-xs leading-4 text-white/50 light:text-black/60 tabular-nums">{tickLabel(v)}</span>
           </span>
         ))}
 
@@ -783,28 +783,28 @@ export function AgentFlameGraph({
                 {selected.live ? t.statusRunning : selected.span.kind === "error" ? t.statusFailed : t.statusDone}
               </span>
             </div>
-            <p className="mt-0.5 truncate text-xs leading-4 text-white/50">
+            <p className="mt-0.5 truncate text-xs leading-4 text-white/50 light:text-black/60">
               {t.kinds[selected.span.kind]}
               {modelOf(selected) && ` · ${modelOf(selected)}`}
             </p>
             <span aria-hidden className="my-2.5 block h-[0.5px] bg-white/8" />
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs leading-[18px] tabular-nums">
-              <dt className="text-white/50">{t.total}</dt>
+              <dt className="text-white/50 light:text-black/60">{t.total}</dt>
               <dd className="text-right text-white/82">{formatDuration(selected.end - selected.start)}</dd>
-              <dt className="text-white/50">{t.self}</dt>
+              <dt className="text-white/50 light:text-black/60">{t.self}</dt>
               <dd className="flex justify-end gap-1 text-white/82">
                 <span>{formatDuration(selfOf(selected))}</span>
-                <span className="text-white/50">{`· ${Math.round((selfOf(selected) / Math.max(1e-9, selected.end - selected.start)) * 100)}%`}</span>
+                <span className="text-white/50 light:text-black/60">{`· ${Math.round((selfOf(selected) / Math.max(1e-9, selected.end - selected.start)) * 100)}%`}</span>
               </dd>
               {selected.tokens !== undefined && (
                 <>
-                  <dt className="text-white/50">{t.metrics.tokens}</dt>
+                  <dt className="text-white/50 light:text-black/60">{t.metrics.tokens}</dt>
                   <dd className="text-right text-white/82">{formatTokens(selected.tokens)}</dd>
                 </>
               )}
               {selected.cost !== undefined && (
                 <>
-                  <dt className="text-white/50">{t.metrics.cost}</dt>
+                  <dt className="text-white/50 light:text-black/60">{t.metrics.cost}</dt>
                   <dd className="text-right text-white/82">{formatCost(selected.cost)}</dd>
                 </>
               )}

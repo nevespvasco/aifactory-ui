@@ -173,7 +173,7 @@ export function AgentChatRail(props: AgentChatRailProps) {
             </div>
             <div className="mx-4 mt-[1.375rem] flex h-9 items-center rounded-lg border border-line bg-[#161618] text-[0.875rem]">
               <span className="w-[4.125rem] border-r border-line text-center text-fg">{p.cell.ref}</span>
-              <span className="px-3 text-[#909096]">fx</span>
+              <span className="px-3 text-[#909096] light:text-[#68686e]">fx</span>
               <span className="text-fg">{p.cell.value}</span>
             </div>
             <div className="mt-1 flex-1 overflow-hidden border-t border-line text-[0.8125rem] leading-7">
@@ -185,7 +185,7 @@ export function AgentChatRail(props: AgentChatRailProps) {
               </div>
               {Array.from({ length: p.rowCount }, (_, r) => (
                 <div key={r} className="flex h-7 border-b border-line">
-                  <span className={cn("w-[2.1875rem] shrink-0 bg-[#1c1c1e] text-center text-[0.8125rem] text-[#909096]", r === 1 && "bg-[#26354f] text-fg")}>{r + 1}</span>
+                  <span className={cn("w-[2.1875rem] shrink-0 bg-[#1c1c1e] text-center text-[0.8125rem] text-[#909096] light:text-[#68686e]", r === 1 && "bg-[#26354f] text-fg")}>{r + 1}</span>
                   {p.columns.map((c, i) => (
                     <span
                       key={c}

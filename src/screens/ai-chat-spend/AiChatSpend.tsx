@@ -194,12 +194,12 @@ function BarCard({ c, fmt, onBarSelect }: { c: AiChatSpendProps["chart"]; fmt: A
         <figcaption className="absolute left-[21.3px] top-[18.7px] flex items-center gap-[8.5px] text-[13.77px] leading-[17px] tabular-nums text-white/62 @max-[34rem]/main:right-3.5 @max-[34rem]/main:flex-wrap @max-[34rem]/main:gap-y-1">
           {c.period}
           <span className="font-medium text-white">{c.total}</span>
-          <span className="rounded-[6px] bg-[#5fc88a]/14 px-[6px] py-[3.5px] text-[#5fd08f] light:text-[#1e8a4f]">{growth(c.growth)}</span>
+          <span className="rounded-[6px] bg-[#5fc88a]/14 px-[6px] py-[3.5px] text-[#5fd08f] light:text-[#197a45]">{growth(c.growth)}</span>
         </figcaption>
         {c.yTicks.map((v) => (
           <div key={v} aria-hidden>
             <span className="absolute left-[67.4px] w-[716px] border-t-[0.5px] border-white/8" style={{ top: at(v) }} />
-            <span className="absolute left-0 w-[57.2px] -translate-y-1/2 text-right text-[12.71px] leading-[16px] tabular-nums text-white/50" style={{ top: at(v) }}>{fmt(v, "barAxis")}</span>
+            <span className="absolute left-0 w-[57.2px] -translate-y-1/2 text-right text-[12.71px] leading-[16px] tabular-nums text-white/50 light:text-black/60" style={{ top: at(v) }}>{fmt(v, "barAxis")}</span>
           </div>
         ))}
         <div role="group" aria-label={c.groupLabel ?? c.hint} className="absolute left-[67.4px] flex w-[716px] gap-[13.6px] px-[8.5px]" style={{ top: PLOT_TOP, height: PLOT_H }}>
@@ -213,7 +213,7 @@ function BarCard({ c, fmt, onBarSelect }: { c: AiChatSpendProps["chart"]; fmt: A
                 onClick={() => onBarSelect?.(b.label)}
                 className={cn("flex h-full shrink-0 flex-col items-center justify-end", COL_W)}
               >
-                <span className="mb-[7.7px] text-[12.71px] leading-[16px] tabular-nums text-white/50">{b.total}</span>
+                <span className="mb-[7.7px] text-[12.71px] leading-[16px] tabular-nums text-white/50 light:text-black/60">{b.total}</span>
                 <span className="flex w-[67.4px] flex-col-reverse gap-[1.7px]">
                   {b.segments.map((v, k) => (
                     <i key={k} className="block" style={{ height: `${(v / span) * PLOT_H}px`, background: b.colors[k] }} />

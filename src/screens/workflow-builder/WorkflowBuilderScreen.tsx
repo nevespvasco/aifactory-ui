@@ -296,7 +296,7 @@ export function WorkflowBuilderScreen({
           </div>
           {p.library.sections.map((s, i) => (
             <section key={s.id} className={cn(i > 0 && "mt-[0.5rem] border-t border-line pt-[0.6875rem]", i === 0 && "mt-[0.1875rem]")}>
-              <h4 className="flex items-baseline gap-1.5 px-1 pb-[0.4375rem] text-[0.6875rem] uppercase leading-4 tracking-[0.06em] text-[#909096]">
+              <h4 className="flex items-baseline gap-1.5 px-1 pb-[0.4375rem] text-[0.6875rem] uppercase leading-4 tracking-[0.06em] text-[#909096] light:text-[#68686e]">
                 {s.label}
                 <span className="tracking-normal">{s.items.length}</span>
               </h4>

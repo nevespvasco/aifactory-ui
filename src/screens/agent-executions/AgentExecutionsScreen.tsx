@@ -236,12 +236,12 @@ export function AgentExecutionsScreen({
               <>
                 <div className="mt-4">
                   <KeyValue label={labels.started}>
-                    {hms(sel.start)} <span className="text-[#909096]">{labels.ago(Math.max(0, Math.round(now - sel.start)))}</span>
+                    {hms(sel.start)} <span className="text-[#909096] light:text-[#68686e]">{labels.ago(Math.max(0, Math.round(now - sel.start)))}</span>
                   </KeyValue>
                   <KeyValue label={labels.took}>{labels.soFar(Math.max(0, Math.round(now - sel.start)))}</KeyValue>
                   <KeyValue label={labels.trigger}>{d.trigger}</KeyValue>
                   <KeyValue label={labels.cost}>
-                    {d.cost} <span className="text-[0.8125rem] text-[#909096]">{d.tokens}</span>
+                    {d.cost} <span className="text-[0.8125rem] text-[#909096] light:text-[#68686e]">{d.tokens}</span>
                   </KeyValue>
                 </div>
                 {selState === "needs" && d.approval && (
@@ -268,7 +268,7 @@ export function AgentExecutionsScreen({
                             st === "todo" && "border-line-strong",
                           )}
                         />
-                        <span className={cn("flex-1", st === "todo" ? "text-[#909096]" : "text-fg")}>{s}</span>
+                        <span className={cn("flex-1", st === "todo" ? "text-[#909096] light:text-[#68686e]" : "text-fg")}>{s}</span>
                         {st === "run" && <span className="text-[0.8125rem] text-info">{labels.running}</span>}
                         {st === "needs" && <span className="text-[0.8125rem] text-warning">{labels.needsYou}</span>}
                       </li>
@@ -281,7 +281,7 @@ export function AgentExecutionsScreen({
                     <div className="mt-2 flex h-8 items-center gap-2 px-1 text-[0.875rem] text-fg">
                       <ChevronLeft className="size-3.5 text-[#909096]" />
                       <span className="flex-1 truncate">{d.handoffFrom}</span>
-                      <Check className="size-3.5 text-[#909096]" />
+                      <Check className="size-3.5 text-[#909096] light:text-[#68686e]" />
                     </div>
                   </>
                 )}
@@ -306,7 +306,7 @@ export function AgentExecutionsScreen({
           <div className="absolute inset-y-0 left-0 right-0 overflow-hidden" style={{ left: nameW }} aria-hidden>
             {ticks.map((t) => (
               <div key={t} className="absolute inset-y-0 border-l border-dashed border-white/[0.06]" style={{ left: x(t) - nameW }}>
-                <span className="absolute left-0 top-[1rem] -translate-x-1/2 whitespace-nowrap text-[0.8125rem] text-[#909096]">{hms(t)}</span>
+                <span className="absolute left-0 top-[1rem] -translate-x-1/2 whitespace-nowrap text-[0.8125rem] text-[#909096] light:text-[#68686e]">{hms(t)}</span>
               </div>
             ))}
           </div>

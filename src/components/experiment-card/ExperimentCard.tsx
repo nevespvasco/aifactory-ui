@@ -130,12 +130,12 @@ const defaultLabels: ExperimentCardLabels = {
 };
 
 const STATUS_STYLES: Record<ExperimentStatus, { pill: string; dot: string }> = {
-  running: { pill: "bg-[#7dcf9f]/14 text-[#5fc88a] light:bg-[#5fc88a]/8 light:text-[#1e8a4f]", dot: "" },
+  running: { pill: "bg-[#7dcf9f]/14 text-[#5fc88a] light:bg-[#5fc88a]/8 light:text-[#197a45]", dot: "" },
   paused: { pill: "bg-warning-bg text-warning", dot: "" },
   concluded: { pill: "bg-fill text-muted", dot: "" },
 };
 
-const GOOD = "bg-[#7dcf9f]/14 text-[#5fc88a] light:bg-[#5fc88a]/8 light:text-[#1e8a4f]";
+const GOOD = "bg-[#7dcf9f]/14 text-[#5fc88a] light:bg-[#5fc88a]/8 light:text-[#197a45]";
 const BAD = "bg-[#ff6b5f]/14 text-[#ff8a7a] light:bg-[#f04438]/8 light:text-[#f04438]";
 const MINUS = "−";
 const EASE_QUINT = "ease-out-quint";

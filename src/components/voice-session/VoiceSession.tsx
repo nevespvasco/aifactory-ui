@@ -276,7 +276,7 @@ const KEYFRAMES = "@keyframes ui-vsnc-menu{from{opacity:0;transform:translateY(-
 
 const itemCls =
   "flex h-8 w-full cursor-default items-center gap-2.5 rounded-sm px-2 text-left text-[13px] text-white/90 outline-none [transition:background-color_0.16s_ease] data-[highlighted]:bg-white/8 [&_svg]:size-4 [&_svg]:shrink-0";
-const groupLabelCls = "px-2 pb-[3px] pt-1.5 text-xs leading-[15px] text-white/50";
+const groupLabelCls = "px-2 pb-[3px] pt-1.5 text-xs leading-[15px] text-white/50 light:text-black/60";
 
 /** Live voice-agent session: rolling transcript, scrolling dual waveform and a voice-to-voice latency breakdown, replayed from timed segments. */
 export function VoiceSession({
@@ -469,7 +469,7 @@ export function VoiceSession({
             </span>
           )}
           <h3 className="text-[13px] font-medium leading-4 text-white">{name}</h3>
-          {description != null && <span className="ml-2 text-[13px] leading-4 text-white/50">{description}</span>}
+          {description != null && <span className="ml-2 text-[13px] leading-4 text-white/50 light:text-black/60">{description}</span>}
           {showSettings &&
             (menu ? (
               <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
@@ -492,7 +492,7 @@ export function VoiceSession({
                             onSelect={(e) => e.preventDefault()}
                             className={itemCls}
                           >
-                            <span className="text-white/50">{t.icon}</span>
+                            <span className="text-white/50 light:text-black/60">{t.icon}</span>
                             <span className="flex-1">{t.label}</span>
                             <DropdownMenu.ItemIndicator>
                               <Check strokeWidth={1.75} />
@@ -525,7 +525,7 @@ export function VoiceSession({
                       <div className="mt-1 border-t border-white/10 pt-1">
                         {menu.actions.map((a) => (
                           <DropdownMenu.Item key={a.id} onSelect={() => onMenuAction?.(a.id)} className={itemCls}>
-                            <span className="text-white/50">{a.icon}</span>
+                            <span className="text-white/50 light:text-black/60">{a.icon}</span>
                             <span className="flex-1">{a.label}</span>
                           </DropdownMenu.Item>
                         ))}
@@ -561,7 +561,7 @@ export function VoiceSession({
                   {r.spoken.map((w, i) => (
                     <span key={i}>{i < n - 1 || r.ahead.length ? `${w} ` : w}</span>
                   ))}
-                  {r.ahead.length > 0 && <span className="text-white/50">{r.ahead.join(" ")}</span>}
+                  {r.ahead.length > 0 && <span className="text-white/50 light:text-black/60">{r.ahead.join(" ")}</span>}
                 </span>
               </li>
             );
@@ -577,7 +577,7 @@ export function VoiceSession({
               <span className="ml-1.5 text-xs leading-[15px] text-white/62">{sp.name}</span>
             </div>
           ))}
-          <canvas ref={canvasRef} role="img" aria-label={text.waveform} className="absolute left-[72px] top-0 block text-white/50 [--label:var(--color-white)]" style={{ width: WAVE_W, height: 84 }} />
+          <canvas ref={canvasRef} role="img" aria-label={text.waveform} className="absolute left-[72px] top-0 block text-white/50 light:text-black/60 [--label:var(--color-white)]" style={{ width: WAVE_W, height: 84 }} />
         </div>
       </div>
 
@@ -585,8 +585,8 @@ export function VoiceSession({
         <div className="flex items-center">
           <p className="flex items-baseline">
             <b className="text-xl font-medium leading-6 tracking-[-0.2px] text-white">{liveMs}</b>
-            <span className="ml-1 text-xs leading-[15px] text-white/50">{text.msUnit}</span>
-            <span className="ml-[9.5px] text-xs leading-[15px] text-white/50">{text.voiceToVoice}</span>
+            <span className="ml-1 text-xs leading-[15px] text-white/50 light:text-black/60">{text.msUnit}</span>
+            <span className="ml-[9.5px] text-xs leading-[15px] text-white/50 light:text-black/60">{text.voiceToVoice}</span>
           </p>
           <span
             className={cn(

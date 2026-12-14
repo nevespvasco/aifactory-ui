@@ -82,7 +82,7 @@ export function Caption({ children, count, className }: { children: ReactNode; c
   return (
     <h2 className={cn("flex items-center gap-[6.8px] text-[12.71px] font-medium leading-[18px] text-muted", className)}>
       {children}
-      {count !== undefined && <span className="tabular-nums text-[#909096]">{count}</span>}
+      {count !== undefined && <span className="tabular-nums text-[#909096] light:text-[#68686e]">{count}</span>}
     </h2>
   );
 }

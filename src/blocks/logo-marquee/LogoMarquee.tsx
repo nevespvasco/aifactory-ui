@@ -78,7 +78,7 @@ export function LogoMarquee({ eyebrow, rows, pauseOnHover = false, width = 812, 
   return (
     <section className={cn("flex max-w-full flex-col items-center", className)}>
       <style>{KEYFRAMES}</style>
-      {eyebrow && <p className="mb-8 text-[0.6875rem] font-medium uppercase leading-4 tracking-normal text-[#909096]">{eyebrow}</p>}
+      {eyebrow && <p className="mb-8 text-[0.6875rem] font-medium uppercase leading-4 tracking-normal text-[#909096] light:text-[#68686e]">{eyebrow}</p>}
       <div
         className="group/marquee flex flex-col gap-10"
         style={{

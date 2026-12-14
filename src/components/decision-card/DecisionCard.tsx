@@ -238,7 +238,7 @@ export function DecisionCardView({
       {/* header */}
       <div className="flex h-6 items-center gap-2 pl-3 pr-2">
         {badgeLabel && (
-          <span className="rounded-[5px] bg-[#fb6a00]/14 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-[#ffb35c] light:bg-[#ff9c00]/16 light:text-[#b25e00]">
+          <span className="rounded-[5px] bg-[#fb6a00]/14 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-[#ffb35c] light:bg-[#ff9c00]/16 light:text-[#9a5200]">
             {badgeLabel}
           </span>
         )}
@@ -557,7 +557,7 @@ export function DecisionCard({
         >
           {live}
           {badgeLabel && (
-            <span className="rounded-[5px] bg-[#fb6a00]/14 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-[#ffb35c] light:bg-[#ff9c00]/16 light:text-[#b25e00]">
+            <span className="rounded-[5px] bg-[#fb6a00]/14 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-[#ffb35c] light:bg-[#ff9c00]/16 light:text-[#9a5200]">
               {badgeLabel}
             </span>
           )}

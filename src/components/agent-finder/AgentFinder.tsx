@@ -380,7 +380,7 @@ function StatRows({
             key={s.label}
             className="flex h-[26px] items-center justify-between gap-3 text-[12px] leading-[15px] [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.06)]"
           >
-            <dt className="truncate text-white/50">{s.label}</dt>
+            <dt className="truncate text-white/50 light:text-black/60">{s.label}</dt>
             <dd
               className={cn(
                 "flex shrink-0 items-center gap-[5px] tabular-nums",
@@ -646,7 +646,7 @@ export function AgentFinder({
               {title}
             </b>
             {subtitle && (
-              <span className="block truncate text-[11px] leading-[14px] tabular-nums text-white/50">
+              <span className="block truncate text-[11px] leading-[14px] tabular-nums text-white/50 light:text-black/60">
                 {subtitle}
               </span>
             )}
@@ -680,7 +680,7 @@ export function AgentFinder({
               </button>
             ))}
           </span>
-          <label className="ml-2.5 flex h-7 w-[170px] shrink-0 items-center gap-1.5 rounded-[7px] bg-white/7 px-[9px] text-white/50 [box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0)] transition-[background-color,box-shadow] duration-[160ms] ease-[ease] focus-within:bg-surface focus-within:[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.24)]">
+          <label className="ml-2.5 flex h-7 w-[170px] shrink-0 items-center gap-1.5 rounded-[7px] bg-white/7 px-[9px] text-white/50 light:text-black/60 [box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0)] transition-[background-color,box-shadow] duration-[160ms] ease-[ease] focus-within:bg-surface focus-within:[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.24)]">
             <Search
               aria-hidden
               className="size-[13px] shrink-0"
@@ -709,7 +709,7 @@ export function AgentFinder({
             {shown.length === 0 ? (
               <p
                 role="presentation"
-                className="px-6 py-10 text-center text-[0.78125rem] text-white/50"
+                className="px-6 py-10 text-center text-[0.78125rem] text-white/50 light:text-black/60"
               >
                 {t.noMatch(query)}
               </p>
@@ -915,7 +915,7 @@ export function AgentFinder({
             <p className="mt-[9px] max-w-full shrink-0 truncate text-[15px] leading-[18px] font-semibold text-white/88 light:text-black/85">
               {selected ? selected.name : title}
             </p>
-            <p className="mt-[3px] max-w-full shrink-0 text-left text-[12px] leading-[15px] text-white/50">
+            <p className="mt-[3px] max-w-full shrink-0 text-left text-[12px] leading-[15px] text-white/50 light:text-black/60">
               {inspectorSubtitle}
             </p>
             {(selected ? selected.detail : subtitle) && (
@@ -940,7 +940,7 @@ export function AgentFinder({
             <FinderFolder size={14} />
             <span className="leading-4">{title}</span>
           </button>
-          <span role="status" className="ml-auto shrink-0 text-white/50">
+          <span role="status" className="ml-auto shrink-0 text-white/50 light:text-black/60">
             {t.itemSummary(
               agents.length,
               running,

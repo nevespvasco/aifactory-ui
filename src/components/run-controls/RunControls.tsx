@@ -553,7 +553,7 @@ export function RunControls({
                       <Fragment key={i}>
                         {b.steer && (
                           <>
-                            <span className="relative -top-[4.5px] mr-1 ml-1 inline-flex h-5 items-center gap-1 rounded-[999px] bg-[#4fb0fe]/16 pr-[7px] pl-[5px] align-middle text-xs text-[#4fb0fe] light:text-[#0070d6] animate-pop-in">
+                            <span className="relative -top-[4.5px] mr-1 ml-1 inline-flex h-5 items-center gap-1 rounded-[999px] bg-[#4fb0fe]/16 pr-[7px] pl-[5px] align-middle text-xs text-[#4fb0fe] light:text-[#005bb0] animate-pop-in">
                               <CornerDownRight className="size-3.5" strokeWidth={1.75} />
                               <span>{b.steer}</span>
                             </span>

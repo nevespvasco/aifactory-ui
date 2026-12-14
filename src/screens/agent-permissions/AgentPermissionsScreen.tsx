@@ -286,7 +286,7 @@ export function AgentPermissionsScreen({
               ))}
             </ul>
             <Caption className="mt-5">{redLines.title}</Caption>
-            <p className="mt-0.5 text-[0.8125rem] text-[#909096]">{redLines.hint}</p>
+            <p className="mt-0.5 text-[0.8125rem] text-[#909096] light:text-[#68686e]">{redLines.hint}</p>
             <ul className="mt-2 overflow-hidden rounded-xl border border-line bg-surface">
               {redLines.items.map((r) => (
                 <li key={r.id} className="flex h-[3.4375rem] items-center gap-3 border-b border-line/60 px-3 last:border-0">

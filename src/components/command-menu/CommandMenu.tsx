@@ -117,7 +117,7 @@ export function CommandKbd({
   return (
     <kbd
       className={cn(
-        "inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] px-[5px] transition-colors font-sans text-[11px] leading-[14px] font-medium text-white/50 [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.12)]",
+        "inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] px-[5px] transition-colors font-sans text-[11px] leading-[14px] font-medium text-white/50 light:text-black/60 [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.12)]",
         className,
       )}
     >
@@ -314,14 +314,14 @@ function Panel({
           />
         )}
         {visible.length === 0 && (
-          <p className="px-3 py-8 text-center text-sm text-white/50">
+          <p className="px-3 py-8 text-center text-sm text-white/50 light:text-black/60">
             {emptyLabel}
           </p>
         )}
         {visible.map((g) => (
           <div key={g.id} role="group" aria-label={g.heading}>
             <div className="px-2 pt-3 pb-1.5">
-              <span className="block w-fit text-[10px] leading-3 font-medium tracking-[0.5px] text-white/50 uppercase">
+              <span className="block w-fit text-[10px] leading-3 font-medium tracking-[0.5px] text-white/50 light:text-black/60 uppercase">
                 {g.heading}
               </span>
             </div>
@@ -365,7 +365,7 @@ function Panel({
                   )}
                   <span className="truncate text-white/90">{item.label}</span>
                   {item.hint && (
-                    <span className="-ml-0.5 truncate text-white/50">
+                    <span className="-ml-0.5 truncate text-white/50 light:text-black/60">
                       {item.hint}
                     </span>
                   )}
@@ -392,7 +392,7 @@ function Panel({
       </div>
 
       {footerHint !== null && (
-        <div className="flex h-10 shrink-0 items-center justify-between border-t border-white/8 px-3 text-xs leading-[15px] text-white/50">
+        <div className="flex h-10 shrink-0 items-center justify-between border-t border-white/8 px-3 text-xs leading-[15px] text-white/50 light:text-black/60">
           <span aria-live="polite" className="flex items-center gap-1.5">
             {ran ? (
               <span

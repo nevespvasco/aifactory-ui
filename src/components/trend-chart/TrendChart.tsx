@@ -375,7 +375,7 @@ export function TrendChart({
       <div {...rest} className={cn("@container flex w-full max-w-[36.25rem] flex-col gap-3 tabular-nums", className)}>
         <section className="rounded-[10px] bg-surface px-4 pb-3 pt-3.5 ring-card">
           <h3 className="text-[0.8125rem] font-medium leading-5 text-white/62">{title}</h3>
-          <p className="mt-1.5 text-[0.8125rem] text-white/50">{text.empty}</p>
+          <p className="mt-1.5 text-[0.8125rem] text-white/50 light:text-black/60">{text.empty}</p>
         </section>
       </div>
     );
@@ -411,7 +411,7 @@ export function TrendChart({
                 <span
                   className={cn(
                     "flex h-5 items-center rounded-[5px] px-1.5 text-xs font-medium tracking-normal",
-                    tone === "positive" && "bg-[#7dcf9f]/[0.14] text-[#5fc88a] light:text-[#1e8a4f]",
+                    tone === "positive" && "bg-[#7dcf9f]/[0.14] text-[#5fc88a] light:text-[#197a45]",
                     tone === "negative" && "bg-danger/[0.14] text-danger",
                     tone === "neutral" && "bg-white/8 text-white/62",
                   )}
@@ -444,7 +444,7 @@ export function TrendChart({
 
         <div className="relative mt-5 pl-[38.5px]">
           {ticks.map((t, i) => (
-            <span key={i} className="absolute left-0 block w-[28.5px] -translate-y-1/2 text-right text-[11px] leading-4 text-white/50" style={{ top: (i / 2) * H }}>
+            <span key={i} className="absolute left-0 block w-[28.5px] -translate-y-1/2 text-right text-[11px] leading-4 text-white/50 light:text-black/60" style={{ top: (i / 2) * H }}>
               {formatValue(t)}
             </span>
           ))}
@@ -547,7 +547,7 @@ export function TrendChart({
               </div>
             )}
           </div>
-          <div className="relative mt-2 h-4 text-[11px] leading-4 text-white/50">
+          <div className="relative mt-2 h-4 text-[11px] leading-4 text-white/50 light:text-black/60">
             {labelIdx.map((i) => {
               const edge = i === 0 || i === n - 1;
               const left = `${(x(i) / W) * 100}%`;

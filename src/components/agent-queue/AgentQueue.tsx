@@ -729,7 +729,7 @@ export function AgentQueue({
             </p>
             <div className="relative mt-3 flex min-h-[178px] flex-1 flex-col">
               {view.queue.length === 0 && (
-                <p key="empty" className="flex flex-1 animate-[ui-fade_0.3s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center justify-center text-[13px] text-white/50">{t.nothingWaiting}</p>
+                <p key="empty" className="flex flex-1 animate-[ui-fade_0.3s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center justify-center text-[13px] text-white/50 light:text-black/60">{t.nothingWaiting}</p>
               )}
             </div>
           </div>
@@ -750,7 +750,7 @@ export function AgentQueue({
                     <span className="flex size-6 shrink-0 items-center justify-center rounded-[5px] bg-card text-white/62 ring-card [&>svg]:size-3.5">{w.icon}</span>
                     <span className="w-[107px] shrink-0 truncate text-[13px] font-medium text-white">{w.name}</span>
                     <span
-                      className="flex h-7 min-w-0 flex-1 items-center rounded-sm pl-2.5 text-[12px] text-white/50 ring-inset-soft"
+                      className="flex h-7 min-w-0 flex-1 items-center rounded-sm pl-2.5 text-[12px] text-white/50 light:text-black/60 ring-inset-soft"
                       style={{ backgroundImage: "repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.14) 0 1px, transparent 1px 5px)" }}
                     >
                       {(idle || r.finishedAt !== undefined) && <span>{limited || paused ? t.paused : t.idle}</span>}

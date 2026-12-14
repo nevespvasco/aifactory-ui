@@ -120,7 +120,7 @@ function FilterPills({ items, label, value, defaultValue, onValueChange }: { ite
 function SearchField({ placeholder, width, value, defaultValue, onValueChange }: { placeholder: string; width: number; value?: string; defaultValue?: string; onValueChange?: (v: string) => void }) {
   const [query, setQuery] = useControllableState<string>({ value, defaultValue: defaultValue ?? "", onChange: onValueChange });
   return (
-    <label className="flex h-[1.8125rem] items-center gap-2 rounded-lg bg-surface px-2.5 text-[0.875rem] text-[#909096] focus-within:ring-1 focus-within:ring-line-strong" style={{ width, maxWidth: "100%" }}>
+    <label className="flex h-[1.8125rem] items-center gap-2 rounded-lg bg-surface px-2.5 text-[0.875rem] text-[#909096] light:text-[#68686e] focus-within:ring-1 focus-within:ring-line-strong" style={{ width, maxWidth: "100%" }}>
       <Search className="size-4 shrink-0 stroke-[1.5]" />
       <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={placeholder} aria-label={placeholder} className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-[#909096]" />
     </label>
@@ -129,7 +129,7 @@ function SearchField({ placeholder, width, value, defaultValue, onValueChange }:
 
 function SectionLabel({ children, count }: { children: ReactNode; count: number }) {
   return (
-    <div className="flex items-baseline gap-2 text-[0.75rem] uppercase leading-4 tracking-[0.06em] text-[#909096]">
+    <div className="flex items-baseline gap-2 text-[0.75rem] uppercase leading-4 tracking-[0.06em] text-[#909096] light:text-[#68686e]">
       <span>{children}</span>
       <span>{count}</span>
     </div>

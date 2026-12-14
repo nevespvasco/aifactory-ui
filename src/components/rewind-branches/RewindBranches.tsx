@@ -657,7 +657,7 @@ export function RewindBranches({
             <span
               key={s}
               aria-hidden
-              className={cn("absolute top-[9px] text-[11px] leading-[14px] tabular-nums text-white/50", s > 0 && "-translate-x-1/2")}
+              className={cn("absolute top-[9px] text-[11px] leading-[14px] tabular-nums text-white/50 light:text-black/60", s > 0 && "-translate-x-1/2")}
               style={{ left: x(s) }}
             >
               {clockText(s)}
@@ -721,7 +721,7 @@ export function RewindBranches({
           ) : (
             <span
               aria-hidden
-              className="absolute top-[0.5625rem] flex h-[0.8125rem] -translate-x-1/2 items-center rounded-[0.25rem] bg-[color-mix(in_srgb,#4fb0fe_14%,transparent)] px-[0.3125rem] text-[10px] font-medium text-[#4fb0fe] tabular-nums light:bg-[#0190fe]/10 light:text-[#0070d6]"
+              className="absolute top-[0.5625rem] flex h-[0.8125rem] -translate-x-1/2 items-center rounded-[0.25rem] bg-[color-mix(in_srgb,#4fb0fe_14%,transparent)] px-[0.3125rem] text-[10px] font-medium text-[#4fb0fe] tabular-nums light:bg-[#0190fe]/10 light:text-[#005bb0]"
               style={{ left: headX + 0.5 }}
             >
               {nowLabel}

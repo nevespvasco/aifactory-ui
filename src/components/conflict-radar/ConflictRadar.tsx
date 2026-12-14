@@ -207,7 +207,7 @@ export function ConflictRadar({
           type="button"
           aria-live="polite"
           onClick={onStatusClick}
-          className="inline-flex h-6 cursor-default items-center rounded-[6px] bg-card px-2 text-[12px] font-medium text-white/50 ring-card outline-none focus-visible:ring-2 focus-visible:ring-[#4fb0fe]/60"
+          className="inline-flex h-6 cursor-default items-center rounded-[6px] bg-card px-2 text-[12px] font-medium text-white/50 light:text-black/60 ring-card outline-none focus-visible:ring-2 focus-visible:ring-[#4fb0fe]/60"
         >
           <span key={status} className="animate-[ui-crc-swap_0.32s_cubic-bezier(0.22,1,0.36,1)]">
             {status}
@@ -217,7 +217,7 @@ export function ConflictRadar({
 
       <div role="table" aria-label={tableLabel}>
         <div role="row" className="grid h-8" style={{ gridTemplateColumns: cols }}>
-          <span role="columnheader" className="flex items-center gap-3 pl-4 text-[11px] text-white/50 @max-[30rem]:gap-1.5 @max-[30rem]:pl-3 @max-[30rem]:text-[10px]">
+          <span role="columnheader" className="flex items-center gap-3 pl-4 text-[11px] text-white/50 light:text-black/60 @max-[30rem]:gap-1.5 @max-[30rem]:pl-3 @max-[30rem]:text-[10px]">
             <span className="sr-only text-[13px] text-white/62">{fileLabel}</span>
             {(["changed", "conflict", "kept"] as const).map((k) => (
               <span key={k} className="inline-flex items-center gap-[5px]">
@@ -227,7 +227,7 @@ export function ConflictRadar({
             ))}
           </span>
           {agents.map((a) => (
-            <span key={a.id} role="columnheader" className="flex items-center justify-center gap-1.5 pl-px text-[12px] text-white/50">
+            <span key={a.id} role="columnheader" className="flex items-center justify-center gap-1.5 pl-px text-[12px] text-white/50 light:text-black/60">
               <AgentTile icon={a.icon} breathe />
               <span className="@max-[30rem]:sr-only">{a.name}</span>
               {working.has(a.id) && <span className="sr-only text-[13px] text-white/62">{workingLabel}</span>}
@@ -257,7 +257,7 @@ export function ConflictRadar({
                   className={cn("mr-2.5 size-1.5 shrink-0 rounded-[50%] transition-colors duration-300", conflicted ? "bg-[#ffb15f]" : "bg-white/10 light:bg-black/6")}
                 />
                 <span className="truncate">
-                  <span className="text-white/50">{f.path.slice(0, slash)}</span>
+                  <span className="text-white/50 light:text-black/60">{f.path.slice(0, slash)}</span>
                   <span className="text-white/62">{f.path.slice(slash)}</span>
                 </span>
               </span>
@@ -338,7 +338,7 @@ export function ConflictRadar({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="absolute inset-0 m-0 grid place-items-center text-[12px] text-white/50"
+              className="absolute inset-0 m-0 grid place-items-center text-[12px] text-white/50 light:text-black/60"
             >
               <span className="animate-[ui-crc-swap_0.32s_cubic-bezier(0.22,1,0.36,1)]">{idleMessage ?? `Watching ${agents.length} agents for overlaps`}</span>
             </motion.p>

@@ -65,7 +65,7 @@ export const Overview: Story = {
         <div className="flex items-center gap-2.5">
           <AgentGlyph />
           <span className="text-[13px] leading-4 font-medium text-white">Research agent</span>
-          <span className="-ml-0.5 text-xs text-white/50">2m</span>
+          <span className="-ml-0.5 text-xs text-white/50 light:text-black/60">2m</span>
         </div>
         <p className="mt-2.5 text-[13px] leading-5 text-fg-soft">Three of the five competitors raised prices this quarter, by 8 to 15%. Linear and Height moved seats to annual billing only; the others kept monthly plans.</p>
         <div className="mt-2.5 flex items-center justify-between">

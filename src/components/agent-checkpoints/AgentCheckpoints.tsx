@@ -121,8 +121,8 @@ export function AgentCheckpoints({
       <div className="flex h-[2.375rem] items-start gap-2 pl-3.5 pr-3.5 pt-3.5">
         <CheckpointsGlyph />
         <h3 className="text-[0.8125rem] font-medium leading-4 text-white">{title}</h3>
-        {subtitle && <p className="min-w-0 flex-1 truncate text-[0.8125rem] leading-4 text-white/50">{subtitle}</p>}
-        <p role="status" aria-live="polite" className="ml-auto mr-[1.5px] shrink-0 text-xs tabular-nums leading-[0.9375rem] text-white/50">
+        {subtitle && <p className="min-w-0 flex-1 truncate text-[0.8125rem] leading-4 text-white/50 light:text-black/60">{subtitle}</p>}
+        <p role="status" aria-live="polite" className="ml-auto mr-[1.5px] shrink-0 text-xs tabular-nums leading-[0.9375rem] text-white/50 light:text-black/60">
           {count} {count === 1 ? "checkpoint" : "checkpoints"}
           {last?.cost ? ` · ${last.cost}` : ""}
         </p>
@@ -224,7 +224,7 @@ export function AgentCheckpoints({
                       </span>
                     </span>
                   )}
-                  <span className="shrink-0 text-right text-xs leading-[0.9375rem] tabular-nums text-white/50">{c.time}</span>
+                  <span className="shrink-0 text-right text-xs leading-[0.9375rem] tabular-nums text-white/50 light:text-black/60">{c.time}</span>
                 </Row>
               </li>
             );

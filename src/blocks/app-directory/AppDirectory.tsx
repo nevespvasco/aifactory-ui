@@ -192,7 +192,7 @@ export function AppDirectory({
             )}
           </p>
         </div>
-        {status && <span className="mt-2 text-[0.8125rem] text-[#909096]">{status}</span>}
+        {status && <span className="mt-2 text-[0.8125rem] text-[#909096] light:text-[#68686e]">{status}</span>}
       </header>
       <div className="mt-7 flex items-center gap-4">
         <label className="flex h-8 flex-1 items-center gap-2.5 rounded-lg bg-[#262628] px-3 text-muted focus-within:ring-1 focus-within:ring-white/25">
@@ -224,14 +224,14 @@ export function AppDirectory({
             >
               <span className="text-[#909096] [&_svg]:size-4 [&_svg]:stroke-[1.5]">{c.icon}</span>
               {c.label}
-              <span className="ml-auto text-[0.8125rem] font-normal text-[#909096]">{c.count}</span>
+              <span className="ml-auto text-[0.8125rem] font-normal text-[#909096] light:text-[#68686e]">{c.count}</span>
             </button>
           ))}
         </nav>
         <div className="min-w-0 flex-1">
           <h3 className="mb-3 flex h-6 items-center gap-1.5 text-[0.875rem] font-medium text-fg">
             {current?.label}
-            <span className="font-normal text-[#909096]">{current?.count}</span>
+            <span className="font-normal text-[#909096] light:text-[#68686e]">{current?.count}</span>
           </h3>
           <ul className="grid grid-cols-3 gap-3 @max-[45rem]:grid-cols-2 @max-[32rem]:grid-cols-1">
             {list.map((a) => (
@@ -250,7 +250,7 @@ export function AppDirectory({
                       {a.name}
                       {a.verified && <BadgeCheck aria-label={text.verified} className="size-4 fill-[#4aa3ff] text-[#1b1b1d]" />}
                     </p>
-                    <p className="text-[0.8125rem] leading-5 text-[#909096]">{a.by}</p>
+                    <p className="text-[0.8125rem] leading-5 text-[#909096] light:text-[#68686e]">{a.by}</p>
                   </div>
                 </div>
                 <p className="mt-4 line-clamp-2 text-[0.8125rem] leading-5 text-muted">{a.description}</p>
@@ -273,7 +273,7 @@ export function AppDirectory({
                 <div className="flex items-start justify-between">
                   <div>
                     <p className="text-[0.875rem] font-medium leading-5 text-fg">{discover.title}</p>
-                    <p className="text-[0.8125rem] leading-5 text-[#909096]">{discover.caption}</p>
+                    <p className="text-[0.8125rem] leading-5 text-[#909096] light:text-[#68686e]">{discover.caption}</p>
                   </div>
                   <span className="flex -space-x-1.5">
                     {discover.icons.map((ic, i) => (

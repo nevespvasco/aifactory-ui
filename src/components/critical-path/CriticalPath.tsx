@@ -625,7 +625,7 @@ export function CriticalPath({
       <div className="flex items-center justify-between gap-3 border-b border-white/8 pt-3 pr-3 pb-3 pl-4">
         <div className="min-w-0 flex-1">
           <span className="block truncate text-[13px] leading-5 font-medium text-white/92 light:text-black/88">{title}</span>
-          <span className="block truncate text-[12px] leading-4 text-white/50 tabular-nums" aria-live="polite">
+          <span className="block truncate text-[12px] leading-4 text-white/50 light:text-black/60 tabular-nums" aria-live="polite">
             {subtitle ?? defaultSubtitle}
           </span>
         </div>
@@ -652,7 +652,7 @@ export function CriticalPath({
           className="relative"
           style={{ minWidth: CARD_W, height: groupH }}
         >
-          <div className="absolute top-0 left-0 flex h-7 w-[168px] items-center pl-4 text-[10px] leading-3 font-medium tracking-[0.5px] text-white/50 uppercase">
+          <div className="absolute top-0 left-0 flex h-7 w-[168px] items-center pl-4 text-[10px] leading-3 font-medium tracking-[0.5px] text-white/50 light:text-black/60 uppercase">
             {agentColumnLabel}
           </div>
 
@@ -683,7 +683,7 @@ export function CriticalPath({
               className={cn("absolute w-[0.5px]", i === 0 ? "bg-white/12" : "bg-white/5")}
               style={{ left: AGENT_COL + x(s), top: HEAD_H, height: rowsH }}
             >
-              <span className="absolute -top-[22px] left-[5px] text-[12px] leading-4 whitespace-nowrap text-white/50 tabular-nums">
+              <span className="absolute -top-[22px] left-[5px] text-[12px] leading-4 whitespace-nowrap text-white/50 light:text-black/60 tabular-nums">
                 {formatDuration(s, false)}
               </span>
             </span>
@@ -827,7 +827,7 @@ export function CriticalPath({
 
           {hint && (
             <div className="absolute pt-2.5" style={{ left: AGENT_COL, top: HEAD_H + rowsH, height: HINT_H }}>
-              <span className="block text-[12px] leading-4 whitespace-nowrap text-white/50">{hint}</span>
+              <span className="block text-[12px] leading-4 whitespace-nowrap text-white/50 light:text-black/60">{hint}</span>
             </div>
           )}
         </div>
@@ -844,7 +844,7 @@ export function CriticalPath({
         >
           <div className="flex h-5 items-baseline gap-2">
             <span className="min-w-0 flex-1 truncate text-[13px] leading-5 font-medium text-white/92">{nameOf(sel.id)}</span>
-            <span className="shrink-0 text-white/50">{t.kind[sel.kind ?? "agent"]}</span>
+            <span className="shrink-0 text-white/50 light:text-black/60">{t.kind[sel.kind ?? "agent"]}</span>
           </div>
           {selAgent && (
             <div className="mt-1 flex h-4 items-center gap-1.5">
@@ -852,7 +852,7 @@ export function CriticalPath({
               <span className="text-white/62">{selAgent.name}</span>
               {selAgent.model && (
                 <>
-                  <span aria-hidden className="text-white/50">
+                  <span aria-hidden className="text-white/50 light:text-black/60">
                     ·
                   </span>
                   <span aria-hidden className="flex size-3 items-center justify-center text-white/90 [&_svg]:size-full">
@@ -863,27 +863,27 @@ export function CriticalPath({
               )}
             </div>
           )}
-          {sel.detail && <p className="mt-2 text-white/50">{sel.detail}</p>}
+          {sel.detail && <p className="mt-2 text-white/50 light:text-black/60">{sel.detail}</p>}
           <dl className="mt-2 flex flex-col gap-1 border-t border-white/8 pt-2">
             <div className="grid grid-cols-[64px_1fr] gap-x-2">
-              <dt className="text-white/50">{t.durationRow}</dt>
+              <dt className="text-white/50 light:text-black/60">{t.durationRow}</dt>
               <dd className="text-white/90 tabular-nums">{formatSeconds(sel.end - sel.start)}</dd>
             </div>
             <div className="grid grid-cols-[64px_1fr] gap-x-2">
-              <dt className="text-white/50">{t.slackRow}</dt>
+              <dt className="text-white/50 light:text-black/60">{t.slackRow}</dt>
               <dd className="text-white/90 tabular-nums">
                 {critical.has(sel.id) ? t.noSlack : t.slack(formatSeconds(slack.get(sel.id) ?? 0))}
               </dd>
             </div>
             {(after.get(sel.id)?.length ?? 0) > 0 && (
               <div className="grid grid-cols-[64px_1fr] gap-x-2">
-                <dt className="text-white/50">{t.afterRow}</dt>
+                <dt className="text-white/50 light:text-black/60">{t.afterRow}</dt>
                 <dd className="text-white/90 tabular-nums">{after.get(sel.id)!.map(nameOf).join(", ")}</dd>
               </div>
             )}
             {(unblocks.get(sel.id)?.length ?? 0) > 0 && (
               <div className="grid grid-cols-[64px_1fr] gap-x-2">
-                <dt className="text-white/50">{t.unblocksRow}</dt>
+                <dt className="text-white/50 light:text-black/60">{t.unblocksRow}</dt>
                 <dd className="text-white/90 tabular-nums">{unblocks.get(sel.id)!.map(nameOf).join(", ")}</dd>
               </div>
             )}

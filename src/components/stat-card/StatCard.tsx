@@ -194,7 +194,7 @@ export function StatCard({
             <span
               className={cn(
                 "inline-flex h-5 items-center gap-1 rounded-[5px] px-1.5 font-medium",
-                flat ? "bg-fill text-fg-soft" : tone === "bad" ? "bg-[#ff6b5f]/12 text-[#ff8a7a] light:text-[#c4320a]" : "bg-[#7dcf9f]/12 text-[#5fc88a] light:text-[#1e8a4f]",
+                flat ? "bg-fill text-fg-soft" : tone === "bad" ? "bg-[#ff6b5f]/12 text-[#ff8a7a] light:text-[#c4320a]" : "bg-[#7dcf9f]/12 text-[#5fc88a] light:text-[#197a45]",
               )}
             >
               {flat ? null : (

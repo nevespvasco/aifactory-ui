@@ -186,7 +186,7 @@ export function SpinnerChecklist({
                 )}
               </span>
               <span className="min-w-0 flex-1 truncate">{c.label}</span>
-              {done && c.duration ? <span className="text-xs tabular-nums text-white/50">{c.duration}</span> : null}
+              {done && c.duration ? <span className="text-xs tabular-nums text-white/50 light:text-black/60">{c.duration}</span> : null}
             </li>
           );
         })}

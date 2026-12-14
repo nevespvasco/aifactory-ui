@@ -449,7 +449,7 @@ export function MessageActions({
 
   const versioned = total > 1;
   const counter = t.versionOf.replace("{current}", String(version)).replace("{total}", String(total));
-  const stepper = "flex h-7 w-5 shrink-0 items-center justify-center text-white/50 transition-[color,opacity] duration-[160ms] hover:text-white/90 disabled:pointer-events-none disabled:opacity-45";
+  const stepper = "flex h-7 w-5 shrink-0 items-center justify-center text-white/50 light:text-black/60 transition-[color,opacity] duration-[160ms] hover:text-white/90 disabled:pointer-events-none disabled:opacity-45";
 
   return (
     <div
@@ -490,7 +490,7 @@ export function MessageActions({
             </button>
             <span aria-label={counter} className="mr-[1.5px] flex min-w-0 items-center gap-x-[2px] text-[12px] tabular-nums">
               <Fade text={String(version)} className="ml-[1.5px] min-w-0 grid-cols-[minmax(0,1fr)] font-medium text-fg" />
-              <span className="font-normal text-white/50">/</span>
+              <span className="font-normal text-white/50 light:text-black/60">/</span>
               <Fade text={String(total)} className="mr-[1.5px] min-w-0 grid-cols-[minmax(0,1fr)] font-normal text-muted" />
             </span>
             <button type="button" aria-label={t.nextVersion} disabled={version >= total} onClick={() => setVersion(version + 1)} className={stepper}>

@@ -257,7 +257,7 @@ export function KanbanScreen({
                 )}
               >
                 {t.label}
-                <span className="text-[12.71px] font-normal tabular-nums text-white/50">{t.count}</span>
+                <span className="text-[12.71px] font-normal tabular-nums text-white/50 light:text-black/60">{t.count}</span>
               </button>
             ))}
           </div>
@@ -276,7 +276,7 @@ export function KanbanScreen({
               <div className="grid h-[44.4px] shrink-0 grid-cols-[1fr_auto_1fr] items-center px-[10.2px] pt-[1.5px]">
                 <PriorityBars priority={c.id} label={priorityLabel(c.id)} className="size-[16.2px] justify-self-start" />
                 <span className="text-[11.66px] font-medium uppercase tracking-[0.93px] text-subtle">{c.label}</span>
-                <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center justify-self-end rounded-[6px] bg-white/6 px-[7.7px] text-[12.19px] tabular-nums text-white/50">{c.tasks.length}</span>
+                <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center justify-self-end rounded-[6px] bg-white/6 px-[7.7px] text-[12.19px] tabular-nums text-white/50 light:text-black/60">{c.tasks.length}</span>
               </div>
               <ul className="flex flex-col gap-[6px] px-[4.3px] pb-1">
                 {c.tasks.map((t) => (
@@ -303,7 +303,7 @@ export function KanbanScreen({
                         <PriorityBars priority={c.id} label={priorityLabel(c.id)} className={cn("size-[16.2px] shrink-0", c.id === "done" && "text-subtle")} />
                         <span className="min-w-0 flex-1 truncate text-[13.77px] font-medium leading-[17px] text-fg">{t.title}</span>
                       </div>
-                      <p className="mt-[11.2px] line-clamp-2 pl-[24.7px] pr-[7px] text-[13.24px] leading-[20.5px] text-white/50">{t.description}</p>
+                      <p className="mt-[11.2px] line-clamp-2 pl-[24.7px] pr-[7px] text-[13.24px] leading-[20.5px] text-white/50 light:text-black/60">{t.description}</p>
                       <div className="mt-auto flex h-[17px] items-center gap-[7.7px] pl-[24.7px] text-[13.24px] text-fg-soft">
                         <StatusIcon s={t.status} />
                         <span className="flex-1">{t.statusLabel}</span>

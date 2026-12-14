@@ -148,7 +148,7 @@ function UserMark({ initials }: { initials: string }) {
   return (
     <span
       aria-hidden
-      className="inline-flex size-[22.25px] shrink-0 items-center justify-center rounded-[53px] bg-[#4fb0fe]/16 pt-[1.5px] text-[10.07px] font-medium leading-none text-[#4fb0fe] light:bg-[#0060e2]/8 light:text-[#0070d6]"
+      className="inline-flex size-[22.25px] shrink-0 items-center justify-center rounded-[53px] bg-[#4fb0fe]/16 pt-[1.5px] text-[10.07px] font-medium leading-none text-[#4fb0fe] light:bg-[#0060e2]/8 light:text-[#005bb0]"
     >
       {initials}
     </span>
@@ -338,7 +338,7 @@ export function AppNav({
         <div key={s.id} className={cn("flex flex-col", collapsed && "items-center gap-1")}>
           {s.label && !collapsed && (
             <div
-              className="px-[6.75px] pb-[4.5px] pt-[6.75px] text-[13.24px] leading-[17px] text-white/50"
+              className="px-[6.75px] pb-[4.5px] pt-[6.75px] text-[13.24px] leading-[17px] text-white/50 light:text-black/60"
               style={labelGap === undefined ? undefined : { paddingBottom: labelGap }}
             >
               {s.label}
@@ -493,7 +493,7 @@ export function AppShell({
             aria-expanded={searchExpanded}
             aria-label={rail ? searchPlaceholder : undefined}   // expanded: the visible text is the accessible name
             className={cn(
-              "flex shrink-0 items-center rounded-[8.5px] bg-surface text-[13.77px] text-white/50 outline-none ring-card transition-[color,box-shadow] hover:text-white/62",
+              "flex shrink-0 items-center rounded-[8.5px] bg-surface text-[13.77px] text-white/50 light:text-black/60 outline-none ring-card transition-[color,box-shadow] hover:text-white/62",
               "hover:[box-shadow:0_0_0_0.5px_rgba(255,255,255,0.16),0_1px_2px_0_rgba(0,0,0,0.4)] focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60",
               rail ? "mb-3 size-8 justify-center" : "mb-[12.75px] h-[31.5px] w-full gap-[8.5px] pl-[8.5px] pr-[6px]",
             )}
@@ -504,7 +504,7 @@ export function AppShell({
               <>
                 <span className="flex-1 truncate text-left">{searchPlaceholder}</span>
                 {searchShortcut && (
-                  <kbd className="rounded-[4.25px] px-[4.6px] font-sans text-[11.66px] leading-[14.5px] text-white/50 ring-inset">{searchShortcut}</kbd>
+                  <kbd className="rounded-[4.25px] px-[4.6px] font-sans text-[11.66px] leading-[14.5px] text-white/50 light:text-black/60 ring-inset">{searchShortcut}</kbd>
                 )}
               </>
             )}

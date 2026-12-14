@@ -96,7 +96,7 @@ function RecentRuns({ initial = "loading", animated = true }: { initial?: "data"
                   <span className="text-[13px] leading-5 text-fg">{r.name}</span>
                   <span className="text-[12px] leading-4 text-muted">{r.detail}</span>
                 </div>
-                <span className="min-w-6 text-right text-[12px] tabular-nums leading-5 text-white/50">{r.when}</span>
+                <span className="min-w-6 text-right text-[12px] tabular-nums leading-5 text-white/50 light:text-black/60">{r.when}</span>
               </>
             )}
           </div>

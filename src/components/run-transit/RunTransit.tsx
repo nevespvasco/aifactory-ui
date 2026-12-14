@@ -226,7 +226,7 @@ export function RunTransit({
               {etaLabel}
               {etaText != null && (
                 <>
-                  <span className="text-white/50">·</span>
+                  <span className="text-white/50 light:text-black/60">·</span>
                   <b className="font-medium tabular-nums text-[#f45cae]">{etaText}</b>
                 </>
               )}

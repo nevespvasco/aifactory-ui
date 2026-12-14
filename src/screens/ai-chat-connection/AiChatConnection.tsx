@@ -117,8 +117,8 @@ const STACK =
   "@max-[56rem]/main:[&_main>div]:flex-col @max-[56rem]/main:[&_main>div]:overflow-y-auto! @max-[56rem]/main:[&_main>div>section]:w-full! " +
   "@max-[56rem]/main:[&_main>div>section]:border-b @max-[56rem]/main:[&_main>div>div:last-child]:flex-none! " +
   "@max-[56rem]/main:[&_main>div>div:last-child]:h-[44rem]!";
-const ACCENT = "text-[#4fb0fe] light:text-[#0070d6]";
-const OK = "text-[#7dcf9f] light:text-[#1e8a4f]";
+const ACCENT = "text-[#4fb0fe] light:text-[#005bb0]";
+const OK = "text-[#7dcf9f] light:text-[#197a45]";
 
 function Spinner({ className }: { className?: string }) {
   return (

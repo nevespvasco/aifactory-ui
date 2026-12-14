@@ -346,7 +346,7 @@ function StatusBadge({ status, kind, labels, enter }: { status: FlowStepStatus; 
   const tag = "animate-[ui-flbc-tag_0.32s_cubic-bezier(0.32,0.72,0.24,1)_both]";
   if (status === "running")
     return (
-      <span className={cn(base, tag, "gap-[3.5px] pl-[3px] pr-1.5 bg-[#4fb0fe]/14 text-[#6cbcff] light:text-[#0d74ce]")}>
+      <span className={cn(base, tag, "gap-[3.5px] pl-[3px] pr-1.5 bg-[#4fb0fe]/14 text-[#6cbcff] light:text-[#0a62ad]")}>
         <span aria-hidden className="size-[11.5px] shrink-0 rounded-full border border-[#6cbcff]/30 border-t-[#6cbcff] light:border-[#0d74ce]/30 light:border-t-[#0d74ce] animate-[ui-flbc-turn_0.7s_linear_infinite]" />
         {labels.running}
       </span>
@@ -966,7 +966,7 @@ export function FlowBuilder({
               <span
                 className={cn(
                   "inline-flex h-[18px] shrink-0 items-center rounded-[4px] px-1.5 text-[11px] font-medium",
-                  running ? "bg-[#4fb0fe]/14 text-[#6cbcff] light:text-[#0d74ce]" : "bg-warning-bg text-warning",
+                  running ? "bg-[#4fb0fe]/14 text-[#6cbcff] light:text-[#0a62ad]" : "bg-warning-bg text-warning",
                 )}
               >
                 {running ? labels.running : labels.stopped}

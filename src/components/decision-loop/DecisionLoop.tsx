@@ -384,8 +384,8 @@ const tagTone: Record<LoopTagTone, string> = {
 
 const kwTone = {
   IF: "bg-[#ee3e9e]/12 text-[#be327e]",
-  AND: "bg-[#f2a15c]/14 text-[#ffb35c] light:text-[#b25e00]",
-  THEN: "bg-[#7dcf9f]/14 text-[#7dcf9f] light:text-[#1e8a4f]",
+  AND: "bg-[#f2a15c]/14 text-[#ffb35c] light:text-[#9a5200]",
+  THEN: "bg-[#7dcf9f]/14 text-[#7dcf9f] light:text-[#197a45]",
   ELSE: "bg-white/7 text-fg-soft",
 } as const;
 
@@ -674,7 +674,7 @@ export function DecisionLoop({
 
       {/* learn pill */}
       <span
-        className="absolute -translate-x-1/2 -translate-y-1/2 rounded-[5px] bg-[#212b34] px-[5px] text-[11px] font-medium leading-[14px] text-[#4fb0fe] light:bg-[#e6f4ff] light:text-[#0070d6]"
+        className="absolute -translate-x-1/2 -translate-y-1/2 rounded-[5px] bg-[#212b34] px-[5px] text-[11px] font-medium leading-[14px] text-[#4fb0fe] light:bg-[#e6f4ff] light:text-[#005bb0]"
         style={{ left: 400, top: LEARN_Y }}
       >
         {learnLabel}
@@ -776,7 +776,7 @@ export function DecisionLoop({
                 <b className="relative -top-px text-[12px] font-normal leading-[15px] text-muted">{classifier.pendingLabel ?? text.deciding}</b>
               )}
             </span>
-            <span className={cn(chipBase, "bg-[#4fb0fe]/14 font-medium text-[#4fb0fe] light:text-[#0070d6]")}>{decided ? fmt(choice.score) : "–"}</span>
+            <span className={cn(chipBase, "bg-[#4fb0fe]/14 font-medium text-[#4fb0fe] light:text-[#005bb0]")}>{decided ? fmt(choice.score) : "–"}</span>
           </div>
           <ul className="mt-[9px] flex flex-col px-[12.5px]">
             {ordered.map((o, i) => {
@@ -855,9 +855,9 @@ export function DecisionLoop({
               <li key={c.id} className="flex h-[34px] items-center gap-1.5 px-2 text-[11px]">
                 <span className={cn(kwChip, kwTone[c.keyword])}>{text[c.keyword === "IF" ? "if" : "and"]}</span>
                 <span className={code}>{c.field}</span>
-                <span className="text-[11px] font-medium leading-[14px] text-[#7dcf9f] light:text-[#1e8a4f]">{c.operator}</span>
+                <span className="text-[11px] font-medium leading-[14px] text-[#7dcf9f] light:text-[#197a45]">{c.operator}</span>
                 {c.threshold ? (
-                  <span role="group" aria-label={text.threshold} className="-ml-px flex h-5 items-center gap-px rounded-[5px] bg-[#4fb0fe]/14 text-[#4fb0fe] light:text-[#0070d6]">
+                  <span role="group" aria-label={text.threshold} className="-ml-px flex h-5 items-center gap-px rounded-[5px] bg-[#4fb0fe]/14 text-[#4fb0fe] light:text-[#005bb0]">
                     <button
                       type="button"
                       aria-label={text.lowerThreshold(c.field)}
@@ -886,7 +886,7 @@ export function DecisionLoop({
                 <span className="ml-auto grid size-3 place-items-center">
                   {done ? (
                     ok ? (
-                      <Check className="size-3 text-[#7dcf9f] light:text-[#1e8a4f]" strokeWidth={2.25} aria-label={text.passed} />
+                      <Check className="size-3 text-[#7dcf9f] light:text-[#197a45]" strokeWidth={2.25} aria-label={text.passed} />
                     ) : (
                       <X className="size-3 text-danger" strokeWidth={2.25} aria-label={text.failed} />
                     )
@@ -936,7 +936,7 @@ export function DecisionLoop({
                   className={cn(
                     chipBase,
                     "py-px font-medium transition-colors",
-                    hit ? "bg-[#4fb0fe]/14 text-[#4fb0fe] light:text-[#0070d6]" : "bg-white/7 text-fg-soft",
+                    hit ? "bg-[#4fb0fe]/14 text-[#4fb0fe] light:text-[#005bb0]" : "bg-white/7 text-fg-soft",
                     hit && counted && "animate-[ui-decision-loop-bump_0.36s_cubic-bezier(0.32,0.72,0.24,1)]",
                   )}
                 >

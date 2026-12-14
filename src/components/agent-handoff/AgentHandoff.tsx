@@ -579,7 +579,7 @@ export function AgentHandoff({
                     )}
                   </>
                 ) : (
-                  <span className="truncate text-white/50">{readyLabel}</span>
+                  <span className="truncate text-white/50 light:text-black/60">{readyLabel}</span>
                 )}
             </Swap>
           </div>
@@ -609,7 +609,7 @@ export function AgentHandoff({
               {task.brief && <p className="text-[12.5px] leading-[17px] text-fg-soft">{task.brief}</p>}
               {task.tools && task.tools.length > 0 && (
                 <>
-                  <p className="mt-3 text-[11px] leading-3.5 font-medium text-white/50">{t.tools}</p>
+                  <p className="mt-3 text-[11px] leading-3.5 font-medium text-white/50 light:text-black/60">{t.tools}</p>
                   <ul className="mt-1.5 flex flex-col gap-0.5">
                     {task.tools.map((tool, i) => (
                       <li key={tool.id} className="flex animate-[ui-ahc-in_0.26s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center gap-2 py-[5px] text-[12px] leading-4" style={{ animationDelay: `${i * 0.04}s` }}>

@@ -321,7 +321,7 @@ export function PermissionRequest({
               </p>
             </div>
             {risk && (
-              <span className="-mt-[0.5px] inline-flex items-center gap-[4px]  rounded-[4.5px] bg-[#fb6a00]/14 px-1 py-[2px] text-[11.88px] font-medium leading-[15px] text-[#ffb35c] light:text-[#b25e00]">
+              <span className="-mt-[0.5px] inline-flex items-center gap-[4px]  rounded-[4.5px] bg-[#fb6a00]/14 px-1 py-[2px] text-[11.88px] font-medium leading-[15px] text-[#ffb35c] light:text-[#9a5200]">
                 <TriangleAlert
                   className="size-[13px]"
                   strokeWidth={1.75}
@@ -356,7 +356,7 @@ export function PermissionRequest({
                   animateIn && (ready ? ROW_IN : "opacity-0 [filter:blur(0)] [transform:translateY(3px)]"),
                 )}
               >
-                <span className="text-white/50">{d.icon}</span>
+                <span className="text-white/50 light:text-black/60">{d.icon}</span>
                 <span className="min-w-0 flex-1 truncate">{d.label}</span>
                 {d.meta && (
                   <span className="text-[12.96px] leading-4 tabular-nums text-subtle">

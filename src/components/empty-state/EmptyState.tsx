@@ -38,7 +38,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
         </div>
       )}
       <h3 className="text-[0.8125rem] font-medium leading-5 text-white">{title}</h3>
-      {description && <p className="mt-1 max-w-[13.875rem] text-[0.8125rem] leading-5 text-white/50">{description}</p>}
+      {description && <p className="mt-1 max-w-[13.875rem] text-[0.8125rem] leading-5 text-white/50 light:text-black/60">{description}</p>}
       {action && <div className="mt-[1.09375rem]">{action}</div>}
     </div>
   );

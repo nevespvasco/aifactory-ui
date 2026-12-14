@@ -208,13 +208,13 @@ export function AgentMemoryScreen({
               <span className="inline-flex items-center gap-[6.8px] pl-[8.5px]">
                 <Lightbulb className="size-[14.5px] stroke-[1.5] text-subtle" />
                 <span>{learnedText}</span>
-                {learnedAgo && <span className="text-[#909096]">· {learnedAgo}</span>}
+                {learnedAgo && <span className="text-[#909096] light:text-[#68686e]">· {learnedAgo}</span>}
               </span>
             </KeyValue>
             <KeyValue label={labels.used} labelWidth={80}>
               <span className="inline-flex items-center gap-[6.8px] pl-[8.5px]">
                 <span>{usedText}</span>
-                {usedAgo && <span className="text-[#909096]">· {usedAgo}</span>}
+                {usedAgo && <span className="text-[#909096] light:text-[#68686e]">· {usedAgo}</span>}
               </span>
             </KeyValue>
           </div>
@@ -222,11 +222,11 @@ export function AgentMemoryScreen({
           <figure className="-mx-[6.8px] mt-[8.5px] rounded-[10.2px] bg-black/10 pb-[7.7px] pl-[11px] pr-[6px] pt-[10px]">
             <p className="text-[12.71px] leading-[18px] text-subtle">{detail.cameFrom.question}</p>
             <blockquote className="mt-2 pl-[10.2px] text-[13.77px] leading-[18px] text-fg [box-shadow:inset_2px_0_0_0_rgb(255_255_255/0.14)]">{detail.cameFrom.answer}</blockquote>
-            <div className="mt-[9.7px] flex h-[25.6px] items-center justify-between text-[12.71px] text-[#909096]">
+            <div className="mt-[9.7px] flex h-[25.6px] items-center justify-between text-[12.71px] text-[#909096] light:text-[#68686e]">
               <span className="inline-flex items-center gap-[6px]">
                 <User className="size-[13.65px] stroke-[1.5] text-subtle" />
                 <span>{metaText}</span>
-                {metaAgo && <span className="text-[#909096]">· {metaAgo}</span>}
+                {metaAgo && <span className="text-[#909096] light:text-[#68686e]">· {metaAgo}</span>}
               </span>
               <button type="button" onClick={() => onOpenSource?.(cur.id, cur)} className="inline-flex h-full items-center gap-[6.8px] rounded-md px-[6px] text-subtle outline-none transition-colors hover:text-fg focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40">
                 <span>{detail.cameFrom.open}</span>
@@ -258,10 +258,10 @@ export function AgentMemoryScreen({
         <header className="flex h-[51.2px] shrink-0 items-center gap-3 pl-[21.3px] pr-[12.8px] [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.08)] @max-[45rem]/main:h-auto @max-[45rem]/main:flex-wrap @max-[45rem]/main:py-1.5">
           <div className="flex items-center gap-[8.5px] text-[13.77px]">
             <h1 className="font-medium text-fg">{labels.memory}</h1>
-            <span aria-label={fill(labels.savedCount, { count: memoryCount })} className="tabular-nums text-[#909096]">{memoryCount}</span>
+            <span aria-label={fill(labels.savedCount, { count: memoryCount })} className="tabular-nums text-[#909096] light:text-[#68686e]">{memoryCount}</span>
           </div>
           <PillTabs tabs={tabs} value={filter} onValueChange={setFilter} aria-label={labels.show} />
-          <label className="ml-auto flex h-[30px] w-[233px] items-center gap-[6.8px] rounded-[6px] bg-white/6 px-[8.5px] text-[#909096] focus-within:ring-1 focus-within:ring-line-strong @max-[45rem]/main:w-auto @max-[45rem]/main:min-w-[8rem] @max-[45rem]/main:flex-1">
+          <label className="ml-auto flex h-[30px] w-[233px] items-center gap-[6.8px] rounded-[6px] bg-white/6 px-[8.5px] text-[#909096] light:text-[#68686e] focus-within:ring-1 focus-within:ring-line-strong @max-[45rem]/main:w-auto @max-[45rem]/main:min-w-[8rem] @max-[45rem]/main:flex-1">
             <Search className="size-[14.5px] shrink-0 stroke-[1.5]" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={labels.search} aria-label={labels.search} className="h-full min-w-0 flex-1 bg-transparent text-[13.77px] text-fg outline-none placeholder:text-[#909096]" />
           </label>
@@ -301,7 +301,7 @@ export function AgentMemoryScreen({
                           >
                             <SourceIcon source={r.source} />
                             <span className="ml-[14.5px] min-w-0 flex-1 truncate text-fg">{r.text}</span>
-                            <span className="ml-3 w-[102px] truncate text-right text-[12.71px] text-[#909096] @max-[40rem]/main:w-[4.5rem]">{r.source}</span>
+                            <span className="ml-3 w-[102px] truncate text-right text-[12.71px] text-[#909096] light:text-[#68686e] @max-[40rem]/main:w-[4.5rem]">{r.source}</span>
                             <span className="ml-3 w-[49.5px] text-right text-[12.71px] tabular-nums text-muted @max-[40rem]/main:w-8">{b ? b.uses : r.uses}×</span>
                             <span className="ml-3 w-[30.7px] text-right text-[12.71px] tabular-nums text-subtle @max-[40rem]/main:w-8">{b ? b.last : r.last}</span>
                           </button>

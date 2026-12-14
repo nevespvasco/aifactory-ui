@@ -31,7 +31,7 @@ export const Overview: Story = {
             <span className="flex h-5 items-center">
               <Spinner size={size} label="" className="text-muted" />
             </span>
-            <span className="text-[11px] tabular-nums text-white/50">{size}</span>
+            <span className="text-[11px] tabular-nums text-white/50 light:text-black/60">{size}</span>
           </div>
         ))}
       </div>

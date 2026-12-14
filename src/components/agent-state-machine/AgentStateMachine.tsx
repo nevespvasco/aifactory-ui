@@ -180,7 +180,7 @@ const Y0 = 122;
 const DX = 562 / 3;
 const DY = 116;
 /** Edge colour per state: idle, fired, touching the highlighted state, last one taken. */
-const EDGE = { idle: "text-white/16", fired: "text-white/50", lit: "text-white/56", hot: "text-[color-mix(in_srgb,#4d8dff_60%,transparent)]" };
+const EDGE = { idle: "text-white/16", fired: "text-white/50 light:text-black/60", lit: "text-white/56", hot: "text-[color-mix(in_srgb,#4d8dff_60%,transparent)]" };
 /** Source dot stroke per state: idle, fired, touching the highlighted state. */
 const DOT = { idle: "stroke-white/16", fired: "stroke-white/32", lit: "stroke-white/56" };
 const CHIP = "flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-[#2c2c2f] ring-card-strong light:bg-[#fff] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.1),0_1px_2px_0_rgb(0_0_0/0.08)] [&_svg]:size-[11px]";
@@ -373,11 +373,11 @@ export function AgentStateMachine({
         {pixelIcon ? glyph(3, 4.5) : icon && <span className={cn("flex size-[0.8125rem] items-center justify-center", !finished && "animate-pulse-soft")}>{icon}</span>}
         <h3 className="ml-2.5 text-[13px] font-medium leading-4 tracking-[-0.15px] text-white">{name}</h3>
         {modelIcon && <span className={cn(CHIP, "ml-2 text-white/50")}>{modelIcon}</span>}
-        {model && <span className="ml-[5px] text-[12px] leading-4 tracking-[-0.15px] text-white/50">{model}</span>}
-        <span className="ml-auto text-[12px] leading-4 tracking-[-0.15px] tabular-nums text-white/50">
+        {model && <span className="ml-[5px] text-[12px] leading-4 tracking-[-0.15px] text-white/50 light:text-black/60">{model}</span>}
+        <span className="ml-auto text-[12px] leading-4 tracking-[-0.15px] tabular-nums text-white/50 light:text-black/60">
           {text.transitions(Math.max(0, taken.length - 1))}
         </span>
-        <span role="status" className={cn("ml-2.5 flex h-5 items-center gap-[5px] rounded-[5px] px-[7px] text-[12px] font-medium leading-4 tracking-[-0.15px]", finished ? "bg-[#1fa855]/14 text-[#4cd07d]" : "bg-[#4d8dff]/14 text-[#7fb0ff] light:text-[#0d74ce]")}>
+        <span role="status" className={cn("ml-2.5 flex h-5 items-center gap-[5px] rounded-[5px] px-[7px] text-[12px] font-medium leading-4 tracking-[-0.15px]", finished ? "bg-[#1fa855]/14 text-[#4cd07d]" : "bg-[#4d8dff]/14 text-[#7fb0ff] light:text-[#0a62ad]")}>
           <span className={cn("size-1.5 shrink-0 rounded-[50%] bg-current", !finished && "animate-[ui-pulse_1.6s_ease-in-out_infinite]")} />
           {finished ? text.done : text.running(byId.get(current ?? "")?.label ?? text.none)}
         </span>
@@ -457,7 +457,7 @@ export function AgentStateMachine({
               <span className="truncate text-[13px] font-medium leading-[18px] tracking-[-0.15px]">{s.label}</span>
             </span>{" "}
             <span className="mt-1 flex h-[18px] w-full items-center justify-between gap-[5px] overflow-x-clip">
-              <span className={cn("shrink-0 whitespace-nowrap pl-[18px] text-[11px] leading-[14px] tracking-[-0.15px] tabular-nums", active ? "text-[#7fb0ff] light:text-[#0d74ce]" : "text-white/50")}>
+              <span className={cn("shrink-0 whitespace-nowrap pl-[18px] text-[11px] leading-[14px] tracking-[-0.15px] tabular-nums", active ? "text-[#7fb0ff] light:text-[#0a62ad]" : "text-white/50")}>
                 {st.visits ? text.visits(st.seconds, st.visits) : idleLabel}
               </span>
               {tools.length > 0 && (
@@ -490,7 +490,7 @@ export function AgentStateMachine({
             aria-label={text.transition(plain(t.label) || `${from} to ${to}`, from, to, n)}
             className={cn(
               "absolute flex h-[18px] items-center [transform:translate(-50%,-50%)] rounded-[9px] bg-[#2c2c2f] light:bg-[#fff] px-[5px] text-[11px] font-medium leading-4 tracking-[-0.15px] tabular-nums outline-none ring-card-soft [transition:opacity_0.28s_ease,color_0.28s_ease] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#4d8dff]",
-              n > 0 ? "text-white/62" : "text-white/50",
+              n > 0 ? "text-white/62" : "text-white/50 light:text-black/60",
               dim && "opacity-35",
               playing && "animate-[ui-agent-state-machine-chip_0.3s_cubic-bezier(0.32,0.72,0.24,1)_0.7s_backwards]",
             )}
@@ -544,7 +544,7 @@ export function AgentStateMachine({
             >
               <div className="flex h-5 items-center gap-1">
                 <span className={cn("rounded-[5px] px-1.5 py-px text-[11px] leading-[14px] tracking-[-0.15px]", tagTone)}>{tag}</span>
-                {sel.id === current && <span className="rounded-[5px] bg-[#4d8dff]/14 px-1.5 py-px text-[11px] leading-[14px] tracking-[-0.15px] text-[#7fb0ff] light:text-[#0d74ce]">{text.nowTag}</span>}
+                {sel.id === current && <span className="rounded-[5px] bg-[#4d8dff]/14 px-1.5 py-px text-[11px] leading-[14px] tracking-[-0.15px] text-[#7fb0ff] light:text-[#0a62ad]">{text.nowTag}</span>}
                 <Popover.Close aria-label={text.close} className="-mr-1 ml-auto grid size-[22px] place-items-center rounded-md text-white/50 transition-colors hover:text-white/90">
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden>
                     <path d="m3 3 6 6m0-6-6 6" />
@@ -572,11 +572,11 @@ export function AgentStateMachine({
               )}
               <dl className="m-0 mt-2 grid grid-cols-2 gap-x-1.5 border-t border-white/8 pt-2 tracking-[-0.15px]">
                 <div>
-                  <dt className="text-[11px] leading-[14px] text-white/50">{text.timeHere}</dt>
+                  <dt className="text-[11px] leading-[14px] text-white/50 light:text-black/60">{text.timeHere}</dt>
                   <dd className="m-0 text-[12px] font-medium leading-4 text-white/90 tabular-nums">{st.visits ? text.seconds(st.seconds) : text.noTime}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] leading-[14px] text-white/50">{text.enteredHeading}</dt>
+                  <dt className="text-[11px] leading-[14px] text-white/50 light:text-black/60">{text.enteredHeading}</dt>
                   <dd className="m-0 text-[12px] font-medium leading-4 text-white/90 tabular-nums">{st.visits ? text.count(st.visits) : text.notYet}</dd>
                 </div>
               </dl>
@@ -589,12 +589,12 @@ export function AgentStateMachine({
                         <path d="M2.5 6h7M6.5 3l3 3-3 3" />
                       </svg>
                       <span className="min-w-0 truncate font-medium text-white/90">{byId.get(t.to)?.label ?? t.to}</span>
-                      <span className="ml-auto tabular-nums text-white/50">{text.count(fired(t))}</span>
+                      <span className="ml-auto tabular-nums text-white/50 light:text-black/60">{text.count(fired(t))}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="m-0 mt-2 border-t border-white/8 pt-2 text-[12px] leading-4 tracking-[-0.15px] text-white/50">{text.runEnds}</p>
+                <p className="m-0 mt-2 border-t border-white/8 pt-2 text-[12px] leading-4 tracking-[-0.15px] text-white/50 light:text-black/60">{text.runEnds}</p>
               )}
             </Popover.Content>
           );

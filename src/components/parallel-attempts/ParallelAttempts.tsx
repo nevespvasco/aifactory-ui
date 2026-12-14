@@ -273,7 +273,7 @@ export function ParallelAttempts({
           const selectable = Boolean(onSelectAttempt);
           const Comp = selectable ? "button" : "div";
           const tone =
-            r.status === "failed" ? "text-[#d0766e]" : r.status === "succeeded" ? "text-success" : "text-[#8bcbfe] light:text-[#0070d6]";
+            r.status === "failed" ? "text-[#d0766e]" : r.status === "succeeded" ? "text-success" : "text-[#8bcbfe] light:text-[#005bb0]";
           return (
             <Comp
               key={a.id}

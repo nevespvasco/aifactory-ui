@@ -117,7 +117,7 @@ function SpendChart(p: Pick<AgentUsageScreenProps, "spendLine" | "projection" | 
         <circle cx={X(last[0])} cy={Y(last[1])} r="3.2" fill="#18181a" stroke="#4c9eeb" strokeWidth="1.5" />
       </svg>
       <span className="absolute right-0 top-0 text-[0.75rem] text-muted">{p.budgetLabel}</span>
-      <div className="flex justify-between text-[0.75rem] text-[#909096]">{p.xLabels.map((l) => <span key={l}>{l}</span>)}</div>
+      <div className="flex justify-between text-[0.75rem] text-[#909096] light:text-[#68686e]">{p.xLabels.map((l) => <span key={l}>{l}</span>)}</div>
     </div>
   );
 }
@@ -153,7 +153,7 @@ export function AgentUsageScreen({
               {d.days.map((v, i) => <span key={i} className="flex-1 rounded-[1.5px] bg-[#e08a45]" style={{ height: `${(v / max) * 100}%` }} />)}
               {Array.from({ length: Math.max(0, 30 - d.days.length) }, (_, i) => <span key={`f${i}`} className="h-px flex-1 bg-white/10" />)}
             </div>
-            <div className="mt-1 text-[0.75rem] text-[#909096]">{d.range}</div>
+            <div className="mt-1 text-[0.75rem] text-[#909096] light:text-[#68686e]">{d.range}</div>
             <SectionLabel className="mt-5">{d.costTitle}</SectionLabel>
             <ul className="mt-1">
               {d.costs.map((c) => (

@@ -77,7 +77,7 @@ export function ChangeSummary({ title, period, icon, items, animate = true, onSe
   return (
     <section aria-label={title} className={cn("@container w-[30rem] max-w-full overflow-hidden rounded-[10px] bg-surface ring-card", className)}>
       <header className="flex h-[44px] items-center gap-2 px-4">
-        <span className="text-white/50">{icon ?? <HeaderGlyph />}</span>
+        <span className="text-white/50 light:text-black/60">{icon ?? <HeaderGlyph />}</span>
         <h3 className="flex-1 text-[13px] font-medium text-white">{title}</h3>
         {period && <span className="text-xs text-muted">{period}</span>}
       </header>

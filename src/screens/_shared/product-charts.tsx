@@ -40,7 +40,7 @@ export function LineChart({ series, yMax, yMin = 0, yTicks, xLabels, height, gut
   const y = (v: number) => height - ((v - yMin) / (yMax - yMin || 1)) * height;
   return (
     <div className={cn("flex", className)}>
-      <div className="relative shrink-0 text-[0.75rem] text-[#909096]" style={{ width: gutter, height }}>
+      <div className="relative shrink-0 text-[0.75rem] text-[#909096] light:text-[#68686e]" style={{ width: gutter, height }}>
         {yTicks.map((t) => (
           <span key={t.label} className="absolute left-0 -translate-y-1/2 leading-4" style={{ top: y(t.value) }}>
             {t.label}
@@ -65,7 +65,7 @@ export function LineChart({ series, yMax, yMin = 0, yTicks, xLabels, height, gut
             />
           ))}
         </svg>
-        <div className="mt-2 flex justify-between text-[0.75rem] leading-4 text-[#909096]">
+        <div className="mt-2 flex justify-between text-[0.75rem] leading-4 text-[#909096] light:text-[#68686e]">
           {xLabels.map((l) => (
             <span key={l}>{l}</span>
           ))}

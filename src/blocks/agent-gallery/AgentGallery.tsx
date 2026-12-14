@@ -294,11 +294,11 @@ export function AgentWorkspaceMock({
           </span>
         </div>
         <h3 className="mt-3 text-[1.75rem] font-medium leading-8 text-fg">{name}</h3>
-        <p className="text-[0.875rem] leading-5 text-[#909096]">{subtitle}</p>
+        <p className="text-[0.875rem] leading-5 text-[#909096] light:text-[#68686e]">{subtitle}</p>
         <ul className="mt-[1.625rem] grid grid-cols-4 gap-x-4">
           {metrics.map((m) => (
             <li key={m.label} className="min-w-0">
-              <p className="truncate text-[0.6875rem] font-medium uppercase leading-4 tracking-[0.06em] text-[#909096]">{m.label}</p>
+              <p className="truncate text-[0.6875rem] font-medium uppercase leading-4 tracking-[0.06em] text-[#909096] light:text-[#68686e]">{m.label}</p>
               <div className="mt-1 flex items-center justify-between gap-2">
                 <span className="text-[0.9375rem] font-medium leading-5 text-fg">{m.value}</span>
                 <Spark data={m.trend} />
@@ -310,9 +310,9 @@ export function AgentWorkspaceMock({
           <SegmentedControl variant="track" options={tabs} value={tab} onValueChange={setTab} aria-label={text.sections} />
         </div>
         <h4 className="mt-7 text-[0.875rem] font-medium leading-5 text-fg">{sectionTitle}</h4>
-        <p className="text-[0.8125rem] leading-5 text-[#909096]">{sectionDescription}</p>
+        <p className="text-[0.8125rem] leading-5 text-[#909096] light:text-[#68686e]">{sectionDescription}</p>
         <div className="mt-4 flex items-center gap-3">
-          <label className="flex h-9 flex-1 items-center gap-2 rounded-lg bg-[#252527] px-3 text-[#909096]">
+          <label className="flex h-9 flex-1 items-center gap-2 rounded-lg bg-[#252527] px-3 text-[#909096] light:text-[#68686e]">
             <Search className="size-4 stroke-[1.5]" />
             <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label={searchPlaceholder} placeholder={searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-[0.875rem] text-fg outline-none placeholder:text-[#909096]" />
           </label>
@@ -323,7 +323,7 @@ export function AgentWorkspaceMock({
         <div className="mt-4 flex gap-3">
           <Avatar name={user} size="md" tone="neutral" className="mt-1" />
           <div className="flex-1 rounded-xl border border-line bg-[#1f1f21] px-4 py-3">
-            <p className="text-[0.875rem] leading-6 text-[#909096]">{composerPlaceholder}</p>
+            <p className="text-[0.875rem] leading-6 text-[#909096] light:text-[#68686e]">{composerPlaceholder}</p>
             <div className="mt-3 flex items-center justify-between">
               <Paperclip className="size-[1.125rem] stroke-[1.5] text-[#909096]" />
               <Button variant="ghost" size="md" disabled={!onAddContext} onClick={onAddContext} className="text-[0.875rem] text-fg">

@@ -156,7 +156,7 @@ function Activity({ a }: { a: ScheduleActivity }) {
           <button key={i} type="button" aria-label={a.runLabels?.[i]} style={{ left: `${x}%` }} className="absolute top-[23.9px] size-[21.3px] -translate-x-1/2 rounded-full outline-none focus-visible:ring-1 focus-visible:ring-white/40" />
         ))}
       </div>
-      <p role="status" className="mt-[11.1px] flex h-[21.3px] items-center gap-[6.8px] text-[13.77px]"><b className="font-medium text-fg">{a.nextLabel}</b> <span className="text-fg-soft">{nextWhen}</span> {nextRel && <span className="tabular-nums text-[#909096]">· {nextRel}</span>}</p>
+      <p role="status" className="mt-[11.1px] flex h-[21.3px] items-center gap-[6.8px] text-[13.77px]"><b className="font-medium text-fg">{a.nextLabel}</b> <span className="text-fg-soft">{nextWhen}</span> {nextRel && <span className="tabular-nums text-[#909096] light:text-[#68686e]">· {nextRel}</span>}</p>
     </div>
   );
 }
@@ -177,7 +177,7 @@ export function AgentSchedulesScreen({
     onChange: (id) => id !== undefined && onSelectedScheduleIdChange?.(id),
   });
   const d = detail;
-  const dim = "text-[12.71px] tabular-nums text-[#909096]";
+  const dim = "text-[12.71px] tabular-nums text-[#909096] light:text-[#68686e]";
   return (
     <AgentApp
       {...rest}
@@ -260,7 +260,7 @@ export function AgentSchedulesScreen({
                 <span className="ml-[10.2px] min-w-0 flex-1 truncate text-[13.77px] text-muted @max-[38rem]/main:basis-full">{r.cadence}</span>
                 <span className="mr-[23.1px] flex w-[163px] shrink-0 items-baseline justify-end gap-[6px] whitespace-nowrap">
                   {r.next && <span className="text-[13.77px] tabular-nums text-fg">{r.next}</span>}
-                  <span className={r.next ? dim : "text-[13.77px] tabular-nums text-[#909096]"}>{r.nextRel}</span>
+                  <span className={r.next ? dim : "text-[13.77px] tabular-nums text-[#909096] light:text-[#68686e]"}>{r.nextRel}</span>
                 </span>
                 <span className="mr-[40.1px] flex w-[71.7px] shrink-0 justify-end"><StatusTag tone={r.statusTone}>{r.status}</StatusTag></span>
                 <span className={cn("w-[36.7px] shrink-0 text-right", "text-[12.71px] tabular-nums text-muted")}>{r.cost}</span>

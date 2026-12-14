@@ -120,7 +120,7 @@ function Chart({ c }: { c: AgentAnalyticsScreenProps["chart"] }) {
   const y = (v: number) => H - (v / c.yMax) * H;
   return (
     <div className="relative mt-3 flex">
-      <div className="relative w-[2.75rem] shrink-0 text-[0.75rem] text-[#909096]" style={{ height: H }}>
+      <div className="relative w-[2.75rem] shrink-0 text-[0.75rem] text-[#909096] light:text-[#68686e]" style={{ height: H }}>
         {c.yTicks.map((t) => (
           <span key={t.label} className="absolute right-3 -translate-y-1/2" style={{ top: y(t.value) }}>
             {t.label}
@@ -150,7 +150,7 @@ function Chart({ c }: { c: AgentAnalyticsScreenProps["chart"] }) {
             );
           })}
         </svg>
-        <div className="mt-2 flex justify-between text-[0.75rem] text-[#909096]">
+        <div className="mt-2 flex justify-between text-[0.75rem] text-[#909096] light:text-[#68686e]">
           {c.xLabels.map((l) => (
             <span key={l}>{l}</span>
           ))}
@@ -252,7 +252,7 @@ export function AgentAnalyticsScreen({
           </ul>
           <Chart c={chart} />
           <div role="table" className="mt-3">
-            <div role="row" className={cn("grid h-9 items-center text-[0.8125rem] text-[#909096] @max-[56rem]/main:hidden", COLS)}>
+            <div role="row" className={cn("grid h-9 items-center text-[0.8125rem] text-[#909096] light:text-[#68686e] @max-[56rem]/main:hidden", COLS)}>
               <span role="columnheader">{tableProp.headers.model}</span>
               <span role="columnheader">{tableProp.headers.runs}</span>
               <span role="columnheader">{tableProp.headers.tokens}</span>
@@ -265,7 +265,7 @@ export function AgentAnalyticsScreen({
                 <span role="cell" className="flex items-center gap-2 [&_svg]:size-[1.125rem] @max-[56rem]/main:flex-wrap">
                   {r.icon}
                   {r.name}
-                  <span className="text-[0.8125rem] text-[#909096]">{r.vendor}</span>
+                  <span className="text-[0.8125rem] text-[#909096] light:text-[#68686e]">{r.vendor}</span>
                 </span>
                 <span role="cell" data-label={tableProp.headers.runs} className="flex items-center gap-2 pr-[1.5625rem] @max-[56rem]/main:flex-wrap @max-[56rem]/main:pr-0 @max-[56rem]/main:before:w-20 @max-[56rem]/main:before:shrink-0 @max-[56rem]/main:before:text-[0.8125rem] @max-[56rem]/main:before:text-[#909096] @max-[56rem]/main:before:content-[attr(data-label)]">
                   {r.runs}

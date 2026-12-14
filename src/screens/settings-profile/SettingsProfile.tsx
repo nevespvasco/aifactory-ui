@@ -47,7 +47,7 @@ export function SettingsProfile(p: SettingsProfileProps) {
         <SettingsRow label={p.picture.label} hint={p.picture.hint} className={stack}>
           <div className="flex items-center gap-[8.5px]">
             <span className="inline-flex size-[42.7px] items-center justify-center rounded-[53px] bg-[#4fb0fe]/16 light:bg-[#0060e2]/8">
-              <span className="text-[13.77px] font-medium text-[#4fb0fe] light:text-[#0070d6]">{p.picture.initials}</span>
+              <span className="text-[13.77px] font-medium text-[#4fb0fe] light:text-[#005bb0]">{p.picture.initials}</span>
             </span>
             <Button size="sm" leadingIcon={<Upload />} onClick={p.onUpload}>{p.picture.action}</Button>
           </div>

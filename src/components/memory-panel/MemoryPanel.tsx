@@ -583,7 +583,7 @@ export function MemoryPanel({
                                       <button
                                         type="button"
                                         onClick={() => setEditing(null)}
-                                        className="flex h-7 items-center rounded-[6px] px-2.5 text-[0.8125rem] font-medium text-white/50 transition-colors duration-[90ms] ease-[ease] hover:bg-white/8 hover:text-white/90 starting:bg-transparent starting:text-white/50"
+                                        className="flex h-7 items-center rounded-[6px] px-2.5 text-[0.8125rem] font-medium text-white/50 light:text-black/60 transition-colors duration-[90ms] ease-[ease] hover:bg-white/8 hover:text-white/90 starting:bg-transparent starting:text-white/50"
                                       >
                                         {t.cancel}
                                       </button>

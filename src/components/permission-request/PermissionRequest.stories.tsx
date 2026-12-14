@@ -44,7 +44,7 @@ const pushArgs: PermissionRequestProps = {
       label: "src/checkout/cart.ts",
       meta: (
         <>
-          <span className="text-[#5fc88a] light:text-[#1f8d47]">+12</span> <span className="text-[#ff8a7a] light:text-[#dd4425]">−4</span>
+          <span className="text-[#5fc88a] light:text-[#1f8d47]">+12</span> <span className="text-[#ff8a7a] light:text-[#c43a1e]">−4</span>
         </>
       ),
     },
@@ -54,7 +54,7 @@ const pushArgs: PermissionRequestProps = {
       label: "tests/checkout.spec.ts",
       meta: (
         <>
-          <span className="text-[#5fc88a] light:text-[#1f8d47]">+31</span> <span className="text-[#ff8a7a] light:text-[#dd4425]">−2</span>
+          <span className="text-[#5fc88a] light:text-[#1f8d47]">+31</span> <span className="text-[#ff8a7a] light:text-[#c43a1e]">−2</span>
         </>
       ),
     },

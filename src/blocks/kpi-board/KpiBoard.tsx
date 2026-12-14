@@ -129,7 +129,7 @@ function Metric({ label, value, delta, caption, valueClass }: { label: string; v
     <>
       <p className="text-[0.60625rem] leading-[0.875rem] text-muted">{label}</p>
       <p className={cn("mt-[0.1875rem] text-[1.2125rem] font-normal leading-[1.5rem] tracking-[-0.01em] text-fg", valueClass)}>{value}</p>
-      <p className="mt-[0.3125rem] flex items-center gap-[0.3125rem] text-[0.55625rem] leading-4 text-[#909096]">
+      <p className="mt-[0.3125rem] flex items-center gap-[0.3125rem] text-[0.55625rem] leading-4 text-[#909096] light:text-[#68686e]">
         <DeltaBadge delta={delta} />
         {caption}
       </p>
@@ -137,7 +137,7 @@ function Metric({ label, value, delta, caption, valueClass }: { label: string; v
   );
 }
 
-const hairline = "text-[0.546875rem] leading-[0.875rem] text-[#909096]";
+const hairline = "text-[0.546875rem] leading-[0.875rem] text-[#909096] light:text-[#68686e]";
 
 /** Dashboard of KPI tiles around one large comparison chart. */
 export function KpiBoard({ title = "Dashboard", rangeLabel, tiles, sales, license, onRangeClick, onFilterClick, onActionClick, onCtaClick, className }: KpiBoardProps) {
@@ -186,22 +186,22 @@ export function KpiBoard({ title = "Dashboard", rangeLabel, tiles, sales, licens
             <span className="grid size-6 shrink-0 place-items-center rounded-[0.4375rem] border border-line bg-[#1b1b1d] text-muted [&_svg]:size-[0.6875rem]">{license.icon ?? <Box />}</span>
             <div className="min-w-0">
               <p className="text-[0.625rem] font-medium leading-4 text-fg">{license.name}</p>
-              <p className="text-[0.55625rem] leading-4 text-[#909096]">{license.kind}</p>
+              <p className="text-[0.55625rem] leading-4 text-[#909096] light:text-[#68686e]">{license.kind}</p>
             </div>
             <Button variant="secondary" size="sm" className={cn(small, "ml-auto")} onClick={onActionClick} leadingIcon={<SlidersHorizontal />}>
               {license.actionLabel}
             </Button>
           </div>
           <div className="mt-[0.8125rem]">
-            <p className="text-[0.55625rem] leading-4 text-[#909096]">{license.metricLabel}</p>
+            <p className="text-[0.55625rem] leading-4 text-[#909096] light:text-[#68686e]">{license.metricLabel}</p>
             <p className="mt-[0.1875rem] flex items-center gap-[0.4375rem] text-[0.95rem] leading-6 tracking-[-0.01em] text-fg">
               {license.value}
               <DeltaBadge delta={license.delta} />
-              <span className="text-[0.55625rem] tracking-normal text-[#909096]">{license.caption}</span>
+              <span className="text-[0.55625rem] tracking-normal text-[#909096] light:text-[#68686e]">{license.caption}</span>
             </p>
           </div>
           <AreaChart values={license.series} height={85} className="mt-[0.625rem]" />
-          <p className="mt-[0.625rem] flex gap-[0.6875rem] text-[0.55625rem] leading-4 text-[#909096]">
+          <p className="mt-[0.625rem] flex gap-[0.6875rem] text-[0.55625rem] leading-4 text-[#909096] light:text-[#68686e]">
             <span>
               {license.lastPeriod.label} <span className="ml-[0.1875rem] text-muted">{license.lastPeriod.value}</span>
             </span>

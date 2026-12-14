@@ -216,7 +216,7 @@ function OptionMenu({
               className={menuItem}
             >
               {o.label}
-              {o.value === value && <Check className="size-4 text-[#4fb0fe] light:text-[#0070d6]" strokeWidth={1.5} />}
+              {o.value === value && <Check className="size-4 text-[#4fb0fe] light:text-[#005bb0]" strokeWidth={1.5} />}
             </DropdownMenu.Item>
           ))}
         </DropdownMenu.Content>

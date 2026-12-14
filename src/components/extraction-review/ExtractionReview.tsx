@@ -887,7 +887,7 @@ export function ExtractionReview({
                         </code>{" "}
                         <span
                           className={cn(
-                            "ml-1.5 text-[10.5px] leading-5 text-white/50",
+                            "ml-1.5 text-[10.5px] leading-5 text-white/50 light:text-black/60",
                             mono,
                           )}
                         >
@@ -1303,7 +1303,7 @@ function DetailHeader({
   return (
     <div className="flex h-5 items-center">
       <code className={cn(chip, "bg-white/7 text-fg")}>{field.name}</code>
-      <span className={cn("ml-1.5 text-[10.5px] leading-3 text-white/50", mono)}>
+      <span className={cn("ml-1.5 text-[10.5px] leading-3 text-white/50 light:text-black/60", mono)}>
         {field.type}
       </span>
       <span

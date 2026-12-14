@@ -113,10 +113,10 @@ export interface PromptLibraryProps extends Omit<HTMLAttributes<HTMLElement>, "o
 }
 
 const tagTones: Record<PromptLibraryTone, string> = {
-  blue: "bg-[#4d8dff]/14 text-[#90cdfe] light:bg-[#4d8dff]/10 light:text-[#0070d6]",
+  blue: "bg-[#4d8dff]/14 text-[#90cdfe] light:bg-[#4d8dff]/10 light:text-[#005bb0]",
   purple: "bg-[#b98af0]/15 text-[#c79af4] light:text-[#8a35d6]",
   yellow: "bg-[#e6c24d]/14 text-[#e6c24d] light:text-[#8f6c00]",
-  green: "bg-[#7dcf9f]/16 text-[#7dcf9f] light:bg-[#7dcf9f]/10 light:text-[#1e8a4f]",
+  green: "bg-[#7dcf9f]/16 text-[#7dcf9f] light:bg-[#7dcf9f]/10 light:text-[#197a45]",
   neutral: "bg-fill text-muted",
 };
 
@@ -546,7 +546,7 @@ export function PromptLibrary({
             onBlur={() => setUseHover(false)}
             className={cn(
               "inline-flex h-7 items-center gap-1.5 rounded-[6px] pl-2.5 pr-2 text-[13px] font-medium transition-[background-color,color,transform] duration-300 ease-out-quint",
-              ready ? "bg-[#f0f0f0] text-solid-fg hover:bg-white active:scale-[0.97]" : "cursor-default bg-fill text-white/50",
+              ready ? "bg-[#f0f0f0] text-solid-fg hover:bg-white active:scale-[0.97]" : "cursor-default bg-fill text-white/50 light:text-black/60",
             )}
           >
             <span>{useLabel}</span>

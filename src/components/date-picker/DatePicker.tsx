@@ -405,7 +405,7 @@ function DatePickerCalendar({ selected, today, weekStartsOn, locale, labels, min
         <div role="row" className="grid grid-cols-7">
           {shortDays.map((l, i) => (
             <span key={l} role="columnheader" aria-label={longDays.format(new Date(2023, 0, 1 + ((i + weekStartsOn) % 7)))} className="flex h-6 items-center justify-center">
-              <abbr className="text-[0.625rem] font-medium tracking-[0.5px] text-white/50 uppercase no-underline">{l.slice(0, 2)}</abbr>
+              <abbr className="text-[0.625rem] font-medium tracking-[0.5px] text-white/50 light:text-black/60 uppercase no-underline">{l.slice(0, 2)}</abbr>
             </span>
           ))}
         </div>
@@ -436,7 +436,7 @@ function DatePickerCalendar({ selected, today, weekStartsOn, locale, labels, min
                           ? "animate-[ui-dpkc-pick_0.38s_cubic-bezier(0.34,1.56,0.64,1)] bg-solid font-medium text-[#111113]"
                           : cn(
                               !disabled && "hover:bg-white/8",
-                              isToday ? "font-medium text-[#4fb0fe]" : disabled ? "text-white/50" : outside ? "text-white/50" : "text-white/90",
+                              isToday ? "font-medium text-[#4fb0fe]" : disabled ? "text-white/50 light:text-black/60" : outside ? "text-white/50 light:text-black/60" : "text-white/90",
                             ),
                       )}
                     >
@@ -556,7 +556,7 @@ export const DatePickerTrigger = forwardRef<
       <Calendar className="size-4 shrink-0 stroke-[1.5] text-white/50" />
       <span
         key={typeof text === "string" ? text : undefined}
-        className={cn("flex-1 truncate", hasValue ? "tabular-nums" : "", hasValue ? "text-white/90" : "text-white/50", enter && enterValue)}
+        className={cn("flex-1 truncate", hasValue ? "tabular-nums" : "", hasValue ? "text-white/90" : "text-white/50 light:text-black/60", enter && enterValue)}
       >
         {text}
       </span>

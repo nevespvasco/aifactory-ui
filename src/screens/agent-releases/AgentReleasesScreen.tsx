@@ -169,7 +169,7 @@ export function AgentReleasesScreen({
           <h2 className="pt-4 text-[0.9375rem] font-medium leading-[1.375rem] text-fg">{d.summary}</h2>
           <div className="mt-2 flex items-center gap-2 text-[0.8125rem] text-muted">
             <span className="rounded-md bg-info-bg px-2 py-0.5 text-[0.75rem] text-info">{d.status}</span>
-            {d.owner} <span className="text-[#909096]">· {d.ago}</span>
+            {d.owner} <span className="text-[#909096] light:text-[#68686e]">· {d.ago}</span>
           </div>
           <Caption className="mt-6">{d.rolloutTitle}</Caption>
           <ol className="relative mt-2 rounded-xl border border-line bg-sunken px-4 py-1.5">
@@ -178,7 +178,7 @@ export function AgentReleasesScreen({
               <li key={s.id} className="relative flex h-8 items-center gap-3 text-[0.875rem]">
                 <span className={cn("relative z-10 size-2 rounded-full border", i === release.stageIndex ? "border-info bg-info" : "border-line-strong bg-sunken")} />
                 <span className={i === release.stageIndex ? "text-fg" : "text-muted"}>{s.label}</span>
-                <span className="ml-auto text-[0.8125rem] text-[#909096]">{i === release.stageIndex ? (t < 2 ? releases[0] && labels.now : labels.secondsAgo(Math.floor(t))) : i === release.stageIndex + 1 ? labels.next : ""}</span>
+                <span className="ml-auto text-[0.8125rem] text-[#909096] light:text-[#68686e]">{i === release.stageIndex ? (t < 2 ? releases[0] && labels.now : labels.secondsAgo(Math.floor(t))) : i === release.stageIndex + 1 ? labels.next : ""}</span>
               </li>
             ))}
           </ol>
@@ -228,13 +228,13 @@ export function AgentReleasesScreen({
             </div>
             <div className="relative mt-[0.4375rem] h-4 text-[0.8125rem]">
               {release.stages.map((st, i) => (
-                <span key={st} className={cn("absolute whitespace-nowrap", i <= release.stageIndex + 1 ? "text-fg" : "text-[#909096]", i === pcts.length - 1 ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${i === 0 ? 5 : pcts[i]}%` }}>{st}</span>
+                <span key={st} className={cn("absolute whitespace-nowrap", i <= release.stageIndex + 1 ? "text-fg" : "text-[#909096] light:text-[#68686e]", i === pcts.length - 1 ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${i === 0 ? 5 : pcts[i]}%` }}>{st}</span>
               ))}
             </div>
             <div className="mt-4 text-[0.8125rem] text-muted">{release.nextText(nextStage, nextIn)}</div>
           </section>
           <div role="table" className="mt-6 @max-[51.5rem]/main:overflow-x-auto">
-            <div role="row" className={cn("grid h-9 items-center pl-[0.5625rem] pr-[0.6875rem] text-[0.8125rem] text-[#909096]", COLS)}>
+            <div role="row" className={cn("grid h-9 items-center pl-[0.5625rem] pr-[0.6875rem] text-[0.8125rem] text-[#909096] light:text-[#68686e]", COLS)}>
               <span role="columnheader">{metrics.headers.metric}</span>
               <span role="columnheader" className="text-right">{metrics.headers.v14}</span>
               <span role="columnheader" className="text-right">{metrics.headers.v15}</span>

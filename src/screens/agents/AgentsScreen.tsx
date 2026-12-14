@@ -169,7 +169,7 @@ export function AgentsScreen({
               )}
             >
               {f.label}
-              {f.count !== undefined && <span className="text-[0.75rem] text-[#909096]">{f.count}</span>}
+              {f.count !== undefined && <span className="text-[0.75rem] text-[#909096] light:text-[#68686e]">{f.count}</span>}
             </button>
           ))}
         </div>
@@ -217,9 +217,9 @@ export function AgentsScreen({
                 </div>
               ))}
             </dl>
-            <SectionLabel className="mt-[2.125rem]" action={<span className="text-[0.75rem] text-[#909096]">{d.runsSummary}</span>}>{d.runsTitle}</SectionLabel>
+            <SectionLabel className="mt-[2.125rem]" action={<span className="text-[0.75rem] text-[#909096] light:text-[#68686e]">{d.runsSummary}</span>}>{d.runsTitle}</SectionLabel>
             <div className="mt-3 flex h-[5.6875rem] gap-3">
-              <div className="flex w-4 flex-col justify-between text-[0.75rem] leading-none text-[#909096]">{d.chartAxis.y.map((y) => <span key={y}>{y}</span>)}</div>
+              <div className="flex w-4 flex-col justify-between text-[0.75rem] leading-none text-[#909096] light:text-[#68686e]">{d.chartAxis.y.map((y) => <span key={y}>{y}</span>)}</div>
               <div className="relative flex flex-1 items-end justify-between gap-[0.875rem] px-1">
                 <span aria-hidden className="absolute inset-x-0 top-[0.3125rem] border-t border-dashed border-line" />
                 <span aria-hidden className="absolute inset-x-0 top-1/2 border-t border-dashed border-line" />
@@ -228,7 +228,7 @@ export function AgentsScreen({
                 ))}
               </div>
             </div>
-            <div className="mt-1 flex justify-between pl-5 text-[0.71875rem] text-[#909096]"><span>{d.chartAxis.x[0]}</span><span>{d.chartAxis.x[1]}</span></div>
+            <div className="mt-1 flex justify-between pl-5 text-[0.71875rem] text-[#909096] light:text-[#68686e]"><span>{d.chartAxis.x[0]}</span><span>{d.chartAxis.x[1]}</span></div>
             <SectionLabel className="mt-[1.9375rem]">{d.instructionsTitle}</SectionLabel>
             <div className="mt-2 rounded-lg bg-surface px-4 pb-3 pt-2.5 text-[0.83125rem] leading-[1.375rem] text-fg">
               <p className="line-clamp-4">{d.instructions}</p>
@@ -249,7 +249,7 @@ export function AgentsScreen({
             <SectionLabel className="mt-5">{d.recentTitle}</SectionLabel>
             <ul className="mt-2 flex flex-col gap-2.5">
               {d.recent.map((r) => (
-                <li key={r.label} className="flex items-center gap-2 text-[0.875rem] text-fg [&_svg]:size-3.5">{r.icon}<span className="flex-1 truncate">{r.label}</span><span className="text-[0.75rem] text-[#909096]">{r.when}</span></li>
+                <li key={r.label} className="flex items-center gap-2 text-[0.875rem] text-fg [&_svg]:size-3.5">{r.icon}<span className="flex-1 truncate">{r.label}</span><span className="text-[0.75rem] text-[#909096] light:text-[#68686e]">{r.when}</span></li>
               ))}
             </ul>
           </div>
@@ -284,7 +284,7 @@ export function AgentsScreen({
             <div className="mt-auto flex items-center gap-3 text-[0.8125rem] text-muted [&_svg]:size-3.5">
               <span className="inline-flex h-6 items-center gap-1.5 rounded-md bg-raised px-2 text-[0.75rem] text-fg">{a.modelIcon}{a.model}</span>
               <span className="ml-auto">{a.runs}</span>
-              <span className="text-[#909096]">·</span>
+              <span className="text-[#909096] light:text-[#68686e]">·</span>
               <span>{a.cost}</span>
             </div>
           </button>

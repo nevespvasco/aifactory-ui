@@ -226,7 +226,7 @@ export function AgentTiming({
       <header className="flex h-[2.625rem] items-center px-4 pt-[0.375rem]">
         <h3 id={`${uid}-title`} className="min-w-0 flex-1 truncate text-[13px] font-medium text-white">{title}</h3>
         {toolCalls > 0 && (
-          <p className="mr-[18.5px] text-[12px] tabular-nums text-white/50">
+          <p className="mr-[18.5px] text-[12px] tabular-nums text-white/50 light:text-black/60">
             <b className="font-medium text-white/90">{toolCalls}</b> {toolCalls === 1 ? L.toolCall : L.toolCalls}
           </p>
         )}
@@ -248,7 +248,7 @@ export function AgentTiming({
                   <p className="truncate text-[12.5px] font-medium leading-4 text-white/90">{l.name}</p>
                   {hasWork && (
                     <p
-                      className={cn("mt-[1px] truncate text-[11.5px] leading-4 transition-colors duration-200", !seg && "text-white/50", seg && seg.kind !== "tool" && "text-white/62")}
+                      className={cn("mt-[1px] truncate text-[11.5px] leading-4 transition-colors duration-200", !seg && "text-white/50 light:text-black/60", seg && seg.kind !== "tool" && "text-white/62")}
                       style={seg && seg.kind === "tool" ? { color: lighter(l.color) } : undefined}
                     >
                       {seg ? seg.label : idleLabel}
@@ -429,7 +429,7 @@ export function AgentTiming({
           )}
 
           {t <= 0 && (
-            <p className="absolute inset-x-0 text-center text-[0.75rem] text-white/50" style={{ top: base(2) - 2 }}>
+            <p className="absolute inset-x-0 text-center text-[0.75rem] text-white/50 light:text-black/60" style={{ top: base(2) - 2 }}>
               {emptyLabel}
             </p>
           )}
@@ -442,11 +442,11 @@ export function AgentTiming({
             >
               <p className="flex items-center gap-[6px] text-[12.5px] leading-[15px] text-white/90">
                 <bdi className="font-medium">{lanes[laneIndex(tipHandoff.from)]!.name}</bdi>
-                <span className="text-white/50">→</span>
+                <span className="text-white/50 light:text-black/60">→</span>
                 <bdi className="font-medium">{lanes[laneIndex(tipHandoff.to)]!.name}</bdi>
               </p>
               <p className="mt-1 text-[12px] leading-[15px] text-white/62">{tipHandoff.task ?? title}</p>
-              <p className="mt-1 text-[11.5px] leading-[14px] tabular-nums text-white/50">{L.handedOver(fmt(tipHandoff.at))}</p>
+              <p className="mt-1 text-[11.5px] leading-[14px] tabular-nums text-white/50 light:text-black/60">{L.handedOver(fmt(tipHandoff.at))}</p>
             </div>
           )}
 
@@ -456,7 +456,7 @@ export function AgentTiming({
               nearTick(s, i) ? null : (
                 <span
                   key={s}
-                  className="absolute animate-[ui-fade_0.02s_ease_both] text-[11px] tabular-nums leading-[18px] text-white/50"
+                  className="absolute animate-[ui-fade_0.02s_ease_both] text-[11px] tabular-nums leading-[18px] text-white/50 light:text-black/60"
                   style={{ left: x(s), transform: i === 0 ? undefined : "translateX(-50%)" }}
                 >
                   {fmt(s)}

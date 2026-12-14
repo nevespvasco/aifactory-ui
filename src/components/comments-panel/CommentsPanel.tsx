@@ -203,7 +203,7 @@ function PanelComment({
             "-my-0.5 grid size-6 shrink-0 cursor-pointer place-items-center rounded-[6px] transition-[opacity,color,background-color] duration-[120ms] [&_svg]:size-4 [&_svg]:stroke-[1.75]",
             resolved
               ? "bg-[#7dcf9e]/15 text-[#5fc88a] opacity-100"
-              : "text-white/50 opacity-0 hover:bg-white/4 hover:text-white/90 focus-visible:opacity-100 group-hover/row:opacity-100",
+              : "text-white/50 light:text-black/60 opacity-0 hover:bg-white/4 hover:text-white/90 focus-visible:opacity-100 group-hover/row:opacity-100",
           )}
         >
           <Check />

@@ -138,7 +138,7 @@ function KindIcon({ kind }: { kind: ContextItemKind }) {
     case "you": return <DotGrid cells={[0, 1, 2, 3, 4, 5, 6, 7, 8]} className="bg-fg" />;
     case "agent": return <DotGrid cells={[1, 3, 5, 6, 8]} className="bg-[#4fb0fe] light:bg-[#0190fe]" />;
     case "tool": return <Search className="text-[#4fc3b4] light:text-[#13b3a0]" />;
-    case "file": return <FileText className="text-white/50" />;
+    case "file": return <FileText className="text-white/50 light:text-black/60" />;
     case "summary": return <ScrollText className="text-[#7dcf9f] light:text-[#5fc88a]" />;
   }
 }

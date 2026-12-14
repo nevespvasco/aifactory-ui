@@ -68,7 +68,7 @@ export const Overview: Story = {
       </div>
       <AwaySummary {...args} className="mt-[14px]" />
       <div className="ring-card mt-4 flex h-12 items-center justify-between rounded-[14px] bg-[#19191b] pl-[14px] pr-[10px] light:bg-[#fff] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_0_rgb(0_0_0/0.05),0_6px_18px_-10px_rgb(0_0_0/0.12)]">
-        <span className="text-[13px] leading-4 text-white/50">Reply to the agent…</span>
+        <span className="text-[13px] leading-4 text-white/50 light:text-black/60">Reply to the agent…</span>
         <span className="flex size-7 items-center justify-center rounded-[50%] bg-[#ededed] text-[#121213] opacity-25 light:bg-[#171717] light:text-[#fff]" aria-hidden>
           <ArrowUp className="size-[14px]" strokeWidth={2} />
         </span>

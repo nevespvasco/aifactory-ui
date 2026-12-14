@@ -94,7 +94,7 @@ The reference for every item is the live page, captured in `.refs/mirror/ref/<it
 ## Accessibility
 - Text colour: `text-fg` (0.9), `text-fg-soft` (0.62), `text-muted` and `text-subtle` (both 0.5 on dark) are AA (4.5:1) on every
   dark surface including hover fills. `text-faint` (0.3) and `white/<=42` are for icons, dividers, placeholders and disabled
-  states only: any text a user must read uses `muted` or above. The light theme still sits at 0.45 black (about 3.4:1): open.
+  states only: any text a user must read uses `muted` or above. In the light theme `muted` / `subtle` are 0.60 black and `text-white/50` text carries `light:text-black/60`; check it with `node scripts/a11y.mjs --globals=theme:light`. Items with a fixed dark surface in light are still open (a light variant to design).
 - A control's accessible name starts with its visible text (WCAG 2.5.3): `aria-label` templates begin with the visible words.
   axe (`label-content-name-mismatch`) tokenises the visible text, ignores punctuation and joins adjacent elements WITHOUT a space,
   so put a `{" "}` text node between sibling spans (it renders nothing), keep the visible words contiguous and in order in the label,

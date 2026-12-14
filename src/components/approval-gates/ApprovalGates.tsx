@@ -188,8 +188,8 @@ export interface ApprovalGatesProps extends Omit<HTMLAttributes<HTMLElement>, "t
   autoDecide?: { afterMs: number; decision: "approved" | "rejected" };
 }
 
-const label = "text-[0.625rem] font-medium uppercase leading-3 tracking-[0.05em] text-white/50";
-const heading = "block text-[0.625rem] font-medium uppercase leading-4 tracking-[0.05em] text-white/50";
+const label = "text-[0.625rem] font-medium uppercase leading-3 tracking-[0.05em] text-white/50 light:text-black/60";
+const heading = "block text-[0.625rem] font-medium uppercase leading-4 tracking-[0.05em] text-white/50 light:text-black/60";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const NONE: DecidedGate[] = [];
 const mono = "[font-family:ui-monospace,SFMono-Regular,Menlo,monospace]";
@@ -255,7 +255,7 @@ function Preview({ preview, open, labels }: { preview: GatePreview; open: boolea
           role="group"
           aria-label={labels.diff(preview.file)}
         >
-          {preview.file && <p className="px-[10px] pb-1.5 pt-[7px] text-[11px] leading-[13px] text-white/50">{preview.file}</p>}
+          {preview.file && <p className="px-[10px] pb-1.5 pt-[7px] text-[11px] leading-[13px] text-white/50 light:text-black/60">{preview.file}</p>}
           <pre className={cn("pb-1.5", mono)}>
             {preview.lines.map((l, i) => (
               <span
@@ -298,7 +298,7 @@ function Details({
 }) {
   return (
     <div className="space-y-2.5">
-      {context && <p className="text-[12px] leading-[18px] text-white/50">{context}</p>}
+      {context && <p className="text-[12px] leading-[18px] text-white/50 light:text-black/60">{context}</p>}
       {steps && steps.length > 0 && (
         <div>
           <span className={heading}>{labels.beforeThis}</span>
@@ -459,12 +459,12 @@ export function ApprovalGates({
         <header className="flex h-[2.375rem] items-center gap-2 border-b border-line pl-3 pr-[0.625rem]">
           <Inbox className="size-4 shrink-0 fill-white/27 text-white/50" strokeWidth={1.5} aria-hidden />
           <h3 id={`${id}-title`} className="shrink-0 text-[0.8125rem] font-medium text-white">{title}</h3>
-          {subject && <p className="min-w-0 flex-1 truncate text-[0.8125rem] text-white/50">{subject}</p>}
+          {subject && <p className="min-w-0 flex-1 truncate text-[0.8125rem] text-white/50 light:text-black/60">{subject}</p>}
           <span
             className={cn(
               badge,
               "ml-auto gap-[5px]",
-              stoppedAt ? "bg-[#ff3523]/17 text-[#ff8a7a] light:text-[#c4320a]" : open.length ? "bg-[#fb6a00]/14 text-[#ffb35c] light:text-[#b25e00]" : "bg-[#7dcf9f]/14 text-[#5fc88a] light:text-[#145c35]",
+              stoppedAt ? "bg-[#ff3523]/17 text-[#ff8a7a] light:text-[#c4320a]" : open.length ? "bg-[#fb6a00]/14 text-[#ffb35c] light:text-[#9a5200]" : "bg-[#7dcf9f]/14 text-[#5fc88a] light:text-[#145c35]",
             )}
           >
             {!stoppedAt && <span className={cn("size-1.5 rounded-[50%] bg-current", open.length > 0 && "animate-pulse")} aria-hidden />}
@@ -512,11 +512,11 @@ export function ApprovalGates({
                   {current.agentIcon}
                 </span>
               )}
-              <p className="min-w-0 flex-1 truncate text-[12px] leading-[15px] text-white/50">
+              <p className="min-w-0 flex-1 truncate text-[12px] leading-[15px] text-white/50 light:text-black/60">
                 <span className="text-white/62">{current.agentName}</span> · {current.kind} · {current.time}
               </p>
               {current.blocking && (
-                <span className={cn(badge, "gap-1 bg-[#fb6a00]/14 text-[#ffb35c] light:text-[#b25e00]")}>
+                <span className={cn(badge, "gap-1 bg-[#fb6a00]/14 text-[#ffb35c] light:text-[#9a5200]")}>
                   <Lock className="size-[11px]" strokeWidth={2} aria-hidden />
                   {t.blocking}
                 </span>
@@ -556,7 +556,7 @@ export function ApprovalGates({
                     className="-ml-1.5 inline-flex h-[22px] items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-white/62 transition-colors hover:bg-white/7 hover:text-white/90"
                   >
                     {context ? t.lessContext : t.fullContext}
-                    <span aria-hidden className={cn("block text-white/50 transition-transform duration-[240ms] ease-grow", context && "[transform:rotate(180deg)]")}>
+                    <span aria-hidden className={cn("block text-white/50 light:text-black/60 transition-transform duration-[240ms] ease-grow", context && "[transform:rotate(180deg)]")}>
                       <ChevronDown className="size-3" strokeWidth={1.75} />
                     </span>
                   </button>
@@ -636,7 +636,7 @@ export function ApprovalGates({
             </div>
           </section>
         ) : (
-          <div className="flex min-h-[7.5rem] animate-fade-in flex-col items-center justify-center rounded-[0.875rem] border border-dashed border-line-strong text-[0.8125rem] text-white/50">
+          <div className="flex min-h-[7.5rem] animate-fade-in flex-col items-center justify-center rounded-[0.875rem] border border-dashed border-line-strong text-[0.8125rem] text-white/50 light:text-black/60">
             <Check className="mb-2 size-4 text-[#5fc88a] light:text-[#145c35]" strokeWidth={2} aria-hidden />
             {t.nothingWaiting}
           </div>
@@ -653,7 +653,7 @@ export function ApprovalGates({
                   {ghost.agentIcon}
                 </span>
               )}
-              <p className="min-w-0 flex-1 truncate text-[12px] leading-[15px] text-white/50">
+              <p className="min-w-0 flex-1 truncate text-[12px] leading-[15px] text-white/50 light:text-black/60">
                 <span className="text-white/62">{ghost.agentName}</span> · {ghost.kind} · {ghost.time}
               </p>
             </div>
@@ -666,7 +666,7 @@ export function ApprovalGates({
         <div className="mt-[11px] flex h-6 items-center gap-3 pl-0.5">
           {gates.length > 1 && (
             <nav aria-label={t.pendingGates} className="order-last ml-auto shrink-0">
-              <div className={cn("flex items-center text-[12px] tabular-nums text-white/50 transition-opacity duration-200", open.length < 2 && "opacity-0")}>
+              <div className={cn("flex items-center text-[12px] tabular-nums text-white/50 light:text-black/60 transition-opacity duration-200", open.length < 2 && "opacity-0")}>
                 <button type="button" aria-label={t.previousGate} disabled={!!leaving} onClick={() => go((position - 1 + open.length) % open.length)} className={pagerButton}>
                   <ChevronLeft className="size-3" strokeWidth={1.75} />
                 </button>
@@ -681,10 +681,10 @@ export function ApprovalGates({
           )}
           {current?.holds && current.holds.length > 0 && (
             <p key={current.id} className="flex min-w-0 flex-1 animate-[ui-fade_0.3s_ease_both] items-center gap-1.5 text-[12px] leading-4">
-              <Lock className="size-[11px] shrink-0 text-[#ffb35c] light:text-[#b25e00]" strokeWidth={2} aria-hidden />
-              <span className="truncate text-[#ffb35c] light:text-[#b25e00]">
+              <Lock className="size-[11px] shrink-0 text-[#ffb35c] light:text-[#9a5200]" strokeWidth={2} aria-hidden />
+              <span className="truncate text-[#ffb35c] light:text-[#9a5200]">
                 {`${t.holds(current.holds.length)} `}
-                <span className="text-white/50">{current.holds.join(", ")}</span>
+                <span className="text-white/50 light:text-black/60">{current.holds.join(", ")}</span>
               </span>
             </p>
           )}
@@ -720,19 +720,19 @@ export function ApprovalGates({
                       {d.decision === "approved" ? <Check className="size-2.5" strokeWidth={2.5} /> : <X className="size-2.5" strokeWidth={2.5} />}
                     </span>
                     <span className="min-w-0 flex-1 truncate font-medium text-white/90">{d.title}</span>
-                    <span className="shrink-0 text-[11.5px] text-white/50">{d.agentName}</span>
+                    <span className="shrink-0 text-[11.5px] text-white/50 light:text-black/60">{d.agentName}</span>
                     {d.decision === "approved" ? (
                       <span className="shrink-0 text-[11.5px] text-white/62">
                         {t.approved}
-                        <span className="text-white/50"> · {d.time}</span>
+                        <span className="text-white/50 light:text-black/60"> · {d.time}</span>
                       </span>
                     ) : (
                       <span className="shrink-0 text-[11.5px] text-white/62">
                         <span className="rounded-[5px] bg-[#ff3523]/17 px-1.5 py-0.5 text-[11px] font-medium text-[#ff8a7a] light:text-[#c4320a]">{t.stoppedRun}</span>
-                        <span className="text-white/50"> · {d.time}</span>
+                        <span className="text-white/50 light:text-black/60"> · {d.time}</span>
                       </span>
                     )}
-                    <span aria-hidden className={cn("shrink-0 text-white/50 transition-transform duration-[240ms] ease-grow", open && "[transform:rotate(180deg)]")}>
+                    <span aria-hidden className={cn("shrink-0 text-white/50 light:text-black/60 transition-transform duration-[240ms] ease-grow", open && "[transform:rotate(180deg)]")}>
                       <ChevronDown className="size-3" strokeWidth={1.75} />
                     </span>
                   </button>
@@ -740,7 +740,7 @@ export function ApprovalGates({
                     <div className="min-h-0 overflow-hidden" inert={!open}>
                       <div className="pb-2 pl-[31px] pr-2.5 pt-1">
                         {(d.detail || !hasDetails) && (
-                          <p className="py-1 text-[0.78125rem] leading-[1.125rem] text-white/50">{d.detail ?? t.decidedDetail(d.decision, d.time)}</p>
+                          <p className="py-1 text-[0.78125rem] leading-[1.125rem] text-white/50 light:text-black/60">{d.detail ?? t.decidedDetail(d.decision, d.time)}</p>
                         )}
                         <Details steps={d.steps} touches={d.touches} labels={t} />
                       </div>

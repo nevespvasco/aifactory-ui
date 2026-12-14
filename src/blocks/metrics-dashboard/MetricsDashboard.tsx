@@ -215,7 +215,7 @@ function BarList({ list }: { list: RankedList }) {
     <section aria-label={list.title} className="h-[11.9375rem] rounded-[0.6875rem] border border-line bg-[#1c1c1e] px-[0.625rem] pt-[0.6875rem]">
       <header className="flex h-[1.0625rem] items-center justify-between px-[0.375rem]">
         <h3 className="text-[0.6625rem] font-medium text-fg">{list.title}</h3>
-        <span className="text-[0.51875rem] uppercase tracking-[0.06em] text-[#909096]">{list.caption}</span>
+        <span className="text-[0.51875rem] uppercase tracking-[0.06em] text-[#909096] light:text-[#68686e]">{list.caption}</span>
       </header>
       <ul className="mt-[0.5rem] flex flex-col gap-[0.1875rem]">
         {list.rows.map((r, i) => (
@@ -286,7 +286,7 @@ export function MetricsDashboard({
       <header className="flex items-center justify-between">
         <div>
           <h2 className="text-[0.759375rem] font-medium leading-4 text-fg">{title}</h2>
-          {subtitle && <p className="mt-[1.5px] text-[0.61875rem] leading-[0.875rem] text-[#909096]">{subtitle}</p>}
+          {subtitle && <p className="mt-[1.5px] text-[0.61875rem] leading-[0.875rem] text-[#909096] light:text-[#68686e]">{subtitle}</p>}
         </div>
         <div className="flex items-center gap-[0.34375rem]">
           <SegmentedControl
@@ -335,12 +335,12 @@ export function MetricsDashboard({
           </div>
         </div>
         {[1, 0.5, 0].map((f) => (
-          <span key={f} className="absolute left-0 w-[2.34375rem] -translate-y-1/2 text-right text-[0.6375rem] leading-none text-[#909096]" style={{ top: 52.5 + PH - f * PH }}>
+          <span key={f} className="absolute left-0 w-[2.34375rem] -translate-y-1/2 text-right text-[0.6375rem] leading-none text-[#909096] light:text-[#68686e]" style={{ top: 52.5 + PH - f * PH }}>
             {formatTick(yMax * f)}
           </span>
         ))}
         <Plot values={values} previous={compare ? tile?.previous : undefined} type={type} yMax={yMax} label={text.chart} />
-        <div className="absolute left-[2.84375rem] top-[13.875rem] flex w-[41.4375rem] justify-between @max-[44rem]:w-[calc(100%-3.6875rem)] text-[0.65625rem] leading-[0.875rem] text-[#909096]">
+        <div className="absolute left-[2.84375rem] top-[13.875rem] flex w-[41.4375rem] justify-between @max-[44rem]:w-[calc(100%-3.6875rem)] text-[0.65625rem] leading-[0.875rem] text-[#909096] light:text-[#68686e]">
           <span>{xLabels[0]}</span>
           <span className="absolute left-[21.375rem] @max-[44rem]:left-1/2">{xLabels[1]}</span>
           <span>{xLabels[2]}</span>

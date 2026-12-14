@@ -186,7 +186,7 @@ export function CoverFlow({ items, activeIndex, defaultIndex = 0, onActiveChange
               <>
                 <p className="text-[0.875rem] font-semibold leading-5 text-fg">{current.name}</p>
                 <p className="text-[0.75rem] leading-[1.125rem] text-muted">
-                  {current.from.toUpperCase()} <span className="text-[#909096]">→</span> {current.to.toUpperCase()}
+                  {current.from.toUpperCase()} <span className="text-[#909096] light:text-[#68686e]">→</span> {current.to.toUpperCase()}
                 </p>
               </>
             ) : (

@@ -218,7 +218,7 @@ export function AgentInvestigationScreen({
           <div className="mt-2 flex items-center gap-3 text-[0.875rem] text-muted @max-[58rem]/main:flex-wrap @max-[58rem]/main:gap-y-1">
             <span className="rounded-md bg-warning-bg px-2 text-[0.8125rem] font-medium leading-6 text-warning">{statusProp}</span>
             {meta.map((m) => (
-              <span key={m} className="flex items-center gap-3"><span className="text-[#909096]">·</span>{m}</span>
+              <span key={m} className="flex items-center gap-3"><span className="text-[#909096] light:text-[#68686e]">·</span>{m}</span>
             ))}
           </div>
           <section className="mt-3 overflow-hidden rounded-xl border border-line bg-surface @max-[40rem]/main:!h-auto" style={{ height: 452 }} aria-label={runName}>
@@ -240,7 +240,7 @@ export function AgentInvestigationScreen({
             <div ref={setCanvas} className="relative overflow-hidden border-t border-line" style={{ height: 268 }} role="img" aria-label={runName}>
               {[15, 10, 5].filter((s) => !narrow || NOWX - s * PX >= 24).map((s) => (
                 <div key={s} className="absolute inset-y-0 border-l border-white/[0.05]" style={{ left: NOWX - s * PX }}>
-                  <span className="absolute left-0 top-[0.5rem] -translate-x-1/2 text-[0.75rem] text-[#909096]">{labels.secondsAgo ? labels.secondsAgo(s) : <>−{s}s</>}</span>
+                  <span className="absolute left-0 top-[0.5rem] -translate-x-1/2 text-[0.75rem] text-[#909096] light:text-[#68686e]">{labels.secondsAgo ? labels.secondsAgo(s) : <>−{s}s</>}</span>
                 </div>
               ))}
               <span className="absolute top-[0.5rem] -translate-x-1/2 rounded-[0.3125rem] bg-info-bg px-1.5 text-[0.6875rem] leading-[1rem] text-info" style={{ left: NOWX }}>{labels.now}</span>
@@ -331,7 +331,7 @@ export function AgentInvestigationScreen({
             <div className="border-t border-line px-4 pt-3">
               <div className="flex items-center justify-between text-[0.8125rem] text-muted">
                 <span className="text-fg">{labels.context}</span>
-                <span className="text-[#909096]">{labels.contextHint}</span>
+                <span className="text-[#909096] light:text-[#68686e]">{labels.contextHint}</span>
               </div>
               <ul className="mt-2.5 grid grid-flow-col grid-cols-2 grid-rows-3 gap-x-6 gap-y-1.5 @max-[40rem]/main:grid-flow-row @max-[40rem]/main:grid-cols-1 @max-[40rem]/main:grid-rows-none">
                 {agents.map((a) => {
@@ -350,7 +350,7 @@ export function AgentInvestigationScreen({
           </section>
           <div className="mt-6 grid grid-cols-2 gap-[0.8125rem] pb-8 @max-[48rem]/main:grid-cols-1">
             <section aria-label={labels.steps}>
-              <div className="flex items-center gap-2 text-[0.8125rem] text-muted">{labels.steps}<span className="text-[#909096]">{spans.length}</span></div>
+              <div className="flex items-center gap-2 text-[0.8125rem] text-muted">{labels.steps}<span className="text-[#909096] light:text-[#68686e]">{spans.length}</span></div>
               <ul className="mt-2 overflow-hidden rounded-xl border border-line bg-surface">
                 {spans.map((s) => {
                   const st = status(s);

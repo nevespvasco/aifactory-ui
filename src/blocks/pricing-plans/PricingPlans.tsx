@@ -201,7 +201,7 @@ export function PricingPlans({
               <span className="text-[2rem] font-medium tracking-tight text-fg">{fmtPrice(p.price[period])}</span>
               <span className="text-[0.875rem] text-muted">{priceSuffix}</span>
             </p>
-            <p className="text-[0.8125rem] leading-5 text-[#909096]">{billedLabels[period]}</p>
+            <p className="text-[0.8125rem] leading-5 text-[#909096] light:text-[#68686e]">{billedLabels[period]}</p>
             <Button
               variant={p.highlighted ? "primary" : "secondary"}
               className={cn("mt-4 h-10 w-full text-[0.875rem]", !p.highlighted && "bg-sunken")}
@@ -229,7 +229,7 @@ export function PricingPlans({
             </button>
             {open && (
               <div className="mt-2 border-t border-line pt-4">
-                <div className="flex items-center justify-between text-[0.75rem] uppercase tracking-wide text-[#909096]">
+                <div className="flex items-center justify-between text-[0.75rem] uppercase tracking-wide text-[#909096] light:text-[#68686e]">
                   <span>{p.integrations.title}</span>
                   <span className="normal-case tracking-normal text-[0.875rem] text-muted">{p.integrations.cadence}</span>
                 </div>
@@ -255,7 +255,7 @@ export function PricingPlans({
                   {p.features.map((f) => (
                     <li
                       key={f.label}
-                      className={cn("flex h-[2.0625rem] items-center gap-3 text-[0.9375rem]", f.included ? "text-fg" : "text-[#909096]")}
+                      className={cn("flex h-[2.0625rem] items-center gap-3 text-[0.9375rem]", f.included ? "text-fg" : "text-[#909096] light:text-[#68686e]")}
                     >
                       {f.included ? <Check className="size-4 stroke-[1.5]" /> : <Minus className="size-4 stroke-[1.5]" />}
                       <span className="sr-only">{f.included ? text.included : text.notIncluded}</span>

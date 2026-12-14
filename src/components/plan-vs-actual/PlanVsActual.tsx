@@ -484,7 +484,7 @@ export function PlanVsActual({
                   {/* label */}
                   {r.status === "pending" ? (
                     <span
-                      className={cn("absolute top-1/2 ml-[3px] flex h-[18px] -translate-y-1/2 items-center rounded-[4px] px-1 text-xs whitespace-nowrap text-white/50 tabular-nums", activeId === s.id ? "bg-transparent" : "bg-card")}
+                      className={cn("absolute top-1/2 ml-[3px] flex h-[18px] -translate-y-1/2 items-center rounded-[4px] px-1 text-xs whitespace-nowrap text-white/50 light:text-black/60 tabular-nums", activeId === s.id ? "bg-transparent" : "bg-card")}
                       style={{ left: x(labelAt) }}
                     >
                       {fmt(s.planned)}

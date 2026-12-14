@@ -116,7 +116,7 @@ function Row({ span, owner, t }: { span: InspectorSpan; owner: InspectorSpan; t:
           }}
         />
       </span>
-      <span className="w-[1.375rem] shrink-0 text-right text-[0.60625rem] tabular-nums text-[#909096]">{done ? secs(span.duration ?? 0) : "..."}</span>
+      <span className="w-[1.375rem] shrink-0 text-right text-[0.60625rem] tabular-nums text-[#909096] light:text-[#68686e]">{done ? secs(span.duration ?? 0) : "..."}</span>
     </motion.li>
   );
 }
@@ -222,7 +222,7 @@ export function RunInspector({
           </svg>
           {title}
         </h2>
-        <p className="flex items-center gap-[0.5rem] text-[0.56875rem] text-[#909096]" role="status">
+        <p className="flex items-center gap-[0.5rem] text-[0.56875rem] text-[#909096] light:text-[#68686e]" role="status">
           <span>{text.agents(agentsShown)}</span>
           <span className="text-[#5baef2]">{text.running(agentsShown)}</span>
           <span className="ml-[0.1875rem] font-medium text-fg">{cost(totalCost)}</span>
@@ -232,7 +232,7 @@ export function RunInspector({
       <dl className="mt-[0.59375rem] grid h-[2.84375rem] grid-cols-6 rounded-[0.625rem] border border-line bg-[#1b1b1d] px-[1rem] pt-[0.625rem]">
         {statLabels.map((l, i) => (
           <div key={l}>
-            <dt className="text-[0.525rem] leading-[0.6875rem] text-[#909096]">{l}</dt>
+            <dt className="text-[0.525rem] leading-[0.6875rem] text-[#909096] light:text-[#68686e]">{l}</dt>
             <dd className="mt-[0.15625rem] text-[0.625rem] leading-[0.8125rem] tabular-nums text-fg-soft">{stats[i]}</dd>
           </div>
         ))}

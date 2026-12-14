@@ -284,7 +284,7 @@ function StatusLine({ status, time, labels }: { status: HypothesisStatus; time?:
       </span>
     );
   return (
-    <span className="flex items-center gap-[5px] text-white/50">
+    <span className="flex items-center gap-[5px] text-white/50 light:text-black/60">
       <Circle aria-hidden className="size-[10px] shrink-0 text-subtle" strokeWidth={2} />
       {labels.notChecked}
     </span>

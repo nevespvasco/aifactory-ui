@@ -181,8 +181,8 @@
   --color-fill-faint: rgb(0 0 0 / 0.02);
   --color-fg: rgb(0 0 0 / 0.88);
   --color-fg-soft: rgb(0 0 0 / 0.61);
-  --color-muted: rgb(0 0 0 / 0.45);
-  --color-subtle: rgb(0 0 0 / 0.45);
+  --color-muted: rgb(0 0 0 / 0.6); /* AA (4.5:1) on every light surface, hover fills included */
+  --color-subtle: rgb(0 0 0 / 0.6);
   --color-faint: rgb(0 0 0 / 0.27);
   --color-line: rgb(0 0 0 / 0.06);
   --color-line-strong: rgb(0 0 0 / 0.1);
@@ -194,13 +194,13 @@
   --color-danger-bg: rgb(196 50 10 / 0.08);
   --color-danger-bg-hover: rgb(196 50 10 / 0.12);
   --color-danger-line: rgb(196 50 10 / 0.3);
-  --color-success: #1e8a4f;
+  --color-success: #197a45;
   --color-success-bg: rgb(30 138 79 / 0.1);
-  --color-warning: #b25e00;
+  --color-warning: #9a5200;
   --color-warning-bg: rgb(178 94 0 / 0.1);
-  --color-info: #006dcb;
+  --color-info: #0063bd;
   --color-info-bg: rgb(0 109 203 / 0.08);
-  --color-accent: #0070d6;
+  --color-accent: #0063bd;
   --color-accent-soft: rgb(0 112 214 / 0.2);
   --color-code-bg: #fff;
   --color-code-plain: #1f1f21;

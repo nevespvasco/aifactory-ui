@@ -129,7 +129,7 @@ function TraceView(p: BottomPanelProps) {
 
   return (
     <div ref={wrapRef} className="relative px-3 @max-[72rem]/main:min-w-[72rem]">
-      <div className="sticky top-0 z-10 h-[2.1875rem] bg-canvas text-[0.6875rem] uppercase tracking-wide text-[#909096]">
+      <div className="sticky top-0 z-10 h-[2.1875rem] bg-canvas text-[0.6875rem] uppercase tracking-wide text-[#909096] light:text-[#68686e]">
         <span className="absolute left-1 top-[0.625rem]">{trace.header}</span>
         {ticks.map((a) => (
           <span key={a.label} className="absolute top-[0.625rem] normal-case tracking-normal transition-[left] duration-300" style={{ left: TRACK_LEFT + 4 + a.s * px }}>{a.label}</span>
@@ -193,7 +193,7 @@ function CostView({ labels, model, t, active, selectedId, onSelect, formatCost, 
   const headers = [labels.agent, labels.model, labels.input, labels.output, labels.cached, labels.cost, "", labels.branch];
   return (
     <div className="px-3 @max-[72rem]/main:min-w-[72rem]">
-      <div className={cn(grid, "sticky top-0 z-10 h-[2.1875rem] bg-canvas px-1 text-[0.6875rem] uppercase tracking-wide text-[#909096]")}>
+      <div className={cn(grid, "sticky top-0 z-10 h-[2.1875rem] bg-canvas px-1 text-[0.6875rem] uppercase tracking-wide text-[#909096] light:text-[#68686e]")}>
         {headers.map((h, i) => <span key={i} className={cn(i >= 2 && i !== 6 && "text-right")}>{h}</span>)}
       </div>
       <ul>

@@ -309,7 +309,7 @@ export function DiffTimeline({
           </p>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="rounded-[5px] bg-[#7dcf9f]/14 px-1.5 text-xs leading-5 font-medium text-[#7dcf9f] light:text-[#1e8a4f]">+{added}</span>
+          <span className="rounded-[5px] bg-[#7dcf9f]/14 px-1.5 text-xs leading-5 font-medium text-[#7dcf9f] light:text-[#197a45]">+{added}</span>
           <span className="rounded-[5px] bg-[#ff6b5f]/14 px-1.5 text-xs leading-5 font-medium text-[#ff8a7a] light:text-[#c4320a]">−{removed}</span>
           <span className="ml-0.5 text-xs text-muted">{l.acrossFiles(files.length)}</span>
         </div>
@@ -395,7 +395,7 @@ export function DiffTimeline({
             </div>
             <dl className="border-t border-white/14 pt-1.5">
               {[
-                { label: l.added, total: cumA, delta: `+${shown.added}`, bar: "[box-shadow:inset_2px_0_0_0_#7dcf9f] light:[box-shadow:inset_2px_0_0_0_#5fc88a]", text: "text-[#7dcf9f] light:text-[#1e8a4f]" },
+                { label: l.added, total: cumA, delta: `+${shown.added}`, bar: "[box-shadow:inset_2px_0_0_0_#7dcf9f] light:[box-shadow:inset_2px_0_0_0_#5fc88a]", text: "text-[#7dcf9f] light:text-[#197a45]" },
                 { label: l.removed, total: cumR, delta: `−${shown.removed}`, bar: "[box-shadow:inset_2px_0_0_0_#ff6b5f] light:[box-shadow:inset_2px_0_0_0_#f04438]", text: "text-[#ff8a7a] light:text-[#c4320a]" },
               ].map((m, i) => (
                 <div key={m.label} className={cn("pl-[9px] text-xs leading-[18px]", m.bar, i && "mt-1")}>
@@ -416,7 +416,7 @@ export function DiffTimeline({
                   const minus = h.startsWith("-");
                   return (
                     <code key={i} className={cn("block truncate pr-1.5 font-[ui-monospace,SFMono-Regular,Menlo,monospace]", minus ? "bg-[#ff6b5f]/14" : "bg-[#7dcf9f]/14")}>
-                      <span className={cn("inline-block w-[18px] text-center", minus ? "text-[#ff8a7a] light:text-[#c4320a]" : "text-[#7dcf9f] light:text-[#1e8a4f]")}>{minus ? "−" : "+"}</span>
+                      <span className={cn("inline-block w-[18px] text-center", minus ? "text-[#ff8a7a] light:text-[#c4320a]" : "text-[#7dcf9f] light:text-[#197a45]")}>{minus ? "−" : "+"}</span>
                       {h.slice(1).replace(/^ /, "")}
                     </code>
                   );
@@ -482,7 +482,7 @@ export function DiffTimeline({
                 <span className="text-xs text-muted">{l.binary}</span>
               ) : (
                 <span className="flex gap-1.5 text-xs font-medium">
-                  <span className="text-[#7dcf9f] light:text-[#1e8a4f]">
+                  <span className="text-[#7dcf9f] light:text-[#197a45]">
                     <span>+{a}</span>
                   </span>
                   <span className={r > 0 ? "text-[#ff8a7a] light:text-[#c4320a]" : "text-subtle light:text-black/30"}>

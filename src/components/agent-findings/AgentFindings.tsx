@@ -132,7 +132,7 @@ function SeverityGlyph({ severity, muted }: { severity: FindingSeverity; muted?:
       height="10"
       viewBox="0 0 10 10"
       aria-hidden
-      className={cn("shrink-0 transition-colors duration-[20ms]", muted ? "text-white/50" : tone[severity].text)}
+      className={cn("shrink-0 transition-colors duration-[20ms]", muted ? "text-white/50 light:text-black/60" : tone[severity].text)}
     >
       {cells.map(([x, y], i) => (
         <rect key={i} x={x} y={y} width="5" height="5" rx="1" fill="currentColor" className="transition-colors duration-[20ms]" opacity={o[i]} />
@@ -187,7 +187,7 @@ function Roll({ value, className }: { value: number; className?: string }) {
 function Counter({ severity, count, label }: { severity: FindingSeverity; count: number; label: string }) {
   const active = count > 0;
   return (
-    <span className={cn("inline-flex items-center gap-1.5 transition-colors duration-300", active ? tone[severity].text : "text-white/50")}>
+    <span className={cn("inline-flex items-center gap-1.5 transition-colors duration-300", active ? tone[severity].text : "text-white/50 light:text-black/60")}>
       <Roll value={count} className="font-medium tabular-nums" />
       {label}
     </span>
@@ -375,7 +375,7 @@ export function AgentFindings({
           style={listed.length > 0 ? { height: listed.length * ROW_H } : undefined}
         >
           {listed.length === 0 && (
-            <li className="flex h-10 items-center justify-center px-4 text-xs leading-[15px] text-white/50">{t.nothingFound}</li>
+            <li className="flex h-10 items-center justify-center px-4 text-xs leading-[15px] text-white/50 light:text-black/60">{t.nothingFound}</li>
           )}
           {listed.map((f, i) => {
             const agent = state.rows.find((r) => r.id === f.agentId);
@@ -400,11 +400,11 @@ export function AgentFindings({
                   {agent && <span className="ml-2.5 shrink-0 text-subtle">{agent.name}</span>}
                   {f.location && (
                     <>
-                      <span aria-hidden className="ml-1.5 mr-1.5 text-white/50">·</span>
+                      <span aria-hidden className="ml-1.5 mr-1.5 text-white/50 light:text-black/60">·</span>
                       <span className="shrink-0 font-mono text-[11.5px] text-subtle">{f.location}</span>
                     </>
                   )}
-                  <span className="ml-auto shrink-0 pl-3 text-white/50 tabular-nums">{formatAge(age, nowThreshold, t)}</span>
+                  <span className="ml-auto shrink-0 pl-3 text-white/50 light:text-black/60 tabular-nums">{formatAge(age, nowThreshold, t)}</span>
                 </button>
                 </span>
               </li>

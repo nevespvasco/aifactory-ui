@@ -127,7 +127,7 @@ export function AgentChat(p: AgentChatProps) {
         <nav aria-label={t.breadcrumb} className="flex items-center gap-2 pl-2 text-[0.875rem] text-muted">
           {crumbs.map((b, i) => (
             <span key={b.id} className="flex items-center gap-2">
-              {i > 0 && <span className="text-[#909096]">/</span>}
+              {i > 0 && <span className="text-[#909096] light:text-[#68686e]">/</span>}
               {onBreadcrumbSelect && i < crumbs.length - 1 ? (
                 <button type="button" onClick={() => onBreadcrumbSelect(b.id, b)} className="transition-colors hover:text-fg">{b.label}</button>
               ) : (
@@ -198,7 +198,7 @@ export function AgentChat(p: AgentChatProps) {
                 <span className="flex size-6 items-center justify-center rounded-md border border-line text-muted [&_svg]:size-3.5 [&_svg]:stroke-[1.5]">{c.icon}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[0.875rem] leading-5 text-fg">{c.title}</span>
-                  <span className="block text-[0.8125rem] leading-[1.125rem] text-[#909096]">{c.hint}</span>
+                  <span className="block text-[0.8125rem] leading-[1.125rem] text-[#909096] light:text-[#68686e]">{c.hint}</span>
                 </span>
                 <Switch size="sm" checked={on[c.id] ?? c.on} onCheckedChange={(v) => { setOn((s) => ({ ...s, [c.id]: v })); onChannelToggle?.(c.id, v, c); }} aria-label={c.title} />
               </li>

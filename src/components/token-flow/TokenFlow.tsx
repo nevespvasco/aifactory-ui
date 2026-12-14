@@ -632,14 +632,14 @@ export function TokenFlow({
         <dl className="mt-3 grid grid-cols-3 gap-x-2 border-y border-white/8 py-2.5">
           {cols.map(([term, value]) => (
             <div key={term}>
-              <dt className="h-3 text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/50">{term}</dt>
+              <dt className="h-3 text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/50 light:text-black/60">{term}</dt>
               <dd className="mt-1 h-4 text-[13px] font-medium leading-4 text-white/90 tabular-nums">{value}</dd>
             </div>
           ))}
         </dl>
         {sections.map((s) => (
           <div key={s.dir} className="mt-3">
-            <div className="h-3 text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/50">{s.dir === "to" ? text.to : text.from}</div>
+            <div className="h-3 text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/50 light:text-black/60">{s.dir === "to" ? text.to : text.from}</div>
             <ul className="mt-[7px] flex flex-col gap-2">
               {s.items.map(({ node: other, now }) => {
                 const isModel = other.kind === "model";
@@ -661,7 +661,7 @@ export function TokenFlow({
                         style={{ width: s.max > 0 ? `max(1px, ${(now / s.max) * 100}%)` : 1 }}
                       />
                     </span>
-                    <span className="text-right text-[12px] leading-[15px] text-white/50 tabular-nums">{fmtTokens(now)}</span>
+                    <span className="text-right text-[12px] leading-[15px] text-white/50 light:text-black/60 tabular-nums">{fmtTokens(now)}</span>
                   </li>
                 );
               })}
@@ -721,8 +721,8 @@ export function TokenFlow({
       </div>
       <div className="mt-2.5 flex h-[26px] items-baseline whitespace-nowrap tabular-nums" aria-live="off">
         <b className="text-[22px] font-medium leading-[26px] tracking-[-0.44px] text-white">{unit === "cost" ? headCostText : headTokensText}</b>
-        <span className="ml-1 text-[12px] leading-[15px] text-white/50">{unit === "cost" ? text.spent : text.tokens}</span>
-        <span className="ml-[16.5px] text-[12px] leading-[15px] text-white/50">
+        <span className="ml-1 text-[12px] leading-[15px] text-white/50 light:text-black/60">{unit === "cost" ? text.spent : text.tokens}</span>
+        <span className="ml-[16.5px] text-[12px] leading-[15px] text-white/50 light:text-black/60">
           {unit === "cost" ? text.tokensCount(headTokensText) : headCostText}
         </span>
         {lastRunTokens !== undefined ? (

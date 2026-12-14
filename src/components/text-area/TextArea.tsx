@@ -223,7 +223,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
             <span />
           )}
           {showCount && maxLength ? (
-            <span className={cn("shrink-0 tabular-nums", over ? "text-[#e5776e]" : "text-white/50")} aria-live="polite">
+            <span className={cn("shrink-0 tabular-nums", over ? "text-[#e5776e]" : "text-white/50 light:text-black/60")} aria-live="polite">
               {count(current.length)}/{count(maxLength)}
             </span>
           ) : null}

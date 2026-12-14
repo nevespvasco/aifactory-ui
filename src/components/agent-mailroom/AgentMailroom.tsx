@@ -602,7 +602,7 @@ export function AgentMailroom({
                 {text.dispatcherSubtitle}
               </span>
             </span>
-            <span className="flex h-[18px] shrink-0 items-center gap-[3.5px] rounded-[4px] bg-[#4fb0fe]/16 pr-1.5 pl-[5.5px] text-[11px] leading-[14px] font-medium text-[#4fb0fe] tabular-nums light:bg-[#ebf2fd] light:text-[#0070d6]">
+            <span className="flex h-[18px] shrink-0 items-center gap-[3.5px] rounded-[4px] bg-[#4fb0fe]/16 pr-1.5 pl-[5.5px] text-[11px] leading-[14px] font-medium text-[#4fb0fe] tabular-nums light:bg-[#ebf2fd] light:text-[#005bb0]">
               <Icon size={12} className={cn(!reduce && "animate-[ui-agent-mailroom-spin_0.9s_linear_infinite]")}>
                 <Spinner />
               </Icon>

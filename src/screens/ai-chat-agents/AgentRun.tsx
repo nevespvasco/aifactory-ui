@@ -144,7 +144,7 @@ function Tag({ tone, dim, children }: { tone: "info" | "warn" | "mute"; dim?: bo
         "ml-auto inline-flex h-[1.125rem] items-center gap-1 rounded-[0.3125rem] px-1.5 text-[0.625rem]",
         tone === "info" && "bg-info-bg text-info",
         tone === "warn" && "bg-warning-bg text-warning",
-        tone === "mute" && (dim ? "bg-raised text-[#d4d4d7]" : "bg-raised text-[#909096]"),
+        tone === "mute" && (dim ? "bg-raised text-[#d4d4d7]" : "bg-raised text-[#909096] light:text-[#68686e]"),
       )}
     >
       {children}
@@ -283,7 +283,7 @@ export function AgentRunScreen({
                 ))}
               </ul>
             ) : (
-              <div className={cn("mt-3 text-[0.65625rem]", dim ? "text-[#cdcdd0]" : "text-[#909096]")}>{mode === "idle" ? p.nothingYet : p.waitsLabel}</div>
+              <div className={cn("mt-3 text-[0.65625rem]", dim ? "text-[#cdcdd0]" : "text-[#909096] light:text-[#68686e]")}>{mode === "idle" ? p.nothingYet : p.waitsLabel}</div>
             )}
           </div>
         );

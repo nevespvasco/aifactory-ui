@@ -7,7 +7,7 @@ const pill: Record<OrchStatus, string> = {
   running: "bg-[#12294a] text-[#6db3ff]",
   failed: "bg-[#3a1b1b] text-[#f2756b]",
   needs: "bg-[#38250f] text-[#f5a95a]",
-  queued: "bg-transparent text-[#909096]",
+  queued: "bg-transparent text-[#909096] light:text-[#68686e]",
 };
 
 /** `dim`: the node sits under a 60% opacity wrapper (queued), so the label tone is lifted to stay at 4.5:1 after the fade. */

@@ -551,7 +551,7 @@ export function HandoffSwimlanes({
           <span className={chip}>{kind === "person" ? text.kindPerson : kind === "tool" ? text.kindTool : text.kindAgent}</span>
           {a.role && <span className={chip}>{a.role}</span>}
           {kind !== "person" && (
-            <span className={cn(chip, working && "bg-[#4d8dff]/14 text-[#7fb0ff] light:text-[#0d74ce]")}>{working ? text.working : text.idle}</span>
+            <span className={cn(chip, working && "bg-[#4d8dff]/14 text-[#7fb0ff] light:text-[#0a62ad]")}>{working ? text.working : text.idle}</span>
           )}
         </div>
         {a.description && (
@@ -605,7 +605,7 @@ export function HandoffSwimlanes({
         <div className="mt-3 flex flex-wrap gap-1">
           <span className={chip}>{k === "end" ? text.end : k === "start" ? text.start : text.task}</span>
           <span className={chip}>{a.name}</span>
-          <span className={cn(chip, stateOf(s.id) === "active" && !s.requiresApproval && "bg-[#4d8dff]/14 text-[#7fb0ff] light:text-[#0d74ce]")}>
+          <span className={cn(chip, stateOf(s.id) === "active" && !s.requiresApproval && "bg-[#4d8dff]/14 text-[#7fb0ff] light:text-[#0a62ad]")}>
             {statusWord(s)}
           </span>
           {k === "task" && s.elapsed != null && stateOf(s.id) === "done" && <span className={chip}>{formatElapsed(s.elapsed)}</span>}
@@ -663,7 +663,7 @@ export function HandoffSwimlanes({
               role="status"
               className={cn(
                 "inline-flex items-center gap-[0.3125rem] rounded-[0.3125rem] py-[0.125rem] pl-1.5 pr-[0.4375rem] text-[0.75rem] font-medium leading-[0.9375rem] tracking-[-0.15px]",
-                finished ? "bg-success-bg text-success" : "bg-[#4d8dff]/14 text-[#7fb0ff] light:text-[#0d74ce]",
+                finished ? "bg-success-bg text-success" : "bg-[#4d8dff]/14 text-[#7fb0ff] light:text-[#0a62ad]",
               )}
             >
               <span
@@ -752,7 +752,7 @@ export function HandoffSwimlanes({
                   <g
                     className={cn(
                       "transition-colors duration-300",
-                      ts === "pending" ? "text-white/16" : ts === "done" ? "text-white/50" : "text-transparent",
+                      ts === "pending" ? "text-white/16" : ts === "done" ? "text-white/50 light:text-black/60" : "text-transparent",
                     )}
                   >
                     <path d={d} fill="none" stroke="currentColor" strokeWidth={1.25} strokeDasharray={ts === "pending" ? "4 3" : undefined} />
@@ -830,7 +830,7 @@ export function HandoffSwimlanes({
                     <span
                       className={cn(
                         "absolute left-1/2 top-[30.5px] -translate-x-1/2 whitespace-nowrap rounded-[0.3125rem] bg-hover light:bg-[#fff] px-[5px] text-[10.86px] font-medium leading-[0.875rem] tracking-[-0.148px] ring-card-soft transition-colors",
-                        waiting ? "text-white" : done ? "text-white/62" : "text-white/50",
+                        waiting ? "text-white" : done ? "text-white/62" : "text-white/50 light:text-black/60",
                       )}
                     >
                       {done && <Check aria-hidden className="mr-1 inline size-3 align-[-0.125rem] text-success" />}
@@ -860,7 +860,7 @@ export function HandoffSwimlanes({
                 className={cn(
                   "absolute cursor-pointer rounded-[8px] border-0 bg-hover light:bg-[#fff] py-[5px] pl-[9.5px] pr-[20px] text-left text-[11.85px] leading-[14.5px] tracking-[-0.148px] transition-[box-shadow] duration-200",
                   !active && "ring-card-soft hover:ring-card-strong",
-                  active ? "text-white" : done ? "text-white/62" : "text-white/50",
+                  active ? "text-white" : done ? "text-white/62" : "text-white/50 light:text-black/60",
                   focusRing,
                   enter.className,
                 )}

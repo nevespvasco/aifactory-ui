@@ -77,7 +77,7 @@ export const Overview: Story = {
               }}
               className={cn(
                 "h-6 rounded-[6px] px-3 text-[12px] font-medium",
-                t.id === active ? "bg-white/12 text-fg light:bg-[#fff] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.08)]" : "text-white/50 hover:text-fg",
+                t.id === active ? "bg-white/12 text-fg light:bg-[#fff] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.08)]" : "text-white/50 light:text-black/60 hover:text-fg",
               )}
             >
               {t.tab}

@@ -479,10 +479,10 @@ export function PromptHistory({
                             <span>{name}</span>
                             {ext && <span>{ext}</span>}
                           </span>
-                          {item.attachment.extra ? <span className="text-white/50">+{item.attachment.extra}</span> : null}
+                          {item.attachment.extra ? <span className="text-white/50 light:text-black/60">+{item.attachment.extra}</span> : null}
                         </span>
                       )}
-                      {item.cost !== undefined && <span className="ml-[11px] text-[12px] tabular-nums text-white/50">{formatCost(item.cost, locale)}</span>}
+                      {item.cost !== undefined && <span className="ml-[11px] text-[12px] tabular-nums text-white/50 light:text-black/60">{formatCost(item.cost, locale)}</span>}
                     </span>
                   </>
                 )}

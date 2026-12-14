@@ -546,7 +546,7 @@ export function AgentGraph({
       <header className="flex h-4 items-center gap-2">
         <span className="flex size-4 shrink-0 items-center justify-center">{icon ?? <GraphIcon />}</span>
         <h3 className="text-[13px] font-medium leading-4 text-white">{title}</h3>
-        <div className="ml-auto flex items-center gap-3 text-[12px] leading-[15px] tabular-nums text-white/50" aria-live="off">
+        <div className="ml-auto flex items-center gap-3 text-[12px] leading-[15px] tabular-nums text-white/50 light:text-black/60" aria-live="off">
           <Stat value={agents} unit={txt.agents} />
           <Stat value={tools} unit={txt.tools} />
           <Stat value={stats.calls} unit={txt.callsPerMinute} />
@@ -755,7 +755,7 @@ export function AgentGraph({
                     <span className={cn("text-[12px] leading-4", n.kind === "tool" || n.kind === "user" ? "text-fg-soft" : "font-medium text-white")}>
                       {n.label}
                     </span>
-                    {n.sublabel && <span className="text-[11px] leading-[14px] text-white/50">{n.sublabel}</span>}
+                    {n.sublabel && <span className="text-[11px] leading-[14px] text-white/50 light:text-black/60">{n.sublabel}</span>}
                   </span>
                 </div>
               </div>
@@ -783,7 +783,7 @@ export function AgentGraph({
         </div>
 
         {legend.length > 0 && (
-          <ul className="flex items-start justify-center gap-3.5 text-[11px] leading-[14px] text-white/50" style={{ height: legendH }}>
+          <ul className="flex items-start justify-center gap-3.5 text-[11px] leading-[14px] text-white/50 light:text-black/60" style={{ height: legendH }}>
             {legend.map((l) => (
               <li key={l.kind} className="flex h-4 items-center gap-1.5">
                 <svg width="20" height="8" viewBox="0 0 20 8" fill="none" aria-hidden>
@@ -877,7 +877,7 @@ function NodeDetails({ ref, node, nodes, edges, byId, canvas, status, activity, 
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[13px] font-medium leading-4 text-white">{node.label}</span>
-          {sub && <span className="truncate text-[11px] leading-[14px] text-white/50">{sub}</span>}
+          {sub && <span className="truncate text-[11px] leading-[14px] text-white/50 light:text-black/60">{sub}</span>}
         </span>
         {agent && status && (
           <span
@@ -931,7 +931,7 @@ function NodeDetails({ ref, node, nodes, edges, byId, canvas, status, activity, 
                 </span>
                 <span className="min-w-0 flex-1 truncate">
                   <span className="font-medium text-fg">{peer?.label ?? c.peer}</span>
-                  {c.label && <span className="text-white/50">{` · ${c.label}`}</span>}
+                  {c.label && <span className="text-white/50 light:text-black/60">{` · ${c.label}`}</span>}
                 </span>
                 <SignalIcon kind={c.kind} small={peer?.kind === "tool"} />
               </li>
@@ -941,7 +941,7 @@ function NodeDetails({ ref, node, nodes, edges, byId, canvas, status, activity, 
       )}
       <div className="flex h-4 items-center gap-2 text-[12px] leading-[15px] tabular-nums">
         {agent && <span className="font-medium text-fg">{formatCost(cost)}</span>}
-        <span className="text-white/50">{txt.calls(calls)}</span>
+        <span className="text-white/50 light:text-black/60">{txt.calls(calls)}</span>
       </div>
     </div>
   );

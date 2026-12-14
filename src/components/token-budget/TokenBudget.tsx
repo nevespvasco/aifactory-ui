@@ -263,7 +263,7 @@ export function TokenBudget({
           />
           <span className="inline-flex h-[22px] items-center gap-1 rounded-[6px] bg-card px-2 text-[10px] font-medium tracking-[0.5px] text-fg uppercase ring-card">
             {text.limit}
-            <span className="text-white/50">·</span>
+            <span className="text-white/50 light:text-black/60">·</span>
             <b className="font-medium tabular-nums" style={{ color: PINK }}>
               {formatTokens(limit)}
             </b>
@@ -295,7 +295,7 @@ export function TokenBudget({
           <span className="absolute left-0 text-[10px] leading-3 tabular-nums" style={{ top: HEAD - 5, color: PINK }}>
             {formatTokens(limit).toLowerCase()}
           </span>
-          <span className="absolute left-0 text-[10px] leading-3 tabular-nums text-white/50" style={{ top: HEAD + PLOT_H - 6 }}>
+          <span className="absolute left-0 text-[10px] leading-3 tabular-nums text-white/50 light:text-black/60" style={{ top: HEAD + PLOT_H - 6 }}>
             0
           </span>
           <div

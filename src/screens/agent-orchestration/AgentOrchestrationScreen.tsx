@@ -349,7 +349,7 @@ export function AgentOrchestration({
         <div data-no-pan className="absolute left-2.5 top-2.5 z-10 flex h-8 max-w-[calc(100%-1.25rem)] items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[0.875rem] text-fg">
           {workflow}
           <ChevronDown className="size-3.5 text-muted" />
-          <span className="ml-1.5 text-[#909096]">/</span>
+          <span className="ml-1.5 text-[#909096] light:text-[#68686e]">/</span>
           <span className="rounded-md border border-line bg-sunken px-2 text-[0.8125rem] leading-[1.375rem]">{runId}</span>
           <span className="rounded-[0.25rem] bg-raised px-1.5 text-[0.625rem] leading-4 tracking-wide text-muted">{liveLabel}</span>
         </div>
@@ -406,7 +406,7 @@ export function AgentOrchestration({
                     <StatusPill s={n.status} label={statusLabels[n.status]} dim={n.status === "queued"} />
                   </div>{" "}
                   <p className={cn("mt-[0.6875rem] truncate text-[0.8125rem] leading-4", n.status === "queued" ? "text-[#cdcdd0]" : "text-muted")}>{n.task}</p>{" "}
-                  <div className={cn("mt-4 flex h-6 items-center gap-2 rounded-md bg-sunken px-2 text-[0.8125rem]", n.status === "queued" ? "text-[#cdcdd0]" : "text-[#909096]")}>
+                  <div className={cn("mt-4 flex h-6 items-center gap-2 rounded-md bg-sunken px-2 text-[0.8125rem]", n.status === "queued" ? "text-[#cdcdd0]" : "text-[#909096] light:text-[#68686e]")}>
                     <span className="flex items-center gap-1 text-muted [&_svg]:size-3.5">{n.tools}</span>{" "}
                     <span className="min-w-0 flex-1 truncate">{n.model}</span>{" "}
                     <span className="text-fg">{costText}</span>{" "}

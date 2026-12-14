@@ -117,8 +117,8 @@ export function runsOnItsOwn(action: AutonomyAction, mode: AutonomyMode, locked:
 }
 
 const riskTag: Record<Exclude<AutonomyRisk, "safe">, { cls: string; Icon: typeof LockKeyhole }> = {
-  risky: { cls: "bg-[#fb6a00]/[0.14] text-[#ffb35c] light:text-[#b25e00]", Icon: TriangleAlert },
-  destructive: { cls: "bg-[#ff3523]/[0.17] text-[#ff8a7a] light:bg-[#ff3523]/10 light:text-[#dd4425]", Icon: OctagonAlert },
+  risky: { cls: "bg-[#fb6a00]/[0.14] text-[#ffb35c] light:text-[#9a5200]", Icon: TriangleAlert },
+  destructive: { cls: "bg-[#ff3523]/[0.17] text-[#ff8a7a] light:bg-[#ff3523]/10 light:text-[#c43a1e]", Icon: OctagonAlert },
 };
 
 const MOVE_STAGGER_MS = 20;
@@ -275,7 +275,7 @@ export function AutonomyDial({
             className={cn(
               "-mr-[1.5px] ml-auto flex size-[30px] shrink-0 items-center justify-center rounded-[6.5px] transition-[opacity,color,background-color] duration-[0.16s] ease-[ease]",
               "hover:bg-white/8 disabled:pointer-events-none",
-              isLocked ? "text-white/50 opacity-100" : "text-white/50 opacity-0 hover:text-white/90 focus-visible:opacity-100 group-hover/row:opacity-100",
+              isLocked ? "text-white/50 light:text-black/60 opacity-100" : "text-white/50 light:text-black/60 opacity-0 hover:text-white/90 focus-visible:opacity-100 group-hover/row:opacity-100",
             )}
           >
             {isLocked ? <LockKeyhole className="size-[17.5px]" strokeWidth={1.5} /> : <LockKeyholeOpen className="size-[17.5px]" strokeWidth={1.5} />}

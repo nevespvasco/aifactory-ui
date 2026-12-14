@@ -221,7 +221,7 @@ function Glyph({
   return (
     <span
       aria-hidden
-      className={cn("relative block shrink-0", tint ? TINT : !color && "text-white/50")}
+      className={cn("relative block shrink-0", tint ? TINT : !color && "text-white/50 light:text-black/60")}
       style={{ ...tintStyle(tint), width: box, height: box, color: color === "inherit" ? undefined : color }}
     >
       {pattern.split("").map((c, i) => {
@@ -541,7 +541,7 @@ export function HandoffRelay({
                 <span
                   className={cn(
                     "grid size-[38px] place-items-center rounded-[9px] bg-surface group-focus-visible/agent:outline group-focus-visible/agent:outline-2 group-focus-visible/agent:outline-offset-2 group-focus-visible/agent:outline-white/40",
-                    reached ? TINT : "text-white/50",
+                    reached ? TINT : "text-white/50 light:text-black/60",
                     open ? tileOpen : "ring-card",
                     !reduce && state === "active" && "animate-[ui-handoff-relay-take_0.52s_cubic-bezier(0.32,0.72,0.24,1)]",
                   )}
@@ -621,7 +621,7 @@ export function HandoffRelay({
                   {handoff ? (
                     <>
                       <span className="text-fg">{agents[from]?.name}</span>
-                      <span className="ml-[5px] mr-[5.5px] text-white/50" aria-label={text.to}>
+                      <span className="ml-[5px] mr-[5.5px] text-white/50 light:text-black/60" aria-label={text.to}>
                         →
                       </span>
                       <span className="text-fg">{agents[to].name}</span>
@@ -660,7 +660,7 @@ export function HandoffRelay({
                 <span className="text-fg">{current?.name}</span>
                 {current?.status && (
                   <>
-                    <span className="whitespace-pre text-white/50"> · </span>
+                    <span className="whitespace-pre text-white/50 light:text-black/60"> · </span>
                     <span className="text-fg-soft">{current.status}</span>
                   </>
                 )}

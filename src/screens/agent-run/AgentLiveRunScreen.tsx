@@ -175,7 +175,7 @@ export function AgentLiveRunScreen({
         }}
         className={cn("rounded-[4.3px]", focus)}
       >
-        {g.del !== undefined && <del className="rounded-[4.3px] bg-[#ff6b5f]/14 px-[2.5px] text-white/50 decoration-[#ff6b5f]/60 [box-decoration-break:clone]">{g.del}</del>}
+        {g.del !== undefined && <del className="rounded-[4.3px] bg-[#ff6b5f]/14 px-[2.5px] text-white/50 light:text-black/60 decoration-[#ff6b5f]/60 [box-decoration-break:clone]">{g.del}</del>}
         {g.ins !== undefined && <ins className={cn("rounded-[4.3px] bg-[#7dcf9f]/14 px-[2.5px] text-fg no-underline [box-decoration-break:clone]", g.del !== undefined && "ml-[1.7px]")}>{g.ins}</ins>}
       </span>
     );

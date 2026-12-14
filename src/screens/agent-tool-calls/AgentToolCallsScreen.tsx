@@ -174,7 +174,7 @@ export function AgentToolCallsScreen({
           <table className="w-full table-fixed border-collapse text-left text-[0.8125rem] @max-[48rem]/main:block">
             <colgroup><col style={{ width: 100 }} /><col style={{ width: 150 }} /><col /><col style={{ width: 130 }} /><col style={{ width: 90 }} /><col style={{ width: 90 }} /><col style={{ width: 110 }} /></colgroup>
             <thead className="@max-[48rem]/main:hidden">
-              <tr className="h-8 border-y border-line text-[0.6875rem] uppercase tracking-wider text-[#909096]">
+              <tr className="h-8 border-y border-line text-[0.6875rem] uppercase tracking-wider text-[#909096] light:text-[#68686e]">
                 {columns.map((c, i) => <th key={c} className={cn("px-2 font-normal", i === 0 && "pl-4", (i === 4 || i === 5) && "text-right")}>{c}</th>)}
               </tr>
             </thead>

@@ -142,7 +142,7 @@ export function LatencyRange({
       <style>{"@keyframes ui-ltrc-grow{from{opacity:0;transform:scaleY(.2)}}"}</style>
       <header className="flex h-12 items-center gap-2.5 pr-2.5 pl-3">
         {icon && (
-          <span className="grid size-7 shrink-0 place-items-center rounded-[0.5rem] bg-card text-[#f45cae] ring-card light:text-[#ee3e9e] [&_svg]:size-4 [&_svg]:stroke-[2]">
+          <span className="grid size-7 shrink-0 place-items-center rounded-[0.5rem] bg-card text-[#f45cae] ring-card light:text-[#c92a82] [&_svg]:size-4 [&_svg]:stroke-[2]">
             {icon}
           </span>
         )}
@@ -163,8 +163,8 @@ export function LatencyRange({
         <div className="w-[40%] shrink-0 pt-[2.3125rem] pl-[1.125rem] shadow-[inset_-0.5px_0_0_0_rgb(255_255_255/0.08)] @max-[30.5rem]:w-full @max-[30.5rem]:pt-[1.125rem] @max-[30.5rem]:pb-3 @max-[30.5rem]:shadow-[inset_0_-0.5px_0_0_rgb(255_255_255/0.08)]">
           <span className="inline-flex h-5 items-center gap-1 rounded-[0.375rem] bg-card px-2 text-[0.625rem] font-medium tracking-[0.5px] text-fg uppercase ring-card">
             {nowLabel}
-            <span className="text-white/50">·</span>
-            <b className="font-medium text-[#f45cae] tabular-nums light:text-[#ee3e9e]">
+            <span className="text-white/50 light:text-black/60">·</span>
+            <b className="font-medium text-[#f45cae] tabular-nums light:text-[#c92a82]">
               {f(hi)}
               {unit}
             </b>
@@ -226,7 +226,7 @@ export function LatencyRange({
                 className={cn(
                   "absolute top-[7.5rem] w-8 text-center text-[0.625rem] leading-[0.875rem] tabular-nums [transition:color_0.16s_ease,left_0.62s_var(--ease-grow)]",
                   on ? "visible" : "invisible",
-                  shown === i ? "text-fg" : "text-white/50",
+                  shown === i ? "text-fg" : "text-white/50 light:text-black/60",
                 )}
                 style={{ left: col(i), transform: `translateX(calc(-50% - ${i === size - 1 ? 2.5 : 0}px))` }}
               >
@@ -256,7 +256,7 @@ export function LatencyRange({
               </p>
               {tip.p95 !== undefined && (
                 <p className="flex justify-between gap-4 text-subtle">
-                  p95 <span className="font-medium text-[#f45cae] tabular-nums light:text-[#ee3e9e]">{f(tip.p95)}{unit}</span>
+                  p95 <span className="font-medium text-[#f45cae] tabular-nums light:text-[#c92a82]">{f(tip.p95)}{unit}</span>
                 </p>
               )}
               {tip.p50 !== undefined && (

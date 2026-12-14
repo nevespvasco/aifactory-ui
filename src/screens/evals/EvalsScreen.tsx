@@ -180,7 +180,7 @@ export function EvalsScreen({
               <div className="mt-2.5 flex items-baseline justify-between @max-[56rem]/main:flex-wrap @max-[56rem]/main:gap-x-2">
                 <span className="text-[1.34375rem] font-medium leading-9 text-fg">
                   {k.value}
-                  {k.unit && <span className="text-[0.9375rem] font-normal text-[#909096]">{k.unit}</span>}
+                  {k.unit && <span className="text-[0.9375rem] font-normal text-[#909096] light:text-[#68686e]">{k.unit}</span>}
                 </span>
                 <span className="text-[0.8125rem] text-muted">
                   <span className={k.tone === "success" ? "text-success" : "text-danger"}>{k.delta}</span> {k.vs}
@@ -255,7 +255,7 @@ export function EvalsScreen({
         <div className="mt-[2.5625rem] flex h-8 shrink-0 items-center justify-between pl-[0.1875rem] @max-[48rem]/main:mt-6 @max-[48rem]/main:h-auto @max-[48rem]/main:flex-wrap @max-[48rem]/main:gap-y-2">
           <div className="flex items-baseline gap-2">
             <span className="text-[0.96875rem] text-fg">{cases.title}</span>
-            <span className="text-[0.96875rem] text-[#909096]">{cases.total}</span>
+            <span className="text-[0.96875rem] text-[#909096] light:text-[#68686e]">{cases.total}</span>
           </div>
           <div role="tablist" aria-label={t.filter} className="flex items-center gap-1 @max-[48rem]/main:flex-wrap">
             {cases.filters.map((f) => (
@@ -268,7 +268,7 @@ export function EvalsScreen({
                 className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[0.875rem] transition-colors", f.id === filter ? "bg-raised text-fg" : "bg-surface text-muted hover:text-fg")}
               >
                 {f.label}
-                {f.count !== undefined && <span className="text-[0.75rem] text-[#909096]">{f.count}</span>}
+                {f.count !== undefined && <span className="text-[0.75rem] text-[#909096] light:text-[#68686e]">{f.count}</span>}
               </button>
             ))}
           </div>
@@ -284,7 +284,7 @@ export function EvalsScreen({
           {rows.map((r) => (
             <div key={r.id} role="row" className="grid h-[3.1875rem] grid-cols-[351px_263px_369px_1fr_auto] items-center border-t border-line pl-[1.125rem] pr-[1.125rem] text-[0.875rem] hover:bg-white/[0.02] @max-[76rem]/main:min-w-[74rem]">
               <span role="cell" className="flex min-w-0 items-center gap-2 pr-3">
-                <span className="shrink-0 font-mono text-[0.75rem] text-[#909096]">{r.id}</span>
+                <span className="shrink-0 font-mono text-[0.75rem] text-[#909096] light:text-[#68686e]">{r.id}</span>
                 <span className="truncate text-fg">{r.input}</span>
               </span>
               <span role="cell" className="truncate pr-4 text-muted">{r.expected}</span>

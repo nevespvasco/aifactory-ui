@@ -83,7 +83,7 @@ function Demo({ onLayout, direction }: { onLayout?: (s: number[]) => void; direc
               <ul className="-translate-y-px space-y-0 px-[14px] font-[ui-monospace,SFMono-Regular,Menlo,monospace] text-[11.5px] leading-[20px]">
                 {log.map((l) => (
                   <li key={l.time} className="flex gap-2.5 whitespace-nowrap">
-                    <span className="tabular-nums text-white/50">{l.time}</span>
+                    <span className="tabular-nums text-white/50 light:text-black/60">{l.time}</span>
                     <span className="truncate text-fg-soft">{l.text}</span>
                   </li>
                 ))}

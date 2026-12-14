@@ -476,7 +476,7 @@ export function ProjectCard({
                 </span>
               ))}
             {due && (
-              <span className="pointer-events-none truncate text-xs tabular-nums text-white/50">
+              <span className="pointer-events-none truncate text-xs tabular-nums text-white/50 light:text-black/60">
                 {dueParts ? (
                   <>
                     <span>{`${dueParts[0]} `}</span>
@@ -582,7 +582,7 @@ export function ProjectCard({
                     onBlur={() => setHoverTask(null)}
                     className={cn(
                       "group flex h-8 w-full items-center gap-2.5 rounded-[6px] px-1.5 text-left text-[0.8125rem] hover:bg-white/4",
-                      checked ? "tabular-nums text-white/50" : "text-white/90",
+                      checked ? "tabular-nums text-white/50 light:text-black/60" : "text-white/90",
                       !inFilter(task, focusMember) && "opacity-35",
                     )}
                     style={{ transition: "background-color 0.09s ease-out, color 0.2s ease, opacity 0.22s ease" }}
@@ -612,7 +612,7 @@ export function ProjectCard({
         <div className="flex h-11 items-center justify-between border-t border-white/8 pl-3 pr-2">
           <span
             key={footerKey}
-            className={cn("text-xs tabular-nums text-white/50", !counters ? "opacity-0 [transform:translateY(3px)] [filter:blur(0px)]" : animate && "animate-[ui-in_0.28s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:3px]")}
+            className={cn("text-xs tabular-nums text-white/50 light:text-black/60", !counters ? "opacity-0 [transform:translateY(3px)] [filter:blur(0px)]" : animate && "animate-[ui-in_0.28s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:3px]")}
           >
             {footer}
           </span>

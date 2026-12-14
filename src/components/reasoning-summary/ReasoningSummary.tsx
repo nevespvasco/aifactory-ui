@@ -488,7 +488,7 @@ export function ReasoningSummary({
                       </span>
                     ))}
                   </div>
-                  {a.reason && <p className="mt-[9px] text-xs leading-[15px] text-white/50">{a.reason}</p>}
+                  {a.reason && <p className="mt-[9px] text-xs leading-[15px] text-white/50 light:text-black/60">{a.reason}</p>}
                   <div className="h-[9px]" />
                 </div>
               </Collapse>
@@ -548,7 +548,7 @@ export function ReasoningSummary({
                 <span aria-hidden className="ml-auto grid size-3.5 shrink-0 place-items-center [&_svg]:size-3.5">
                   {agent?.icon}
                 </span>
-                <span className={cn("w-9 text-right leading-5", finished ? "text-white/50" : "text-fg")}>{fmt(s.done)}</span>
+                <span className={cn("w-9 text-right leading-5", finished ? "text-white/50 light:text-black/60" : "text-fg")}>{fmt(s.done)}</span>
               </li>
             );
           })}
@@ -561,10 +561,10 @@ export function ReasoningSummary({
             <li key={s.id} className="flex h-8 items-center gap-2 px-2 text-xs">
               <Tile className="size-[22px] rounded-[6px] bg-surface ring-card-soft [&_svg]:size-3">{s.icon}</Tile>
               <span className="truncate text-fg">{s.name}</span>
-              {s.detail && <span className="ml-auto truncate text-white/50">{s.detail}</span>}
+              {s.detail && <span className="ml-auto truncate text-white/50 light:text-black/60">{s.detail}</span>}
             </li>
           ))}
-          {sourcesMore && <li className="flex h-8 items-center px-2 text-xs text-white/50">{sourcesMore}</li>}
+          {sourcesMore && <li className="flex h-8 items-center px-2 text-xs text-white/50 light:text-black/60">{sourcesMore}</li>}
         </ul>
       </Collapse>
     </section>

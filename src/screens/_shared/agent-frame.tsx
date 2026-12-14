@@ -78,7 +78,7 @@ export function navSection(id: string, labels: string[], badges: Record<string, 
       id: l,
       label: l,
       icon: icons[l] ?? <Settings className={ic} />,
-      trailing: badges[l] ? <span className="text-[0.8125rem] text-[#909096]">{badges[l]}</span> : undefined,
+      trailing: badges[l] ? <span className="text-[0.8125rem] text-[#909096] light:text-[#68686e]">{badges[l]}</span> : undefined,
     })),
   };
 }

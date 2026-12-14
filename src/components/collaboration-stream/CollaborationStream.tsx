@@ -416,7 +416,7 @@ function TargetChip({
         <CollabAgentGlyph key={beat} agent={agent} size={10} className="mr-2" />
         <span className="font-medium text-white/62">{agent.name}</span>
       </span>{" "}
-      <span className="mt-[3px] block text-[12px] leading-[15px] text-white/50">{target.quote}</span>
+      <span className="mt-[3px] block text-[12px] leading-[15px] text-white/50 light:text-black/60">{target.quote}</span>
     </button>
   );
 }
@@ -461,7 +461,7 @@ function Detail({
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <Dialog.Title className="truncate text-[13px] leading-5 font-medium text-fg">{title}</Dialog.Title>
-                <Dialog.Description className="truncate text-[12px] leading-4 text-white/50">{heading}</Dialog.Description>
+                <Dialog.Description className="truncate text-[12px] leading-4 text-white/50 light:text-black/60">{heading}</Dialog.Description>
               </span>
               <Dialog.Close
                 aria-label={close}
@@ -474,7 +474,7 @@ function Detail({
               <div className="overflow-auto px-3.5 pt-3 pb-3.5">
                 <table className="w-full border-collapse text-left text-[12.5px]">
                   <thead>
-                    <tr className="h-[26px] text-white/50">
+                    <tr className="h-[26px] text-white/50 light:text-black/60">
                       {att.table.columns.map((c) => (
                         <th key={c} className="px-2 font-normal first:pl-0">
                           {c}
@@ -669,7 +669,7 @@ export function CollaborationStream({
               onMouseEnter={() => setHoverTab(a.id)}
               onMouseLeave={() => setHoverTab((h) => (h === a.id ? null : h))}
               className={cn(
-                "inline-flex h-7 shrink-0 items-center rounded-[7px] text-[12.5px] text-white/50 transition-[color,background-color] duration-[160ms] outline-offset-1",
+                "inline-flex h-7 shrink-0 items-center rounded-[7px] text-[12.5px] text-white/50 light:text-black/60 transition-[color,background-color] duration-[160ms] outline-offset-1",
                 "hover:text-white/62 focus-visible:outline focus-visible:outline-white/40 aria-pressed:bg-white/7 aria-pressed:text-fg aria-pressed:hover:text-fg",
                 a.id === "all" ? "px-2" : "gap-[7px] pr-2 pl-2",
               )}
@@ -680,7 +680,7 @@ export function CollaborationStream({
           ))}
         </div>
         {liveLabel !== null && (
-          <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-white/50">
+          <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-white/50 light:text-black/60">
             <span aria-hidden className="size-1.5 animate-pulse rounded-[50%] bg-[#4fb0fe] light:bg-[#3b84e8]" />
             {liveLabel}
           </span>
@@ -710,14 +710,14 @@ export function CollaborationStream({
                 <div
                   key={it.id}
                   className={cn(
-                    "-mx-2 flex h-[30px] items-center pr-2 pl-[34px] text-[12px] text-white/50 transition-opacity duration-[240ms]",
+                    "-mx-2 flex h-[30px] items-center pr-2 pl-[34px] text-[12px] text-white/50 light:text-black/60 transition-opacity duration-[240ms]",
                     dim && "opacity-30",
                     fresh && enter,
                   )}
                 >
                   <span>
                     {`${actor?.name ?? it.actor} ${it.action} `}
-                    <span className="text-white/50">{subject?.name ?? it.subject}</span>
+                    <span className="text-white/50 light:text-black/60">{subject?.name ?? it.subject}</span>
                   </span>
                 </div>
               );
@@ -767,7 +767,7 @@ export function CollaborationStream({
                   <header className="flex h-5 items-center justify-between gap-6">
                     <span className="text-[13px] leading-4 font-medium text-fg">{author.name}</span>
                     {!writing && it.time && (
-                      <time className="translate-y-px text-[12px] tabular-nums text-white/50">{it.time}</time>
+                      <time className="translate-y-px text-[12px] tabular-nums text-white/50 light:text-black/60">{it.time}</time>
                     )}
                   </header>
                   {it.target && (
@@ -871,14 +871,14 @@ export function CollaborationStream({
                         >
                           <CollabAgentGlyph agent={a} size={12} />
                           <span>{a.name}</span>
-                          {a.model && <span className="ml-auto text-[11.5px] text-white/50">{a.model}</span>}
+                          {a.model && <span className="ml-auto text-[11.5px] text-white/50 light:text-black/60">{a.model}</span>}
                         </button>
                       ))}
                   </div>
                 </Popover.Content>
               </Popover.Portal>
             </Popover.Root>
-            <span className="text-[12px] text-white/50">{named ? `${text.to} ${named.name}` : audienceLabel}</span>
+            <span className="text-[12px] text-white/50 light:text-black/60">{named ? `${text.to} ${named.name}` : audienceLabel}</span>
             <button
               type="submit"
               aria-label={text.send}

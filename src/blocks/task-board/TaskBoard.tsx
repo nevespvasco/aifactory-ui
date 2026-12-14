@@ -176,7 +176,7 @@ function Card({ task, compact, onOpen, text }: { task: TaskCardData; compact: bo
                   </span>
                 ))
               ) : (
-                <span className="text-[#909096]">{task.noLabelsText ?? text.noLabels}</span>
+                <span className="text-[#909096] light:text-[#68686e]">{task.noLabelsText ?? text.noLabels}</span>
               )}
             </span>
           </>
@@ -253,7 +253,7 @@ export function TaskBoard({
   return (
     <section aria-label={text.taskBoard} {...rest} className={cn("h-[22.25rem] w-full max-w-[48.375rem] rounded-[0.625rem] border border-line bg-[#19191b] px-2 max-[40rem]:overflow-x-auto", className)}>
       <header className="flex h-[2.0625rem] items-center justify-between pl-[0.28125rem] pr-0 max-[40rem]:min-w-[44rem]">
-        <nav aria-label={text.breadcrumb} className="flex items-center gap-[0.375rem] text-[0.50625rem] text-[#909096]">
+        <nav aria-label={text.breadcrumb} className="flex items-center gap-[0.375rem] text-[0.50625rem] text-[#909096] light:text-[#68686e]">
           {crumbs.map((b, i) => (
             <span key={b.id} className="flex items-center gap-[0.375rem]">
               {i > 0 && <span aria-hidden>/</span>}
@@ -271,7 +271,7 @@ export function TaskBoard({
           </button>
         </nav>
         <div className="flex items-center gap-[0.4375rem]">
-          <span className="text-[0.53125rem] text-[#909096]">{countLabel ?? text.tasks(shown.length)}</span>
+          <span className="text-[0.53125rem] text-[#909096] light:text-[#68686e]">{countLabel ?? text.tasks(shown.length)}</span>
           <label className="flex h-[1.15625rem] w-[7.75rem] items-center gap-[0.3125rem] rounded-[0.3125rem] border border-line bg-[#1c1c1e] px-[0.375rem] text-muted focus-within:border-line-strong">
             <Search className="size-[0.5rem]" strokeWidth={1.5} />
             <input
@@ -300,7 +300,7 @@ export function TaskBoard({
               <h3 className="flex h-[1.59375rem] items-center justify-between px-[0.375rem] text-[0.4875rem] font-medium uppercase tracking-[0.14em] text-[#909096] [&_svg]:size-[0.5rem] [&_svg]:stroke-[1.5]">
                 <span aria-hidden className="text-muted">{statusIcon[col.status]}</span>
                 <span>{col.title}</span>
-                <span className="grid h-[0.6875rem] min-w-[0.78125rem] place-items-center rounded-[0.1875rem] bg-[#27272a] px-[0.125rem] text-[0.4875rem] tracking-normal text-[#909096]">{items.length}</span>
+                <span className="grid h-[0.6875rem] min-w-[0.78125rem] place-items-center rounded-[0.1875rem] bg-[#27272a] px-[0.125rem] text-[0.4875rem] tracking-normal text-[#909096] light:text-[#68686e]">{items.length}</span>
               </h3>
               <ul className="flex flex-col gap-[0.15625rem]">
                 {items.map((t) => (

@@ -63,7 +63,7 @@ export function StatTiles({ tiles, className }: { tiles: Tile[]; className?: str
         <li key={t.label} className="h-[93px] rounded-[12.8px] bg-card px-[14.5px] pt-[11px] [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.09)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.09)]">
           <p className="text-[12.71px] leading-[19.8px] tabular-nums text-muted">{t.label}</p>
           <p className="text-[21.2px] font-medium leading-[30.8px] tabular-nums text-fg">{t.value}</p>
-          <p className={cn("text-[12.71px] leading-[19.8px] tabular-nums", t.tone === "bad" ? "text-[#ff8a7a] light:text-[#c4320a]" : t.tone === "muted" ? "text-[#909096]" : "text-[#7dcf9f] light:text-[#1e8a4f]")}>{t.delta}</p>
+          <p className={cn("text-[12.71px] leading-[19.8px] tabular-nums", t.tone === "bad" ? "text-[#ff8a7a] light:text-[#c4320a]" : t.tone === "muted" ? "text-[#909096]" : "text-[#7dcf9f] light:text-[#197a45]")}>{t.delta}</p>
         </li>
       ))}
     </ul>
@@ -71,7 +71,7 @@ export function StatTiles({ tiles, className }: { tiles: Tile[]; className?: str
 }
 
 export function Hint({ children }: { children: ReactNode }) {
-  return <p className="mt-[9.4px] text-[12.71px] leading-[16px] text-[#909096]">{children}</p>;
+  return <p className="mt-[9.4px] text-[12.71px] leading-[16px] text-[#909096] light:text-[#68686e]">{children}</p>;
 }
 
 const act =
@@ -118,7 +118,7 @@ export function SourcesBar({
     [t.regenerate, <RotateCw key="r" />, onRegenerate],
   ] as const;
   return (
-    <div className="mt-[19.8px] flex items-center gap-[7px] text-[12.71px] text-white/50">
+    <div className="mt-[19.8px] flex items-center gap-[7px] text-[12.71px] text-white/50 light:text-black/60">
       {from}
       {sources.map((s) => {
         const chip = (

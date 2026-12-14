@@ -60,7 +60,7 @@ export function ModelMenu({ heading, models, value, defaultValue, onValueChange,
       className={cn("relative w-[23.1875rem] rounded-[0.875rem] bg-[#141415] px-0 pt-[0.875rem] pb-[2rem] shadow-[0_0_0_1px_rgb(255_255_255/0.05)]", className)}
       style={{ maskImage: fadeMask, WebkitMaskImage: fadeMask, maskComposite: "intersect", WebkitMaskComposite: "source-in" }}
     >
-      <p id={`${uid}-h`} className="px-[1.125rem] text-[0.875rem] leading-5 text-[#909096]">
+      <p id={`${uid}-h`} className="px-[1.125rem] text-[0.875rem] leading-5 text-[#909096] light:text-[#68686e]">
         {heading}
       </p>
       <RadioGroup.Root

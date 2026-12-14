@@ -200,7 +200,7 @@ const strokePort = "stroke-[#4fb0fe]/40 light:stroke-[#0070d6]/40";
 
 const findingTone = {
   danger: "bg-[#ff6b5f]/14 text-[#ff8a7a] light:bg-[#c4320a]/10 light:text-[#c4320a]",
-  warning: "bg-[#f2a15c]/14 text-[#ffb35c] light:bg-[#b25e00]/10 light:text-[#b25e00]",
+  warning: "bg-[#f2a15c]/14 text-[#ffb35c] light:bg-[#b25e00]/10 light:text-[#9a5200]",
 };
 
 function FlowsIcon() {
@@ -297,7 +297,7 @@ function NodeCard({
             className={cn(
               chip,
               t.tone === "pii"
-                ? "bg-[#4fb0fe]/14 text-[#4fb0fe] light:bg-[#0070d6]/10 light:text-[#0070d6]"
+                ? "bg-[#4fb0fe]/14 text-[#4fb0fe] light:bg-[#0070d6]/10 light:text-[#005bb0]"
                 : chipPlain,
             )}
           >
@@ -676,9 +676,9 @@ export function ThreatModel({
             g === "danger"
               ? "bg-[#ff6b5f]/10 text-[#ff8a7a] light:bg-[#ff6b5f]/14 light:text-[#c4320a]"
               : g === "warning"
-                ? "bg-[#f2a15c]/15 text-[#ffb35c] light:bg-[#ff9f43]/14 light:text-[#b25e00]"
+                ? "bg-[#f2a15c]/15 text-[#ffb35c] light:bg-[#ff9f43]/14 light:text-[#9a5200]"
                 : lit
-                  ? "bg-[#4fb0fe]/[0.11] text-[#4fb0fe] light:bg-[#1aa0ff]/[0.13] light:text-[#0070d6]"
+                  ? "bg-[#4fb0fe]/[0.11] text-[#4fb0fe] light:bg-[#1aa0ff]/[0.13] light:text-[#005bb0]"
                   : "bg-white/5 text-fg-soft";
           return (
             <button

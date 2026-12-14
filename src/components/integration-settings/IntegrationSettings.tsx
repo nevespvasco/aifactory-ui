@@ -336,7 +336,7 @@ export function IntegrationSettings({
                   {f.kind === "text" && (
                     <div className={shell}>
                       {f.prefix && (
-                        <span className="text-white/50 select-none">
+                        <span className="text-white/50 light:text-black/60 select-none">
                           {f.prefix}
                         </span>
                       )}

@@ -407,7 +407,7 @@ export function DecisionTable({
           <Avatar c={current} size={32} />
           <div className="min-w-0">
             <b className="block truncate text-[13px] leading-4 font-medium text-white">{current.name}</b>
-            <span className="flex h-4 items-center gap-[5px] text-[12px] text-white/50">
+            <span className="flex h-4 items-center gap-[5px] text-[12px] text-white/50 light:text-black/60">
               {current.source?.icon && <span className="grid size-[13px] place-items-center [&_svg]:size-[13px]">{current.source.icon}</span>}
               {current.source && <span>{current.source.label}</span>}
               {current.reference && <span className="ml-[3px]">{current.reference}</span>}

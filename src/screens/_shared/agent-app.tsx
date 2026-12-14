@@ -51,7 +51,7 @@ export function buildAgentNav(groups: AgentNavGroup[]): AppNavSection[] {
         id: it.label,
         label: it.label,
         icon: ICONS[it.label] ?? <Bot className={ic} />,
-        trailing: it.count !== undefined ? <span className="text-[12.71px] tabular-nums text-[#909096]">{it.count}</span> : undefined,
+        trailing: it.count !== undefined ? <span className="text-[12.71px] tabular-nums text-[#909096] light:text-[#68686e]">{it.count}</span> : undefined,
       };
     }),
   }));
@@ -144,7 +144,7 @@ export function AgentHeader({ title, count, countLabel, countGap = 8.5, children
       <h1 className="flex items-baseline text-[13.77px] font-medium text-fg">
         {title}
         {count !== undefined && (
-          <span aria-label={countLabel} className="font-normal tabular-nums text-[#909096]" style={{ marginLeft: countGap }}>
+          <span aria-label={countLabel} className="font-normal tabular-nums text-[#909096] light:text-[#68686e]" style={{ marginLeft: countGap }}>
             {count}
           </span>
         )}

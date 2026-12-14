@@ -175,7 +175,7 @@ export function Pagination({
               </button>
             </li>
           ) : (
-            <li key={i} aria-hidden className="inline-flex h-7 min-w-5 items-center text-[0.8125rem] text-white/50">
+            <li key={i} aria-hidden className="inline-flex h-7 min-w-5 items-center text-[0.8125rem] text-white/50 light:text-black/60">
               …
             </li>
           ),

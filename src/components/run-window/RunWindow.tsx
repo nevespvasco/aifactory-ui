@@ -324,7 +324,7 @@ export function RunWindow({
         <div className="mt-3 flex h-[15px] items-start justify-between text-[12px]/[15px]">
           <p className="m-0 text-white/90">
             {task}
-            {task != null && <span className="text-white/50">{" · "}</span>}
+            {task != null && <span className="text-white/50 light:text-black/60">{" · "}</span>}
             <span className="text-subtle tabular-nums">{fmtDur(w1 - w0)}</span>
           </p>
           <p

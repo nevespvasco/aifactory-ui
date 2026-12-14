@@ -123,7 +123,7 @@ const clockFmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 6
 
 const chip: Record<AgentMonitorStatus, string> = {
   idle: "text-subtle",
-  running: "bg-[#4fb0fe]/16 text-[#4fb0fe] light:bg-[#0070d6]/8 light:text-[#0070d6]",
+  running: "bg-[#4fb0fe]/16 text-[#4fb0fe] light:bg-[#0070d6]/8 light:text-[#005bb0]",
   paused: "bg-white/4 text-muted",
   done: "bg-success/16 text-success",
   cancelled: "bg-white/4 text-muted",
@@ -415,7 +415,7 @@ export function AgentMonitor({
               {shown ? (
                 <span className={cn("flex min-w-0 flex-1 items-center gap-[7px]", quiet && "pl-1")}>
                   {!quiet && <span className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-card text-white ring-card [&_svg]:size-[14px]">{shown.icon}</span>}
-                  <span className={cn("min-w-0 flex-1 truncate text-[12px] leading-[15px]", lit ? shineText : quiet ? "text-white/50" : "text-white", !quiet && "font-medium", lit && "font-medium")}>{task}</span>
+                  <span className={cn("min-w-0 flex-1 truncate text-[12px] leading-[15px]", lit ? shineText : quiet ? "text-white/50 light:text-black/60" : "text-white", !quiet && "font-medium", lit && "font-medium")}>{task}</span>
                 </span>
               ) : (
                 <span className="pl-1 text-[12px] text-subtle">{task}</span>
@@ -506,7 +506,7 @@ export function AgentMonitor({
                 </button>
               </span>
             )}
-            <span className="ml-auto text-[11px] tabular-nums text-white/50">
+            <span className="ml-auto text-[11px] tabular-nums text-white/50 light:text-black/60">
               {counter}/{cancelled ? counter : steps.length}
             </span>
             <button

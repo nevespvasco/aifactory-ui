@@ -559,7 +559,7 @@ function Details({
           </span>
         )}
       </div>
-      <p className="mt-[5.75px] text-[12px] leading-[16.5px] tabular-nums text-white/50">
+      <p className="mt-[5.75px] text-[12px] leading-[16.5px] tabular-nums text-white/50 light:text-black/60">
         <b className="font-medium text-white/90">{Math.round(p * 100)}%</b>
         {` ${text.done}${t.detail ? " · " : ""}`}
         {t.detail && <bdi>{t.detail}</bdi>}
@@ -568,19 +568,19 @@ function Details({
       <dl className="mt-[9.75px] flex flex-col gap-0.5 border-t border-white/10 pt-2 text-[12px] leading-[18px] tabular-nums">
         {t.now && (
           <div className="flex justify-between gap-6">
-            <dt className="shrink-0 text-white/50">{text.now}</dt>
+            <dt className="shrink-0 text-white/50 light:text-black/60">{text.now}</dt>
             <dd className="text-right text-white/90">
               <bdi>{t.now}</bdi>
             </dd>
           </div>
         )}
         <div className="flex justify-between gap-6">
-          <dt className="shrink-0 text-white/50">{text.target}</dt>
+          <dt className="shrink-0 text-white/50 light:text-black/60">{text.target}</dt>
           <dd className="text-right text-white/90">{fmt(t.end)}</dd>
         </div>
         {t.forecastEnd && late > 0 && (
           <div className="flex justify-between gap-6">
-            <dt className="shrink-0 text-white/50">{text.projected}</dt>
+            <dt className="shrink-0 text-white/50 light:text-black/60">{text.projected}</dt>
             <dd className="text-right text-white/90">
               {fmt(t.forecastEnd)}
               <span className="text-[#f799c8]">{` · ${text.late(late)}`}</span>
@@ -589,7 +589,7 @@ function Details({
         )}
         {status === "done" && (
           <div className="flex justify-between gap-6">
-            <dt className="shrink-0 text-white/50">{text.finished}</dt>
+            <dt className="shrink-0 text-white/50 light:text-black/60">{text.finished}</dt>
             <dd className="text-right text-white/90">{fmt(t.finishedAt ?? t.end)}</dd>
           </div>
         )}

@@ -112,7 +112,7 @@ const LINES_W = BODY_W - AGENT_W - OPT_W - GAP_X * 2;
 const RING_WON =
   "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_1px_2px_rgb(0_0_0/0.4),0_12px_32px_-8px_rgb(0_0_0/0.6)] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-8px_rgb(0_0_0/0.12)]";
 const CARD = "var(--color-card)";
-const GREEN = "light:text-[#1e8a4f] text-[#4ade80]";
+const GREEN = "light:text-[#197a45] text-[#4ade80]";
 const LINE_OPACITY = 0.9;
 const SPARK_SEGMENTS = 10;
 const KEYFRAMES =
@@ -411,8 +411,8 @@ export function AgentConsensus({
       </style>
       <div className="flex h-4 items-center gap-2 px-4">
         <h3 className="text-[0.8125rem] font-medium leading-4 text-white">{title}</h3>
-        <p className="min-w-0 flex-1 truncate text-[0.8125rem] leading-4 text-white/50">{question}</p>
-        <span role="status" aria-live="polite" className="inline-flex h-5 shrink-0 items-center text-xs text-white/50">
+        <p className="min-w-0 flex-1 truncate text-[0.8125rem] leading-4 text-white/50 light:text-black/60">{question}</p>
+        <span role="status" aria-live="polite" className="inline-flex h-5 shrink-0 items-center text-xs text-white/50 light:text-black/60">
           {status}
         </span>
       </div>
@@ -443,7 +443,7 @@ export function AgentConsensus({
                       style={{ height: ROW_H }}
                     >
                       <AgentGlyph pattern={a.pattern} color={a.color} pulse={play && !voted} />
-                      <span className={cn("truncate", !voted ? "text-white/50" : dissent ? "text-fg-soft" : "text-fg")}>{a.name}</span>
+                      <span className={cn("truncate", !voted ? "text-white/50 light:text-black/60" : dissent ? "text-fg-soft" : "text-fg")}>{a.name}</span>
                       <span className="sr-only -ml-0.5 font-normal text-fg-soft">{t.agentAnswer(optLabel ?? null)}</span>
                       <span
                         aria-hidden
@@ -506,7 +506,7 @@ export function AgentConsensus({
                           </span>
                         </span>
                       </span>
-                      <span className="mt-1.5 flex h-[15px] w-full items-center justify-between gap-2 text-xs leading-[15px] text-white/50 @max-[37rem]:overflow-hidden @max-[37rem]:whitespace-nowrap">
+                      <span className="mt-1.5 flex h-[15px] w-full items-center justify-between gap-2 text-xs leading-[15px] text-white/50 light:text-black/60 @max-[37rem]:overflow-hidden @max-[37rem]:whitespace-nowrap">
                         <span className="flex shrink-0 items-center">
                           {voters.length > 0 && (
                             <span className="mr-1.5 flex items-center gap-[3px]">

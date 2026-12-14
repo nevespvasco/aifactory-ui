@@ -160,7 +160,7 @@ export function AgentRunDetailScreen({
         <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[0.1875rem] bg-danger" />{legend.failed}</span>
       </div>
       <div className="relative mt-[0.875rem] px-[1.3125rem] @max-[48rem]/main:overflow-x-auto @max-[48rem]/main:[--wn:9rem]">
-        <div className="ml-[18.625rem] mr-[0.5rem] flex justify-between @max-[48rem]/main:ml-[var(--wn)] @max-[48rem]/main:min-w-[25rem] text-[0.75rem] text-[#909096]">{axis.labels.map((l) => <span key={l}>{l}</span>)}</div>
+        <div className="ml-[18.625rem] mr-[0.5rem] flex justify-between @max-[48rem]/main:ml-[var(--wn)] @max-[48rem]/main:min-w-[25rem] text-[0.75rem] text-[#909096] light:text-[#68686e]">{axis.labels.map((l) => <span key={l}>{l}</span>)}</div>
         <div className="relative @max-[48rem]/main:min-w-[34rem]">
           {steps.map((s) => (
             <button key={s.id} type="button" onClick={() => { setSel(s.id); onStepSelect?.(s.id, s); }} aria-pressed={sel === s.id}

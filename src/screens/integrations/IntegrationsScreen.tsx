@@ -156,7 +156,7 @@ export function IntegrationsScreen({
               ))}
             </div>
             <div className="flex items-center gap-[0.3125rem] @max-[44rem]/main:w-full">
-              <label className="flex h-[1.8125rem] w-[16.875rem] items-center gap-2 @max-[44rem]/main:w-auto @max-[44rem]/main:min-w-0 @max-[44rem]/main:flex-1 rounded-lg border border-line bg-surface px-2.5 text-[0.875rem] text-[#909096] focus-within:border-line-strong">
+              <label className="flex h-[1.8125rem] w-[16.875rem] items-center gap-2 @max-[44rem]/main:w-auto @max-[44rem]/main:min-w-0 @max-[44rem]/main:flex-1 rounded-lg border border-line bg-surface px-2.5 text-[0.875rem] text-[#909096] light:text-[#68686e] focus-within:border-line-strong">
                 <Search className="size-4 shrink-0 stroke-[1.5]" />
                 <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={p.searchPlaceholder} aria-label={p.searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-[#909096]" />
               </label>

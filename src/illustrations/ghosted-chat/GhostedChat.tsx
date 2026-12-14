@@ -83,7 +83,7 @@ export function GhostedChat({ heading, messages, receipt, receiptAt = 3500, auto
       </AnimatePresence>
       {receipt && (
         <motion.p
-          className="mt-[0.5625rem] pr-px text-[0.75rem] text-[#909096]"
+          className="mt-[0.5625rem] pr-px text-[0.75rem] text-[#909096] light:text-[#68686e]"
           initial={false}
           animate={{ opacity: t >= receiptAt && t >= (messages[last]?.at ?? 0) ? 1 : 0 }}
           transition={{ duration: 0.4 }}

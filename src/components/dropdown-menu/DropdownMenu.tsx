@@ -190,7 +190,7 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
         }
         if (entry.type === "label") {
           return (
-            <Radix.Label key={entry.id ?? `label-${i}`} className="px-2.5 pb-[5px] pt-1.5 text-xs font-medium leading-[15px] text-white/50">
+            <Radix.Label key={entry.id ?? `label-${i}`} className="px-2.5 pb-[5px] pt-1.5 text-xs font-medium leading-[15px] text-white/50 light:text-black/60">
               {entry.label}
             </Radix.Label>
           );
@@ -281,7 +281,7 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
             }}
           >
             {inner}
-            {entry.shortcut && <kbd className="ml-auto pl-4 font-sans text-xs tracking-[0.48px] text-white/50">{entry.shortcut}</kbd>}
+            {entry.shortcut && <kbd className="ml-auto pl-4 font-sans text-xs tracking-[0.48px] text-white/50 light:text-black/60">{entry.shortcut}</kbd>}
           </Radix.Item>
         );
       })}

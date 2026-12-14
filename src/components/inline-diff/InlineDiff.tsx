@@ -540,7 +540,7 @@ export function InlineDiff({
               onClick={() => active && resolve(active, "reject")}
               className="flex h-8 items-center gap-[7px] rounded-[7px] bg-[#232326] pr-[7px] pl-[9px] text-[14.95px] font-medium text-white ring-card transition-colors hover:bg-[#2c2c2f]"
             >
-              <span className="text-white/50">
+              <span className="text-white/50 light:text-black/60">
                 <CrossIcon />
               </span>
               {t.reject}

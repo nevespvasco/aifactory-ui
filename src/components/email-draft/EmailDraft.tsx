@@ -182,7 +182,7 @@ function RecipientLabel({ who, open }: { who: EmailDraftRecipient; open?: boolea
 }
 
 const ghost =
-  "rounded-[6.5px] text-white/50 transition-[color,background-color] duration-[160ms] hover:bg-white/4 hover:text-fg";
+  "rounded-[6.5px] text-white/50 light:text-black/60 transition-[color,background-color] duration-[160ms] hover:bg-white/4 hover:text-fg";
 
 /** Email draft written by an agent: record header, recipient chip, optional attachment and body, a tone picker, and Discard / Send actions. */
 export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function EmailDraft(

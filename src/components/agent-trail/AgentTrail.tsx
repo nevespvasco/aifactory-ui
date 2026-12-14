@@ -258,7 +258,7 @@ export function AgentTrail({
                   <span className={cluster}>
                     {step.status === "done" && step.duration && <span className="text-right text-xs tabular-nums text-subtle">{step.duration}</span>}
                     {step.status === "approval" && (
-                      <span className="mr-1 rounded-[6px] bg-[#f2a15c]/14 px-[3px] text-xs font-medium text-[#ffb35c] light:bg-[#f28a2e]/12 light:text-[#b25e00]">{step.badge ?? t.approval}</span>
+                      <span className="mr-1 rounded-[6px] bg-[#f2a15c]/14 px-[3px] text-xs font-medium text-[#ffb35c] light:bg-[#f28a2e]/12 light:text-[#9a5200]">{step.badge ?? t.approval}</span>
                     )}
                   </span>
                 </div>

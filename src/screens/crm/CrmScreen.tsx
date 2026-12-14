@@ -268,7 +268,7 @@ export function CrmScreen({
               <Plus className="size-4" />
               {addRowAction?.label ?? t.addRow}
             </button>
-            <span className="text-[0.8125rem] text-[#909096]">{t.hint}</span>
+            <span className="text-[0.8125rem] text-[#909096] light:text-[#68686e]">{t.hint}</span>
           </div>
         </div>
       </div>

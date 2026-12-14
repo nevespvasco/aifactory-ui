@@ -110,7 +110,7 @@ export function AgentWorkloadScreen({
               </div>
             ))}
           </div>
-          <div className="relative ml-[1.5rem] mt-2 h-[1.25rem] text-[0.75rem] text-[#909096]">
+          <div className="relative ml-[1.5rem] mt-2 h-[1.25rem] text-[0.75rem] text-[#909096] light:text-[#68686e]">
             {hours.map((h) => <span key={h.label} className="absolute top-0" style={{ left: `${(h.at / slots) * 100}%` }}>{h.label}</span>)}
             <span className="absolute -top-0.5 -translate-x-1/2 rounded-full bg-[#1a73cf] px-2 py-0.5 text-[0.75rem] text-white" style={{ left: `${((nowSlot + 0.5) / slots) * 100}%` }}>{nowLabel}</span>
           </div>

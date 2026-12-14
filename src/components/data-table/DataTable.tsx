@@ -263,7 +263,7 @@ export function DataTable<T>({
                           "ml-auto grid size-3 shrink-0 place-items-center [transition:opacity_0.14s_ease,transform_0.22s_cubic-bezier(0.22,1,0.36,1)] [&_svg]:size-3 [&_svg]:stroke-[1.75]",
                           active
                             ? cn("text-fg opacity-100", sort.direction === "asc" ? "[transform:rotate(180deg)]" : "[transform:none]")
-                            : "text-white/50 opacity-0 [transform:none] group-hover/sort:opacity-50",
+                            : "text-white/50 light:text-black/60 opacity-0 [transform:none] group-hover/sort:opacity-50",
                         )}
                       >
                         <ArrowDown />

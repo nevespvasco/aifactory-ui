@@ -110,7 +110,7 @@ export function BreadcrumbExplorer({
                     {child.icon ?? <Folder aria-hidden />}
                   </span>
                   <span className="min-w-0 flex-1 truncate">{child.label}</span>
-                  {child.meta && <span className="shrink-0 text-xs tabular-nums text-white/50">{child.meta}</span>}
+                  {child.meta && <span className="shrink-0 text-xs tabular-nums text-white/50 light:text-black/60">{child.meta}</span>}
                   <ChevronRight aria-hidden className="size-3.5 stroke-[1.5] text-white/30" />
                 </button>
               </li>
@@ -123,7 +123,7 @@ export function BreadcrumbExplorer({
             </span>
             <div className="min-w-0">
               <p className="text-[0.8125rem] leading-5 text-white/90">{current.label}</p>
-              {current.meta && <p className="mt-0.5 text-xs tabular-nums leading-[0.9375rem] text-white/50">{current.meta}</p>}
+              {current.meta && <p className="mt-0.5 text-xs tabular-nums leading-[0.9375rem] text-white/50 light:text-black/60">{current.meta}</p>}
             </div>
           </div>
         )}

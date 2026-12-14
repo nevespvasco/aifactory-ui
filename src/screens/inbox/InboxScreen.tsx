@@ -268,7 +268,7 @@ export function InboxScreen({
             </ol>
             <div className="mt-[0.875rem] flex items-baseline gap-2 text-[0.875rem] text-muted">
               {p.panel.artifactsLabel}
-              <span className="text-[#909096]">{p.panel.artifacts.length}</span>
+              <span className="text-[#909096] light:text-[#68686e]">{p.panel.artifacts.length}</span>
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {p.panel.artifacts.map((a) => (
@@ -287,7 +287,7 @@ export function InboxScreen({
           <header className="flex h-[3.25rem] shrink-0 items-center justify-between pl-[1.375rem] pr-3 pt-px @max-[51rem]/main:h-auto @max-[51rem]/main:min-h-[3.25rem] @max-[51rem]/main:flex-wrap @max-[51rem]/main:gap-y-1 @max-[51rem]/main:py-2">
             <div className="flex items-baseline gap-2 text-[0.875rem] text-fg">
               {p.list.title}
-              <span className="text-[#909096]">{p.list.count}</span>
+              <span className="text-[#909096] light:text-[#68686e]">{p.list.count}</span>
             </div>
             <div role="tablist" aria-label={t.inboxFilter} className="flex items-center rounded-lg bg-surface p-0.5">
               {p.list.tabs.map((ft) => (
@@ -318,7 +318,7 @@ export function InboxScreen({
                   <span className="mt-0.5 inline-flex size-[1.125rem] shrink-0 items-center justify-center [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]">{it.icon}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[0.875rem] leading-5 text-fg">{it.title}</span>
-                    <span className="block text-[0.8125rem] leading-5 text-[#909096]">{it.sub}</span>
+                    <span className="block text-[0.8125rem] leading-5 text-[#909096] light:text-[#68686e]">{it.sub}</span>
                   </span>
                   {it.unread && <span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" aria-label={t.unread} />}
                 </button>
@@ -359,10 +359,10 @@ export function InboxScreen({
                       {on && (o.pros || o.cons) && (
                         <ul className="mt-[0.6875rem] flex flex-col gap-px text-[0.84375rem] leading-[1.1875rem] text-muted">
                           {o.pros?.map((t) => (
-                            <li key={t} className="flex gap-3"><span className="w-2 text-[#909096]">+</span>{t}</li>
+                            <li key={t} className="flex gap-3"><span className="w-2 text-[#909096] light:text-[#68686e]">+</span>{t}</li>
                           ))}
                           {o.cons?.map((t) => (
-                            <li key={t} className="flex gap-3"><span className="w-2 text-[#909096]">–</span>{t}</li>
+                            <li key={t} className="flex gap-3"><span className="w-2 text-[#909096] light:text-[#68686e]">–</span>{t}</li>
                           ))}
                         </ul>
                       )}

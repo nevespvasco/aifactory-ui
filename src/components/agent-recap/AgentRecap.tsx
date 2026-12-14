@@ -346,7 +346,7 @@ export function AgentRecap({
           </Tip>
         )}
       </div>
-      <div className="mt-1 flex justify-between text-[10.5px] leading-[13px] text-white/50 tabular-nums" aria-hidden>
+      <div className="mt-1 flex justify-between text-[10.5px] leading-[13px] text-white/50 light:text-black/60 tabular-nums" aria-hidden>
         <span>{since}</span>
         <span>{until}</span>
       </div>
@@ -405,7 +405,7 @@ export function AgentRecap({
                         {it.count !== undefined && (
                           <span className="mr-px rounded-[4px] bg-fill px-1 text-[10.5px] leading-[13px] font-medium tabular-nums text-fg-soft">{it.count}</span>
                         )}
-                        <time className="shrink-0 text-[11px] leading-[14px] tabular-nums text-white/50">{it.time}</time>
+                        <time className="shrink-0 text-[11px] leading-[14px] tabular-nums text-white/50 light:text-black/60">{it.time}</time>
                       </div>
                       <div className="absolute top-[57px] right-2.5 left-[9px] flex h-6 items-center justify-end gap-1">
                         {isDone || ok ? (

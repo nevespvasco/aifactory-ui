@@ -276,7 +276,7 @@ export function CompactBreakdown({
               aria-hidden
               className={cn(
                 "inline-flex h-5 animate-[ui-pop_0.38s_cubic-bezier(0.22,1,0.36,1)_both] items-center gap-0.5 rounded-[5px] pl-1 pr-1.5 text-[0.75rem] font-medium tabular-nums [--pop-from:0.85]",
-                down ? "bg-[#ff6b5f]/14 text-[#ff6b5f]" : "bg-[#7dcf9f]/14 text-[#5fc88a] light:text-[#1e8a4f]",
+                down ? "bg-[#ff6b5f]/14 text-[#ff6b5f]" : "bg-[#7dcf9f]/14 text-[#5fc88a] light:text-[#197a45]",
               )}
             >
               {down ? <ArrowDown className="size-3" strokeWidth={2} /> : <ArrowUp className="size-3" strokeWidth={2} />}

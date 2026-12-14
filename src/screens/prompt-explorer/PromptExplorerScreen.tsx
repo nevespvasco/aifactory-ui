@@ -141,7 +141,7 @@ export function PromptExplorerScreen({
                 <button type="button" aria-label={t.search} onClick={() => onWebSearch?.(text)} className="inline-flex size-[1.8125rem] items-center justify-center rounded-lg bg-raised text-fg-soft hover:text-fg">
                   <Search className="size-4 stroke-[1.5]" />
                 </button>
-                <button type="button" aria-label={t.attachLink} onClick={() => onAttachLink?.(text)} className="inline-flex size-[1.8125rem] items-center justify-center rounded-lg text-[#909096] hover:text-fg">
+                <button type="button" aria-label={t.attachLink} onClick={() => onAttachLink?.(text)} className="inline-flex size-[1.8125rem] items-center justify-center rounded-lg text-[#909096] light:text-[#68686e] hover:text-fg">
                   <Link2 className="size-4 stroke-[1.5]" />
                 </button>
               </div>
@@ -181,7 +181,7 @@ export function PromptExplorerScreen({
                     aria-pressed={view === v}
                     aria-label={v === "chart" ? t.chartView : t.tableView}
                     onClick={() => setView(v)}
-                    className={cn("inline-flex size-[2.125rem] items-center justify-center rounded-lg transition-colors", view === v ? "bg-[#262826] text-success" : "text-[#909096] hover:text-fg")}
+                    className={cn("inline-flex size-[2.125rem] items-center justify-center rounded-lg transition-colors", view === v ? "bg-[#262826] text-success" : "text-[#909096] light:text-[#68686e] hover:text-fg")}
                   >
                     {v === "chart" ? <ChartLine className="size-4" /> : <ChartNoAxesCombined className="size-4" />}
                   </button>

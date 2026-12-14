@@ -484,7 +484,7 @@ export function AgentLoop({
         "flex h-[18px] items-center rounded-[5px] px-1.5 text-[11px] font-medium tracking-[-0.15px]",
         state === "done" && "bg-[#46c878]/14 text-[#6fd398]",
         state === "running" && "bg-[#4d8dff]/14 text-[#7fb0ff]",
-        (state === "pending" || state === "neutral") && "text-white/50 ring-inset-soft",
+        (state === "pending" || state === "neutral") && "text-white/50 light:text-black/60 ring-inset-soft",
       )}
     >
       {label}
@@ -503,13 +503,13 @@ export function AgentLoop({
       label = s.name;
       body = (
         <>
-          {popHead(pill(v.state, text.stateNames[v.state]), <span className="text-[12px] leading-4 tracking-[-0.15px] text-white/50">{text.step(v.i + 1, n)}</span>)}
+          {popHead(pill(v.state, text.stateNames[v.state]), <span className="text-[12px] leading-4 tracking-[-0.15px] text-white/50 light:text-black/60">{text.step(v.i + 1, n)}</span>)}
           <p className="text-[13px] font-medium leading-[18px] tracking-[-0.15px] text-white">{s.name}</p>
           <p className="flex h-4 items-center gap-1.5 text-[12px] leading-4 tracking-[-0.15px]">
             {s.glyph ? <Glyph glyph={s.glyph} running={v.state === "running"} size={16} inset={2} pitch={4.5} /> : s.icon && <span className="flex size-4 items-center justify-center">{s.icon}</span>}
             {s.role && <span className="text-white/90">{s.role}</span>}
             {s.agentIcon && <span className={cn(boxCls, "size-4 text-white/90 [&>svg]:size-2.5")}>{s.agentIcon}</span>}
-            {s.model && <span className="text-white/50">{s.model}</span>}
+            {s.model && <span className="text-white/50 light:text-black/60">{s.model}</span>}
           </p>
           {v.state !== "pending" && <p className="truncate text-[12px] leading-4 tracking-[-0.15px] text-white/62">{stateText(v)}</p>}
           {s.toolLabels && s.toolLabels.length > 0 && (
@@ -529,7 +529,7 @@ export function AgentLoop({
               [text.ran, v.state === "pending" ? text.notYet : text.runs(runsInto(s.id))],
             ].map(([dt, dd]) => (
               <div key={dt}>
-                <dt className="text-[11px] leading-[14px] text-white/50">{dt}</dt>
+                <dt className="text-[11px] leading-[14px] text-white/50 light:text-black/60">{dt}</dt>
                 <dd className="text-[12px] font-medium leading-4 tabular-nums text-white/90">{dd}</dd>
               </div>
             ))}
@@ -541,7 +541,7 @@ export function AgentLoop({
                   <span>{nameOf(e.from)}</span>
                   <Arrow />
                   <span>{nameOf(e.to)}</span>
-                  <span className="ml-auto tabular-nums text-white/50">{text.count(e.count ?? 0)}</span>
+                  <span className="ml-auto tabular-nums text-white/50 light:text-black/60">{text.count(e.count ?? 0)}</span>
                 </li>
               ))}
             </ul>
@@ -555,7 +555,7 @@ export function AgentLoop({
       label = e.label;
       body = (
         <>
-          {popHead(<span className="flex h-[18px] items-center rounded-[5px] bg-white/8 px-1.5 text-[11px] tracking-[-0.15px] text-white/62">{text.wentBack}</span>, <span className="text-[12px] leading-4 tracking-[-0.15px] text-white/50">{c === 0 ? text.never : text.count(c)}</span>)}
+          {popHead(<span className="flex h-[18px] items-center rounded-[5px] bg-white/8 px-1.5 text-[11px] tracking-[-0.15px] text-white/62">{text.wentBack}</span>, <span className="text-[12px] leading-4 tracking-[-0.15px] text-white/50 light:text-black/60">{c === 0 ? text.never : text.count(c)}</span>)}
           <p className="text-[13px] font-medium leading-[18px] tracking-[-0.15px] text-white">{e.label}</p>
           <p className="flex h-4 items-center gap-[5px] text-[12px] font-medium leading-4 tracking-[-0.15px] text-white/90">
             <span>{nameOf(e.from)}</span>
@@ -614,9 +614,9 @@ export function AgentLoop({
         <span className="flex min-w-0 items-center gap-2">
           <b className="text-[13px] font-medium leading-4 text-white">{title}</b>
           {contextIcon && <span className={cn(boxCls, "size-4 text-white [&>svg]:size-2.5")}>{contextIcon}</span>}
-          {context && <span className="-ml-0.5 truncate text-[12px] leading-[15px] text-white/50">{context}</span>}
+          {context && <span className="-ml-0.5 truncate text-[12px] leading-[15px] text-white/50 light:text-black/60">{context}</span>}
         </span>
-        <span className="flex shrink-0 items-center gap-2.5 text-[12px] leading-[15px] text-white/50">
+        <span className="flex shrink-0 items-center gap-2.5 text-[12px] leading-[15px] text-white/50 light:text-black/60">
           <span className="tabular-nums">{text.iteration(iteration)}</span>
           <span className="tabular-nums" role="timer">
             {formatTime(now)}
@@ -626,7 +626,7 @@ export function AgentLoop({
             role="status"
             className={cn(
               "ml-0.5 flex h-5 items-center gap-[5px] rounded-[5px] px-[7px] font-medium",
-              active ? "bg-[#4d8dff]/14 text-[#7fb0ff] light:text-[#0d74ce]" : now >= total ? "bg-[#46c878]/14 text-[#6fd398]" : "text-white/50 ring-inset-soft",
+              active ? "bg-[#4d8dff]/14 text-[#7fb0ff] light:text-[#0a62ad]" : now >= total ? "bg-[#46c878]/14 text-[#6fd398]" : "text-white/50 ring-inset-soft",
             )}
           >
             <span className={cn("size-1.5 rounded-[50%] bg-current", active && "animate-[ui-pulse_1.6s_ease-in-out_infinite]")} />
@@ -641,7 +641,7 @@ export function AgentLoop({
             const mid = i * (colW + GAP) + colW + GAP / 2;
             const on = focusStage != null && v.state === "done" && (stages[i].id === focusStage || stages[i + 1].id === focusStage);
             return (
-              <g key={v.stage.id} className={cn("transition-colors duration-200", on ? "text-white/50" : "text-white/18")}>
+              <g key={v.stage.id} className={cn("transition-colors duration-200", on ? "text-white/50 light:text-black/60" : "text-white/18")}>
                 <path d={`M${mid - 2.75} 42L${mid + 2.75} 46L${mid - 2.75} 50Z`} fill="currentColor" />
               </g>
             );
@@ -718,7 +718,7 @@ export function AgentLoop({
                   <span className={cn("flex size-3.5 shrink-0 items-center justify-center", pending && "opacity-45")}>
                     {stage.glyph ? <Glyph glyph={stage.glyph} running={state === "running"} size={14} inset={1.5} pitch={4} /> : stage.icon}
                   </span>
-                  <span className={cn("text-[13px] font-medium leading-4", pending ? "text-white/50" : "text-white")}>{stage.name}</span>
+                  <span className={cn("text-[13px] font-medium leading-4", pending ? "text-white/50 light:text-black/60" : "text-white")}>{stage.name}</span>
                   {stage.agentIcon && (
                     <span className={cn(boxCls, "size-4 text-white [&>svg]:size-2.5", pending && "opacity-45")}>
                       {stage.agentIcon}
@@ -739,9 +739,9 @@ export function AgentLoop({
                   </span>
                 </span>{" "}
                 {/* AA on the card fill: white/47 on the pending #242427, white/49 on #2c2c2f */}
-                <span className={cn("mt-[7px] block h-[15px] truncate text-[12px] leading-[15px]", pending ? "text-white/50" : "text-white/49")}>{stateText(v)}</span>{" "}
+                <span className={cn("mt-[7px] block h-[15px] truncate text-[12px] leading-[15px]", pending ? "text-white/50 light:text-black/60" : "text-white/49")}>{stateText(v)}</span>{" "}
                 <span className="mt-[7px] flex h-4 items-center justify-between">
-                  <span className={cn("text-[11px] leading-[14px] tabular-nums", pending ? "text-white/50" : "text-white/49")}>
+                  <span className={cn("text-[11px] leading-[14px] tabular-nums", pending ? "text-white/50 light:text-black/60" : "text-white/49")}>
                     {pending ? text.noTokens : text.tokens(formatTokens(v.tokens))}
                   </span>
                   {stage.tools && stage.tools.length > 0 && (
@@ -821,7 +821,7 @@ export function AgentLoop({
         <div className="mt-6 border-t border-white/8 @max-[49.2rem]:min-w-[49.25rem]">
           <h4 className="mt-5 flex h-5 items-center gap-1.5 text-[12px] font-medium leading-[15px] text-white/90">
             {text.artifacts}
-            <span className="font-normal tabular-nums text-white/50">{artifacts.length}</span>
+            <span className="font-normal tabular-nums text-white/50 light:text-black/60">{artifacts.length}</span>
           </h4>
           <ul className="mt-[10.5px] grid gap-2.5" style={{ gridTemplateColumns: `repeat(${artifacts.length}, minmax(0, 1fr))` }}>
             {artifacts.map((a, k) => {
@@ -862,7 +862,7 @@ export function AgentLoop({
                       {a.icon && <span className={cn(boxCls, "size-4 text-white/62 [&>svg]:size-2.5")}>{a.icon}</span>}
                       <span className="truncate text-[12px] font-medium leading-[15px] text-white/90">{a.name}</span>
                     </span>{" "}
-                    <span className="mt-1 block truncate px-0.5 text-[11px] leading-[14px] text-white/50">
+                    <span className="mt-1 block truncate px-0.5 text-[11px] leading-[14px] text-white/50 light:text-black/60">
                       {ready ? a.kind : text.pending} · {stageName}
                     </span>
                     {ready && a.badge && (
