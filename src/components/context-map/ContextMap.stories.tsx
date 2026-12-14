@@ -32,7 +32,7 @@ const items: ContextMapItem[] = [
   { id: "sys", label: "System prompt", kind: "system", tokens: 6200 },
   { id: "tools", label: "Tool definitions", kind: "tools", tokens: 14800 },
   { id: "mem", label: "Project memory", kind: "memory", tokens: 9400 },
-  { id: "spec", label: "checkout.spec.ts", kind: "file", tokens: 0, at: 640, updates: [{ at: 641, tokens: 8200, duration: 1640 }] },
+  { id: "spec", label: "checkout.spec.ts", kind: "file", tokens: 0, at: 516, updates: [{ at: 517, tokens: 8200, duration: 1640 }] },
   { id: "pay", label: "payment.ts", kind: "file", tokens: 4400, at: 1981, updates: [{ at: 1983, tokens: 17600, duration: 604 }] },
   {
     id: "chat", label: "Chat", kind: "chat", tokens: 5300, at: 1060,

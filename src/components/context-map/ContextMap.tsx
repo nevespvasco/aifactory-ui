@@ -298,7 +298,11 @@ export function ContextMap({
   const usedW = Math.min(1, used / windowTokens) * iw;
   const rects = useMemo(() => {
     const m = new Map<string, Rect>();
-    layout(current.map((i) => ({ id: i.id, v: Math.max(sizes.settled[i.id] ?? i.tokens, 1) })), { x: pad, y: pad, w: usedW, h: ih }, m);
+    layout(
+      current.map((i) => ({ id: i.id, v: sizes.settled[i.id] ?? i.tokens })).filter((i) => i.v > 0),
+      { x: pad, y: pad, w: usedW, h: ih },
+      m,
+    );
     return m;
   }, [current, usedW, ih, sizes.settled]);
   // While the demo plays the sizes already glide in small steps; otherwise a change of items glides by transition.
@@ -392,7 +396,7 @@ export function ContextMap({
         style={{ height }}
       >
         {current.map((it) => {
-          const r = rects.get(it.id)!;
+          const r = rects.get(it.id) ?? { x: pad, y: pad, w: g * 2, h: g * 2 };
           const tone = tones[it.kind];
           const w = r.w - g * 2;
           const h = r.h - g * 2;
@@ -421,7 +425,7 @@ export function ContextMap({
                 style={fade}
               >
                 {fmt(sizes.now[it.id] ?? it.tokens)}
-                {w >= 120 && <span className="ml-[3px]">· {kinds[it.kind]}</span>}
+                <span className={cn("ml-[3px] transition-[opacity,visibility] duration-[220ms]", w < 120 && "invisible opacity-0")}>· {kinds[it.kind]}</span>
               </span>
             </Tag>
           );

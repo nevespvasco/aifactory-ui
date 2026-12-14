@@ -386,7 +386,7 @@ export function GuardrailFunnel({
       className={cn("@container w-[32.5rem] max-w-full rounded-[10px] bg-surface px-4 pb-4 pt-[15px] ring-card-soft", className)}
     >
       <style href="ui-guardrail-funnel-motion" precedence="default">
-        {`@keyframes ui-guardrail-funnel-grow{from{opacity:0;transform:scaleX(0)}}@keyframes ui-guardrail-funnel-sheen{0%{transform:translateX(0)}28%,100%{transform:translateX(var(--sheen-to))}}`}
+        {`@keyframes ui-guardrail-funnel-grow{from{opacity:0;transform:scaleX(0)}}@keyframes ui-guardrail-funnel-sheen{0%{transform:translateX(0)}38%,100%{transform:translateX(var(--sheen-to))}}`}
       </style>
       <header className="flex h-[22px] items-center gap-2 @max-[30rem]:h-auto @max-[30rem]:flex-wrap @max-[30rem]:gap-y-1.5">
         <h3 className="m-0 text-[13px] font-medium leading-4 text-white">{title}</h3>
@@ -504,12 +504,12 @@ export function GuardrailFunnel({
               <stop offset="1" stopColor="#fff" stopOpacity="0" />
             </linearGradient>
           </defs>
-          {bars.slice(1).map(({ i, inW, prevW }) => (
+          {bars.slice(1).map(({ i, prevW }) => (
             <path
               key={i}
               fill="#7fb2f0"
               fillOpacity={0.035}
-              style={{ d: `path("M${(LANE - prevW) / 2} ${(i - 1) * ROW + BAR_Y + BAR_H}H${(LANE + prevW) / 2}L${(LANE + inW) / 2} ${i * ROW + BAR_Y}H${(LANE - inW) / 2}Z")`, transition: `d 0.6s ${GROW}` }}
+              style={{ d: `path("M${(LANE - prevW) / 2} ${(i - 1) * ROW + BAR_Y + BAR_H}H${(LANE + prevW) / 2}V${i * ROW + BAR_Y}H${(LANE - prevW) / 2}Z")`, transition: `d 0.6s ${GROW}` }}
             />
           ))}
           {bars.map(({ s, i, inW, prevW, isSink, sideW, hasDrop }) => {
@@ -541,21 +541,24 @@ export function GuardrailFunnel({
           })}
           {play &&
             sweepInterval > 0 &&
-            bars.map(({ i, inW }) => (
-              <g key={`sheen-${i}`} clipPath={`url(#${uid}-c${i})`}>
-                <rect
-                  x={(LANE - inW) / 2 - BAND}
-                  y={i * ROW + BAR_Y}
-                  width={BAND}
-                  height={BAR_H}
-                  fill={`url(#${uid}-g)`}
-                  style={{
-                    ["--sheen-to" as string]: `${inW + BAND}px`,
-                    animation: `ui-guardrail-funnel-sheen ${sweepInterval}ms ease-in-out ${sheenDelay(i)}s infinite both`,
-                  }}
-                />
-              </g>
-            ))}
+            bars.map(({ i, prevW }) => {
+              const band = Math.min(BAND, prevW * 0.35);
+              return (
+                <g key={`sheen-${i}`} clipPath={`url(#${uid}-c${i})`}>
+                  <rect
+                    x={(LANE - prevW) / 2 - band}
+                    y={i * ROW + BAR_Y}
+                    width={band}
+                    height={BAR_H}
+                    fill={`url(#${uid}-g)`}
+                    style={{
+                      ["--sheen-to" as string]: `${prevW + band}px`,
+                      animation: `ui-guardrail-funnel-sheen ${sweepInterval}ms ease-in-out ${sheenDelay(i)}s infinite both`,
+                    }}
+                  />
+                </g>
+              );
+            })}
         </svg>
       </div>
 

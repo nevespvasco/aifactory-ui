@@ -214,25 +214,40 @@ function RowButton({
 
 function Chip({ seg, small }: { seg: Exclude<CommitSegment, string>; small?: boolean }) {
   const [hover, setHover] = useState(false);
+  const [tip, setTip] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const icon = seg.icon ?? (seg.kind === "file" ? <FileIcon /> : <BranchIcon />);
   return (
     <span
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
+      onMouseEnter={() => {
+        setHover(true);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setTip(true), 425);
+      }}
+      onMouseLeave={() => {
+        setHover(false);
+        setTip(false);
+        clearTimeout(timer.current);
+      }}
+      onPointerDown={() => {
+        clearTimeout(timer.current);
+        setTip(true);
+      }}
       className={cn(
         "relative mx-px -my-px inline-flex shrink-0 items-center gap-[3px] rounded-sm pl-1 pr-[5px] align-middle leading-none text-fg-soft transition-[background-color,box-shadow]",
         MONO,
         small ? "top-[-1px] h-3.5 text-[10.5px]" : "top-px h-[17px] text-[11px]",
-        hover ? "bg-white/6 shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.12)]" : "bg-fill-soft ring-inset-soft",
+        hover ? "bg-white/6 [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.12)]" : "bg-fill-soft ring-inset-soft",
       )}
     >
       <span aria-hidden className="-translate-y-[0.75px] text-faint [&_svg]:size-[11px]">
         {icon}
       </span>
       <span>{seg.label}</span>
-      {hover && seg.detail && (
+      {hover && tip && seg.detail && (
         <span className="pointer-events-none absolute inset-x-0 bottom-full z-30 mb-1.5 flex justify-center">
-          <span className="flex h-6 animate-[ui-commit-trail-tip_0.14s_var(--ease-out-quint)_0.4s_both] items-center gap-[5px] whitespace-nowrap rounded-[7px] bg-[#3a3a3e] px-[7px] shadow-[0_2px_8px_0_rgb(0_0_0/0.16)]">
+          <span className="flex h-6 animate-[ui-commit-trail-tip_0.14s_var(--ease-out-quint)_both] items-center gap-[5px] whitespace-nowrap rounded-[7px] bg-[#3a3a3e] px-[7px] shadow-[0_2px_8px_0_rgb(0_0_0/0.16)]">
             <span aria-hidden className="text-white/60 [&_svg]:size-3">
               {icon}
             </span>
@@ -607,23 +622,23 @@ export function CommitTrail({
               open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
             )}
           >
-            <div className="min-h-0 overflow-visible">
-              <span
-                aria-hidden
-                className={cn(
-                  "pointer-events-none absolute left-2 top-[-8px] block h-3.5 w-7 transition-opacity duration-[420ms] ease-out-quint",
-                  open ? "opacity-100" : "opacity-0",
-                )}
-              >
-                <svg className="size-full overflow-visible" fill="none">
-                  <path d="M9 0V1C9 8 21.25 6 21.25 14" stroke={RAIL} strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-              </span>
+            <span
+              aria-hidden
+              className={cn(
+                "pointer-events-none absolute bottom-0 left-2 top-[-8px] z-10 block w-7 transition-opacity duration-[420ms] ease-out-quint",
+                open ? "opacity-100" : "opacity-0",
+              )}
+            >
+              <svg className="absolute left-0 top-0 h-3.5 w-7 overflow-visible" fill="none">
+                <path d="M9 0V1C9 8 21.25 6 21.25 14" stroke={RAIL} strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+              <span className="absolute bottom-3.5 left-[20.5px] top-3.5 w-[1.5px] bg-[#4fb0fe]" />
+              <svg className="absolute bottom-0 left-0 h-3.5 w-7 overflow-visible" fill="none">
+                <path d="M21.25 0C21.25 8 9 6 9 14" stroke={RAIL} strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </span>
+            <div className="min-h-0 overflow-hidden">
               <ol className={cn("relative m-0 list-none pb-3.5 pt-0.5", !open && "invisible")}>
-                <span
-                  aria-hidden
-                  className={cn("absolute bottom-3.5 left-[28.5px] top-1.5 w-[1.5px] bg-[#4fb0fe] transition-opacity duration-[420ms] ease-out-quint", open ? "opacity-100" : "opacity-0")}
-                />
                 {c.branchCommits!.map((b) => {
                   const bOpen = openId === b.id;
                   const bSelected = bOpen || activeId === b.id;
@@ -665,17 +680,6 @@ export function CommitTrail({
                   );
                 })}
               </ol>
-              <span
-                aria-hidden
-                className={cn(
-                  "pointer-events-none absolute bottom-0 left-2 block h-3.5 w-7 transition-opacity duration-[420ms] ease-out-quint",
-                  open ? "opacity-100" : "opacity-0",
-                )}
-              >
-                <svg className="size-full overflow-visible" fill="none">
-                  <path d="M21.25 0C21.25 8 9 6 9 14" stroke={RAIL} strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-              </span>
             </div>
           </div>
         )}
@@ -710,10 +714,12 @@ export function CommitTrail({
             className="group/branch inline-flex h-5 items-center gap-1 text-[13px] font-medium leading-4 text-white"
           >
             <span>{branch}</span>
-            <ChevronDown
+            <span
               aria-hidden
-              className={cn("size-3 text-faint transition-[color,rotate] duration-[140ms,200ms] [transition-timing-function:ease,cubic-bezier(0.22,1,0.36,1)] group-hover/branch:text-fg-soft", menuOpen && "rotate-180 text-fg-soft")}
-            />
+              className={cn("inline-flex size-3 text-faint transition-[rotate] duration-200 ease-out-quint group-hover/branch:text-fg-soft", menuOpen && "rotate-180 text-fg-soft")}
+            >
+              <ChevronDown className="size-3" />
+            </span>
           </button>
           {menuOpen && branches?.length ? (
             <div
