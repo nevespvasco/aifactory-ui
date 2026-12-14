@@ -18,7 +18,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="w-[360px] rounded-[10px] bg-sunken p-5 pb-[22px] ring-card">
+      <div className="w-[360px] rounded-[10px] bg-sunken p-5 pt-[22px] ring-card">
         <Story />
       </div>
     ),

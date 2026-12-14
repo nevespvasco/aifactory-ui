@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fn } from "storybook/test";
 import { Mail, Sparkle, Trash2 } from "lucide-react";
 import { ApprovalCard, type ApprovalStatus } from "./ApprovalCard";
@@ -46,7 +46,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Mirrors the reference recording (`videos/components/approval-card-dark.mp4`):
- * click Approve (or press Ctrl+Enter) to see the loading state and the collapsed receipt.
+ * the demo presses Approve after about 2.5 s (or click it, or press Ctrl+Enter) to show the loading state and the collapsed receipt.
  */
 export const Overview: Story = {
   args: {
@@ -55,8 +55,35 @@ export const Overview: Story = {
   render: function Render(args) {
     const [status, setStatus] = useState<ApprovalStatus>("pending");
     const resolved = status === "approved" || status === "denied";
+    const root = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+      const approve = () =>
+        Array.from(root.current?.querySelectorAll("button") ?? []).find((b) =>
+          b.textContent?.startsWith("Approve"),
+        );
+      const timers: ReturnType<typeof setTimeout>[] = [];
+      const play = () => {
+        timers.push(
+          setTimeout(() => {
+            const b = approve();
+            if (b) b.style.backgroundColor = "#fff";
+          }, 2800),
+          setTimeout(() => {
+            const b = approve();
+            if (b) b.style.backgroundColor = "";
+          }, 2960),
+          setTimeout(() => approve()?.click(), 2972),
+          setTimeout(() => {
+            setStatus("pending");
+            play();
+          }, 4800),
+        );
+      };
+      play();
+      return () => timers.forEach(clearTimeout);
+    }, []);
     return (
-      <div className="-mt-1 flex h-[298px] w-[420px] max-w-full flex-col gap-[14.5px]">
+      <div ref={root} className="-mt-1 flex h-[298px] w-[420px] max-w-full flex-col gap-[14.5px]">
         <div className="flex items-start gap-2.5">
           <span className="mt-[3px] flex size-[26px] shrink-0 items-center justify-center rounded-[50%] bg-[#ededed] text-[#161618]">
             <Sparkle className="size-[13px] fill-current" strokeWidth={0} />

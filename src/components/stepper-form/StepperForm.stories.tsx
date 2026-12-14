@@ -89,6 +89,13 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/stepper-form-dark.mp4`): the name is typed in, the URL follows. */
 export const Overview: Story = {
+  decorators: [
+    (Story) => (
+      <div className="h-[448px] w-[30rem] max-w-full">
+        <Story />
+      </div>
+    ),
+  ],
   args: {
     animateIn: true,
     autoType: {

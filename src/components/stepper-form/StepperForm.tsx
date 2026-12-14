@@ -208,6 +208,13 @@ export function StepperForm({
       ?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step?.id]);
+  const [outKey, setOutKey] = useState(-1);
+  const out = leaving !== null && outKey === leaving.key;
+  useEffect(() => {
+    if (!leaving) return;
+    const raf = requestAnimationFrame(() => setOutKey(leaving.key));
+    return () => cancelAnimationFrame(raf);
+  }, [leaving]);
   useEffect(() => {
     if (!leaving) return;
     const timer = window.setTimeout(() => setLeaving(null), 300);
@@ -304,6 +311,7 @@ export function StepperForm({
         <div className="mt-[18px] flex flex-col gap-4">
           {st.fields.map((f) => (
             <Field
+              slot={live && !f.options && (animateIn || announce)}
               key={f.name}
               id={`${uid}-${live ? "" : "x-"}${f.name}`}
               field={f}
@@ -377,11 +385,6 @@ export function StepperForm({
               <span
                 className={cn(
                   "mt-1.5 flex items-center gap-1.5 text-[0.625rem] font-medium uppercase leading-4 tracking-[0.05em]",
-                  state === "current"
-                    ? "text-white"
-                    : state === "done"
-                      ? "text-fg-soft"
-                      : "text-muted",
                 )}
               >
                 {state === "done" ? (
@@ -408,14 +411,23 @@ export function StepperForm({
                       state === "current" ? "text-[#4fb0fe]" : "text-faint",
                     )}
                   >
-                    {i + 1}
+                    <span>{i + 1}</span>
                   </span>
                 )}
-                <span className="truncate transition-colors duration-200">
+                <span
+                  className={cn(
+                    "truncate transition-colors duration-200",
+                    state === "current"
+                      ? "text-white"
+                      : state === "done"
+                        ? "text-fg-soft"
+                        : "text-muted",
+                  )}
+                >
                   {s.label}
                 </span>
                 {state !== "todo" ? (
-                  <span className="sr-only !m-0 text-[0.8125rem] font-normal normal-case tracking-normal text-white/90">
+                  <span className="sr-only !m-0 !h-[5px] text-[0.8125rem] font-normal normal-case tracking-normal text-white/90">
                     {state === "current" ? t.current : t.done}
                   </span>
                 ) : null}
@@ -453,7 +465,10 @@ export function StepperForm({
             key={leaving.key}
             aria-hidden
             inert
-            className="pointer-events-none absolute inset-x-0 top-0 px-5 pb-[21px] pt-[22px] animate-[ui-out_0.3s_cubic-bezier(0.22,1,0.36,1)_both] [--out-blur:0px]"
+            className={cn(
+              "pointer-events-none absolute inset-x-0 top-0 px-5 pb-[21px] pt-[22px] transition-[opacity,transform] duration-300 ease-out-quint",
+              out && "opacity-0 [transform:translateX(var(--out-x))]",
+            )}
             style={{ "--out-x": `${leaving.dir * -24}px` } as CSSProperties}
           >
             {renderBody(leaving.step, false)}
@@ -482,7 +497,7 @@ export function StepperForm({
             <button
               type="button"
               onClick={() => go(index - 1)}
-              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[6px] bg-surface pl-2 pr-3 text-[0.8125rem] font-medium text-white ring-card transition-colors animate-[ui-fade_0.2s_ease_both] hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[6px] bg-surface pl-2 pr-3 text-[0.8125rem] font-medium text-white ring-card [transition:background-color_140ms_ease,opacity_200ms_ease] starting:opacity-0 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <ChevronLeft className="size-4" aria-hidden />
               {backLabel ?? t.back}
@@ -495,7 +510,12 @@ export function StepperForm({
             disabled={!valid}
             className="inline-flex h-7 cursor-pointer items-center rounded-[6px] bg-white/90 px-2.5 text-[0.8125rem] font-medium text-[#111113] [transition:background-color_100ms_ease,opacity_200ms_ease] hover:bg-white/80 disabled:cursor-default disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <span>
+            <span
+              className={cn(
+                animateIn &&
+                  "animate-[ui-in_0.24s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:3px] [--in-blur:2px]",
+              )}
+            >
               {last ? (submitLabel ?? t.finish) : (continueLabel ?? t.continue)}
             </span>
           </button>
@@ -514,12 +534,14 @@ function Field({
   labels: t,
   value,
   onChange,
+  slot,
 }: {
   id: string;
   field: StepperField;
   labels: StepperFormLabels;
   value: string;
   onChange: (v: string) => void;
+  slot?: boolean;
 }) {
   const label: ReactNode = (
     <span className="mb-[7px] flex items-baseline justify-between text-xs leading-[15px]">
@@ -605,6 +627,12 @@ function Field({
           />
         </div>
       )}
+      {slot ? (
+        <p
+          aria-hidden
+          className="-mb-1.5 h-1.5 animate-[ui-in_0.24s_cubic-bezier(0.22,1,0.36,1)_both] [--in-x:0px] [--in-y:3px] [--in-blur:2px]"
+        />
+      ) : null}
       {field.hint ? (
         <p
           id={`${id}-hint`}
@@ -655,7 +683,7 @@ function ChipsInput({
   return (
     <div
       className={cn(
-        "flex min-h-8 flex-wrap items-center gap-1 px-1.5 py-[3px] text-[0.8125rem]",
+        "flex min-h-8 flex-wrap items-center gap-1 p-1 text-[0.8125rem]",
         ringField,
       )}
     >
@@ -685,7 +713,7 @@ function ChipsInput({
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={onKeyDown}
         onBlur={() => draft.trim() && commit(draft)}
-        className="h-[26px] min-w-24 flex-1 bg-transparent px-1 text-white outline-none placeholder:text-faint"
+        className="h-6 min-w-24 flex-1 bg-transparent px-1 text-white outline-none placeholder:text-faint"
       />
     </div>
   );

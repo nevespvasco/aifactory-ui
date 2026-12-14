@@ -82,9 +82,9 @@ const iconButton =
   "hover:bg-white/7 hover:text-white/90 disabled:pointer-events-none [&_svg]:size-4 [&_svg]:stroke-[1.5]";
 
 const swapIn =
-  "animate-[ui-in_0.28s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:0px] [--in-scale:0.6] [--in-blur:2px]";
+  "animate-[ui-in_0.28s_cubic-bezier(0.22,1,0.36,1)] [--in-y:0px] [--in-scale:0.6] [--in-blur:2px]";
 const messageIn =
-  "animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:-3px] [--in-blur:2px]";
+  "animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)] [--in-y:-3px] [--in-blur:2px]";
 
 /** Single-line text input with label, hint/error, prefix and trailing actions. */
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
@@ -145,6 +145,9 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
 
     return (
       <div className={cn("flex w-full flex-col", className)}>
+        <style href="ui-text-field-reveal" precedence="default">
+          {"@keyframes ui-tfc-reveal-hide{from{opacity:.5;filter:blur(3px)}}@keyframes ui-tfc-reveal{0%,30%,100%{opacity:1;filter:none}60%{opacity:.5;filter:blur(3px)}}"}
+        </style>
         <label
           htmlFor={inputId}
           className="mb-2 flex items-baseline gap-1.5 text-[0.8125rem] font-medium leading-4 text-white/92"
@@ -183,15 +186,8 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
               {prefix}
             </span>
           ) : null}
-          <motion.input
+          <input
             key={showReveal ? String(revealed) : "input"}
-            initial={
-              showReveal && (animateIn || toggled)
-                ? { opacity: 0.5, filter: "blur(3px)" }
-                : false
-            }
-            animate={{ opacity: 1, filter: "blur(0px)" }}
-            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             ref={(node: HTMLInputElement | null) => {
               innerRef.current = node;
               if (typeof ref === "function") ref(node);
@@ -212,6 +208,11 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
               "h-full min-w-0 flex-1 bg-transparent text-[0.8125rem] text-white outline-none placeholder:text-faint",
               mono && "font-mono text-[0.78125rem]",
               type === "password" && !revealed && "tracking-[0.08em]",
+              showReveal &&
+                animateSwap &&
+                (revealed
+                  ? "animate-[ui-tfc-reveal_0.26s_cubic-bezier(0.22,1,0.36,1)]"
+                  : "animate-[ui-tfc-reveal-hide_0.26s_cubic-bezier(0.22,1,0.36,1)]"),
             )}
             {...(props as object)}
           />
@@ -278,7 +279,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
                   {copied ? <Check className="text-success" /> : <Copy />}
                 </span>
               </button>
-              <span className="sr-only !m-0" role="status">
+              <span className="sr-only" role="status">
                 {copied ? text.copied : null}
               </span>
             </>
@@ -305,7 +306,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
                 {hint}
               </p>
             ) : (
-              <span />
+              <p className={cn("min-w-0 flex-1", animateIn && messageIn)} />
             )}
             {showCount && maxLength ? (
               <span

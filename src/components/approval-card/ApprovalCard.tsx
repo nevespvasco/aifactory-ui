@@ -138,7 +138,7 @@ const palette = [
 
 const ease = "cubic-bezier(0.22,1,0.36,1)";
 const kbd =
-  "inline-flex h-5 items-center rounded-[6px] px-[5px] font-sans text-[0.6875rem] font-medium leading-none";
+  "inline-flex h-5 items-center rounded-[6px] px-[5px] font-sans tracking-normal text-[0.6875rem] font-medium leading-none";
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
@@ -202,7 +202,6 @@ export function ApprovalCard({
   );
 
   const busy = status === "approving";
-  const locked = disabled || busy;
 
   const approve = useCallback(() => {
     if (disabled || status !== "pending") return;
@@ -266,7 +265,7 @@ export function ApprovalCard({
 
   const receipt = (st: ApprovalStatus) => (
     <div role="status">
-      <span className="sr-only !m-0">{`${st === "approved" ? t.approved : t.denied}: ${title}`}</span>
+      <span className="sr-only">{`${st === "approved" ? t.approved : t.denied}: ${title}`}</span>
       <div className="flex h-12 items-center gap-2.5 rounded-2xl bg-[#19191b] px-3.5 [box-shadow:inset_0_0_0_1px_#2a2a2e]">
         <span
           className={cn(
@@ -337,12 +336,12 @@ export function ApprovalCard({
           {risk && (
             <span
               className={cn(
-                "mt-px inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-[6px] pl-[7px] pr-2.5 text-xs font-medium",
+                "mt-px inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-[6px] pl-[7px] pr-[6.5px] text-xs font-medium",
                 riskStyles[risk],
               )}
             >
               {t.risk[risk]}
-              <span>{t.riskSuffix}</span>
+              <span>{`${t.riskSuffix}\u00a0`}</span>
             </span>
           )}
         </div>
@@ -351,7 +350,7 @@ export function ApprovalCard({
           <div className="mt-[15px] border-t border-[#2a2a2e] pb-0.5 pt-3.5">
             {recipients.length > 0 && (
               <div className="flex h-[23px] items-center">
-                <span className="ml-px flex shrink-0 items-center" aria-hidden>
+                <span className="ml-px flex shrink-0 items-center tracking-normal" aria-hidden>
                   {recipients.map((r, i) => (
                     <span
                       key={r.name}
@@ -367,7 +366,7 @@ export function ApprovalCard({
                     </span>
                   ))}
                 </span>
-                <span className="ml-3 truncate text-[0.8125rem] text-[#ededed]">
+                <span className="ml-[11px] truncate text-[0.8125rem] text-[#ededed]">
                   {recipients.map((r) => r.name).join(", ")}
                 </span>
                 {moreRecipients > 0 && (
@@ -402,7 +401,7 @@ export function ApprovalCard({
             <label
               className={cn(
                 "flex shrink-0 items-center gap-2 whitespace-nowrap text-[0.8125rem] text-[#a1a1a1] transition-opacity",
-                locked ? "opacity-45" : "cursor-pointer",
+                disabled || busy ? "opacity-45" : "cursor-pointer",
               )}
             >
               <span className="relative flex size-4 shrink-0">
@@ -410,7 +409,7 @@ export function ApprovalCard({
                   type="checkbox"
                   id={live ? `${id}-always` : undefined}
                   checked={alwaysAllow}
-                  disabled={locked}
+                  disabled={disabled || busy}
                   onChange={(e) => setAlwaysAllow(e.target.checked)}
                   className={cn(
                     "peer size-4 shrink-0 cursor-[inherit] appearance-none rounded-[5px] bg-[#19191b] transition-[background-color,box-shadow] duration-[160ms]",
@@ -423,8 +422,8 @@ export function ApprovalCard({
                   className={cn(
                     "pointer-events-none absolute inset-0 size-4 p-[2px] text-[#19191b] [transition:opacity_160ms_ease,transform_260ms_cubic-bezier(0.22,1,0.36,1)]",
                     alwaysAllow
-                      ? "scale-100 opacity-100"
-                      : "scale-[0.6] opacity-0",
+                      ? "[transform:none] opacity-100"
+                      : "[transform:scale(0.6)] opacity-0",
                   )}
                   strokeWidth={3}
                   aria-hidden
@@ -436,10 +435,10 @@ export function ApprovalCard({
           <div className="ml-auto flex items-center gap-1">
             <button
               type="button"
-              disabled={locked}
+              disabled={disabled || busy}
               onClick={deny}
               className={cn(
-                "inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-[10px] pl-3 pr-2 text-[0.8125rem] font-medium text-[#ededed] transition-colors duration-[160ms] hover:bg-[#222225] disabled:pointer-events-none disabled:opacity-45",
+                "inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-[10px] pl-3 pr-2 tracking-normal text-[0.8125rem] font-medium text-[#ededed] transition-colors duration-[160ms] hover:bg-[#222225] disabled:pointer-events-none disabled:opacity-45",
                 focusRing,
               )}
             >
@@ -456,7 +455,7 @@ export function ApprovalCard({
               aria-disabled={busy || undefined}
               onClick={approve}
               className={cn(
-                "inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-[10px] bg-[#ededed] pl-3 pr-2 text-[0.8125rem] font-medium text-[#19191b] transition-colors duration-[160ms] [box-shadow:0_1px_2px_rgb(0_0_0/0.12)] hover:bg-white disabled:pointer-events-none disabled:opacity-45",
+                "inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-[10px] bg-[#ededed] pl-3 pr-2 tracking-normal text-[0.8125rem] font-medium text-[#19191b] transition-colors duration-[160ms] [box-shadow:0_1px_2px_rgb(0_0_0/0.12)] hover:bg-white disabled:pointer-events-none disabled:opacity-45",
                 focusRing,
               )}
             >
@@ -501,11 +500,11 @@ export function ApprovalCard({
   return (
     <div
       {...rest}
-      className={cn("w-[26.25rem] max-w-full tracking-[-0.005em]", className)}
+      className={cn("w-[26.25rem] max-w-full tracking-[-0.078px]", className)}
       aria-live="polite"
     >
       <div
-        className="relative transition-[height] duration-[520ms] ease-out-quint motion-reduce:transition-none"
+        className="relative overflow-hidden transition-[height] duration-[520ms] ease-out-quint motion-reduce:transition-none"
         style={{ height: height ?? undefined }}
       >
         {leaving ? (
