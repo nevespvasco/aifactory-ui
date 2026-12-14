@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type ReactNode } from "react";
 import { fn } from "storybook/test";
+import { Blocks, CircleDot, Sparkles, FolderClosed, ListTodo, Paperclip, PenLine, Puzzle, Target } from "lucide-react";
 import { ChatComposer } from "@/components/chat-composer";
 import { DecisionCard, DecisionCardView, type DecisionData } from "./DecisionCard";
 
@@ -134,8 +135,19 @@ export const Overview: Story = {
       <div className="flex w-[600px] max-w-full flex-col gap-2">
         <DecisionCard {...args} />
         <ChatComposer
-          size="compact"
-          minHeight={40}
+          size="small"
+          addMenu={[
+            { id: "files", label: "Files and folders", icon: <Paperclip /> },
+            { id: "claude", label: "Attach Claude", icon: <Sparkles /> },
+            { id: "apps", label: "Connect apps", description: "1 connected", icon: <Blocks /> },
+            { id: "goal", label: "Goal", description: "Set a goal to keep working toward", icon: <Target /> },
+            { id: "plan", label: "Plan mode", description: "Turn on plan mode", icon: <ListTodo /> },
+            { id: "skill", label: "Record a skill", icon: <CircleDot /> },
+            { id: "draw", label: "Draw", icon: <PenLine /> },
+            { id: "folder", label: "Work in a folder", description: "Choose a folder for this chat", icon: <FolderClosed /> },
+            { id: "plugins", label: "Browse plugins", icon: <Puzzle />, group: "Plugins" },
+          ]}
+          onAddSelect={fn()}
           placeholder="Ask for anything..."
           approvalLabel="Request approval"
           modes={[{ value: "auto", label: "Auto" }]}
