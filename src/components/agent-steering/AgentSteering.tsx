@@ -16,8 +16,7 @@ export type SteeringMode = "next-step" | "interrupt";
 
 /** A scripted input, used to self-play the component. */
 export type SteeringScriptAction =
-  | { at: number; type: "type"; text: string; charsPerSecond?: number }
-  | { at: number; type: "send"; mode: SteeringMode };
+  { at: number; type: "type"; text: string; charsPerSecond?: number } | { at: number; type: "send"; mode: SteeringMode };
 
 /** A note waiting for the next step. */
 export interface SteeringQueueItem {
@@ -80,6 +79,8 @@ export interface AgentSteeringProps extends Omit<HTMLAttributes<HTMLElement>, "t
   initialElapsed?: number;
   /** Advance the run automatically. */
   autoPlay?: boolean;
+  /** Play the entrance: the steps start pending, the finished ones tick over first, the running one starts 200 ms later. */
+  intro?: boolean;
   /** Timed typing / sending that drives the input without a user. Scripted sends never call `onSteer`. */
   script?: SteeringScriptAction[];
   placeholder?: string;
@@ -161,6 +162,7 @@ export function AgentSteering({
   initialStepElapsed = 0,
   initialElapsed = 0,
   autoPlay = true,
+  intro = false,
   script,
   placeholder = "Steer the agent...",
   onSteer,
@@ -194,7 +196,11 @@ export function AgentSteering({
     spent: Object.fromEntries(steps.slice(0, initialStep).map((s) => [s.id, s.duration])),
     notes: {},
   }));
-  const [queue, setQueue] = useControllableState<SteeringQueueItem[]>({ value: queueProp, defaultValue: defaultQueue ?? [], onChange: onQueueChange });
+  const [queue, setQueue] = useControllableState<SteeringQueueItem[]>({
+    value: queueProp,
+    defaultValue: defaultQueue ?? [],
+    onChange: onQueueChange,
+  });
   const [paused, setPaused] = useControllableState({
     value: pausedProp,
     defaultValue: defaultPaused,
@@ -203,16 +209,31 @@ export function AgentSteering({
       onPauseChange?.(next);
     },
   });
-  const [value, setValue] = useControllableState({ value: messageProp, defaultValue: defaultMessage, onChange: onMessageChange });
+  const [value, setValue] = useControllableState({
+    value: messageProp,
+    defaultValue: defaultMessage,
+    onChange: onMessageChange,
+  });
   const queueRef = useRef(queue);
   queueRef.current = queue;
   const valueRef = useRef(value);
   valueRef.current = value;
   const seq = useRef(Math.max(-1, ...(defaultQueue ?? queueProp ?? []).map((q) => q.id)) + 1);
   const done = sim.index >= steps.length;
+  // api-audit-ignore mirror-state `phase` is the entrance clock (an animation phase); `intro` only picks its first frame.
+  const [phase, setPhase] = useState(intro ? 0 : 2);
+  useEffect(() => {
+    if (!intro) return;
+    const frame = requestAnimationFrame(() => setPhase(1));
+    const timer = window.setTimeout(() => setPhase(2), 200);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [intro]);
 
   useEffect(() => {
-    if (!autoPlay || paused || done) return;
+    if (!autoPlay || paused || done || phase < 2) return;
     let last = performance.now();
     const id = window.setInterval(() => {
       const now = performance.now();
@@ -225,13 +246,25 @@ export function AgentSteering({
         if (stepElapsed < step.duration) return { ...s, stepElapsed, total: s.total + dt };
         const next = steps[s.index + 1];
         const pending = queueRef.current;
-        const notes = next && pending.length ? { ...s.notes, [next.id]: [...(s.notes[next.id] ?? []), ...pending.map((q) => q.text)] } : s.notes;
+        const notes =
+          next && pending.length
+            ? {
+                ...s.notes,
+                [next.id]: [...(s.notes[next.id] ?? []), ...pending.map((q) => q.text)],
+              }
+            : s.notes;
         if (next && pending.length) window.setTimeout(() => setQueue([]), 0);
-        return { index: s.index + 1, stepElapsed: 0, total: s.total + dt, spent: { ...s.spent, [step.id]: step.duration }, notes };
+        return {
+          index: s.index + 1,
+          stepElapsed: 0,
+          total: s.total + dt,
+          spent: { ...s.spent, [step.id]: step.duration },
+          notes,
+        };
       });
     }, 100);
     return () => window.clearInterval(id);
-  }, [autoPlay, paused, done, steps]);
+  }, [autoPlay, paused, done, steps, phase]);
 
   const completed = useRef(false);
   useEffect(() => {
@@ -252,7 +285,16 @@ export function AgentSteering({
   const interrupt = (message: string) =>
     setSim((s) => {
       const step = steps[s.index];
-      return step ? { ...s, stepElapsed: 0, notes: { ...s.notes, [step.id]: [...(s.notes[step.id] ?? []), message] } } : s;
+      return step
+        ? {
+            ...s,
+            stepElapsed: 0,
+            notes: {
+              ...s.notes,
+              [step.id]: [...(s.notes[step.id] ?? []), message],
+            },
+          }
+        : s;
     });
 
   // Scripted self-play.
@@ -274,30 +316,35 @@ export function AgentSteering({
   const empty = !value.trim() || done;
 
   return (
-    <section {...props} aria-label={title} className={cn("w-[28.75rem] max-w-full rounded-[11px] bg-card ring-card", className)}>
+    <section {...props} aria-labelledby={`${inputId}-title`} className={cn("w-[28.75rem] max-w-full rounded-[11px] bg-card ring-card", className)}>
+      <style href="ui-steering-pop" precedence="default">
+        {"@keyframes ui-steering-pop{0%{opacity:1;transform:none}55%{opacity:0.6;transform:scale(1.15)}to{opacity:1;transform:scale(1)}}"}
+      </style>
       <header className="flex h-[66px] items-center pl-4 pr-[13px]">
-        {icon && <span className={cn("mr-3 flex size-[15.5px] shrink-0 items-center justify-center transition-colors duration-[240ms]", iconTone)}>{icon}</span>}
+        {icon && <span className={cn("mr-3 flex size-[15.5px] shrink-0 items-center justify-center", iconTone)}>{icon}</span>}
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[14.5px] font-medium leading-[17px] tracking-[-0.1px] text-white">{title}</h3>
-          <p className="mt-[3px] flex items-center gap-[7px] whitespace-nowrap text-[13px] leading-4 tracking-[0.15px] text-subtle">
+          <h3 id={`${inputId}-title`} className="truncate text-[14.3px] font-medium leading-[17px] text-white">
+            {title}
+          </h3>
+          <p className="mt-[3px] flex items-center gap-[7px] whitespace-nowrap text-[13.2px] leading-4 text-subtle">
             {model && (
               <>
                 <span>{model}</span>
                 <span className="text-white/[0.28]">·</span>
               </>
             )}
-            <span>{text.stepOf(Math.min(sim.index + 1, steps.length), steps.length)}</span>
+            <span className="tabular-nums">{text.stepOf(Math.min(sim.index + 1, steps.length), steps.length)}</span>
           </p>
         </div>
-        <span role="status" className="relative mr-[11px] ml-5 whitespace-nowrap text-[13px] leading-4 tracking-[0.1px] text-fg-soft">
+        <span role="status" className="relative mr-[11px] ml-5 whitespace-nowrap text-[13.2px] leading-4 tabular-nums text-fg-soft">
           <span
             aria-hidden
             className={cn(
-              "absolute -left-[14.5px] top-[5.5px] size-[6.5px] rounded-[55px] transition-colors duration-[240ms]",
-              done ? "bg-[#4ec98a]" : paused ? "bg-[#e6c24d]" : "bg-[#4fb0fe]",
+              "absolute -left-[14.5px] top-[5.5px] size-[6.5px] rounded-[55px]",
+              done ? "bg-[#4ec98a]" : paused ? "bg-[#e6c24d]" : "bg-[#4fb0fe] light:bg-[#3c85e9]",
             )}
           />
-          {done ? text.status.done : paused ? text.status.paused : text.status.running} · {text.elapsed(sim.total)}
+          {paused && !done ? text.status.paused : `${done ? text.status.done : text.status.running} · ${text.elapsed(sim.total)}`}
         </span>
         <button
           type="button"
@@ -313,19 +360,21 @@ export function AgentSteering({
 
       <ol aria-label={text.plan} className="border-t border-white/[0.08] px-[15.5px] pb-[13px] pt-[11px]">
         {steps.map((s, i) => {
-          const state = i < sim.index ? "done" : i === sim.index ? "running" : "pending";
+          const state = i < sim.index && phase >= 1 ? "done" : i === sim.index && phase >= 2 ? "running" : "pending";
           const notes = sim.notes[s.id];
           const label = notes?.length && s.revisedTitle ? s.revisedTitle : s.title;
           return (
             <li key={s.id} aria-label={`${text.stepStates[state]}: ${label}`} aria-current={state === "running" ? "step" : undefined}>
               <div className="flex h-[33px] items-center gap-[11px]">
-                <span className="flex size-[17.5px] shrink-0 items-center justify-center">
+                <span
+                  className={cn(
+                    "flex size-[17.5px] shrink-0 items-center justify-center",
+                    state === "pending" ? "text-white/[0.28]" : "text-[#4fb0fe]",
+                    state === "done" && "animate-[ui-steering-pop_0.36s_cubic-bezier(0.32,0.72,0.24,1)_both]",
+                  )}
+                >
                   {state === "done" ? (
-                    <CircleCheck
-                      className="size-[17.5px] animate-[ui-pop_0.36s_cubic-bezier(0.32,0.72,0.24,1)_both] text-[#4fb0fe]"
-                      strokeWidth={1.75}
-                      aria-hidden
-                    />
+                    <CircleCheck className="size-[17.5px] text-[#4fb0fe]" strokeWidth={1.75} aria-hidden />
                   ) : state === "running" ? (
                     <svg
                       viewBox="0 0 24 24"
@@ -345,7 +394,7 @@ export function AgentSteering({
                 <span
                   key={label}
                   className={cn(
-                    "min-w-0 flex-1 truncate text-[14.5px] leading-[17px] tracking-[-0.1px] transition-colors duration-[240ms]",
+                    "min-w-0 flex-1 truncate text-[14.3px] leading-[17px] transition-colors duration-[240ms] ease-[ease]",
                     state === "done" && "text-fg-soft",
                     state === "pending" && "text-subtle",
                     state === "running" &&
@@ -357,7 +406,9 @@ export function AgentSteering({
                   {label}
                 </span>
                 {state !== "pending" && (
-                  <span className="text-[13px] leading-4 tabular-nums text-white/[0.28]">{text.stepTime(state === "done" ? (sim.spent[s.id] ?? s.duration) : sim.stepElapsed)}</span>
+                  <span className="text-[13.2px] leading-4 tabular-nums text-white/[0.28]">
+                    {text.stepTime(state === "done" ? (sim.spent[s.id] ?? s.duration) : sim.stepElapsed)}
+                  </span>
                 )}
               </div>
               {notes?.map((n, k) => (
@@ -383,7 +434,9 @@ export function AgentSteering({
           <div className="mb-4 animate-slide-up" aria-live="polite">
             <p className="flex items-center gap-[0.4375rem] text-[0.65625rem] font-medium uppercase tracking-[0.06em] text-muted">
               {text.queued}
-              <span className="rounded-[0.25rem] bg-fill px-[0.3125rem] text-[0.65625rem] leading-[0.9375rem] tabular-nums text-fg-soft">{queue.length}</span>
+              <span className="rounded-[0.25rem] bg-fill px-[0.3125rem] text-[0.65625rem] leading-[0.9375rem] tabular-nums text-fg-soft">
+                {queue.length}
+              </span>
             </p>
             <ul className="mt-[0.5625rem]">
               {queue.map((q) => (
@@ -423,13 +476,11 @@ export function AgentSteering({
             e.preventDefault();
             send("next-step");
           }}
-          className="flex h-[39.5px] items-center rounded-[9px] bg-white/[0.04] pl-[11px] pr-[4.5px] ring-inset-soft transition-[background-color,box-shadow] duration-[160ms] ease-[ease] focus-within:bg-white/[0.08] focus-within:shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.16)]"
+          className="flex h-[39.5px] items-center rounded-[9px] bg-white/[0.04] pl-[11px] pr-[4.5px] ring-inset-soft transition-[background-color,box-shadow] duration-[160ms] ease-[ease] has-[:focus-visible]:bg-white/[0.08] has-[:focus-visible]:[box-shadow:var(--ring-inset)]"
         >
-          <label htmlFor={inputId} className="sr-only">
-            {text.inputLabel}
-          </label>
           <textarea
             id={inputId}
+            aria-label={text.inputLabel}
             rows={1}
             value={value}
             disabled={done}
@@ -442,7 +493,7 @@ export function AgentSteering({
             }}
             placeholder={placeholder}
             autoComplete="off"
-            className="h-[22px] min-w-0 flex-1 resize-none bg-transparent p-0 text-[14.5px] leading-[22px] tracking-[-0.28px] text-white outline-none placeholder:text-subtle disabled:opacity-50"
+            className="mr-[8.5px] h-[22px] min-w-0 flex-1 resize-none bg-transparent p-0 text-[14.3px] leading-[22px] text-white outline-none placeholder:text-subtle disabled:opacity-50"
           />
           <button
             type="submit"
@@ -451,14 +502,14 @@ export function AgentSteering({
             tabIndex={empty ? -1 : 0}
             onClick={(e) => empty && e.preventDefault()}
             className={cn(
-              "flex size-[31px] shrink-0 items-center justify-center rounded-[6.5px] bg-white/[0.92] text-[#141416] transition-opacity duration-[160ms] ease-[ease]",
+              "flex size-[31px] shrink-0 items-center justify-center rounded-[6.5px] bg-white/[0.92] light:bg-black/[0.882] text-[#141416] transition-opacity duration-[160ms] ease-[ease]",
               empty ? "opacity-[0.18]" : "opacity-100 active:scale-[0.95]",
             )}
           >
             <ArrowUp className="size-[17.5px]" strokeWidth={2} />
           </button>
         </form>
-        <p className="mt-2.5 flex items-center gap-4 pl-0.5 text-[13px] leading-4 text-subtle">
+        <p className="mt-2.5 flex items-center gap-4 pl-0.5 text-[13.2px] leading-4 text-subtle">
           <span className="flex items-center gap-1.5">
             <Kbd>{text.enter}</Kbd>
             {text.hintNext}

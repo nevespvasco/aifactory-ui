@@ -13,7 +13,7 @@ const VercelGlyph = () => (
 
 const entries: AgentLedgerEntry[] = [
   { id: "pr", icon: <GitHubGlyph size={14} color="#fff" />, action: "Merged PR #482", subject: "Pricing page v2", before: "pricing-v2", after: "main", source: "GitHub", at: -6 },
-  { id: "deploy", icon: <VercelGlyph />, action: "Deployed", subject: "acme.dev", before: "#481", after: "#483 in production", source: "Vercel", at: 27 },
+  { id: "deploy", icon: <VercelGlyph />, action: "Deployed", subject: "acme.dev", before: "#481", after: "#483 in production", source: "Vercel", at: 27, dependsOn: ["pr"] },
   { id: "price", icon: <StripeGlyph size={14} />, action: "Changed price", subject: "Pro plan", before: "$29 / month", after: "$34 / month", source: "Stripe", at: 56 },
   { id: "coupon", icon: <StripeGlyph size={14} />, action: "Created coupon", subject: "LAUNCH20", after: "20% off the first year · ends in 7 days", source: "Stripe", at: 81 },
   { id: "faq", icon: <NotionGlyph size={14} />, action: "Updated page", subject: "Pricing FAQ", before: "3 answers", after: "3 answers rewritten", source: "Notion", at: 109 },
@@ -30,8 +30,8 @@ const meta = {
     icon: <SquareMenu className="size-4" strokeWidth={1.75} />,
     entries,
     autoPlay: true,
-    timeScale: 17,
-    startAt: 0,
+    timeScale: 22,
+    startAt: -6,
     onEntryUndo: fn(),
   },
   argTypes: { icon: { control: false } },

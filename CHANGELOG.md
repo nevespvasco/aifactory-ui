@@ -157,3 +157,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `onOpenIdChange`, new labels. Defaults: keyword labels "If"/"And"/"Then"/"Else" (uppercased by CSS),
   `pauseLabel`/`playLabel` "Pause"/"Play", threshold buttons "Lower/Raise the threshold". The classifier lists options
   in the given order until it decides, then by score.
+- `AgentSteering`: `intro` (opt-in entrance). The step timer starts 200 ms after mount.
+- `ThinkingState`: the panel stays mounted and collapses with a height transition; a chevron shows its state.
+- `AgentLedger`: entry `dependsOn` (undoing an entry undoes its dependents), `undoable`, `undone` / `defaultUndone` /
+  `onUndoneChange`, `onEntryRedo`; labels `undoneCount`, `undone`, `redo`, `undoDependents`.

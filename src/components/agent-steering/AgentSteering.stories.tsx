@@ -25,6 +25,7 @@ const meta = {
     initialStepElapsed: 0,
     initialElapsed: 126,
     autoPlay: true,
+    intro: true,
     onSteer: fn(),
     onPausedChange: fn(),
     onQueueChange: fn(),
@@ -47,7 +48,7 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {
   args: {
     script: [
-      { at: 0.5, type: "type", text: "Use Postgres 16 syntax – prod isn't on 17 yet", charsPerSecond: 24 },
+      { at: 0.9, type: "type", text: "Use Postgres 16 syntax – prod isn't on 17 yet", charsPerSecond: 26 },
       { at: 2.7, type: "send", mode: "next-step" },
       { at: 5.0, type: "type", text: "Keep the old column for one release", charsPerSecond: 12 },
     ],
