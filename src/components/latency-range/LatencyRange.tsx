@@ -237,9 +237,10 @@ export function LatencyRange({
           {tip && shown !== null && (
             <div
               key={shown}
-              className="pointer-events-none absolute top-px z-10 flex flex-col gap-0.5 min-w-[7.25rem] rounded-[0.5rem] bg-card px-2.5 py-2 text-xs leading-4 whitespace-nowrap text-white animate-[ui-fade_0.16s_var(--ease-grow)_both]"
+              className="pointer-events-none absolute z-10 -translate-y-1/2 flex flex-col gap-0.5 min-w-[7.25rem] rounded-[0.5rem] bg-card px-2.5 py-2 text-xs leading-4 whitespace-nowrap text-white animate-[ui-fade_0.16s_var(--ease-grow)_both]"
               style={{
                 boxShadow: "0 0 0 0.5px rgb(255 255 255 / 0.12), 0 12px 28px -10px rgb(0 0 0 / 0.6)",
+                top: `max(35px, ${y(tip.high)}px)`,
                 ...(shown < size * 0.6
                   ? { left: `calc(${col(shown)} + ${BAR / 2 + 7.5 - 0.5}px)` }
                   : { right: `calc(100% - ${col(shown)} + ${BAR / 2 + 7.5}px)` }),

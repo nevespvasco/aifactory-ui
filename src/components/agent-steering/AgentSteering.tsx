@@ -297,15 +297,38 @@ export function AgentSteering({
         : s;
     });
 
-  // Scripted self-play.
+  // Scripted self-play. The user focusing the input takes over: the rest of the script is dropped and so is the text it typed.
+  const scriptTimers = useRef<number[]>([]);
+  const scriptTyped = useRef(false);
+  const takeOver = () => {
+    if (!scriptTimers.current.length) return;
+    scriptTimers.current.forEach((t) => window.clearTimeout(t));
+    scriptTimers.current = [];
+    if (scriptTyped.current) {
+      scriptTyped.current = false;
+      setValue("");
+    }
+  };
   useEffect(() => {
     if (!script?.length) return;
     const timers: number[] = [];
+    scriptTimers.current = timers;
     script.forEach((a) => {
-      if (a.type === "send") timers.push(window.setTimeout(() => send(a.mode, true), a.at * 1000));
+      if (a.type === "send")
+        timers.push(
+          window.setTimeout(() => {
+            scriptTyped.current = false;
+            send(a.mode, true);
+          }, a.at * 1000),
+        );
       else
         [...a.text].forEach((_, i) =>
-          timers.push(window.setTimeout(() => setValue(a.text.slice(0, i + 1)), (a.at + i / (a.charsPerSecond ?? 24)) * 1000)),
+          timers.push(
+            window.setTimeout(() => {
+              scriptTyped.current = true;
+              setValue(a.text.slice(0, i + 1));
+            }, (a.at + i / (a.charsPerSecond ?? 24)) * 1000),
+          ),
         );
     });
     return () => timers.forEach((t) => window.clearTimeout(t));
@@ -476,7 +499,7 @@ export function AgentSteering({
             e.preventDefault();
             send("next-step");
           }}
-          className="flex h-[39.5px] items-center rounded-[9px] bg-white/[0.04] pl-[11px] pr-[4.5px] ring-inset-soft transition-[background-color,box-shadow] duration-[160ms] ease-[ease] has-[:focus-visible]:bg-white/[0.08] has-[:focus-visible]:[box-shadow:var(--ring-inset)]"
+          className="flex h-[39.5px] items-center rounded-[9px] bg-white/[0.04] pl-[11px] pr-[4.5px] ring-inset-soft transition-[background-color,box-shadow] duration-[160ms] ease-[ease] has-[:focus-visible]:bg-card has-[:focus-visible]:[box-shadow:var(--ring-inset)]"
         >
           <textarea
             id={inputId}
@@ -484,7 +507,11 @@ export function AgentSteering({
             rows={1}
             value={value}
             disabled={done}
-            onChange={(e) => setValue(e.target.value.replace(/\n/g, ""))}
+            onFocus={takeOver}
+            onChange={(e) => {
+              scriptTyped.current = false;
+              setValue(e.target.value.replace(/\n/g, ""));
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();

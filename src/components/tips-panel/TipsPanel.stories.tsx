@@ -37,7 +37,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the reference recording (`videos/components/tips-panel-dark.mp4`): the footer button closes the panel, which comes back a second later. */
+/** Mirrors the reference recording (`videos/components/tips-panel-dark.mp4`): the footer button closes the panel, which comes back 900 ms later. */
 export const Overview: Story = {
   render: (args) => {
     const [open, setOpen] = useState(true);
@@ -47,7 +47,7 @@ export const Overview: Story = {
       const id = window.setTimeout(() => {
         setRun((n) => n + 1);
         setOpen(true);
-      }, 1000);
+      }, 900);
       return () => window.clearTimeout(id);
     }, [open]);
     return <TipsPanel key={run} {...args} open={open} onOpenChange={setOpen} />;

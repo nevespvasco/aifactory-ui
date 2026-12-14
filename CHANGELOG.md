@@ -16,6 +16,8 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `AgentHandoff`: the agent card opens its panel while idle too, its `aria-label` uses `upNext` while idle, queue sections clip overflow.
 - `PlanVsActual`: new optional `activeStepId`, `defaultActiveStepId`, `onActiveStepChange`; rows are focusable, hover or focus dims unrelated rows, draws connectors to parents and children and shows the row cost on focus.
 - `ThinkingState`: new optional `expandStagger` (default 70); "+3 more" and "Show less" are one persistent button with a rotating chevron.
+- `AgentSteering`: focusing the input during a scripted demo drops the rest of the script and clears the scripted text; the focused input fill is `bg-card`.
+- `LatencyRange`: the hover tooltip is centred vertically on the hovered bar's top (minimum `top` 35px).
 - `Toaster`: default `duration` is 9000; no 300 ms announce delay; new toasts reflow the stack two frames after mount.
 - `OtpInput`: one text field drawn as cells (was one input per cell).
 - `TreeView`: default height 334.

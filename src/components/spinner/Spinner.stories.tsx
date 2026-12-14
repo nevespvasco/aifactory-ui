@@ -16,7 +16,7 @@ type Story = StoryObj<typeof meta>;
 const checks: SpinnerCheck[] = [
   { id: "types", label: "Type check", duration: "12s", completeAt: 1100 },
   { id: "lint", label: "Lint", duration: "8s", completeAt: 1900 },
-  { id: "unit", label: "Unit tests", duration: "41s", completeAt: 2650 },
+  { id: "unit", label: "Unit tests", duration: "41s", completeAt: 3200 },
   { id: "eval", label: "Eval suite", duration: "1m 04s", completeAt: 9000 },
 ];
 
