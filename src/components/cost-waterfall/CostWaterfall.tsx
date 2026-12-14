@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ChevronRight, Search, Sparkle, Sparkles } from "lucide-react";
-import { ToggleGroup } from "radix-ui";
+import { ChevronRight, Search, Sparkle } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -25,15 +23,21 @@ export interface CostStep {
   tokensOut?: number;
   /** Cost in dollars. */
   cost?: number;
+  /** Idle time in ms before this step starts, after the previous one has ended. */
+  gap?: number;
   /** Wall-clock duration in ms. For groups: defaults to the sum of the children. */
   duration?: number;
   /** Sub-steps, run one after another. */
   children?: CostStep[];
+  /** Prompt sent to the model. With `response`, selecting the step opens a details panel under it. */
+  prompt?: string;
+  /** What came back. Line breaks are kept. */
+  response?: string;
 }
 
 /** Every fixed UI text of the waterfall, so it can be translated. Entries with values are functions. */
 export interface CostWaterfallLabels {
-  /** Accessible name of a running step's spinner. */
+  /** Status word of a running step (its accessible name and spinner). */
   running: string;
   /** Accessible name of the metric toggle. */
   metric: string;
@@ -45,9 +49,9 @@ export interface CostWaterfallLabels {
   done: string;
   /** Marker on the most expensive step. */
   top: string;
-  /** Accessible name of a group's button while it is collapsed. */
+  /** Accessible name of a group while it is collapsed. */
   expand: (stepName: string) => string;
-  /** Accessible name of a group's button while it is expanded. */
+  /** Accessible name of a group while it is expanded. */
   collapse: (stepName: string) => string;
   /** Placeholder for a missing value (tokens, cost, most expensive step). */
   none: string;
@@ -61,6 +65,18 @@ export interface CostWaterfallLabels {
   tokensIn: string;
   /** Word after the output token total. */
   tokensOut: string;
+  /** Name of each step kind, spoken in a row's accessible name. */
+  kinds: Record<CostStepKind, string>;
+  /** Word after a row's token count in its accessible name, e.g. "tokens". */
+  tokensWord: string;
+  /** Closing part of the accessible name of the most expensive row. */
+  mostExpensiveRow: string;
+  /** Accessible name of the details panel of a step. */
+  details: (stepName: string) => string;
+  /** Heading of the prompt card in the details panel. */
+  prompt: string;
+  /** Heading of the response card in the details panel. */
+  response: string;
   /** Column headers of the table. */
   columns: { step: string; in: string; out: string; cost: string; time: string };
 }
@@ -92,6 +108,12 @@ export interface CostWaterfallProps extends Omit<HTMLAttributes<HTMLElement>, "t
   autoCollapse?: boolean;
   /** Text shown before the first step arrives. */
   emptyLabel?: string;
+  /** Controlled id of the selected step (its details panel is open). */
+  selectedId?: string | null;
+  /** Initial selected step when uncontrolled. */
+  defaultSelectedId?: string | null;
+  /** Called when the selection changes (a row or the most expensive button is used). */
+  onSelectedChange?: (id: string | null) => void;
   /** Called when a group is expanded or collapsed by the user. */
   onToggleStep?: (id: string, expanded: boolean, step: CostStep) => void;
   /** ISO 4217 currency code of every `cost`. */
@@ -110,11 +132,11 @@ export interface CostWaterfallProps extends Omit<HTMLAttributes<HTMLElement>, "t
 
 const defaultLabels: CostWaterfallLabels = {
   running: "Running",
-  metric: "Metric",
-  modes: { cost: "cost", tokens: "tokens" },
+  metric: "Measure by",
+  modes: { cost: "Cost", tokens: "Tokens" },
   live: "Live",
   done: "Done",
-  top: "TOP",
+  top: "Top",
   expand: (name) => `Expand ${name}`,
   collapse: (name) => `Collapse ${name}`,
   none: "–",
@@ -123,6 +145,12 @@ const defaultLabels: CostWaterfallLabels = {
   mostExpensive: "Most expensive",
   tokensIn: "in",
   tokensOut: "out",
+  kinds: { llm: "LLM call", agent: "Sub-agent", tool: "Tool call" },
+  tokensWord: "tokens",
+  mostExpensiveRow: "most expensive",
+  details: (name) => `${name} details`,
+  prompt: "Prompt",
+  response: "Response",
   columns: { step: "Step", in: "In", out: "Out", cost: "Cost", time: "Time" },
 };
 
@@ -145,9 +173,10 @@ interface Live {
 function build(steps: CostStep[], t0: number): Node[] {
   let t = t0;
   return steps.map((step) => {
-    const children = step.children ? build(step.children, t) : [];
-    const inner = children.length ? children[children.length - 1].end - t : 0;
-    const node = { step, start: t, end: t + Math.max(step.duration ?? 0, inner), children };
+    const start = t + (step.gap ?? 0);
+    const children = step.children ? build(step.children, start) : [];
+    const inner = children.length ? children[children.length - 1].end - start : 0;
+    const node = { step, start, end: start + Math.max(step.duration ?? 0, inner), children };
     t = node.end;
     return node;
   });
@@ -186,19 +215,34 @@ const fmtTime = (ms: number) => (ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 10
 const leaves = (ls: Live[]): Live[] => ls.flatMap((l) => (l.children.length || l.node.children.length ? leaves(l.children) : [l]));
 
 const barTone: Record<CostStepKind | "group", string> = {
-  llm: "bg-[#392f4e] border-[#56467a]",
-  agent: "bg-[#333336] border-[#434347]",
-  group: "bg-[#333336] border-[#434347]",
-  tool: "bg-[#233b45] border-[#2f5361]",
+  llm: "rounded-[4px] bg-[#b98af0]/16 [box-shadow:inset_0_0_0_0.5px_color(srgb_0.72549_0.541176_0.941176/0.38)] data-[selected=true]:[box-shadow:inset_0_0_0_1px_color(srgb_0.72549_0.541176_0.941176/0.8)]",
+  agent: "rounded-[3px] bg-white/7 ring-inset data-[selected=true]:[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.5)]",
+  group: "rounded-[3px] bg-white/7 ring-inset data-[selected=true]:[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.5)]",
+  tool: "rounded-[4px] bg-[#5cc6ee]/13 [box-shadow:inset_0_0_0_0.5px_color(srgb_0.360784_0.776471_0.933333/0.34)] data-[selected=true]:[box-shadow:inset_0_0_0_1px_color(srgb_0.360784_0.776471_0.933333/0.8)]",
 };
-const TICK = 100;
-const CHART = 262;
+/** Pixels per scale unit: the distance between the two gridlines. */
+const UNIT_PX = 126;
+const CHART = 263;
+const TICK_MS = 64;
+const TICK_PHASE = 36;
+const shine =
+  "bg-[linear-gradient(90deg,rgb(255_255_255/0)_0%,rgb(255_255_255/0.9)_50%,rgb(255_255_255/0)_100%)] bg-[length:200%_100%] bg-clip-text animate-[ui-shine_1.1s_linear_infinite]";
 
 function Spinner({ label }: { label: string }) {
   return (
-    <span role="status" aria-label={label} className="relative block size-[0.625rem] shrink-0 rounded-full border-[1.5px] border-[#2e4152]">
-      <span className="absolute -inset-[1.5px] animate-spin rounded-full border-[1.5px] border-transparent border-t-[#5aadef]" />
-    </span>
+    <svg
+      role="status"
+      aria-label={label}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      className="absolute left-[224px] top-[10px] size-3 animate-[spin_0.9s_linear_infinite] text-[#70b8ff]"
+    >
+      <circle cx="12" cy="12" r="9" opacity="0.25" />
+      <path d="M21 12a9 9 0 0 0-9-9" />
+    </svg>
   );
 }
 
@@ -209,14 +253,17 @@ export function CostWaterfall({
   icon,
   steps,
   autoPlay = false,
-  speed = 2.7,
-  startDelay = 350,
+  speed = 2.43,
+  startDelay = 225,
   mode: modeProp,
   defaultMode = "cost",
   onModeChange,
   live: liveProp,
   autoCollapse = true,
   emptyLabel = "Waiting for the first step…",
+  selectedId: selectedProp,
+  defaultSelectedId = null,
+  onSelectedChange,
   onToggleStep,
   currency = "USD",
   locale,
@@ -231,6 +278,7 @@ export function CostWaterfall({
     ...defaultLabels,
     ...labelOverrides,
     modes: { ...defaultLabels.modes, ...labelOverrides?.modes },
+    kinds: { ...defaultLabels.kinds, ...labelOverrides?.kinds },
     columns: { ...defaultLabels.columns, ...labelOverrides?.columns },
   };
   // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original output);
@@ -246,27 +294,29 @@ export function CostWaterfall({
         useGrouping: locale !== undefined,
       }).format(n < 0.005 ? 0 : n));
   const fmtTok = formatTokensProp ?? fmtTokens;
-  const reduce = useReducedMotion();
   const nodes = useMemo(() => build(steps, 0), [steps]);
   const total = nodes.length ? nodes[nodes.length - 1].end : 0;
   // api-audit-ignore mirror-state `T` is the replay clock (an animation phase); `autoPlay` only picks its first frame.
   const [T, setT] = useState(autoPlay ? -1 : Infinity);
   const [mode, setMode] = useControllableState<CostWaterfallMode>({ value: modeProp, defaultValue: defaultMode, onChange: onModeChange });
+  const [selected, setSelected] = useControllableState<string | null>({ value: selectedProp, defaultValue: defaultSelectedId, onChange: onSelectedChange });
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!autoPlay) { setT(Infinity); return; }
     setT(-1);
-    const t0 = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const t = (now - t0 - startDelay) * speed;
-      setT(t);
-      if (t < total) raf = requestAnimationFrame(tick);
-      else setT(Infinity);
+    let id = 0;
+    let n = 0;
+    const tick = () => {
+      const t = (TICK_PHASE + n++ * TICK_MS - startDelay) * speed;
+      if (t < total) setT(t);
+      else { setT(Infinity); window.clearInterval(id); }
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    const first = window.setTimeout(() => {
+      tick();
+      id = window.setInterval(tick, TICK_MS);
+    }, TICK_PHASE);
+    return () => { window.clearTimeout(first); window.clearInterval(id); };
   }, [autoPlay, speed, startDelay, total]);
 
   const rows = evaluate(nodes, T);
@@ -281,7 +331,7 @@ export function CostWaterfall({
   const grand = flat.reduce((s, l) => s + metric(l), 0);
   const stepsList = mode === "cost" ? [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50] : [5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6, 2e6];
   const unit = stepsList.find((s) => grand <= s * 2.4) ?? stepsList[stepsList.length - 1];
-  const px = (v: number) => (v / unit) * TICK;
+  const px = (v: number) => (v / unit) * UNIT_PX;
   const tickLabel = (i: number) =>
     mode === "cost"
       ? fmtCost(unit * i)
@@ -297,204 +347,225 @@ export function CostWaterfall({
   const firstLeaf = (l: Live): Live => (l.children.length ? firstLeaf(l.children[0]) : l);
 
   const collapsed = (l: Live) => toggled[l.node.step.id] ?? (autoCollapse && autoPlay && T !== Infinity && T > l.node.end + 1500);
-  const ease = [0.22, 1, 0.36, 1] as const;
+  const enter = autoPlay;
 
-  const renderRow = (l: Live, depth: number) => {
+  const renderRow = (l: Live, depth: number, lead = false): ReactNode => {
     const { step } = l.node;
     const group = l.node.children.length > 0;
     const isCollapsed = group && collapsed(l);
+    const isSelected = selected === step.id;
+    const hasDetails = Boolean(step.prompt || step.response);
     const left = px(offsets.get(firstLeaf(l).node.step.id) ?? 0);
     const width = px(group ? l.children.reduce((s, c) => s + leaves([c]).reduce((a, b) => a + metric(b), 0), 0) : metric(l));
     const isTop = top?.node.step.id === step.id && rows.length > 1;
-    return (
-      <motion.div
+    const hasCost = l.cost >= 0.005;
+    const tokensTotal = (l.tin ?? 0) + (l.tout ?? 0);
+    const delay = lead ? 0.036 : 0;
+    const label = [
+      step.name,
+      text.kinds[step.kind],
+      l.running ? text.running : text.done,
+      hasCost && fmtCost(l.cost),
+      tokensTotal > 0 && `${fmtTok(tokensTotal)} ${text.tokensWord}`,
+      formatDuration(l.elapsed),
+      isTop && text.mostExpensiveRow,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    const activate = () => {
+      if (group) {
+        setToggled((s) => ({ ...s, [step.id]: !isCollapsed }));
+        onToggleStep?.(step.id, isCollapsed, step);
+      } else {
+        setSelected(isSelected ? null : step.id);
+      }
+    };
+    const outPx = mode === "tokens" && l.tout ? px(l.tout) : 0;
+    const liveShine = l.running && shine;
+    return [
+      <div
         key={step.id}
-        role="row"
-        initial={reduce ? false : { height: 0, opacity: 0 }}
-        animate={{ height: "auto", opacity: 1 }}
-        exit={reduce ? undefined : { height: 0, opacity: 0 }}
-        transition={{ duration: 0.3, ease }}
-        className="overflow-hidden"
-      >
-        <div className="flex h-8 items-center pr-4 text-[0.8125rem] tabular-nums">
-          <div role="rowheader" className="flex h-full w-[15.625rem] shrink-0 items-center pr-3 font-normal" style={{ paddingLeft: 12 + depth * 12 }}>
-            {group ? (
-              <button
-                type="button"
-                aria-expanded={!isCollapsed}
-                aria-label={isCollapsed ? text.expand(step.name) : text.collapse(step.name)}
-                onClick={() => {
-                  setToggled((s) => ({ ...s, [step.id]: !isCollapsed }));
-                  onToggleStep?.(step.id, isCollapsed, step);
-                }}
-                className="grid size-4 shrink-0 place-items-center rounded-xs text-subtle transition-colors hover:bg-raised hover:text-fg"
-              >
-                <ChevronRight className={cn("size-3 transition-transform duration-200 ease-out-quint", !isCollapsed && "rotate-90")} strokeWidth={2} />
-              </button>
-            ) : (
-              <span className="w-4 shrink-0" />
-            )}
-            <span
-              aria-hidden
-              className={cn(
-                "ml-[0.125rem] grid size-5 shrink-0 place-items-center [&_svg]:size-3",
-                depth === 0 && "rounded-[0.3125rem] border border-line bg-[#19191b]",
-              )}
-            >
-              {step.icon ?? (step.kind === "tool" ? <Search className="text-[#4dc4b0]" /> : <Sparkle className="text-[#4c8df5]" />)}
-            </span>
-            <span className={cn("ml-2 shrink-0 text-[0.8125rem] font-medium", depth ? "text-[#d6d6d9]" : "text-fg")}>{step.name}</span>
-            {step.detail && <span className="ml-1.5 min-w-0 flex-1 truncate text-[0.75rem] text-subtle">{step.detail}</span>}
-            {!step.detail && <span className="flex-1" />}
-            {isCollapsed && (
-              <span className="ml-1.5 rounded-xs bg-[#2c2c2f] px-[0.3125rem] text-[0.6875rem] font-medium leading-[1.125rem] text-muted">+{l.node.children.length}</span>
-            )}
-            {isTop && (
-              <span className="ml-1.5 rounded-xs bg-[#3a2b20] px-[0.3125rem] text-[0.625rem] font-semibold leading-4 tracking-[0.03em] text-[#f0934a]">{text.top}</span>
-            )}
-            {l.running && <span className="ml-2"><Spinner label={text.running} /></span>}
-          </div>
-          <div role="cell" className="relative h-full shrink-0" style={{ width: CHART }} aria-label={`${mode === "cost" ? fmtCost(l.cost) : fmtTok(metric(l))}`}>
-            <span
-              className={cn(
-                "absolute top-1/2 h-[0.8125rem] -translate-y-1/2 overflow-hidden rounded-[0.25rem] border transition-[left,width] duration-300 ease-out-quint motion-reduce:transition-none",
-                barTone[group ? "group" : step.kind],
-              )}
-              style={{ left: left, width: Math.max(width, 1.5) }}
-            >
-              {l.running && (
-                <span className="absolute inset-0 animate-shimmer bg-[linear-gradient(90deg,transparent_25%,rgb(255_255_255/0.16)_50%,transparent_75%)] bg-[length:200%_100%]" />
-              )}
-            </span>
-          </div>
-          <span role="cell" className="w-[2.8125rem] shrink-0 text-right text-muted">{l.tin === null ? text.none : fmtTok(l.tin)}</span>
-          <span role="cell" className="w-[3.5rem] shrink-0 text-right text-muted">{l.tout === null ? text.none : fmtTok(l.tout)}</span>
-          <span role="cell" className={cn("w-[4rem] shrink-0 text-right font-medium", l.cost < 0.005 ? "text-muted" : "text-fg")}>
-            {l.cost < 0.005 ? text.none : fmtCost(l.cost)}
-          </span>
-          <span role="cell" className="flex-1 text-right text-muted">{formatDuration(l.elapsed)}</span>
-        </div>
-        {group && (
-          <AnimatePresence initial={false}>
-            {!isCollapsed && (
-              <motion.div
-                role="rowgroup"
-                initial={reduce ? false : { height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={reduce ? undefined : { height: 0, opacity: 0 }}
-                transition={{ duration: 0.35, ease }}
-                className="overflow-hidden"
-              >
-                <AnimatePresence initial={false}>{l.children.map((c) => renderRow(c, depth + 1))}</AnimatePresence>
-              </motion.div>
-            )}
-          </AnimatePresence>
+        role="treeitem"
+        tabIndex={0}
+        aria-label={label}
+        aria-expanded={group ? !isCollapsed : undefined}
+        aria-selected={group ? undefined : isSelected}
+        data-selected={isSelected}
+        onClick={activate}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate(); }
+        }}
+        style={enter ? { animationDelay: `${delay}s` } : undefined}
+        className={cn(
+          "relative flex h-8 cursor-pointer items-center pr-4 text-[12px] leading-tight outline-none transition-colors focus-visible:bg-white/4 data-[selected=true]:bg-white/4 @max-[46rem]:min-w-[46rem]",
+          enter && "animate-[ui-cost-waterfall-row_0.42s_var(--ease-grow)_backwards]",
         )}
-      </motion.div>
-    );
+      >
+        {depth > 0 && (
+          <span aria-hidden className="absolute left-2.5 top-0 h-full w-3.5 bg-[repeating-linear-gradient(90deg,rgb(255_255_255/0.08)_0,rgb(255_255_255/0.08)_1px,transparent_1px,transparent_14px)]" />
+        )}
+        <div className="relative flex h-full w-[250px] shrink-0 items-center pr-2" style={{ paddingLeft: 30 + depth * 14 }}>
+          {group && (
+            <ChevronRight
+              aria-hidden
+              className={cn("absolute left-3 size-3 text-white/45 transition-transform", !isCollapsed && "rotate-90")}
+              strokeWidth={2}
+            />
+          )}
+          <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-[5px] bg-card text-fg-soft ring-card [&_svg]:size-3">
+            {step.icon ?? (step.kind === "tool" ? <Search className="text-[#4dc4b0]" /> : <Sparkle />)}
+          </span>
+          <span className={cn("ml-2 shrink-0 text-[13px] leading-4", group ? "font-medium text-white" : "text-fg")}>{step.name}</span>
+          {step.detail && <span className="ml-1.5 min-w-0 truncate text-[12px] leading-[15px] text-subtle">{step.detail}</span>}
+          {isCollapsed && (
+            <span className="ml-1.5 rounded-[4px] bg-white/8 px-1.5 text-[10px] font-medium leading-4 text-fg-soft">+{l.node.children.length}</span>
+          )}
+          {isTop && (
+            <span
+              className={cn(
+                "ml-0.5 rounded-[4px] bg-[#fb6a00]/14 px-[5px] text-[10px] font-medium leading-4 tracking-[0.3px] text-[#ffb35c]",
+                enter && "animate-[ui-pop_0.26s_var(--ease-grow)_both] [--pop-from:0.9]",
+              )}
+            >
+              {text.top}
+            </span>
+          )}
+          {l.running && !group && <Spinner label={text.running} />}
+        </div>
+        <div className="relative h-full shrink-0" style={{ width: CHART }}>
+          <span
+            data-selected={isSelected}
+            className={cn(
+              "absolute top-[9px] h-3.5 overflow-hidden",
+              barTone[group ? "group" : step.kind],
+              enter && "animate-[ui-grow-x_0.56s_var(--ease-grow)_0.06s_backwards]",
+            )}
+            style={{ left, width: Math.max(width, 2), ...(enter ? { animationDelay: `${0.06 + delay}s` } : null), ["--grow-radius" as string]: "4px" }}
+          >
+            {outPx > 0 && <span className="absolute inset-y-0 right-0 bg-[#b98af0]/22" style={{ width: outPx }} />}
+          </span>
+        </div>
+        <span className={cn("w-[45px] shrink-0 text-right tabular-nums text-fg-soft", l.tin !== null && liveShine)}>{l.tin === null ? text.none : fmtTok(l.tin)}</span>
+        <span className={cn("w-14 shrink-0 text-right tabular-nums text-fg-soft", l.tout !== null && liveShine)}>{l.tout === null ? text.none : fmtTok(l.tout)}</span>
+        <span className={cn("w-16 shrink-0 text-right tabular-nums text-fg", group && "font-medium", hasCost && liveShine)}>{hasCost ? fmtCost(l.cost) : text.none}</span>
+        <span className={cn("flex-1 text-right tabular-nums text-fg-soft", liveShine)}>{formatDuration(l.elapsed)}</span>
+      </div>,
+      isSelected && hasDetails && (
+        <div
+          key={`${step.id}:details`}
+          role="region"
+          aria-label={text.details(step.name)}
+          className="flex animate-[ui-in_0.26s_ease_both] gap-2 bg-white/4 pb-2.5 pl-[58px] pr-4 pt-1 @max-[46rem]:min-w-[46rem]"
+        >
+          {([[text.prompt, step.prompt], [text.response, step.response]] as const).map(([heading, body]) => (
+            <div key={heading} className="min-w-0 flex-1 rounded-lg bg-card p-2.5 ring-card">
+              <span className="block text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-subtle">{heading}</span>
+              <p className="m-0 mt-[7px] whitespace-pre-line text-[12px] leading-[1.43] text-fg">{body}</p>
+            </div>
+          ))}
+        </div>
+      ),
+      group && !isCollapsed && l.children.map((c, i) => renderRow(c, depth + 1, i === 0)),
+    ];
   };
 
-  const statLabel = "text-[0.59375rem] font-medium uppercase tracking-[0.06em] text-subtle";
+  const statLabel = "text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-subtle";
+  const statValue = cn("text-[15px] font-medium leading-[19px] text-fg tabular-nums", isLive && shine);
+  const topStep = top?.node.step;
   return (
-    <section {...props} className={cn("@container w-[47.25rem] max-w-full overflow-x-auto rounded-xl border border-line bg-[#1c1c1e]", className)}>
-      <header className="flex h-12 items-center gap-2 pl-[1.125rem] pr-3 @max-[46rem]:h-auto @max-[46rem]:flex-wrap @max-[46rem]:py-2">
-        <span aria-hidden className="text-[#4da3f5] [&_svg]:size-[0.875rem]">{icon ?? <Sparkles />}</span>
-        <h3 className="m-0 ml-1 text-[0.8125rem] font-semibold text-fg">{title}</h3>
-        {subtitle && <span className="truncate text-[0.8125rem] text-muted">{subtitle}</span>}
+    <section {...props} className={cn("@container w-[47.25rem] max-w-full overflow-x-auto rounded-xl bg-card ring-card", className)}>
+      <style href="ui-cost-waterfall-row" precedence="default">{"@keyframes ui-cost-waterfall-row{from{opacity:0;transform:translateY(-4px)}}"}</style>
+      <header className="flex h-12 items-center gap-2 pl-[17px] pr-3 @max-[46rem]:h-auto @max-[46rem]:flex-wrap @max-[46rem]:py-2">
+        <span aria-hidden className="text-[#4fb0fe] [&_svg]:size-3.5">{icon ?? <Sparkle />}</span>
+        <h3 className="m-0 ml-px text-[13px] font-medium leading-4 text-white">{title}</h3>
+        {subtitle && <span className="truncate text-[13px] leading-4 text-subtle">{subtitle}</span>}
         <span className="flex-1" />
-        <ToggleGroup.Root
-          type="single"
-          value={mode}
-          aria-label={text.metric}
-          onValueChange={(v) => {
-            if (!v) return;
-            setMode(v as CostWaterfallMode);
-          }}
-          className="flex rounded-lg bg-[#29292b] p-[0.125rem]"
-        >
+        <span role="group" aria-label={text.metric} className="mr-px flex rounded-[7px] bg-white/6 p-0.5">
           {(["cost", "tokens"] as const).map((m) => (
-            <ToggleGroup.Item
+            <button
               key={m}
-              value={m}
-              className="h-6 rounded-md border border-transparent px-[0.625rem] text-[0.78125rem] capitalize text-muted transition-colors hover:text-fg data-[state=on]:border-line data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg"
+              type="button"
+              aria-pressed={mode === m}
+              onClick={() => setMode(m)}
+              className={cn(
+                "h-6 w-[61.25px] rounded-[5px] text-[12px] font-medium leading-[15px] outline-none transition-colors",
+                mode === m ? "bg-card text-fg ring-card" : "text-fg-soft",
+              )}
             >
               {text.modes[m]}
-            </ToggleGroup.Item>
+            </button>
           ))}
-        </ToggleGroup.Root>
+        </span>
         <span
           className={cn(
-            "inline-flex h-5 items-center gap-1.5 rounded-sm px-[0.4375rem] text-[0.75rem] font-medium",
-            isLive ? "bg-[#1b3050] text-[#6ab0f5]" : "bg-[#29292b] text-muted",
+            "inline-flex h-[22px] items-center gap-[5px] rounded-[5px] px-[6.5px] text-[12px] font-medium leading-[15px]",
+            isLive ? "bg-[#0077ff]/23 text-[#70b8ff]" : "bg-white/8 text-fg-soft",
           )}
         >
-          <span className={cn("size-[0.3125rem] rounded-full bg-current", isLive && "animate-pulse-soft")} />
+          <span className={cn("size-1.5 rounded-[50%] bg-current", isLive && "animate-[ui-pulse_1.4s_ease-in-out_infinite]")} />
           {isLive ? text.live : text.done}
         </span>
       </header>
 
-      <dl className="m-0 flex h-[4.3125rem] items-center border-t border-line @max-[46rem]:h-auto @max-[46rem]:flex-col @max-[46rem]:items-stretch @max-[46rem]:gap-y-2 @max-[46rem]:py-2">
-        <div className="w-[13.9375rem] pl-[1.375rem] @max-[46rem]:w-full">
+      <dl className="m-0 flex h-[68px] items-start pl-[22px] pt-[15px] @max-[46rem]:h-auto @max-[46rem]:flex-col @max-[46rem]:gap-y-2 @max-[46rem]:py-2">
+        <div className="w-[217.5px] @max-[46rem]:w-full">
           <dt className={statLabel}>{text.totalCost}</dt>
-          <dd className="m-0 mt-1 text-[0.9375rem] font-medium text-fg tabular-nums">{fmtCost(totalCost)}</dd>
+          <dd className="m-0 mt-1 flex h-6 items-center"><span className={statValue}>{fmtCost(totalCost)}</span></dd>
         </div>
-        <div className="flex h-[2.625rem] w-[13.875rem] flex-col justify-center border-l border-line pl-4 @max-[46rem]:w-full @max-[46rem]:border-l-0 @max-[46rem]:pl-[1.375rem]">
+        <div className="w-[222px] @max-[46rem]:w-full">
           <dt className={statLabel}>{text.totalTokens}</dt>
-          <dd className="m-0 mt-1 text-[0.9375rem] font-medium text-fg tabular-nums">
-            {totalIn + totalOut ? fmtTok(totalIn + totalOut) : "0"}
-            <span className="ml-2 text-[0.75rem] font-normal text-subtle">
+          <dd className="m-0 mt-1 flex h-6 items-center">
+            <span className={statValue}>{totalIn + totalOut ? fmtTok(totalIn + totalOut) : "0"}</span>
+            <span className="relative top-px ml-[7.5px] text-[12px] leading-[15px] tabular-nums text-subtle">
               {fmtTok(totalIn)}{` ${text.tokensIn} · `}{fmtTok(totalOut)}{` ${text.tokensOut}`}
             </span>
           </dd>
         </div>
-        <div className="flex h-[2.625rem] flex-1 flex-col justify-center border-l border-line pl-4 @max-[46rem]:flex-none @max-[46rem]:border-l-0 @max-[46rem]:pl-[1.375rem]">
+        <div className="min-w-0 flex-1">
           <dt className={statLabel}>{text.mostExpensive}</dt>
-          <dd className="m-0 mt-1 truncate text-[0.9375rem] font-medium text-fg tabular-nums">
-            {top ? (
-              <>
-                {top.node.step.name}
-                <span className="ml-2 text-[0.75rem] font-normal text-subtle">{fmtCost(top.cost)}</span>
-              </>
+          <dd className="m-0 mt-1 flex h-6 items-center">
+            {top && topStep ? (
+              <button
+                type="button"
+                onClick={() => setSelected(selected === topStep.id ? null : topStep.id)}
+                className="-ml-1.5 flex h-6 min-w-0 items-center gap-2 rounded-md px-1.5 outline-none transition-colors hover:bg-white/8 aria-pressed:bg-white/8"
+                aria-pressed={selected === topStep.id}
+              >
+                <span className="truncate text-[15px] font-medium leading-[19px] text-fg tabular-nums">{topStep.name}</span>{" "}
+                <span className="relative top-px text-[12px] leading-[15px] text-subtle tabular-nums">{fmtCost(top.cost)}</span>
+              </button>
             ) : (
-              <span className="text-subtle">{text.none}</span>
+              <span className="text-[15px] font-medium leading-[19px] text-subtle">{text.none}</span>
             )}
           </dd>
         </div>
       </dl>
 
-      <div role="table" aria-label={title} className="relative border-t border-line @max-[46rem]:overflow-x-auto">
-        <div role="row" className="flex h-[1.875rem] items-center border-b border-line pr-4 text-[0.65625rem] font-medium uppercase tracking-[0.06em] text-subtle @max-[46rem]:min-w-[46rem]">
-          <span role="columnheader" className="w-[15.625rem] shrink-0 pl-4">{text.columns.step}</span>
-          <span role="columnheader" className="relative h-full shrink-0" style={{ width: CHART }}>
-            {[0, 1, 2].map((i) => (
-              <span key={`${unit}-${i}`} className="absolute top-1/2 -translate-y-1/2 animate-fade-in text-[0.75rem] font-normal normal-case tracking-normal" style={{ left: i * TICK + 6 }}>
-                {tickLabel(i)}
-              </span>
-            ))}
-          </span>
-          <span role="columnheader" className="w-[2.8125rem] shrink-0 text-right">{text.columns.in}</span>
-          <span role="columnheader" className="w-[3.5rem] shrink-0 text-right">{text.columns.out}</span>
-          <span role="columnheader" className="w-[4rem] shrink-0 text-right">{text.columns.cost}</span>
-          <span role="columnheader" className="flex-1 text-right">{text.columns.time}</span>
+      <div className="relative @max-[46rem]:overflow-x-auto">
+        <div className="flex h-[30px] items-center pr-4 text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-subtle @max-[46rem]:min-w-[46rem]">
+          <span className="w-[250px] shrink-0 pl-4">{text.columns.step}</span>
+          <span className="w-[263px] shrink-0" />
+          <span className="w-[45px] shrink-0 text-right">{text.columns.in}</span>
+          <span className="w-14 shrink-0 text-right">{text.columns.out}</span>
+          <span className="w-16 shrink-0 text-right">{text.columns.cost}</span>
+          <span className="flex-1 text-right">{text.columns.time}</span>
         </div>
-        {[0, 1, 2].map((i) => (
-          <span key={i} aria-hidden className="pointer-events-none absolute bottom-0 top-0 w-px bg-line" style={{ left: 250 + i * TICK }} />
+        {[0, 1].map((i) => (
+          <span
+            key={`${unit}-${mode}-${i}`}
+            aria-hidden
+            className={cn("pointer-events-none absolute inset-y-0 w-[0.5px]", i === 0 ? "bg-white/12" : "bg-white/5", enter && "animate-[ui-fade_0.42s_ease_both]")}
+            style={{ left: 250 + i * UNIT_PX }}
+          >
+            <span className="absolute left-1.5 top-[7px] text-[12px] font-normal normal-case leading-[15px] tracking-normal text-subtle tabular-nums">{tickLabel(i)}</span>
+          </span>
         ))}
-        <div role="rowgroup" className="relative @max-[46rem]:min-w-[46rem]">
-          <AnimatePresence initial={false}>
-            {rows.length === 0 ? (
-              <motion.p
-                key="__empty"
-                exit={reduce ? undefined : { opacity: 0, height: 0 }}
-                transition={{ duration: 0.2 }}
-                className="relative z-10 m-0 grid h-[3.125rem] place-items-center overflow-hidden bg-[#1c1c1e] pt-2.5 text-[0.78125rem] text-subtle"
-              >
-                {emptyLabel}
-              </motion.p>
-            ) : (
-              rows.map((r) => renderRow(r, 0))
-            )}
-          </AnimatePresence>
+        <div role="tree" aria-label={title} className="relative">
+          {rows.length === 0 ? (
+            <p className="m-0 grid h-[50px] place-items-center pt-2.5 text-[12.5px] text-subtle">{emptyLabel}</p>
+          ) : (
+            rows.map((r) => renderRow(r, 0))
+          )}
         </div>
       </div>
     </section>

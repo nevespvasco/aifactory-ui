@@ -1,32 +1,34 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
-import { Globe, Search } from "lucide-react";
+import { Link, Search } from "lucide-react";
 import { CostWaterfall, type CostStep, type CostWaterfallMode } from "./CostWaterfall";
 
 /* Simplified stand-ins for the model vendor marks in the recording. */
 const Burst = () => (
-  <svg viewBox="0 0 12 12" stroke="#d97757" strokeWidth="1.3" strokeLinecap="round">
-    {[0, 30, 60, 90, 120, 150].map((r) => (
-      <path key={r} d="M6 1v10" transform={`rotate(${r} 6 6)`} />
-    ))}
+  <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round">
+    <path d="M6 1v10M1.7 3.5l8.6 5M1.7 8.5l8.6-5" />
   </svg>
 );
 const Star4 = () => (
   <svg viewBox="0 0 12 12">
-    <path d="M6 .5C6.4 3.6 8.4 5.6 11.5 6 8.4 6.4 6.4 8.4 6 11.5 5.6 8.4 3.6 6.4.5 6 3.6 5.6 5.6 3.6 6 .5z" fill="#3b7df5" />
+    <path d="M6 .5C6.4 3.6 8.4 5.6 11.5 6 8.4 6.4 6.4 8.4 6 11.5 5.6 8.4 3.6 6.4.5 6 3.6 5.6 5.6 3.6 6 .5z" fill="currentColor" />
   </svg>
 );
-const teal = "text-[#4dc4b0]";
+const teal = "text-[#13b3a0]";
 
 const steps: CostStep[] = [
-  { id: "plan", name: "Plan the report", detail: "Opus 5.5", kind: "llm", icon: <Burst />, tokensIn: 4100, tokensOut: 960, cost: 0.04, duration: 3000 },
+  {
+    id: "plan", name: "Plan the report", detail: "Opus 5.5", kind: "llm", icon: <Burst />, tokensIn: 4100, tokensOut: 960, cost: 0.0446, duration: 3000,
+    prompt: "Write a report on what LLM APIs cost in 2026 – compare the five big providers, with cache discounts, batch pricing and a short recommendation for each use case.",
+    response: "1. Research prices and discounts\n2. Write the report\n3. Review facts and links\n4. Publish a summary",
+  },
   {
     id: "research", name: "Researcher", detail: "Gemini 3.8 Flash", kind: "agent", icon: <Star4 />, duration: 8500,
     children: [
-      { id: "s1", name: "web_search", detail: "API prices 2026", kind: "tool", icon: <Search className={teal} />, cost: 0.01, duration: 1300 },
-      { id: "s2", name: "web_search", detail: "cache discounts", kind: "tool", icon: <Search className={teal} />, cost: 0.01, duration: 1100 },
-      { id: "f1", name: "fetch_pages", detail: "9 pages", kind: "tool", icon: <Globe className="text-[#4c8df5]" />, duration: 2100 },
+      { id: "s1", name: "web_search", detail: "API prices 2026", kind: "tool", icon: <Search className={teal} />, cost: 0.0099, duration: 1300 },
+      { id: "s2", name: "web_search", detail: "cache discounts", kind: "tool", icon: <Search className={teal} />, cost: 0.0099, duration: 1100 },
+      { id: "f1", name: "fetch_pages", detail: "9 pages", kind: "tool", icon: <Link className="text-[#4fb0fe]" />, gap: 250, duration: 2100 },
       { id: "sum", name: "Summarize sources", detail: "Gemini 3.8 Flash", kind: "llm", icon: <Star4 />, tokensIn: 38400, tokensOut: 1300, cost: 0.01, duration: 3600 },
     ],
   },
@@ -83,7 +85,7 @@ export const Translated: Story = {
       modes: { cost: "custo", tokens: "tokens" },
       live: "Em direto",
       done: "Concluído",
-      top: "TOP",
+      top: "Top",
       expand: (name) => `Expandir ${name}`,
       collapse: (name) => `Recolher ${name}`,
       totalCost: "Custo total",
