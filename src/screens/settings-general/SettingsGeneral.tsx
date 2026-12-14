@@ -1,14 +1,14 @@
 /**
  * Screen: settings / General. Composition of screens/_layouts SettingsLayout + SettingsCard rows.
- * Reuses: @/components/{button,form-field (FieldInput),text-area}, lucide-react.
+ * Reuses: @/components/{button,text-area}, _shared/settings-bits (SettingsInput), lucide-react.
  */
 import type { ReactNode } from "react";
 import { Bell, CreditCard, Cpu, Lock, Palette, Shield, Trash2, Upload, User, Users, Building2 } from "lucide-react";
 import { useControllableState } from "@/lib/use-controllable-state";
 import { Button } from "@/components/button";
-import { FieldInput } from "@/components/form-field";
 import { TextArea } from "@/components/text-area";
 import { SettingsCard, SettingsLayout, SettingsRow, SettingsSection, type AppNavSection, type SettingsLayoutProps } from "../_layouts";
+import { SettingsInput } from "../_shared/settings-bits";
 
 export interface SettingsGeneralProps
   extends Omit<SettingsLayoutProps, "groups" | "activeKey" | "title" | "description" | "children" | "contentWidth" | "user" | "searchPlaceholder" | "searchShortcut"> {
@@ -25,6 +25,8 @@ export interface SettingsGeneralProps
   url: { label: string; hint: string; prefix: string; value: string };
   context: { title: string; description: string; placeholder: string; hint: string; maxLength: number };
   danger: { title: string; label: string; hint: string; action: string };
+  /** Accessible name of the card with the icon, name and URL rows. Default "Workspace". */
+  cardLabel?: string;
   /** Workspace name in the field (controlled). `name.value` is the initial value. */
   workspaceName?: string;
   /** Called with the text on every edit of the name field. */
@@ -47,6 +49,7 @@ export interface SettingsGeneralProps
 
 /** Narrow content column: label above, control full width below. */
 const stack = "@max-[34rem]/main:flex-col @max-[34rem]/main:items-stretch @max-[34rem]/main:gap-2";
+const field = "w-[275.6px] @max-[34rem]/main:w-full";
 const ic = "size-[1.125rem] stroke-[1.5]";
 const item = (id: string, label: string, icon: ReactNode) => ({ id, label, icon });
 
@@ -87,6 +90,7 @@ export function SettingsGeneral({
   url,
   context,
   danger,
+  cardLabel = "Workspace",
   workspaceName,
   onWorkspaceNameChange,
   slug: slugProp,
@@ -105,34 +109,35 @@ export function SettingsGeneral({
       {...frame}
       groups={groups}
       activeKey={activeKey}
-      searchPlaceholder="Search..."
+      searchPlaceholder="Search…"
+      resizable
       searchShortcut="⌘K"
       user={{ name: userName, initials: "AM" }}
       title={title}
       description={description}
       contentWidth={737}
     >
-      <SettingsCard>
+      <SettingsCard aria-label={cardLabel}>
         <SettingsRow label={icon.label} hint={icon.hint}>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line-strong bg-raised text-[0.9375rem] font-medium text-fg">{icon.initial}</span>
+          <div className="flex items-center gap-[8.5px]">
+            <span className="inline-flex size-[38.4px] items-center justify-center rounded-[10.25px] bg-[#2a2a2e] [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.06)] light:bg-white">
+              <span className="text-[14.83px] font-medium text-white/90">{icon.initial}</span>
+            </span>
             <Button size="sm" leadingIcon={<Upload />} onClick={onUpload}>{icon.uploadLabel}</Button>
           </div>
         </SettingsRow>
-        <SettingsRow label={name.label} hint={name.hint} className={stack}>
-          <FieldInput aria-label={name.label} value={wsName} onChange={(e) => setWsName(e.target.value)} className="w-[17.25rem] @max-[34rem]/main:w-full" />
+        <SettingsRow as="label" label={name.label} hint={name.hint} className={stack}>
+          <SettingsInput aria-label={name.label} value={wsName} onChange={(e) => setWsName(e.target.value)} boxClassName={field} />
         </SettingsRow>
-        <SettingsRow label={url.label} hint={url.hint} className={stack}>
-          <div className="flex h-[2.0625rem] w-[17.25rem] items-center @max-[34rem]/main:w-full rounded-md border border-line bg-surface px-[0.5625rem] text-[0.8125rem] focus-within:border-accent">
-            <span className="text-[#909096]">{url.prefix}</span>
-            <input aria-label={url.label} value={slug} onChange={(e) => setSlug(e.target.value)} className="min-w-0 flex-1 bg-transparent text-fg outline-none" />
-          </div>
+        <SettingsRow as="label" label={url.label} hint={url.hint} className={stack}>
+          <SettingsInput aria-label={url.label} prefix={url.prefix} value={slug} onChange={(e) => setSlug(e.target.value)} boxClassName={field} />
         </SettingsRow>
       </SettingsCard>
 
-      <SettingsSection title={context.title} description={context.description}>
+      <SettingsSection title={context.title} description={context.description} className="gap-0">
         <TextArea
-          label={<span className="sr-only">{context.title}</span>}
+          label={null} hideLabel
+          aria-label={context.title}
           placeholder={context.placeholder}
           hint={context.hint}
           value={contextValue}
@@ -141,14 +146,21 @@ export function SettingsGeneral({
           maxLength={context.maxLength}
           showCount
           expandable
-          minRows={6}
+          minRows={6.38}
         />
       </SettingsSection>
 
       <SettingsSection title={danger.title}>
-        <SettingsCard>
+        <SettingsCard aria-label={danger.title}>
           <SettingsRow label={danger.label} hint={danger.hint}>
-            <Button variant="danger" size="sm" leadingIcon={<Trash2 />} onClick={onDelete}>{danger.action}</Button>
+            <button
+              type="button"
+              onClick={onDelete}
+              className="inline-flex h-[26.4px] items-center gap-[6px] rounded-[8.5px] px-[13.2px] text-[13.77px] font-medium text-[#ff6b5f] outline-none transition-colors [box-shadow:inset_0_0_0_0.5px_rgb(240_68_56/0.35)] hover:bg-[#f04438]/10 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:outline-[#4fb0fe]/60 light:text-danger"
+            >
+              <Trash2 className="size-[16.2px] stroke-[1.5]" />
+              {danger.action}
+            </button>
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>

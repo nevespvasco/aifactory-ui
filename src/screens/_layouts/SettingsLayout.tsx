@@ -29,8 +29,14 @@ export interface SettingsLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>
   description?: ReactNode;
   /** Title in the sidebar header next to the back arrow. Default "Settings". */
   backLabel?: string;
+  /** Spoken after `backLabel` to say where the back link goes ("Settings, back to app"). Default "back to app". */
+  backHint?: string;
   /** Called by the back link. */
   onBack?: () => void;
+  /** Adds a drag handle on the sidebar's inner edge (see AppShell `resizable`). Off by default. */
+  resizable?: boolean;
+  /** Called with the new sidebar width in native px while it is resized (`resizable`). */
+  onSidebarResize?: (width: number) => void;
   /** Search field placeholder in the sidebar. Hidden when omitted. */
   searchPlaceholder?: string;
   /** Shortcut hint in the search field. */
@@ -54,7 +60,10 @@ export function SettingsLayout({
   title,
   description,
   backLabel = "Settings",
+  backHint = "back to app",
   onBack,
+  resizable,
+  onSidebarResize,
   searchPlaceholder,
   searchShortcut,
   user,
@@ -71,15 +80,18 @@ export function SettingsLayout({
       className={className}
       labels={shell?.labels}
       fluid={shell?.fluid}
+      resizable={resizable}
+      onSidebarResize={onSidebarResize}
       onSearch={shell?.onSearch}
       onToggleSidebar={shell?.onToggleSidebar}
       sidebarHeader={
         <button
           type="button"
           onClick={onBack}
-          className="flex h-7 items-center gap-1 rounded-md pr-2 text-[1.0625rem] font-semibold text-fg hover:bg-white/[0.04]"
+          aria-label={`${backLabel}, ${backHint}`}
+          className="group/back flex h-[31.5px] items-center gap-[6px] rounded-[8.5px] pl-[4.25px] pr-[8.5px] text-[14.83px] font-medium text-white outline-none transition-colors hover:bg-white/5 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60"
         >
-          <ChevronLeft className="size-4 text-muted" />
+          <ChevronLeft className="size-[16.25px] stroke-[1.5] text-white/45 transition-[translate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/back:-translate-x-[3.4px]" />
           {backLabel}
         </button>
       }
@@ -90,10 +102,10 @@ export function SettingsLayout({
       searchShortcut={shortcut}
       user={shell?.user ?? user}
     >
-      <div className={cn("mx-auto flex flex-col pb-8 pt-9 @max-[42.5rem]/main:px-4")} style={{ width: contentWidth, maxWidth: "100%" }}>
-        {title && <h1 className="text-[1.5rem] font-medium leading-8 text-fg">{title}</h1>}
-        {description && <p className="mt-1 text-[0.875rem] text-muted">{description}</p>}
-        <div className={cn(title && "mt-[2.25rem]", "flex flex-col gap-6")}>{children}</div>
+      <div className={cn("mx-auto flex flex-col pb-8 pt-[49.5px] @max-[42.5rem]/main:px-4")} style={{ width: contentWidth, maxWidth: "100%" }}>
+        {title && <h1 className="text-[25.43px] font-medium leading-[32px] tracking-[-0.254px] text-white">{title}</h1>}
+        {description && <p className="mt-[6px] text-[13.77px] leading-[19.25px] text-white/62">{description}</p>}
+        <div className={cn(title && "mt-[27px]", "flex flex-col gap-[38px]")}>{children}</div>
       </div>
     </AppShell>
   );
@@ -114,11 +126,11 @@ export function SettingsSection({
   children?: ReactNode;
 }) {
   return (
-    <section {...rest} className={cn("flex flex-col gap-2", className)}>
+    <section {...rest} className={cn("flex flex-col", description ? "gap-[12.6px]" : "gap-[15.1px]", className)}>
       {(title || description) && (
-        <div>
-          {title && <h2 className="text-[0.9375rem] font-medium leading-6 text-fg">{title}</h2>}
-          {description && <p className="max-w-[35rem] text-[0.875rem] text-muted">{description}</p>}
+        <div className="flex flex-col gap-[3.75px]">
+          {title && <h2 className="text-[14.83px] font-medium leading-[18.5px] text-white">{title}</h2>}
+          {description && <p className="max-w-[40rem] text-[13.77px] leading-[21.3px] text-white/45">{description}</p>}
         </div>
       )}
       {children}
@@ -126,12 +138,19 @@ export function SettingsSection({
   );
 }
 
-/** Rounded card holding settings rows separated by hairlines. */
-export function SettingsCard({ children, className, ...rest }: HTMLAttributes<HTMLDivElement>) {
+/** Rounded card holding settings rows separated by hairlines. Pass `aria-label` to render it as a named region. */
+export function SettingsCard({ children, className, ...rest }: HTMLAttributes<HTMLElement>) {
+  const Tag = rest["aria-label"] || rest["aria-labelledby"] ? "section" : "div";
   return (
-    <div {...rest} className={cn("divide-y divide-line rounded-xl border border-line bg-surface", className)}>
+    <Tag
+      {...rest}
+      className={cn(
+        "rounded-[12.75px] bg-surface ring-card [&>*+*]:inset-shadow-[0_0.5px_0_0] [&>*+*]:inset-shadow-white/8",
+        className,
+      )}
+    >
       {children}
-    </div>
+    </Tag>
   );
 }
 
@@ -141,22 +160,25 @@ export function SettingsRow({
   hint,
   children,
   className,
+  as: Tag = "div",
   ...rest
-}: Omit<HTMLAttributes<HTMLDivElement>, "title"> & {
+}: Omit<HTMLAttributes<HTMLElement>, "title"> & {
   /** Row title. */
   label: ReactNode;
   /** Muted helper text. */
   hint?: ReactNode;
   /** Control rendered on the right. */
   children?: ReactNode;
+  /** Element of the row: `label` when the row wraps an input, so pressing the text focuses it. Default `div`. */
+  as?: "div" | "label";
 }) {
   return (
-    <div {...rest} className={cn("flex items-center justify-between gap-6 px-4 py-3", className)}>
+    <Tag {...rest} className={cn("flex min-h-[63.7px] items-center justify-between gap-6 py-2 pl-[17px] pr-[12.4px]", className)}>
       <div className="min-w-0">
-        <div className="text-[0.875rem] font-medium text-fg">{label}</div>
-        {hint && <div className="text-[0.8125rem] text-muted">{hint}</div>}
+        <b className="block text-[13.77px] font-medium leading-[1.4] text-white">{label}</b>
+        {hint && <small className="block text-[12.71px] leading-[1.4] text-white/45">{hint}</small>}
       </div>
       {children && <div className="shrink-0">{children}</div>}
-    </div>
+    </Tag>
   );
 }
