@@ -93,7 +93,7 @@ The story id works in `http://localhost:6006/?path=/story/<id>` and in `scripts/
 
 ## Data
 
-- **Calendar** (Data) · `src/components/calendar` · exports: Calendar · story: `data-calendar--overview` · Week calendar with timed events, attendee stacks and a current-time indicator.
+- **Calendar** (Data) · `src/components/calendar` · exports: Calendar · story: `data-calendar--overview` · Week calendar with timed events, attendee stacks and a current-time indicator; Day, Month and Year views when date driven.
 - **Change Summary** (Data) · `src/components/change-summary` · exports: ChangeSummary · story: `data-change-summary--overview` · Compact digest of metric changes with direction and sentiment.
 - **Code Block** (Data) · `src/components/code-block` · exports: CodeBlock · story: `data-code-block--overview` · Code snippet with a header, copy action, line numbers and highlighted lines.
 - **Comment Thread** (Data) · `src/components/comment-thread` · exports: CommentThread, Comment · story: `data-comment-thread--overview` · Floating comment thread card: header, message list and a reply composer.

@@ -202,3 +202,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   card on hover, focus or click, arrow-key roving); `closeMs`; new labels (`sectionsWritten` kept, unused). `pauseMs`
   is only the gap before the next source; defaults 1400/700 → 1700/384/650. The demo pauses while keyboard focus is
   inside; after Stop the button and clock give way to "Stopped"; the footer total defaults to the sources listed.
+- `AgentLoop`: stage `glyph`, `model`, `role`, `toolLabels`; artifact `description`; `openItem` / `defaultOpenItem` /
+  `onOpenItemChange`, `onFeedbackSelect`, `locale`, `formatNumber`; new labels; export `AgentLoopOpenItem`. Stages,
+  feedback edges and artifacts open popovers; pending artifacts are no longer disabled (`onArtifactSelect` still fires
+  only for produced ones). The progress bar is decorative: `stepProgress` is deprecated. The clock ticks every 120 ms.

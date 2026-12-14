@@ -11,17 +11,6 @@ import {
   OpenAIGlyph,
 } from "@/components/agent-lanes/story-icons";
 
-/** Little dot-matrix stage glyphs, as in the recording. */
-const Dots = ({ color, cells }: { color: string; cells: [number, number][] }) => (
-  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
-    {cells.map(([x, y], i) => (
-      <rect key={i} x={x * 4.500 + 0.250} y={y * 4.500 + 0.250} width="2.500" height="2.500" rx="0.600" fill={color} />
-    ))}
-  </svg>
-);
-const grid = (rows: number[]): [number, number][] =>
-  rows.flatMap((y) => [0, 1, 2].map((x) => [x, y] as [number, number]));
-
 const Chrome = () => (
   <svg width="11" height="11" viewBox="0 0 16 16" aria-hidden>
     <circle cx="8" cy="8" r="7" fill="#EA4335" />
@@ -42,30 +31,37 @@ const Sentry = () => (
   </svg>
 );
 
+const rows = (...ys: number[]): [number, number][] => ys.flatMap((y) => [0, 1, 2].map((x) => [x, y] as [number, number]));
+
 const stages: AgentLoopStage[] = [
   {
-    id: "plan", name: "Plan", icon: <Dots color="#a66bf0" cells={grid([1, 2])} />, agentIcon: <ClaudeGlyph size={11} />,
-    tools: [<LinearGlyph size={11} />, <NotionGlyph size={11} />],
-    runningText: "Reading the issue and the checkout code", doneText: "Split the coupon feature into 4 tasks", duration: 65, tokens: 15000,
+    id: "plan", name: "Plan", glyph: { color: "#a651f0", cells: rows(1, 2) },
+    agentIcon: <ClaudeGlyph size={10} />, model: "Opus 5.5", role: "Planner",
+    tools: [<LinearGlyph size={10} />, <NotionGlyph size={10} />], toolLabels: ["Linear – the issue", "Notion – the spec"],
+    runningText: "Reading the issue and the checkout code", doneText: "Split the coupon feature into 4 changes", duration: 66, tokens: 15400,
   },
   {
-    id: "build", name: "Build", icon: <Dots color="#4fbf86" cells={grid([0, 1, 2])} />, agentIcon: <OpenAIGlyph size={11} />,
-    tools: [<GitHubGlyph size={11} />, <Vercel />],
-    runningText: "Writing the coupon field and validation", doneText: "Changed 6 files, +214 −38", duration: 78, tokens: 42000,
+    id: "build", name: "Build", glyph: { color: "#3fb873", cells: [[0, 0], [1, 0], [2, 0], [1, 1], [0, 2], [2, 2]] },
+    agentIcon: <OpenAIGlyph size={10} />, model: "GPT-5.1 Codex", role: "Builder",
+    tools: [<GitHubGlyph size={10} />, <Vercel />], toolLabels: ["GitHub – the repo", "Vercel – preview deploys"],
+    runningText: "Writing the coupon field and its API route", doneText: "Changed 6 files, +214 −38", duration: 78, tokens: 40844,
   },
   {
-    id: "qa", name: "QA", icon: <Dots color="#e08a3c" cells={grid([1, 2])} />, agentIcon: <GeminiGlyph size={11} />,
-    tools: [<Chrome />, <Vercel />],
+    id: "qa", name: "QA", glyph: { color: "#f28a2e", cells: rows(1, 2) },
+    agentIcon: <GeminiGlyph size={10} />, model: "Gemini 3 Pro",
+    tools: [<Chrome />, <Vercel />], toolLabels: ["Chrome – browser checks", "Vercel – the preview"],
     runningText: "Running 6 browser checks on the preview", doneText: "6 of 6 browser checks passed", duration: 62, tokens: 18000,
   },
   {
-    id: "review", name: "Review", icon: <Dots color="#3f7ff0" cells={[[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]} />, agentIcon: <ClaudeGlyph size={11} />,
-    tools: [<GitHubGlyph size={11} />],
+    id: "review", name: "Review", glyph: { color: "#0190fe", cells: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]] },
+    agentIcon: <ClaudeGlyph size={10} />, model: "Sonnet 5.5", role: "Reviewer",
+    tools: [<GitHubGlyph size={10} />], toolLabels: ["GitHub – the pull request"],
     runningText: "Reading the diff for regressions", doneText: "Approved with 2 comments", duration: 40, tokens: 12000,
   },
   {
-    id: "security", name: "Security", icon: <Dots color="#d6457f" cells={[[0, 0], [1, 0], [2, 0], [1, 1], [0, 1], [0, 2], [2, 2]]} />, agentIcon: <ClaudeGlyph size={11} />,
-    tools: [<Sentry />, <GitHubGlyph size={11} />],
+    id: "security", name: "Security", glyph: { color: "#ee3e9e", cells: [[0, 0], [1, 0], [2, 0], [1, 1], [0, 2], [2, 2]] },
+    agentIcon: <ClaudeGlyph size={10} />, model: "Haiku 5.5",
+    tools: [<Sentry />, <GitHubGlyph size={10} />], toolLabels: ["Sentry – recent errors", "GitHub – Dependabot"],
     runningText: "Scanning dependencies and inputs", doneText: "No findings", duration: 30, tokens: 8000,
   },
 ];
@@ -90,15 +86,15 @@ const Shot = ({ narrow }: { narrow?: boolean }) => (
 );
 
 const artifacts: AgentLoopArtifact[] = [
-  { id: "m", name: "Checkout · 375px", icon: <Chrome />, stageId: "qa", kind: "Screenshot", preview: <Shot narrow />, badge: "Pass" },
-  { id: "d", name: "Checkout · 1440px", icon: <Chrome />, stageId: "qa", kind: "Screenshot", preview: <Shot />, badge: "Pass" },
-  { id: "c", name: "Coupon applied", icon: <Chrome />, stageId: "qa", kind: "Screenshot", preview: <Shot />, badge: "Pass" },
+  { id: "m", name: "Checkout · 375px", icon: <Chrome />, stageId: "qa", kind: "Screenshot", description: "QA · iPhone 15 viewport · Chrome", preview: <Shot narrow />, badge: "Pass" },
+  { id: "d", name: "Checkout · 1440px", icon: <Chrome />, stageId: "qa", kind: "Screenshot", description: "QA · Desktop · Chrome", preview: <Shot />, badge: "Pass" },
+  { id: "c", name: "Coupon applied", icon: <Chrome />, stageId: "qa", kind: "Screenshot", description: "QA · The cart after applying a coupon", preview: <Shot />, badge: "Pass" },
   {
-    id: "log", name: "Build log", icon: <Vercel />, stageId: "build", kind: "Log", badge: "Pass",
+    id: "log", name: "Build log", icon: <Vercel />, stageId: "build", kind: "Log", description: "Build · Vercel preview deploy", badge: "Pass",
     preview: <Log lines={["vite v7.2 building…", "✓ 412 modules transformed", "dist/checkout.js  48.2 kB", "✓ built in 3.8s"]} />,
   },
   {
-    id: "scan", name: "Security scan", icon: <GitHubGlyph size={11} />, stageId: "security", kind: "Report", badge: "Pass",
+    id: "scan", name: "Security scan", icon: <GitHubGlyph size={10} />, stageId: "security", kind: "Report", description: "Security · Dependabot and secret scan", badge: "Pass",
     preview: <Log lines={["0 critical · 0 high", "214 packages audited", "✓ no secrets found"]} />,
   },
 ];
@@ -109,7 +105,7 @@ const meta = {
   tags: ["autodocs"],
   args: {
     title: "Dev loop",
-    contextIcon: <GitHubGlyph size={11} />,
+    contextIcon: <GitHubGlyph size={10} />,
     context: "shop · feat/coupons",
     iteration: 1,
     stages,
@@ -120,8 +116,8 @@ const meta = {
     ],
     artifacts,
     autoPlay: true,
-    startAt: 14,
-    timeScale: 31,
+    startAt: 0,
+    timeScale: 275 / 9,
     onStageSelect: fn(),
     onArtifactSelect: fn(),
     onComplete: fn(),
@@ -142,7 +138,7 @@ export const Building: Story = { args: { autoPlay: false, startAt: 77 } };
 export const Testing: Story = { args: { autoPlay: false, startAt: 176 } };
 
 /** Every stage finished and every artifact produced. */
-export const Complete: Story = { args: { autoPlay: false, startAt: 275 } };
+export const Complete: Story = { args: { autoPlay: false, startAt: 281 } };
 
 /** A second iteration after QA bounced the work back once. */
 export const SecondIteration: Story = {
@@ -164,7 +160,7 @@ export const Controlled: Story = {
     const [now, setNow] = useState(120);
     return (
       <div className="flex flex-col gap-4">
-        <input type="range" min={0} max={275} value={now} onChange={(e) => setNow(Number(e.target.value))} aria-label="Clock" />
+        <input type="range" min={0} max={281} value={now} onChange={(e) => setNow(Number(e.target.value))} aria-label="Clock" />
         <AgentLoop {...args} now={now} onNowChange={setNow} />
       </div>
     );
@@ -190,6 +186,25 @@ export const Translated: Story = {
       artifacts: "Artefactos",
       pending: "Pendente",
       count: (n) => `${n}×`,
+      stateNames: { pending: "Em fila", running: "Em execução", done: "Concluída" },
+      stageLabel: ({ name, step, total, state, model, text, time, tokens, tools }) =>
+        `${name}, passo ${step} de ${total}: ${state}${model ? `, ${model}` : ""}.` +
+        (text ? ` ${text}.` : "") +
+        (time && tokens ? ` ${time}, ${tokens}.` : "") +
+        (tools.length ? ` Ferramentas: ${tools.join(", ")}` : ""),
+      step: (step, total) => `Passo ${step} de ${total}`,
+      artifactLabel: (name, stage, ready) => `${name}, de ${stage}${ready ? "" : ", pendente"}`,
+      feedbackLabel: (label, from, to, n) => `${label}: ${from} volta a ${to}, ${n === 0 ? "nunca" : `${n} vezes`}`,
+      close: "Fechar",
+      time: "Tempo",
+      tokensTerm: "Tokens",
+      ran: "Execuções",
+      runs: (n) => `${n}×`,
+      notYet: "Ainda não",
+      tools: "Ferramentas",
+      loops: "Ciclos",
+      wentBack: "Voltou atrás",
+      never: "Nunca",
     },
   },
 };
