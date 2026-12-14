@@ -254,3 +254,8 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   its breakdown popover); `hiddenSegments` / `defaultHiddenSegments` / `onHiddenSegmentsChange` (legend buttons, "Show
   all"); labels `bar`, `legend`, `showAll`; `labels.chart` goes to `aria-description`. **Behaviour change:**
   `onRowSelect` fires on a bar click; table rows are no longer focusable or clickable.
+- `CriticalPath`: labels `criticalPath`, `subtitleStats`, `timeline`, `slackShort`, `onCriticalPath`; `spanTitle` takes
+  optional `agent` and `status`; `CriticalPathAgent.lightColor`; edge type `"order"` (schedules and bounds slack, not
+  listed). Clicking a block dims what it does not touch and opens a detail card. **Behaviour changes:** empty After /
+  Unblocks rows are omitted (`labels.none` unused); Reset is disabled while nothing changed; resizing by keyboard uses
+  arrow keys on the block instead of a `role=slider` handle; `modelLabel` shows only in the detail card.

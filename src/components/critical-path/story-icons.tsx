@@ -51,3 +51,15 @@ export const LinearIcon = (p: P) => {
   </svg>
 );
 };
+export const TerminalIcon = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="1" y="1.5" width="14" height="13" rx="3" fill="#2c2c30" />
+    <path d="M4.6 6.2 6.8 8 4.6 9.8M8.4 10.3h3" fill="none" stroke="#e8e8e9" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+export const GlobeIcon = (p: P) => (
+  <svg {...base(p)} fill="none" stroke="#3d9bff" strokeWidth="1.3">
+    <circle cx="8" cy="8" r="6.4" />
+    <path d="M1.6 8h12.8M8 1.6c-3.2 3.6-3.2 9.2 0 12.8M8 1.6c3.2 3.6 3.2 9.2 0 12.8" />
+  </svg>
+);
