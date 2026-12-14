@@ -663,7 +663,7 @@ export function ExtractionReview({
 
       <div
         ref={bodyRef}
-        className="relative mt-3.5 flex w-full flex-col items-center gap-[25px] pt-1"
+        className="relative mt-3.5 flex w-full flex-col items-center gap-6 pt-1"
       >
         {/* Link from the reviewed row to the detail card */}
         {field && rightY !== undefined && geo.detail && (
@@ -823,7 +823,7 @@ export function ExtractionReview({
             >
               <header className="box-content flex h-7 items-center gap-2.5 px-1.5 pt-2 pb-3">
                 <span className={cn(tile, "size-7 rounded-[8px]")}>
-                  <ExtractorMark done={done} />
+                  <ExtractorMark key={selectedExample} done={done} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <b className="block text-[13px] leading-4 font-medium text-white">
@@ -884,58 +884,54 @@ export function ExtractionReview({
                           className={cn(
                             chip,
                             "transition-[color,background-color] duration-300",
-                            on && tone ? tone.chip : "bg-white/7 text-muted",
+                            on && tone ? tone.chip : "bg-white/7 text-muted light:bg-black/4",
                           )}
                         >
                           {f.name}
                         </code>
                         <span
                           className={cn(
-                            "ml-1.5 text-[10.5px] leading-5 text-faint",
+                            "ml-1.5 text-[10.5px] leading-5 text-white/30",
                             mono,
                           )}
                         >
                           {f.type}
                         </span>
-                        <span className="ml-auto flex items-center gap-1.5">
-                          {!on ? (
+                        {!on ? (
+                          <i
+                            aria-hidden
+                            className={cn(sheen, "mt-[2.5px] mr-1.5 ml-auto h-2 w-16")}
+                          />
+                        ) : (
+                          <>
                             <span
-                              aria-hidden
-                              className="flex w-[4.5rem] px-0.5 pt-[2.5px]"
+                              className={cn(
+                                "ml-auto text-[12px] leading-5 font-medium text-fg",
+                                f.mono && mono,
+                                !reduced &&
+                                  "animate-[ui-extraction-review-blur-in_0.42s_cubic-bezier(0.32,0.72,0.24,1)_both]",
+                              )}
                             >
-                              <i className={cn(sheen, "h-2 w-16")} />
+                              {f.value}
                             </span>
-                          ) : (
-                            <>
-                              <span
-                                className={cn(
-                                  "text-[12px] leading-[15px] font-medium text-fg",
-                                  f.mono && mono,
-                                  !reduced &&
-                                    "animate-[ui-extraction-review-blur-in_0.42s_cubic-bezier(0.32,0.72,0.24,1)_both]",
-                                )}
-                              >
-                                {f.value}
+                            <span
+                              className={cn(
+                                "ml-1.5 inline-flex h-5 w-[4.5rem] shrink-0 items-center gap-1 rounded-[5px] px-1 text-[11px] leading-[14px] text-muted",
+                                f.origin === "lookup"
+                                  ? "border border-dashed border-white/20"
+                                  : "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]",
+                                fade,
+                              )}
+                            >
+                              <span className="flex size-3 shrink-0 items-center justify-center [&_svg]:size-3">
+                                {f.sourceIcon}
                               </span>
-                              <span
-                                className={cn(
-                                  "inline-flex h-5 w-[4.5rem] items-center gap-1 rounded-[5px] px-1 text-[11px] leading-[14px] text-muted",
-                                  f.origin === "lookup"
-                                    ? "border border-dashed border-white/20"
-                                    : "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]",
-                                  fade,
-                                )}
-                              >
-                                <span className="flex size-3 shrink-0 items-center justify-center [&_svg]:size-3">
-                                  {f.sourceIcon}
-                                </span>
-                                <span className="pt-[3px]">
-                                  {f.sourceLabel}
-                                </span>
+                              <span className="pt-[3px]">
+                                {f.sourceLabel}
                               </span>
-                            </>
-                          )}
-                        </span>
+                            </span>
+                          </>
+                        )}
                       </button>
                     </li>
                   );
@@ -980,7 +976,11 @@ export function ExtractionReview({
             ref={detailRef}
             className="w-[320px] shrink-0 rounded-xl bg-surface ring-card-soft"
           >
-            <section aria-label={t.fieldDetail} aria-live="polite">
+            <section
+              aria-label={t.fieldDetail}
+              aria-live="polite"
+              className={field ? "p-3" : undefined}
+            >
               {!field ? (
                 <p className="px-3 py-7 text-center text-[12px] leading-4 text-muted">
                   {t.pickField}
@@ -988,7 +988,7 @@ export function ExtractionReview({
               ) : form ? (
                 <form
                   key={`form-${field.id}`}
-                  className={cn("flex flex-col p-3", !reduced && blurIn)}
+                  className={cn("flex flex-col", !reduced && blurIn)}
                   onSubmit={(e) => {
                     e.preventDefault();
                     onSaveFailure?.(field, form);
@@ -1062,7 +1062,7 @@ export function ExtractionReview({
               ) : (
                 <div
                   key={`${selectedExample}-${field.id}-${fieldReady}`}
-                  className={cn("flex flex-col p-3", !reduced && blurIn)}
+                  className={cn("flex flex-col", !reduced && blurIn)}
                 >
                   <DetailHeader
                     field={field}
@@ -1091,15 +1091,15 @@ export function ExtractionReview({
                   )}
                   <div
                     className={cn(
-                      "mt-[17.5px] flex flex-col",
+                      "mt-[14.5px] flex flex-col",
                       !reduced &&
                         "animate-[ui-extraction-review-blur-in_0.32s_cubic-bezier(0.32,0.72,0.24,1)_both]",
                     )}
                   >
-                    <p className="text-[11.5px] leading-[14px] text-muted">
+                    <p className="text-[11.5px] leading-5 text-muted">
                       {t.provenance}
                     </p>
-                    <ol className="mt-[4.5px] flex flex-col gap-2 rounded-[8px] bg-white/4 p-2.5 ring-inset">
+                    <ol className="mt-[1.5px] flex flex-col gap-2 rounded-[8px] bg-white/4 p-2.5 ring-inset">
                       {(fieldReady
                         ? field.provenance
                         : [{ text: "" }, { text: "" }]
@@ -1233,7 +1233,7 @@ export function ExtractionReview({
             <ul
               tabIndex={0}
               aria-label={t.failureTitle}
-              className="mt-[11px] flex flex-col gap-2 rounded-[8px] bg-white/4 px-2.5 py-1.5 ring-inset"
+              className="mt-[11px] flex flex-col gap-[8.5px] rounded-[8px] bg-white/4 px-2.5 py-1.5 ring-inset"
             >
               {failureCases.map((c) => {
                 const [lead, tail] = avoidedParts(c);
@@ -1307,7 +1307,7 @@ function DetailHeader({
   return (
     <div className="flex h-5 items-center">
       <code className={cn(chip, "bg-white/7 text-fg")}>{field.name}</code>
-      <span className={cn("ml-1.5 text-[10.5px] leading-3 text-faint", mono)}>
+      <span className={cn("ml-1.5 text-[10.5px] leading-3 text-white/30", mono)}>
         {field.type}
       </span>
       <span

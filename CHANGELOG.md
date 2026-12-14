@@ -389,3 +389,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `ProjectCard`: **behaviour change:** while collapsed, the status pill and member avatars ignore the mouse (a click
   there opens the card), as in the reference; keyboard is unchanged.
 - `AgentPlan`: pressing a step stops the scripted moves.
+- `CollaborationStream`: `CollabAgentGlyph` gains `full` and `inset`; `active` pulses its dots. **Changed defaults:**
+  `labels.writing` "writing…", `labels.close` "Close preview"; message-body icon tiles inherit the text colour. The
+  detail dialog follows the reference's layout; the composer shows a focus-visible outline.
+- `ExtractionReview`: rows render the skeleton and value as direct children (no empty first frame).

@@ -167,6 +167,14 @@ const meta = {
     startDelayMs: { control: { type: "number", step: 50 } },
     stepMs: { control: { type: "number", step: 50 } },
   },
+  // The reference keeps the tabs at a fixed height while the cards below change size between examples.
+  decorators: [
+    (Story) => (
+      <div className="flex h-[347px] w-full flex-col items-center">
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof ExtractionReview>;
 
 export default meta;
