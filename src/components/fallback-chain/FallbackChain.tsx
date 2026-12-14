@@ -1,7 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { useReducedMotion } from "motion/react";
+import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { Clock, MessageSquareText, Route } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 import { useFitScale } from "@/lib/use-fit-scale";
 
 /** Lifecycle of one target in the chain. */
@@ -17,6 +17,12 @@ export interface FallbackTarget {
   provider: string;
   /** Brand mark rendered in the 26px tile (~14px glyph). */
   icon?: ReactNode;
+  /** Mark of the provider in the target's popover (~16px glyph). Defaults to `icon`. */
+  providerIcon?: ReactNode;
+  /** Region or deployment shown under the provider in the popover, e.g. "europe-west4". */
+  region?: string;
+  /** Price shown in the popover, e.g. "$1.25 / $5 per 1M". */
+  price?: string;
   /** Simulated time until this attempt resolves. Omit to let it run until `timeoutMs`. */
   durationMs?: number;
   /** What happens once `durationMs` elapses. Defaults to `"success"`. */
@@ -25,6 +31,28 @@ export interface FallbackTarget {
   error?: string;
   /** Billing rate in USD per second while the attempt runs (0 = free / not billed). */
   costPerSecond?: number;
+}
+
+/** What the request popover shows. */
+export interface FallbackChainRequestDetails {
+  /** Mark of the source (~16px glyph). */
+  icon?: ReactNode;
+  /** Where the request comes from, e.g. "HubSpot · Ticket #4821". Defaults to `requestLabel`. */
+  title?: string;
+  /** Line under the title. Defaults to `route`. */
+  subtitle?: string;
+  /** The prompt, shown in a quote box. */
+  prompt?: string;
+  /** Label / value rows, before the built-in "Tried so far" row. */
+  details?: { label: string; value: ReactNode }[];
+}
+
+/** What the response popover shows. */
+export interface FallbackChainResponseDetails {
+  /** Mark of the destination (~16px glyph). */
+  icon?: ReactNode;
+  /** Where the answer goes, e.g. "Slack · #support-escalations". Defaults to `responseLabel`. */
+  title?: string;
 }
 
 /** Derived state of a single target at a moment in time. */
@@ -60,9 +88,9 @@ export interface FallbackChainLabels {
   allFailed: (total: number) => ReactNode;
   /** Header while running or after an answer, e.g. "Attempt 2 of 4". */
   attempt: (current: number, total: number, answered: boolean) => ReactNode;
-  /** Screen-reader word before the elapsed time. */
+  /** Accessible name of the elapsed time in the header. */
   elapsed: string;
-  /** Screen-reader word before the cost (keep the trailing space). */
+  /** Accessible name of the cost in the header. */
   cost: string;
   /** Unit after a duration under one second. */
   ms: string;
@@ -78,7 +106,7 @@ export interface FallbackChainLabels {
   skipped: string;
   /** Failure reason when a target has no `error` of its own. */
   failed: string;
-  /** Accessible name of a target's time bar. */
+  /** Accessible description of a target's time used; receives the model. */
   timeUsed: (model: string) => string;
   /** Screen-reader summary of a target. */
   attemptStatus: (attempt: number, status: string) => string;
@@ -88,6 +116,24 @@ export interface FallbackChainLabels {
   noResponse: string;
   /** Response node subtitle while waiting. */
   responseWaiting: string;
+  /** Pill of a target popover, per status. */
+  pill: (status: FallbackAttemptStatus) => string;
+  /** Pill of the response popover, per phase. */
+  responsePill: (phase: FallbackChainState["phase"]) => string;
+  /** Line under the response popover title, per phase; `model` is the target that answered. */
+  delivery: (phase: FallbackChainState["phase"], model?: string) => string;
+  /** Row labels of the popovers. */
+  model: string;
+  time: string;
+  /** Time row value of a target popover, e.g. "up to 5.0s". */
+  upTo: (duration: string) => string;
+  price: string;
+  triedSoFar: string;
+  totalTime: string;
+  totalCost: string;
+  attempts: string;
+  /** "2 of 4". */
+  ofTotal: (count: number, total: number) => string;
 }
 
 export interface FallbackChainProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
@@ -101,6 +147,10 @@ export interface FallbackChainProps extends Omit<HTMLAttributes<HTMLDivElement>,
   route?: string;
   /** Label of the response node. */
   responseLabel?: string;
+  /** Content of the request node's popover. */
+  requestDetails?: FallbackChainRequestDetails;
+  /** Content of the response node's popover. */
+  responseDetails?: FallbackChainResponseDetails;
   /** Per-attempt timeout; an attempt still running at this point fails with `timeoutError`. */
   timeoutMs?: number;
   /** Error shown for attempts that hit `timeoutMs`. */
@@ -109,8 +159,16 @@ export interface FallbackChainProps extends Omit<HTMLAttributes<HTMLDivElement>,
   autoPlay?: boolean;
   /** Delay before the first attempt starts when auto-playing. */
   startDelay?: number;
+  /** How often the auto-playing clock updates, in ms. */
+  tickMs?: number;
   /** Controlled clock: ms since the first attempt started (negative = not started). Overrides `autoPlay`. */
   timeMs?: number;
+  /** Node whose popover is pinned open: `"request"`, `"response"` or a target id (controlled). */
+  openNode?: string | null;
+  /** Initially pinned popover. */
+  defaultOpenNode?: string | null;
+  /** Fires when a node is clicked (or Enter / Space) and its popover is pinned or unpinned. */
+  onOpenNodeChange?: (node: string | null) => void;
   /** Fires whenever an attempt changes status. */
   onAttemptChange?: (index: number, status: FallbackAttemptStatus) => void;
   /** Fires once when the chain answers or runs out of targets. */
@@ -131,21 +189,19 @@ const defaultLabels: FallbackChainLabels = {
   waiting: "Waiting",
   allFailed: (total) => (
     <>
-      All <span className="font-medium text-fg">{total}</span>
-      {" failed"}
+      All <b className="mx-[2.75px] font-medium text-white/90">{total}</b> failed
     </>
   ),
   attempt: (current, total, answered) => (
     <>
-      {answered ? "Answered on attempt" : "Attempt"}{" "}
-      <span className="mx-[0.125rem] font-medium text-fg">{current}</span> of {total}
+      {answered ? "Answered on attempt" : "Attempt"} <b className="mx-[2.75px] font-medium text-white/90">{current}</b> of {total}
     </>
   ),
-  elapsed: "Elapsed",
-  cost: "Cost ",
+  elapsed: "Time so far",
+  cost: "Cost so far",
   ms: "ms",
   seconds: "s",
-  trying: "Trying...",
+  trying: "Trying…",
   answered: "Answered",
   next: "Up next",
   skipped: "Not needed",
@@ -154,7 +210,21 @@ const defaultLabels: FallbackChainLabels = {
   attemptStatus: (attempt, status) => `Attempt ${attempt}: ${status}`,
   via: (model) => `via ${model}`,
   noResponse: "No response",
-  responseWaiting: "Waiting...",
+  responseWaiting: "Waiting…",
+  pill: (status) =>
+    status === "trying" ? "Trying" : status === "failed" ? "Failed" : status === "answered" ? "Answered" : status === "skipped" ? "Skipped" : "Waiting",
+  responsePill: (phase) => (phase === "answered" ? "Delivered" : phase === "exhausted" ? "Failed" : "Pending"),
+  delivery: (phase, model) =>
+    phase === "answered" ? `Answered by ${model}` : phase === "exhausted" ? "Every target failed" : "Waiting for an answer",
+  model: "Model",
+  time: "Time",
+  upTo: (duration) => `up to ${duration}`,
+  price: "Price",
+  triedSoFar: "Tried so far",
+  totalTime: "Total time",
+  totalCost: "Total cost",
+  attempts: "Attempts",
+  ofTotal: (count, total) => `${count} of ${total}`,
 };
 
 /* ---------------------------------------------------------------- simulation */
@@ -204,7 +274,7 @@ export function computeFallbackState(
   };
 }
 
-function useChainClock(autoPlay: boolean, startDelay: number, controlled: number | undefined, stopAt: number) {
+function useChainClock(autoPlay: boolean, startDelay: number, tickMs: number, controlled: number | undefined, stopAt: number) {
   const [t, setT] = useState(() => (controlled ?? -startDelay));
   useEffect(() => {
     if (controlled != null || !autoPlay) return;
@@ -212,66 +282,117 @@ function useChainClock(autoPlay: boolean, startDelay: number, controlled: number
     let last = Number.NaN;
     const id = window.setInterval(() => {
       const v = performance.now() - t0 - startDelay;
-      const q = v < 0 ? -1 : Math.floor(v / 50) * 50;
+      const q = v < 0 ? -1 : Math.floor(v / tickMs) * tickMs;
       if (q !== last) {
         last = q;
         setT(q);
       }
       if (v >= stopAt) window.clearInterval(id);
-    }, 25);
+    }, tickMs);
     return () => window.clearInterval(id);
-  }, [autoPlay, startDelay, controlled, stopAt]);
+  }, [autoPlay, startDelay, tickMs, controlled, stopAt]);
   return controlled ?? (autoPlay ? t : -1);
 }
 
 /* ---------------------------------------------------------------- formatting */
 
-function Duration({ ms, unitMs, unitS, className }: { ms: number; unitMs: string; unitS: string; className?: string }) {
-  if (ms < 1000)
-    return (
-      <span className={className}>
-        {Math.max(0, Math.floor(ms / 50) * 50)}
-        <span className="text-[#8f8e93]">{unitMs}</span>
-      </span>
-    );
-  return (
-    <span className={className}>
-      {(Math.floor(ms / 100) / 10).toFixed(1)}
-      {unitS}
-    </span>
-  );
-}
+const duration = (ms: number, unitMs: string, unitS: string) =>
+  ms < 1000 ? `${Math.max(0, Math.floor(ms / 10) * 10)}${unitMs}` : `${(Math.floor(ms / 100) / 10).toFixed(1)}${unitS}`;
 
 /* ---------------------------------------------------------------- geometry (CSS px) */
 
 const W = 740;
 const H = 314;
-const CARD_X = 204;
-const CARD_W = 333;
 const CARD_H = 60;
 const CARD_PITCH = 70;
-const NODE_W = 140;
-const NODE_H = 53;
-const REQ_X = 16;
-const RES_X = W - 16 - 141;
-const SEGMENTS = 40;
+const LINK_W = 48;
+const SEGMENTS = 39;
 
-const curve = (x0: number, y0: number, x1: number, y1: number) => {
-  const mx = (x0 + x1) / 2;
-  return `M${x0} ${y0}C${mx} ${y0} ${mx} ${y1} ${x1} ${y1}`;
+const link = (y0: number, y1: number) => `M0 ${y0}C${LINK_W / 2} ${y0} ${LINK_W / 2} ${y1} ${LINK_W} ${y1}`;
+
+const keyframes =
+  "@keyframes ui-fallback-chain-swap{from{opacity:0;transform:translateY(2px)}}" +
+  "@keyframes ui-fallback-chain-breathe{0%,100%{opacity:.4}50%{opacity:1}}" +
+  "@keyframes ui-fallback-chain-shimmer{0%{background-position:100% 0}55%,100%{background-position:0 0}}";
+
+const swap = "animate-[ui-fallback-chain-swap_0.3s_cubic-bezier(0.22,1,0.36,1)]";
+const shimmer =
+  "bg-[linear-gradient(100deg,var(--sh)_0px,var(--sh)_40%,var(--color-white)_50%,var(--sh)_60%,var(--sh)_100%)] bg-[length:250%_100%] bg-clip-text text-transparent animate-[ui-fallback-chain-shimmer_2.6s_ease-in-out_infinite]";
+const shimmerFg = "[--sh:color-mix(in_srgb,var(--color-white)_90%,transparent)]";
+const shimmerMuted = "[--sh:color-mix(in_srgb,var(--color-white)_45%,transparent)]";
+const divider = "ml-3 pl-3 shadow-[inset_0.5px_0_0_0_color-mix(in_srgb,var(--color-white)_20%,transparent)]";
+
+/* Popover: hidden until its node is hovered, focused or pinned (data-open). */
+const popBase =
+  "invisible absolute z-20 flex w-[280px] cursor-default flex-col rounded-xl bg-[#2a2a2f] p-3 light:bg-[#fff] text-left opacity-0 shadow-[0_0_0_0.5px_rgb(255_255_255/0.12),0_16px_32px_-12px_rgb(0_0_0/0.6)] light:shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_16px_32px_-12px_rgb(0_0_0/0.2)] [transition:opacity_0.16s_ease,transform_0.22s_cubic-bezier(0.22,1,0.36,1),visibility_0s_linear_0.22s] " +
+  "group-hover/node:visible group-hover/node:opacity-100 group-hover/node:[transition:opacity_0.16s_ease_0.14s,transform_0.22s_cubic-bezier(0.22,1,0.36,1)_0.14s,visibility_0s] " +
+  "group-focus/node:visible group-focus/node:opacity-100 group-focus/node:[transition:opacity_0.16s_ease_0.14s,transform_0.22s_cubic-bezier(0.22,1,0.36,1)_0.14s,visibility_0s] " +
+  "group-data-[open]/node:visible group-data-[open]/node:opacity-100 group-data-[open]/node:[transition:opacity_0.16s_ease_0.14s,transform_0.22s_cubic-bezier(0.22,1,0.36,1)_0.14s,visibility_0s]";
+const popBelow =
+  "top-[calc(100%+8px)] [transform:translateY(-4px)] group-hover/node:[transform:none] group-focus/node:[transform:none] group-data-[open]/node:[transform:none]";
+const popAbove =
+  "bottom-[calc(100%+8px)] left-1/2 [transform:translate(-50%,4px)] group-hover/node:[transform:translate(-50%,0)] group-focus/node:[transform:translate(-50%,0)] group-data-[open]/node:[transform:translate(-50%,0)]";
+const popUnder =
+  "top-[calc(100%+8px)] left-1/2 [transform:translate(-50%,-4px)] group-hover/node:[transform:translate(-50%,0)] group-focus/node:[transform:translate(-50%,0)] group-data-[open]/node:[transform:translate(-50%,0)]";
+
+const pillTone: Record<string, string> = {
+  neutral: "bg-white/8 text-white/62",
+  trying: "bg-[#4fb0fe]/10 light:bg-[#0070d6]/10 text-[#4fb0fe] light:text-[#0070d6]",
+  failed: "bg-[#ff8a7a]/10 light:bg-[#c4320a]/10 text-[#ff8a7a] light:text-[#c4320a]",
+  answered: "bg-[#5fd38d]/10 light:bg-[#1a7f37]/10 text-[#5fd38d] light:text-[#1a7f37]",
 };
 
-const tone = {
-  blue: "#5783a6",
-  blueText: "#64aced",
-  blueBar: "#4186bd",
-  red: "#c46a62",
-  redText: "#f59a90",
-  redBar: "#8c4849",
-  green: "#5fae7f",
-  greenText: "#7fcf9b",
-  greenBar: "#3f8a5d",
-};
+function Popover({
+  id,
+  placement,
+  icon,
+  title,
+  subtitle,
+  pill,
+  tone = "neutral",
+  prompt,
+  rows,
+}: {
+  id: string;
+  placement: string;
+  icon?: ReactNode;
+  title: string;
+  subtitle?: string;
+  pill?: string;
+  tone?: keyof typeof pillTone;
+  prompt?: string;
+  rows: { label: string; value: ReactNode }[];
+}) {
+  return (
+    <span role="tooltip" id={id} className={cn(popBase, placement)}>
+      <span className="flex items-center gap-[9px]">
+        <span className="grid size-7 shrink-0 place-items-center rounded-md bg-[#333338] text-white/62 light:bg-[#f4f4f5] ring-card [&_svg]:size-4">
+          {icon}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-[12.5px] font-medium leading-[17px] text-white">{title}</span>
+          {subtitle && <span className="truncate text-[11.5px] leading-4 text-white/45">{subtitle}</span>}
+        </span>
+        {pill && (
+          <span className={cn("shrink-0 rounded-sm px-[7px] text-[11px] font-medium leading-5", pillTone[tone])}>{pill}</span>
+        )}
+      </span>
+      {prompt && (
+        <span className="mt-2.5 block rounded-md bg-[#1f1f22] px-2.5 py-2 light:bg-[#f4f4f5]">
+          <span className="block text-[12px] leading-[17px] text-white/62">{prompt}</span>
+        </span>
+      )}
+      <span className="mt-2.5 flex flex-col gap-1 border-t border-white/8 pt-[9px]">
+        {rows.map((r) => (
+          <span key={r.label} className="flex items-center justify-between gap-3 text-[12px] leading-[17px]">
+            <span className="shrink-0 text-white/45">{r.label}</span>
+            <span className="truncate tabular-nums text-white/90">{r.value}</span>
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
 
 /* ---------------------------------------------------------------- component */
 
@@ -282,11 +403,17 @@ export function FallbackChain({
   requestLabel = "Request",
   route,
   responseLabel = "Response",
+  requestDetails,
+  responseDetails,
   timeoutMs = 5200,
   timeoutError = "Timed out",
   autoPlay = true,
   startDelay = 800,
+  tickMs = 50,
   timeMs,
+  openNode: openNodeProp,
+  defaultOpenNode = null,
+  onOpenNodeChange,
   onAttemptChange,
   onComplete,
   currency = "USD",
@@ -297,7 +424,7 @@ export function FallbackChain({
   ...props
 }: FallbackChainProps) {
   const text = { ...defaultLabels, ...labelOverrides };
-  const arrowId = `${useId().replace(/:/g, "")}-arrow`;
+  const uid = useId().replace(/:/g, "");
   // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original `$0.0000` output).
   const formatCost =
     formatCostProp ??
@@ -314,13 +441,17 @@ export function FallbackChain({
       if (c < 0.0001) return `<${money(0.0001, 4)}`;
       return money(c, 4);
     });
-  const reduced = useReducedMotion();
   const stopAt = targets.length * timeoutMs + 100;
-  const t = useChainClock(autoPlay, startDelay, timeMs, stopAt);
+  const t = useChainClock(autoPlay, startDelay, tickMs, timeMs, stopAt);
   const state = useMemo(
     () => computeFallbackState(targets, t, timeoutMs, timeoutError, text.failed),
     [targets, t, timeoutMs, timeoutError, text.failed],
   );
+  const [openNode, setOpenNode] = useControllableState<string | null>({
+    value: openNodeProp,
+    defaultValue: defaultOpenNode,
+    onChange: onOpenNodeChange,
+  });
 
   // Callbacks on transitions.
   const prev = useRef<FallbackAttemptStatus[]>([]);
@@ -336,135 +467,160 @@ export function FallbackChain({
   }, [state, onAttemptChange, onComplete]);
 
   const n = targets.length;
-  const height = Math.max(H, 44 + n * CARD_PITCH - (CARD_PITCH - CARD_H));
+  const listH = Math.max(0, n * CARD_PITCH - (CARD_PITCH - CARD_H));
+  const height = Math.max(H, 44 + listH);
   const fit = useFitScale<HTMLDivElement>(W);
-  const cy = height / 2;
-  const cardTop = (i: number) => (height - (n * CARD_PITCH - (CARD_PITCH - CARD_H))) / 2 + i * CARD_PITCH;
+  const mid = listH / 2;
+  const cardMid = (i: number) => i * CARD_PITCH + CARD_H / 2;
   const answered = state.phase === "answered" ? state.current : -1;
-  const transition = reduced ? "" : "transition-[color,border-color,box-shadow,opacity,stroke] duration-200 ease-out-quint";
+  const running = state.phase === "running";
+  const tried = state.phase === "idle" ? 0 : state.current + 1;
+  const dur = (ms: number) => duration(ms, text.ms, text.seconds);
+
+  const nodeProps = (node: string) => ({
+    tabIndex: 0,
+    "data-open": openNode === node ? "" : undefined,
+    "aria-describedby": `${uid}-${node}-pop`,
+    onClick: () => setOpenNode((cur) => (cur === node ? null : node)),
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.target !== e.currentTarget) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        setOpenNode((cur) => (cur === node ? null : node));
+      } else if (e.key === "Escape") setOpenNode(null);
+    },
+  });
 
   const dot =
     state.phase === "idle"
-      ? "bg-[#6f6f75]"
-      : state.phase === "running"
-        ? "bg-[#4a9be0] animate-pulse-soft"
+      ? "before:bg-white/28"
+      : running
+        ? "before:bg-[#4fb0fe]/50 light:before:bg-[#0070d6]/50"
         : state.phase === "answered"
-          ? "bg-success"
-          : "bg-danger-strong";
+          ? "before:bg-[#5fd38d] light:before:bg-[#1a7f37]"
+          : "before:bg-[#ff8a7a] light:before:bg-[#c4320a]";
 
   return (
     <div {...props} className={cn("w-[46.25rem] max-w-full font-sans text-[0.875rem] leading-5", className)}>
+      <style href="ui-fallback-chain" precedence="default">
+        {keyframes}
+      </style>
       {/* Header */}
-      <div className="mb-[0.6875rem] flex h-5 items-center justify-between gap-4 pl-[0.25rem] pr-[0.125rem]">
-        <h3 className="truncate text-[0.8125rem] font-medium text-fg">{title}</h3>
-        <div className="flex shrink-0 items-center text-[0.8125rem] tabular-nums" aria-live="polite">
-          <span className="flex items-center gap-[0.4375rem]">
-            <span aria-hidden className={cn("size-[0.375rem] rounded-full", dot)} />
-            {state.phase === "idle" ? (
-              <span className="text-[#8d8d8f]">{text.waiting}</span>
-            ) : state.phase === "exhausted" ? (
-              <span className="text-[#8d8d8f]">{text.allFailed(n)}</span>
-            ) : (
-              <span className="text-[#8d8d8f]">{text.attempt(state.current + 1, n, state.phase === "answered")}</span>
+      <div className="mb-3.5 flex h-5 items-center justify-between gap-3 px-0.5">
+        <h3 className="min-w-0 flex-1 truncate text-[13px] font-medium leading-5 text-white">{title}</h3>
+        <span role="status" className="flex shrink-0 items-center text-[12px] leading-4 tabular-nums">
+          <span
+            key={`${state.phase}-${state.current}`}
+            className={cn(
+              "inline-flex items-center whitespace-pre text-white/45 before:mr-1.5 before:size-1.5 before:rounded-full",
+              dot,
+              swap,
             )}
+          >
+            {state.phase === "idle" ? text.waiting : state.phase === "exhausted" ? text.allFailed(n) : text.attempt(state.current + 1, n, answered >= 0)}
           </span>
-          <span aria-hidden className="mx-[0.75rem] h-4 w-px bg-line-strong" />
-          <span className="flex items-center gap-[0.3125rem] text-fg-soft">
-            <Clock aria-hidden className="size-[0.8125rem] text-[#8d8d8f]" strokeWidth={1.75} />
-            <span className="sr-only">{text.elapsed}</span>
-            <Duration ms={state.totalMs} unitMs={text.ms} unitS={text.seconds} className="text-[#e6e6e8]" />
+          <span aria-label={text.elapsed} className={cn("inline-flex items-center gap-1", divider, running ? cn(shimmer, shimmerFg) : "text-white/90")}>
+            <Clock aria-hidden className="size-3 text-white/28" strokeWidth={2} />
+            {dur(state.totalMs)}
           </span>
-          <span aria-hidden className="mx-[0.75rem] h-4 w-px bg-line-strong" />
-          <span className="text-[#e6e6e8]">
-            <span className="sr-only">{text.cost}</span>
+          <span aria-label={text.cost} className={cn(divider, running ? cn(shimmer, shimmerFg) : "text-white/90")}>
             {formatCost(state.totalCost)}
           </span>
-        </div>
+        </span>
       </div>
 
       {/* Diagram */}
       <div
         ref={fit.ref}
         role="group"
-        aria-label={text.chain(title)}
-        className="relative overflow-hidden rounded-xl border border-[#2f2f31] bg-[#18181a]"
-        style={{
-          height,
-          ...(fit.style && { width: W, ...fit.style }),
-          backgroundImage: "radial-gradient(circle, #29292b 0.9px, transparent 1.3px)",
-          backgroundSize: "12px 12px",
-          backgroundPosition: "5px 5px",
-        }}
+        aria-labelledby={`${uid}-chain`}
+        className="relative flex items-center rounded-xl bg-[#19191b] px-4 light:bg-[#fbfbfb] py-[22px] ring-card"
+        style={{ height, ...(fit.style && { width: W, ...fit.style }) }}
       >
-        {/* Edges */}
+        <span id={`${uid}-chain`} hidden>
+          {text.chain(title)}
+        </span>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-xl bg-[radial-gradient(circle,rgb(255_255_255/0.06)_0.9px,transparent_1.3px)] bg-[length:14px_14px] bg-[position:5px_5px]"
+        />
+
+        {/* Request node */}
+        <div
+          {...nodeProps("request")}
+          className="group/node relative flex h-[52px] w-[140px] shrink-0 items-center gap-2 rounded-[10px] bg-[#232327] pl-2 ring-card light:bg-[#fff]"
+        >
+          <span className="grid size-6 shrink-0 place-items-center rounded-[7px] bg-[#4fb0fe]/10 text-[#4fb0fe] light:bg-[#edf4fd] light:text-[#0070d6]">
+            <Route aria-hidden className="size-4" strokeWidth={1.75} />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate text-[12.5px] font-medium leading-[17px] text-white/90">{requestLabel}</span>
+            {route && (
+              <span className="truncate font-[ui-monospace,SFMono-Regular,Menlo,monospace] text-[10px] leading-[15px] tracking-[-0.1px] tabular-nums text-white/45">
+                {route}
+              </span>
+            )}
+          </span>
+          <Popover
+            id={`${uid}-request-pop`}
+            placement={cn(popBelow, "left-0")}
+            icon={requestDetails?.icon ?? <Route aria-hidden strokeWidth={1.75} />}
+            title={requestDetails?.title ?? requestLabel}
+            subtitle={requestDetails?.subtitle ?? route}
+            prompt={requestDetails?.prompt}
+            rows={[...(requestDetails?.details ?? []), { label: text.triedSoFar, value: text.ofTotal(tried, n) }]}
+          />
+        </div>
+
+        {/* Links into the targets */}
         <svg
           aria-hidden
-          className="pointer-events-none absolute inset-0"
-          width="100%"
-          height="100%"
-          viewBox={`0 0 ${W} ${height}`}
-          preserveAspectRatio="none"
+          width={LINK_W}
+          height={listH}
+          viewBox={`0 0 ${LINK_W} ${listH}`}
           fill="none"
+          className="relative shrink-0 overflow-visible text-white/62"
         >
-          <defs>
-            <marker id={arrowId} viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
-              <path d="M0.5 0.8 5 3 0.5 5.2" stroke="#6a6a6d" strokeWidth="1" fill="none" strokeLinecap="round" />
-            </marker>
-          </defs>
           {targets.map((tg, i) => {
             const st = state.attempts[i].status;
-            const y = cardTop(i) + CARD_H / 2;
-            const into = curve(REQ_X + NODE_W, cy, CARD_X, y);
-            const out = curve(CARD_X + CARD_W, y, RES_X, cy);
-            const inStyle =
-              st === "trying"
-                ? { stroke: tone.blue, strokeWidth: 1.4 }
-                : st === "answered"
-                  ? { stroke: tone.green, strokeWidth: 1.4 }
-                  : st === "failed"
-                    ? { stroke: tone.red, strokeWidth: 1.1, strokeDasharray: "4 3", opacity: 0.85 }
-                    : { stroke: "#4c4c4f", strokeWidth: 1.1, strokeDasharray: "1.6 2.6", strokeLinecap: "round" as const };
+            const d = link(mid, cardMid(i));
+            if (st === "trying" || st === "answered")
+              return (
+                <g key={`${tg.id}-${st}`} className={st === "trying" ? "text-[#4fb0fe] light:text-[#0070d6]" : "text-[#5fd38d] light:text-[#1a7f37]"}>
+                  <path
+                    d={d}
+                    stroke="currentColor"
+                    strokeOpacity={0.12}
+                    strokeWidth={3}
+                    className="animate-[ui-fade_0.4s_ease_0.3s_both]"
+                  />
+                  <path
+                    d={d}
+                    pathLength={1}
+                    strokeDasharray="1"
+                    stroke="currentColor"
+                    strokeWidth={1.5}
+                    strokeLinecap="round"
+                    className="animate-[ui-draw_0.6s_cubic-bezier(0.22,1,0.36,1)_both]"
+                  />
+                </g>
+              );
+            if (st === "failed")
+              return <path key={tg.id} d={d} stroke="currentColor" className="text-[#ff8a7a] light:text-[#c4320a]" strokeOpacity={0.65} strokeWidth={1.25} strokeDasharray="4 3" />;
             return (
-              <g key={tg.id}>
-                <path d={into} className={transition} {...inStyle} />
-                <path
-                  d={out}
-                  className={transition}
-                  markerEnd={`url(#${arrowId})`}
-                  {...(i === answered
-                    ? { stroke: tone.green, strokeWidth: 1.4 }
-                    : { stroke: "#4c4c4f", strokeWidth: 1.1, strokeDasharray: "1.6 2.6", strokeLinecap: "round" as const })}
-                />
-              </g>
+              <path key={tg.id} d={d} stroke="currentColor" strokeOpacity={0.5} strokeWidth={1.1} strokeDasharray="0.1 2.6" strokeLinecap="round" />
             );
           })}
         </svg>
 
-        {/* Request node */}
-        <div
-          className="absolute flex items-center gap-[0.5625rem] rounded-lg border border-[#2c2b30] bg-[#232227] pl-[0.5625rem]"
-          style={{ left: REQ_X, top: cy - NODE_H / 2, width: NODE_W, height: NODE_H }}
-        >
-          <span className="grid size-[1.625rem] place-items-center rounded-md bg-[#27303c] text-[#5aa8ec]">
-            <Route className="size-[0.875rem]" strokeWidth={1.75} />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-[0.8125rem] leading-[1.0625rem] text-fg">{requestLabel}</span>
-            {route && (
-              <span className="block truncate font-mono text-[0.625rem] leading-[0.9375rem] text-[#908f94]">{route}</span>
-            )}
-          </span>
-        </div>
-
         {/* Targets */}
-        <ol aria-label={text.fallbackOrder}>
+        <ol aria-label={text.fallbackOrder} className="relative flex w-[332px] shrink-0 flex-col gap-2.5">
           {targets.map((tg, i) => {
             const a = state.attempts[i];
             const st = a.status;
             const dim = st === "waiting" || st === "next" || st === "skipped";
-            const ran = st === "trying" || st === "failed" || st === "answered";
-            const fill = Math.min(SEGMENTS, (a.elapsedMs / timeoutMs) * SEGMENTS);
-            const barColor = st === "failed" ? tone.redBar : st === "answered" ? tone.greenBar : tone.blueBar;
+            const ran = !dim;
+            const filled = Math.min(SEGMENTS, Math.floor((a.elapsedMs / timeoutMs) * SEGMENTS));
             const statusText =
               st === "trying"
                 ? text.trying
@@ -477,131 +633,201 @@ export function FallbackChain({
                       : st === "skipped"
                         ? text.skipped
                         : text.waiting;
+            const node = tg.id;
             return (
               <li
                 key={tg.id}
+                {...nodeProps(node)}
+                aria-describedby={`${uid}-${node}-status ${uid}-${node}-pop`}
                 aria-current={st === "trying" ? "step" : undefined}
                 className={cn(
-                  "absolute rounded-lg border bg-[#232227]",
-                  transition,
+                  "group/node relative flex h-[60px] items-center rounded-[10px] bg-[#232327] pl-2.5 light:bg-[#fff] pr-3 transition-shadow duration-[400ms] ease-[ease]",
                   st === "trying"
-                    ? "border-[#5783a6] shadow-[0_0_0_3px_rgb(65_134_189/0.14)]"
+                    ? "[box-shadow:0_0_0_1px_color-mix(in_srgb,#4fb0fe_50%,transparent),0_0_0_4px_color-mix(in_srgb,#4fb0fe_10%,transparent),var(--ring-card)] light:[box-shadow:0_0_0_1px_rgb(0_96_226/0.3),0_0_0_4px_rgb(0_96_226/0.07),var(--ring-card)]"
                     : st === "answered"
-                      ? "border-[#4c8a64] shadow-[0_0_0_3px_rgb(95_174_127/0.12)]"
-                      : "border-[#2c2b30]",
+                      ? "[box-shadow:0_0_0_1px_color-mix(in_srgb,#5fd38d_50%,transparent),0_0_0_4px_color-mix(in_srgb,#5fd38d_10%,transparent),var(--ring-card)] light:[box-shadow:0_0_0_1px_rgb(26_127_55/0.3),0_0_0_4px_rgb(26_127_55/0.07),var(--ring-card)]"
+                      : "ring-card",
                 )}
-                style={{ left: CARD_X, top: cardTop(i), width: CARD_W, height: CARD_H }}
               >
                 {/* Icon tile + order badge */}
                 <span
                   className={cn(
-                    "absolute left-[0.625rem] top-[1.0625rem] grid size-[1.625rem] place-items-center rounded-md border border-[#302f34] bg-[#252429]",
+                    "relative grid size-[26px] shrink-0 place-items-center rounded-[7px] bg-[#232327] text-white/62 ring-card light:bg-[#fff] transition-opacity duration-[400ms] ease-[ease]",
+                    dim && "opacity-60",
                   )}
                 >
-                  <span className={cn("grid place-items-center", transition, dim && "opacity-55")}>{tg.icon}</span>
+                  {tg.icon}
                   <span
-                    aria-hidden
                     className={cn(
-                      "absolute -bottom-[0.3125rem] -right-[0.3125rem] grid size-[0.75rem] place-items-center rounded-full text-[0.5rem] font-semibold leading-none ring-[1.5px] ring-[#232227]",
-                      transition,
+                      "absolute -bottom-1 -right-[5px] grid size-[13px] place-items-center rounded-[7px] text-[8.5px] font-medium leading-[10px] tracking-[0.3px] tabular-nums transition-[background-color,color] duration-300 ease-[ease]",
                       st === "trying"
-                        ? "bg-[#5db8ff] text-white"
+                        ? "bg-[#4fb0fe] text-[#232327] light:bg-[#0070d6] light:text-[#fff]"
                         : st === "failed"
-                          ? "bg-[#fd9688] text-white"
+                          ? "bg-[#ff8a7a] text-[#232327] light:bg-[#c4320a] light:text-[#fff]"
                           : st === "answered"
-                            ? "bg-success text-[#14301f]"
-                            : "bg-[#232227] text-[#77767b]",
+                            ? "bg-[#5fd38d] text-[#232327] light:bg-[#1a7f37] light:text-[#fff]"
+                            : "bg-[#232327] text-white/45 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08),0_1px_2px_0_rgb(0_0_0/0.08)] light:bg-[#fff] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_0_rgb(0_0_0/0.08)]",
                     )}
                   >
                     {i + 1}
                   </span>
                 </span>
 
-                {/* Text */}
-                <div className="absolute left-[2.875rem] right-[0.75rem] top-[0.4375rem] flex items-baseline justify-between gap-3">
-                  <span className="flex min-w-0 items-baseline gap-[0.375rem] leading-[1.1875rem]">
-                    <span className={cn("truncate text-[0.78125rem] font-medium", transition, ran ? "text-[#f2f1f5]" : "text-[#a5a4a9]")}>
-                      {tg.model}
-                    </span>
-                    <span className="truncate text-[0.71875rem] text-[#8b8a8f]">{tg.provider}</span>
-                  </span>
-                  <span className="shrink-0 text-[0.75rem] tabular-nums text-[#f2f1f5]">
-                    {ran ? <Duration ms={a.elapsedMs} unitMs={text.ms} unitS={text.seconds} /> : <span className="text-[#55545a]">–</span>}
-                  </span>
-                </div>
-                <div className="absolute left-[2.875rem] right-[0.75rem] top-[1.46875rem] flex items-baseline justify-between gap-3 leading-[1.1875rem]">
-                  <span
-                    className={cn(
-                      "truncate text-[0.75rem]",
-                      transition,
-                      st === "trying"
-                        ? "text-[#64aced]"
-                        : st === "failed"
-                          ? "text-[#f59a90]"
-                          : st === "answered"
-                            ? "text-success"
-                            : "text-[#8f8e93]",
-                    )}
-                  >
-                    {statusText}
-                  </span>
-                  {ran && <span className="shrink-0 text-[0.75rem] tabular-nums text-[#8f8e93]">{formatCost(a.cost)}</span>}
-                </div>
-
-                {/* Segmented progress */}
-                <div
-                  role="progressbar"
-                  aria-label={text.timeUsed(tg.model)}
-                  aria-valuemin={0}
-                  aria-valuemax={timeoutMs}
-                  aria-valuenow={Math.round(a.elapsedMs)}
-                  className="absolute bottom-[0.4375rem] left-[2.875rem] right-[0.75rem] flex h-[0.3125rem] gap-[1.85px]"
-                >
-                  {Array.from({ length: SEGMENTS }, (_, k) => {
-                    const f = Math.max(0, Math.min(1, fill - k));
-                    return (
-                      <span key={k} className="relative flex-1 rounded-[1px] bg-[#333237]">
-                        {f > 0 && (
-                          <span
-                            className="absolute inset-0 rounded-[1px]"
-                            style={{ background: barColor, opacity: f >= 1 ? 1 : 0.35 + 0.5 * f }}
-                          />
-                        )}
+                <span className="ml-2.5 flex min-w-0 flex-1 flex-col">
+                  <span className="flex gap-2.5">
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="flex min-w-0 items-baseline gap-1.5">
+                        <span
+                          className={cn(
+                            "truncate text-[12.5px] font-medium leading-[17px] text-white/90 transition-opacity duration-[400ms] ease-[ease]",
+                            dim && "opacity-60",
+                          )}
+                        >
+                          {tg.model}
+                        </span>
+                        <span className="truncate text-[11px] leading-4 text-white/28">{tg.provider}</span>
                       </span>
-                    );
-                  })}
-                </div>
-                <span className="sr-only">{text.attemptStatus(i + 1, statusText ?? "")}</span>
+                      <span
+                        key={st}
+                        className={cn(
+                          "truncate text-[11.5px] leading-4",
+                          swap,
+                          st === "trying"
+                            ? "text-[#4fb0fe] light:text-[#0070d6]"
+                            : st === "failed"
+                              ? "text-[#ff8a7a] light:text-[#c4320a]"
+                              : st === "answered"
+                                ? "text-[#5fd38d] light:text-[#1a7f37]"
+                                : "text-white/45",
+                        )}
+                      >
+                        {statusText}
+                      </span>
+                    </span>
+                    {ran ? (
+                      <span className="flex shrink-0 flex-col items-end text-[11.5px] tabular-nums">
+                        <span className={cn("leading-[17px]", st === "trying" ? cn(shimmer, shimmerFg) : "text-white/90")}>
+                          {dur(a.elapsedMs)}
+                        </span>
+                        <span className={cn("leading-4", st === "trying" ? cn(shimmer, shimmerMuted) : "text-white/45")}>
+                          {formatCost(a.cost)}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="shrink-0 self-center text-[11.5px] leading-[17px] tabular-nums text-white/28">–</span>
+                    )}
+                  </span>
+
+                  {/* Segmented time bar */}
+                  <span aria-hidden className="mt-[7px] flex h-[5px] justify-between">
+                    {Array.from({ length: SEGMENTS }, (_, k) => {
+                      const on = k < filled;
+                      const head = on && st === "trying" && k === filled - 1;
+                      return (
+                        <i
+                          key={k}
+                          className={cn(
+                            "size-[5px] rounded-[1.5px] transition-[opacity,background-color] duration-[220ms] ease-[ease]",
+                            !on
+                              ? cn("bg-white/8 light:bg-black/5", dim && "opacity-55")
+                              : st === "failed"
+                                ? "bg-[#ff6b5f]/50 light:bg-[#f9b8b3]"
+                                : st === "answered"
+                                  ? "bg-[#5fd38d] light:bg-[#1a7f37]"
+                                  : head
+                                    ? "bg-[#4fb0fe] light:bg-[#0070d6] animate-[ui-fallback-chain-breathe_0.7s_ease-in-out_infinite]"
+                                    : "bg-[#4fb0fe] light:bg-[#0070d6] opacity-70",
+                          )}
+                        />
+                      );
+                    })}
+                  </span>
+                </span>
+
+                <span id={`${uid}-${node}-status`} hidden>
+                  {`${text.attemptStatus(i + 1, statusText ?? "")}. ${text.timeUsed(tg.model)}: ${dur(a.elapsedMs)}, ${text.upTo(dur(timeoutMs))}`}
+                </span>
+                <Popover
+                  id={`${uid}-${node}-pop`}
+                  placement={i === 0 && n > 1 ? popUnder : popAbove}
+                  icon={tg.providerIcon ?? tg.icon}
+                  title={tg.provider}
+                  subtitle={tg.region}
+                  pill={text.pill(st)}
+                  tone={st === "trying" ? "trying" : st === "failed" ? "failed" : st === "answered" ? "answered" : "neutral"}
+                  rows={[
+                    { label: text.model, value: tg.model },
+                    { label: text.time, value: ran ? dur(a.elapsedMs) : text.upTo(dur(timeoutMs)) },
+                    ...(tg.price ? [{ label: text.price, value: tg.price }] : []),
+                  ]}
+                />
               </li>
             );
           })}
         </ol>
 
+        {/* Links into the response */}
+        <svg
+          aria-hidden
+          width={LINK_W}
+          height={listH}
+          viewBox={`0 0 ${LINK_W} ${listH}`}
+          fill="none"
+          className="relative shrink-0 overflow-visible text-white/62"
+        >
+          {targets.map((tg, i) => (
+            <path
+              key={tg.id}
+              d={`${link(cardMid(i), mid).replace(`${LINK_W} ${mid}`, `${LINK_W - 4} ${mid}`)}${i === 0 ? `M${LINK_W - 7} ${mid - 3}L${LINK_W - 4} ${mid}L${LINK_W - 7} ${mid + 3}` : ""}`}
+              stroke="currentColor"
+              className={i === answered ? "text-[#5fd38d] light:text-[#1a7f37]" : undefined}
+              strokeOpacity={i === answered ? 1 : 0.5}
+              strokeWidth={i === answered ? 1.5 : 1.1}
+              strokeDasharray={i === answered ? undefined : "2 2.5"}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          ))}
+        </svg>
+
         {/* Response node */}
         <div
+          {...nodeProps("response")}
           className={cn(
-            "absolute flex items-center gap-[0.5625rem] rounded-lg border bg-[#212024] pl-[0.5625rem]",
-            transition,
-            answered >= 0 ? "border-[#4c8a64]" : "border-[#2a292e]",
+            "group/node relative flex h-[52px] w-[140px] shrink-0 items-center gap-2 rounded-[10px] pl-2 ring-card",
+            answered >= 0 ? "bg-[#232327] light:bg-[#fff]" : "bg-[#1f1f22] light:bg-[#f9f9fa]",
           )}
-          style={{ left: RES_X, top: cy - NODE_H / 2, width: 141, height: NODE_H }}
         >
           <span
             className={cn(
-              "grid size-[1.625rem] place-items-center rounded-md",
-              answered >= 0 ? "bg-success-bg text-success" : "bg-[#28272c] text-[#8f8e93]",
+              "grid size-6 shrink-0 place-items-center rounded-[7px]",
+              answered >= 0 ? "bg-[#5fd38d]/10 text-[#5fd38d] light:bg-[#1a7f37]/10 light:text-[#1a7f37]" : "bg-[#232327] text-white/28 ring-card light:bg-[#fff]",
             )}
           >
-            <MessageSquareText className="size-[0.875rem]" strokeWidth={1.75} />
+            <MessageSquareText aria-hidden className="size-4" strokeWidth={1.75} />
           </span>
-          <span className="min-w-0">
-            <span className={cn("block truncate text-[0.8125rem] leading-[1.0625rem]", answered >= 0 ? "text-fg" : "text-[#a5a4a9]")}>
+          <span className="flex min-w-0 flex-col">
+            <span className={cn("truncate text-[12.5px] font-medium leading-[17px]", answered >= 0 ? "text-white/90" : "text-white/45")}>
               {responseLabel}
             </span>
-            <span className="block truncate text-[0.75rem] leading-[1rem] text-[#8f8e93]">
+            <span key={state.phase} className={cn("truncate text-[11px] leading-[15px] tabular-nums text-white/45", swap)}>
               {answered >= 0 ? text.via(targets[answered].model) : state.phase === "exhausted" ? text.noResponse : text.responseWaiting}
             </span>
           </span>
+          <Popover
+            id={`${uid}-response-pop`}
+            placement={cn(popBelow, "right-0")}
+            icon={responseDetails?.icon ?? <MessageSquareText aria-hidden strokeWidth={1.75} />}
+            title={responseDetails?.title ?? responseLabel}
+            subtitle={text.delivery(state.phase, answered >= 0 ? targets[answered].model : undefined)}
+            pill={text.responsePill(state.phase)}
+            tone={state.phase === "answered" ? "answered" : state.phase === "exhausted" ? "failed" : "neutral"}
+            rows={[
+              { label: text.totalTime, value: dur(state.totalMs) },
+              { label: text.totalCost, value: formatCost(state.totalCost) },
+              { label: text.attempts, value: text.ofTotal(tried, n) },
+            ]}
+          />
         </div>
       </div>
     </div>

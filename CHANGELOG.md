@@ -281,3 +281,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `DateRangePicker`: labels `dialog`, `compareGroup`; the popover carries the trigger's `data-theme` / `data-style`
   (it is portalled). Presets are a listbox with roving focus; month grids show only the weeks a month spans.
   **Behaviour change:** `formatDateRange` returns a single date for a one-day range.
+- `FallbackChain`: `requestDetails`, `responseDetails`, target `providerIcon`, `region`, `price`, `tickMs` (default 50),
+  `openNode` / `defaultOpenNode` / `onOpenNodeChange` (popovers on the request node, cards and response node), new
+  labels.

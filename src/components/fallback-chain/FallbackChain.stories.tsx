@@ -2,24 +2,81 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
 import { FallbackChain, type FallbackTarget } from "./FallbackChain";
-import { ClaudeMark, GeminiMark, GrokMark, OpenAIMark } from "./story-icons";
+import {
+  AwsMark,
+  AzureMark,
+  ClaudeMark,
+  GeminiMark,
+  GoogleCloudMark,
+  GrokMark,
+  HubSpotMark,
+  OpenAIMark,
+  SlackMark,
+  XaiMark,
+} from "./story-icons";
 
-/** The recording's chain: Claude is rate limited after 1.6s, GPT-6 is still running at the end. */
+/** The reference's chain: Claude is rate limited after 1.6s, GPT-6 is still running at the end. */
 const targets: FallbackTarget[] = [
   {
     id: "claude",
     model: "Claude Opus 5.5",
     provider: "AWS Bedrock",
-    icon: <ClaudeMark size={15} />,
+    region: "us-east-1",
+    price: "$15 / $75 per 1M",
+    icon: <ClaudeMark size={14} />,
+    providerIcon: <AwsMark size={16} />,
     durationMs: 1600,
     outcome: "fail",
     error: "Rate limited · 429",
     costPerSecond: 0,
   },
-  { id: "gpt", model: "GPT-6", provider: "Azure OpenAI", icon: <OpenAIMark size={15} />, durationMs: 4400, costPerSecond: 0.00013 },
-  { id: "gemini", model: "Gemini 3.8 Pro", provider: "Google Vertex", icon: <GeminiMark size={13} />, durationMs: 2200, costPerSecond: 0.0001 },
-  { id: "grok", model: "Grok 4", provider: "xAI", icon: <GrokMark size={14} />, durationMs: 1800, costPerSecond: 0.00008 },
+  {
+    id: "gpt",
+    model: "GPT-6",
+    provider: "Azure OpenAI",
+    region: "eastus2",
+    price: "$2 / $8 per 1M",
+    icon: <OpenAIMark size={14} />,
+    providerIcon: <AzureMark size={16} />,
+    durationMs: 4400,
+    costPerSecond: 0.00013,
+  },
+  {
+    id: "gemini",
+    model: "Gemini 3.8 Pro",
+    provider: "Google Vertex",
+    region: "europe-west4",
+    price: "$1.25 / $5 per 1M",
+    icon: <GeminiMark size={14} />,
+    providerIcon: <GoogleCloudMark size={16} />,
+    durationMs: 2200,
+    costPerSecond: 0.0001,
+  },
+  {
+    id: "grok",
+    model: "Grok 4",
+    provider: "xAI",
+    region: "us-west",
+    price: "$3 / $15 per 1M",
+    icon: <GrokMark size={14} />,
+    providerIcon: <XaiMark size={16} />,
+    durationMs: 1800,
+    costPerSecond: 0.00008,
+  },
 ];
+
+const requestDetails = {
+  icon: <HubSpotMark size={16} />,
+  title: "HubSpot · Ticket #4821",
+  subtitle: "openrouter/auto",
+  prompt: "Summarize this ticket for the on-call engineer: what broke, who's affected and what the customer already tried.",
+  details: [
+    { label: "Input", value: "1,284 tokens" },
+    { label: "Order", value: "Cheapest first, 5s each" },
+  ],
+};
+
+const responseDetails = { icon: <SlackMark size={16} />, title: "Slack · #support-escalations" };
 
 const meta = {
   title: "Agents/Fallback Chain",
@@ -31,9 +88,13 @@ const meta = {
     route: "openrouter/auto",
     requestLabel: "Request",
     responseLabel: "Response",
+    requestDetails,
+    responseDetails,
     autoPlay: true,
-    startDelay: 800,
-    timeoutMs: 5200,
+    startDelay: 500,
+    tickMs: 100,
+    timeoutMs: 5000,
+    onOpenNodeChange: fn(),
     onAttemptChange: fn(),
     onComplete: fn(),
   },
@@ -46,7 +107,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the reference recording (`videos/components/fallback-chain-dark.mp4`). */
+/** Mirrors the reference: attempt 1 starts 500 ms after mount, the clock ticks every 100 ms. Hover, focus or click a node for its details. */
 export const Overview: Story = {};
 
 /** Before the first attempt starts. */
@@ -106,19 +167,18 @@ export const Translated: Story = {
       waiting: "A aguardar",
       allFailed: (total) => (
         <>
-          Falharam todas as <span className="font-medium text-fg">{total}</span>
+          Falharam todas as <b className="mx-[2.75px] font-medium text-white/90">{total}</b>
         </>
       ),
       attempt: (current, total, answered) => (
         <>
-          {answered ? "Respondeu na tentativa" : "Tentativa"}{" "}
-          <span className="mx-[0.125rem] font-medium text-fg">{current}</span> de {total}
+          {answered ? "Respondeu na tentativa" : "Tentativa"} <b className="mx-[2.75px] font-medium text-white/90">{current}</b> de {total}
         </>
       ),
-      elapsed: "Decorrido",
-      cost: "Custo ",
+      elapsed: "Tempo até agora",
+      cost: "Custo até agora",
       seconds: "s",
-      trying: "A tentar...",
+      trying: "A tentar…",
       answered: "Respondeu",
       next: "A seguir",
       skipped: "Desnecessário",
@@ -127,7 +187,21 @@ export const Translated: Story = {
       attemptStatus: (attempt, status) => `Tentativa ${attempt}: ${status}`,
       via: (model) => `via ${model}`,
       noResponse: "Sem resposta",
-      responseWaiting: "A aguardar...",
+      responseWaiting: "A aguardar…",
+      pill: (status) =>
+        status === "trying" ? "A tentar" : status === "failed" ? "Falhou" : status === "answered" ? "Respondeu" : status === "skipped" ? "Ignorado" : "A aguardar",
+      responsePill: (phase) => (phase === "answered" ? "Entregue" : phase === "exhausted" ? "Falhou" : "Pendente"),
+      delivery: (phase, model) =>
+        phase === "answered" ? `Respondido por ${model}` : phase === "exhausted" ? "Todos os destinos falharam" : "À espera de resposta",
+      model: "Modelo",
+      time: "Tempo",
+      upTo: (d) => `até ${d}`,
+      price: "Preço",
+      triedSoFar: "Tentados até agora",
+      totalTime: "Tempo total",
+      totalCost: "Custo total",
+      attempts: "Tentativas",
+      ofTotal: (count, total) => `${count} de ${total}`,
     },
   },
 };
