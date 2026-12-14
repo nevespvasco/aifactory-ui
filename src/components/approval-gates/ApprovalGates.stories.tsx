@@ -4,8 +4,6 @@ import { fn } from "storybook/test";
 import { ApprovalGates, type ApprovalGate, type DecidedGate } from "./ApprovalGates";
 import { ClaudeIcon } from "../autonomy-dial/brandIcons";
 
-const GrowthIcon = () => <span className="text-[9px] font-semibold leading-none text-white/62">GA</span>;
-
 const gates: ApprovalGate[] = [
   {
     id: "pricing",
@@ -28,14 +26,15 @@ const gates: ApprovalGate[] = [
         { type: "context", text: "};" },
       ],
     },
-    context: "Requested in the launch plan: Pro goes from $8 to $10 and Team from $12 to $15 per seat, with a three-seat minimum.",
+    steps: ["Migration approved", "Created the Stripe prices in test mode", "Checkout tests passed"],
+    touches: ["src/billing/pricing.ts"],
     holds: ["Deploy to production", "Post to #launch"],
     secondaryLabel: "Ask for changes",
   },
   {
     id: "email",
     agentName: "Growth agent",
-    agentIcon: <GrowthIcon />,
+    agentIcon: "GA",
     kind: "Message",
     time: "just now",
     blocking: true,
@@ -48,7 +47,6 @@ const gates: ApprovalGate[] = [
         "Hi {first_name}, we're changing our plans on Monday. As a trial user you keep today's price for a year.",
       ],
     },
-    context: "Audience: trial users who signed up in the last 30 days. Sent from hello@northwind.app.",
     holds: ["Schedule the send"],
     steps: ["Exported 1,284 trial users from HubSpot", "Drafted the announcement"],
     secondaryLabel: "Edit",
@@ -56,7 +54,15 @@ const gates: ApprovalGate[] = [
 ];
 
 const decided: DecidedGate[] = [
-  { id: "migration", title: "Run the database migration", agentName: "Coder", decision: "approved", time: "6m ago" },
+  {
+    id: "migration",
+    title: "Run the database migration",
+    agentName: "Coder",
+    decision: "approved",
+    time: "6m ago",
+    steps: ["Backed up the production database", "Ran the migration on staging", "Checked the row counts"],
+    touches: ["db/migrations/0042_seat_prices.sql"],
+  },
 ];
 
 const incoming = [
@@ -89,10 +95,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Mirrors the reference recording (`videos/components/approval-gates-dark.mp4`): approve the first gate to
- * bring up the next one; a third gate arrives after half a minute.
+ * Mirrors the reference recording (`videos/components/approval-gates-dark.mp4`): the first gate is approved by itself
+ * after a few seconds and brings up the next one; a third gate arrives after half a minute.
  */
-export const Overview: Story = { args: { incoming } };
+export const Overview: Story = { args: { incoming, autoDecide: { afterMs: 3600, decision: "approved" } } };
+
+/** A gate with its full context open: the context note, the steps taken before it and the files it touches. */
+export const FullContext: Story = {
+  args: {
+    defaultContextOpen: true,
+    gates: [{ ...gates[0]!, context: "Requested in the launch plan: Pro goes from $8 to $10 and Team from $12 to $15 per seat, with a three-seat minimum." }, gates[1]!],
+  },
+};
 
 export const MessageGate: Story = { args: { gates: gates.slice(1), decided: [{ id: "pricing", title: "Change prices in pricing.ts", agentName: "Coder", decision: "approved", time: "just now" }, ...decided] } };
 export const AllClear: Story = { args: { gates: [], decided: [{ id: "email", title: "Email 1,284 trial users", agentName: "Growth agent", decision: "rejected", time: "2m ago" }, ...decided] } };
@@ -134,6 +148,8 @@ export const Translated: Story = {
       nextGate: "Aprovação seguinte",
       pendingGates: "Aprovações pendentes",
       justNow: "agora mesmo",
+      beforeThis: "Antes disto",
+      touches: "Mexe em",
     },
   },
 };

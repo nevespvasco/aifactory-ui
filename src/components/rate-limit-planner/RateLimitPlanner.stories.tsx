@@ -24,7 +24,7 @@ const SpreadIcon = () => (
 const runs: RateLimitRun[] = [
   { id: "inbox", name: "Inbox triage", glyph: <Dots color="#0190fe" mask="000101111" />, color: "#8a8a8f", start: 8, duration: 4.8, peak: 46, running: true, rise: 1, decay: 1.5 },
   { id: "lead", name: "Lead research", glyph: <Dots color="#a651f0" mask="111010101" />, color: "#a651f0", start: 10.75, duration: 6.05, peak: 82, rise: 1.2, decay: 2.4 },
-  { id: "report", name: "Report writer", glyph: <Dots color="#13b3a0" mask="000101111" />, color: "#13b3a0", start: 15.5, duration: 6.5, peak: 74, rise: 0.87, decay: 2.2 },
+  { id: "report", name: "Report writer", glyph: <Dots color="#13b3a0" mask="000101111" />, color: "#13b3a0", start: 15.5, duration: 6.5, peak: 74, rise: 0.9, decay: 2.2 },
   { id: "review", name: "Code review", glyph: <Dots color="#ee3e9e" mask="010111101" />, color: "#ee3e9e", start: 18.5, duration: 4, peak: 36, rise: 0.6, decay: 1.8 },
 ];
 
@@ -48,6 +48,8 @@ const meta = {
     onRunChange: fn(),
     onAddRun: fn(),
     onSpreadOut: fn(),
+    onRemoveRun: fn(),
+    onEditRun: fn(),
     onSelectedIdChange: fn(),
   },
   argTypes: { runs: { control: false }, spreadIcon: { control: false }, autoPlay: { control: false } },
@@ -57,7 +59,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/rate-limit-planner-dark.mp4`): Lead research is dragged from the morning into the afternoon peak. */
-export const Overview: Story = { args: { autoPlay: { runId: "lead", to: 14.85, duration: 5700, delay: 241 } } };
+export const Overview: Story = { args: { autoPlay: { runId: "lead", to: 12 + 25 / 60, duration: 2170, delay: 241 } } };
 
 export const UnderLimit: Story = {
   args: { runs: runs.map((r) => (r.id === "lead" ? { ...r, start: 11 } : r)) },

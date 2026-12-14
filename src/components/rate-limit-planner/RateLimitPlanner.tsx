@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { Plus } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { Minus, PencilLine, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -64,6 +64,10 @@ export interface RateLimitPlannerLabels {
   scheduledRuns: string;
   /** Footer sentence: where the projected peak lands. `paceDelta` is the planner's `paceDelta` (0 = no pace remark). */
   projection: (percent: number, time: string, paceDelta: number) => string;
+  /** Accessible name of a run's remove button. */
+  removeRun: (name: string) => string;
+  /** Accessible name of a run's edit button. */
+  editRun: (name: string) => string;
 }
 
 export interface RateLimitPlannerProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
@@ -109,6 +113,10 @@ export interface RateLimitPlannerProps extends Omit<HTMLAttributes<HTMLElement>,
   onAddRun?: () => void;
   /** Fires when the header action is pressed (after the built-in rearrangement). */
   onSpreadOut?: () => void;
+  /** Fires when a run's remove button is pressed. The button shows on row hover and focus only when this is set. */
+  onRemoveRun?: (id: string) => void;
+  /** Fires when a run's edit button is pressed. The button shows on row hover and focus only when this is set. */
+  onEditRun?: (id: string) => void;
   /** Animates one run's start after mount (the self-playing demo of the recording). */
   autoPlay?: RateLimitAutoPlay;
   /** Override any UI text. */
@@ -130,7 +138,12 @@ const defaultLabels: RateLimitPlannerLabels = {
         ? `Today runs ${Math.round(Math.abs(pace) * 100)}% ${pace > 0 ? "above" : "below"} plan – at this pace the peak reaches `
         : "The peak reaches "
     }${pct}% of the limit at ${time}`,
+  removeRun: (name) => `Remove ${name}`,
+  editRun: (name) => `Edit ${name}`,
 };
+
+const rowAction =
+  "grid size-5 place-items-center rounded-[5px] bg-black/5 text-white/46 transition-colors duration-[140ms] hover:bg-white/8 hover:text-white/90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/40";
 
 const W = 548;
 const HOURS = 24;
@@ -180,6 +193,8 @@ export function RateLimitPlanner({
   onRunChange,
   onAddRun,
   onSpreadOut,
+  onRemoveRun,
+  onEditRun,
   autoPlay,
   labels: labelOverrides,
   className,
@@ -217,7 +232,50 @@ export function RateLimitPlanner({
     const t0 = performance.now();
     const tick = (time: number) => {
       const p = Math.min(1, (time - t0) / duration);
-      move(id, p === 1 ? to : from + (to - from) * p, notify && p === 1);
+      const at = from + (to - from) * p;
+      move(id, p === 1 ? to : notify ? at : snap(at), notify && p === 1);
+      if (p < 1) tween.current = requestAnimationFrame(tick);
+    };
+    tween.current = requestAnimationFrame(tick);
+  };
+
+  const spreadOut = (duration: number) => {
+    const fixed = runs.filter((r) => r.running).map((r) => ({ run: r, start: starts[r.id] ?? r.start }));
+    const movable = runs.filter((r) => !r.running).sort((a, b) => (starts[a.id] ?? a.start) - (starts[b.id] ?? b.start));
+    if (!movable.length) return;
+    const peakOf = (placed: { run: RateLimitRun; start: number }[]) => {
+      let peak = 0;
+      for (let i = 0; i <= SAMPLES; i++) {
+        const t = dayStart + (i / SAMPLES) * HOURS;
+        if (t < now) continue;
+        let sum = 0;
+        for (const p of placed) sum += load(p.run, t, p.start);
+        peak = Math.max(peak, sum);
+      }
+      return peak;
+    };
+    const first = Math.ceil(now * 4) / 4;
+    let target = Math.ceil(Math.max(peakOf(fixed), ...movable.map((r) => r.peak)));
+    let result: { run: RateLimitRun; start: number }[] | null = null;
+    for (; target <= limit * 2 && !result; target++) {
+      const placed = [...fixed];
+      for (const run of movable) {
+        let found: number | null = null;
+        for (let c = first; c <= dayStart + HOURS - run.duration && found === null; c += 0.25)
+          if (peakOf([...placed, { run, start: c }]) <= target) found = c;
+        if (found === null) break;
+        placed.push({ run, start: found });
+      }
+      if (placed.length === fixed.length + movable.length) result = placed.slice(fixed.length);
+    }
+    if (!result) return;
+    cancelAnimationFrame(tween.current);
+    const from = Object.fromEntries(result.map((p) => [p.run.id, starts[p.run.id] ?? p.run.start]));
+    const t0 = performance.now();
+    const tick = (time: number) => {
+      const p = Math.min(1, (time - t0) / duration);
+      const e = 1 - (1 - p) ** 5;
+      for (const r of result!) move(r.run.id, p === 1 ? r.start : from[r.run.id]! + (r.start - from[r.run.id]!) * e, p === 1 && r.start !== from[r.run.id]);
       if (p < 1) tween.current = requestAnimationFrame(tick);
     };
     tween.current = requestAnimationFrame(tick);
@@ -311,6 +369,24 @@ export function RateLimitPlanner({
     move(drag.current.id, snap(drag.current.start + (event.clientX - drag.current.x) / PX));
   };
 
+  const chipRef = useRef<HTMLElement>(null);
+  const nowRef = useRef<HTMLSpanElement>(null);
+  const [nowCovered, setNowCovered] = useState(false);
+  useLayoutEffect(() => {
+    const a = chipRef.current?.getBoundingClientRect();
+    const b = nowRef.current?.getBoundingClientRect();
+    if (a && b) setNowCovered(a.left < b.right + 12 && a.right > b.left - 12);
+  });
+
+  const projection = t.projection(Math.round(ratio * (1 + paceDelta) * 100), fmtTime(model.peakAt), paceDelta);
+
+  const strip = (x: number, image: string) => `${image} ${LEFT + x - 0.5}px 0 / 1px 100% no-repeat`;
+  const lanes = [
+    strip(xOf(now), "linear-gradient(#7d7d82,#7d7d82)"),
+    ...(marker ? [strip(xOf(marker.time), "repeating-linear-gradient(#4a4a4e 0 1.5px,transparent 1.5px 4px)")] : []),
+    ...ticks.slice(1).map((tick) => strip(xOf(tick), "linear-gradient(rgb(255 255 255/0.06),rgb(255 255 255/0.06))")),
+  ].join(",");
+
   const status = over
     ? t.overLimit(fmtTime(model.overFrom), fmtTime(model.overTo))
     : (ratio >= 0.8 ? t.closeToLimit : t.underLimit)(Math.round(ratio * 100));
@@ -318,7 +394,7 @@ export function RateLimitPlanner({
   return (
     <section
       {...rest}
-      className={cn("@container w-full max-w-[47.5rem] overflow-x-auto rounded-[10px] bg-surface pb-5 pt-[18px] ring-card", className)}
+      className={cn("@container w-full max-w-[47.5rem] overflow-x-auto rounded-[10px] bg-surface pb-[18px] pt-[18px] ring-card", className)}
     >
       <header className="flex items-start gap-2 px-4 @max-[46rem]:flex-wrap">
         <div className="min-w-0 flex-1 @max-[46rem]:basis-full">
@@ -330,7 +406,7 @@ export function RateLimitPlanner({
           className={cn(
             "mt-px inline-flex h-[22px] items-center rounded-[7px] px-2 text-[12px] font-medium tabular-nums transition-colors duration-200",
             tone === "danger" && "bg-danger-bg text-[#f08a7d]",
-            tone === "warning" && "bg-[#f2a15c]/14 text-[#ffb35c]",
+            tone === "warning" && "bg-[#f2a15c]/14 text-[#ffb35c] light:text-[#b25e00]",
             tone === "success" && "bg-[#7dcf9f]/14 text-[#7dcf9f]",
           )}
         >
@@ -339,9 +415,9 @@ export function RateLimitPlanner({
         {spreadLabel && (
           <button
             type="button"
-            disabled={model.fit === null}
+            disabled={runs.every((r) => r.running)}
             onClick={() => {
-              if (selected && model.fit !== null) animateTo(selected.id, model.fit, 450);
+              spreadOut(700);
               onSpreadOut?.();
             }}
             className="-mt-0.5 inline-flex h-7 items-center gap-1.5 rounded-[7px] bg-surface pl-[7.5px] pr-[10.5px] text-[12.5px] font-medium text-white/90 ring-card transition-[box-shadow] duration-[160ms] hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_0_rgb(0_0_0/0.4)] disabled:pointer-events-none [&_svg]:size-4 [&_svg]:text-white/46"
@@ -398,7 +474,11 @@ export function RateLimitPlanner({
           <line x1={xOf(now)} x2={xOf(now)} y1="-2" y2={BASE} stroke="#7d7d82" />
         </svg>
 
-        <span className="absolute top-[-19px] -translate-x-1/2 whitespace-nowrap text-[11px] font-medium leading-[14px] text-white/46" style={{ left: xOf(now) }}>
+        <span
+          ref={nowRef}
+          className={cn("absolute top-[-19px] -translate-x-1/2 whitespace-nowrap text-[11px] font-medium leading-[14px] text-white/46", nowCovered && "opacity-0")}
+          style={{ left: xOf(now) }}
+        >
           {nowLabel} {fmtTime(now)}
         </span>
         {marker && (
@@ -411,7 +491,7 @@ export function RateLimitPlanner({
             {softLimit}k
           </span>
         )}
-        <span className="absolute -translate-x-full whitespace-nowrap text-[11px] leading-[14px] text-[#ff8a7a]" style={{ left: -10, top: LIMIT_Y - 7 }}>
+        <span className="absolute -translate-x-full whitespace-nowrap text-[11px] leading-[14px] text-[#ff8a7a] light:text-[#c4320a]" style={{ left: -10, top: LIMIT_Y - 7 }}>
           {limit}k
         </span>
         {ticks.map((tick, i) => (
@@ -425,13 +505,14 @@ export function RateLimitPlanner({
         ))}
         <i
           aria-hidden
-          className={cn("absolute size-[7px] rounded-[50%] bg-surface", over ? "[box-shadow:inset_0_0_0_1.5px_#f0766a]" : "[box-shadow:inset_0_0_0_1.5px_rgb(255_255_255/0.2)]")}
+          className={cn("absolute size-[7px] rounded-[50%] bg-surface", over ? "[box-shadow:inset_0_0_0_1.5px_#f0766a]" : "[box-shadow:inset_0_0_0_1.5px_rgb(255_255_255/0.2)] light:[box-shadow:inset_0_0_0_1.5px_rgb(0_0_0/0.13)]")}
           style={{ left: peakX - 3.5, top: peakY - 3.5 }}
         />
         <b
+          ref={chipRef}
           className={cn(
             "pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded-[5px] px-[7px] text-[11.5px] font-medium leading-5 transition-colors duration-300",
-            over ? "bg-[#4a2a26] text-[#f5978b]" : "bg-[#303032] text-white/90",
+            over ? "bg-[#4a2a26] text-[#f5978b]" : "bg-[#303032] text-white/90 light:bg-[#f0f0f0]",
           )}
           style={{ left: Math.min(W - 60, Math.max(60, peakX)), top: peakY - 27 }}
         >
@@ -439,14 +520,12 @@ export function RateLimitPlanner({
         </b>
       </div>
 
-      <div role="group" aria-label={t.scheduledRuns} className="relative mr-4 mt-[27px] pb-[5px]">
-        <svg aria-hidden width={W} height={runs.length * 34} className="pointer-events-none absolute top-0" style={{ left: LEFT }}>
-          {ticks.slice(1).map((tick) => (
-            <line key={tick} x1={xOf(tick)} x2={xOf(tick)} y1="0" y2="100%" stroke="rgb(255 255 255 / 0.06)" />
-          ))}
-          {marker && <line x1={xOf(marker.time)} x2={xOf(marker.time)} y1="0" y2="100%" stroke="#4a4a4e" strokeDasharray="1.5 2.5" />}
-          <line x1={xOf(now)} x2={xOf(now)} y1="0" y2="100%" stroke="#7d7d82" />
-        </svg>
+      <div
+        role="group"
+        aria-label={t.scheduledRuns}
+        className="relative mr-4 mt-[27px] pb-[5px] before:pointer-events-none before:absolute before:top-0 before:left-0 before:h-[var(--lanes-h)] before:w-full before:content-[''] before:[background:var(--lanes)]"
+        style={{ "--lanes": lanes, "--lanes-h": `${runs.length * 34}px` } as CSSProperties}
+      >
         {runs.map((run) => {
           const start = starts[run.id] ?? run.start;
           const isSelected = run.id === selectedId;
@@ -456,7 +535,7 @@ export function RateLimitPlanner({
           return (
             <div
               key={run.id}
-              className="relative flex h-[34px] items-center transition-colors duration-200"
+              className="group/row relative flex h-[34px] items-center transition-colors duration-[160ms]"
               style={isSelected && !run.running ? { background: `color-mix(in srgb, ${run.color} 5%, transparent)` } : undefined}
             >
               <div className="flex w-[184px] shrink-0 items-center pl-[18px]">
@@ -486,15 +565,22 @@ export function RateLimitPlanner({
                 onPointerCancel={() => (drag.current = null)}
                 className={cn(
                   "absolute top-[9px] flex h-4 touch-none select-none items-center justify-end overflow-hidden rounded-[5px] pr-1.5 text-[10.5px] font-medium tabular-nums transition-[box-shadow,background-color] duration-[160ms]",
-                  run.running ? "cursor-default" : "cursor-grab active:cursor-grabbing",
+                  run.running
+                    ? "cursor-default bg-white/4 text-white/46 [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.2)] light:bg-black/3 light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.13)]"
+                    : "cursor-grab text-(--bar-fg) active:cursor-grabbing light:text-(--bar-fg-light)",
                 )}
-                style={{
-                  left: LEFT + xOf(start),
-                  width: run.duration * PX,
-                  color: run.running ? "rgb(255 255 255 / 0.46)" : `color-mix(in srgb, ${run.color} ${isSelected ? 87 : 72}%, white)`,
-                  boxShadow: run.running ? "inset 0 0 0 0.5px rgb(255 255 255 / 0.2)" : `inset 0 0 0 0.5px color-mix(in srgb, ${tint} ${isSelected ? 50 : 30}%, transparent)`,
-                  background: `color-mix(in srgb, ${tint} ${run.running ? 4 : isSelected ? 15 : 8}%, transparent)`,
-                }}
+                style={
+                  {
+                    left: LEFT + xOf(start),
+                    width: run.duration * PX,
+                    ...(!run.running && {
+                      "--bar-fg": `color-mix(in srgb, ${run.color} ${isSelected ? 87 : 72}%, white)`,
+                      "--bar-fg-light": `color-mix(in srgb, ${run.color} ${isSelected ? 87 : 75}%, black)`,
+                      boxShadow: `inset 0 0 0 0.5px color-mix(in srgb, ${tint} ${isSelected ? 50 : 30}%, transparent)`,
+                      background: `color-mix(in srgb, ${tint} ${isSelected ? 15 : 8}%, transparent)`,
+                    }),
+                  } as CSSProperties
+                }
               >
                 {over && hatchTo > hatchFrom && (
                   <svg aria-hidden className="absolute inset-y-0 h-full animate-fade-in" style={{ left: (hatchFrom - start) * PX, width: (hatchTo - hatchFrom) * PX }}>
@@ -503,6 +589,20 @@ export function RateLimitPlanner({
                 )}
                 <span className="relative">{Math.round(run.peak)}k</span>
               </div>
+              {(onRemoveRun || onEditRun) && !run.running && (
+                <span className="invisible absolute right-0 top-[7px] z-10 flex gap-1 opacity-0 transition-[opacity,visibility] duration-[140ms] group-hover/row:visible group-hover/row:opacity-100 group-focus-within/row:visible group-focus-within/row:opacity-100">
+                  {onRemoveRun && (
+                    <button type="button" aria-label={t.removeRun(run.name)} onClick={() => onRemoveRun(run.id)} className={rowAction}>
+                      <Minus aria-hidden className="size-3" />
+                    </button>
+                  )}
+                  {onEditRun && (
+                    <button type="button" aria-label={t.editRun(run.name)} onClick={() => onEditRun(run.id)} className={rowAction}>
+                      <PencilLine aria-hidden className="size-3" />
+                    </button>
+                  )}
+                </span>
+              )}
             </div>
           );
         })}
@@ -518,7 +618,7 @@ export function RateLimitPlanner({
         )}
       </div>
 
-      <div className="mt-[19px] flex min-h-[15px] items-center gap-3 pl-4 pr-[0.6875rem] text-[12.5px] leading-[15px] text-white/46" aria-live="polite">
+      <div className="mt-[18px] flex min-h-[15px] items-center gap-3 pl-4 pr-[0.6875rem] text-[12.5px] leading-[15px] text-white/46" aria-live="polite">
         {over && selected && model.fit !== null ? (
           <>
             <p className="min-w-0 flex-1 truncate">
@@ -533,8 +633,8 @@ export function RateLimitPlanner({
             </button>
           </>
         ) : (
-          <p className="min-w-0 flex-1 truncate tabular-nums">
-            {t.projection(Math.round(ratio * (1 + paceDelta) * 100), fmtTime(model.peakAt), paceDelta)}
+          <p className="min-w-0 truncate leading-[18px] tabular-nums">
+            {projection.split(/(\d+(?:[.,]\d+)?\s?%)/).map((part, i) => (i % 2 ? <span key={i}>{part}</span> : part))}
           </p>
         )}
       </div>

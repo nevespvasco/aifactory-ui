@@ -39,8 +39,10 @@ export interface ApprovalGate {
   holds?: string[];
   /** Label of the secondary action ("Ask for changes", "Edit"). */
   secondaryLabel?: string;
-  /** Steps the agent already took before asking, listed above the actions. */
+  /** Steps the agent already took before asking, listed under "Full context". */
   steps?: string[];
+  /** Files or systems the gate touches, listed under "Full context" as chips. */
+  touches?: string[];
 }
 
 export interface DecidedGate {
@@ -56,6 +58,10 @@ export interface DecidedGate {
   time: string;
   /** Optional note shown when the row is expanded. */
   detail?: string;
+  /** Steps taken before the gate, shown when the row is expanded. */
+  steps?: string[];
+  /** Files or systems the gate touched, shown when the row is expanded. */
+  touches?: string[];
 }
 
 /** Every piece of UI text, so the panel can be translated. Entries with counts are functions. */
@@ -120,8 +126,12 @@ export interface ApprovalGatesLabels {
   requestsWaiting: (open: number, position: number) => string;
   /** Accessible name of the list of earlier steps. */
   stepsBefore: string;
-  /** Screen-reader announcement after a decision. */
-  decisionAnnouncement: (decision: "approved" | "rejected", title: string) => string;
+  /** Heading above the list of earlier steps. */
+  beforeThis: string;
+  /** Heading above the files a gate touches. */
+  touches: string;
+  /** Screen-reader announcement after a decision; `left` is the number of gates still open. */
+  decisionAnnouncement: (decision: "approved" | "rejected", title: string, left: number) => string;
   /** Time shown on a gate decided in this session. */
   justNow: string;
   /** Expanded note of a decided row without a `detail`. */
@@ -174,12 +184,17 @@ export interface ApprovalGatesProps extends Omit<HTMLAttributes<HTMLElement>, "t
   onSecondary?: (gate: ApprovalGate) => void;
   /** Called with the note when a gate is approved from the "Ask for changes" form. */
   onApproveWithChanges?: (gate: ApprovalGate, note: string) => void;
+  /** Decides the gate on screen by itself after `afterMs` (the self-playing demo of the recording). */
+  autoDecide?: { afterMs: number; decision: "approved" | "rejected" };
 }
 
 const label = "text-[0.625rem] font-medium uppercase leading-3 tracking-[0.05em] text-white/45";
+const heading = "block text-[0.625rem] font-medium uppercase leading-4 tracking-[0.05em] text-white/45";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const NONE: DecidedGate[] = [];
-const mono = "font-[ui-monospace,SFMono-Regular,Menlo,monospace]";
+const mono = "[font-family:ui-monospace,SFMono-Regular,Menlo,monospace]";
+const hidden = "absolute size-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)]";
+const collapse = "grid [transition:grid-template-rows_0.3s_var(--ease-grow),opacity_0.2s_ease]";
 
 const defaultLabels: ApprovalGatesLabels = {
   waitingOnYou: "Waiting on you",
@@ -217,7 +232,10 @@ const defaultLabels: ApprovalGatesLabels = {
   requestsWaiting: (n, i) => `${plural(n, "request", "requests")} waiting – ${i} of ${n}`,
   waitingForYou: (title) => `${title} – waiting for you`,
   stepsBefore: "Steps before this",
-  decisionAnnouncement: (decision, title) => `${decision === "approved" ? "Approved" : "Rejected"}: ${title}`,
+  beforeThis: "Before this",
+  touches: "Touches",
+  decisionAnnouncement: (decision, title, left) =>
+    `${decision === "approved" ? "Approved" : "Rejected"}: ${title}.${left ? ` ${plural(left, "request", "requests")} left` : ""}`,
   justNow: "just now",
   decidedDetail: (decision, time) => `${decision === "approved" ? "Approved" : "Rejected"} by you ${time}.`,
 };
@@ -229,7 +247,7 @@ function Preview({ preview, open, labels }: { preview: GatePreview; open: boolea
       {preview.type === "diff" ? (
         <div
           className={cn(
-            "mt-2 overflow-hidden rounded-[8px] bg-white/4 text-[11.5px] leading-[18px] ring-inset-soft transition-[max-height] duration-300 ease-out-quint",
+            "mt-2 overflow-hidden rounded-[8px] bg-white/4 text-[11.5px] leading-[18px] ring-inset-soft transition-[max-height] duration-300 ease-grow",
             mono,
             open ? "max-h-[26.25rem] overflow-y-auto" : "max-h-[128px]",
           )}
@@ -238,29 +256,72 @@ function Preview({ preview, open, labels }: { preview: GatePreview; open: boolea
           aria-label={labels.diff(preview.file)}
         >
           {preview.file && <p className="px-[10px] pb-1.5 pt-[7px] text-[11px] leading-[13px] text-white/45">{preview.file}</p>}
-          <pre>
+          <pre className={cn("pb-1.5", mono)}>
             {preview.lines.map((l, i) => (
               <span
                 key={i}
                 className={cn(
                   "relative block whitespace-pre pl-[22px]",
-                  l.type === "add" && "bg-[#7dcf9f]/10 text-[#5fc88a]",
-                  l.type === "remove" && "bg-[#ff6b5f]/10 text-[#ff8a7a]",
+                  l.type === "add" && "bg-[#7dcf9f]/10 text-[#5fc88a] light:text-[#145c35]",
+                  l.type === "remove" && "bg-[#ff6b5f]/10 text-[#ff8a7a] light:text-[#c4320a]",
                   l.type === "context" && "text-white/90",
                 )}
               >
                 <span aria-hidden className="absolute left-2 select-none">
                   {l.type === "add" ? "+" : l.type === "remove" ? "−" : " "}
                 </span>
-                <span className="sr-only left-[9px] top-0">{l.type === "add" ? labels.added : l.type === "remove" ? labels.removed : ""}</span>
+                <span className={cn(hidden, "left-2 top-0")}>{l.type === "add" ? labels.added : l.type === "remove" ? labels.removed : ""}</span>
                 {l.text}
               </span>
             ))}
           </pre>
         </div>
       ) : (
-        <div className="mt-2 whitespace-pre-line rounded-[8px] bg-white/4 px-2.5 py-2 text-[12px] leading-[18px] text-white/90 ring-inset-soft">
+        <pre className="mt-2 whitespace-pre-wrap rounded-[8px] bg-white/4 px-2.5 py-2 font-sans text-[12px] leading-[18px] text-white/90 ring-inset-soft">
           {preview.paragraphs.join("\n\n")}
+        </pre>
+      )}
+    </div>
+  );
+}
+
+function Details({
+  context,
+  steps,
+  touches,
+  labels,
+}: {
+  context?: string;
+  steps?: string[];
+  touches?: string[];
+  labels: ApprovalGatesLabels;
+}) {
+  return (
+    <div className="space-y-2.5">
+      {context && <p className="text-[12px] leading-[18px] text-white/45">{context}</p>}
+      {steps && steps.length > 0 && (
+        <div>
+          <span className={heading}>{labels.beforeThis}</span>
+          <ol tabIndex={0} aria-label={labels.stepsBefore} className="mt-1.5 space-y-0.5 rounded-[4px] text-[12px] text-white/62">
+            {steps.map((step) => (
+              <li key={step} className="flex h-[18px] items-center gap-2">
+                <Check className="size-3 shrink-0 text-white/28" strokeWidth={2} aria-hidden />
+                {step}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {touches && touches.length > 0 && (
+        <div>
+          <span className={heading}>{labels.touches}</span>
+          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+            {touches.map((file) => (
+              <li key={file} className={cn("inline-flex h-5 items-center rounded-[5px] bg-white/5 px-[10.5px] text-[11px] text-white/62", mono)}>
+                {file}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>
@@ -290,6 +351,7 @@ export function ApprovalGates({
   onReject,
   onSecondary,
   onApproveWithChanges,
+  autoDecide,
   className,
   ...rest
 }: ApprovalGatesProps) {
@@ -311,7 +373,6 @@ export function ApprovalGates({
   const [announcement, setAnnouncement] = useState("");
   const [askingId, setAskingId] = useState<string | null>(null);
   const [note, setNote] = useState("");
-  const [settled, setSettled] = useState(false);
   const [stopped, setStopped] = useState<string | null>(null);
   const [openRow, setOpenRow] = useControllableState<string | null>({ value: openDecidedId, defaultValue: defaultOpenDecidedId, onChange: onOpenDecidedChange });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -334,51 +395,64 @@ export function ApprovalGates({
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  // A gate the app already removed in onApprove/onReject stays on screen until its exit animation ends.
-  const position = Math.min(index, gates.length - 1);
-  const current = gates[position] ?? leaving?.gate;
-  const peekIndex = gates.length > 1 ? (position + 1 < gates.length ? position + 1 : position - 1) : -1;
-  const peek = peekIndex >= 0 ? gates[peekIndex] : undefined;
-  const total = gates.length + decided.length;
-  const heldSteps = gates.reduce((n, g) => n + (g.holds?.length ?? 0), 0);
-  const runText = stopped ? t.runStopped(stopped) : gates.length === 0 ? t.runIdle : t.runPaused(heldSteps, gates.length);
+  // A decided gate leaves the screen at once; the lists report the change once its exit animation ends.
+  const open = leaving ? gates.filter((g) => g.id !== leaving.gate.id) : gates;
+  const shownDecided: DecidedGate[] =
+    leaving && !decided.some((d) => d.id === leaving.gate.id) ? [toDecided(leaving.gate, leaving.decision, t.justNow), ...decided] : decided;
+  const position = Math.max(0, Math.min(index, open.length - 1));
+  const current = open[position];
+  const peekIndex = open.length > 1 ? (position + 1 < open.length ? position + 1 : position - 1) : -1;
+  const peek = peekIndex >= 0 ? open[peekIndex] : undefined;
+  const total = open.length + shownDecided.length;
+  const heldSteps = open.reduce((n, g) => n + (g.holds?.length ?? 0), 0);
+  const stoppedAt = stopped ?? (leaving?.decision === "rejected" ? leaving.gate.title : null);
+  const runText = stoppedAt ? t.runStopped(stoppedAt) : open.length === 0 ? t.runIdle : t.runPaused(heldSteps, open.length);
 
-  const decide = (gate: ApprovalGate, decision: "approved" | "rejected", withNote?: string) => {
+  const decide = (gate: ApprovalGate, decision: "approved" | "rejected", withNote?: string, land = true) => {
     if (leaving) return;
     if (withNote !== undefined) onApproveWithChanges?.(gate, withNote);
     (decision === "approved" ? onApprove : onReject)?.(gate);
+    const left = gates.filter((g) => g.id !== gate.id).length;
     setLeaving({ gate, decision });
-    setAnnouncement(t.decisionAnnouncement(decision, gate.title));
+    setFresh(land ? gate.id : null);
+    setAskingId(null);
+    setNote("");
+    setAnnouncement(t.decisionAnnouncement(decision, gate.title, left));
     timer.current = setTimeout(() => {
       setGates((g) => g.filter((x) => x.id !== gate.id));
-      setDecided((d) => [{ id: gate.id, title: gate.title, agentName: gate.agentName, decision, time: t.justNow }, ...d]);
-      setFresh(gate.id);
-      setSettled(true);
+      setDecided((d) => (d.some((x) => x.id === gate.id) ? d : [toDecided(gate, decision, t.justNow), ...d]));
       if (decision === "rejected") setStopped(gate.title);
-      setAskingId(null);
-      setNote("");
-      setIndex((i) => Math.max(0, Math.min(i, gates.length - 2)));
+      setIndex((i) => Math.max(0, Math.min(i, left - 1)));
       setContext(false);
       setLeaving(null);
     }, 360);
   };
 
+  const decideRef = useRef(decide);
+  decideRef.current = decide;
+  const currentRef = useRef(current);
+  currentRef.current = current;
+  useEffect(() => {
+    if (!autoDecide) return;
+    const handle = setTimeout(() => currentRef.current && decideRef.current(currentRef.current, autoDecide.decision, undefined, false), autoDecide.afterMs);
+    return () => clearTimeout(handle);
+  }, [autoDecide]);
+
   const go = (next: number) => {
     setIndex(next);
     setContext(false);
     setAskingId(null);
-    setSettled(false);
   };
   const pagerButton =
-    "flex size-6 items-center justify-center rounded-md text-white/45 transition-colors hover:bg-white/7 hover:text-white/90 disabled:pointer-events-none";
-  const isLeaving = current && leaving?.gate.id === current.id;
+    "flex size-6 items-center justify-center rounded-[6px] text-white/45 transition-colors hover:bg-white/7 hover:text-white/90 disabled:pointer-events-none";
   const asking = !!current && askingId === current.id;
   const badge = "inline-flex h-5 shrink-0 items-center rounded-[5px] px-[7px] text-[11.5px] font-medium";
+  const ghost = leaving?.gate;
 
   return (
     <section {...rest} aria-labelledby={`${id}-title`} className={cn("w-[35rem] max-w-full", className)}>
       <style href="ui-approval-gates-rise" precedence="default">
-        {"@keyframes ui-approval-gates-rise{from{opacity:.6;transform:translateY(-11px) scale(.96)}}@keyframes ui-approval-gates-leave{to{opacity:0;transform:scale(.96)}}@keyframes ui-approval-gates-li{from{opacity:0;transform:translateY(-10px) scale(.98)}}"}
+        {"@keyframes ui-approval-gates-rise{from{opacity:.6;transform:translateY(-11px) scale(.96)}}@keyframes ui-approval-gates-leave{to{opacity:0;transform:translateY(36px) scale(.96)}}@keyframes ui-approval-gates-li{from{opacity:0;transform:translateY(-10px) scale(.98)}}"}
       </style>
 
       <div className="rounded-xl bg-card ring-card">
@@ -390,23 +464,22 @@ export function ApprovalGates({
             className={cn(
               badge,
               "ml-auto gap-[5px]",
-              "transition-colors duration-200",
-              stopped ? "bg-[#ff3523]/17 text-[#ff8a7a]" : gates.length ? "bg-[#fb6a00]/14 text-[#ffb35c]" : "bg-[#7dcf9f]/14 text-[#5fc88a]",
+              stoppedAt ? "bg-[#ff3523]/17 text-[#ff8a7a] light:text-[#c4320a]" : open.length ? "bg-[#fb6a00]/14 text-[#ffb35c] light:text-[#b25e00]" : "bg-[#7dcf9f]/14 text-[#5fc88a] light:text-[#145c35]",
             )}
           >
-            {!stopped && <span className={cn("size-1.5 rounded-[50%] bg-current", gates.length > 0 && "animate-pulse")} aria-hidden />}
-            {stopped ? t.stopped : gates.length ? t.waitingOnYou : t.allClear}
+            {!stoppedAt && <span className={cn("size-1.5 rounded-[50%] bg-current", open.length > 0 && "animate-pulse")} aria-hidden />}
+            {stoppedAt ? t.stopped : open.length ? t.waitingOnYou : t.allClear}
           </span>
         </header>
         <dl className="flex h-[57px] items-stretch px-3 py-3" aria-live="polite">
           <div className="w-[7.5rem]">
             <dt className={label}>{t.waitingOnYou}</dt>
-            <dd className="mt-[5px] text-[0.8125rem] font-medium tabular-nums leading-4 text-white/90">{gates.length}</dd>
+            <dd className="mt-[5px] text-[0.8125rem] font-medium tabular-nums leading-4 text-white/90">{open.length}</dd>
           </div>
           <div className="w-[6.125rem] border-l border-line pl-3">
             <dt className={label}>{t.decided}</dt>
             <dd className="mt-[5px] text-[0.8125rem] font-medium tabular-nums leading-4 text-white/90">
-              {decided.length}/{total}
+              {shownDecided.length}/{total}
             </dd>
           </div>
           <div className="min-w-0 flex-1 border-l border-line pl-3">
@@ -416,29 +489,26 @@ export function ApprovalGates({
         </dl>
       </div>
 
-      <div role="group" aria-label={t.requestsWaiting(gates.length, position + 1)} className="relative mt-3.5 pt-[22px]">
+      <div role="group" aria-label={t.requestsWaiting(open.length, position + 1)} className="relative mt-3.5 pt-[22px]">
         {peek && (
           <button
             type="button"
             disabled={!!leaving}
             onClick={() => go(peekIndex)}
-            className="absolute inset-x-3.5 top-[11px] h-[321px] rounded-[13.5px] bg-card px-[15px] pt-[9.5px] text-left ring-card"
+            className="absolute inset-x-3.5 top-[11px] flex h-[321px] flex-col rounded-[13.5px] bg-card px-[15px] text-left opacity-[0.78] ring-card"
           >
-            <span className="block truncate text-[0px] leading-[15px] text-white/45">{peek.title}</span>
+            <span className="block truncate pt-[9.5px] text-[0px] leading-[1px] text-white/62">{peek.title}</span>
           </button>
         )}
         {current ? (
           <section
             key={current.id}
             aria-label={t.waitingForYou(current.title)}
-            className={cn(
-              "relative flex min-h-[21.125rem] flex-col rounded-[14px] bg-card px-4 pb-[14px] pt-[14px] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)]",
-              !settled && "animate-[ui-approval-gates-rise_0.38s_cubic-bezier(0.32,0.72,0.24,1)_both]",
-            )}
+            className="relative flex min-h-[21.125rem] animate-[ui-approval-gates-rise_0.38s_cubic-bezier(0.32,0.72,0.24,1)_both] flex-col rounded-[14px] bg-card px-4 pb-[14px] pt-[14px] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.07),0_1px_2px_0_rgb(0_0_0/0.05),0_10px_28px_-12px_rgb(0_0_0/0.16)]"
           >
             <div className="flex h-5 items-center gap-2">
               {current.agentIcon && (
-                <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-card text-[0.6875rem] text-white/62 ring-card [&_svg]:size-3">
+                <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-card text-[9px] font-semibold leading-none text-white/62 ring-card [&_svg]:size-3">
                   {current.agentIcon}
                 </span>
               )}
@@ -446,13 +516,13 @@ export function ApprovalGates({
                 <span className="text-white/62">{current.agentName}</span> · {current.kind} · {current.time}
               </p>
               {current.blocking && (
-                <span className={cn(badge, "gap-1 bg-[#fb6a00]/14 text-[#ffb35c]")}>
+                <span className={cn(badge, "gap-1 bg-[#fb6a00]/14 text-[#ffb35c] light:text-[#b25e00]")}>
                   <Lock className="size-[11px]" strokeWidth={2} aria-hidden />
                   {t.blocking}
                 </span>
               )}
             </div>
-            <div className={cn("mt-[11px]", isLeaving && "animate-[ui-approval-gates-leave_0.36s_cubic-bezier(0.32,0.72,0.24,1)_both]")}>
+            <div className="mt-[11px]">
               <h4 className="text-[0.9375rem] font-medium leading-[19px] text-white">{current.title}</h4>
               {current.description && <p className="mt-[13px] text-[12.5px] leading-[15px] text-white/62">{current.description}</p>}
             </div>
@@ -475,41 +545,38 @@ export function ApprovalGates({
                 </div>
               )
             )}
-            {(current.context || current.preview || current.steps?.length) && (
-              <div className="mt-2">
-                <button
-                  type="button"
-                  aria-expanded={context}
-                  onClick={() => setContext((c) => !c)}
-                  className="-ml-1.5 inline-flex h-[22px] items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-white/62 transition-colors hover:bg-white/7 hover:text-white/90"
-                >
-                  {context ? t.lessContext : t.fullContext}
-                  <ChevronDown className={cn("size-3 text-white/28 transition-transform duration-200 ease-out-quint", context && "rotate-180")} strokeWidth={1.75} />
-                </button>
-                {context && (
-                  <div className="mt-2 animate-[ui-fade_0.2s_ease_both] space-y-2">
-                    {current.context && <p className="text-[12px] leading-[18px] text-white/45">{current.context}</p>}
+            {(current.context || current.preview || current.steps?.length || current.touches?.length) && (
+              <div className="mt-[11px]">
+                <div className="flex h-4 items-center">
+                  <button
+                    type="button"
+                    aria-expanded={context}
+                    aria-controls={`${id}-context`}
+                    onClick={() => setContext((c) => !c)}
+                    className="-ml-1.5 inline-flex h-[22px] items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-white/62 transition-colors hover:bg-white/7 hover:text-white/90"
+                  >
+                    {context ? t.lessContext : t.fullContext}
+                    <span aria-hidden className={cn("block text-white/28 transition-transform duration-[240ms] ease-grow", context && "[transform:rotate(180deg)]")}>
+                      <ChevronDown className="size-3" strokeWidth={1.75} />
+                    </span>
+                  </button>
+                </div>
+                <div id={`${id}-context`} className={cn(collapse, context ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
+                  <div className="min-h-0 overflow-hidden">
+                    <div className="pb-2.5">
+                      <Details context={current.context} steps={current.steps} touches={current.touches} labels={t} />
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
-            )}
-
-            {current.steps && current.steps.length > 0 && (
-              <ul tabIndex={0} aria-label={t.stepsBefore} className={cn("space-y-1 text-[12px] leading-[15px] text-white/45", context ? "mt-2" : "sr-only")}>
-                {current.steps.map((step) => (
-                  <li key={step} className="flex items-center gap-2">
-                    <Check className="size-3 shrink-0 text-white/28" strokeWidth={2} aria-hidden />
-                    {step}
-                  </li>
-                ))}
-              </ul>
             )}
 
             <div className="mt-auto flex items-center gap-1.5 pt-2.5">
               {asking ? (
                 <>
-                  <span className="flex-1" />
+                  <span key="gap" className="flex-1" />
                   <button
+                    key="cancel"
                     type="button"
                     disabled={!!leaving}
                     onClick={() => {
@@ -521,10 +588,11 @@ export function ApprovalGates({
                     {t.cancel}
                   </button>
                   <button
+                    key="approve-with-changes"
                     type="button"
                     disabled={!!leaving || note.trim() === ""}
                     onClick={() => decide(current, "approved", note.trim())}
-                    className="inline-flex h-[30px] items-center rounded-[7px] bg-white/92 px-3 text-[0.8125rem] font-medium text-[#141416] hover:opacity-[0.88] disabled:pointer-events-none disabled:opacity-40"
+                    className="inline-flex h-[30px] items-center rounded-[7px] bg-white/92 px-3 text-[0.8125rem] font-medium text-[#141416] light:bg-[#1f1f1f] light:text-[#fcfcfc] hover:opacity-[0.88] disabled:pointer-events-none disabled:opacity-40"
                   >
                     {t.approveWithChanges}
                   </button>
@@ -532,19 +600,21 @@ export function ApprovalGates({
               ) : (
                 <>
                   <button
+                    key="secondary"
                     type="button"
                     disabled={!!leaving}
                     onClick={() => {
                       onSecondary?.(current);
                       setAskingId(current.id);
                     }}
-                    className="inline-flex h-[30px] items-center gap-1.5 rounded-[7px] px-1.5 text-[0.8125rem] font-medium text-white/62 transition-[background-color] hover:bg-white/7 hover:text-white/90 disabled:pointer-events-none"
+                    className="inline-flex h-[30px] items-center gap-1.5 rounded-[7px] px-1.5 text-[0.8125rem] font-medium text-white/62 transition-colors hover:bg-white/7 hover:text-white/90 disabled:pointer-events-none"
                   >
                     <Pencil className="size-3.5 text-white/45" strokeWidth={1.5} aria-hidden />
                     {current.secondaryLabel ?? t.askForChanges}
                   </button>
-                  <span className="flex-1" />
+                  <span key="gap" className="flex-1" />
                   <button
+                    key="reject"
                     type="button"
                     disabled={!!leaving}
                     onClick={() => decide(current, "rejected")}
@@ -553,10 +623,11 @@ export function ApprovalGates({
                     {t.reject}
                   </button>
                   <button
+                    key="approve"
                     type="button"
                     disabled={!!leaving}
                     onClick={() => decide(current, "approved")}
-                    className="inline-flex h-[30px] items-center rounded-[7px] bg-white/92 px-3 text-[0.8125rem] font-medium text-[#141416] transition-opacity hover:opacity-[0.88] disabled:pointer-events-none"
+                    className="inline-flex h-[30px] items-center rounded-[7px] bg-white/92 px-3 text-[0.8125rem] font-medium text-[#141416] light:bg-[#1f1f1f] light:text-[#fcfcfc] transition-opacity hover:opacity-[0.88] disabled:pointer-events-none"
                   >
                     {t.approve}
                   </button>
@@ -566,56 +637,76 @@ export function ApprovalGates({
           </section>
         ) : (
           <div className="flex min-h-[7.5rem] animate-fade-in flex-col items-center justify-center rounded-[0.875rem] border border-dashed border-line-strong text-[0.8125rem] text-white/45">
-            <Check className="mb-2 size-4 text-[#5fc88a]" strokeWidth={2} aria-hidden />
+            <Check className="mb-2 size-4 text-[#5fc88a] light:text-[#145c35]" strokeWidth={2} aria-hidden />
             {t.nothingWaiting}
+          </div>
+        )}
+        {ghost && (
+          <div
+            key={ghost.id}
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-[22px] z-10 rounded-[14px] bg-card px-4 pb-4 pt-[14px] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.07),0_1px_2px_0_rgb(0_0_0/0.05),0_10px_28px_-12px_rgb(0_0_0/0.16)] animate-[ui-approval-gates-leave_0.36s_cubic-bezier(0.32,0.72,0.24,1)_both]"
+          >
+            <div className="flex h-5 items-center gap-2">
+              {ghost.agentIcon && (
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-card text-[9px] font-semibold leading-none text-white/62 ring-card [&_svg]:size-3">
+                  {ghost.agentIcon}
+                </span>
+              )}
+              <p className="min-w-0 flex-1 truncate text-[12px] leading-[15px] text-white/45">
+                <span className="text-white/62">{ghost.agentName}</span> · {ghost.kind} · {ghost.time}
+              </p>
+            </div>
+            <p className="mt-[11px] text-[0.9375rem] font-medium leading-[19px] text-white">{ghost.title}</p>
           </div>
         )}
       </div>
 
-      {current && (
-        <div className="mt-[11px] flex h-6 items-center gap-2 pl-0.5">
-          {current.holds && current.holds.length > 0 && (
-            <p key={current.id} className={cn("flex min-w-0  items-center gap-1.5 text-[12px] leading-4 text-white/45", !settled && "animate-[ui-fade_0.3s_ease_both]")}>
-              <Lock className="size-[11px] shrink-0 text-[#ffb35c]" strokeWidth={2} aria-hidden />
-              <span className="truncate">
-                <span className="text-[#ffb35c]">{t.holds(current.holds.length)} </span>
-                {current.holds.join(", ")}
+      {(current || ghost) && (
+        <div className="mt-[11px] flex h-6 items-center gap-3 pl-0.5">
+          {gates.length > 1 && (
+            <nav aria-label={t.pendingGates} className="order-last ml-auto shrink-0">
+              <div className={cn("flex items-center text-[12px] tabular-nums text-white/45 transition-opacity duration-200", open.length < 2 && "opacity-0")}>
+                <button type="button" aria-label={t.previousGate} disabled={!!leaving} onClick={() => go((position - 1 + open.length) % open.length)} className={pagerButton}>
+                  <ChevronLeft className="size-3" strokeWidth={1.75} />
+                </button>
+                <span aria-live="polite" className="px-[7px]">
+                  {t.pageOf(Math.min(index, gates.length - 1) + 1, gates.length)}
+                </span>
+                <button type="button" aria-label={t.nextGate} disabled={!!leaving} onClick={() => go((position + 1) % open.length)} className={pagerButton}>
+                  <ChevronRight className="size-3" strokeWidth={1.75} />
+                </button>
+              </div>
+            </nav>
+          )}
+          {current?.holds && current.holds.length > 0 && (
+            <p key={current.id} className="flex min-w-0 flex-1 animate-[ui-fade_0.3s_ease_both] items-center gap-1.5 text-[12px] leading-4">
+              <Lock className="size-[11px] shrink-0 text-[#ffb35c] light:text-[#b25e00]" strokeWidth={2} aria-hidden />
+              <span className="truncate text-[#ffb35c] light:text-[#b25e00]">
+                {`${t.holds(current.holds.length)} `}
+                <span className="text-white/45">{current.holds.join(", ")}</span>
               </span>
             </p>
-          )}
-          {gates.length > 1 && (
-            <nav
-              aria-label={t.pendingGates}
-              className={cn("ml-auto flex shrink-0 items-center text-[12px] tabular-nums text-white/45 transition-opacity duration-200", leaving && "opacity-0")}
-            >
-              <button type="button" aria-label={t.previousGate} disabled={!!leaving} onClick={() => go((position - 1 + gates.length) % gates.length)} className={pagerButton}>
-                <ChevronLeft className="size-3" strokeWidth={1.75} />
-              </button>
-              <span aria-live="polite" className="px-[7px]">
-                {t.pageOf(position + 1, gates.length)}
-              </span>
-              <button type="button" aria-label={t.nextGate} disabled={!!leaving} onClick={() => go((position + 1) % gates.length)} className={pagerButton}>
-                <ChevronRight className="size-3" strokeWidth={1.75} />
-              </button>
-            </nav>
           )}
         </div>
       )}
 
-      {decided.length > 0 && (
+      {shownDecided.length > 0 && (
         <div className="mt-[9px]">
           <p className={label}>{t.decided}</p>
           <ul className="mt-2 space-y-1">
-            {decided.map((d) => {
+            {shownDecided.map((d) => {
               const open = openRow === d.id;
+              const hasDetails = !!(d.steps?.length || d.touches?.length);
               return (
                 <li
                   key={d.id}
-                  className={cn("rounded-[9px] bg-card ring-card", d.id === fresh && "animate-[ui-approval-gates-li_0.42s_cubic-bezier(0.32,0.72,0.24,1)_both]")}
+                  className={cn("rounded-[9px] bg-card ring-card", d.id === fresh && "animate-[ui-approval-gates-li_0.42s_cubic-bezier(0.32,0.72,0.24,1)_0.12s_both]")}
                 >
                   <button
                     type="button"
                     aria-expanded={open}
+                    aria-controls={`${id}-${d.id}`}
                     onClick={() => setOpenRow(open ? null : d.id)}
                     className="flex h-8 w-full items-center gap-2 rounded-[9px] px-[9px] text-left text-[0.75rem] transition-colors hover:bg-white/4"
                   >
@@ -623,37 +714,49 @@ export function ApprovalGates({
                       aria-hidden
                       className={cn(
                         "flex size-3.5 shrink-0 items-center justify-center rounded-[50%]",
-                        d.decision === "approved" ? "bg-white/7 text-white/45" : "bg-[#ff3523]/17 text-[#ff8a7a]",
+                        d.decision === "approved" ? "bg-white/7 text-white/45" : "bg-[#ff3523]/17 text-[#ff8a7a] light:text-[#c4320a]",
                       )}
                     >
                       {d.decision === "approved" ? <Check className="size-2.5" strokeWidth={2.5} /> : <X className="size-2.5" strokeWidth={2.5} />}
                     </span>
                     <span className="min-w-0 flex-1 truncate font-medium text-white/90">{d.title}</span>
                     <span className="shrink-0 text-[11.5px] text-white/45">{d.agentName}</span>
-                    <span className="shrink-0 text-[11.5px] text-white/62">
-                      {d.decision === "approved" ? (
-                        t.approved
-                      ) : (
-                        <span className="rounded-[5px] bg-[#ff3523]/17 px-1.5 py-0.5 text-[11px] font-medium text-[#ff8a7a]">{t.stoppedRun}</span>
-                      )}
-                      <span className="text-white/28"> · {d.time}</span>
-                    </span>
+                    {d.decision === "approved" ? (
+                      <span className="shrink-0 text-[11.5px] text-white/62">
+                        {t.approved}
+                        <span className="text-white/28"> · {d.time}</span>
+                      </span>
+                    ) : (
+                      <span className="shrink-0 text-[11.5px] text-white/62">
+                        <span className="rounded-[5px] bg-[#ff3523]/17 px-1.5 py-0.5 text-[11px] font-medium text-[#ff8a7a] light:text-[#c4320a]">{t.stoppedRun}</span>
+                        <span className="text-white/28"> · {d.time}</span>
+                      </span>
+                    )}
                     <span aria-hidden className={cn("shrink-0 text-white/28 transition-transform duration-[240ms] ease-grow", open && "[transform:rotate(180deg)]")}>
                       <ChevronDown className="size-3" strokeWidth={1.75} />
                     </span>
                   </button>
-                  {open && (
-                    <p className="animate-[ui-fade_0.2s_ease_both] border-t border-line px-[0.625rem] py-2 text-[0.78125rem] leading-[1.125rem] text-white/45">
-                      {d.detail ?? t.decidedDetail(d.decision, d.time)}
-                    </p>
-                  )}
+                  <div id={`${id}-${d.id}`} className={cn(collapse, open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
+                    <div className="min-h-0 overflow-hidden" inert={!open}>
+                      <div className="pb-2 pl-[31px] pr-2.5 pt-1">
+                        {(d.detail || !hasDetails) && (
+                          <p className="py-1 text-[0.78125rem] leading-[1.125rem] text-white/45">{d.detail ?? t.decidedDetail(d.decision, d.time)}</p>
+                        )}
+                        <Details steps={d.steps} touches={d.touches} labels={t} />
+                      </div>
+                    </div>
+                  </div>
                 </li>
               );
             })}
           </ul>
         </div>
       )}
-      <span role="status" className="sr-only">{announcement}</span>
+      <span role="status" className="sr-only text-[13px] text-white/62">{announcement}</span>
     </section>
   );
+}
+
+function toDecided(gate: ApprovalGate, decision: "approved" | "rejected", time: string): DecidedGate {
+  return { id: gate.id, title: gate.title, agentName: gate.agentName, decision, time, steps: gate.steps, touches: gate.touches };
 }

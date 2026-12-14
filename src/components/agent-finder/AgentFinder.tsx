@@ -36,6 +36,8 @@ export interface FinderStat {
   icon?: ReactNode;
   /** While `autoPlay` is on, a numeric value grows by this amount on every tick. */
   increment?: number;
+  /** Formats a numeric value of this row (e.g. a cost), in place of the window's number format. */
+  format?: (value: number) => string;
 }
 
 export interface FinderAgent {
@@ -238,7 +240,7 @@ export function FinderFolder({
   const id = useId();
   const reduced = useReducedMotion();
   const cols = Math.max(...(pattern ?? []).map((r) => r.length), 1);
-  const x0 = 32.25 - (cols * 5.5 - 1.5) / 2;
+  const x0 = 32 - (cols * 5.5 - 1.5) / 2;
   const animate = pulse && !reduced;
   return (
     <svg
@@ -254,7 +256,7 @@ export function FinderFolder({
           <stop offset="1" stopColor="#43a4eb" />
         </linearGradient>
       </defs>
-      <g transform="translate(5 7)">
+      <g transform="translate(5 10.5)">
         <path
           d="M1 3.2A3.2 3.2 0 0 1 4.2 0h13.6c1.5 0 2.3.5 3.3 1.6l2.2 2.5c.6.7 1.2.9 2.2.9h24.3A3.2 3.2 0 0 1 53 8.2V20H1Z"
           fill="#2e8be0"
@@ -342,7 +344,7 @@ function ProgressBar({
       aria-valuemax={100}
       aria-valuenow={Math.round(value * 100)}
       className={cn(
-        "block h-1 overflow-hidden rounded-[2px] bg-white/14",
+        "block h-1 overflow-hidden rounded-[2px] bg-white/14 light:bg-black/10",
         className,
       )}
     >
@@ -369,7 +371,7 @@ function StatRows({
   if (!stats.length) return null;
   return (
     <div className="mt-[17px] w-full shrink-0 text-left">
-      <h4 className="pb-[7px] text-[12px] leading-[15px] font-semibold text-white/88 [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.12)]">
+      <h4 className="pb-[7px] text-[12px] leading-[15px] font-semibold text-white/88 light:text-black/85 [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.12)]">
         {label}
       </h4>
       <dl className="mt-0.5">
@@ -382,12 +384,18 @@ function StatRows({
             <dd
               className={cn(
                 "flex shrink-0 items-center gap-[5px] tabular-nums",
-                s.tone === "danger" ? "text-[#ff7b6b]" : "text-white/88",
+                s.tone === "danger" ? "text-[#ff7b6b] light:text-[#d72400]" : "text-white/88 light:text-black/85",
               )}
             >
               <Dot color={s.tone === "danger" ? "#ff453a" : s.dot} />
               {s.icon}
-              {format(s.value)}
+              {s.icon ? (
+                <span className="ml-px">{typeof s.value === "number" && s.format ? s.format(s.value) : format(s.value)}</span>
+              ) : typeof s.value === "number" && s.format ? (
+                s.format(s.value)
+              ) : (
+                format(s.value)
+              )}
             </dd>
           </div>
         ))}
@@ -551,7 +559,7 @@ export function AgentFinder({
       if (el) itemRefs.current.set(a.id, el);
       else itemRefs.current.delete(a.id);
     },
-    role: "option" as const,
+    role: view === "grid" ? ("option" as const) : ("row" as const),
     "aria-selected": a.id === selectedId,
     "aria-disabled": a.disabled || undefined,
     "aria-label": t.agentStatus(
@@ -562,7 +570,10 @@ export function AgentFinder({
         : a.summary,
     ),
     tabIndex: a.id === tabId ? 0 : -1,
-    onFocus: () => setFocusId(a.id),
+    onFocus: () => {
+      setFocusId(a.id);
+      if (!a.disabled) select(a.id);
+    },
     onClick: (e: React.MouseEvent) => {
       e.stopPropagation();
       if (!a.disabled) select(a.id);
@@ -608,10 +619,10 @@ export function AgentFinder({
       role="region"
       aria-label={t.window(title)}
       {...props}
-      className={cn("h-[27.5rem] w-[50.25rem] max-w-full", className)}
+      className={cn("h-[27.5rem] w-[50.25rem] max-w-full [font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif]", className)}
     >
       <div className="flex size-full flex-col overflow-hidden rounded-[14px] bg-surface ring-card-soft">
-        <div className="flex h-[52px] shrink-0 items-center bg-surface pr-3 pl-2.5 [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.12)]">
+        <div className="flex h-[52px] shrink-0 items-center bg-surface pr-3 pl-2.5 [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.12)] light:[box-shadow:inset_0_-0.5px_0_0_rgb(0_0_0/0.1)]">
           <button
             type="button"
             aria-label={t.back}
@@ -631,11 +642,11 @@ export function AgentFinder({
             <ChevronRight aria-hidden className="size-4" strokeWidth={1.75} />
           </button>
           <div className="ml-2.5 min-w-0 flex-1">
-            <b className="block truncate text-[15px] leading-[18px] font-semibold text-white/88">
+            <b className="block truncate text-[15px] leading-[19px] font-semibold text-white/88 light:text-black/85">
               {title}
             </b>
             {subtitle && (
-              <span className="block truncate text-[11px] leading-[13px] tabular-nums text-white/42">
+              <span className="block truncate text-[11px] leading-[14px] tabular-nums text-white/42">
                 {subtitle}
               </span>
             )}
@@ -661,7 +672,7 @@ export function AgentFinder({
                 className={cn(
                   "grid h-6 w-[30px] place-items-center rounded-[5px] transition-[background-color,color,box-shadow] duration-[1ms]",
                   view === v
-                    ? "bg-surface text-white/88 [box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_0_rgb(0_0_0/0.12)]"
+                    ? "bg-surface text-white/88 light:text-black/85 [box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_0_rgb(0_0_0/0.12)]"
                     : "text-white/62",
                 )}
               >
@@ -681,16 +692,16 @@ export function AgentFinder({
               placeholder={searchPlaceholder}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-7 w-full min-w-0 bg-transparent text-[0.84375rem] text-white/88 outline-none placeholder:text-white/42"
+              className="h-7 w-full min-w-0 bg-transparent text-[0.84375rem] text-white/88 light:text-black/85 outline-none placeholder:text-white/42"
             />
           </label>
         </div>
 
         <div className="flex min-h-0 flex-1">
           <div
-            role="listbox"
+            role={view === "grid" ? "listbox" : "treegrid"}
             aria-label={t.agentsOf(title)}
-            aria-orientation={view === "grid" ? "horizontal" : "vertical"}
+            aria-orientation={view === "grid" ? "horizontal" : undefined}
             key={view}
             onKeyDown={onKeyDown}
             className="min-w-0 flex-1 animate-[ui-in_0.26s_cubic-bezier(0.32,0.72,0.24,1)_both] overflow-hidden [--in-scale:0.985] [--in-y:0px]"
@@ -705,7 +716,6 @@ export function AgentFinder({
             ) : view === "grid" ? (
               <div
                 ref={gridRef}
-                role="presentation"
                 onClick={() => select(null)}
                 className="grid h-full overflow-y-auto grid-cols-[repeat(auto-fill,minmax(104px,1fr))] content-start gap-x-[6.5px] gap-y-[17px] px-[19px] pt-[18px] pb-4"
               >
@@ -746,7 +756,7 @@ export function AgentFinder({
                           "mt-1 flex max-w-full items-center gap-1 rounded-[4px] px-[6.75px] py-px text-[12px] leading-[15px] transition-[background-color,color] duration-[1ms]",
                           sel
                             ? "bg-[#0a5fd1] text-white"
-                            : "text-white/88 group-focus:bg-[#0a5fd1] group-focus:text-white",
+                            : "text-white/88 light:text-black/85 group-focus:bg-[#0a5fd1] group-focus:text-white light:group-focus:text-white",
                         )}
                       >
                         <Dot
@@ -767,26 +777,23 @@ export function AgentFinder({
             ) : (
               <div
                 ref={gridRef}
-                role="presentation"
                 onClick={() => select(null)}
                 className="h-full overflow-y-auto"
               >
                 <div
-                  aria-hidden
-                  className="px-2.5 [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.12)]"
+                  role="row"
+                  className="grid h-[26px] grid-cols-[minmax(0,1fr)_92.5px_143.5px_82px] items-center bg-surface px-2.5 text-[11px] font-medium leading-[13px] text-white/62 [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.12)]"
                 >
-                  <div className="grid h-[26px] grid-cols-[minmax(0,1fr)_92px_144px_81.5px] items-center text-[11px] font-medium text-white/62">
-                    <span className="pl-7">{t.name}</span>
-                    <span className="border-l border-white/8 pl-3.5">
-                      {t.statusColumn}
-                    </span>
-                    <span className="border-l border-white/8 pl-3.5">
-                      {t.model}
-                    </span>
-                    <span className="border-l border-white/8 pr-3.5 text-right">
-                      {t.tokens}
-                    </span>
-                  </div>
+                  <span role="columnheader" className="pl-7">{t.name}</span>
+                  <span role="columnheader" className="border-l border-white/8 pl-3.5">
+                    {t.statusColumn}
+                  </span>
+                  <span role="columnheader" className="border-l border-white/8 pl-3.5">
+                    {t.model}
+                  </span>
+                  <span role="columnheader" className="border-l border-white/8 pr-3.5 text-right">
+                    {t.tokens}
+                  </span>
                 </div>
                 <div className="px-2.5">
                   {shown.map((a, i) => {
@@ -800,29 +807,30 @@ export function AgentFinder({
                           popped ? { animationDelay: `${i * 24}ms` } : undefined
                         }
                         className={cn(
-                          "group grid h-6 cursor-default grid-cols-[minmax(0,1fr)_92px_144px_81.5px] items-center rounded-[5px] text-[13px] leading-[16px] outline-none select-none",
+                          "group grid h-6 cursor-default grid-cols-[minmax(0,1fr)_92.5px_143.5px_82px] items-center rounded-[5px] text-[13px] leading-[16px] outline-none select-none",
                           popped &&
                             "animate-[ui-fade_0.3s_cubic-bezier(0.32,0.72,0.24,1)_backwards]",
                           sel
                             ? "bg-[#0a5fd1] text-white"
-                            : cn("text-white/88", i % 2 === 1 && "bg-white/3"),
+                            : cn("text-white/88 light:text-black/85", i % 2 === 1 && "bg-white/4"),
                           a.disabled && "opacity-45",
                         )}
                       >
-                        <span className="flex min-w-0 items-center gap-1.5 pl-1.5">
+                        <span role="gridcell" className="flex min-w-0 items-center pl-2">
                           <ChevronRight
                             aria-hidden
                             className={cn(
-                              "size-3 shrink-0 text-white/45",
+                              "size-2.5 shrink-0 text-white/42",
                               !a.subagents && "invisible",
                             )}
+                            strokeWidth={2}
                           />
-                          <FinderFolder size={14} />
-                          <span className="ml-1 truncate">{a.name}</span>
+                          <FinderFolder size={16} className="ml-2" />
+                          <span className="ml-1.5 truncate">{a.name}</span>
                           <Dot
                             color={a.status ? STATUS_DOT[a.status] : undefined}
                             className={cn(
-                              "transition-[box-shadow] duration-[1ms]",
+                              "ml-1.5 transition-[box-shadow] duration-[1ms]",
                               sel
                                 ? "ring-1 ring-white/70"
                                 : "group-focus:ring-1 group-focus:ring-white/70",
@@ -830,6 +838,7 @@ export function AgentFinder({
                           />
                         </span>
                         <span
+                          role="gridcell"
                           className={cn(
                             "pl-3.5",
                             sel ? "text-white/90" : "text-white/62",
@@ -848,8 +857,9 @@ export function AgentFinder({
                           )}
                         </span>
                         <span
+                          role="gridcell"
                           className={cn(
-                            "flex min-w-0 items-center gap-1.5 pl-3.5",
+                            "flex min-w-0 items-center gap-[7px] pl-[15px]",
                             sel ? "text-white/90" : "text-white/62",
                           )}
                         >
@@ -857,12 +867,13 @@ export function AgentFinder({
                           <span className="truncate">{a.model ?? "–"}</span>
                         </span>
                         <span
+                          role="gridcell"
                           className={cn(
                             "pr-3.5 text-right tabular-nums",
                             sel ? "text-white/90" : "text-white/62",
                           )}
                         >
-                          {a.tokens === undefined ? "–" : fmt(a.tokens)}
+                          <span>{a.tokens === undefined ? "–" : fmt(a.tokens)}</span>
                         </span>
                       </div>
                     );
@@ -900,10 +911,10 @@ export function AgentFinder({
                 />
               )}
             </span>
-            <p className="mt-[9px] w-full shrink-0 truncate text-[15px] leading-[18px] font-semibold text-white/88">
+            <p className="mt-[9px] max-w-full shrink-0 truncate text-[15px] leading-[18px] font-semibold text-white/88 light:text-black/85">
               {selected ? selected.name : title}
             </p>
-            <p className="mt-[3px] w-full shrink-0 text-[12px] leading-[15px] text-white/42">
+            <p className="mt-[3px] max-w-full shrink-0 text-left text-[12px] leading-[15px] text-white/42">
               {inspectorSubtitle}
             </p>
             {(selected ? selected.detail : subtitle) && (
@@ -923,10 +934,10 @@ export function AgentFinder({
           <button
             type="button"
             onClick={() => select(null)}
-            className="flex h-5 items-center gap-1 rounded px-1 text-white/88 transition-[background-color] duration-[15ms] hover:bg-white/8"
+            className="flex h-5 items-center gap-1 rounded px-1 text-white/88 light:text-black/85 transition-[background-color] duration-[15ms] hover:bg-white/8"
           >
             <FinderFolder size={14} />
-            <span>{title}</span>
+            <span className="leading-4">{title}</span>
           </button>
           <span role="status" className="ml-auto shrink-0 text-white/42">
             {t.itemSummary(

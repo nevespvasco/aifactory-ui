@@ -12,8 +12,8 @@ const Claude = (
   <svg
     aria-hidden
     viewBox="0 0 16 16"
-    width={14}
-    height={14}
+    width={12}
+    height={12}
     className="shrink-0"
     fill="none"
     stroke="#d97757"
@@ -27,8 +27,8 @@ const OpenAI = (
   <svg
     aria-hidden
     viewBox="0 0 16 16"
-    width={14}
-    height={14}
+    width={12}
+    height={12}
     className="shrink-0"
     fill="none"
     stroke="currentColor"
@@ -41,8 +41,8 @@ const Gemini = (
   <svg
     aria-hidden
     viewBox="0 0 16 16"
-    width={14}
-    height={14}
+    width={12}
+    height={12}
     className="shrink-0"
     fill="#3b6cff"
   >
@@ -57,7 +57,7 @@ const agents: FinderAgent[] = [
     name: "Planner",
     pattern: ["000", "111", "111"],
     status: "running",
-    progress: 0.3935,
+    progress: 0.4035,
     progressStep: 0.01,
     summary: "2 subagents, 2 documents",
     subagents: 2,
@@ -78,7 +78,7 @@ const agents: FinderAgent[] = [
     name: "Coder",
     pattern: ["101", "101", "010"],
     status: "running",
-    progress: 0.509,
+    progress: 0.519,
     progressStep: 0.01,
     summary: "3 subagents, 1 document",
     subagents: 3,
@@ -169,8 +169,8 @@ const stats: FinderStat[] = [
   { label: "Agents", value: 15 },
   { label: "Tool calls", value: 15 },
   { label: "Failed calls", value: 1, tone: "danger" },
-  { label: "Tokens", value: 266820, increment: 886 },
-  { label: "Cost", value: "$5.25" },
+  { label: "Tokens", value: 267706, increment: 886 },
+  { label: "Cost", value: 5.23, increment: 0.02, format: (v) => `$${v.toFixed(2)}` },
 ];
 
 const meta = {
@@ -186,7 +186,7 @@ const meta = {
     statsLabel: "This run",
     autoPlay: true,
     tickMs: 1600,
-    startDelayMs: 300,
+    startDelayMs: 1600,
     onViewChange: fn(),
     onSelect: fn(),
     onOpen: fn(),

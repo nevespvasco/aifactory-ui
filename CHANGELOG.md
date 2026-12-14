@@ -362,3 +362,8 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   user:** the surface and disabled send use theme tokens (light theme now applies); without a footer the section takes
   the surface colour and loses its inner ring; focus is a 2 px outline; the mode menu opens above its trigger,
   non-modal; sub-pixel shifts in tool labels and the right-hand group.
+- `ApprovalGates`: `autoDecide`, `ApprovalGate.touches`, `DecidedGate.steps` / `.touches`, labels `beforeThis`,
+  `touches`; `decisionAnnouncement` receives a third argument, `left`.
+- `AgentFinder`: `FinderStat.format`; list view is a treegrid. **Behaviour change:** focusing a card or row selects it.
+- `RateLimitPlanner`: `onRemoveRun`, `onEditRun` (row buttons on hover and focus), labels `removeRun`, `editRun`.
+  **Behaviour change:** Spread out is always enabled and spreads every movable run.
