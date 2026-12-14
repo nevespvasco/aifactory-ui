@@ -627,9 +627,6 @@ export function CollaborationStream({
       style={{ height, ...style }}
       {...props}
     >
-      <span hidden data-clock="">
-        {Number.isFinite(now) ? Math.floor(now / 100) : ""}
-      </span>
       {/* header */}
       <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-3 pr-2">
         <div
