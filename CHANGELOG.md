@@ -377,3 +377,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   **Changed default:** `labels.dissentingAgents` is "Dissent".
 - `ModelRouter`: pulses come from a fixed pool (no DOM added while the demo runs); strategy, fallback and deploy no
   longer launch pulses; light values; a timer leak in the pulse loop is fixed.
+- `DecisionTable`: `failMs` (default 280; from a failed cell's mark to the next rule) replaces `ruleMs`.
+- `FallbackChain`: the header's time and cost are real screen-reader text again; while it plays on its own, the running
+  bar leads the clock by one tick.

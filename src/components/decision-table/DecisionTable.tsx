@@ -136,8 +136,8 @@ export interface DecisionTableProps extends Omit<HTMLAttributes<HTMLElement>, "t
   holdMs?: number;
   /** Time from showing a case to checking its first rule, ms. */
   startMs?: number;
-  /** Time from starting a rule that fails to checking the next rule, ms (at least one `cellMs` after the failed cell). */
-  ruleMs?: number;
+  /** Time from a failed cell's mark to checking the next rule, ms. */
+  failMs?: number;
   /** Time from the last passed cell to showing the result, ms. */
   resultMs?: number;
   /** Called when another case is picked (or auto-cycled to). */
@@ -300,7 +300,7 @@ export function DecisionTable({
   cellMs = 72,
   holdMs = 2800,
   startMs = 260,
-  ruleMs = 352,
+  failMs = 280,
   resultMs = 347,
   onCaseChange,
   onResult,
@@ -330,7 +330,7 @@ export function DecisionTable({
         const last = c === columns.length - 1;
         if (!ok) {
           fail = c;
-          frames.push({ rule: r, checking: -1, checked: c + 1, matched: false, delay: Math.max(ruleMs - (c + 1) * cellMs, cellMs) });
+          frames.push({ rule: r, checking: -1, checked: c + 1, matched: false, delay: failMs });
           break;
         }
         frames.push({ rule: r, checking: last ? -1 : c + 1, checked: c + 1, matched: false, delay: last ? resultMs : cellMs });
@@ -343,7 +343,7 @@ export function DecisionTable({
     }
     if (match < 0) frames.push({ rule: rules.length, checking: -1, checked: 0, matched: false, delay: holdMs });
     return { frames, failAt, match };
-  }, [rules, columns, current, cellMs, holdMs, startMs, ruleMs, resultMs]);
+  }, [rules, columns, current, cellMs, holdMs, startMs, failMs, resultMs]);
 
   const instant = !animate || !!reduce;
   const initial = instant ? frames.length - 1 : 0;

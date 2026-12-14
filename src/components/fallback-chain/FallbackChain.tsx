@@ -88,9 +88,9 @@ export interface FallbackChainLabels {
   allFailed: (total: number) => ReactNode;
   /** Header while running or after an answer, e.g. "Attempt 2 of 4". */
   attempt: (current: number, total: number, answered: boolean) => ReactNode;
-  /** Accessible name of the elapsed time in the header. */
+  /** Screen-reader text before the elapsed time in the header. */
   elapsed: string;
-  /** Accessible name of the cost in the header. */
+  /** Screen-reader text before the cost in the header. */
   cost: string;
   /** Unit after a duration under one second. */
   ms: string;
@@ -519,11 +519,13 @@ export function FallbackChain({
           >
             {state.phase === "idle" ? text.waiting : state.phase === "exhausted" ? text.allFailed(n) : text.attempt(state.current + 1, n, answered >= 0)}
           </span>
-          <span aria-label={text.elapsed} className={cn("inline-flex items-center gap-1", divider, running ? cn(shimmer, shimmerFg) : "text-white/90")}>
+          <span className={cn("inline-flex items-center gap-1", divider, running ? cn(shimmer, shimmerFg) : "text-white/90")}>
             <Clock aria-hidden className="size-3 text-white/28" strokeWidth={2} />
+            <span className="sr-only">{text.elapsed} </span>
             {dur(state.totalMs)}
           </span>
-          <span aria-label={text.cost} className={cn(divider, running ? cn(shimmer, shimmerFg) : "text-white/90")}>
+          <span className={cn(divider, running ? cn(shimmer, shimmerFg) : "text-white/90")}>
+            <span className="sr-only">{text.cost} </span>
             {formatCost(state.totalCost)}
           </span>
         </span>
@@ -620,7 +622,8 @@ export function FallbackChain({
             const st = a.status;
             const dim = st === "waiting" || st === "next" || st === "skipped";
             const ran = !dim;
-            const filled = Math.min(SEGMENTS, Math.floor((a.elapsedMs / timeoutMs) * SEGMENTS));
+            const shownMs = st === "trying" && timeMs == null ? Math.min(a.elapsedMs + tickMs, timeoutMs) : a.elapsedMs;
+            const filled = Math.min(SEGMENTS, Math.floor((shownMs / timeoutMs) * SEGMENTS));
             const statusText =
               st === "trying"
                 ? text.trying
