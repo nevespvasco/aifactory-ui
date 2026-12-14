@@ -54,7 +54,7 @@ export function DecisionInboxIcon({ className }: { className?: string }) {
 
 const defaultHeading = (n: number) => (n === 1 ? "1 needs your input" : `${n} need your input`);
 
-const primary = "bg-white/90 text-[#161618] hover:bg-white/82";
+const primary = "bg-white/90 text-[#161618] light:text-[#fcfcfc] hover:bg-white/82";
 const secondary =
   "bg-surface text-white ring-card hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)]";
 
