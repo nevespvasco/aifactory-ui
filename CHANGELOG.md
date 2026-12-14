@@ -278,3 +278,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `ScheduledRuns`: `agentFilter` / `defaultAgentFilter` / `onAgentFilterChange` (agent marks filter the view),
   `openTask` / `defaultOpenTask` / `onOpenTaskChange` (details popover; both pause the demo), `ScheduledTask.agentId`,
   `ScheduledTaskMetric.name`, popover labels. In Manual, click, Enter/Space or dragging a card into a session books it.
+- `DateRangePicker`: labels `dialog`, `compareGroup`; the popover carries the trigger's `data-theme` / `data-style`
+  (it is portalled). Presets are a listbox with roving focus; month grids show only the weeks a month spans.
+  **Behaviour change:** `formatDateRange` returns a single date for a one-day range.

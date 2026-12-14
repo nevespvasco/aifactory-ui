@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
+import { addDays, startOfDay } from "@/components/date-picker";
 import { DateRangePicker, dateRangePresets, type DateRange } from "./DateRangePicker";
 
 const today = new Date(2026, 11, 10);
@@ -38,7 +39,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="flex w-[650px] max-w-full self-center pb-[430px]">
+      <div className="flex w-[652px] max-w-full self-center pb-[397px]">
         <Story />
       </div>
     ),
@@ -48,8 +49,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the reference recording (`videos/components/date-range-picker-dark.mp4`). */
-export const Overview: Story = {};
+/** Mirrors the reference: open on "Last 30 days" ending today, future days disabled. */
+export const Overview: Story = {
+  render: (args) => {
+    const [now] = useState(() => startOfDay(new Date()));
+    return <DateRangePicker {...args} today={now} maxDate={now} defaultValue={{ from: addDays(now, -29), to: now }} />;
+  },
+};
 export const Playground: Story = { args: { defaultOpen: false } };
 export const Closed: Story = { args: { defaultOpen: false } };
 export const WithoutCompare: Story = { args: { compareOptions: undefined } };

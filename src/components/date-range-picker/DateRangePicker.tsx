@@ -1,18 +1,28 @@
-import { forwardRef, useMemo, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { Popover } from "radix-ui";
-import { CalendarDays, ChevronDown, ChevronUp } from "lucide-react";
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
-import { Button } from "@/components/button";
 import {
-  CalendarGrid,
-  CalendarHeader,
   addDays,
   addMonths,
   compareDays,
   datePickerDefaultLocale,
-  datePickerPopoverClass,
+  getMonthGrid,
+  getWeekdayLabels,
   isSameDay,
+  isSameMonth,
   startOfDay,
   startOfMonth,
   type CalendarHeaderLabels,
@@ -56,10 +66,11 @@ const sameRange = (a?: DateRange | null, b?: DateRange | null) =>
 export const rangeDays = (r: DateRange): number =>
   Math.round((startOfDay(r.to).getTime() - startOfDay(r.from).getTime()) / 86_400_000) + 1;
 
-/** Formats a range as "Nov 11 – Dec 10, 2026" (years shown on both sides when they differ). */
+/** Formats a range as "Nov 11 – Dec 10, 2026" (years on both sides when they differ, one date for a one-day range). */
 export function formatDateRange(range: DateRange, locale = datePickerDefaultLocale): string {
   const md = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
   const mdy = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", year: "numeric" });
+  if (isSameDay(range.from, range.to)) return mdy.format(range.to);
   const sameYear = range.from.getFullYear() === range.to.getFullYear();
   return `${(sameYear ? md : mdy).format(range.from)} – ${mdy.format(range.to)}`;
 }
@@ -86,60 +97,139 @@ export const dateRangePresets: DateRangePreset[] = [
   { id: "custom", label: "Custom" },
 ];
 
+const KEYFRAMES = "@keyframes ui-drpc-pick{from{transform:scale(.82)}}";
+/** Text that changes (trigger label, summary): fades up 3px. */
+const textIn = "animate-[ui-in_0.24s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:3px]";
+
 /* ------------------------------------------------------------------ */
 /* Trigger                                                             */
 /* ------------------------------------------------------------------ */
 
-const Trigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { open: boolean }>(
-  function Trigger({ children, open, className, ...props }, ref) {
-    const Chevron = open ? ChevronUp : ChevronDown;
+const Trigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { open: boolean; label: string }>(
+  function Trigger({ children, open, label, className, ...props }, ref) {
     return (
       <button
         ref={ref}
         type="button"
         className={cn(
-          "inline-flex h-[1.875rem] items-center gap-2 rounded-lg border border-line bg-surface px-2 text-[0.8125rem] text-fg " +
-            "transition-colors hover:bg-raised disabled:pointer-events-none disabled:opacity-45",
+          "inline-flex h-8 items-center gap-2 rounded-[8px] bg-surface px-2 text-[13px] font-medium text-fg ring-card",
+          "transition-[box-shadow] duration-[160ms]",
+          "hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.18),0_1px_2px_0_rgb(0_0_0/0.4)]",
+          "light:hover:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.12),0_1px_1px_-1px_rgb(0_0_0/0.1),0_1px_2px_0_rgb(0_0_0/0.05)]",
+          "disabled:pointer-events-none disabled:opacity-45",
           className,
         )}
         {...props}
       >
-        <CalendarDays className="size-4 shrink-0 stroke-[1.5] text-muted" />
-        <span className="whitespace-nowrap">{children}</span>
-        <Chevron className="size-4 shrink-0 stroke-[1.5] text-muted" />
+        <Calendar aria-hidden className="size-4 shrink-0 stroke-[1.5] text-white/50" />
+        <span key={label} className={cn("whitespace-nowrap leading-5", textIn)}>
+          {children}
+        </span>
+        <ChevronDown
+          aria-hidden
+          className={cn(
+            "size-4 shrink-0 stroke-[1.5] text-white/50 transition-transform duration-[260ms] ease-out-quint",
+            open && "[transform:rotate(180deg)]",
+          )}
+        />
       </button>
     );
   },
 );
 
 /* ------------------------------------------------------------------ */
-/* Calendar styling for range bands                                    */
+/* Month grid                                                          */
 /* ------------------------------------------------------------------ */
 
-/** Overrides applied to the shared CalendarGrid: 32x28 cells, 6px row gap, pill-shaped weekly bands, "today" dot. */
-const rangeGridClass = cn(
-  "w-[14rem]",
-  "[&_[role=columnheader]]:uppercase [&_[role=columnheader]]:tracking-[0.04em]",
-  "[&_[role=columnheader]]:text-[0.625rem] [&_[role=columnheader]]:text-[#8b8b8d]",
-  "[&_[role=row]]:mb-1.5 [&_[role=row]:first-child]:mb-0",
-  "[&_[role=gridcell]]:h-7 [&_[role=gridcell]>button]:h-7 [&_[role=gridcell]>button]:w-full",
-  "[&_[role=gridcell]>button:disabled]:no-underline [&_[role=gridcell]>button:disabled]:opacity-100",
-  // weekly band ends
-  "[&_.bg-raised]:bg-hover",
-  "[&_.bg-raised:first-child]:ml-0.5 [&_.bg-raised:first-child]:rounded-l-md",
-  "[&_.bg-raised:last-child]:mr-0.5 [&_.bg-raised:last-child]:rounded-r-md",
-  "[&_[role=gridcell]:not(.bg-raised):not([aria-selected])+.bg-raised]:ml-0.5 [&_[role=gridcell]:not(.bg-raised):not([aria-selected])+.bg-raised]:rounded-l-md",
-  "[&_.bg-raised:has(+[role=gridcell]:not(.bg-raised):not([aria-selected]))]:mr-0.5 [&_.bg-raised:has(+[role=gridcell]:not(.bg-raised):not([aria-selected]))]:rounded-r-md",
-  // the band runs under the selected end cells (white boxes): range end (after a band cell) and range start (before one)
-  "[&_.bg-raised+[role=gridcell][aria-selected]]:bg-hover [&_.bg-raised+[role=gridcell][aria-selected]]:mr-0.5 [&_.bg-raised+[role=gridcell][aria-selected]]:rounded-r-md [&_.bg-raised+[role=gridcell][aria-selected]]:pl-0.5",
-  "[&_[role=gridcell][aria-selected]:has(+.bg-raised)]:bg-hover [&_[role=gridcell][aria-selected]:has(+.bg-raised)]:ml-0.5 [&_[role=gridcell][aria-selected]:has(+.bg-raised)]:rounded-l-md [&_[role=gridcell][aria-selected]:has(+.bg-raised)]:pr-0.5",
-  "[&_.bg-raised>button]:text-fg",
-  // today marker
-  "[&_button[data-today]]:shadow-none",
-  "[&_button[data-today]]:after:absolute [&_button[data-today]]:after:bottom-[0.125rem] [&_button[data-today]]:after:left-1/2",
-  "[&_button[data-today]]:after:size-1 [&_button[data-today]]:after:-translate-x-1/2 [&_button[data-today]]:after:rounded-full",
-  "[&_button[data-today]]:after:bg-info [&_button[data-today]]:after:content-['']",
-);
+interface RangeMonthProps {
+  month: Date;
+  shown: DateRange | null;
+  focused: Date;
+  today: Date;
+  weekStartsOn: WeekDay;
+  locale: string;
+  isDisabled: (d: Date) => boolean;
+  onPick: (d: Date) => void;
+  onHover?: (d: Date | null) => void;
+  onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => void;
+}
+
+/** One month: weekday header and only the weeks the month spans, with a band under the range and white range ends. */
+function RangeMonth({ month, shown, focused, today, weekStartsOn, locale, isDisabled, onPick, onHover, onKeyDown }: RangeMonthProps) {
+  const weeks = getMonthGrid(month, weekStartsOn).filter((w) => w.some((d) => isSameMonth(d, month)));
+  const heads = getWeekdayLabels(weekStartsOn, locale, "short").map((l) => l.slice(0, 2));
+  const ariaFmt = new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  const band = !!shown && !isSameDay(shown.from, shown.to);
+
+  return (
+    <div
+      role="grid"
+      aria-label={new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(month)}
+      className="mx-2 mt-1 flex w-56 flex-col gap-0.5"
+      onKeyDown={onKeyDown}
+      onMouseLeave={() => onHover?.(null)}
+    >
+      <div role="row" className="grid h-6 grid-cols-7 items-center">
+        {heads.map((l) => (
+          <span key={l} role="columnheader" className="text-center text-[10px] font-medium leading-3 tracking-[0.5px] text-muted uppercase">
+            {l}
+          </span>
+        ))}
+      </div>
+      {weeks.map((week, wi) => (
+        <div key={wi} role="row" className="grid h-8 grid-cols-7">
+          {week.map((date, col) => {
+            if (!isSameMonth(date, month)) return <span key={date.getTime()} role="gridcell" className="size-8" />;
+            const disabled = isDisabled(date);
+            const sel = !!shown && (isSameDay(date, shown.from) || isSameDay(date, shown.to));
+            const inBand = band && compareDays(date, shown!.from) >= 0 && compareDays(date, shown!.to) <= 0;
+            const capL = inBand && (isSameDay(date, shown!.from) || col === 0 || date.getDate() === 1);
+            const capR = inBand && (isSameDay(date, shown!.to) || col === 6 || !isSameMonth(addDays(date, 1), month));
+            const isToday = isSameDay(date, today);
+            return (
+              <span
+                key={date.getTime()}
+                role="gridcell"
+                aria-selected={sel || undefined}
+                className={cn(
+                  "relative flex size-8 items-center justify-center",
+                  inBand && "before:absolute before:inset-y-0.5 before:bg-white/8 before:content-['']",
+                  inBand && (capL ? "before:left-0.5 before:rounded-l-[6px]" : "before:left-0"),
+                  inBand && (capR ? "before:right-0.5 before:rounded-r-[6px]" : "before:right-0"),
+                )}
+              >
+                <button
+                  type="button"
+                  tabIndex={isSameDay(date, focused) ? 0 : -1}
+                  disabled={disabled}
+                  aria-label={ariaFmt.format(date)}
+                  aria-current={isToday ? "date" : undefined}
+                  data-day={date.getTime()}
+                  data-selected={sel || undefined}
+                  onClick={() => onPick(date)}
+                  onMouseEnter={() => !disabled && onHover?.(date)}
+                  className={cn(
+                    "relative size-7 rounded-[6px] text-[13px] leading-4 tabular-nums transition-[color,background-color] duration-[120ms]",
+                    "focus-visible:outline-2 focus-visible:outline-accent",
+                    sel
+                      ? "animate-[ui-drpc-pick_0.38s_cubic-bezier(0.34,1.56,0.64,1)] bg-white/90 font-medium text-[#111113] light:text-[#fcfcfc]"
+                      : disabled
+                        ? "text-faint"
+                        : "text-fg hover:bg-white/8",
+                    isToday &&
+                      "after:absolute after:bottom-[3px] after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-[#0a84ff] after:content-['']",
+                  )}
+                >
+                  {date.getDate()}
+                </button>
+              </span>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* DateRangePicker                                                     */
@@ -147,10 +237,14 @@ const rangeGridClass = cn(
 
 /** Every piece of UI text, so the picker can be translated. */
 export interface DateRangePickerLabels extends CalendarHeaderLabels {
+  /** Accessible name of the popover. */
+  dialog: string;
   /** Accessible name of the preset list. */
   presets: string;
   /** Label of the compare row (overridden by `compareLabel`). */
   compare: string;
+  /** Accessible name of the compare chips. */
+  compareGroup: string;
   /** Trigger text when no range is applied (overridden by `placeholder`). */
   placeholder: string;
   /** Cancel button (overridden by `cancelLabel`). */
@@ -166,8 +260,10 @@ export interface DateRangePickerLabels extends CalendarHeaderLabels {
 const defaultLabels: DateRangePickerLabels = {
   previousMonth: "Previous month",
   nextMonth: "Next month",
+  dialog: "Choose a date range",
   presets: "Presets",
   compare: "Compare",
+  compareGroup: "Compare to",
   placeholder: "Select a range",
   cancel: "Cancel",
   apply: "Apply",
@@ -234,6 +330,10 @@ export interface DateRangePickerProps extends Omit<HTMLAttributes<HTMLDivElement
   dayLabels?: [string, string];
 }
 
+const navBtn =
+  "absolute inline-flex size-7 items-center justify-center rounded-[6px] text-white/50 transition-colors " +
+  "hover:bg-white/4 hover:text-fg-soft focus-visible:outline-2 focus-visible:outline-accent";
+
 /** Range picker: trigger plus a popover with presets, two calendars, an optional compare row and Cancel / Apply. */
 export function DateRangePicker({
   value: valueProp,
@@ -293,8 +393,35 @@ export function DateRangePicker({
   const [anchor, setAnchor] = useState<Date | null>(null);
   const [hover, setHover] = useState<Date | null>(null);
   const [focused, setFocused] = useState<Date>(() => startOfDay(value?.to ?? today));
-  const [leftMonth, setLeftMonth] = useState(() => startOfMonth(addMonths(value?.to ?? today, -1)));
+  const [leftMonth, setLeftMonthState] = useState(() => startOfMonth(addMonths(value?.to ?? today, -1)));
+  const [slideBack, setSlideBack] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+  const presetsRef = useRef<HTMLDivElement>(null);
+  const keyFocus = useRef(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // The popover is portalled out of the themed stage: it carries the trigger's theme and style along.
+  const [scope, setScope] = useState<{ theme?: string; style?: string }>({});
+  useLayoutEffect(() => {
+    if (!open) return;
+    const el = rootRef.current;
+    setScope({
+      theme: el?.closest("[data-theme]")?.getAttribute("data-theme") ?? undefined,
+      style: el?.closest("[data-style]")?.getAttribute("data-style") ?? undefined,
+    });
+  }, [open]);
+
+  const setLeftMonth = (m: Date) => {
+    const next = startOfMonth(m);
+    if (next.getTime() === leftMonth.getTime()) return;
+    setSlideBack(next.getTime() < leftMonth.getTime());
+    setLeftMonthState(next);
+  };
+
+  useEffect(() => {
+    if (!keyFocus.current) return;
+    keyFocus.current = false;
+    contentRef.current?.querySelector<HTMLButtonElement>(`button[data-day="${focused.getTime()}"]`)?.focus();
+  }, [focused, leftMonth]);
 
   const resetTo = (v: DateRange | null) => {
     setDraft(v);
@@ -302,7 +429,8 @@ export function DateRangePicker({
     setHover(null);
     const f = startOfDay(v?.to ?? today);
     setFocused(f);
-    setLeftMonth(startOfMonth(addMonths(f, -1)));
+    setSlideBack(false);
+    setLeftMonthState(startOfMonth(addMonths(f, -1)));
   };
   const setOpen = (o: boolean) => {
     if (o) resetTo(value);
@@ -329,6 +457,25 @@ export function DateRangePicker({
     else if (compareDays(m, rightMonth) > 0) setLeftMonth(addMonths(m, -1));
   };
 
+  const onGridKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const f = focused;
+    const map: Record<string, Date | undefined> = {
+      ArrowLeft: addDays(f, -1),
+      ArrowRight: addDays(f, 1),
+      ArrowUp: addDays(f, -7),
+      ArrowDown: addDays(f, 7),
+      PageUp: addMonths(f, e.shiftKey ? -12 : -1),
+      PageDown: addMonths(f, e.shiftKey ? 12 : 1),
+      Home: addDays(f, -((f.getDay() - weekStartsOn + 7) % 7)),
+      End: addDays(f, 6 - ((f.getDay() - weekStartsOn + 7) % 7)),
+    };
+    const next = map[e.key];
+    if (!next) return;
+    e.preventDefault();
+    keyFocus.current = true;
+    moveFocus(next);
+  };
+
   const pick = (d: Date) => {
     setFocused(d);
     if (!anchor) {
@@ -351,166 +498,229 @@ export function DateRangePicker({
     setDraft(r);
     setAnchor(null);
     setHover(null);
-    moveFocus(r.to);
-    setLeftMonth(startOfMonth(addMonths(r.to, -1)));
+    setFocused(startOfDay(r.to));
+    setLeftMonth(addMonths(r.to, -1));
   };
 
-  const grid = (month: Date) => (
-    <CalendarGrid
-      className={rangeGridClass}
-      month={month}
-      showOutsideDays={false}
-      weekStartsOn={weekStartsOn}
-      locale={locale}
-      today={today}
-      focusedDate={focused}
-      onFocusedDateChange={moveFocus}
-      onSelect={pick}
-      onHover={anchor ? setHover : undefined}
-      isDisabled={isDisabled}
-      isSelected={(d) => !!shown && (isSameDay(d, shown.from) || isSameDay(d, shown.to))}
-      isInRange={(d) => !!shown && compareDays(d, shown.from) >= 0 && compareDays(d, shown.to) <= 0}
-    />
-  );
+  const onPresetKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(presetsRef.current?.querySelectorAll<HTMLButtonElement>("button[role=option]") ?? []);
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    const to =
+      e.key === "ArrowDown" ? items[Math.min(i + 1, items.length - 1)]
+      : e.key === "ArrowUp" ? items[Math.max(i - 1, 0)]
+      : e.key === "Home" ? items[0]
+      : e.key === "End" ? items[items.length - 1]
+      : undefined;
+    if (!to) return;
+    e.preventDefault();
+    to.focus();
+  };
+  const presetTabStop = presets.findIndex((p) => p.range && p.id === activePreset?.id);
+  const firstPreset = presets.findIndex((p) => p.range);
 
   const complete = !!draft && !anchor;
   const close = () => setOpen(false);
+  const dayCount = draft ? rangeDays(draft) : 0;
+  const dayText = draft ? `${dayCount} ${dayCount === 1 ? (dayLabels?.[0] ?? t.day) : (dayLabels?.[1] ?? t.days)}` : "";
+  const triggerText = value ? fmt(value) : (placeholder ?? t.placeholder);
+
+  const month = (m: Date, side: "left" | "right") => (
+    <div className="w-60">
+      <div className="relative flex h-7 items-center justify-center">
+        {side === "left" && (
+          <button type="button" aria-label={t.previousMonth} className={cn(navBtn, "left-0")} onClick={() => setLeftMonth(addMonths(leftMonth, -1))}>
+            <ChevronLeft aria-hidden className="size-4 stroke-[1.5]" />
+          </button>
+        )}
+        <div aria-live="polite" className="text-[13px] font-medium leading-4 text-white">
+          {new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(m)}
+        </div>
+        {side === "right" && (
+          <button type="button" aria-label={t.nextMonth} className={cn(navBtn, "right-0")} onClick={() => setLeftMonth(addMonths(leftMonth, 1))}>
+            <ChevronRight aria-hidden className="size-4 stroke-[1.5]" />
+          </button>
+        )}
+      </div>
+      <RangeMonth
+        month={m}
+        shown={shown}
+        focused={focused}
+        today={today}
+        weekStartsOn={weekStartsOn}
+        locale={locale}
+        isDisabled={isDisabled}
+        onPick={pick}
+        onHover={anchor ? setHover : undefined}
+        onKeyDown={onGridKey}
+      />
+    </div>
+  );
 
   return (
-    <div className={cn("inline-flex", className)} {...rest}>
+    <div ref={rootRef} className={cn("inline-flex", className)} {...rest}>
+      <style href="ui-date-range-picker" precedence="default">
+        {KEYFRAMES}
+      </style>
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>
-          <Trigger open={open} disabled={disabled}>
-            {value ? fmt(value) : <span className="text-subtle">{placeholder ?? t.placeholder}</span>}
+          <Trigger open={open} disabled={disabled} label={triggerText}>
+            {value ? triggerText : <span className="text-subtle">{triggerText}</span>}
           </Trigger>
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
             ref={contentRef}
+            aria-label={t.dialog}
+            data-theme={scope.theme}
+            data-style={scope.style}
             align={align}
-            sideOffset={5}
+            sideOffset={6}
             onOpenAutoFocus={(e) => {
               e.preventDefault();
               contentRef.current?.focus();
             }}
-            className={cn(datePickerPopoverClass, "w-[40.625rem] overflow-hidden bg-surface p-0")}
+            className={cn(
+              "z-50 w-[652px] max-w-[calc(100vw-16px)] overflow-hidden rounded-[10px] bg-surface outline-none",
+              "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_12px_28px_-10px_rgb(0_0_0/0.6),0_1px_2px_0_rgb(0_0_0/0.4)]",
+              "light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08),0_12px_28px_-10px_rgb(0_0_0/0.16),0_1px_2px_0_rgb(0_0_0/0.05)]",
+              "origin-(--radix-popover-content-transform-origin) animate-[ui-in_0.24s_cubic-bezier(0.22,1,0.36,1)_both] [--in-scale:0.98] [--in-y:-4px]",
+            )}
           >
-            <div className="flex">
-              {presets.length > 0 && (
-                <div role="group" aria-label={t.presets} className="flex w-[8.875rem] shrink-0 flex-col border-r border-line px-1 pt-1 pb-px">
-                  {presets.map((p) => {
-                    const active = activePreset?.id === p.id;
-                    const custom = !p.range;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        aria-pressed={active}
-                        aria-disabled={custom && !active ? true : undefined}
-                        onClick={() => applyPreset(p)}
-                        className={cn(
-                          "h-[1.875rem] rounded-md px-2.5 text-left text-[0.875rem] transition-colors",
-                          active
-                            ? "bg-[#39393b] text-fg"
-                            : custom
-                              ? "cursor-default text-faint"
-                              : "text-muted hover:bg-hover hover:text-fg",
-                        )}
-                      >
-                        {p.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              <div className="flex gap-[1.4375rem] px-[1.125rem] pt-2.5 pb-3">
-                <div>
-                  <CalendarHeader
-                    className="-mx-[0.5625rem] mb-0"
-                    month={leftMonth}
-                    locale={locale}
-                    labels={t}
-                    hideNext
-                    onMonthChange={setLeftMonth}
-                  />
-                  {grid(leftMonth)}
-                </div>
-                <div>
-                  <CalendarHeader
-                    className="-mx-[0.5625rem] mb-0"
-                    month={rightMonth}
-                    locale={locale}
-                    labels={t}
-                    hidePrev
-                    onMonthChange={(m) => setLeftMonth(addMonths(m, -1))}
-                  />
-                  {grid(rightMonth)}
-                </div>
-              </div>
-            </div>
-            <div className="flex h-[5.375rem] items-end justify-between border-t border-line pr-2 pl-[0.8125rem] pb-3">
-              <div className="self-start pt-[0.6875rem]">
-                <div className="flex h-5 items-baseline gap-2">
-                  {draft && (
-                    <>
-                      <span className="text-[0.8125rem] font-medium text-fg">{fmt(draft)}</span>
-                      <span className="text-[0.75rem] text-subtle">
-                        {rangeDays(draft)} {rangeDays(draft) === 1 ? (dayLabels?.[0] ?? t.day) : (dayLabels?.[1] ?? t.days)}
-                      </span>
-                    </>
+            <div className="overflow-x-auto">
+              <div className="w-[652px]">
+                <div className="flex">
+                  {presets.length > 0 && (
+                    <div
+                      ref={presetsRef}
+                      role="listbox"
+                      aria-label={t.presets}
+                      onKeyDown={onPresetKey}
+                      className="flex w-[140px] shrink-0 flex-col gap-0.5 border-r border-white/8 p-1"
+                    >
+                      {presets.map((p, i) => {
+                        const active = activePreset?.id === p.id;
+                        if (!p.range)
+                          return (
+                            <span
+                              key={p.id}
+                              role="option"
+                              aria-selected={active}
+                              aria-disabled
+                              className={cn(
+                                "flex h-7 shrink-0 items-center rounded-[6px] px-2.5 text-[13px] font-medium leading-5",
+                                active ? "bg-white/8 text-fg" : "text-faint",
+                              )}
+                            >
+                              {p.label}
+                            </span>
+                          );
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            tabIndex={i === (presetTabStop >= 0 ? presetTabStop : firstPreset) ? 0 : -1}
+                            onClick={() => applyPreset(p)}
+                            className={cn(
+                              "flex h-7 shrink-0 items-center rounded-[6px] px-2.5 text-left text-[13px] font-medium transition-colors duration-[120ms]",
+                              "focus-visible:outline-2 focus-visible:outline-accent",
+                              active ? "bg-white/8 text-fg" : "text-fg-soft hover:bg-white/4 hover:text-fg",
+                            )}
+                          >
+                            <span className="leading-5">{p.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   )}
-                </div>
-                {compareOptions && compareOptions.length > 0 && (
-                  <div role="radiogroup" aria-label={compareLabel ?? t.compare} className="mt-[0.4375rem] flex items-center gap-1">
-                    <span className="mr-0.5 text-[0.8125rem] text-subtle">{compareLabel ?? t.compare}</span>
-                    {compareOptions.map((o) => {
-                      const on = compare === o.value;
-                      return (
-                        <button
-                          key={o.value}
-                          type="button"
-                          role="radio"
-                          aria-checked={on}
-                          onClick={() => setCompare(o.value)}
-                          className={cn(
-                            "h-7 rounded-md border px-2.5 text-[0.8125rem] transition-colors",
-                            on
-                              ? "border-line bg-[#2a2a2c] text-fg"
-                              : "border-line bg-transparent text-muted hover:bg-hover hover:text-fg",
-                          )}
-                        >
-                          {o.label}
-                        </button>
-                      );
-                    })}
+                  <div className="min-w-0 flex-1 overflow-hidden px-3 pt-2.5">
+                    <div
+                      key={leftMonth.getTime()}
+                      className={cn(
+                        "flex gap-2 animate-[ui-in_0.32s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:0px]",
+                        slideBack ? "[--in-x:-14px]" : "[--in-x:14px]",
+                      )}
+                    >
+                      {month(leftMonth, "left")}
+                      {month(rightMonth, "right")}
+                    </div>
                   </div>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="border border-line bg-transparent shadow-none"
-                  onClick={() => {
-                    onCancel?.();
-                    close();
-                  }}
-                >
-                  {cancelLabel ?? t.cancel}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="primary"
-                  disabled={!complete}
-                  onClick={() => {
-                    if (!draft) return;
-                    setValue(draft);
-                    onApply?.(draft, compare);
-                    close();
-                  }}
-                >
-                  {applyLabel ?? t.apply}
-                </Button>
+                </div>
+                <div className="flex h-[85px] items-end justify-between border-t border-white/8">
+                  <div className="self-start pt-3 pl-3.5">
+                    <div className="flex h-4 items-baseline gap-2">
+                      {draft && (
+                        <>
+                          <span key={fmt(draft)} className={cn("text-[13px] font-medium leading-4 text-white", textIn)}>
+                            {fmt(draft)}
+                          </span>
+                          <span key={dayText} className={cn("text-[12px] leading-[15px] text-muted tabular-nums", textIn)}>
+                            {dayText}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    {compareOptions && compareOptions.length > 0 && (
+                      <div className="mt-2.5 flex items-center gap-2">
+                        <span className="text-[12px] leading-[15px] text-muted">{compareLabel ?? t.compare}</span>
+                        <div role="radiogroup" aria-label={t.compareGroup} className="flex items-center gap-1">
+                          {compareOptions.map((o) => {
+                            const on = compare === o.value;
+                            return (
+                              <button
+                                key={o.value}
+                                type="button"
+                                role="radio"
+                                aria-checked={on}
+                                onClick={() => setCompare(o.value)}
+                                className={cn(
+                                  "h-7 rounded-[6px] px-2.5 text-[13px] font-medium leading-4 ring-inset-soft transition-colors",
+                                  "focus-visible:outline-2 focus-visible:outline-accent",
+                                  on ? "bg-white/8 text-fg" : "text-fg-soft hover:text-fg",
+                                )}
+                              >
+                                {o.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="mr-2.5 mb-2.5 flex items-center gap-2">
+                    <button
+                      type="button"
+                      className={cn(
+                        "h-7 rounded-[6px] bg-surface px-2.5 text-[13px] font-medium leading-4 text-white ring-card transition-[box-shadow]",
+                        "hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.18),0_1px_2px_0_rgb(0_0_0/0.4)] focus-visible:outline-2 focus-visible:outline-accent",
+                      )}
+                      onClick={() => {
+                        onCancel?.();
+                        close();
+                      }}
+                    >
+                      {cancelLabel ?? t.cancel}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!complete}
+                      className={cn(
+                        "h-7 rounded-[6px] bg-white/90 px-2.5 text-[13px] font-medium leading-4 text-[#111113] transition-colors light:text-[#fcfcfc]",
+                        "hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                        "disabled:pointer-events-none disabled:opacity-45",
+                      )}
+                      onClick={() => {
+                        if (!draft) return;
+                        setValue(draft);
+                        onApply?.(draft, compare);
+                        close();
+                      }}
+                    >
+                      {applyLabel ?? t.apply}
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </Popover.Content>
