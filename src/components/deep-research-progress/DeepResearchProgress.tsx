@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -76,6 +76,8 @@ export interface DeepResearchProgressLabels {
   nowReading: string;
   /** Detail card: the source is not cited yet. */
   notCitedYet: string;
+  /** Button on a section card that asks for a deeper pass on it, e.g. "Dig deeper into Paying per outcome". */
+  digDeeper: (section: string) => string;
 }
 
 export interface DeepResearchProgressProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
@@ -123,6 +125,18 @@ export interface DeepResearchProgressProps extends Omit<HTMLAttributes<HTMLEleme
   defaultActiveSource?: string | null;
   /** Called when a source's detail card opens (hover, focus, click) or closes. */
   onActiveSourceChange?: (id: string | null) => void;
+  /** Sections the user asked to dig deeper into (controlled). */
+  deepSections?: string[];
+  /** Sections asked to dig deeper into at mount. */
+  defaultDeepSections?: string[];
+  /** Called with the new list when "Dig deeper" is pressed on a section. */
+  onDeepSectionsChange?: (ids: string[]) => void;
+  /**
+   * Called when "Dig deeper" is pressed on a section. The button shows, on hover or keyboard focus, on sections not
+   * written yet that still have queued sources feeding them and were not asked already. With `autoPlay` the run then
+   * searches again: the step it was waiting for starts over.
+   */
+  onDigDeeper?: (sectionId: string, section: ResearchSection) => void;
   /** Run the read → write simulation. Only runs while the item is not stopped; it never calls `onStop`. */
   autoPlay?: boolean;
   /** Time spent reading one source, ms. */
@@ -161,6 +175,7 @@ const defaultLabels: DeepResearchProgressLabels = {
   citedIn: "Cited in",
   nowReading: "Reading now",
   notCitedYet: "Not cited yet",
+  digDeeper: (section) => `Dig deeper into ${section}`,
 };
 
 const ROW = 36;
@@ -313,6 +328,7 @@ function SectionCard({
   words,
   icons,
   extra,
+  dig,
   t,
 }: {
   n: number;
@@ -321,14 +337,17 @@ function SectionCard({
   words: number;
   icons: ResearchSource[];
   extra: number;
+  /** "Dig deeper" button, when the section offers one. */
+  dig?: (e: MouseEvent<HTMLButtonElement>) => void;
   t: DeepResearchProgressLabels;
 }) {
   const shown = useTween(words);
   return (
     <li
       aria-current={status === "writing" ? "step" : undefined}
+      tabIndex={-1}
       className={cn(
-        "flex gap-2.5 rounded-[10px] pt-2.5 pr-2.5 pl-3 transition-[background-color,box-shadow] duration-300",
+        "group/card relative flex gap-2.5 rounded-[10px] pt-2.5 pr-2.5 pl-3 transition-[background-color,box-shadow] duration-300",
         status === "done" && "bg-surface ring-card-soft",
         status === "writing" &&
           "bg-[#1e2026]/99 [box-shadow:0_0_0_0.5px_color-mix(in_srgb,rgba(77,141,255,0.85)_30%,transparent),0_2px_8px_-2px_color-mix(in_srgb,rgba(77,141,255,0.85)_18%,transparent)] light:bg-[#f5f8ff]/99 light:[box-shadow:0_0_0_0.5px_color-mix(in_srgb,rgba(0,96,226,0.78)_30%,transparent),0_2px_8px_-2px_color-mix(in_srgb,rgba(0,96,226,0.78)_18%,transparent)]",
@@ -357,7 +376,14 @@ function SectionCard({
         <span className="flex h-5 items-center text-[13px] leading-5">
           <span className="text-white/46 tabular-nums">{n}</span>
           <span className={cn("ml-1.5 truncate font-medium text-white/90", status === "writing" && SHINE)}>{section.title}</span>
-          {words > 0 && <span className="ml-auto pl-1.5 text-xs whitespace-nowrap text-white/46 tabular-nums">{t.wordCount(shown)}</span>}
+          <span
+            className={cn(
+              "ml-auto pl-1.5 text-xs whitespace-nowrap text-white/46 tabular-nums",
+              dig && "transition-opacity duration-160 group-hover/card:opacity-0 group-has-[:focus-visible]/card:opacity-0",
+            )}
+          >
+            {words > 0 && t.wordCount(shown)}
+          </span>
         </span>
         <span className="mt-0.5 flex h-[18px] items-center gap-2.5">
           <span className="min-w-0 flex-1 truncate text-xs leading-[18px] text-white/46">
@@ -380,6 +406,16 @@ function SectionCard({
           )}
         </span>
       </span>
+      {dig && (
+        <button
+          type="button"
+          aria-label={t.digDeeper(section.title)}
+          onClick={dig}
+          className="absolute top-[9px] right-2 grid size-[22px] place-items-center rounded-[6px] text-white/46 opacity-0 transition-[opacity,color,background-color] duration-160 group-hover/card:opacity-100 hover:bg-white/5 hover:text-white/90 focus-visible:opacity-100"
+        >
+          <DigIcon />
+        </button>
+      )}
     </li>
   );
 }
@@ -422,6 +458,13 @@ const ReportIcon = () => (
   <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" aria-hidden>
     <rect x="2.5" y="1.5" width="9" height="11" rx="2" />
     <path d="M5 5h4M5 7.5h4M5 10h2.5" />
+  </svg>
+);
+const DigIcon = () => (
+  <svg viewBox="0 0 13 13" className="size-[13px]" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden>
+    <path d="m10.1 10.1 2.6 2.6" />
+    <circle cx="6" cy="6" r="5" />
+    <path d="M6 4v4M4 6h4" />
   </svg>
 );
 const StopIcon = () => (
@@ -514,6 +557,10 @@ export function DeepResearchProgress({
   activeSource: activeSourceProp,
   defaultActiveSource = null,
   onActiveSourceChange,
+  deepSections: deepSectionsProp,
+  defaultDeepSections,
+  onDeepSectionsChange,
+  onDigDeeper,
   autoPlay = true,
   readMs = 1700,
   pauseMs = 384,
@@ -551,11 +598,17 @@ export function DeepResearchProgress({
     defaultValue: defaultActiveSource,
     onChange: onActiveSourceChange,
   });
+  const [deep, setDeep] = useControllableState<string[]>({
+    value: deepSectionsProp,
+    defaultValue: defaultDeepSections ?? [],
+    onChange: onDeepSectionsChange,
+  });
   const [scroll, setScroll] = useState(0);
   const [focusIdx, setFocusIdx] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
   const [paused, setPaused] = useState(false);
   const stepAt = useRef<number | null>(null);
+  const [restart, setRestart] = useState(0);
   const running = autoPlay && !stopped;
   // the demo holds still while keyboard focus is inside, so what is being read does not move under the reader
   const ticking = running && !paused;
@@ -603,7 +656,7 @@ export function DeepResearchProgress({
     else return;
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ticking, finished, done, ready, reading, read, found, sources.length, readMs, pauseMs, closeMs]);
+  }, [ticking, finished, done, ready, reading, read, found, sources.length, readMs, pauseMs, closeMs, restart]);
 
   const readSources = sources.slice(0, read);
   const words = readSources.reduce((n, s) => n + (s.words ?? 0), 0);
@@ -655,9 +708,6 @@ export function DeepResearchProgress({
           "@keyframes ui-deep-research-progress-drop{from{opacity:0;transform:translate(-14px,-10px) scale(.6)}}"
         }
       </style>
-      <span role="status" className="sr-only top-0 left-0 m-0 text-[13px] leading-5 text-white/62">
-        {status}
-      </span>
       <header className="flex items-center pt-3.5 pr-3.5 pl-5">
         {icon ? <span className="grid size-3 place-items-center text-[#4d8dff] light:text-[#0060e2] [&_svg]:size-3">{icon}</span> : <PixelGrid running={running && !finished} />}
         <h3 className="ml-2.5 text-[13px] leading-5 font-medium text-white">{title}</h3>
@@ -770,15 +820,30 @@ export function DeepResearchProgress({
           <ol className="mt-1.5 flex list-none flex-col p-0" style={{ gap: CARD_GAP }}>
             {sections.map((sec, j) => {
               const feeding = readSources.filter((s) => s.feeds.includes(sec.id));
+              const status = j < done ? "done" : j === writingIdx ? "writing" : "waiting";
+              const asked = deep.includes(sec.id);
+              const queuedFeeder = listed.some((s, i) => i >= read && i !== readingIdx && s.feeds.includes(sec.id));
               return (
                 <SectionCard
                   key={sec.id}
                   n={j + 1}
                   section={sec}
-                  status={j < done ? "done" : j === writingIdx ? "writing" : "waiting"}
+                  status={status}
                   words={readSources.filter((s) => s.feeds[0] === sec.id).reduce((n, s) => n + (s.words ?? 0), 0)}
                   icons={feeding.slice(-3)}
                   extra={Math.max(0, feeding.length - 3)}
+                  dig={
+                    !stopped && !finished && status !== "done" && !asked && queuedFeeder
+                      ? (e) => {
+                          // the button goes away: keyboard focus moves to its card
+                          if (e.currentTarget.matches(":focus-visible")) e.currentTarget.closest("li")?.focus();
+                          setDeep((d) => (d.includes(sec.id) ? d : [...d, sec.id]));
+                          onDigDeeper?.(sec.id, sec);
+                          stepAt.current = null;
+                          setRestart((n) => n + 1);
+                        }
+                      : undefined
+                  }
                   t={t}
                 />
               );
@@ -825,6 +890,9 @@ export function DeepResearchProgress({
           <span className="ml-1.5 text-xs leading-5 text-white/62">{t.sections}</span>
         </span>
       </footer>
+      <span role="status" className="sr-only top-0 left-0 m-0 text-[13px] leading-5 text-white/62">
+        {status}
+      </span>
     </section>
   );
 }

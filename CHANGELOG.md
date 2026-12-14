@@ -227,3 +227,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   popover with question, Approve/Reject, Resolve), `onApprove`, `onReject`, `onResolve`; `expanded` /
   `defaultExpanded` / `onExpandedChange` (clicking the selected lead again hides its team); new labels; `subAgentsOf`
   defaults to "Sub-agents of X". Tool tiles are `aria-hidden` with a `title`.
+- `DeepResearchProgress`: `deepSections` / `defaultDeepSections` / `onDeepSectionsChange`, `onDigDeeper(sectionId,
+  section)`, `labels.digDeeper(section)`. A "Dig deeper" button shows on hover or focus of a section still being fed;
+  clicking it restarts that section's pending step.

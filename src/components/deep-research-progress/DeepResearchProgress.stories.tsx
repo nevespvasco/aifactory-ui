@@ -61,9 +61,7 @@ const Linear = () => (
 const Medium = () => (
   <Glyph>
     <rect width="24" height="24" fill="#111" />
-    <text x="12" y="17" textAnchor="middle" fontSize="13" fontFamily="Georgia, serif" fontWeight="700" fill="#fff">
-      M
-    </text>
+    <path d="M6.5 7.5h3.2l2.4 5.8 2.4-5.8h3v.5l-.9.4v7l.9.4v.5h-3.9v-.5l.9-.4V9.6l-2.8 6.9h-.5L8.3 9.8v5.6l1.1.6v.5H6.5V16l1.1-.6V8.4l-1.1-.4z" fill="#fff" />
   </Glyph>
 );
 const Intercom = () => (
@@ -239,6 +237,8 @@ const meta = {
     onStoppedChange: fn(),
     onFoundCountChange: fn(),
     onActiveSourceChange: fn(),
+    onDigDeeper: fn(),
+    onDeepSectionsChange: fn(),
   },
   argTypes: { sources: { control: false }, sections: { control: false }, icon: { control: false }, model: { control: false } },
   decorators: [
@@ -261,6 +261,9 @@ export const Snapshot: Story = { args: { autoPlay: false, readCount: 5 } };
 
 /** Static snapshot with the detail card of a source open. */
 export const SourceDetail: Story = { args: { autoPlay: false, readCount: 5, defaultActiveSource: "github" } };
+
+/** "Dig deeper": hover a waiting section with queued sources (here "What the big platforms charge") and press the magnifier; the app hears `onDigDeeper`. "Paying per outcome" was asked already, so it offers none. */
+export const DigDeeper: Story = { args: { autoPlay: false, readCount: 4, defaultDeepSections: ["outcome"] } };
 
 /** Everything read and written. */
 export const Complete: Story = { args: { autoPlay: false, readCount: 15, elapsed: 131 } };
