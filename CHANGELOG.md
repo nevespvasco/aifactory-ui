@@ -267,3 +267,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `onProjectsOpenChange` (the title opens a Projects list), `CrewAgent.colorAlpha`, `.colorLight`; labels `agent`,
   `handedOff`, `projects`. `details` defaults to "X – details"; `contextUsed` is unused (context goes into each card's
   name); the detail panel opens below the card.
+- `AgentOrgChart`: `OrgNode.glyph`, `.colorLight`, `.toolNames`; labels `personLabel`, `agentLabel`, `details`,
+  `announce`. **Behaviour changes:** the "X asks →" row is gone, `onEscalationOpen` fires when an owner's card is
+  activated while one of their agents is asking; the detail card has no × (closes on Esc, outside click or the card
+  again), so `labels.close` is unused; the details open in a dialog inside the chart instead of a Radix popover.
