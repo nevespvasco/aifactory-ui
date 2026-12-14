@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { RadioGroup, Switch } from "radix-ui";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Pause, Pencil, Play, Plus, Search, Trash2, Undo2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -64,14 +63,16 @@ export interface MemoryPanelLabels {
   cancel: string;
   /** Save button while a memory is being edited. */
   save: string;
-  /** Hint shown while a memory is being edited. */
+  /** Footer hint while a memory is being edited. */
   editHint: string;
-  /** Heading of the notice shown while memory is switched off. */
+  /** Footer text while memory is switched off. */
   memoryOff: string;
-  /** Text under the heading of the notice shown while memory is switched off. */
+  /** Notice under the header while memory is switched off. */
   memoryOffHint: string;
-  /** Read out after a paused memory. */
+  /** Footer text while a paused memory is hovered, after its category. */
   pausedHint: string;
+  /** Footer text while a memory in use is hovered, after its category. */
+  usedInAnswers: string;
   /** Accessible name of a row's pause button. */
   pause: (text: string) => string;
   /** Accessible name of a row's resume button. */
@@ -133,7 +134,7 @@ export interface MemoryPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   onUndo?: (id: string) => void;
   /** Called when a memory is added through the add row. */
   onCreate?: (text: string, category: string) => void;
-  /** Plays the entrance the reference shows on load: row actions and the footer settle in after 300 ms. */
+  /** Plays the entrance the reference shows on load: row actions and the footer settle in at mount, and the paused count follows a pause 87 ms later. */
   intro?: boolean;
   /** Override any UI text. */
   labels?: Partial<MemoryPanelLabels>;
@@ -157,6 +158,7 @@ const defaultLabels: MemoryPanelLabels = {
   memoryOff: "Memory is off",
   memoryOffHint: "Saved memories are kept but not used in answers.",
   pausedHint: "paused, not used in answers",
+  usedInAnswers: "used in answers",
   pause: (text) => `Pause “${text}”`,
   resume: (text) => `Resume “${text}”`,
   forget: (text) => `Forget “${text}”`,
@@ -172,7 +174,37 @@ const defaultLabels: MemoryPanelLabels = {
 const ALL = "__all";
 
 const rowAction =
-  "flex size-7 items-center justify-center rounded-md text-white/50 transition-colors duration-[90ms] ease-[ease] hover:bg-white/8 hover:text-fg [&_svg]:size-3.5";
+  "flex size-7 items-center justify-center rounded-[6px] text-white/50 transition-colors duration-[90ms] ease-[ease] hover:bg-white/8 hover:text-white/90 [&_svg]:size-3.5";
+
+const swapIn = "animate-[ui-in_0.32s_ease_both] [--in-blur:2px] [--in-y:0px]";
+
+/** Text that blurs out while its replacement blurs in, both in the same place. */
+function Swap({ id, children, animate, className }: { id: string; children: ReactNode; animate: boolean; className?: string }) {
+  const [layers, setLayers] = useState<{ id: string; node: ReactNode; out?: boolean }[]>([{ id, node: children }]);
+  if (layers[layers.length - 1]!.id !== id) {
+    setLayers((l) => [...l.filter((x) => x.id !== id).map((x) => ({ ...x, out: true })), { id, node: children }]);
+  }
+  const layer = "min-w-0 truncate";
+  return (
+    <span className={cn("grid min-w-0 [grid-template-areas:'swap'] *:[grid-area:swap]", className)}>
+      {layers.map((l) =>
+        l.id === id ? (
+          <span key={l.id} className={cn(layer, animate && swapIn)}>
+            {children}
+          </span>
+        ) : (
+          <span
+            key={l.id}
+            onAnimationEnd={() => setLayers((x) => x.filter((y) => y.id !== l.id))}
+            className={cn(layer, "pointer-events-none animate-[ui-out_0.22s_ease_both] [--out-blur:2px]")}
+          >
+            {l.node}
+          </span>
+        ),
+      )}
+    </span>
+  );
+}
 
 /** Editable list of what an assistant remembers, grouped by category, with pause, forget and undo. */
 export function MemoryPanel({
@@ -206,7 +238,6 @@ export function MemoryPanel({
     ...(newLabel !== undefined && { newMemory: newLabel }),
     ...labels,
   };
-  const reduce = useReducedMotion();
   const [items, setItems] = useControllableState<MemoryItem[]>({
     value: memoriesProp,
     defaultValue: defaultMemories ?? [],
@@ -220,22 +251,27 @@ export function MemoryPanel({
   });
   const tab = category ?? ALL;
   const [forgotten, setForgotten] = useState<{ item: MemoryItem; index: number } | null>(null);
+  const [forgotShown, setForgotShown] = useState(false);
+  const [ghosts, setGhosts] = useState<{ item: MemoryItem; index: number }[]>([]);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
-  const [introReady, setIntroReady] = useState(false);
-  const [interacted, setInteracted] = useState(false);
-  const [tween, setTween] = useState(false);
-  const [listHeight, setListHeight] = useState<number>();
-  const listRef = useRef<HTMLDivElement>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
   const itemsRef = useRef(items);
   itemsRef.current = items;
   const forgottenRef = useRef(forgotten);
   forgottenRef.current = forgotten;
+  // swaps after mount animate; the ones present at mount only when `intro` is set
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
+  const animateSwap = intro || mounted.current;
 
   // `silent` is used by the script: the demo changes the list but never calls the action callbacks.
   const setPaused = (id: string, paused: boolean, silent = false) => {
@@ -245,13 +281,17 @@ export function MemoryPanel({
   const forget = (id: string, silent = false) => {
     const index = itemsRef.current.findIndex((m) => m.id === id);
     if (index < 0) return;
-    setForgotten({ item: itemsRef.current[index]!, index });
+    const entry = { item: itemsRef.current[index]!, index };
+    setForgotten(entry);
+    setForgotShown(false);
+    setGhosts((g) => [...g.filter((x) => x.item.id !== id), entry]);
     setItems((list) => list.filter((m) => m.id !== id));
     if (!silent) onForget?.(id);
   };
   const undo = (silent = false) => {
     const f = forgottenRef.current;
     if (!f) return;
+    setGhosts((g) => g.filter((x) => x.item.id !== f.item.id));
     setItems((list) => [...list.slice(0, f.index), f.item, ...list.slice(f.index)]);
     setForgotten(null);
     if (!silent) onUndo?.(f.item.id);
@@ -287,29 +327,12 @@ export function MemoryPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [script, memoriesProp === undefined]);
 
+  // the undo bar comes once the forgotten row has folded away
   useEffect(() => {
-    if (!intro) return;
-    const id = window.setTimeout(() => setIntroReady(true), 300);
+    if (!forgotten) return;
+    const id = window.setTimeout(() => setForgotShown(true), 300);
     return () => window.clearTimeout(id);
-  }, [intro]);
-
-  const firstTab = useRef(true);
-  useEffect(() => {
-    if (firstTab.current) {
-      firstTab.current = false;
-      return;
-    }
-    listRef.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease" });
-  }, [tab]);
-
-  useEffect(() => {
-    const el = listRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => setListHeight(el.offsetHeight));
-    ro.observe(el);
-    setListHeight(el.offsetHeight);
-    return () => ro.disconnect();
-  }, []);
+  }, [forgotten]);
 
   useEffect(() => {
     if (searching) searchRef.current?.focus();
@@ -324,6 +347,7 @@ export function MemoryPanel({
   const closeSearch = () => {
     setSearching(false);
     setQuery("");
+    searchButtonRef.current?.focus();
   };
 
   const count = (cat: string) => items.filter((m) => m.category === cat).length;
@@ -331,21 +355,19 @@ export function MemoryPanel({
   const [shownPaused, setShownPaused] = useState(pausedCount);
   useEffect(() => {
     if (!intro) return setShownPaused(pausedCount);
-    const id = window.setTimeout(() => setShownPaused(pausedCount), 94);
+    const id = window.setTimeout(() => setShownPaused(pausedCount), 87);
     return () => window.clearTimeout(id);
   }, [pausedCount, intro]);
   const q = query.trim().toLowerCase();
-  const groups = useMemo(
-    () =>
-      categories
-        .filter((c) => tab === ALL || c.id === tab)
-        .map((c) => ({
-          ...c,
-          items: items.filter((m) => m.category === c.id && (!q || m.text.toLowerCase().includes(q))),
-        }))
-        .filter((g) => g.items.length),
-    [categories, items, tab, q],
-  );
+  const shown = (m: MemoryItem) => (tab === ALL || m.category === tab) && (!q || m.text.toLowerCase().includes(q));
+  const rows = useMemo(() => {
+    const list: { item: MemoryItem; ghost: boolean }[] = items.map((item) => ({ item, ghost: false }));
+    for (const g of ghosts) if (!items.some((m) => m.id === g.item.id)) list.splice(Math.min(g.index, list.length), 0, { item: g.item, ghost: true });
+    return list;
+  }, [items, ghosts]);
+  const groups = categories.map((c) => ({ ...c, rows: rows.filter((r) => r.item.category === c.id) }));
+  const anyShown = items.some(shown);
+  const hoveredItem = hovered ? items.find((m) => m.id === hovered) : undefined;
 
   const submitDraft = () => {
     const text = draft.trim();
@@ -365,74 +387,108 @@ export function MemoryPanel({
     }
   };
 
-
   const tabClass =
     "flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] px-2.5 text-[0.8125rem] font-medium text-fg-soft ring-inset-soft transition-colors duration-[90ms] ease-[ease] " +
-    "data-[state=unchecked]:hover:bg-white/4 data-[state=checked]:bg-fill data-[state=checked]:text-fg";
-  const tabCount = "text-xs font-normal text-muted group-data-[state=checked]/tab:text-fg-soft";
+    "data-[state=unchecked]:hover:bg-white/4 data-[state=checked]:bg-fill data-[state=checked]:text-fg data-[hint]:text-fg";
+  const tabCount = "text-xs font-normal tabular-nums text-muted group-data-[state=checked]/tab:text-fg-soft";
 
-  const pickCategory = (v: string) => {
-    setCategory(v === ALL ? null : v);
-    setTween(true);
-    window.setTimeout(() => setTween(false), 460);
-  };
+  const pickCategory = (v: string) => setCategory(v === ALL ? null : v);
+
+  const editingItem = editing ? items.find((m) => m.id === editing) : undefined;
+  const footer: { id: string; node: ReactNode } = editingItem
+    ? { id: `edit-${editingItem.id}`, node: t.editHint }
+    : forgotten && forgotShown
+      ? {
+          id: `forgot-${forgotten.item.id}`,
+          node: (
+            <span className="flex min-w-0">
+              <span className="shrink-0">{t.forgotPrefix}</span>
+              <b className="min-w-0 truncate font-medium text-fg">{forgotten.item.text}</b>
+              <span className="shrink-0">{t.forgotSuffix}</span>
+            </span>
+          ),
+        }
+      : !enabled
+        ? { id: "off", node: t.memoryOff }
+        : hoveredItem
+          ? {
+              id: `hover-${hoveredItem.id}-${!!hoveredItem.paused}`,
+              node: (
+                <>
+                  <b className="font-medium text-fg">{hoveredItem.text}</b> · {hoveredItem.paused ? t.pausedHint : t.usedInAnswers}
+                </>
+              ),
+            }
+          : {
+              id: "count",
+              node: (
+                <>
+                  <b className="font-medium text-fg">{items.length}</b> {t.memories}
+                  {shownPaused > 0 && ` · ${t.pausedCount(shownPaused)}`}
+                </>
+              ),
+            };
 
   return (
     <div role="group" {...rest} className={cn("w-[25rem] max-w-full", className)}>
       <div className="rounded-[10px] bg-surface ring-card">
-        <header className="flex items-center gap-2 pb-[9px] pl-4 pr-2.5 pt-3">
+        <header className="flex items-center gap-2 pl-4 pr-2.5 pt-3">
           <h3 className="text-[0.9375rem] font-medium leading-[19px] text-white">{title}</h3>
-          <span className="flex h-[1.125rem] items-center rounded-[5px] bg-fill px-1.5 text-[0.6875rem] font-medium text-fg-soft">{items.length}</span>
+          <span className="flex h-[1.125rem] items-center rounded-[5px] bg-fill px-1.5 text-[0.6875rem] font-medium tabular-nums text-fg-soft">{items.length}</span>
           <Switch.Root
             checked={enabled}
-            onCheckedChange={(v) => {
-              setInteracted(true);
-              setEnabled(v);
-            }}
+            onCheckedChange={setEnabled}
             className="group ml-auto flex h-7 items-center gap-2 rounded-[6px] pl-2 pr-1.5 text-[0.8125rem] text-fg-soft transition-colors duration-[90ms] ease-[ease] hover:bg-white/4 hover:text-fg"
           >
             <span className="transition-colors duration-[90ms] ease-[ease-out]">{t.enabled}</span>
-            <span className="relative h-4 w-[1.625rem] shrink-0 rounded-[5px] bg-white/16 [transition:background-color_220ms_ease,color_90ms_ease-out] group-data-[state=checked]:bg-[#4fb0fe]">
-              <Switch.Thumb className="absolute left-0.5 top-0.5 block size-3 rounded-[3.5px] bg-white [box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_0_rgb(0_0_0/0.16)] [transition:transform_260ms_var(--ease-out-quint)] data-[state=checked]:[transform:translateX(10px)]" />
+            <span className="relative h-4 w-[1.625rem] shrink-0 rounded-[5px] bg-white/14 [transition:background-color_220ms_ease,color_90ms_ease-out] group-data-[state=checked]:bg-[#4fb0fe] light:group-data-[state=checked]:bg-[#3c85e9]">
+              <Switch.Thumb className="absolute left-0.5 top-0.5 block size-3 rounded-[3.5px] bg-white/55 [box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_0_rgb(0_0_0/0.16)] [transition:transform_260ms_var(--ease-out-quint)] data-[state=checked]:bg-white light:data-[state=checked]:bg-[#fff] data-[state=checked]:[transform:translateX(10px)]" />
             </span>
           </Switch.Root>
         </header>
 
-        <div className={cn("grid transition-[grid-template-rows,visibility] duration-300 ease-[ease]", enabled ? "invisible grid-rows-[0fr]" : "grid-rows-[1fr]")}>
-          <div className="overflow-hidden">
-            <div className={cn("border-y border-white/8 px-4 py-[0.71875rem]", !enabled && "animate-[ui-fade_0.32s_ease_0.08s_both]")}>
-              <p className={cn("text-[0.8125rem] font-medium leading-4 text-fg", !enabled && "animate-[ui-in_0.32s_ease_both] [--in-blur:2px] [--in-y:0px]")}>{t.memoryOff}</p>
-              <p className="mt-0.5 text-xs leading-[0.9375rem] text-muted">{t.memoryOffHint}</p>
-            </div>
+        <div
+          inert={enabled}
+          className={cn(
+            "grid [transition:grid-template-rows_0.42s_var(--ease-out-quint),opacity_0.32s_ease_0.08s]",
+            enabled ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
+          )}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <p className="border-y border-white/8 px-4 py-5 text-[0.8125rem] leading-4 text-fg-soft">{t.memoryOffHint}</p>
           </div>
         </div>
 
-        <div className="relative flex items-center gap-[5px] pl-[13px] pr-2.5">
+        <div className={cn("relative flex items-center gap-[5px] pb-2.5 pl-[13px] pr-2.5 pt-[9px] transition-opacity duration-300 ease-[ease]", !enabled && "opacity-50")}>
           <RadioGroup.Root
             value={tab}
             onValueChange={pickCategory}
             aria-label={t.filterByCategory}
             orientation="horizontal"
+            tabIndex={-1}
+            inert={searching}
             className={cn(
-              "flex min-w-0 flex-1 gap-1 p-[3px] transition-[opacity,filter,visibility] duration-[220ms] ease-[ease]",
-              searching && "pointer-events-none invisible opacity-0 blur-[2px]",
+              "flex min-w-0 flex-1 gap-1 p-[3px] transition-[opacity,filter] duration-[220ms] ease-[ease]",
+              searching && "opacity-0 blur-[2px]",
             )}
           >
             <RadioGroup.Item value={ALL} className={cn(tabClass, "group/tab")}>
               {t.all} <span className={tabCount}>{items.length}</span>
             </RadioGroup.Item>
             {categories.map((c) => (
-              <RadioGroup.Item key={c.id} value={c.id} className={cn(tabClass, "group/tab")}>
+              <RadioGroup.Item key={c.id} value={c.id} data-hint={hoveredItem?.category === c.id ? "" : undefined} className={cn(tabClass, "group/tab")}>
                 {c.label} <span className={tabCount}>{count(c.id)}</span>
               </RadioGroup.Item>
             ))}
           </RadioGroup.Root>
           <div
+            inert={!searching}
             className={cn(
-              "absolute inset-y-[3px] left-4 right-2.5 transition-[opacity,visibility] duration-[220ms] ease-[ease]",
-              !searching && "pointer-events-none invisible opacity-0",
+              "absolute left-4 right-2.5 top-3 flex h-7 items-center gap-1.5 rounded-[6px] bg-white/4 pl-2 pr-0.5 ring-inset-soft transition-[opacity,visibility] duration-[220ms] ease-[ease]",
+              !searching && "invisible opacity-0",
             )}
           >
+            <Search aria-hidden className="size-4 shrink-0 text-white/50" />
             <input
               ref={searchRef}
               value={query}
@@ -440,113 +496,154 @@ export function MemoryPanel({
               onKeyDown={(e) => e.key === "Escape" && closeSearch()}
               placeholder={t.searchPlaceholder}
               aria-label={t.searchMemories}
-              tabIndex={searching ? 0 : -1}
-              className={cn("h-7 w-full rounded-[6px] bg-fill-soft pl-2.5 pr-9 text-[0.8125rem] text-fg outline-none transition-opacity duration-200 ease-[ease] placeholder:text-subtle focus-visible:bg-fill", !searching && "opacity-0")}
+              className="h-7 min-w-0 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle"
             />
+            <button
+              type="button"
+              aria-label={t.closeSearch}
+              onClick={closeSearch}
+              className="flex size-6 shrink-0 items-center justify-center rounded-[6px] text-white/50 transition-colors duration-[90ms] ease-[ease] hover:bg-white/4 hover:text-white/90 [&_svg]:size-4"
+            >
+              <X />
+            </button>
           </div>
           <button
+            ref={searchButtonRef}
             type="button"
-            aria-label={searching ? t.closeSearch : t.searchMemories}
-            aria-pressed={searching}
-            onClick={() => (searching ? closeSearch() : openSearch())}
-            className="relative flex size-7 shrink-0 items-center justify-center rounded-[6px] text-white/50 transition-colors duration-[90ms] ease-[ease] hover:bg-white/4 hover:text-fg [&_svg]:size-4 [&_svg]:transition-colors [&_svg]:duration-[90ms] [&_svg]:ease-[ease-out]"
+            aria-label={t.searchMemories}
+            aria-expanded={searching}
+            inert={searching}
+            onClick={openSearch}
+            className={cn(
+              "relative flex size-7 shrink-0 items-center justify-center rounded-[6px] text-white/50 [transition:color_90ms_ease,background-color_90ms_ease,opacity_0.2s_ease] hover:bg-white/4 hover:text-fg [&_svg]:size-4",
+              searching && "invisible opacity-0",
+            )}
           >
-            {searching ? <X /> : <Search />}
+            <Search />
           </button>
         </div>
 
-        <div
-          style={{ height: listHeight }}
-          className={cn(
-            "max-h-[19.375rem] overflow-y-auto transition-opacity duration-300 ease-[ease] [scrollbar-width:none]",
-            tween && "transition-[height,opacity] duration-[420ms] ease-out-quint",
-            !enabled && "opacity-50",
-          )}
-        >
-          <div ref={listRef} className="px-1.5 pb-1.5 pt-3">
-            {groups.length === 0 && <p className="py-6 text-center text-[0.8125rem] text-subtle">{t.noMemories}</p>}
-            {groups.map((g) => (
-              <section key={g.id} aria-label={g.label}>
-                <h3 className="mt-3.5 h-3 px-2.5 text-[0.625rem] font-medium uppercase leading-3 tracking-[0.05em] text-muted">{g.label}</h3>
-                <ul className="mt-1.5">
-                  <AnimatePresence initial={false}>
-                    {g.items.map((m) => (
-                      <motion.li
-                        key={m.id}
-                        initial={reduce ? false : { opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                        className="group/row relative overflow-hidden rounded-lg transition-colors duration-[90ms] ease-[ease-out] hover:bg-white/4"
-                      >
-                        {editing === m.id ? (
-                          <div className="px-2.5 pb-2 pt-2.5">
-                            <input
-                              autoFocus
-                              value={editDraft}
-                              onChange={(e) => setEditDraft(e.target.value)}
-                              aria-label={t.edit(m.text)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") edit(m.id, editDraft);
-                                if (e.key === "Escape") setEditing(null);
-                              }}
-                              className="-mx-1.5 block h-6 w-[calc(100%+0.75rem)] rounded-[5px] bg-fill-soft px-1.5 text-[0.8125rem] text-fg outline-none"
-                            />
-                            <div className="mt-2.5 flex h-7 items-center gap-1">
-                              <span className="mr-auto animate-[ui-in_0.32s_ease_both] text-xs text-muted [--in-blur:2px] [--in-y:0px]">{t.editHint}</span>
-                              <button type="button" onClick={() => setEditing(null)} className="flex h-7 items-center rounded-md px-2.5 text-[0.8125rem] font-medium text-fg-soft transition-colors duration-[90ms] hover:bg-white/8 hover:text-fg">
-                                {t.cancel}
-                              </button>
-                              <button type="button" onClick={() => edit(m.id, editDraft)} className="flex h-7 items-center rounded-md bg-white/90 px-2.5 text-[0.8125rem] font-medium text-surface transition-colors duration-[90ms] hover:bg-white">
-                                {t.save}
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="px-2.5 pb-2.5 pt-2.5">
-                              <p className={cn("truncate text-[0.8125rem] leading-4 transition-colors duration-[240ms] ease-[ease]", m.paused ? "text-muted" : "text-fg")}>
-                                {m.text}
-                                {m.paused && <span className="sr-only"> · {t.pausedHint}</span>}
-                              </p>
-                              <p className="mt-1.5 flex h-[0.9375rem] items-center text-xs leading-[0.9375rem] text-muted">
-                                <span>{m.source}</span>
-                                <span className="text-faint">{"\u00a0·\u00a0"}</span>
-                                <span>{m.date}</span>
-                                {m.paused && (
-                                  <span className="ml-1.5 animate-[ui-in_0.28s_var(--ease-out-quint)_both] rounded-[5px] bg-[#e6c24d]/14 px-1.5 text-[0.6875rem] font-medium leading-[1.125rem] text-[#e6c24d] [--in-scale:0.9] [--in-y:0px]">
-                                    {t.paused}
-                                  </span>
-                                )}
-                              </p>
-                            </div>
-                            <span className="absolute right-1 top-[1.625rem] flex gap-0.5 opacity-0 transition-opacity duration-[120ms] ease-[ease] focus-within:opacity-100 group-hover/row:opacity-100">
-                              <button type="button" className={rowAction} aria-label={t.edit(m.text)} onClick={() => startEdit(m)}>
-                                <Pencil />
-                              </button>
-                              <button type="button" className={rowAction} aria-label={m.paused ? t.resume(m.text) : t.pause(m.text)} onClick={() => setPaused(m.id, !m.paused)}>
-                                {introReady ? (
-                                  <span key={m.paused ? "play" : "pause"} className="flex size-4 animate-[ui-in_0.26s_ease_both] items-center justify-center [--in-scale:0.9] [--in-y:0px]">
-                                    {m.paused ? <Play /> : <Pause />}
-                                  </span>
-                                ) : m.paused ? (
-                                  <Play />
+        <div className={cn("max-h-[18.75rem] overflow-y-auto transition-opacity duration-300 ease-[ease] [scrollbar-width:none]", !enabled && "opacity-50")}>
+          <div className="px-1.5 pb-1.5 pt-0.5">
+            {!anyShown && <p className="py-6 text-center text-[0.8125rem] text-subtle">{t.noMemories}</p>}
+            {groups.map((g) => {
+              const open = g.rows.some((r) => !r.ghost && shown(r.item));
+              return (
+                <section
+                  key={g.id}
+                  aria-label={g.label}
+                  inert={!open}
+                  className={cn(
+                    "grid [transition:grid-template-rows_0.42s_var(--ease-out-quint),opacity_0.22s_ease]",
+                    open ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0",
+                  )}
+                >
+                  <div className="min-h-0 overflow-hidden">
+                    <h3 className="px-2.5 pb-1.5 pt-3.5 text-[0.625rem] font-medium uppercase leading-3 tracking-[0.05em] text-muted">{g.label}</h3>
+                    <ul>
+                      {g.rows.map(({ item: m, ghost }) => {
+                        const visible = !ghost && shown(m);
+                        const isEditing = editing === m.id;
+                        return (
+                          <li
+                            key={m.id}
+                            inert={!visible}
+                            onTransitionEnd={ghost ? (e) => e.target === e.currentTarget && e.propertyName === "grid-template-rows" && setGhosts((x) => x.filter((y) => y.item.id !== m.id)) : undefined}
+                            className={cn(
+                              "grid",
+                              ghost
+                                ? "grid-rows-[0fr] opacity-0 blur-[2px] [transition:grid-template-rows_0.32s_var(--ease-out-quint),opacity_0.2s_ease,filter_0.2s_ease]"
+                                : visible
+                                  ? "grid-rows-[1fr] [transition:grid-template-rows_0.42s_var(--ease-out-quint),opacity_0.22s_ease]"
+                                  : "grid-rows-[0fr] opacity-0 [transition:grid-template-rows_0.42s_var(--ease-out-quint),opacity_0.22s_ease]",
+                            )}
+                          >
+                            <div className="min-h-0 overflow-hidden">
+                              <div
+                                onPointerEnter={() => setHovered(m.id)}
+                                onPointerLeave={() => setHovered((h) => (h === m.id ? null : h))}
+                                onFocus={() => setHovered(m.id)}
+                                onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setHovered((h) => (h === m.id ? null : h))}
+                                className="group/row relative rounded-[8px] transition-colors duration-[90ms] ease-[ease-out] hover:bg-white/4"
+                              >
+                                {isEditing ? (
+                                  <div className="pb-2 pl-2.5 pr-2 pt-2.5">
+                                    <input
+                                      autoFocus
+                                      value={editDraft}
+                                      onChange={(e) => setEditDraft(e.target.value)}
+                                      aria-label={t.edit(m.text)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") edit(m.id, editDraft);
+                                        if (e.key === "Escape") setEditing(null);
+                                      }}
+                                      className="-mx-1.5 block h-6 w-[calc(100%+0.75rem)] rounded-[5px] bg-fill-soft px-1.5 text-[0.8125rem] text-fg outline-none"
+                                    />
+                                    <span className="ml-auto flex h-7 w-fit items-center gap-1 transition-opacity duration-[120ms] ease-[ease] starting:opacity-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditing(null)}
+                                        className="flex h-7 items-center rounded-[6px] px-2.5 text-[0.8125rem] font-medium text-white/50 transition-colors duration-[90ms] ease-[ease] hover:bg-white/8 hover:text-white/90 starting:bg-transparent starting:text-white/50"
+                                      >
+                                        {t.cancel}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => edit(m.id, editDraft)}
+                                        className="flex h-7 items-center rounded-[6px] bg-white/90 px-2.5 text-[0.8125rem] font-medium text-surface transition-colors duration-[90ms] ease-[ease] hover:bg-white starting:bg-transparent starting:text-white/50"
+                                      >
+                                        {t.save}
+                                      </button>
+                                    </span>
+                                  </div>
                                 ) : (
-                                  <Pause />
+                                  <>
+                                    <div className="px-2.5 pb-2.5 pt-2">
+                                      <p className={cn("truncate text-[0.8125rem] leading-5 transition-colors duration-[240ms] ease-[ease]", m.paused ? "text-muted" : "text-fg")}>{m.text}</p>
+                                      <p className="mt-1 flex h-[0.9375rem] items-center text-xs leading-[0.9375rem] text-muted">
+                                        <span>{m.source}</span>
+                                        <span className="text-faint">{" · "}</span>
+                                        <span>{m.date}</span>
+                                        {m.paused && (
+                                          <span className="ml-1.5 animate-[ui-in_0.28s_var(--ease-out-quint)_both] rounded-[5px] bg-[#e6c24d]/14 px-1.5 text-[0.6875rem] font-medium leading-[1.125rem] text-[#e6c24d] light:text-[#8f6c00] [--in-scale:0.9] [--in-y:0px]">
+                                            {t.paused}
+                                          </span>
+                                        )}
+                                      </p>
+                                    </div>
+                                    <span className="absolute right-1 top-[1.625rem] flex gap-0.5 opacity-0 transition-opacity duration-[120ms] ease-[ease] focus-within:opacity-100 group-hover/row:opacity-100">
+                                      <button type="button" className={rowAction} aria-label={t.edit(m.text)} onClick={() => startEdit(m)}>
+                                        <Pencil />
+                                      </button>
+                                      <button type="button" className={rowAction} aria-label={m.paused ? t.resume(m.text) : t.pause(m.text)} onClick={() => setPaused(m.id, !m.paused)}>
+                                        <span
+                                          key={m.paused ? "play" : "pause"}
+                                          className={cn("flex size-4 items-center justify-center", animateSwap && "animate-[ui-in_0.26s_ease_both] [--in-scale:0.9] [--in-y:0px]")}
+                                        >
+                                          {m.paused ? <Play /> : <Pause />}
+                                        </span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className={cn(rowAction, "hover:bg-[#ff6b5f]/14 hover:text-[#ff8a7a]")}
+                                        aria-label={t.forget(m.text)}
+                                        onClick={() => forget(m.id)}
+                                      >
+                                        <Trash2 />
+                                      </button>
+                                    </span>
+                                  </>
                                 )}
-                              </button>
-                              <button type="button" className={cn(rowAction, "hover:text-danger")} aria-label={t.forget(m.text)} onClick={() => forget(m.id)}>
-                                <Trash2 />
-                              </button>
-                            </span>
-                          </>
-                        )}
-                      </motion.li>
-                    ))}
-                  </AnimatePresence>
-                </ul>
-              </section>
-            ))}
+                              </div>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </section>
+              );
+            })}
           </div>
         </div>
 
@@ -577,32 +674,21 @@ export function MemoryPanel({
           )}
         </div>
 
-        <footer className="flex h-11 items-center border-t border-white/8 px-4 text-xs text-muted" aria-live="polite">
-          {forgotten ? (
-            <motion.div
-              key={forgotten.item.id}
-              initial={reduce ? false : { opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="flex min-w-0 flex-1 items-center"
+        <footer className="flex h-11 items-center gap-2 border-t border-white/8 pl-4 pr-2 text-xs tabular-nums text-muted">
+          <span aria-live="polite" className="min-w-0 flex-1">
+            <Swap id={footer.id} animate={animateSwap}>
+              {footer.node}
+            </Swap>
+          </span>
+          {forgotten && forgotShown && !editingItem && (
+            <button
+              type="button"
+              onClick={() => undo()}
+              className="flex h-7 shrink-0 animate-[ui-in_0.3s_ease_both] items-center gap-1.5 rounded-[6px] bg-surface pl-2 pr-2.5 text-[0.8125rem] font-medium text-white ring-card transition-colors hover:bg-raised [--in-blur:2px] [--in-y:0px] [&_svg]:size-4 [&_svg]:text-white/50"
             >
-              <span className="shrink-0">{t.forgotPrefix}</span>
-              <span className="min-w-0 truncate font-medium text-fg">{forgotten.item.text}</span>
-              <span className="shrink-0">{t.forgotSuffix}</span>
-              <button
-                type="button"
-                onClick={() => undo()}
-                className="-mr-2 ml-2 flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-line px-2.5 text-[0.8125rem] font-medium text-fg transition-colors hover:bg-raised [&_svg]:size-3.5 [&_svg]:text-muted"
-              >
-                <Undo2 strokeWidth={1.5} />
-                {t.undo}
-              </button>
-            </motion.div>
-          ) : (
-            <span key={`${enabled}-${introReady}`} className={cn((introReady || interacted) && "animate-[ui-in_0.32s_ease_both] [--in-blur:2px] [--in-y:0px]")}>
-              <b className="font-medium text-fg">{items.length}</b> {t.memories}
-              {shownPaused > 0 && ` · ${t.pausedCount(shownPaused)}`}
-            </span>
+              <Undo2 strokeWidth={1.5} />
+              {t.undo}
+            </button>
           )}
         </footer>
       </div>

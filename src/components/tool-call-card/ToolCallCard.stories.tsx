@@ -1,23 +1,48 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
-import { Database, FileText, Search } from "lucide-react";
+import { Database } from "lucide-react";
 import { ToolCallCard, ToolCallGroup, type ToolCall, type ToolCallStep } from "./ToolCallCard";
+
+const SearchIcon = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+    <circle cx="7" cy="7" r="4.5" />
+    <path d="m10.5 10.5 3 3" />
+  </svg>
+);
+const FileIcon = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 3.5a1 1 0 0 1 1-1h3.5L12 6v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM8.5 2.5V5a1 1 0 0 0 1 1H12" />
+    <path d="M5.75 8.75h3.75M5.75 10.75h3.75" />
+  </svg>
+);
+
+const searchResult = {
+  results: [
+    { title: "HubSpot Sales Hub pricing", url: "https://www.hubspot.com/pricing/sales", price: "$20 per seat a month" },
+    { title: "Pipedrive pricing and plans", url: "https://www.pipedrive.com/en/pricing", price: "$14 to $99 per seat" },
+    { title: "Salesforce Starter Suite", url: "https://salesforce.com/crm", price: "$25 per user a month" },
+    { title: "Zoho CRM editions", url: "https://www.zoho.com/crm/pricing.html", price: "$14 to $52 per user" },
+    { title: "Close CRM pricing", url: "https://www.close.com/pricing", price: "From $49 per seat" },
+  ],
+  total: 5,
+  took_ms: 1480,
+};
 
 const search: ToolCall = {
   id: "search",
   name: "search_web",
-  icon: <Search />,
+  icon: <SearchIcon />,
   status: "running",
   runningLabel: "Searching the web for 'CRM pricing 2026'",
   label: "Searched the web for 'CRM pricing 2026'",
-  args: { query: "CRM pricing 2026", max_results: 5 },
+  args: { query: "CRM pricing 2026 small sales team", max_results: 5 },
 };
 const fetchArgs = { url: "https://www.hubspot.com/pricing/sales", timeout_ms: 8000 };
 const fetchFailed: ToolCall = {
   id: "fetch",
   name: "fetch_page",
-  icon: <FileText />,
+  icon: <FileIcon />,
   status: "error",
   runningLabel: "Reading hubspot.com/pricing",
   error: "Request timed out after 8s – hubspot.com didn't respond.",
@@ -26,8 +51,8 @@ const fetchFailed: ToolCall = {
 
 /** The recorded run: search finishes, fetch fails and is retried, then the CRM lookup starts. */
 const steps: ToolCallStep[] = [
-  { at: 1500, id: "search", patch: { status: "success", durationMs: 1500 } },
-  { at: 1500, id: "fetch", patch: { name: "fetch_page", icon: <FileText />, status: "running", runningLabel: "Reading hubspot.com/pricing", args: fetchArgs } },
+  { at: 1500, id: "search", patch: { status: "success", durationMs: 1500, result: searchResult } },
+  { at: 1500, id: "fetch", patch: { name: "fetch_page", icon: <FileIcon />, status: "running", runningLabel: "Reading hubspot.com/pricing", args: fetchArgs } },
   { at: 2700, id: "fetch", patch: { status: "error", error: fetchFailed.error } },
   { at: 3700, id: "fetch", patch: { status: "running", error: undefined } },
   { at: 4700, id: "fetch", patch: { status: "success", durationMs: 1000, label: "Read hubspot.com/pricing" } },
@@ -35,7 +60,7 @@ const steps: ToolCallStep[] = [
 ];
 
 const UserBubble = () => (
-  <p className="mb-[17.5px] ml-auto w-full max-w-[404px] rounded-[18px] bg-raised px-[14px] py-[10px] text-sm leading-[1.3125rem] text-fg">
+  <p className="mb-[18px] ml-auto w-full max-w-[405px] rounded-[18px] bg-raised px-[14px] py-[10px] text-sm leading-[20.25px] text-[#ededed] light:text-[#171717]">
     Compare CRM pricing for our 10-person team and check open deals.
   </p>
 );
@@ -48,7 +73,7 @@ const meta = {
   argTypes: { calls: { control: false }, steps: { control: false } },
   decorators: [
     (Story) => (
-      <div className="w-full max-w-[460px]">
+      <div className="h-[479px] w-full max-w-[460px] overflow-y-clip">
         <UserBubble />
         <Story />
       </div>

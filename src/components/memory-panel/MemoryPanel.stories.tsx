@@ -18,6 +18,13 @@ const meta = {
   title: "AI/Memory Panel",
   component: MemoryPanel,
   tags: ["autodocs"],
+  decorators: [
+    (Story) => (
+      <div className="flex h-[562px] w-full items-start justify-center">
+        <Story />
+      </div>
+    ),
+  ],
   args: {
     title: "Memory",
     categories: [
@@ -46,7 +53,7 @@ export const Overview: Story = {
   args: {
     intro: true,
     script: [
-      { delay: 1000, action: "pause", id: "short" },
+      { delay: 700, action: "pause", id: "short" },
     ],
   },
 };

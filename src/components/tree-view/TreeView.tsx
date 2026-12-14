@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ChevronRight, File, Folder, FolderOpen } from "lucide-react";
+import { ChevronRight, File } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -42,11 +42,13 @@ export interface TreeViewProps {
   selected?: string | null;
   /** Initially selected leaf id (uncontrolled). */
   defaultSelected?: string | null;
-  /** Called when a leaf is selected, with its id and label path. */
+  /** Called when a leaf (or, with `selectableFolders`, a folder) is selected, with its id and label path. */
   onSelect?: (id: string, path: string[]) => void;
+  /** Clicking a folder also selects it (highlighted row, path in the footer) besides opening or closing it. */
+  selectableFolders?: boolean;
   /** Height of the list area in px (the footer overlays its bottom edge). */
   height?: number;
-  /** Folder ids opened one after the other once the tree has mounted (a self-running demo). */
+  /** Folder ids opened one after the other once the tree has mounted (a self-running demo); the first click or key press stops it. */
   autoExpand?: string[];
   /** Milliseconds before the first `autoExpand` folder opens. */
   autoExpandDelay?: number;
@@ -87,6 +89,23 @@ function findPath(nodes: TreeNode[], id: string, path: string[] = []): string[] 
 }
 
 const INDENT = 16;
+
+/** One svg for both folder glyphs, so opening a folder changes its path instead of replacing the element. */
+function FolderGlyph({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {open ? (
+        <>
+          <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20" />
+          <path d="M20 10a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4" />
+          <path d="M4 20a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" />
+        </>
+      ) : (
+        <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+      )}
+    </svg>
+  );
+}
 const GROW = "cubic-bezier(0.25,0.9,0.3,1)";
 
 /** File-tree panel: collapsible folders, single selection, breadcrumb footer, full ARIA tree keyboard model. */
@@ -101,6 +120,7 @@ export function TreeView({
   selected: selectedProp,
   defaultSelected = null,
   onSelect,
+  selectableFolders = false,
   height = 334,
   autoExpand,
   autoExpandDelay = 880,
@@ -128,17 +148,24 @@ export function TreeView({
   );
 
   const demoKey = autoExpand?.join("\u0000");
+  const demoTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const stopDemo = () => {
+    demoTimers.current.forEach(clearTimeout);
+    demoTimers.current = [];
+  };
   useEffect(() => {
     if (!autoExpand?.length) return;
     const timers = autoExpand.map((id, i) => setTimeout(() => setExpanded(id, true), autoExpandDelay + i * autoExpandInterval));
+    demoTimers.current = timers;
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [demoKey, autoExpandDelay, autoExpandInterval, setExpanded]);
 
   const activate = (f: Flat) => {
     if (f.node.disabled) return;
+    stopDemo();
     if (f.node.children) setExpanded(f.node.id, !expanded.has(f.node.id));
-    else {
+    if (!f.node.children || selectableFolders) {
       setSelected(f.node.id);
       onSelect?.(f.node.id, f.path);
     }
@@ -174,7 +201,10 @@ export function TreeView({
       case " ": activate(f); break;
       default: handled = false;
     }
-    if (handled) e.preventDefault();
+    if (handled) {
+      e.preventDefault();
+      stopDemo();
+    }
   };
 
   const selectedPath = selected ? findPath(nodes, selected) : null;
@@ -192,7 +222,7 @@ export function TreeView({
           data-id={node.id}
           aria-level={depth + 1}
           aria-expanded={isFolder ? open : undefined}
-          aria-selected={isFolder ? undefined : isSelected}
+          aria-selected={isFolder && !selectableFolders ? undefined : isSelected}
           aria-disabled={node.disabled || undefined}
           tabIndex={tabId === node.id ? 0 : -1}
           onKeyDown={(e) => onKeyDown(e, f)}
@@ -203,7 +233,7 @@ export function TreeView({
             onClick={() => { setFocusId(node.id); activate(f); }}
             style={{ paddingLeft: 6 + depth * INDENT }}
             className={cn(
-              "flex h-7 cursor-default select-none items-center gap-1 rounded-md pr-1.5 outline-offset-[-2px] transition-colors group-focus-visible/item:outline-2 group-focus-visible/item:outline-white/30",
+              "group/row flex h-7 cursor-default select-none items-center gap-1 rounded-[6px] pr-1.5 outline-offset-[-2px] transition-colors duration-[90ms] group-focus-visible/item:outline-2 group-focus-visible/item:outline-white/30",
               node.disabled && "opacity-40",
               !node.disabled && (isSelected ? "bg-fill" : "hover:bg-fill-soft"),
             )}
@@ -211,15 +241,15 @@ export function TreeView({
             <span
               aria-hidden
               className={cn(
-                "flex size-4 shrink-0 items-center justify-center text-white/28 transition-[transform] duration-200 ease-[cubic-bezier(0.25,0.9,0.3,1)] [transform:none]",
+                "flex size-4 shrink-0 items-center justify-center text-white/28 [transform:none] [transition:transform_0.2s_cubic-bezier(0.25,0.9,0.3,1),color_0.09s_ease,border-color_0.09s_ease] group-hover/row:text-white/45",
                 !isFolder && "invisible",
                 open && "[transform:rotate(90deg)]",
               )}
             >
               <ChevronRight className="size-3 stroke-[1.5]" />
             </span>
-            <span aria-hidden className="flex size-4 shrink-0 items-center justify-center text-muted [&_svg]:size-4 [&_svg]:stroke-[1.5]">
-              {isFolder ? (open ? <FolderOpen /> : <Folder />) : (node.icon ?? <File />)}
+            <span aria-hidden className={cn("flex size-4 shrink-0 items-center justify-center [&_svg]:size-4 [&_svg]:stroke-[1.5]", isSelected ? "text-white/90" : "text-muted")}>
+              {isFolder ? <FolderGlyph open={open} /> : (node.icon ?? <File />)}
             </span>
             <span className="ml-1 min-w-0 flex-1 truncate text-[13px]/4 text-fg">{node.label}</span>
             {node.meta != null && <span className="ml-2 shrink-0 text-[12px]/[15px] tabular-nums text-subtle">{node.meta}</span>}
@@ -246,7 +276,7 @@ export function TreeView({
     <div className={cn("relative w-[22.5rem] overflow-hidden rounded-[10px] bg-surface ring-card", className)}>
       {(title != null || subtitle != null) && (
         <div className="flex h-[46px] items-start gap-2 px-3.5 pt-3.5">
-          {title != null && <span className="text-[13px]/4 font-medium text-white/92">{title}</span>}
+          {title != null && <span className="text-[13px]/4 font-medium text-white/92 light:text-black">{title}</span>}
           {subtitle != null && <span className="mt-px text-[12px]/[15px] text-muted">{subtitle}</span>}
         </div>
       )}

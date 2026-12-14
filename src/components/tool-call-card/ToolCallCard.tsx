@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, ChevronDown, Copy, RotateCcw } from "lucide-react";
+import { Check, ChevronDown, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -87,22 +86,28 @@ function Json({ value }: { value: unknown }) {
   return (
     <>
       {parts.map((p, i) => {
-        if (i % 2 === 0) return <span key={i} className="text-subtle">{p}</span>;
+        if (i % 2 === 0) return p;
         if (p.endsWith(":"))
-          return (
-            <span key={i}>
-              <span className="text-fg">{p.slice(0, -1).trimEnd()}</span>
-              <span className="text-subtle">:</span>
-            </span>
-          );
-        if (p.startsWith('"')) return <span key={i} className="text-[#5ab0e8]">{p}</span>;
-        return <span key={i} className="text-[#e8a25a]">{p}</span>;
+          return [<span key={i} className="text-white/90">{p.slice(0, -1).trimEnd()}</span>, ":"];
+        if (p.startsWith('"')) return <span key={i} className="text-[#5cc6ee]">{p}</span>;
+        return <span key={i} className="text-[#f2a15c]">{p}</span>;
       })}
     </>
   );
 }
 
-function CodeBlock({ label, value, labels, onCodeCopy }: { label: string; value: unknown; labels: ToolCallLabels; onCodeCopy?: () => void }) {
+const MONO = "[font-family:ui-monospace,SFMono-Regular,Menlo,monospace]";
+
+function CopyIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+      <rect width="14" height="14" x="8" y="8" rx="2.5" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function CodeBlock({ label, value, labels, onCodeCopy, pending, tall }: { label: string; value: unknown; labels: ToolCallLabels; onCodeCopy?: () => void; pending?: boolean; tall?: boolean }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
     void navigator.clipboard?.writeText(JSON.stringify(value, null, 2));
@@ -112,19 +117,28 @@ function CodeBlock({ label, value, labels, onCodeCopy }: { label: string; value:
   };
   return (
     <div>
-      <div className="flex h-[1.875rem] items-center justify-between">
-        <span className="text-[0.65625rem] font-medium uppercase tracking-[0.06em] text-subtle">{label}</span>
+      <div className="flex h-[30px] items-center justify-between">
+        <span className="text-[10.8px] font-medium uppercase leading-[17.5px] tracking-[0.54px] text-white/46">{label}</span>
         <button
           type="button"
           onClick={copy}
+          disabled={pending}
           aria-label={copied ? labels.copied : labels.copy(label)}
-          className="flex size-[1.875rem] items-center justify-center rounded-md border border-line bg-surface text-muted transition-colors hover:bg-hover hover:text-fg [&_svg]:size-3.5"
+          className="flex size-[30px] items-center justify-center rounded-[6.5px] bg-surface text-white/50 ring-card transition-colors duration-160 ease-[ease] hover:text-white/90 [&_svg]:size-[17.5px]"
         >
-          {copied ? <Check className="text-success" /> : <Copy />}
+          {copied ? <Check className="text-success" /> : <CopyIcon />}
         </button>
       </div>
-      <pre className="mt-[0.4375rem] overflow-x-auto rounded-lg border border-line bg-surface px-[0.8125rem] py-[0.625rem] font-mono text-[0.78125rem] leading-[1.34375rem] [scrollbar-width:none] max-[34rem]:whitespace-pre-wrap max-[34rem]:break-words">
-        <Json value={value} />
+      <pre
+        className={cn(
+          "mt-[7px] overflow-auto rounded-[8.5px] bg-[#212123] px-[13px] py-[10.8px] ring-inset-soft [scrollbar-width:none]",
+          tall && "max-h-[237.5px]",
+          tall && "transition-opacity duration-[420ms] ease-out-quint",
+        )}
+      >
+        <code className={cn(MONO, "block text-[12.96px] leading-[21.6px] text-white/46 whitespace-pre-wrap break-words")}>
+          {!pending && <Json value={value} />}
+        </code>
       </pre>
     </div>
   );
@@ -172,7 +186,6 @@ export function ToolCallCard({
   ...props
 }: ToolCallCardProps) {
   const text = { ...defaultLabels, ...labelOverrides };
-  const reduce = useReducedMotion();
   const panelId = useId();
   const [open, setOpen] = useControllableState({
     value: openProp,
@@ -195,10 +208,11 @@ export function ToolCallCard({
   const time = running ? elapsed : (call.durationMs ?? measured.current);
   const hasDetails = call.error != null || call.args !== undefined || call.result !== undefined;
   const toggle = () => setOpen(!open);
+  const expanded = open && hasDetails;
 
   return (
     <div {...props} className={cn("relative overflow-hidden rounded-[11px] bg-surface ring-card", className)}>
-      <span role="status" className="absolute size-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)]">
+      <span role="status" className="absolute size-px overflow-hidden whitespace-nowrap text-[14.04px] leading-[21.5px] text-white/90 [clip-path:inset(50%)]">
         {`${call.name} ${running ? text.running : call.status === "success" ? text.done : text.failed}`}
       </span>
       <button
@@ -207,22 +221,22 @@ export function ToolCallCard({
         disabled={!hasDetails}
         aria-expanded={hasDetails ? open : undefined}
         aria-controls={hasDetails ? panelId : undefined}
-        className="flex w-full items-center h-[47.5px] px-[15px] text-left outline-offset-[-0.125rem] transition-colors enabled:hover:bg-white/4"
+        className="flex h-[47.5px] w-full items-center rounded-[11px] px-[15px] text-left text-[14.04px] leading-[21.5px] outline-offset-[-0.125rem] transition-colors duration-160 ease-[ease] enabled:hover:bg-white/2"
       >
-        <span aria-hidden className="flex size-[17.5px] shrink-0 items-center justify-center text-white/50 [&_svg]:size-[17.5px] [&_svg]:stroke-[1.75]">{call.icon}</span>
-        <code className="ml-[10.5px] shrink-0 font-mono text-[0.8125rem] font-medium leading-[15px] text-white">{call.name}</code>
-        <span className="ml-[9px] min-w-0 flex-1 truncate text-sm leading-[17px] text-fg-soft">{running ? (call.runningLabel ?? call.label) : (call.label ?? call.runningLabel)}</span>
+        <span aria-hidden className="flex size-[17.5px] shrink-0 items-center justify-center text-white/50 [&_svg]:size-[17.5px]">{call.icon}</span>
+        <code className={cn(MONO, "ml-[10.5px] shrink-0 text-[12.96px] font-medium text-white")}>{call.name}</code>
+        <span className="-mt-px ml-[9px] min-w-0 flex-1 truncate text-fg-soft">{running ? (call.runningLabel ?? call.label) : (call.label ?? call.runningLabel)}</span>
         <span
           key={call.status}
-          className="ml-3 flex shrink-0 animate-[ui-in_0.36s_var(--ease-out-quint)_backwards] items-center gap-1.5 text-[0.8125rem] [--in-blur:2px] [--in-y:3px]"
+          className="ml-3 flex shrink-0 animate-[ui-in_0.36s_var(--ease-out-quint)_backwards] items-center gap-1.5 text-[12.96px] leading-[17.5px] tabular-nums [--in-blur:2px] [--in-y:3px]"
         >
           {running && (
             <>
               <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-[17px] animate-[spin_0.8s_linear_infinite] text-white/46">
-                <circle cx="12" cy="12" r="8.5" opacity="0.25" />
-                <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" stroke="#4aa3f5" />
+                <circle cx="12" cy="12" r="8" opacity="0.25" />
+                <path d="M12 4a8 8 0 0 1 8 8" stroke="#4aa3f5" />
               </svg>
-              <span className="min-w-[27px] text-[0.8125rem] leading-4 text-muted">{formatDuration(time)}</span>
+              <span className="min-w-[27px] text-white/46">{formatDuration(time)}</span>
             </>
           )}
           {call.status === "success" && (
@@ -240,7 +254,7 @@ export function ToolCallCard({
                 <circle cx="12" cy="12" r="11" fill="#4aa3f5" stroke="none" />
                 <path d="m7.5 12.5 3 3 6-6.5" stroke="white" pathLength="1" strokeDasharray="1" className="animate-[ui-draw_0.36s_var(--ease-out-quint)_0.16s_forwards]" />
               </svg>
-              <span className="min-w-[27px] text-[0.8125rem] leading-4 text-muted">{formatDuration(time)}</span>
+              <span className="min-w-[27px] text-white/46">{formatDuration(time)}</span>
             </>
           )}
           {call.status === "error" && (
@@ -250,22 +264,34 @@ export function ToolCallCard({
             </>
           )}
         </span>
-        <ChevronDown
+        <svg
           aria-hidden
-          className={cn("ml-[11px] size-[13px] shrink-0 stroke-2 text-white/90 transition-transform duration-200 ease-out-quint", open && "rotate-180", !hasDetails && "opacity-0")}
-        />
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={cn(
+            "ml-[11px] size-[13px] shrink-0 text-white/90 transition-transform duration-[360ms] ease-out-quint",
+            open && "[transform:rotate(180deg)]",
+            !hasDetails && "opacity-0",
+          )}
+        >
+          <path d="m4.5 6.5 3.5 3.5 3.5-3.5" opacity="0.6" />
+        </svg>
       </button>
-      <AnimatePresence initial={false}>
-        {open && hasDetails && (
-          <motion.div
-            id={panelId}
-            initial={reduce ? false : { height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={reduce ? undefined : { height: 0, opacity: 0 }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden"
-          >
-            <div className="flex flex-col gap-[0.9375rem] border-t border-white/8 p-[0.9375rem] pt-[0.8125rem]">
+      {hasDetails && (
+        <div
+          id={panelId}
+          inert={!expanded}
+          className={cn(
+            "grid transition-[grid-template-rows] duration-[380ms] ease-out-quint",
+            expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+          )}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className="flex flex-col gap-[15px] border-t border-white/8 px-[15px] pb-[43px] pt-[13px]">
               {call.error != null && (
                 <div role="alert" className="flex items-center gap-3 rounded-lg border border-[#5a2f2b]/70 bg-[#2d2120] py-[0.5625rem] pl-[0.8125rem] pr-2">
                   <ErrorDot className="size-[0.9375rem]" />
@@ -285,13 +311,13 @@ export function ToolCallCard({
               {call.args !== undefined && (
                 <CodeBlock label={text.arguments} value={call.args} labels={text} onCodeCopy={() => onCodeCopy?.(call.id, "arguments", call)} />
               )}
-              {call.result !== undefined && (
-                <CodeBlock label={text.result} value={call.result} labels={text} onCodeCopy={() => onCodeCopy?.(call.id, "result", call)} />
+              {(call.result !== undefined || running) && (
+                <CodeBlock label={text.result} value={call.result} labels={text} pending={call.result === undefined} tall onCodeCopy={() => onCodeCopy?.(call.id, "result", call)} />
               )}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -408,8 +434,8 @@ export function ToolCallGroup({
   };
 
   return (
-    <div {...props} className={cn("flex w-full flex-col", className)}>
-      <span role="status" className="sr-only">
+    <div {...props} className={cn("relative flex w-full flex-col", className)}>
+      <span role="status" className="absolute size-px overflow-hidden whitespace-nowrap text-[14.04px] leading-[21.5px] text-white/90 [clip-path:inset(50%)]">
         {anyRunning ? runningLabel : text.used(calls.length)}
       </span>
       <button
@@ -417,14 +443,14 @@ export function ToolCallGroup({
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen(!open)}
-        className="-ml-[6.5px] flex h-[34.5px] w-fit items-center rounded-lg pl-[7px] pr-[10.5px] text-sm"
+        className="-ml-[6.5px] flex h-[34.5px] w-fit items-center rounded-[8.5px] pl-[7px] pr-[11px] text-[14.04px] leading-[21.5px] transition-colors duration-160 ease-[ease] hover:bg-white/4"
       >
         <span aria-hidden className="mr-[9px] flex">
           {calls.map((c, i) => (
             <span
               key={c.id}
               className={cn(
-                "flex size-6 animate-[ui-pop_0.42s_var(--ease-out-quint)_both] items-center justify-center rounded-[6.5px] bg-surface text-white/50 ring-card [--pop-from:0.6] [&_svg]:size-[13px] [&_svg]:stroke-2",
+                "flex size-6 animate-[ui-pop_0.42s_var(--ease-out-quint)_both] items-center justify-center rounded-[6.5px] bg-surface text-white/50 ring-card [--pop-from:0.6] [&_svg]:size-[13px]",
                 i > 0 && "-ml-[4.5px]",
               )}
             >
@@ -439,12 +465,20 @@ export function ToolCallGroup({
             <span className="font-medium text-fg">{text.used(calls.length)}</span>
           )}
           {!anyRunning && failed > 0 && <span className="ml-1.5 text-[#f0796c]">{text.failedCount(failed)}</span>}
-          <span className="ml-1.5 text-faint">· {formatDuration(total)}</span>
+          <span className="ml-1.5 tabular-nums text-faint">· {formatDuration(total)}</span>
         </span>
-        <ChevronDown aria-hidden className={cn("ml-[9px] size-[13px] stroke-2 text-white/90 transition-transform duration-200 ease-out-quint", open && "rotate-180")} />
+        <ChevronDown
+          aria-hidden
+          className={cn("ml-[9px] size-[13px] stroke-2 text-white/90 transition-transform duration-[360ms] ease-out-quint", open && "[transform:rotate(180deg)]")}
+        />
       </button>
-      {open && (
-        <div id={listId} className="mt-[6.5px] flex flex-col gap-[9px]">
+      <div
+        id={listId}
+        inert={!open}
+        className={cn("grid [transition:grid-template-rows_0.38s_var(--ease-out-quint),opacity_0.24s_ease]", open ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0")}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="flex flex-col gap-[9px] pb-[2px] pt-[6.5px]">
           {calls.map((c) => (
             <ToolCallCard
               key={c.id}
@@ -456,8 +490,9 @@ export function ToolCallGroup({
               labels={labelOverrides}
             />
           ))}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

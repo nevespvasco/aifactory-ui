@@ -10,8 +10,8 @@ const nodes: TreeNode[] = [
     meta: "3",
     children: [
       { id: "prompts/system.md", label: "system.md", icon: <FileText /> },
-      { id: "prompts/planner.md", label: "planner.md", icon: <FileText /> },
-      { id: "prompts/critic.md", label: "critic.md", icon: <FileText /> },
+      { id: "prompts/tools.md", label: "tools.md", icon: <FileText /> },
+      { id: "prompts/style-guide.md", label: "style-guide.md", icon: <FileText /> },
     ],
   },
   {
@@ -57,7 +57,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the recording (`videos/components/tree-view-dark.mp4`): runs and then run-418 open by themselves. */
 export const Overview: Story = {
-  args: { autoExpand: ["runs", "run-418"] },
+  args: { autoExpand: ["runs", "run-418"], selectableFolders: true },
 };
 
 /** First frame of the recording: everything collapsed, nothing selected. */

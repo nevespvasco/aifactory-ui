@@ -302,3 +302,4 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `code`; labels `filterCallsLabel`, `columnStatus`, `kinds`, `noMatches`, `clearFilters`; `row` takes a third info
   argument and `calls` an optional `total`; an empty state. The table is a treegrid and the tabs a radiogroup; default
   labels follow the reference copy.
+- `TreeView`: `selectableFolders` (default false). `MemoryPanel`: label `usedInAnswers`.
