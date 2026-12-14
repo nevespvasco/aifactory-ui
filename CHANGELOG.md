@@ -250,3 +250,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   popover), `playbackRate`, `FlameSpan.model`, `.tokensPerSecond`, `.costPerSecond`; new labels `search`, `failed`,
   `statusRunning`/`statusFailed`/`statusDone`, `total`, `self`, `details`; `plot` takes a crumb argument. Default copy
   follows the reference ("Size blocks by", "Time/Tokens/Cost", "Search blocks").
+- `BreakdownChart`: `segmentTitle`; `selectedRow` / `defaultSelectedRow` / `onSelectedRowChange` (clicking a bar pins
+  its breakdown popover); `hiddenSegments` / `defaultHiddenSegments` / `onHiddenSegmentsChange` (legend buttons, "Show
+  all"); labels `bar`, `legend`, `showAll`; `labels.chart` goes to `aria-description`. **Behaviour change:**
+  `onRowSelect` fires on a bar click; table rows are no longer focusable or clickable.

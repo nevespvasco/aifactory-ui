@@ -2,6 +2,7 @@ import { useId, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Select } from "radix-ui";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface BreakdownOption {
   /** Option value. */
@@ -24,7 +25,7 @@ export interface BreakdownControl {
 export interface BreakdownSegment {
   /** Stable id. */
   id: string;
-  /** Legend / column label (rendered uppercase). */
+  /** Legend / column label (rendered uppercase in the table header). */
   label: string;
   /** CSS colour of the stacked bar segment and legend swatch. */
   color: string;
@@ -43,16 +44,22 @@ export interface BreakdownRow {
 
 /** Every piece of UI text, so the chart can be translated. */
 export interface BreakdownChartLabels {
-  /** Accessible name of the chart image; `rows` carries each row's label and total. */
+  /** Accessible summary of the chart; `rows` carries each row's label and total. */
   chart: (title: string, rows: { label: string; total: number }[]) => string;
   /** Accessible name of the breakdown table. */
   table: (title: string) => string;
+  /** Accessible name of one bar, e.g. "Backlog: 26 tasks". */
+  bar: (label: string, total: number, unit?: string) => string;
+  /** Accessible name of the legend group; `name` is `segmentTitle`. */
+  legend: (name: string) => string;
+  /** Button that shows every hidden segment again. */
+  showAll: string;
 }
 
 export interface BreakdownChartProps extends Omit<HTMLAttributes<HTMLElement>, "title" | "children"> {
   /** Card title. */
   title: string;
-  /** Headline total, top right. Defaults to the sum of all values. */
+  /** Headline total, top right. Defaults to the sum of the visible values. */
   total?: number;
   /** Unit after the total, e.g. "tasks". */
   unit?: string;
@@ -62,6 +69,8 @@ export interface BreakdownChartProps extends Omit<HTMLAttributes<HTMLElement>, "
   onControlChange?: (id: string, value: string) => void;
   /** Stack segments, bottom first. */
   segments: BreakdownSegment[];
+  /** What the segments are (e.g. "Priority"); names the legend. */
+  segmentTitle?: string;
   /** One bar + table row per entry. */
   rows: BreakdownRow[];
   /** Header of the first table column. */
@@ -72,8 +81,20 @@ export interface BreakdownChartProps extends Omit<HTMLAttributes<HTMLElement>, "
   max?: number;
   /** Number of y-axis intervals. */
   ticks?: number;
-  /** Fired when a row or bar is activated. */
+  /** Fired when a bar is activated. */
   onRowSelect?: (id: string) => void;
+  /** Pinned row (controlled); its bar shows the breakdown popover. `null` pins none. */
+  selectedRow?: string | null;
+  /** Initially pinned row (uncontrolled). */
+  defaultSelectedRow?: string | null;
+  /** Fired when a bar click pins or unpins a row. */
+  onSelectedRowChange?: (id: string | null) => void;
+  /** Ids of the segments hidden through the legend (controlled). */
+  hiddenSegments?: string[];
+  /** Initially hidden segment ids (uncontrolled). */
+  defaultHiddenSegments?: string[];
+  /** Fired when the legend hides or shows segments. */
+  onHiddenSegmentsChange?: (ids: string[]) => void;
   /** Override any UI text. */
   labels?: Partial<BreakdownChartLabels>;
   /** BCP-47 locale for the headline total (defaults to English). */
@@ -88,9 +109,21 @@ const DEFAULT_LOCALE = "en-US";
 const defaultLabels: BreakdownChartLabels = {
   chart: (title, rows) => `${title}: ${rows.map((r) => `${r.label} ${r.total}`).join(", ")}`,
   table: (title) => `${title} breakdown`,
+  bar: (label, total, unit) => `${label}: ${total}${unit ? ` ${unit}` : ""}`,
+  legend: (name) => `${name} – click to show or hide`,
+  showAll: "Show all",
 };
 
 const CHART_H = 196;
+const GROW = "0.52s cubic-bezier(0.22,1,0.36,1)";
+
+const KEYFRAMES =
+  "@keyframes ui-breakdown-chart-pop{from{opacity:0}}" +
+  "@keyframes ui-breakdown-chart-pill{from{opacity:0;transform:translate(-50%,-50%) scale(.92)}}" +
+  "@keyframes ui-breakdown-chart-drop{from{opacity:0;transform:translateY(-4px) scale(.98)}}";
+
+const POPOVER =
+  "rounded-lg bg-overlay shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-white)_12%,transparent),0_12px_28px_-10px_rgb(0_0_0/0.6)]";
 
 function niceMax(v: number, ticks: number) {
   const raw = v / ticks;
@@ -110,8 +143,8 @@ function ControlSelect({
   const [value, setValue] = useState(control.value);
   const current = control.options.some((o) => o.value === control.value) ? control.value : value;
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-[0.1875rem]">
-      <label id={id} className="px-0.5 text-[0.75rem] leading-4 text-muted">
+    <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
+      <label id={id} className="px-0.5 text-[12px] leading-[15px] text-white/46">
         {control.label}
       </label>
       <Select.Root
@@ -123,29 +156,35 @@ function ControlSelect({
       >
         <Select.Trigger
           aria-labelledby={id}
-          className="group flex h-7 w-full items-center justify-between rounded-sm bg-[#232325] pl-2.5 pr-1.5 text-[0.8125rem] font-medium text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.03)] transition-colors hover:bg-hover data-[state=open]:bg-hover"
+          className="group flex h-7 w-full items-center justify-between rounded-sm bg-overlay pl-2.5 pr-1.5 text-[13px] font-medium text-white ring-card outline-none transition-[box-shadow] duration-[160ms] hover:shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-white)_16%,transparent),0_1px_2px_0_rgb(0_0_0/0.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-[state=open]:shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-white)_16%,transparent),0_1px_2px_0_rgb(0_0_0/0.4)]"
         >
           <Select.Value />
-          <Select.Icon>
-            <ChevronDown className="size-3.5 text-muted transition-transform duration-200 ease-out-quint group-data-[state=open]:rotate-180" strokeWidth={1.75} />
+          <Select.Icon asChild>
+            <ChevronDown
+              className="size-4 text-white/50 transition-[transform] duration-[220ms] ease-out-quint group-data-[state=open]:[transform:rotate(180deg)]"
+              strokeWidth={1.75}
+            />
           </Select.Icon>
         </Select.Trigger>
         <Select.Portal>
           <Select.Content
             position="popper"
             sideOffset={4}
-            className="z-50 min-w-[var(--radix-select-trigger-width)] animate-pop-in rounded-md border border-line bg-overlay p-1 shadow-overlay"
+            className={cn(
+              "z-50 w-[var(--radix-select-trigger-width)] p-1 animate-[ui-breakdown-chart-drop_0.18s_cubic-bezier(0.22,1,0.36,1)]",
+              POPOVER,
+            )}
           >
-            <Select.Viewport>
+            <Select.Viewport role={undefined} className="!overflow-visible">
               {control.options.map((o) => (
                 <Select.Item
                   key={o.value}
                   value={o.value}
-                  className="flex h-7 cursor-default select-none items-center justify-between gap-3 rounded-sm px-2 text-[0.8125rem] text-fg-soft outline-none data-[highlighted]:bg-hover data-[highlighted]:text-fg"
+                  className="flex h-7 cursor-default select-none items-center justify-between gap-3 rounded-sm pl-2 pr-1.5 text-[13px] text-white/90 outline-none data-[highlighted]:outline-1 data-[highlighted]:-outline-offset-1 data-[highlighted]:outline-white/12"
                 >
                   <Select.ItemText>{o.label}</Select.ItemText>
                   <Select.ItemIndicator>
-                    <Check className="size-3.5" strokeWidth={2} />
+                    <Check className="size-4 text-[#4fb0fe] light:text-[#0070d6]" strokeWidth={2} />
                   </Select.ItemIndicator>
                 </Select.Item>
               ))}
@@ -157,7 +196,7 @@ function ControlSelect({
   );
 }
 
-/** Stacked bar chart with a matching breakdown table. */
+/** Stacked bar chart with a matching breakdown table and a legend that hides segments. */
 export function BreakdownChart({
   title,
   total,
@@ -165,12 +204,19 @@ export function BreakdownChart({
   controls = [],
   onControlChange,
   segments,
+  segmentTitle,
   rows,
   rowHeader = "Status",
   totalHeader = "Total",
   max,
   ticks = 5,
   onRowSelect,
+  selectedRow,
+  defaultSelectedRow = null,
+  onSelectedRowChange,
+  hiddenSegments,
+  defaultHiddenSegments = [],
+  onHiddenSegmentsChange,
   labels: labelOverrides,
   locale = DEFAULT_LOCALE,
   formatNumber,
@@ -178,141 +224,247 @@ export function BreakdownChart({
   ...rest
 }: BreakdownChartProps) {
   const t = { ...defaultLabels, ...labelOverrides };
-  const [active, setActive] = useState<string | null>(null);
-  const sums = rows.map((r) => r.values.reduce((a, b) => a + b, 0));
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [pinned, setPinned] = useControllableState<string | null>({
+    value: selectedRow,
+    defaultValue: defaultSelectedRow,
+    onChange: onSelectedRowChange,
+  });
+  const [hidden, setHidden] = useControllableState<string[]>({
+    value: hiddenSegments,
+    defaultValue: defaultHiddenSegments,
+    onChange: onHiddenSegmentsChange,
+  });
+  const active = hovered ?? pinned;
+  const shown = segments.map((s) => !hidden.includes(s.id));
+  const sums = rows.map((r) => r.values.reduce((a, v, i) => a + (shown[i] ? v : 0), 0));
   const grand = total ?? sums.reduce((a, b) => a + b, 0);
   const top = max ?? niceMax(Math.max(...sums, 1), ticks);
   const tickValues = Array.from({ length: ticks + 1 }, (_, i) => (top / ticks) * (ticks - i));
-  const grid = `minmax(108px,1fr) max-content repeat(${segments.length}, max-content)`;
+  const activeIndex = rows.findIndex((r) => r.id === active);
+  const activeRow = activeIndex >= 0 ? rows[activeIndex] : undefined;
+  const toggle = (id: string) =>
+    setHidden((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]));
 
   return (
     <section
       {...rest}
       aria-label={title}
-      className={cn("@container w-full max-w-[35rem] overflow-x-auto overflow-y-hidden rounded-lg border border-line bg-[#1c1c1e] text-fg", className)}
+      aria-description={t.chart(title, rows.map((r, i) => ({ label: r.label, total: sums[i]! })))}
+      className={cn("@container w-full max-w-[35rem] overflow-hidden rounded-lg bg-surface text-white tabular-nums ring-card", className)}
     >
+      <style href="ui-breakdown-chart" precedence="default">{KEYFRAMES}</style>
       <div className="px-4 pt-4">
         <header className="flex items-baseline justify-between">
-          <h3 className="text-[0.9375rem] font-medium leading-5">{title}</h3>
-          <p className="text-[0.9375rem] font-medium leading-5 tabular-nums">
-            {formatNumber ? formatNumber(grand) : grand.toLocaleString(locale)}
-            {unit && <span className="ml-1 text-[0.75rem] font-normal text-muted">{unit}</span>}
-          </p>
+          <h3 className="text-[15px] font-medium leading-5 text-white">{title}</h3>
+          <span className="text-[12px] text-white/46">
+            <strong className={cn("text-[15px] font-medium leading-5 text-white/90", unit && "mr-1")}>
+              {formatNumber ? formatNumber(grand) : grand.toLocaleString(locale)}
+            </strong>
+            {unit}
+          </span>
         </header>
         {controls.length > 0 && (
-          <div className="mt-3.5 flex gap-2">
+          <div className="mt-[13px] flex gap-2">
             {controls.map((c) => (
               <ControlSelect key={c.id} control={c} onChange={onControlChange ? (v) => onControlChange(c.id, v) : undefined} />
             ))}
           </div>
         )}
 
-        {/* Chart */}
-        <div className="mt-5 flex" role="img" aria-label={t.chart(title, rows.map((r, i) => ({ label: r.label, total: sums[i]! })))}>
-          <div className="relative min-w-0 flex-1" style={{ height: CHART_H }}>
-            {tickValues.map((t, i) => (
-              <div
-                key={t}
-                className={cn("absolute inset-x-0 h-px", i === ticks ? "bg-line-strong" : "bg-line")}
-                style={{ top: (i / ticks) * CHART_H }}
-              />
-            ))}
-            <div className="absolute inset-0 flex">
-              {rows.map((r, ri) => (
-                <div
+        <div className="relative mr-7 mt-5" style={{ height: CHART_H }}>
+          {tickValues.map((v, i) => (
+            <span
+              key={v}
+              className={cn("absolute inset-x-0 h-0 border-t", i === ticks ? "border-white/16" : "border-white/8")}
+              style={{ bottom: `${((ticks - i) / ticks) * 100}%` }}
+            >
+              <span className="absolute left-full top-0 w-7 -translate-y-1/2 text-right text-[11px] leading-[14px] text-white/46">
+                {v}
+              </span>
+            </span>
+          ))}
+          <div className="absolute inset-0 flex gap-1">
+            {rows.map((r, ri) => {
+              const h = (sums[ri]! / top) * CHART_H;
+              const on = active === r.id;
+              return (
+                <button
                   key={r.id}
-                  className="flex flex-1 items-end justify-center"
-                  onMouseEnter={() => setActive(r.id)}
-                  onMouseLeave={() => setActive(null)}
+                  type="button"
+                  aria-label={t.bar(r.label, sums[ri]!, unit)}
+                  aria-pressed={pinned === r.id}
+                  onMouseEnter={() => setHovered(r.id)}
+                  onMouseLeave={() => setHovered(null)}
+                  onFocus={() => setHovered(r.id)}
+                  onBlur={() => setHovered(null)}
+                  onClick={() => {
+                    setPinned((p) => (p === r.id ? null : r.id));
+                    onRowSelect?.(r.id);
+                  }}
+                  className={cn(
+                    "relative min-w-0 flex-1 rounded-sm outline-none transition-opacity duration-200 focus-visible:outline-2 focus-visible:outline-accent",
+                    active && !on && "opacity-35",
+                  )}
                 >
-                  <div
-                    className={cn(
-                      "flex w-3 flex-col-reverse gap-px overflow-hidden rounded-t-[0.1875rem] transition-[height,opacity] duration-500 ease-out-quint",
-                      active && active !== r.id && "opacity-40",
-                    )}
-                    style={{ height: (sums[ri] / top) * CHART_H }}
+                  <span
+                    className={cn("absolute left-1/2 top-0 -ml-1.5 w-3 rounded-[3px] bg-white/5", on ? "opacity-100" : "opacity-0")}
+                    style={{ bottom: h, transition: `opacity 0.18s ease, bottom ${GROW}` }}
+                  />
+                  <span
+                    className="absolute bottom-0 left-1/2 -ml-1.5 flex w-3 flex-col-reverse gap-px overflow-hidden rounded-t-[3px]"
+                    style={{ height: h, transition: `height ${GROW}` }}
                   >
                     {r.values.map((v, si) =>
-                      v > 0 ? (
+                      v > 0 && shown[si] ? (
                         <span key={segments[si]?.id ?? si} style={{ flexGrow: v, flexBasis: 0, background: segments[si]?.color }} />
                       ) : null,
                     )}
-                  </div>
-                </div>
-              ))}
-            </div>
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <div className="relative w-6 shrink-0 text-right text-[0.6875rem] leading-none text-subtle tabular-nums" style={{ height: CHART_H }}>
-            {tickValues.map((t, i) => (
-              <span key={t} className="absolute right-0 -translate-y-1/2" style={{ top: (i / ticks) * CHART_H }}>
-                {t}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="flex pr-6" aria-hidden>
-          {rows.map((r) => (
+          {activeRow && (
             <div
-              key={r.id}
+              role="status"
+              key={activeRow.id}
               className={cn(
-                "flex h-10 flex-1 items-center justify-center text-fg-soft transition-opacity [&_svg]:size-[0.875rem] [&_svg]:stroke-[1.6]",
-                active && active !== r.id && "opacity-40",
+                "pointer-events-none absolute top-0 z-10 w-38 px-2.5 pb-2 pt-2 animate-[ui-breakdown-chart-pop_0.16s_cubic-bezier(0.22,1,0.36,1)]",
+                POPOVER,
               )}
+              style={
+                activeIndex < rows.length / 2
+                  ? { left: `calc(${((activeIndex + 0.5) / rows.length) * 100}% + 18px)` }
+                  : { right: `calc(${(1 - (activeIndex + 0.5) / rows.length) * 100}% + 18px)` }
+              }
             >
-              {r.icon}
+              <div className="flex h-4 items-center gap-1.5 text-[13px] font-medium leading-4 text-white [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]">
+                {activeRow.icon}
+                <span className="min-w-0 truncate">{activeRow.label}</span>
+                <strong className="ml-auto font-medium">{sums[activeIndex]}</strong>
+              </div>
+              <ul className="mt-1.5 border-t border-white/8 pt-1">
+                {activeRow.values
+                  .map((v, si) => ({ v, si }))
+                  .filter(({ v, si }) => v > 0 && shown[si])
+                  .sort((a, b) => b.v - a.v)
+                  .map(({ v, si }) => (
+                    <li key={segments[si]?.id ?? si} className="flex h-5 items-center gap-2 text-[12px] text-white/62">
+                      <span className="size-2 shrink-0 rounded-[2px]" style={{ background: segments[si]?.color }} />
+                      <span className="min-w-0 truncate">{segments[si]?.label}</span>
+                      <span className="ml-auto text-white/90">{v}</span>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
+        </div>
+        <div className="mb-2.5 mr-7 mt-2 flex gap-1" aria-hidden>
+          {rows.map((r) => (
+            <div key={r.id} className="relative flex h-6 min-w-0 flex-1 items-center justify-center text-white/50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]">
+              {active === r.id ? (
+                <span className="absolute left-1/2 top-1/2 flex h-6 items-center gap-1.5 whitespace-nowrap rounded-sm bg-overlay pl-1.5 pr-2 text-[12px] font-medium text-white/90 ring-card [transform:translate(-50%,-50%)] animate-[ui-breakdown-chart-pill_0.2s_cubic-bezier(0.22,1,0.36,1)]">
+                  {r.icon}
+                  <span>{r.label}</span>
+                </span>
+              ) : (
+                r.icon
+              )}
             </div>
           ))}
         </div>
       </div>
 
-      {/* Table */}
-      <div role="table" aria-label={t.table(title)} className="grid gap-x-5 border-t border-line @max-[34rem]:w-max @max-[34rem]:min-w-full" style={{ gridTemplateColumns: grid }}>
-        <div role="row" className="col-span-full grid h-8 grid-cols-subgrid items-center px-4 text-[0.625rem] font-medium uppercase tracking-[0.04em] text-muted">
-          <span role="columnheader">{rowHeader}</span>
-          <span role="columnheader" className="text-right">{totalHeader}</span>
-          {segments.map((s) => (
-            <span role="columnheader" key={s.id} className="flex items-center justify-end gap-1.5">
-              <span className="size-2 rounded-[0.125rem]" style={{ background: s.color }} />
-              {s.label}
-            </span>
-          ))}
-        </div>
-        <div role="rowgroup" className="contents">
-          {rows.map((r, ri) => (
-            <div
-              role="row"
-              key={r.id}
-              tabIndex={0}
-              onMouseEnter={() => setActive(r.id)}
-              onMouseLeave={() => setActive(null)}
-              onFocus={() => setActive(r.id)}
-              onBlur={() => setActive(null)}
-              onClick={() => onRowSelect?.(r.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onRowSelect?.(r.id);
-                }
-              }}
+      <div className="overflow-x-auto border-t border-white/8">
+        <table aria-label={t.table(title)} className="w-full border-separate border-spacing-0 text-[13px]">
+          <thead>
+            <tr className="text-[10px] font-medium uppercase tracking-[0.5px] text-white/46">
+              <th scope="col" className="h-8 bg-surface pl-4 pr-2.5 text-left font-medium">
+                {rowHeader}
+              </th>
+              <th scope="col" className="w-px whitespace-nowrap bg-surface pl-[10.5px] pr-2.5 text-right font-medium">
+                {totalHeader}
+              </th>
+              {segments.map((s, si) => (
+                <th
+                  scope="col"
+                  key={s.id}
+                  className={cn(
+                    "w-px whitespace-nowrap bg-surface pl-[10.5px] text-right font-medium",
+                    si === segments.length - 1 ? "pr-4" : "pr-2.5",
+                    !shown[si] && "opacity-35",
+                  )}
+                >
+                  <span className="mr-1.5 inline-block size-2 rounded-[2px] align-[-0.5px]" style={{ background: s.color }} />
+                  <span>{s.label}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, ri) => {
+              const cell = cn(
+                "h-9 border-t border-white/8 bg-surface",
+                active === r.id && "bg-[linear-gradient(color-mix(in_srgb,var(--color-white)_4%,transparent),color-mix(in_srgb,var(--color-white)_4%,transparent))]",
+              );
+              return (
+                <tr key={r.id}>
+                  <th scope="row" className={cn(cell, "pl-4 pr-2.5 pt-[7.5px] text-left align-top font-normal text-white/90")}>
+                    <span className="flex h-4 min-w-0 leading-4 items-center gap-2 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.5] [&_svg]:text-white/50">
+                      {r.icon}
+                      <span className="truncate">{r.label}</span>
+                    </span>
+                  </th>
+                  <td className={cn(cell, "pl-[10.5px] pr-2.5 text-right text-white/90")}>{sums[ri]}</td>
+                  {r.values.map((v, si) => (
+                    <td
+                      key={segments[si]?.id ?? si}
+                      className={cn(
+                        cell,
+                        "pl-[10.5px] text-right text-white/62",
+                        si === segments.length - 1 ? "pr-4" : "pr-2.5",
+                        !shown[si] && "opacity-35",
+                      )}
+                    >
+                      {v}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <footer className="flex items-center justify-between gap-2 border-t border-white/8 p-2">
+        <div role="group" aria-label={t.legend(segmentTitle ?? rowHeader)} className="flex flex-wrap gap-0.5">
+          {segments.map((s, si) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={shown[si]}
+              onClick={() => toggle(s.id)}
               className={cn(
-                "col-span-full grid h-9 grid-cols-subgrid items-center border-t border-line px-4 text-[0.875rem] text-fg-soft outline-none transition-colors focus-visible:bg-raised",
-                active === r.id && "bg-[#222224]",
+                "flex h-7 items-center gap-1.5 rounded-sm px-2 text-[12px] font-medium text-white/62 outline-none [transition:color_0.14s_ease,background-color_0.14s_ease,border-color_0.14s_ease,opacity_0.16s_ease] hover:bg-white/4 hover:text-white/90 focus-visible:outline-2 focus-visible:outline-accent",
+                !shown[si] && "opacity-45",
               )}
             >
-              <span role="cell" className="flex min-w-0 items-center gap-2.5 [&_svg]:size-[0.875rem] [&_svg]:shrink-0 [&_svg]:stroke-[1.6]">
-                {r.icon}
-                <span className="truncate">{r.label}</span>
-              </span>
-              <span role="cell" className="text-right text-fg tabular-nums">{sums[ri]}</span>
-              {r.values.map((v, si) => (
-                <span role="cell" key={segments[si]?.id ?? si} className="text-right tabular-nums text-muted">
-                  {v}
-                </span>
-              ))}
-            </div>
+              <span className="size-2 rounded-[2px]" style={{ background: s.color }} />
+              <span>{s.label}</span>
+            </button>
           ))}
         </div>
-      </div>
+        {hidden.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setHidden([])}
+            className="flex h-7 shrink-0 items-center rounded-sm px-3 text-[12px] font-medium text-white/62 outline-none transition-colors hover:bg-white/4 hover:text-white/90 focus-visible:outline-2 focus-visible:outline-accent animate-[ui-breakdown-chart-pop_0.16s_cubic-bezier(0.22,1,0.36,1)]"
+          >
+            {t.showAll}
+          </button>
+        )}
+      </footer>
     </section>
   );
 }
