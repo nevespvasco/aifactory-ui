@@ -72,6 +72,8 @@ export interface AgentStateMachineLabels {
   transition: (trigger: string, from: string, to: string, count: number) => string;
   /** Tag at the top of the detail panel. */
   stateTag: string;
+  /** Tag next to the state tag when the panel's state is the current one. */
+  nowTag: string;
   /** Tag of a state that waits for a person (clock marker). */
   waitingTag: string;
   /** Tag of an error state. */
@@ -152,6 +154,7 @@ const defaultLabels: AgentStateMachineLabels = {
   count: (n) => <>{n}×</>,
   transition: (trigger, from, to, n) => `${trigger}: ${from} to ${to}, ${n === 0 ? "never" : n === 1 ? "1 time" : `${n} times`}`,
   stateTag: "State",
+  nowTag: "Now",
   waitingTag: "Waits for a person",
   errorTag: "Error",
   finalTag: "Final state",
@@ -431,10 +434,10 @@ export function AgentStateMachine({
               active ? "text-white" : st.visits ? "text-white/90" : "text-white/62",
               active &&
                 "[background-image:radial-gradient(90%_130%_at_0%_0%,color-mix(in_srgb,#4d8dff_16%,transparent),transparent_70%),linear-gradient(105deg,transparent_40%,rgb(255_255_255/0.06)_50%,transparent_60%),linear-gradient(rgb(255_255_255/0.02),transparent)] [background-position:0_0,0_0,0_0] [background-size:auto,250%_100%,auto] bg-no-repeat",
-              picked || hoverId === s.id
-                ? "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_3px_0_rgb(0_0_0/0.5)]"
-                : active
-                  ? "[box-shadow:0_0_0_1px_color-mix(in_srgb,#4d8dff_47%,transparent),0_4px_14px_-4px_color-mix(in_srgb,#4d8dff_34%,transparent)] light:[box-shadow:0_0_0_1px_color-mix(in_srgb,#0060e2_43%,transparent),0_4px_14px_-4px_color-mix(in_srgb,#0060e2_31%,transparent)]"
+              active
+                ? "[box-shadow:0_0_0_1px_color-mix(in_srgb,#4d8dff_47%,transparent),0_4px_14px_-4px_color-mix(in_srgb,#4d8dff_34%,transparent)] light:[box-shadow:0_0_0_1px_color-mix(in_srgb,#0060e2_43%,transparent),0_4px_14px_-4px_color-mix(in_srgb,#0060e2_31%,transparent)]"
+                : picked || hoverId === s.id
+                  ? "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_3px_0_rgb(0_0_0/0.5)]"
                   : "ring-card-soft",
               recedes(s.id) && "opacity-45",
               playing &&
@@ -538,9 +541,10 @@ export function AgentStateMachine({
               style={fit.style}
               className="z-50 w-64 origin-[var(--radix-popover-content-transform-origin)] animate-[ui-pop_0.18s_cubic-bezier(0.32,0.72,0.24,1)_both] rounded-[8px] bg-surface p-2.5 text-left [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_12px_28px_-10px_rgb(0_0_0/0.6)] outline-none [--pop-from:0.98] [--pop-y:3px]"
             >
-              <div className="flex h-5 items-center justify-between">
+              <div className="flex h-5 items-center gap-1">
                 <span className={cn("rounded-[5px] px-1.5 py-px text-[11px] leading-[14px] tracking-[-0.15px]", tagTone)}>{tag}</span>
-                <Popover.Close aria-label={text.close} className="-mr-1 grid size-[22px] place-items-center rounded-md text-white/46 transition-colors hover:text-white/90">
+                {sel.id === current && <span className="rounded-[5px] bg-[#4d8dff]/14 px-1.5 py-px text-[11px] leading-[14px] tracking-[-0.15px] text-[#7fb0ff] light:text-[#0d74ce]">{text.nowTag}</span>}
+                <Popover.Close aria-label={text.close} className="-mr-1 ml-auto grid size-[22px] place-items-center rounded-md text-white/46 transition-colors hover:text-white/90">
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden>
                     <path d="m3 3 6 6m0-6-6 6" />
                   </svg>

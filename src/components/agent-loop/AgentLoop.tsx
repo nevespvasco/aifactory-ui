@@ -707,7 +707,7 @@ export function AgentLoop({
                   pending ? "bg-[#242427] [box-shadow:0_0_0_0.5px_var(--color-fill)] light:bg-[#f8f8f8]" : "bg-[#2c2c2f] light:bg-[#fff]",
                   state === "done" && (on ? lift : "ring-card-soft"),
                   state === "running" &&
-                    cn(lift, "bg-[radial-gradient(90%_130%_at_0%_0%,rgb(77_141_255/0.12),transparent_60%),radial-gradient(70%_90%_at_100%_100%,rgb(77_141_255/0.04),transparent_70%),linear-gradient(180deg,rgb(255_255_255/0.03),transparent_50%)]"),
+                    cn(lift, "bg-[radial-gradient(90%_130%_at_0%_0%,rgb(77_141_255/0.12),transparent_60%),radial-gradient(70%_90%_at_100%_100%,rgb(77_141_255/0.04),transparent_70%),linear-gradient(180deg,rgb(255_255_255/0.03),transparent_50%)] [background-position:0_0,0_0,0_0]"),
                   focusEdge && !stageOn(stage.id) && "opacity-45",
                 )}
                 style={{ animationDelay: `${0.06 * (i + 1)}s` }}
@@ -801,7 +801,7 @@ export function AgentLoop({
                 "animate-[ui-alpc-chip_0.3s_cubic-bezier(0.32,0.72,0.24,1)_0.76s_backwards]",
                 c > 0 ? "text-warning" : "text-white/28",
                 on && focusEdge ? lift : "ring-card-soft",
-                lit && !on && "opacity-35",
+                lit && !on && (focusEdge || open?.kind === "stage") && "opacity-35",
               )}
               style={{ left: (x0 + x1) / 2, top: rowH + EDGE_TOP + EDGE_STEP * k }}
             >

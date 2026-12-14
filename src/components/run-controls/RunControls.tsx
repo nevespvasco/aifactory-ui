@@ -471,7 +471,7 @@ export function RunControls({
   }
   const groups = shown.map((b) => [b]);
   const steered = shown.some((b) => b.steer);
-  const words = shown.reduce((n, b) => n + (b.partial ? 0 : b.text.split(/\s+/).filter(Boolean).length), 0);
+  const words = shown.reduce((n, b) => n + b.text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length, 0);
   const ctx =
     contextPercent == null
       ? undefined
@@ -535,9 +535,9 @@ export function RunControls({
             <span className="font-medium text-fg">{agentName}</span>
             <span className="text-muted">{statusLabel}</span>
           </div>
-          <div className="pt-2.5 pl-6 leading-[18.67px] text-fg">
+          <div className="pt-[9.33px] pl-6 leading-5 text-fg">
             {status === "thinking" && (
-              <span className="flex h-[18px] items-center gap-1 pt-1.5" aria-label={text.thinking}>
+              <span className="flex h-[18px] items-center gap-1 pt-[6.5px]" aria-label={text.thinking}>
                 {["", "[animation-delay:0.14s]", "[animation-delay:0.3s]"].map((d, i) => (
                   <i key={i} className={cn("block size-[5px] animate-[ui-rclc-dot_1.2s_ease-in-out_infinite] rounded-full bg-fg-soft", d)} />
                 ))}
@@ -545,7 +545,7 @@ export function RunControls({
             )}
             {status !== "thinking" &&
               groups.map((group, gi) => (
-                <p key={gi} className={cn("m-0 whitespace-pre-wrap", gi > 0 && (group[0].steer ? "mt-[26px] leading-5" : "mt-5"))}>
+                <p key={gi} className={cn("m-0 whitespace-pre-wrap", gi > 0 && group[0].steer && "mt-[2.67px]")}>
                   {group.map((b, i) => {
                     const last = gi === groups.length - 1 && i === group.length - 1;
                     return (
@@ -558,7 +558,7 @@ export function RunControls({
                             </span>
                           </>
                         )}
-                        <span>{b.text}</span>
+                        <span>{gi < groups.length - 1 && i === group.length - 1 ? `${b.text}\n\n` : b.text}</span>
                         {last && status === "writing" && (
                           <span aria-hidden className="ml-0.5 inline-block h-3.5 w-[7px] translate-y-[2px] animate-[ui-rclc-caret_1s_ease-in-out_infinite] rounded-[2px] bg-fg" />
                         )}
@@ -705,9 +705,9 @@ export function RunControls({
                   disabled={lockPermissions}
                   className="group inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2 text-[12.5px] text-muted transition-[color,background-color,opacity] duration-[160ms] hover:bg-fill hover:text-fg disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-muted data-[state=open]:bg-fill data-[state=open]:text-fg"
                 >
-                  <Shield className="size-4 transition-colors duration-[160ms]" strokeWidth={1.5} />
+                  <Shield className="size-4" strokeWidth={1.5} />
                   <span>{currentPermission?.label}</span>
-                  <ChevronDown className="size-3 transition-colors duration-[160ms]" strokeWidth={1.5} />
+                  <ChevronDown className="size-3" strokeWidth={1.5} />
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
                   <DropdownMenu.Content
@@ -746,28 +746,25 @@ export function RunControls({
                 <span className="sr-only top-[9.5px] left-0 m-0!">{text.contextOf}</span>
               </span>
             )}
-            {active ? (
-              <button
-                type="button"
-                aria-label={text.stop}
-                onClick={stop}
-                className="inline-flex size-7 animate-[ui-pop_0.26s_var(--ease-out-quint)_both] items-center justify-center rounded-[50%] bg-white/90 text-[#161618] transition-transform [--pop-from:0.9] active:scale-[0.94]"
-              >
+            <button
+              type="button"
+              aria-label={active ? text.stop : text.send}
+              disabled={active ? undefined : !draft.trim()}
+              onClick={active ? stop : submit}
+              className={cn(
+                "inline-flex size-7 items-center justify-center rounded-[50%] bg-white/90 text-[#161618] transition-[background-color] duration-[160ms]",
+                (active || autoPlay) && "animate-[ui-pop_0.26s_var(--ease-out-quint)_both] [--pop-from:0.9]",
+                !active && "disabled:bg-white/8 disabled:text-white/30",
+              )}
+            >
+              {active ? (
                 <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
                   <rect x="4" y="4" width="8" height="8" rx="2" fill="currentColor" />
                 </svg>
-              </button>
-            ) : (
-              <button
-                type="button"
-                aria-label={text.send}
-                disabled={!draft.trim()}
-                onClick={submit}
-                className="inline-flex size-7 items-center justify-center rounded-[50%] bg-white/90 text-[#161618] transition-[background-color] duration-[160ms] disabled:bg-white/8 disabled:text-white/30"
-              >
+              ) : (
                 <ArrowUp className="size-4" strokeWidth={1.75} />
-              </button>
-            )}
+              )}
+            </button>
           </div>
         </div>
       </div>

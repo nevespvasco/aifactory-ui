@@ -161,7 +161,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference: the run replays on its own, and pressing a state opens its detail panel. */
-export const Overview: Story = { args: { onSelectedStateChange: fn() } };
+export const Overview: Story = {
+  args: { onSelectedStateChange: fn() },
+  render: (args) => (
+    <div className="flex min-h-[602px] max-w-full items-center">
+      <AgentStateMachine {...args} />
+    </div>
+  ),
+};
 
 /** Static: back in Planning after recalling memory (recording at ~4s). */
 export const ThirdStep: Story = { args: { autoPlay: false, step: 3 } };

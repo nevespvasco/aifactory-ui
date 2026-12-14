@@ -381,3 +381,8 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `FallbackChain`: the header's time and cost are real screen-reader text again; while it plays on its own, the running
   bar leads the clock by one tick.
 - `ToolCallsNetwork`: the Size sort ranks a running tool call last; the running bar clips itself during its sweep.
+- `AgentStateMachine`: `labels.nowTag` (shown in the detail panel for the current state); the current node keeps its
+  ring while hovered or open.
+- `RunControls`: **behaviour change:** `stoppedAt(words)` counts the words of a partly written block ("Stopped at N
+  words" instead of "Stopped before it answered"). Stop and Send are one button.
+- `AgentLoop`: edge chips dim only while a stage is open or an edge is focused.

@@ -17,7 +17,13 @@ const blocks: RunBlock[] = [
 ];
 
 const stepTimes = [900, 965, 1021, 1095, 1156, 1244, 1316, 1364, 1460, 1540, 1612, 1717, 1764, 1819, 1860, 1956, 2045, 2097, 2181, 2275, 2350, 2400, 2475, 2550];
-const steps: RunStreamStep[] = stepTimes.map((at, i) => ({ at, chars: Math.round(174 * ((i + 1) / stepTimes.length) ** 0.4) }));
+// Words of the first block shown at each recorded step (each with its trailing space); the last step also starts the steered block ("Three ").
+const words = blocks[0].text.split(" ");
+const wordsAt = [1, 2, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19, 20, 21, 22, 24, 25, 26, 28, 30, 31, 33];
+const steps: RunStreamStep[] = stepTimes.map((at, i) => ({
+  at,
+  chars: i < wordsAt.length ? words.slice(0, wordsAt[i]).join(" ").length + 1 : blocks[0].text.length + "Three ".length,
+}));
 
 const meta = {
   title: "AI/Run Controls",
@@ -65,7 +71,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/run-controls-dark.mp4`): think, stream, get steered, finish. */
 export const Overview: Story = {
-  args: { pauses: [{ at: 174, ms: 8000 }] },
+  args: { pauses: [{ at: 174, ms: 8000 }], contextPercent: 34.3, contextPercentEnd: 54.3 },
   decorators: [
     (Story) => (
       <div className="flex min-h-[502px] w-full items-center justify-center">
