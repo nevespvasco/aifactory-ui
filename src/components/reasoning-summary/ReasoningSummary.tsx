@@ -160,6 +160,9 @@ export interface ReasoningSummaryProps extends HTMLAttributes<HTMLElement> {
   labels?: Partial<ReasoningSummaryLabels>;
 }
 
+/** Seconds a step waits after its start before it is drawn (bar segment, phase row, agent). */
+const STEP_LEAD = 0.04;
+
 const fmt = (s: number) => `${(Math.floor(s * 10 + 1e-6) / 10).toFixed(1)}s`;
 
 function useClock(enabled: boolean, paused: boolean, start: number, end: number, speed: number, onDone?: () => void) {
@@ -325,7 +328,8 @@ export function ReasoningSummary({
     const start = acc;
     acc += s.duration;
     const done = Math.max(0, Math.min(s.duration, t - start));
-    return { ...s, index, start, done, active: t + 1e-6 >= start && t + 1e-6 < start + s.duration, started: t + 1e-6 >= start };
+    const lead = index > 0 ? STEP_LEAD : 0;
+    return { ...s, index, start, done, active: t + 1e-6 >= start + lead && t + 1e-6 < start + s.duration, started: t + 1e-6 >= start + lead };
   });
   const started = segs.filter((s) => s.started);
   if (seen.current === null) seen.current = new Set(started.map((s) => s.index));
@@ -365,7 +369,7 @@ export function ReasoningSummary({
       )}
     >
       <style href="ui-reasoning-summary-grow" precedence="default">
-        {"@keyframes ui-reasoning-summary-grow{from{clip-path:inset(0 100% 0 0 round 2px)}to{clip-path:none}}"}
+        {"@keyframes ui-reasoning-summary-grow{from{clip-path:inset(0 100% 0 0 round 2px)}to{clip-path:inset(0 0 0 0 round 2px)}}"}
       </style>
       <div className="px-4 pb-3.5 pt-4">
         <div className="flex h-4 items-center gap-1.5">
@@ -388,7 +392,7 @@ export function ReasoningSummary({
                   tone,
                   dimPhase(s.phase) && "opacity-25",
                   fresh &&
-                    "animate-[ui-reasoning-summary-grow_0.7s_var(--ease-grow)_both] motion-reduce:animate-none",
+                    "animate-[ui-reasoning-summary-grow_0.7s_var(--ease-grow)_backwards] motion-reduce:animate-none",
                 )}
                 style={{ width: `calc(${(s.done / fullScale) * 100}% - 2px)` }}
               />
@@ -518,7 +522,7 @@ export function ReasoningSummary({
           aria-expanded={panel === "steps"}
           onClick={() => setPanel(panel === "steps" ? null : "steps")}
           className={cn(
-            "grid size-7 shrink-0 place-items-center rounded-[6px] text-white/62 hover:bg-white/6 hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5]",
+            "grid size-7 shrink-0 place-items-center rounded-[6px] text-white/62 transition-colors duration-[20ms] hover:bg-white/6 hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5]",
             panel === "steps" && "bg-white/6",
           )}
         >

@@ -237,7 +237,7 @@ export function ToolActivity({
           onPointerMove={onPointerMove}
           onPointerLeave={() => setHover(null)}
           aria-label={text.summary({ total: count(total), days: days.length, tools: tools.map((t) => t.label), title: typeof title === "string" ? title : "" })}
-          className="relative flex-1 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/20 @max-[30rem]:h-[150px] @max-[30rem]:flex-none"
+          className="relative flex-1 outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/20 @max-[30rem]:h-[150px] @max-[30rem]:flex-none"
         >
           {days.map((day, c) =>
             tools.map((tool, r) => {
