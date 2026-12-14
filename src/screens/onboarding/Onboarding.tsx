@@ -115,16 +115,16 @@ export function OnboardingScreen({
       secondary={{ label: backLabel, onClick: onBack }}
       primary={{ label: continueLabel, onClick: onContinue }}
     >
-      <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-[#171719]">
+      <ul className="overflow-hidden rounded-[12.8px] bg-[#1b1b1e] py-[4.3px] ring-card">
         {p.tools.map((t) => (
-          <li key={t.id} className="flex h-[3.6875rem] items-center gap-3 px-3.5">
-            <span className="inline-flex size-[1.8125rem] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-raised text-[1.125rem]">{t.icon}</span>
+          <li key={t.id} className="flex h-[59.3px] items-center gap-[12.8px] px-[14.5px] [box-shadow:inset_0_1px_0_0_rgb(255_255_255/0.05)] first:shadow-none first:[box-shadow:none]">
+            <span className="inline-flex size-[29.9px] shrink-0 items-center justify-center overflow-hidden rounded-[8.5px] bg-white text-[16.2px] [box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.12),0_1px_1.5px_rgb(0_0_0/0.08)] [&_svg]:size-[16.2px]">{t.icon}</span>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 text-[0.875rem] font-medium leading-5 text-fg">
+              <div className="flex h-[17px] items-center gap-2 text-[13.77px] font-medium leading-[17px] text-fg">
                 {t.name}
                 {on[t.id] && <Badge variant="success" size="sm">{p.connectedLabel}</Badge>}
               </div>
-              <div className="truncate text-[0.8125rem] leading-4 text-muted">{t.description}</div>
+              <div className="mt-[4.3px] truncate text-[13.2px] leading-[16.2px] text-muted">{t.description}</div>
             </div>
             <Switch
               aria-label={t.name}

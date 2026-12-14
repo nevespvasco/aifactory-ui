@@ -7,7 +7,6 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
-import { Button } from "@/components/button";
 import { AppShell, type AppShellProps } from "./AppShell";
 import { ScreenBreadcrumb, resolveLayoutShell, type ScreenCrumb, type ScreenShellExtras } from "./shell";
 
@@ -107,6 +106,10 @@ export interface OnboardingLayoutProps extends Omit<HTMLAttributes<HTMLDivElemen
 
 const defaultLabels: Omit<OnboardingLayoutLabels, "stepOf"> = { breadcrumb: "Breadcrumb", setupProgress: "Setup progress" };
 
+const footerButton =
+  "inline-flex h-[25.6px] items-center gap-[4.3px] rounded-[6px] text-[12.71px] font-medium transition-colors " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/50 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40";
+
 /** Wizard frame. Used by screens: onboarding (and every onboarding-* screen). */
 export function OnboardingLayout({
   shell,
@@ -155,32 +158,53 @@ export function OnboardingLayout({
       {...resolveLayoutShell(shell)}
       {...rest}
       className={className}
-      header={breadcrumb && <ScreenBreadcrumb items={breadcrumb} onSelect={onBreadcrumbSelect} label={t.breadcrumb} className="pl-7" grouped />}
+      header={breadcrumb && <ScreenBreadcrumb items={breadcrumb} onSelect={onBreadcrumbSelect} label={t.breadcrumb} className="pl-[8.4px]" grouped />}
     >
       <div className="mx-auto flex w-full max-w-[60.375rem] gap-[4.25rem] pt-4 @max-[62rem]/main:flex-col @max-[62rem]/main:gap-6 @max-[62rem]/main:px-4">
-        <div className="w-[16.375rem] shrink-0 pt-1 @max-[62rem]/main:w-full">
-          {eyebrow && <div className="text-[0.875rem] text-muted">{eyebrow}</div>}
-          {heading && <h1 className="mt-1 text-[1.25rem] font-medium leading-7 text-fg">{heading}</h1>}
-          {description && <p className="mt-0.5 text-[0.875rem] text-muted">{description}</p>}
-          <div className="mt-5 h-0.5 rounded-full bg-raised" role="progressbar" aria-label={progressLabel ?? t.setupProgress} aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount}>
-            <div className="h-full rounded-full bg-fg-soft" style={{ width: `${total > 0 ? (doneCount / total) * 100 : 0}%` }} />
+        <div className="w-[16.375rem] shrink-0 pt-[19.4px] @max-[62rem]/main:w-full">
+          {eyebrow && <div className="text-[12.71px] font-medium leading-[16.2px] text-muted">{eyebrow}</div>}
+          {heading && <h1 className="mt-[7.7px] text-[21.2px] font-medium leading-[25.6px] tracking-[-0.423px] text-fg">{heading}</h1>}
+          {description && <p className="mt-[8.5px] text-[13.77px] leading-[17px] text-muted">{description}</p>}
+          <div
+            className="mx-[8.5px] mt-[21.3px] h-[3.4px] rounded-[1058px] bg-white/6"
+            role="progressbar"
+            aria-label={progressLabel ?? t.setupProgress}
+            aria-valuemin={0}
+            aria-valuemax={total}
+            aria-valuenow={doneCount}
+          >
+            <div className="h-full rounded-[264px] bg-fg" style={{ width: `${total > 0 ? (doneCount / total) * 100 : 0}%` }} />
           </div>
-          {progressLabel && <div className="mt-2 text-[0.8125rem] text-muted">{progressLabel}</div>}
-          <ol className="mt-3 flex flex-col gap-1">
+          {progressLabel && (
+            <div className="mx-[8.5px] mt-[6.8px] text-[12.71px] leading-[16.2px] tabular-nums text-muted">
+              {(() => {
+                const m = /^(\d+)(\D.*)$/.exec(progressLabel);
+                return m ? (
+                  <>
+                    <span className="text-fg">{m[1]}</span>
+                    {m[2]}
+                  </>
+                ) : (
+                  progressLabel
+                );
+              })()}
+            </div>
+          )}
+          <ol className="mt-[12.8px] flex flex-col gap-[1.7px]">
             {shown.map((s) => {
               const content = (
                 <>
                   <span
                     className={cn(
-                      "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border",
-                      s.status === "done" ? "border-transparent bg-success-bg text-success" : s.status === "current" ? "border-muted" : "border-line-strong",
+                      "inline-flex size-[17px] shrink-0 items-center justify-center rounded-[53px]",
+                      s.status === "done" ? "bg-white/8 text-fg" : s.status === "current" ? "[box-shadow:inset_0_0_0_1.5px_rgb(255_255_255/0.9)]" : "[box-shadow:inset_0_0_0_1.5px_rgb(255_255_255/0.14)]",
                     )}
                   >
-                    {s.status === "done" && <Check className="size-3" />}
+                    {s.status === "done" && <Check className="size-[12px]" />}
                   </span>
                   <div className="min-w-0">
-                    <div className="text-[0.875rem] leading-5 text-fg">{s.title}</div>
-                    {s.meta && <div className="text-[0.8125rem] leading-4 text-muted">{s.meta}</div>}
+                    <div className={cn("text-[13.77px] leading-[19.6px]", s.status === "todo" ? "text-fg-soft" : s.status === "done" ? "font-medium text-muted" : "font-medium text-fg")}>{s.title}</div>
+                    {s.meta && <div className="text-[12.71px] leading-[16.2px] text-muted">{s.meta}</div>}
                   </div>
                 </>
               );
@@ -188,7 +212,7 @@ export function OnboardingLayout({
                 <li
                   key={s.id}
                   aria-current={s.status === "current" ? "step" : undefined}
-                  className={cn("flex items-start gap-2.5 rounded-lg px-2.5 py-2", s.status === "current" && "bg-surface")}
+                  className={cn("flex items-start gap-[10.2px] rounded-[9.4px] px-[8.5px] py-[9px]", s.status === "current" && "bg-white/5")}
                 >
                   {onStepSelect || onStepChange ? (
                     <button
@@ -197,7 +221,7 @@ export function OnboardingLayout({
                         onStepSelect?.(s.id, steps.find((x) => x.id === s.id) ?? s);
                         goTo(steps.findIndex((x) => x.id === s.id));
                       }}
-                      className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
+                      className="flex min-w-0 flex-1 items-start gap-[10.2px] text-left"
                     >
                       {content}
                     </button>
@@ -212,25 +236,25 @@ export function OnboardingLayout({
             <button
               type="button"
               onClick={help.onClick}
-              className="mt-6 flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-white/[0.04] [&_svg]:size-[1.125rem] [&_svg]:stroke-[1.5]"
+              className="mt-[18.7px] flex h-[57.2px] w-full items-center gap-[10.2px] rounded-[9.4px] px-[8.5px] text-left hover:bg-white/[0.04]"
             >
-              <span className="text-muted">{help.icon}</span>
+              <span className="inline-flex size-[29.9px] shrink-0 items-center justify-center rounded-[8.5px] bg-white/6 text-fg-soft [&_svg]:size-[16.2px] [&_svg]:stroke-[1.5]">{help.icon}</span>
               <span>
-                <span className="block text-[0.875rem] leading-5 text-fg">{help.title}</span>
-                <span className="block text-[0.8125rem] leading-4 text-muted">{help.description}</span>
+                <span className="block text-[13.77px] font-medium leading-[19.6px] text-fg">{help.title}</span>
+                <span className="block text-[12.71px] leading-[16.2px] text-muted">{help.description}</span>
               </span>
             </button>
           )}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col pt-1">
-          <div className="text-[0.875rem] text-muted">
+        <div className="flex min-w-0 flex-1 flex-col pt-[7.4px]">
+          <div className="text-[12.71px] font-medium leading-[16.2px] text-muted">
             {(labels?.stepOf ?? ((n: number, of: number) => `${stepWord} ${n} of ${of}`))(stepIndex + 1, total)}
           </div>
-          <h2 className="mt-1 text-[1.375rem] font-medium leading-8 text-fg">{title}</h2>
-          {subtitle && <p className="mt-1 text-[0.875rem] text-muted">{subtitle}</p>}
-          <div className="mt-4">{children}</div>
+          <h2 className="mt-[7.7px] text-[23.3px] font-medium leading-[27.3px] tracking-[-0.466px] text-white">{title}</h2>
+          {subtitle && <p className="mt-[11.1px] text-[13.77px] leading-[17px] text-muted">{subtitle}</p>}
+          <div className="mt-[20.4px]">{children}</div>
           {(skip || secondary || primary) && (
-            <div className="mt-5 flex items-center justify-between">
+            <div className="mt-[25.6px] flex items-center justify-between">
               {skip ? (
                 <button
                   type="button"
@@ -240,35 +264,43 @@ export function OnboardingLayout({
                     goTo(stepIndex + 1);
                   }}
                   disabled={skip.disabled}
-                  className="text-[0.875rem] text-muted transition-colors hover:text-fg disabled:opacity-45"
+                  className="text-[13.77px] text-muted transition-colors hover:text-fg disabled:opacity-45"
                 >
                   {skip.label}
                 </button>
               ) : (
                 <span />
               )}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-[7.3px]">
                 {secondary && (
-                  <Button variant="secondary" size="sm" leadingIcon={<ChevronLeft />} onClick={() => {
+                  <button
+                    type="button"
+                    onClick={() => {
                       secondary.onClick?.();
                       onBack?.();
                       goTo(stepIndex - 1);
                     }}
                     disabled={secondary.disabled}
+                    className={cn(footerButton, "pl-[6.8px] pr-[8.5px] bg-[#1c1c1e] text-white/90 ring-card hover:bg-[#232326]")}
                   >
-                    {secondary.label}
-                  </Button>
+                    <ChevronLeft aria-hidden className="size-[14.5px] text-white/50" />
+                    <span>{secondary.label}</span>
+                  </button>
                 )}
                 {primary && (
-                  <Button variant="primary" size="sm" trailingIcon={<ChevronRight />} onClick={() => {
+                  <button
+                    type="button"
+                    onClick={() => {
                       primary.onClick?.();
                       onNext?.();
                       goTo(stepIndex + 1);
                     }}
                     disabled={primary.disabled}
+                    className={cn(footerButton, "pl-[8.5px] pr-[6.8px] bg-white/90 text-[#161618] hover:bg-white/82 light:bg-solid light:text-solid-fg light:hover:bg-solid-hover")}
                   >
-                    {primary.label}
-                  </Button>
+                    <span>{primary.label}</span>
+                    <ChevronRight aria-hidden className="size-[14.5px]" />
+                  </button>
                 )}
               </div>
             </div>
