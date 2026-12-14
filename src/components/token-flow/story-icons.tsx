@@ -2,27 +2,39 @@
  * Story-only marks for the Token Flow recording. Not exported from the package;
  * the component receives icons through `icon` / `badges` props.
  */
-import { useId, type SVGProps } from "react";
+import { useId, type CSSProperties, type SVGProps } from "react";
 
 // api-audit-ignore copy "PDF" is the artwork of a story-only file icon, not UI text
 
 type P = SVGProps<SVGSVGElement>;
 const base = (p: P) => ({ width: "1em", height: "1em", viewBox: "0 0 16 16", "aria-hidden": true, ...p }) as P;
 
-export const DotsMark = (p: P) => (
-  <svg {...base(p)}>
-    <rect x="6.6" y="1.5" width="2.8" height="2.8" rx=".7" fill="#5b8def" />
-    <rect x="3.3" y="6.6" width="2.8" height="2.8" rx=".7" fill="#5b8def" />
-    <rect x="9.9" y="6.6" width="2.8" height="2.8" rx=".7" fill="#5b8def" />
-    <rect x="3.3" y="11.7" width="2.8" height="2.8" rx=".7" fill="#5b8def" />
-    <rect x="9.9" y="11.7" width="2.8" height="2.8" rx=".7" fill="#3a5ea8" />
-  </svg>
+const DOT_DELAYS = ["0.12s", "0.12s", "0.36s", "0.24s", "0.48s"];
+const DOT_AT = [
+  [4.5, 0],
+  [0, 4.5],
+  [9, 4.5],
+  [0, 9],
+  [9, 9],
+];
+
+/** Five-pixel mark; `pulse` plays the staggered loop of the reference. */
+export const DotsMark = ({ color = "#4d8dff", pulse = false, alpha = 0.85, colorLight = color }: { color?: string; colorLight?: string; pulse?: boolean; alpha?: number } & Partial<P>) => (
+  <span aria-hidden className="relative block size-3">
+    {DOT_AT.map(([x, y], i) => (
+      <i
+        key={i}
+        className={`absolute block size-[3px] rounded-[1px] bg-[color-mix(in_srgb,var(--d)_var(--a),transparent)] light:bg-[color-mix(in_srgb,var(--dl)_var(--a),transparent)] ${pulse ? "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]" : ""}`}
+        style={{ left: x, top: y, "--d": color, "--dl": colorLight, "--a": `${alpha * 100}%`, animationDelay: pulse ? DOT_DELAYS[i] : undefined } as CSSProperties}
+      />
+    ))}
+  </span>
 );
 
 export const AvatarMark = (p: P) => {
   const gradient = useId();
   return (
-  <svg {...base(p)}>
+  <svg {...base({ style: { width: 18, height: 18 }, ...p })}>
     <defs>
       <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="#8fa6d8" />
@@ -38,10 +50,10 @@ export const AvatarMark = (p: P) => {
 };
 
 export const PdfMark = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M3 1.5h6.500L13 5v9a.8.8 0 0 1-.8.8H3.800A.8.8 0 0 1 3 14z" fill="#4a4a4d" />
+  <svg {...base({ viewBox: "0 0 16 20", style: { width: 16, height: 20 }, ...p })}>
+    <path d="M3 1.5h6.500L13 5v13a.8.8 0 0 1-.8.8H3.800A.8.8 0 0 1 3 18z" fill="#4a4a4d" />
     <path d="M9.500 1.500V5H13" fill="#5c5c60" />
-    <text x="8" y="12.300" textAnchor="middle" fontSize="3.600" fontWeight="700" fontFamily="Inter, sans-serif" fill="#e5534b">PDF</text>
+    <text x="8" y="14.300" textAnchor="middle" fontSize="3.600" fontWeight="700" fontFamily="Inter, sans-serif" fill="#e5534b">PDF</text>
   </svg>
 );
 

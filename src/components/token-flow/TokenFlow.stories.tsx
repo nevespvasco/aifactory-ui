@@ -16,52 +16,53 @@ import {
 } from "./story-icons";
 
 const sources: TokenFlowNode[] = [
-  { id: "system", label: "System prompt", icon: <Settings />, color: "#9d76c5", bar: 0.55 },
-  { id: "you", label: "You", icon: <AvatarMark />, color: "#c56298", bar: 0.3 },
-  { id: "agent", label: "Agent turns", icon: <DotsMark />, color: "#4f93d8" },
+  { id: "system", label: "System prompt", icon: <Settings />, color: "#b98af0", colorLight: "#a651f1" },
+  { id: "you", label: "You", icon: <AvatarMark />, color: "#f06db5", colorLight: "#ee3e9e" },
+  { id: "agent", label: "Agent turns", icon: <DotsMark color="#4fb0fe" colorLight="#0190fe" alpha={1} pulse />, color: "#4fb0fe", colorLight: "#0190fe" },
   {
     id: "tools",
     label: "Tool results",
     icon: <Wrench />,
-    color: "#4fb39c",
+    color: "#4fc3b4",
+    colorLight: "#13b3a1",
     badges: [<GitHubMark key="gh" />, <LinearMark key="li" />, <NotionMark key="no" />],
     moreBadges: 6,
   },
-  { id: "files", label: "Files", icon: <PdfMark />, color: "#c4ad4c" },
-  { id: "memory", label: "Memory", icon: <Brain />, color: "#53a3be", bar: 0.14 },
+  { id: "files", label: "Files", icon: <PdfMark />, color: "#e6c24d", colorLight: "#e9b100" },
+  { id: "memory", label: "Memory", icon: <Brain />, color: "#5cc6ee", colorLight: "#15b3f1" },
 ];
 
 const models: TokenFlowModel[] = [
-  { id: "claude", label: "Claude Sonnet 5.5", icon: <ClaudeMark />, pricePer1K: 0.006, bar: 0.97, barRamp: [0.55, 0.62] },
-  { id: "gpt", label: "GPT-5.5", icon: <OpenAIMark />, pricePer1K: 0.005, bar: 0.97, barRamp: [0.3, 0.5] },
+  { id: "claude", label: "Claude Sonnet 5.5", icon: <ClaudeMark />, pricePer1K: 0.006 },
+  { id: "gpt", label: "GPT-5.5", icon: <OpenAIMark />, pricePer1K: 0.005 },
   { id: "gemini", label: "Gemini 3 Flash", icon: <GeminiMark />, pricePer1K: 0.0006 },
 ];
 
 const outcomes: TokenFlowNode[] = [
-  { id: "answer", label: "Answer delivered", icon: <CircleCheck />, color: "#7fcf9b" },
-  { id: "retried", label: "Retried", icon: <Repeat />, color: "#e2a15c" },
-  { id: "cancelled", label: "Cancelled", icon: <CircleX />, color: "#e6918a" },
+  { id: "answer", label: "Answer delivered", icon: <CircleCheck />, color: "#7dcf9f" },
+  { id: "retried", label: "Retried", icon: <Repeat />, color: "#f2a15c" },
+  { id: "cancelled", label: "Cancelled", icon: <CircleX />, color: "#ff8a7a" },
 ];
 
-// Values are tuned within display rounding so the recording's headline figures (90.5K / $0.19 / 116K) all hold.
+// Source -> Claude ramps are the recording's counting rates (tokens per ms) from the time each starts to the end of the run.
 const k = (n: number) => Math.round(n * 1000);
 const links: TokenFlowLink[] = [
-  { from: "system", to: "claude", tokens: k(10.399), start: 400, end: 3000 },
-  { from: "system", to: "gpt", tokens: k(2.0), start: 2700, end: 5750 },
+  { from: "system", to: "claude", tokens: k(25.075), start: 749, end: 5750 },
+  { from: "system", to: "gpt", tokens: k(2.0), start: 2900, end: 5750 },
   { from: "system", to: "gemini", tokens: k(0.95), start: 3700, end: 5750 },
-  { from: "you", to: "claude", tokens: k(4.449), start: 400, end: 2600 },
-  { from: "you", to: "gpt", tokens: k(1.0), start: 2700, end: 5600 },
+  { from: "you", to: "claude", tokens: k(9.005), start: 766, end: 5750, ease: 0.74 },
+  { from: "you", to: "gpt", tokens: k(1.0), start: 2900, end: 5600 },
   { from: "you", to: "gemini", tokens: k(0.4), start: 3800, end: 5750 },
-  { from: "agent", to: "claude", tokens: k(2.249), start: 2600, end: 5750 },
-  { from: "agent", to: "gpt", tokens: k(0.5), start: 2900, end: 5750 },
-  { from: "tools", to: "claude", tokens: k(31.099), start: 1700, end: 5750 },
-  { from: "tools", to: "gpt", tokens: k(6.6), start: 2800, end: 5750 },
-  { from: "tools", to: "gemini", tokens: k(3.25), start: 3800, end: 5750 },
-  { from: "files", to: "claude", tokens: k(27.85), start: 1600, end: 5750 },
-  { from: "files", to: "gpt", tokens: k(5.2), start: 2800, end: 5750 },
-  { from: "files", to: "gemini", tokens: k(2.699), start: 3800, end: 5750 },
-  { from: "memory", to: "claude", tokens: k(14.499), start: 1000, end: 5000 },
-  { from: "memory", to: "gpt", tokens: k(2.3), start: 2800, end: 5750 },
+  { from: "agent", to: "claude", tokens: k(2.5), start: 2800, end: 5750 },
+  { from: "agent", to: "gemini", tokens: k(0.3), start: 3900, end: 5750 },
+  { from: "tools", to: "claude", tokens: k(17.072), start: 1834, end: 5750, ease: 1.08 },
+  { from: "tools", to: "gpt", tokens: k(3.0), start: 2900, end: 5750 },
+  { from: "tools", to: "gemini", tokens: k(1.25), start: 3800, end: 5750 },
+  { from: "files", to: "claude", tokens: k(67.269), start: 1802, end: 5750, ease: 1.21 },
+  { from: "files", to: "gpt", tokens: k(5.2), start: 2900, end: 5750 },
+  { from: "files", to: "gemini", tokens: k(2.7), start: 3800, end: 5750 },
+  { from: "memory", to: "claude", tokens: k(56.8), start: 797, end: 5750, ease: 2.12 },
+  { from: "memory", to: "gpt", tokens: k(2.3), start: 2900, end: 5750 },
   { from: "memory", to: "gemini", tokens: k(0.65), start: 3800, end: 5750 },
   { from: "claude", to: "retried", tokens: k(8.0), start: 3850, end: 5750 },
   { from: "gpt", to: "retried", tokens: k(4.1), start: 4300, end: 5750 },
@@ -73,12 +74,13 @@ const meta = {
   tags: ["autodocs"],
   args: {
     title: "Answer a refund question",
-    icon: <DotsMark />,
+    icon: <DotsMark color="#4d8dff" colorLight="#146ce3" pulse />,
     sources,
     models,
     outcomes,
     links,
     lastRunTokens: 381000,
+    lastRunCost: 1.82,
     autoPlay: true,
     defaultUnit: "tokens",
     onUnitChange: fn(),
@@ -135,7 +137,9 @@ export const Translated: Story = {
     locale: "pt-PT",
     tokensLabel: "Tokens",
     labels: {
-      unit: "Unidade",
+      unit: "Mostrar",
+      costToggle: "Custo em euros",
+      spent: "gastos",
       tokens: "tokens",
       tokensCount: (count) => `${count} tokens`,
       lastRun: "Última execução",

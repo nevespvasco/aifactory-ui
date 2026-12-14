@@ -169,3 +169,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `onMentionChange`, `onQuoteClick`, `onAttachmentClick`; `StreamAgent.model`, `StreamMessage.to`,
   `StreamAttachment.calls` / `.table`; new labels. The filter dims non-matching rows instead of removing them. Default
   `height` 580 → 636 px; rows sit under the toolbar. "@" opens an agent menu; tool calls and tables open a detail panel.
+- `TokenFlow`: `selected` / `defaultSelected` / `onSelectedChange`, `lastRunCost`, `TokenFlowNode.colorLight`,
+  `TokenFlowLink.ease`, new labels; `DotsMark` takes `color`, `colorLight`, `alpha`, `pulse`. Cards are buttons that
+  open a details panel.
