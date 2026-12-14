@@ -142,3 +142,11 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `AiAnswer`: `AnswerSource.snippet`, `onFeedbackReason`, `labels.citation(titles)`, `labels.feedbackReasons`.
   Thumbs-down shows reason chips; source cards are links; the "+N more" card is a button only with
   `onShowAllSources`. Hovering a source lights its citing chips; hovering a chip opens a popover.
+- `ModelPicker`: `demo` / `demoModelId`, `choices` / `onChoiceChange`; option `choices`, `choicesLabel`,
+  `defaultChoice`; model `optionLatency`; labels `dialog`, `trigger`, `option`, `summary`. The menu renders inside the
+  component's root (so the theme reaches it).
+- `VoiceSession`: `menu` (`VoiceSessionMenu`), `menuOpen` / `defaultMenuOpen` / `onMenuOpenChange`, `checked` /
+  `onCheckedChange`, `onMenuAction`, `defaultBudgetMs` / `onBudgetChange`; stage `lightColor`; labels `session`,
+  `stage`, `gapMs`, `budget`; `latencyBar` gets a third argument. **`budgetMs` is now a controlled prop**: pass
+  `defaultBudgetMs` for the old uncontrolled behaviour. The waveform draws on a canvas; default status labels are
+  capitalised; the settings button shows when `onSettings` or `menu` is given.
