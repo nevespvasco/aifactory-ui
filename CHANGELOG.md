@@ -380,3 +380,4 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `DecisionTable`: `failMs` (default 280; from a failed cell's mark to the next rule) replaces `ruleMs`.
 - `FallbackChain`: the header's time and cost are real screen-reader text again; while it plays on its own, the running
   bar leads the clock by one tick.
+- `ToolCallsNetwork`: the Size sort ranks a running tool call last; the running bar clips itself during its sweep.

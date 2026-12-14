@@ -217,12 +217,12 @@ const lookOf: Record<FanOutCellStatus, Look> = {
 };
 
 const tone: Record<Look, string> = {
-  pending: "bg-white/5 [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.09)] light:bg-[rgb(0_0_0/0.035)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.07)]",
+  pending: "bg-fill-soft [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.09)] light:bg-[rgb(0_0_0/0.035)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.07)]",
   running:
-    "bg-[rgb(79_176_254/0.24)] [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#4fb0fe_50%,transparent)] light:bg-[rgb(0_96_226/0.12)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_96_226/0.36)]",
+    "bg-[color-mix(in_srgb,#4fb0fe_24%,transparent)] [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#4fb0fe_50%,transparent)] light:bg-[rgb(0_96_226/0.12)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_96_226/0.36)]",
   retrying:
-    "bg-[rgb(242_161_92/0.24)] [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#f2a15c_50%,transparent)] light:bg-[rgb(255_156_0/0.19)] light:[box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#f28a2e_45%,transparent)]",
-  done: "bg-[rgb(125_207_159/0.22)] [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#7dcf9f_42%,transparent)] light:bg-[rgb(95_200_138/0.2)] light:[box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#5fc88a_38%,transparent)]",
+    "bg-[color-mix(in_srgb,#f2a15c_24%,transparent)] [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#f2a15c_50%,transparent)] light:bg-[rgb(255_156_0/0.19)] light:[box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#f28a2e_45%,transparent)]",
+  done: "bg-[color-mix(in_srgb,#7dcf9f_22%,transparent)] [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#7dcf9f_42%,transparent)] light:bg-[rgb(95_200_138/0.2)] light:[box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#5fc88a_38%,transparent)]",
 };
 
 const sweep =

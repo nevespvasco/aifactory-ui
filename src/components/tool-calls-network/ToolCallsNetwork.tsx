@@ -530,7 +530,7 @@ export function ToolCallsNetwork({
     });
     if (sortBy !== "waterfall") {
       const key = (c: LiveCall): number | string =>
-        sortBy === "name" ? c.name : sortBy === "time" ? c.elapsed : c.kind === "llm" ? (c.liveTokens ?? 0) * BYTES_PER_TOKEN : (c.size ?? 0);
+        sortBy === "name" ? c.name : sortBy === "time" ? c.elapsed : c.phase === "running" && c.kind !== "llm" ? -1 : c.kind === "llm" ? (c.liveTokens ?? 0) * BYTES_PER_TOKEN : (c.size ?? 0);
       r.sort((a, b) => {
         const ka = key(a);
         const kb = key(b);
@@ -660,7 +660,7 @@ export function ToolCallsNetwork({
     >
       <style href="ui-tool-calls-network-glow" precedence="default">
         {
-          "@keyframes ui-tool-calls-network-glow{from{background-image:linear-gradient(90deg,transparent,var(--tcn-sweep))}}@keyframes ui-tool-calls-network-row{from{opacity:0;transform:translateY(6px)}}"
+          "@keyframes ui-tool-calls-network-glow{from{background-image:repeating-linear-gradient(-45deg,var(--tcn-hatch) 0 1.5px,transparent 1.5px 4px),linear-gradient(90deg,transparent,var(--tcn-sweep))}}@keyframes ui-tool-calls-network-row{from{opacity:0;transform:translateY(6px)}}"
         }
       </style>
       {/* Toolbar */}
@@ -681,7 +681,7 @@ export function ToolCallsNetwork({
               data-state={filter === value ? "checked" : "unchecked"}
               data-value={value}
               onClick={() => setFilter(value)}
-              className="flex h-6 items-center gap-[5px] rounded-[6px] px-[9px] font-medium text-fg-soft transition-[color,background-color,box-shadow] duration-[160ms] outline-none hover:text-fg focus-visible:outline-2 focus-visible:outline-white/40 data-[state=checked]:bg-card data-[state=checked]:text-fg data-[state=checked]:ring-card"
+              className="flex h-6 items-center gap-[5px] rounded-[6px] px-[9px] font-medium text-fg-soft transition-[color,background-color,box-shadow] duration-[160ms] outline-none hover:text-fg focus-visible:outline-2 focus-visible:outline-white/40 data-[state=checked]:bg-card data-[state=checked]:text-fg data-[state=checked]:ring-card light:data-[state=checked]:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.08)]"
             >
               {text.tabs[value]}
               <span className="font-normal text-subtle tabular-nums">{counts[value]}</span>
@@ -810,6 +810,7 @@ export function ToolCallsNetwork({
                 const hatchW = c.ttft && !error ? Math.min(barW, c.ttft * pps) : 0;
                 const order = chrono.get(c.id) ?? i;
                 const growDelay = order ? 0.06 + order * 0.022 : 0;
+                const sweeping = running && (stagger || !intro.current?.has(c.id)) && !reduced;
                 const duration = formatDuration(c.elapsed);
                 const status = running
                   ? text.status.running
@@ -848,7 +849,7 @@ export function ToolCallsNetwork({
                       />
                     </span>
                     <span role="gridcell" className="flex h-full min-w-0 items-center">
-                      <span className="mr-2 flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-card ring-card [&_svg]:size-[11px]">
+                      <span className="mr-2 flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-card ring-card light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.08)] [&_svg]:size-[11px]">
                         {c.icon}
                       </span>
                       <span className={cn("mr-1.5 shrink-0 text-[13px] leading-5 text-fg", running && SHINE)}>{c.name}</span>
@@ -883,22 +884,21 @@ export function ToolCallsNetwork({
                               "absolute top-2 h-3 overflow-hidden rounded-[4px] bg-no-repeat",
                               tone.bar,
                               stagger && !running && "animate-[ui-grow-x_0.52s_cubic-bezier(0.32,0.72,0.24,1)_backwards]",
+                              sweeping &&
+                                "animate-[ui-grow-x_0.52s_cubic-bezier(0.32,0.72,0.24,1)_backwards,ui-tool-calls-network-glow_0.52s_cubic-bezier(0.32,0.72,0.24,1)_backwards]",
                             )}
-                            style={{
-                              left: barX,
-                              width: barW,
-                              backgroundImage: `repeating-linear-gradient(-45deg, ${tone.hatch} 0 1.5px, transparent 1.5px 4px)${running ? `, linear-gradient(90deg, transparent 45%, ${tone.glow})` : ""}`,
-                              backgroundSize: running ? `${hatchW}px 100%, 100% 100%` : `${hatchW}px 100%`,
-                              animationDelay: stagger && !running ? `${growDelay}s` : undefined,
-                            }}
-                          >
-                            {running && (stagger || !intro.current?.has(c.id)) && !reduced && (
-                              <span
-                                className="absolute inset-y-0 right-0 left-[3px] animate-[ui-grow-x_0.52s_cubic-bezier(0.32,0.72,0.24,1)_backwards,ui-tool-calls-network-glow_0.52s_cubic-bezier(0.32,0.72,0.24,1)_backwards] rounded-[4px]"
-                                style={{ "--tcn-sweep": tone.sweep, animationDelay: `${stagger ? 0.06 + order * 0.022 : 0}s` } as CSSProperties}
-                              />
-                            )}
-                          </span>
+                            style={
+                              {
+                                left: barX,
+                                width: barW,
+                                "--tcn-hatch": tone.hatch,
+                                "--tcn-sweep": tone.sweep,
+                                backgroundImage: `repeating-linear-gradient(-45deg, ${tone.hatch} 0 1.5px, transparent 1.5px 4px)${running ? `, linear-gradient(90deg, transparent 45%, ${tone.glow})` : ""}`,
+                                backgroundSize: running ? `${hatchW}px 100%, 100% 100%` : `${hatchW}px 100%`,
+                                animationDelay: sweeping ? `${stagger ? 0.06 + order * 0.022 : 0}s` : stagger && !running ? `${growDelay}s` : undefined,
+                              } as CSSProperties
+                            }
+                          />
                         </>
                       )}
                     </span>
