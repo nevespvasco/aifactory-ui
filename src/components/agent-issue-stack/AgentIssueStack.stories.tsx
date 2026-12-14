@@ -38,7 +38,7 @@ const issues: AgentIssue[] = [
       "New accounts failed to create sessions once the signing key rotated. Triage found the cause and is preparing a patch for the session service.",
     priority: "high",
     stats: [users(78)],
-    agent: { name: "Triage", color: "#4d8dff", pattern: ["000", "101", "111"] },
+    agent: { name: "Triage", color: "#4d8dff", lightColor: "#156de4", pattern: ["000", "101", "111"] },
   },
   {
     id: "csv-export",
@@ -108,7 +108,7 @@ const issues: AgentIssue[] = [
       "DKIM alignment fails for the new sending domain. Triage reproduced it and is drafting the DNS change for review.",
     priority: "urgent",
     stats: [users(31)],
-    agent: { name: "Triage", color: "#4d8dff", pattern: ["000", "101", "111"] },
+    agent: { name: "Triage", color: "#4d8dff", lightColor: "#156de4", pattern: ["000", "101", "111"] },
   },
 ];
 

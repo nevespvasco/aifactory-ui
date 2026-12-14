@@ -73,7 +73,7 @@ export interface TipsPanelProps extends Omit<HTMLAttributes<HTMLElement>, "title
 /** Inline keyboard-shortcut chip for tip copy. */
 export function TipKbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="mx-0.5 inline-flex h-3.5 items-center rounded-[5px] bg-[#1c1c1e] px-[3px] align-[1px] font-sans text-[0.6875rem] font-medium text-white/90 ring-card">
+    <kbd className="mx-0.5 inline-flex h-3.5 items-center rounded-[5px] bg-[#1c1c1e] light:bg-[#fff] px-[3px] align-[1px] font-sans text-[0.6875rem] font-medium text-white/90 ring-card">
       {children}
     </kbd>
   );
@@ -164,7 +164,7 @@ export function TipsPanel({
                       "h-7 rounded-[6px] px-2.5 text-[0.8125rem] font-medium transition-[background-color,box-shadow]",
                       tip.emphasis
                         ? "bg-white/90 text-[#1c1c1e] hover:bg-white/80 light:bg-solid light:text-solid-fg light:hover:bg-solid-hover"
-                        : "bg-[#232326] text-white ring-card hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)] light:bg-surface light:text-fg",
+                        : "bg-[#232326] text-white ring-card hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)] light:bg-surface",
                     )}
                     onClick={() => mark(tip)}
                   >
@@ -180,7 +180,7 @@ export function TipsPanel({
         <footer className="flex h-[45px] shrink-0 items-center justify-end border-t border-white/8 px-2">
           <button
             type="button"
-            className="h-7 rounded-[6px] bg-[#232326] px-2.5 text-[0.8125rem] font-medium text-white transition-[background-color,box-shadow] ring-card hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)] light:bg-surface light:text-fg"
+            className="h-7 rounded-[6px] bg-[#232326] px-2.5 text-[0.8125rem] font-medium text-white transition-[background-color,box-shadow] ring-card hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)] light:bg-surface"
             onClick={() => {
               onClose?.();
               setOpen(false);

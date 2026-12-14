@@ -161,3 +161,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `ThinkingState`: the panel stays mounted and collapses with a height transition; a chevron shows its state.
 - `AgentLedger`: entry `dependsOn` (undoing an entry undoes its dependents), `undoable`, `undone` / `defaultUndone` /
   `onUndoneChange`, `onEntryRedo`; labels `undoneCount`, `undone`, `redo`, `undoDependents`.
+- `AgentIssueStack`: `IssueAgent.lightColor`, `IssueAgentGlyph.lightColor`; Cycle mode announces "1 of 6: …" in a live
+  region.
+- `ContextMap`: `ContextMapItem` updates take `duration` (ms); the treemap uses an area-weighted best split; tiles step
+  toward their targets every 48 ms and are placed by transform.

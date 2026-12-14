@@ -18,6 +18,8 @@ export interface IssueAgent {
   pattern: string[];
   /** Overrides the stack-wide `agentStatusLabel` for this agent, e.g. "is reviewing". */
   status?: string;
+  /** Glyph colour in the light theme; defaults to `color`. */
+  lightColor?: string;
   /** Set to false to stop the glyph pulsing (agent idle or finished). */
   working?: boolean;
 }
@@ -142,11 +144,13 @@ const PRIORITY: Record<IssuePriority, { bars: number }> = {
 export function IssueAgentGlyph({
   pattern,
   color,
+  lightColor,
   working = true,
   className,
 }: {
   pattern: string[];
   color: string;
+  lightColor?: string;
   working?: boolean;
   className?: string;
 }) {
@@ -168,9 +172,10 @@ export function IssueAgentGlyph({
           return (
             <i
               key={`${x}-${y}`}
-              className="block rounded-[1px]"
+              className="block rounded-[1px] bg-[var(--glyph)] light:bg-[var(--glyph-light)]"
               style={{
-                background: `color-mix(in srgb, ${color} 85%, transparent)`,
+                ["--glyph" as string]: `color-mix(in srgb, ${color} 85%, transparent)`,
+                ["--glyph-light" as string]: `color-mix(in srgb, ${lightColor ?? color} 85%, transparent)`,
                 opacity: lit ? undefined : 0.15,
                 animation: pulse ? `ui-aisc-pixel 1.2s ease-in-out ${(x + y) * 0.12}s infinite both` : undefined,
               }}
@@ -212,8 +217,8 @@ function IssueTile({ issue }: { issue: AgentIssue }) {
   return (
     <span
       aria-hidden
-      className="grid size-6 shrink-0 place-items-center rounded-[7px] text-white/62 [&_svg]:size-3.5"
-      style={{ background: `color-mix(in srgb, ${issue.color} 20%, transparent)` }}
+      className="grid size-6 shrink-0 place-items-center rounded-[7px] bg-[color-mix(in_srgb,var(--tile)_20%,transparent)] text-white/62 light:bg-[color-mix(in_srgb,var(--tile)_12%,transparent)] [&_svg]:size-3.5"
+      style={{ ["--tile" as string]: issue.color }}
     >
       {issue.icon}
     </span>
@@ -225,7 +230,7 @@ function IssueRef({ issue, className }: { issue: AgentIssue; className?: string 
   return (
     <span className={cn("flex min-w-0 items-center", className)}>
       <RefIcon aria-hidden className="size-3.5 shrink-0 text-white/45" strokeWidth={1.75} />
-      <span className="ml-1 min-w-0 truncate text-xs font-medium tabular-nums text-white/45">{issue.refLabel}</span>
+      <span className="ml-1 min-w-0 truncate text-xs font-medium tracking-[-0.15px] tabular-nums text-white/45">{issue.refLabel}</span>
     </span>
   );
 }
@@ -236,14 +241,14 @@ function IssueCardBody({ issue, agentStatusLabel, t, active }: { issue: AgentIss
       <div className="flex h-6 items-center">
         <IssueTile issue={issue} />
         <IssueRef issue={issue} className="ml-2" />
-        <span className="ml-auto shrink-0 pl-3 text-xs tracking-[-0.012em] text-white/45">{issue.time}</span>
+        <span className="ml-auto shrink-0 pl-3 text-xs tracking-[-0.15px] text-white/45">{issue.time}</span>
       </div>
-      <h3 className="mt-2.5 truncate text-[0.875rem] font-medium leading-5 tracking-[-0.01em] text-white">{issue.title}</h3>
-      <p className="mt-1 line-clamp-2 text-[0.8125rem] leading-5 tracking-[-0.012em] text-white/62">{issue.description}</p>
+      <h3 className="mt-2.5 truncate text-[0.875rem] font-medium leading-5 tracking-[-0.15px] text-white">{issue.title}</h3>
+      <p className="mt-1 line-clamp-2 text-[0.8125rem] leading-5 tracking-[-0.15px] text-white/62">{issue.description}</p>
       <div className="mt-[1.125rem] flex h-5 items-center text-[0.75rem] text-white/62">
         <span className="flex items-center gap-1.5">
           <PriorityBars priority={issue.priority} />
-          <span role="img" aria-label={`${t.priorityPrefix}${t.priorities[issue.priority]}`} className="tracking-[-0.02em]">
+          <span role="img" aria-label={`${t.priorityPrefix}${t.priorities[issue.priority]}`} className="tracking-[-0.15px]">
             {t.priorities[issue.priority]}
           </span>
         </span>
@@ -251,18 +256,18 @@ function IssueCardBody({ issue, agentStatusLabel, t, active }: { issue: AgentIss
           <span
             key={i}
             title={s.title}
-            className={cn("flex items-center gap-1 tabular-nums [&_svg]:size-3.5 [&_svg]:text-white/45", s.icon || i === 0 ? "ml-2.5" : "ml-2")}
+            className={cn("flex items-center gap-1 tracking-[-0.15px] tabular-nums [&_svg]:size-3.5 [&_svg]:text-white/45", s.icon || i === 0 ? "ml-2.5" : "ml-2")}
           >
             {s.icon}
             {s.label}
           </span>
         ))}
         {issue.agent && (
-          <span className="ml-auto flex shrink-0 items-center gap-2 pl-3 tracking-[-0.015em] text-white/45">
+          <span className="ml-auto flex shrink-0 items-center gap-2 pl-3 tracking-[-0.15px] text-white/45">
             <span>
               {issue.agent.name} {issue.agent.status ?? agentStatusLabel}
             </span>
-            <IssueAgentGlyph pattern={issue.agent.pattern} color={issue.agent.color} working={active && issue.agent.working} className="mr-0.5" />
+            <IssueAgentGlyph pattern={issue.agent.pattern} color={issue.agent.color} lightColor={issue.agent.lightColor} working={active && issue.agent.working} className="mr-0.5" />
           </span>
         )}
       </div>
@@ -348,7 +353,7 @@ export function AgentIssueStack({
   };
 
   const pagerBtn =
-    "grid size-7 place-items-center rounded-[6px] bg-[#1c1c1e] text-white/62 ring-card-soft " +
+    "grid size-7 place-items-center rounded-[6px] bg-surface text-white/62 ring-card-soft " +
     "transition-[background-color,color,transform,opacity] hover:text-white/90 " +
     "active:scale-[0.94] disabled:pointer-events-none disabled:opacity-40";
 
@@ -388,7 +393,7 @@ export function AgentIssueStack({
               value={m}
               className={cn(
                 "h-6 rounded-[6px] px-3 text-[0.75rem] font-medium capitalize",
-                "text-white/50 hover:text-white/90 data-[state=on]:bg-white/12 data-[state=on]:text-white/90",
+                "text-white/50 hover:text-white/90 data-[state=on]:bg-white/12 data-[state=on]:text-white/90 light:data-[state=on]:bg-[#fff] light:data-[state=on]:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.08)]",
                 "disabled:pointer-events-none",
               )}
             >
@@ -466,9 +471,9 @@ export function AgentIssueStack({
                     : `transform 0.42s ${EASE}, top 0.42s ${EASE}, height 0.42s ${EASE}, left 0.42s ${EASE}, right 0.42s ${EASE}, opacity 0.32s ease, box-shadow 0.32s ease`,
               }}
               className={cn(
-                "absolute overflow-hidden bg-[#1c1c1e] text-left",
+                "absolute overflow-hidden bg-surface text-left",
                 compact ? "rounded-xl" : "rounded-[14px]",
-                front ? "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_10px_28px_-12px_rgb(0_0_0/0.7)]" : "ring-card-soft",
+                front ? "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_10px_28px_-12px_rgb(0_0_0/0.7)] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.07),0_10px_28px_-12px_rgb(0_0_0/0.16),0_1px_2px_rgb(0_0_0/0.05)]" : "ring-card-soft",
                 !interactive && "pointer-events-none",
                 interactive && "cursor-pointer",
               )}
@@ -491,6 +496,11 @@ export function AgentIssueStack({
             </article>
           );
         })}
+        {cycle && n > 0 && (
+          <span aria-live="polite" className="sr-only">
+            {t.slide(index + 1, n, issues[index]?.title ?? "")}
+          </span>
+        )}
       </div>
 
       {!cycle && (
@@ -498,7 +508,7 @@ export function AgentIssueStack({
           <button type="button" aria-label={t.previous} disabled={!canPrev} onClick={() => go(index - 1)} className={pagerBtn}>
             <ChevronLeft aria-hidden className="size-4" strokeWidth={1.75} />
           </button>
-          <span role="status" aria-label={`${t.issuePrefix}${n ? index + 1 : 0} / ${n}`} className="w-[3.75rem] text-center text-xs tracking-[-0.02em] text-white/45 tabular-nums">
+          <span role="status" aria-label={`${t.issuePrefix}${n ? index + 1 : 0} / ${n}`} className="w-[3.75rem] text-center text-xs tracking-[-0.15px] text-white/45 tabular-nums">
             {n ? index + 1 : 0} / {n}
           </span>
           <button type="button" aria-label={t.next} disabled={!canNext} onClick={() => go(index + 1)} className={pagerBtn}>

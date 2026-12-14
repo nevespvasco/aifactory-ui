@@ -32,14 +32,14 @@ const items: ContextMapItem[] = [
   { id: "sys", label: "System prompt", kind: "system", tokens: 6200 },
   { id: "tools", label: "Tool definitions", kind: "tools", tokens: 14800 },
   { id: "mem", label: "Project memory", kind: "memory", tokens: 9400 },
-  { id: "spec", label: "checkout.spec.ts", kind: "file", tokens: 8200, at: 640 },
-  { id: "pay", label: "payment.ts", kind: "file", tokens: 12200, at: 1060, updates: [{ at: 2000, tokens: 15200 }, { at: 2800, tokens: 17500 }] },
+  { id: "spec", label: "checkout.spec.ts", kind: "file", tokens: 0, at: 640, updates: [{ at: 641, tokens: 8200, duration: 1640 }] },
+  { id: "pay", label: "payment.ts", kind: "file", tokens: 4400, at: 1981, updates: [{ at: 1983, tokens: 17600, duration: 604 }] },
   {
-    id: "chat", label: "Chat", kind: "chat", tokens: 6000, at: 2000,
-    updates: [{ at: 2800, tokens: 7700 }, { at: 3200, tokens: 9700 }, { at: 3500, tokens: 12000 }, { at: 4200, tokens: 14400 }, { at: 5000, tokens: 16800 }, { at: 5600, tokens: 17700 }],
+    id: "chat", label: "Chat", kind: "chat", tokens: 5300, at: 1060,
+    updates: [{ at: 2081, tokens: 7700, duration: 893 }, { at: 7000, tokens: 11800 }],
   },
-  { id: "test", label: "Test run · 20×", kind: "tool-result", tokens: 22400, at: 4200 },
-  { id: "stripe", label: "stripe.ts (mock)", kind: "file", tokens: 11000, at: 5200, icon: <SMark /> },
+  { id: "test", label: "Test run · 20×", kind: "tool-result", tokens: 22400, at: 7600 },
+  { id: "stripe", label: "stripe.ts (mock)", kind: "file", tokens: 11000, at: 8400, icon: <SMark /> },
 ];
 
 const agents = [
