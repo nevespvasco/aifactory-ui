@@ -7,11 +7,12 @@ import {
   useState,
   type FormEvent,
   type HTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { ToggleGroup } from "radix-ui";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowUp, AtSign, CodeXml, FileSpreadsheet, FileText } from "lucide-react";
+import { Dialog, Popover } from "radix-ui";
+import { useReducedMotion } from "motion/react";
+import { ArrowUp, Code, FileText, Sheet, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -23,7 +24,7 @@ export interface StreamAgent {
   id: string;
   /** Display name. */
   name: string;
-  /** Glyph colour (any CSS colour). */
+  /** Glyph colour (any CSS colour, alpha included). */
   color: string;
   /**
    * 3x3 dot glyph, row by row (9 entries, truthy = dot). A full grid is drawn while the agent is writing.
@@ -32,6 +33,8 @@ export interface StreamAgent {
   pattern?: ReadonlyArray<0 | 1 | boolean>;
   /** The local user: their messages are right-aligned bubbles without a glyph. */
   self?: boolean;
+  /** Model shown next to the name in the "name an agent" menu. */
+  model?: string;
 }
 
 /** Inline part of a message body: plain text or an app/entity reference with a small icon tile. */
@@ -42,6 +45,10 @@ export interface StreamAttachment {
   /** `tool` shows a code glyph, `sheet` a spreadsheet, `file` a document. */
   kind: "tool" | "file" | "sheet";
   label: string;
+  /** Lines listed in the detail panel the chip opens (for a tool: its calls). */
+  calls?: string[];
+  /** Table shown in the detail panel the chip opens. */
+  table?: { columns: string[]; rows: string[][] };
 }
 
 /** Who a message is addressed to, optionally quoting the brief it answers. */
@@ -68,6 +75,8 @@ export interface StreamMessage extends StreamItemBase {
   /** Clock time shown once the message is complete. */
   time?: string;
   target?: StreamTarget;
+  /** Agent id the message is addressed to, when it is not the one of `target`. Used for the accessible name and the filter. */
+  to?: string;
   body: StreamBodyPart[];
   attachments?: StreamAttachment[];
   /** Time in ms at which the author finishes writing. Before it, a shimmering "Writing..." is shown. */
@@ -88,14 +97,30 @@ export type StreamItem = StreamMessage | StreamSystemEvent;
 
 /** Fixed UI texts of the stream, so they can be translated. `everyoneLabel`, `liveLabel`, `writingLabel`, `placeholder` and `audienceLabel` stay separate props. */
 export interface CollaborationStreamLabels {
-  /** Accessible name of the filter tabs. */
+  /** Accessible name of the filter toolbar. */
   filterMessages: string;
   /** Accessible name of the message log. */
   agentMessages: string;
-  /** Accessible name of the stacked composer's send button. */
+  /** Accessible name of the composer's send button. */
   send: string;
   /** Prefix before the addressed agent when a target has `to`. */
   to: string;
+  /** Accessible name of the composer's message field. */
+  messageAgents: string;
+  /** Accessible name of the "@" button that opens the agent menu. */
+  nameAgent: string;
+  /** Accessible prefix of a quoted brief ("Replying to Orchestrator: ..."). */
+  replyingTo: string;
+  /** Accessible prefix of an attachment chip ("Open web_search"). */
+  open: string;
+  /** Accessible name of the detail panel's close button. */
+  close: string;
+  /** Word after the number of calls in the detail panel title. */
+  calls: string;
+  /** Word after the number of rows in the detail panel title. */
+  rows: string;
+  /** Accessible state of a message its author is still writing ("Researcher to Writer, 14:05: writing"). */
+  writing: string;
 }
 
 export interface CollaborationStreamProps extends Omit<HTMLAttributes<HTMLDivElement>, "onChange"> {
@@ -107,12 +132,28 @@ export interface CollaborationStreamProps extends Omit<HTMLAttributes<HTMLDivEle
   filters?: string[];
   /** Label of the unfiltered tab. */
   everyoneLabel?: string;
-  /** Controlled filter (`"all"` or an agent id). */
+  /** Controlled filter (`"all"` or an agent id). Items outside it are dimmed, not removed. */
   filter?: string;
   /** Initial filter when uncontrolled. */
   defaultFilter?: string;
   /** Called when a filter tab is picked. */
   onFilterChange?: (filter: string) => void;
+  /** Controlled focused item id (everything else is dimmed), or `null`. */
+  selected?: string | null;
+  /** Initial focused item when uncontrolled. */
+  defaultSelected?: string | null;
+  /** Called when a message or event is focused or released by a click. */
+  onSelectedChange?: (id: string | null) => void;
+  /** Controlled agent id the composer addresses (`null` = everyone). */
+  mention?: string | null;
+  /** Initial addressee when uncontrolled. */
+  defaultMention?: string | null;
+  /** Called when the addressee changes in the "name an agent" menu. */
+  onMentionChange?: (agent: string | null) => void;
+  /** Called when a quoted brief is clicked, with the addressed agent id and the message id. */
+  onQuoteClick?: (agent: string, messageId: string) => void;
+  /** Called when an attachment chip is clicked (its detail panel opens when it has `calls` or `table`). */
+  onAttachmentClick?: (attachment: StreamAttachment, messageId: string) => void;
   /** Live badge label. `null` hides the badge. */
   liveLabel?: string | null;
   /** Label shown while an agent is writing. */
@@ -121,12 +162,12 @@ export interface CollaborationStreamProps extends Omit<HTMLAttributes<HTMLDivEle
   placeholder?: string;
   /**
    * Composer layout. `"inline"` is a single input row; `"stacked"` is a taller box with the input on top and a
-   * second row holding an "@ <audience>" hint and a round send button. Defaults to `"inline"`.
+   * second row holding the "@" agent menu, the addressee and a round send button. Defaults to `"inline"`.
    */
   composer?: "inline" | "stacked";
-  /** Text after the @ icon in the stacked composer's second row. Defaults to "to everyone". Ignored when `composer` is "inline". */
+  /** Addressee shown next to the "@" button when nobody is named. Defaults to "to everyone". Ignored when `composer` is "inline". */
   audienceLabel?: string;
-  /** Called with the composer text (and the agent named with `@name`, if any) on Enter. */
+  /** Called with the composer text (and the agent named with `@name` or in the menu, if any) on Enter. */
   onSend?: (text: string, mention?: string) => void;
   /** Play the timeline (`at` / `doneAt`) in real time. */
   autoPlay?: boolean;
@@ -147,6 +188,14 @@ const defaultLabels: CollaborationStreamLabels = {
   agentMessages: "Agent messages",
   send: "Send",
   to: "to",
+  messageAgents: "Message the agents",
+  nameAgent: "Name an agent",
+  replyingTo: "Replying to",
+  open: "Open",
+  close: "Close",
+  calls: "calls",
+  rows: "rows",
+  writing: "writing",
 };
 
 /* ------------------------------------------------------------------ glyph */
@@ -163,7 +212,7 @@ export function CollabAgentGlyph({
   agent: StreamAgent;
   /** Width/height in px. */
   size?: number;
-  /** Draw the full grid (agent is busy). */
+  /** Draw the full grid and pulse it (agent is busy). */
   active?: boolean;
   className?: string;
 }) {
@@ -171,18 +220,26 @@ export function CollabAgentGlyph({
   const dot = size / 4;
   const step = (size - dot) / 2;
   return (
-    <svg
-      aria-hidden
-      width={size}
-      height={size}
-      viewBox={`0 0 ${size} ${size}`}
-      className={cn("shrink-0", className)}
-      fill={agent.color}
-    >
+    <span aria-hidden className={cn("relative block shrink-0", className)} style={{ width: size, height: size }}>
       {pattern.map((on, i) =>
-        on ? <rect key={i} x={(i % 3) * step} y={Math.floor(i / 3) * step} width={dot} height={dot} rx={dot * 0.18} /> : null,
+        on ? (
+          <i
+            key={i}
+            className={cn(
+              "absolute block",
+              dot >= 3 ? "rounded-[1px]" : "rounded-[0.5px]",
+                          )}
+            style={{
+              left: (i % 3) * step,
+              top: Math.floor(i / 3) * step,
+              width: dot,
+              height: dot,
+              background: agent.color,
+            }}
+          />
+        ) : null,
       )}
-    </svg>
+    </span>
   );
 }
 
@@ -193,12 +250,13 @@ function useTimeline(items: StreamItem[], autoPlay: boolean, loop: boolean, dura
   const start = useRef<number | null>(null);
   const boundaries = useMemo(() => {
     const set = new Set<number>();
+    for (let k = 100; k < duration; k += 100) set.add(k);
     for (const it of items) {
       if (it.at && it.at > 0) set.add(it.at);
       if (it.type === "message" && it.doneAt && it.doneAt > 0) set.add(it.doneAt);
     }
     return [...set].sort((a, b) => a - b);
-  }, [items]);
+  }, [items, duration]);
 
   useEffect(() => {
     if (time !== undefined || !autoPlay) {
@@ -249,7 +307,9 @@ function Shimmer({ children }: { children: string }) {
         backgroundSize: "250% 100%",
       }}
     >
-      <style>{"@keyframes cs-shimmer{from{background-position:100% 0}to{background-position:-50% 0}}"}</style>
+      <style href="ui-collaboration-stream-shimmer" precedence="default">
+        {"@keyframes cs-shimmer{from{background-position:100% 0}to{background-position:-50% 0}}"}
+      </style>
       {children}
     </span>
   );
@@ -257,13 +317,13 @@ function Shimmer({ children }: { children: string }) {
 
 function Body({ parts }: { parts: StreamBodyPart[] }) {
   return (
-    <p className="text-[0.8125rem] leading-5 text-fg-soft">
+    <p className="mt-[7px] text-[13px] leading-5 text-white/62 transition-colors duration-[160ms] group-hover/row:text-white/90 group-has-[[data-attachment]:hover]/row:text-white/75">
       {parts.map((p, i) =>
         typeof p === "string" ? (
-          <span key={i}>{p}</span>
+          p
         ) : (
-          <span key={i} className="whitespace-nowrap">
-            <span className="mr-1 inline-flex size-[1.0625rem] translate-y-[0.1875rem] items-center justify-center rounded-[0.3125rem] border border-line-strong bg-[#121214] [&_svg]:size-[0.8125rem]">
+          <span key={i} className="relative ml-5 whitespace-nowrap text-white/62 transition-colors">
+            <span className="absolute top-px -left-5 inline-flex size-4 items-center justify-center rounded-[4px] bg-card text-fg ring-card transition-colors [&_svg]:size-2.5">
               {p.icon}
             </span>
             {p.text}
@@ -274,62 +334,161 @@ function Body({ parts }: { parts: StreamBodyPart[] }) {
   );
 }
 
-const attachmentIcon = { tool: CodeXml, file: FileText, sheet: FileSpreadsheet };
+const attachmentIcon = { tool: Code, file: FileText, sheet: Sheet };
 
-function Attachments({ list }: { list: StreamAttachment[] }) {
+function Attachments({
+  list,
+  open,
+  onOpen,
+}: {
+  list: StreamAttachment[];
+  open: string;
+  onOpen: (a: StreamAttachment) => void;
+}) {
   return (
-    <ul className="flex flex-wrap gap-1.5">
+    <div className="mt-2 flex flex-wrap gap-1.5">
       {list.map((a, i) => {
         const Icon = attachmentIcon[a.kind];
         return (
-          <li
+          <button
             key={i}
-            className="inline-flex h-6 items-center gap-1.5 rounded-md bg-raised px-2 text-[0.75rem] text-muted"
+            type="button"
+            data-attachment=""
+            aria-label={`${open} ${a.label}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen(a);
+            }}
+            className="inline-flex h-6 items-center gap-[5px] rounded-[7px] bg-white/5 pr-2 pl-[7px] text-[12px] text-white/62 transition-colors outline-offset-1 focus-visible:outline focus-visible:outline-white/40"
           >
-            <Icon aria-hidden className="size-3 shrink-0 text-subtle" strokeWidth={2} />
-            {a.label}
-          </li>
+            <Icon aria-hidden className="size-3 shrink-0 text-white/45" strokeWidth={2} />
+            <span>{a.label}</span>
+          </button>
         );
       })}
-    </ul>
+    </div>
   );
 }
 
 function TargetChip({
   target,
   agent,
-  onCard,
   toLabel,
+  replyingTo,
+  onQuote,
 }: {
   target: StreamTarget;
   agent?: StreamAgent;
-  onCard: boolean;
   toLabel: string;
+  replyingTo: string;
+  onQuote?: () => void;
 }) {
   if (!agent) return null;
-  const head = (
-    <span className="flex items-center text-[0.75rem] leading-[1.125rem]">
-      {target.to && <span className="mr-2 text-subtle">{toLabel}</span>}
-      <CollabAgentGlyph agent={agent} size={10} className="mr-1.5" />
-      <span className="font-medium text-fg-soft">{agent.name}</span>
-    </span>
-  );
   if (!target.quote)
     return (
-      <span
-        className={cn(
-          "inline-flex h-[1.375rem] w-fit items-center rounded-md px-2",
-          onCard ? "bg-raised" : "bg-surface",
-        )}
-      >
-        {head}
+      <span className="mt-[7px] inline-flex h-6 w-fit items-center rounded-[8px] bg-white/5 pr-2.5 pl-2 text-[11.5px]">
+        {target.to && <span className="mr-[12.5px] text-white/45">{toLabel}</span>}
+        <CollabAgentGlyph agent={agent} size={10} className="mr-2" />
+        <span className="font-medium text-white/62">{agent.name}</span>
       </span>
     );
   return (
-    <div className={cn("rounded-md px-2 pt-1 pb-[0.1875rem]", onCard ? "bg-raised" : "bg-surface")}>
-      {head}
-      <p className="text-[0.75rem] leading-[1.125rem] text-muted">{target.quote}</p>
-    </div>
+    <button
+      type="button"
+      aria-label={`${replyingTo} ${agent.name}: ${target.quote}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onQuote?.();
+      }}
+      className="mt-[7px] flex w-full flex-col rounded-[8px] bg-white/5 pr-2.5 pl-2 pt-1.5 pb-[7px] text-left transition-colors outline-offset-1 hover:bg-white/7 focus-visible:outline focus-visible:outline-white/40"
+    >
+      <span className="flex h-3.5 items-center text-[11.5px]">
+        {target.to && <span className="mr-[4.5px] text-white/45">{toLabel}</span>}
+        <CollabAgentGlyph agent={agent} size={10} className="mr-2" />
+        <span className="font-medium text-white/62">{agent.name}</span>
+      </span>
+      <span className="mt-[3px] block text-[12px] leading-[15px] text-white/45">{target.quote}</span>
+    </button>
+  );
+}
+
+function plainText(parts: StreamBodyPart[]) {
+  return parts.map((p) => (typeof p === "string" ? p : p.text)).join("");
+}
+
+function Detail({
+  attachment,
+  title,
+  rowsWord,
+  callsWord,
+  close,
+  container,
+  onClose,
+}: {
+  attachment: { att: StreamAttachment; author: string; time?: string } | null;
+  title: string;
+  rowsWord: string;
+  callsWord: string;
+  close: string;
+  container: HTMLElement | null;
+  onClose: () => void;
+}) {
+  const att = attachment?.att;
+  const count = att?.table ? att.table.rows.length : (att?.calls?.length ?? 0);
+  const heading = attachment
+    ? [attachment.author, attachment.time, `${count} ${att?.table ? rowsWord : callsWord}`].filter(Boolean).join(" · ")
+    : "";
+  return (
+    <Dialog.Root open={!!attachment} onOpenChange={(o) => !o && onClose()}>
+      <Dialog.Portal container={container}>
+        <Dialog.Overlay className="absolute inset-x-2 inset-y-0 z-20 grid place-items-center bg-black/40 animate-[ui-fade_0.18s_ease_both] motion-reduce:animate-none">
+          <Dialog.Content
+            aria-describedby={undefined}
+            className="flex max-h-full w-[35rem] max-w-[calc(100%-1rem)] flex-col overflow-hidden rounded-2xl bg-card ring-card-strong outline-none [--in-scale:0.98] [--in-y:6px] animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none"
+          >
+            <div className="flex h-12 shrink-0 items-center justify-between border-b border-line pr-2.5 pl-4">
+              <Dialog.Title className="text-[13px] font-medium text-fg">{heading}</Dialog.Title>
+              <Dialog.Close
+                aria-label={close}
+                className="grid size-7 place-items-center rounded-lg text-white/45 transition-colors outline-offset-1 hover:bg-white/7 hover:text-fg focus-visible:outline focus-visible:outline-white/40"
+              >
+                <X aria-hidden className="size-3.5" />
+              </Dialog.Close>
+            </div>
+            {att?.table ? (
+              <div className="overflow-auto p-2.5">
+                <table className="w-full border-collapse text-left text-[12.5px]">
+                  <thead>
+                    <tr className="h-9 text-white/45">
+                      {att.table.columns.map((c) => (
+                        <th key={c} className="px-2 font-normal">
+                          {c}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {att.table.rows.map((r, i) => (
+                      <tr key={i} className="h-9 border-t border-line text-white/62">
+                        {r.map((c, j) => (
+                          <td key={j} className={cn("px-2 tabular-nums", j === 0 && "text-fg")}>
+                            {c}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="overflow-auto p-4 font-mono text-[12px] leading-5 whitespace-pre-line text-white/62">
+                {att?.calls?.join("\n")}
+              </p>
+            )}
+          </Dialog.Content>
+        </Dialog.Overlay>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
@@ -347,6 +506,14 @@ export function CollaborationStream({
   filter: filterProp,
   defaultFilter = "all",
   onFilterChange,
+  selected: selectedProp,
+  defaultSelected = null,
+  onSelectedChange,
+  mention: mentionProp,
+  defaultMention = null,
+  onMentionChange,
+  onQuoteClick,
+  onAttachmentClick,
   liveLabel = "Live",
   writingLabel = "Writing...",
   placeholder = "Message the agents",
@@ -357,7 +524,7 @@ export function CollaborationStream({
   loop = true,
   duration = 6000,
   time,
-  height = 580,
+  height = 636,
   labels,
   className,
   style,
@@ -367,16 +534,37 @@ export function CollaborationStream({
   const reduced = useReducedMotion();
   const now = useTimeline(items, autoPlay, loop, duration, time);
   const byId = useMemo(() => new Map(agents.map((a) => [a.id, a])), [agents]);
-  const [filter, setFilter] = useControllableState({ value: filterProp, defaultValue: defaultFilter, onChange: onFilterChange });
+  const [filter, setFilter] = useControllableState({
+    value: filterProp,
+    defaultValue: defaultFilter,
+    onChange: onFilterChange,
+  });
+  const [selected, setSelected] = useControllableState<string | null>({
+    value: selectedProp,
+    defaultValue: defaultSelected,
+    onChange: onSelectedChange,
+  });
+  const [mention, setMention] = useControllableState<string | null>({
+    value: mentionProp,
+    defaultValue: defaultMention,
+    onChange: onMentionChange,
+  });
   const tabs = (filters ?? agents.map((a) => a.id)).map((id) => byId.get(id)).filter(Boolean) as StreamAgent[];
+  const root = useRef<HTMLDivElement>(null);
+  const [detail, setDetail] = useState<{
+    att: StreamAttachment;
+    author: string;
+    time?: string;
+  } | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const visible = items.filter((it) => (it.at ?? 0) <= now);
-  const shown = visible.filter((it) => {
+  const shown = items.filter((it) => (it.at ?? 0) <= now);
+  const matches = (it: StreamItem) => {
     if (filter === "all") return true;
     if (it.type === "system") return it.actor === filter || it.subject === filter;
-    return it.from === filter || it.target?.agent === filter;
-  });
-  const doneCount = visible.filter((it) => it.type === "message" && (it.doneAt ?? 0) <= now).length;
+    return it.from === filter || (it.to ?? it.target?.agent) === filter;
+  };
+  const doneCount = shown.filter((it) => it.type === "message" && (it.doneAt ?? 0) <= now).length;
 
   /* keep pinned to the newest item */
   const scroller = useRef<HTMLDivElement>(null);
@@ -389,181 +577,318 @@ export function CollaborationStream({
     mounted.current = true;
     prevNow.current = now;
     el.scrollTo({ top: el.scrollHeight, behavior: jump ? "auto" : "smooth" });
-  }, [shown.length, doneCount, filter, now, reduced]);
+  }, [shown.length, doneCount, reduced]);
 
   const [draft, setDraft] = useState("");
   const submit = useCallback(
-    (e: FormEvent) => {
-      e.preventDefault();
-      const text = draft.trim();
-      if (!text) return;
-      const m = /@(\w+)/.exec(text);
-      const mention = m ? agents.find((a) => a.name.toLowerCase() === m[1].toLowerCase())?.id : undefined;
-      onSend?.(text, mention);
+    (e?: FormEvent) => {
+      e?.preventDefault();
+      const value = draft.trim();
+      if (!value) return;
+      const m = /@(\w+)/.exec(value);
+      const typed = m ? agents.find((a) => a.name.toLowerCase() === m[1].toLowerCase())?.id : undefined;
+      onSend?.(value, typed ?? mention ?? undefined);
       setDraft("");
     },
-    [draft, agents, onSend],
+    [draft, agents, onSend, mention],
   );
+  const onFieldKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) submit(e);
+  };
 
+  const enterFrom = useRef(now);
   const enter = reduced
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 } }
-    : { initial: { opacity: 0, y: 10, filter: "blur(3px)" }, animate: { opacity: 1, y: 0, filter: "blur(0px)" } };
+    ? "animate-[ui-fade_0.42s_ease_backwards]"
+    : "animate-[ui-collaboration-stream-in_0.42s_cubic-bezier(0.22,1,0.36,1)_backwards]";
+
+  const named = mention ? byId.get(mention) : undefined;
+  const stacked = composer === "stacked";
+
+  const toggleSelected = (id: string) => setSelected(selected === id ? null : id);
+  const rowKey = (id: string) => (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      toggleSelected(id);
+    } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const rows = [...(scroller.current?.querySelectorAll<HTMLElement>("[data-row]") ?? [])];
+      rows[rows.indexOf(e.currentTarget) + (e.key === "ArrowUp" ? -1 : 1)]?.focus();
+    }
+  };
+  const hasFresh = shown.some((it) => it.type === "message" && (it.at ?? 0) > enterFrom.current);
+  const lastMessage = [...shown].reverse().find((it) => it.type === "message")?.id;
+  const dimmed = (it: StreamItem) => !matches(it) || (selected !== null && selected !== it.id);
 
   return (
     <div
-      className={cn("@container flex w-[48.25rem] max-w-full flex-col", className)}
+      ref={root}
+      className={cn("@container relative w-[48.25rem] max-w-full", className)}
       style={{ height, ...style }}
       {...props}
     >
+      <span hidden data-clock="">
+        {Number.isFinite(now) ? Math.floor(now / 100) : ""}
+      </span>
       {/* header */}
-      <div className="flex h-7 shrink-0 items-center justify-between pr-2 @max-[36rem]:h-auto @max-[36rem]:flex-wrap @max-[36rem]:gap-y-1">
-        <ToggleGroup.Root
-          type="single"
-          value={filter}
-          onValueChange={(v) => {
-            if (!v) return;
-            setFilter(v);
-          }}
+      <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-3 pr-2">
+        <div
+          role="toolbar"
           aria-label={text.filterMessages}
-          className="flex items-center gap-1 @max-[36rem]:flex-wrap"
+          className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {[{ id: "all", name: everyoneLabel } as StreamAgent, ...tabs].map((a) => (
-            <ToggleGroup.Item
+            <button
               key={a.id}
-              value={a.id}
+              type="button"
+              aria-pressed={filter === a.id}
+              onClick={() => setFilter(a.id)}
               className={cn(
-                "inline-flex h-7 items-center gap-2 rounded-md px-2 text-[0.8125rem] text-muted transition-colors",
-                "hover:bg-raised hover:text-fg data-[state=on]:bg-[#2f2f31] data-[state=on]:text-fg",
-                "disabled:pointer-events-none disabled:opacity-45",
+                "inline-flex h-7 shrink-0 items-center rounded-[7px] text-[12.5px] text-white/45 transition-[color,background-color] duration-[160ms] outline-offset-1",
+                "hover:text-white/62 focus-visible:outline focus-visible:outline-white/40 aria-pressed:bg-white/7 aria-pressed:text-fg aria-pressed:hover:text-fg",
+                a.id === "all" ? "px-2" : "gap-[9px] pr-2 pl-2.5",
               )}
             >
-              {a.id !== "all" && <CollabAgentGlyph agent={a} size={13} />}
-              {a.name}
-            </ToggleGroup.Item>
+              {a.id !== "all" && <CollabAgentGlyph agent={a} size={12} />}
+              {a.id === "all" ? a.name : <span>{a.name}</span>}
+            </button>
           ))}
-        </ToggleGroup.Root>
+        </div>
         {liveLabel !== null && (
-          <span className="flex items-center gap-1.5 text-[0.8125rem] text-muted">
-            <span aria-hidden className="size-1.5 animate-pulse-soft rounded-full bg-[#4aadfd]" />
+          <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-white/45">
+            <span aria-hidden className="size-1.5 animate-pulse rounded-[50%] bg-[#4fb0fe] light:bg-[#3b84e8]" />
             {liveLabel}
           </span>
         )}
       </div>
 
       {/* stream */}
-      <div
-        ref={scroller}
-        role="log"
-        aria-live="polite"
-        aria-label={text.agentMessages}
-        tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto outline-offset-[-0.125rem] px-2 pt-[1.625rem] pb-[1.875rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{
-          maskImage: "linear-gradient(to bottom, transparent 0, #000 30px)",
-          WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 30px)",
-        }}
-      >
-        <ul className="flex flex-col gap-2">
-          <AnimatePresence initial={false}>
-            {shown.map((it) => {
-              if (it.type === "system") {
-                const actor = byId.get(it.actor);
-                const subject = byId.get(it.subject);
-                return (
-                  <motion.li
-                    key={it.id}
-                    layout="position"
-                    {...enter}
-                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                    className="pl-[1.625rem] text-[0.75rem] leading-5 text-subtle"
-                  >
-                    {actor?.name ?? it.actor} {it.action}{" "}
-                    <span className="text-muted">{subject?.name ?? it.subject}</span>
-                  </motion.li>
-                );
-              }
-              const author = byId.get(it.from);
-              if (!author) return null;
-              const writing = (it.doneAt ?? 0) > now;
-              const target = it.target ? byId.get(it.target.agent) : undefined;
+      <div className="absolute inset-x-2 top-7 z-0 overflow-hidden" style={{ bottom: stacked ? 104 : 48 }}>
+        <div
+          ref={scroller}
+          role="log"
+          aria-live="polite"
+          aria-label={text.agentMessages}
+          className="absolute inset-x-0 -top-24 h-[calc(100%+6rem)] overflow-y-auto pt-24 pb-5 outline-offset-[-0.125rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          style={{
+            maskImage: "linear-gradient(to bottom, transparent 96px, #000 126px)",
+            WebkitMaskImage: "linear-gradient(to bottom, transparent 96px, #000 126px)",
+          }}
+        >
+          {shown.map((it) => {
+            const fresh = (it.at ?? 0) > enterFrom.current;
+            const dim = dimmed(it);
+            if (it.type === "system") {
+              const actor = byId.get(it.actor);
+              const subject = byId.get(it.subject);
               return (
-                <motion.li
+                <div
                   key={it.id}
-                  {...enter}
-                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                  className={cn("flex", author.self && "justify-end")}
-                  aria-busy={writing || undefined}
-                >
-                  {!author.self && (
-                    <span className="flex w-[1.625rem] shrink-0 pt-3.5 pl-0.5">
-                      <CollabAgentGlyph agent={author} active={writing} />
-                    </span>
+                  className={cn(
+                    "-mx-2 flex h-[30px] items-center pr-2 pl-[34px] text-[12px] text-white/28 transition-opacity duration-[240ms]",
+                    dim && "opacity-30",
+                    fresh && enter,
                   )}
-                  <article
-                    className={cn(
-                      "flex w-fit max-w-[37.5rem] min-w-0 flex-col gap-2 rounded-xl border border-line px-3 pt-2 pb-3",
-                      author.self ? "bg-[#2a2a2c]" : "bg-surface",
-                    )}
-                  >
-                    <header className="flex items-center justify-between gap-6 text-[0.8125rem] leading-5">
-                      <span className="font-medium text-fg">{author.name}</span>
-                      {!writing && it.time && <time className="text-[0.8125rem] text-muted">{it.time}</time>}
-                    </header>
-                    {it.target && <TargetChip target={it.target} agent={target} onCard={!author.self} toLabel={text.to} />}
-                    {writing ? (
-                      <p className="text-[0.8125rem] leading-5">
-                        <Shimmer>{writingLabel}</Shimmer>
-                      </p>
-                    ) : (
-                      <>
-                        <Body parts={it.body} />
-                        {it.attachments && it.attachments.length > 0 && <Attachments list={it.attachments} />}
-                      </>
-                    )}
-                  </article>
-                </motion.li>
+                >
+                  <span>
+                    {`${actor?.name ?? it.actor} ${it.action} `}
+                    <span className="text-white/45">{subject?.name ?? it.subject}</span>
+                  </span>
+                </div>
               );
-            })}
-          </AnimatePresence>
-        </ul>
+            }
+            const author = byId.get(it.from);
+            if (!author) return null;
+            const writing = (it.doneAt ?? 0) > now;
+            const target = it.target ? byId.get(it.target.agent) : undefined;
+          const addressee = byId.get(it.to ?? it.target?.agent ?? "");
+            const label = [
+              author.name,
+              addressee ? ` ${text.to} ${addressee.name}` : "",
+              ",",
+              it.time ? ` ${it.time}:` : "",
+              ` ${writing ? text.writing : plainText(it.body)}`,
+            ].join("");
+            return (
+              <div
+                key={it.id}
+                data-row=""
+                tabIndex={fresh || (!hasFresh && it.id === lastMessage) ? 0 : -1}
+                aria-label={label}
+                aria-current={selected === it.id || undefined}
+                aria-busy={writing || undefined}
+                onClick={() => toggleSelected(it.id)}
+                onKeyDown={rowKey(it.id)}
+                className={cn(
+                  "group/row -mx-2 flex rounded-xl py-1 pr-2 pl-2.5 transition-opacity duration-[240ms] outline-offset-[-2px] focus-visible:outline focus-visible:outline-white/40",
+                  author.self && "justify-end",
+                  dim && "opacity-30",
+                  fresh && enter,
+                )}
+              >
+                {!author.self && (
+                  <span className="mt-[13px] flex w-6 shrink-0">
+                    <CollabAgentGlyph agent={author} active={writing} />
+                  </span>
+                )}
+                <article
+                  className={cn(
+                    "flex w-fit max-w-[37.5rem] min-w-0 flex-col rounded-xl px-3 pt-2.5 pb-[11px] transition-shadow duration-200",
+                    author.self
+                      ? "bg-white/5 ring-inset-soft"
+                      : "bg-card ring-card group-hover/row:shadow-[0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_0_rgb(0_0_0/0.4)] group-has-[[data-attachment]:hover]/row:shadow-[0_0_0_0.5px_rgb(255_255_255/0.14),0_1px_2px_0_rgb(0_0_0/0.4)]",
+                  )}
+                >
+                  <header className="flex h-5 items-center justify-between gap-6">
+                    <span className="text-[13px] leading-4 font-medium text-fg">{author.name}</span>
+                    {!writing && it.time && (
+                      <time className="translate-y-px text-[12px] tabular-nums text-white/28">{it.time}</time>
+                    )}
+                  </header>
+                  {it.target && (
+                    <TargetChip
+                      target={it.target}
+                      agent={target}
+                      toLabel={text.to}
+                      replyingTo={text.replyingTo}
+                      onQuote={() => onQuoteClick?.(it.target!.agent, it.id)}
+                    />
+                  )}
+                  {writing ? (
+                    <p className="mt-[7px] text-[13px] leading-5">
+                      <Shimmer>{writingLabel}</Shimmer>
+                    </p>
+                  ) : (
+                    <>
+                      <Body parts={it.body} />
+                      {it.attachments && it.attachments.length > 0 && (
+                        <Attachments
+                          list={it.attachments}
+                          open={text.open}
+                          onOpen={(att) => {
+                            onAttachmentClick?.(att, it.id);
+                            if (att.calls || att.table)
+                              setDetail({
+                                att,
+                                author: author.name,
+                                time: it.time,
+                              });
+                          }}
+                        />
+                      )}
+                    </>
+                  )}
+                </article>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* composer */}
-      {composer === "stacked" ? (
-        <form onSubmit={submit} className="mx-2 flex h-[6.1875rem] shrink-0 flex-col rounded-xl border border-line bg-[#1a1a1c] focus-within:border-line-strong">
-          <input
+      {stacked ? (
+        <form
+          onSubmit={submit}
+          className="absolute inset-x-2 bottom-0 flex h-[98px] flex-col rounded-2xl bg-card px-2.5 pt-3 pb-2.5 ring-card focus-within:ring-card-strong"
+        >
+          <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={onFieldKey}
             placeholder={placeholder}
-            aria-label={placeholder}
-            className="h-[2.875rem] w-full bg-transparent px-[0.875rem] text-[0.8125rem] text-fg outline-none placeholder:text-subtle"
+            aria-label={text.messageAgents}
+            rows={2}
+            className="h-10 w-full resize-none bg-transparent text-[13px] leading-5 text-fg outline-none placeholder:text-white/45"
           />
-          <div className="flex flex-1 items-center justify-between pl-[0.875rem] pr-[0.5625rem] text-[0.78125rem] text-muted">
-            <span className="flex items-center gap-[0.625rem]">
-              <AtSign aria-hidden className="size-4 text-subtle" strokeWidth={1.75} />
-              {audienceLabel}
-            </span>
+          <div className="mt-2 flex items-center gap-2">
+            <Popover.Root open={menuOpen} onOpenChange={setMenuOpen}>
+              <Popover.Trigger
+                type="button"
+                aria-label={text.nameAgent}
+                className="grid size-7 place-items-center rounded-lg text-[14px] font-medium text-white/45 transition-[color,background-color] duration-[160ms] outline-offset-1 hover:bg-white/7 hover:text-fg focus-visible:outline focus-visible:outline-white/40 data-[state=open]:bg-white/7 data-[state=open]:text-fg"
+              >
+                @
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Content
+                  side="top"
+                  align="start"
+                  sideOffset={8}
+                  className="z-50 w-56 rounded-xl bg-card p-1 ring-card-strong outline-none animate-[ui-fade_0.16s_ease_both] motion-reduce:animate-none"
+                >
+                  <div role="menu">
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={mention === null}
+                      onClick={() => {
+                        setMention(null);
+                        setMenuOpen(false);
+                      }}
+                      className="flex h-8 w-full items-center rounded-lg px-2 text-left text-[12.5px] text-fg transition-colors hover:bg-white/7 focus-visible:bg-white/7 focus-visible:outline-none aria-checked:bg-white/5"
+                    >
+                      {everyoneLabel}
+                    </button>
+                    {agents
+                      .filter((a) => !a.self)
+                      .map((a) => (
+                        <button
+                          key={a.id}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={mention === a.id}
+                          onClick={() => {
+                            setMention(a.id);
+                            setMenuOpen(false);
+                          }}
+                          className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[12.5px] text-fg transition-colors hover:bg-white/7 focus-visible:bg-white/7 focus-visible:outline-none aria-checked:bg-white/5"
+                        >
+                          <CollabAgentGlyph agent={a} size={12} />
+                          <span>{a.name}</span>
+                          {a.model && <span className="ml-auto text-[11.5px] text-white/45">{a.model}</span>}
+                        </button>
+                      ))}
+                  </div>
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover.Root>
+            <span className="text-[12px] text-white/45">{named ? `${text.to} ${named.name}` : audienceLabel}</span>
             <button
               type="submit"
               aria-label={text.send}
               disabled={!draft.trim()}
-              className="grid size-7 place-items-center rounded-full bg-[#2c2c2e] text-subtle transition-colors hover:bg-[#363639] hover:text-fg disabled:cursor-default disabled:hover:bg-[#2c2c2e] disabled:hover:text-subtle"
+              className="ml-auto grid size-7 place-items-center rounded-[999px] bg-white/7 text-white/28 transition-colors outline-offset-1 focus-visible:outline focus-visible:outline-white/40 enabled:text-fg enabled:hover:bg-white/12"
             >
-              <ArrowUp aria-hidden className="size-[0.9375rem]" strokeWidth={1.75} />
+              <ArrowUp aria-hidden className="size-4" strokeWidth={1.75} />
             </button>
           </div>
         </form>
       ) : (
-        <form onSubmit={submit} className="mx-2 shrink-0">
+        <form onSubmit={submit} className="absolute inset-x-2 bottom-0">
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={placeholder}
-            aria-label={placeholder}
+            aria-label={text.messageAgents}
             className="h-[2.625rem] w-full rounded-xl border border-line-strong bg-surface px-[0.875rem] text-[0.8125rem] text-fg outline-none placeholder:text-subtle focus-visible:border-[#3a3a3e]"
           />
         </form>
       )}
+
+      <style href="ui-collaboration-stream-in" precedence="default">
+        {
+          "@keyframes ui-collaboration-stream-in{from{opacity:0;transform:translateY(6px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}"
+        }
+      </style>
+      <Detail
+        attachment={detail}
+        title={detail?.att.label ?? ""}
+        rowsWord={text.rows}
+        callsWord={text.calls}
+        close={text.close}
+        container={root.current}
+        onClose={() => setDetail(null)}
+      />
     </div>
   );
 }

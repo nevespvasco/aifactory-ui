@@ -165,3 +165,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   region.
 - `ContextMap`: `ContextMapItem` updates take `duration` (ms); the treemap uses an area-weighted best split; tiles step
   toward their targets every 48 ms and are placed by transform.
+- `CollaborationStream`: `selected` / `defaultSelected` / `onSelectedChange`, `mention` / `defaultMention` /
+  `onMentionChange`, `onQuoteClick`, `onAttachmentClick`; `StreamAgent.model`, `StreamMessage.to`,
+  `StreamAttachment.calls` / `.table`; new labels. The filter dims non-matching rows instead of removing them. Default
+  `height` 580 → 636 px; rows sit under the toolbar. "@" opens an agent menu; tool calls and tables open a detail panel.
