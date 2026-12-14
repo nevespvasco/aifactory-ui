@@ -288,3 +288,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `animateIn`, `onAction` also receives the category; labels `action`, `share`, `busy`, `summary`. Row hover/focus
   highlights its cells; Files expands in place. The cell grid is `aria-hidden` and a screen-reader summary replaces its
   `role="img"` label.
+- `FanOutGrid`: `timings` (`FanOutTaskTiming[]`, replay a recorded run), `taskSeconds`, `filter` / `defaultFilter` /
+  `onFilterChange` ("Show only" buttons), `selectedTask` / `defaultSelectedTask` / `onSelectedTaskChange`, `labels`;
+  the root takes HTML attributes. The progress bar is replaced by a focusable task grid (arrow keys move a cursor,
+  Enter or click pins a task, a live region announces it) described by an "N of M done." line.
