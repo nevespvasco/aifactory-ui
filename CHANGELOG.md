@@ -183,3 +183,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `.tileAlpha`, `.accent`, `PetriTransition.start`, `.work`, `timing.lead`, labels `states`, `net`, `needs`, `gives`,
   `announce`; new type `PetriState`. Default status words changed (`starting` shows nothing, `finishing` reads
   "Starting"). Pause lets running steps finish and starts no new one.
+- `ExtractionReview`: per-example `source` / `document` / `fields` (the demo restarts on example change),
+  `onActiveFieldChange`, `onSaveFailure`, `scale`; provenance steps take `quote` (`icon` optional); new type
+  `ExtractionCorrection`; new labels. `onReject` also opens the correction form.
