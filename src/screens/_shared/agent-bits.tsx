@@ -87,14 +87,16 @@ export function Caption({ children, count, className }: { children: ReactNode; c
   );
 }
 
-/** Label + value row of a detail panel. */
-export function KeyValue({ label, children, className, labelWidth = 72 }: { label: ReactNode; children: ReactNode; className?: string; labelWidth?: number }) {
+/** Label + value row of a detail panel. `definition` renders `dt`/`dd` (use it inside a `<dl>`). */
+export function KeyValue({ label, children, className, labelWidth = 72, definition }: { label: ReactNode; children: ReactNode; className?: string; labelWidth?: number; definition?: boolean }) {
+  const Label = definition ? "dt" : "span";
+  const Value = definition ? "dd" : "span";
   return (
     <div className={cn("flex min-h-[31.6px] items-center", className)}>
-      <span className="shrink-0 text-[12.71px] text-muted" style={{ width: labelWidth }}>
+      <Label className={cn("shrink-0 text-[12.71px] text-muted", definition && "m-0")} style={{ width: labelWidth }}>
         {label}
-      </span>
-      <span className="min-w-0 flex-1 text-[13.77px] text-fg">{children}</span>
+      </Label>
+      <Value className={cn("min-w-0 flex-1 text-[13.77px] text-fg", definition && "m-0")}>{children}</Value>
     </div>
   );
 }

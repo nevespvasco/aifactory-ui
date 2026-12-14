@@ -233,19 +233,21 @@ export function AsidePanel({ tab, tabIcon, extra, tabWidth = 165.5, onClose, onT
     <div className="flex h-full flex-col">
       <div className="flex h-[51px] shrink-0 items-start justify-between px-[5px] pt-[8.5px]">
         <div className="flex min-w-0 items-center">
-          <div role="tablist" aria-label={name} className="flex min-w-0 items-center px-[1.7px] py-[2px]">
+          <div className="flex min-w-0 items-center px-[1.7px] py-[2px]">
             <span className="relative flex h-[30px] max-w-full items-center rounded-[7.7px] bg-surface ring-card" style={{ width: tabWidth }}>
-              <button
-                type="button"
-                role="tab"
-                id={`${id}-tab`}
-                aria-selected
-                aria-controls={`${id}-panel`}
-                className="flex h-full min-w-0 flex-1 items-center gap-[6.8px] rounded-[7.7px] pl-[10.2px] pr-[28px] text-left text-[13.77px] text-fg outline-none focus-visible:ring-1 focus-visible:ring-white/40"
-              >
-                {tabIcon && <span className="inline-flex shrink-0 text-subtle [&_svg]:size-[14.5px] [&_svg]:stroke-[1.5]">{tabIcon}</span>}
-                <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap [mask-image:linear-gradient(to_right,#000_calc(100%-14px),transparent)]">{tab}</span>
-              </button>
+              <div role="tablist" aria-label={name} className="contents">
+                <button
+                  type="button"
+                  role="tab"
+                  id={`${id}-tab`}
+                  aria-selected
+                  aria-controls={`${id}-panel`}
+                  className="flex h-full min-w-0 flex-1 items-center gap-[6.8px] rounded-[7.7px] pl-[10.2px] pr-[28px] text-left text-[13.77px] text-fg outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+                >
+                  {tabIcon && <span className="inline-flex shrink-0 text-subtle [&_svg]:size-[14.5px] [&_svg]:stroke-[1.5]">{tabIcon}</span>}
+                  <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap [mask-image:linear-gradient(to_right,#000_calc(100%-14px),transparent)]">{tab}</span>
+                </button>
+              </div>
               <button
                 type="button"
                 aria-label={closeName}

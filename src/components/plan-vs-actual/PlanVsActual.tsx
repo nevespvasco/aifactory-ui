@@ -232,13 +232,13 @@ function StatusIcon({ status }: { status: Status }) {
 }
 
 const Stat = ({ label, value, total }: { label: string; value: string; total: string }) => (
-  <span className="flex items-baseline gap-1.5 whitespace-nowrap text-xs tabular-nums">
+  <div className="flex items-baseline gap-1.5 whitespace-nowrap text-xs tabular-nums">
     <dt className="text-subtle">{label}</dt>
     <dd className="m-0">
       <b className="font-medium text-fg">{value}</b>
       <span className="text-subtle"> / {total}</span>
     </dd>
-  </span>
+  </div>
 );
 
 /* ---------- component ---------- */
@@ -355,10 +355,12 @@ export function PlanVsActual({
         <h3 className="text-[13px] font-medium text-white">{title}</h3>
         {subtitle && <span className="truncate text-[13px] text-subtle">{subtitle}</span>}
         <div className="ml-auto flex items-center gap-3.5 @max-[40rem]:ml-0 @max-[40rem]:w-full @max-[40rem]:flex-wrap @max-[40rem]:gap-x-4 @max-[40rem]:gap-y-1">
-          <Stat label={l.time} value={fmt(Math.round(now))} total={fmt(planTotal)} />
-          {budget !== undefined && (
-            <Stat label={l.cost} value={formatCost(cost)} total={formatCost(budget)} />
-          )}
+          <dl className="contents">
+            <Stat label={l.time} value={fmt(Math.round(now))} total={fmt(planTotal)} />
+            {budget !== undefined && (
+              <Stat label={l.cost} value={formatCost(cost)} total={formatCost(budget)} />
+            )}
+          </dl>
           <span
             role="status"
             className={cn(

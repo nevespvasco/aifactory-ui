@@ -67,6 +67,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   - `AgentCursors`: the Doc / Table panels keep Radix's `role=tabpanel` and show a focus ring; the inactive tab text is white/50.
   - `ApprovalGates`: the "Full context" panel is `inert` while collapsed; secondary text is white/48 (was white/45 and white/28).
   - `FallbackChain`: header, statuses, provider and cost text are white/47 (were white/45 and white/28).
+  - `AgentFrame` / `AsidePanel` tab strip: the close button sits outside `role=tablist` (the tablist holds only the tab); the tab title ends in an ellipsis when it does not fit. `PlanVsActual`: the time and cost stats are a real `dl`. `KeyValue` gets optional `definition` (renders `dt`/`dd`; used by agent-tasks).
 
 - `SetupGuide`: one section open at a time by default (was several; `multiple` restores it); closed sections stay
   mounted; items are buttons with `aria-pressed` (were `role=checkbox`). New `sequential` disables later pending steps.

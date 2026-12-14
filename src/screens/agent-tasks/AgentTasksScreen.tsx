@@ -221,7 +221,7 @@ export function AgentTasksScreen({
             </div>
             <dl className="mt-[19.9px]">
               {d.fields.map((f) => (
-                <KeyValue key={f.label} label={f.label} labelWidth={80.2}>{f.value}</KeyValue>
+                <KeyValue key={f.label} definition label={f.label} labelWidth={80.2}>{f.value}</KeyValue>
               ))}
             </dl>
             <Caption className="mt-[20.5px]">{d.stepsTitle}</Caption>
