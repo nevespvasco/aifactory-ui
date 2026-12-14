@@ -275,3 +275,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `checkingStatus`, `ruleMatched`, `checkAgain`; type `DecisionRuleState`; an animated pixel glyph when no `icon`.
   The case picker is buttons ("Check X again", `aria-pressed`), rows are named by result, a live status announces it.
   **Changed defaults:** `cellMs` 200 → 72; `labels.rulesTable` and `hitPolicy` follow the reference wording.
+- `ScheduledRuns`: `agentFilter` / `defaultAgentFilter` / `onAgentFilterChange` (agent marks filter the view),
+  `openTask` / `defaultOpenTask` / `onOpenTaskChange` (details popover; both pause the demo), `ScheduledTask.agentId`,
+  `ScheduledTaskMetric.name`, popover labels. In Manual, click, Enter/Space or dragging a card into a session books it.
