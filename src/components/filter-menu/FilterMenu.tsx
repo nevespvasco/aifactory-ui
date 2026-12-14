@@ -88,8 +88,8 @@ export interface FilterMenuProps extends Omit<HTMLAttributes<HTMLDivElement>, "t
 const QUINT = "cubic-bezier(0.22,1,0.36,1)";
 const CHIP = "flex h-[26.5px] shrink-0 items-center rounded-[6.5px] bg-white/8 text-[13.2px] font-medium text-fg";
 
-const Key = ({ children, wide }: { children: React.ReactNode; wide?: number }) => (
-  <kbd style={{ minWidth: wide }} className="rounded-[4.5px] bg-surface text-[11px] leading-[14px] font-medium text-fg-soft ring-card">{children}</kbd>
+const Key = ({ children }: { children: React.ReactNode }) => (
+  <kbd className="rounded-[4.5px] bg-surface px-[4.5px] py-[1.75px] font-sans text-[11px] leading-[14px] font-medium text-fg-soft ring-card">{children}</kbd>
 );
 
 /** Grouped, collapsible checkbox filters with removable chips for the active selection. */
@@ -230,7 +230,7 @@ export function FilterMenu({
                     aria-label={t.moreFilters(hiddenChips.length, hiddenChips.map((c) => c.option.chipLabel ?? c.option.label))}
                     className={cn(CHIP, "animate-[ui-filter-menu-chip-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] px-[9px]")}
                   >
-                    <span key={hiddenChips.length} className="animate-[ui-filter-menu-roll_0.3s_cubic-bezier(0.22,1,0.36,1)_both] text-[13px] leading-[18px]">
+                    <span key={hiddenChips.length} className="animate-[ui-filter-menu-roll_0.3s_cubic-bezier(0.22,1,0.36,1)_both] text-[13.2px] leading-4 text-fg-soft tabular-nums">
                       +{hiddenChips.length}
                     </span>
                   </li>
@@ -243,9 +243,7 @@ export function FilterMenu({
                     <span className="size-5" />
                   </span>
                 ))}
-                <span className={cn(CHIP, "animate-[ui-filter-menu-chip-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] px-[9px]")}>
-                  <span className="text-[13px] leading-[18px]">+99</span>
-                </span>
+                <span className={cn(CHIP, "animate-[ui-filter-menu-chip-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] px-[9px] leading-4 tabular-nums")}>+99</span>
               </div>
             </div>
           </div>
@@ -282,16 +280,18 @@ export function FilterMenu({
               </button>
               <div
                 id={`${uid}-${g.id}`}
+                role="group"
+                aria-label={g.label}
                 className="grid transition-[grid-template-rows] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
                 style={{ gridTemplateRows: isOpen ? "1fr" : "0fr" }}
                 inert={!isOpen}
               >
-                <div className="min-h-0 overflow-hidden">
-                  <div
-                    role="group"
-                    aria-label={g.label}
-                    className={cn("pb-1 transition-[opacity] duration-[220ms]", isOpen ? "opacity-100" : "opacity-0")}
-                  >
+                <div
+                  className={cn(
+                    "min-h-0 overflow-hidden transition-[opacity,padding-bottom] [transition-duration:220ms,320ms] [transition-timing-function:ease,cubic-bezier(0.22,1,0.36,1)]",
+                    isOpen ? "pb-1 opacity-100" : "pb-0 opacity-0",
+                  )}
+                >
                     {g.options.map((o) => {
                       const checked = value[g.id]?.includes(o.id) ?? false;
                       return (
@@ -316,8 +316,8 @@ export function FilterMenu({
                             className={cn(
                               "grid size-[15.5px] shrink-0 place-items-center rounded-[4.5px] transition-[background-color,box-shadow] duration-[160ms]",
                               checked
-                                ? "bg-[#4fb0fe] [box-shadow:none]"
-                                : "bg-surface [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.28),0_1px_1px_rgb(0_0_0/0.04)]",
+                                ? "bg-[#4fb0fe] [box-shadow:none] light:bg-[#3c85e9]"
+                                : "bg-surface [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.28),0_1px_1px_rgb(0_0_0/0.04)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.22),0_1px_1px_rgb(0_0_0/0.04)]",
                             )}
                           >
                             <svg
@@ -336,7 +336,6 @@ export function FilterMenu({
                         </Checkbox.Root>
                       );
                     })}
-                  </div>
                 </div>
               </div>
             </div>
@@ -345,13 +344,16 @@ export function FilterMenu({
       </div>
 
       {showHints && (
-        <div className="flex h-[35px] items-center gap-[11px] border-t border-white/8 pr-[13.5px] pl-[17.5px] text-[13.2px] leading-4 text-muted">
-          <Key wide={9.5}>↑</Key>
-          <Key wide={9.5}>↓</Key>
+        <div className="flex h-[35px] items-center gap-[6px] border-t border-white/8 pr-[13.5px] pl-[13px] text-[13.2px] leading-4 text-muted">
+          <span className="flex gap-[2.5px]">
+            <Key>↑</Key>
+            <Key>↓</Key>
+          </span>
           <span>{t.toNavigate}</span>
-          <span className="ml-auto" />
-          <Key wide={11}>↵</Key>
-          <span>{t.toSelect}</span>
+          <span className="ml-auto flex items-center gap-[6.5px]">
+            <Key>↵</Key>
+            <span>{t.toSelect}</span>
+          </span>
         </div>
       )}
     </div>

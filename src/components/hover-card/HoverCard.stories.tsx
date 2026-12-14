@@ -12,7 +12,7 @@ const DotGlyph = ({ rows, still }: { rows: string[]; still?: boolean }) => (
         c === "1" ? (
           <i
             key={`${x}-${y}`}
-            className={cn("size-[3px] rounded-[1px] bg-[#4d8dff]/85", !still && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]")}
+            className={cn("size-[3px] rounded-[1px] bg-[#4d8dff]/85 light:bg-[#3883e8]", !still && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]")}
             style={still ? undefined : { animationDelay: `${(x + y) * 0.12}s` }}
           />
         ) : (
@@ -68,15 +68,19 @@ const Link = ({ children }: { children: React.ReactNode }) => (
   </a>
 );
 
-/** Mirrors the reference recording (`videos/components/hover-card-dark.mp4`): the card is held open over the feed. */
+/**
+ * Mirrors the reference recording (`videos/components/hover-card-dark.mp4`): the first card is held open over the feed
+ * (controlled `open`) and lets the pointer through to the rows under it, except on its action.
+ */
 export const Overview: Story = {
+  args: { openDelay: 640, action: { label: "Open agent", href: "#", onClick: fn() } },
   render: (args) => (
     <div className="h-[392px] max-w-full">
       <section aria-label="Activity" className="w-[420px] max-w-full rounded-[10px] bg-sunken px-4 pt-[18px] pb-[6.5px] ring-card">
         <h3 className="mb-[14.5px] text-[10px] leading-3 font-medium tracking-[0.5px] text-muted uppercase">Activity</h3>
         <ul>
           <Row glyph={scout} time="2m">
-            <HoverCard {...args} defaultOpen /> opened a fix for <Link>export.ts</Link>
+            <HoverCard {...args} open passThrough /> opened a fix for <Link>export.ts</Link>
           </Row>
           <Row glyph={ledger} time="14m">
             <HoverCard

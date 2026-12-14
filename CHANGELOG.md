@@ -324,3 +324,8 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `TokenBudget`: `TokenBudgetModel.lightColor`, `.lightBarColor`. While live, a click on the chart shows the next run's
   tooltip at the pointer; the faded first bar is a left-edge mask.
 - `Combobox`: the portalled list carries the field's `data-theme` / `data-style`.
+- `HoverCard`: `passThrough` (the pointer passes through a pinned card except on its action); open state is
+  controllable; pressing the trigger cancels a pending open; the card carries the trigger's `data-theme` / `data-style`.
+- `DiffTimeline`: `finishOnHover`. A click keeps the probe where it was; the tooltip is `role=status`; the chart
+  summary (`labels.chart`) is the group's `aria-description` and the svg is `aria-hidden`.
+- `FilterMenu`: `role=group` sits on the collapsible wrapper.

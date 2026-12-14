@@ -1,7 +1,8 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { HoverCard as RadixHoverCard } from "radix-ui";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface HoverCardStat {
   /** Left-hand label. */
@@ -62,6 +63,8 @@ export interface HoverCardProps extends Omit<ButtonHTMLAttributes<HTMLButtonElem
   triggerClassName?: string;
   /** Class for the card. */
   className?: string;
+  /** Lets the pointer through to what lies under the card, except on its action: for a card pinned open over content. */
+  passThrough?: boolean;
 }
 
 /** Rich preview shown when hovering or focusing an inline reference. */
@@ -84,11 +87,23 @@ export function HoverCard({
   href,
   triggerClassName,
   className,
+  passThrough,
   onClick,
   ...triggerProps
 }: HoverCardProps) {
   const actionClass =
-    "mt-2.5 flex h-7 w-full items-center justify-center gap-1 rounded-md text-[13px] font-medium text-fg [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12)]";
+    "pointer-events-auto mt-2.5 flex h-7 w-full items-center justify-center gap-1 rounded-md text-[13px] font-medium text-fg [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12)] hover:bg-white/4 light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_1px_-1px_rgb(0_0_0/0.1),0_1px_2px_0_rgb(0_0_0/0.05)]";
+  const [isOpen, setOpen] = useControllableState({ value: open, defaultValue: defaultOpen ?? false, onChange: onOpenChange });
+  const pressed = useRef(false);
+  const triggerRef = useRef<HTMLAnchorElement>(null);
+  const [scope, setScope] = useState<{ theme?: string; style?: string }>({});
+  useLayoutEffect(() => {
+    const el = triggerRef.current;
+    setScope({
+      theme: el?.closest("[data-theme]")?.getAttribute("data-theme") ?? undefined,
+      style: el?.closest("[data-style]")?.getAttribute("data-style") ?? undefined,
+    });
+  }, [isOpen]);
   const actionBody = action && (
     <>
       {action.label}
@@ -97,10 +112,26 @@ export function HoverCard({
   );
 
   return (
-    <RadixHoverCard.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} openDelay={openDelay} closeDelay={closeDelay}>
+    <RadixHoverCard.Root
+      open={isOpen}
+      onOpenChange={(v) => {
+        if (!(v && pressed.current)) setOpen(v);
+      }}
+      openDelay={openDelay}
+      closeDelay={closeDelay}
+    >
       <RadixHoverCard.Trigger asChild>
         <a
           {...(triggerProps as AnchorHTMLAttributes<HTMLAnchorElement>)}
+          ref={triggerRef}
+          onPointerDown={(e) => {
+            pressed.current = true;
+            (triggerProps.onPointerDown as ((e: unknown) => void) | undefined)?.(e);
+          }}
+          onPointerLeave={(e) => {
+            pressed.current = false;
+            (triggerProps.onPointerLeave as ((e: unknown) => void) | undefined)?.(e);
+          }}
           href={href ?? "#"}
           onClick={(e) => {
             if (!href) e.preventDefault();
@@ -120,8 +151,12 @@ export function HoverCard({
           align={align}
           sideOffset={sideOffset}
           collisionPadding={8}
+          data-pass-through={passThrough || undefined}
+          data-theme={scope.theme}
+          data-style={scope.style}
           className={cn(
-            "z-50 w-72 origin-(--radix-hover-card-content-transform-origin) rounded-xl bg-card px-3.5 pt-4 pb-3.5 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_12px_32px_-8px_rgb(0_0_0/0.6)]",
+            passThrough && "pointer-events-none",
+            "z-50 w-72 origin-(--radix-hover-card-content-transform-origin) rounded-xl bg-card px-3.5 pt-4 pb-3.5 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_12px_32px_-8px_rgb(0_0_0/0.6)] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.1),0_12px_32px_-8px_rgb(0_0_0/0.16)]",
             "data-[state=open]:animate-[ui-in_0.2s_cubic-bezier(0.22,1,0.36,1)_both] data-[state=open]:[--in-scale:0.97] data-[state=open]:[--in-y:-3.88px]",
             "data-[state=closed]:animate-[ui-fade_0.12s_ease-in_reverse_both]",
             className,
@@ -155,6 +190,11 @@ export function HoverCard({
                 {actionBody}
               </button>
             ))}
+          {passThrough && (
+            <style href="ui-hover-card-pass-through" precedence="default">
+              {"[data-radix-popper-content-wrapper]:has(>[data-pass-through]){pointer-events:none}"}
+            </style>
+          )}
         </RadixHoverCard.Content>
       </RadixHoverCard.Portal>
     </RadixHoverCard.Root>
