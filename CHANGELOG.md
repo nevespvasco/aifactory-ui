@@ -399,3 +399,5 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   uses `aria-disabled` at its limits.
 - `HandoffSwimlanes`: `SwimlaneStep.elapsed` and `formatElapsed` (elapsed chip on done tasks); edges draw in at mount;
   the step panel's Running chip is blue.
+- New items: `AgentMailroom`, `BlockedOnYou`, `FeedbackMemory`, `ModelFit` and `ModelPull` (AI / Agents groups), each
+  with controllable state, `labels` and an `Overview` story that mirrors the reference.

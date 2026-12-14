@@ -49,6 +49,7 @@ export * from "./components/away-summary";
 export * from "./components/badge";
 export * from "./components/belief-trail";
 export * from "./components/billing-schedule";
+export * from "./components/blocked-on-you";
 export * from "./components/breadcrumb";
 export * from "./components/breakdown-chart";
 export * from "./components/button";
