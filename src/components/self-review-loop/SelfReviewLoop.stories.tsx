@@ -12,7 +12,7 @@ const meta = {
     writer: { name: "Writer" },
     critic: { name: "Critic" },
     rounds: [
-      { critique: "Too long, no price in the subject", score: 58 },
+      { critique: "Too long, no price in the subject", score: 58, summary: "wrote the first draft, 182 words" },
       { critique: "Tone too formal for our list", score: 74 },
       { critique: "Clear, on brand, one call to action", score: 91 },
     ],
@@ -20,7 +20,7 @@ const meta = {
     autoPlay: true,
     loop: true,
     holdMs: 2400,
-    startDelayMs: 1700,
+    startDelayMs: 1400,
     slots: 5,
     onComplete: fn(),
   },

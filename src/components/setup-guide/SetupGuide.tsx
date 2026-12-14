@@ -1,6 +1,5 @@
-import { useId, useState, type HTMLAttributes, type ReactNode } from "react";
-import { Accordion } from "radix-ui";
-import { Check, ChevronDown, Minimize2, X } from "lucide-react";
+import { useId, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import { ChevronDown, Maximize2, Minimize2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -47,6 +46,10 @@ export interface SetupGuideProps extends Omit<HTMLAttributes<HTMLElement>, "titl
   defaultOpenSections?: string[];
   /** Called when sections are expanded or collapsed. */
   onOpenSectionsChange?: (ids: string[]) => void;
+  /** Let several sections stay open at once. By default opening a section closes the one that was open. */
+  multiple?: boolean;
+  /** Steps are done in order: within a section only the current step and the completed ones can be toggled. */
+  sequential?: boolean;
   /** Called when a step's checkbox is toggled. If omitted the guide tracks completion itself. */
   onItemToggle?: (sectionId: string, itemId: string, done: boolean) => void;
   /** Label of the text action in the header (wins over `labels.edit`); hidden when `onEdit` is not provided. */
@@ -79,6 +82,21 @@ const defaultLabels: SetupGuideLabels = {
 const iconBtn =
   "inline-flex size-7 items-center justify-center rounded-md text-white/50 transition-colors duration-100 hover:bg-white/4 hover:text-white/90";
 
+const QUINT = "cubic-bezier(0.22,1,0.36,1)";
+
+function CheckMark() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      aria-hidden
+      className="absolute inset-0 size-4 animate-[ui-pop_0.42s_cubic-bezier(0.22,1,0.36,1)] [--pop-from:0.5]"
+    >
+      <circle cx="8" cy="8" r="7" fill="#4fb0fe" />
+      <path d="M5.2 8.2 7.1 10.1 10.6 6.2" fill="none" stroke="#101012" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /** Onboarding checklist: overall progress, collapsible sections and checkable steps. */
 export function SetupGuide({
   title,
@@ -86,6 +104,8 @@ export function SetupGuide({
   openSections,
   defaultOpenSections,
   onOpenSectionsChange,
+  multiple = false,
+  sequential = false,
   onItemToggle,
   editLabel,
   onEdit,
@@ -101,19 +121,28 @@ export function SetupGuide({
   const t = { ...defaultLabels, ...labels };
   const [minimized, setMinimized] = useControllableState({ value: minimizedProp, defaultValue: defaultMinimized, onChange: onMinimizedChange });
   const bodyId = useId();
-  const [staged, setStaged] = useState(false);
+  const baseId = useId();
   const [local, setLocal] = useState<Record<string, boolean>>({});
   const isDone = (s: SetupGuideSection, it: SetupGuideItem) => local[`${s.id}/${it.id}`] ?? !!it.done;
+  const firstOpen = sections.find((s) => s.items.some((it) => !it.done))?.id;
+  const [open, setOpen] = useControllableState<string[]>({
+    value: openSections,
+    defaultValue: defaultOpenSections ?? (firstOpen ? [firstOpen] : []),
+    onChange: onOpenSectionsChange,
+  });
 
   const all = sections.flatMap((s) => s.items.map((it) => isDone(s, it)));
   const total = all.length;
   const done = all.filter(Boolean).length;
-  const firstOpen = sections.find((s) => s.items.some((it) => !it.done))?.id;
 
   const toggle = (s: SetupGuideSection, it: SetupGuideItem) => {
     const next = !isDone(s, it);
     if (onItemToggle) onItemToggle(s.id, it.id, next);
     else setLocal((m) => ({ ...m, [`${s.id}/${it.id}`]: next }));
+  };
+  const toggleSection = (id: string) => {
+    const isOpen = open.includes(id);
+    setOpen(isOpen ? open.filter((x) => x !== id) : multiple ? [...open, id] : [id]);
   };
 
   return (
@@ -142,7 +171,11 @@ export function SetupGuide({
               }}
               className={cn(iconBtn, "mr-0.5")}
             >
-              <Minimize2 className="size-4" strokeWidth={1.5} />
+              {minimized ? (
+                <Maximize2 key="expand" className="size-4" strokeWidth={1.5} />
+              ) : (
+                <Minimize2 key="minimize" className="size-4" strokeWidth={1.5} />
+              )}
             </button>
           )}
           {onClose && (
@@ -161,8 +194,8 @@ export function SetupGuide({
             className="h-1 flex-1 overflow-hidden rounded-[2px] bg-white/8"
           >
             <div
-              className="h-full rounded-[0.5px] bg-[#4fb0fe] transition-[width] duration-[550ms] ease-out-quint"
-              style={{ width: `${total ? (done / total) * 100 : 0}%` }}
+              className="h-full origin-left rounded-[0.5px] bg-[#4fb0fe] [transition:transform_0.7s_cubic-bezier(0.22,1,0.36,1)]"
+              style={{ transform: `scaleX(${total ? done / total : 0})` }}
             />
           </div>
           <span className="text-[0.75rem] leading-[15px] tabular-nums text-muted">
@@ -173,97 +206,104 @@ export function SetupGuide({
       <div
         id={bodyId}
         inert={minimized}
-        className={cn("grid transition-[grid-template-rows] duration-[400ms] ease-out-quint", minimized ? "grid-rows-[0fr]" : "grid-rows-[1fr]")}
+        className={cn("grid border-t border-white/8", minimized ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100")}
+        style={{ transition: `grid-template-rows 0.42s ${QUINT}, opacity 0.26s ease` }}
       >
         <div className="min-h-0 overflow-hidden rounded-b-[10px]">
-      <Accordion.Root
-        type="multiple"
-        value={openSections}
-        defaultValue={defaultOpenSections ?? (firstOpen ? [firstOpen] : [])}
-        onValueChange={(ids) => {
-          setStaged(true);
-          onOpenSectionsChange?.(ids);
-        }}
-        className="flex flex-col gap-0.5 border-t border-white/8 p-1"
-      >
-        {sections.map((s) => {
-          const complete = s.items.length > 0 && s.items.every((it) => isDone(s, it));
-          const currentId = s.items.find((it) => !isDone(s, it))?.id;
-          return (
-            <Accordion.Item
-              key={s.id}
-              value={s.id}
-              className="rounded-[8px] transition-colors duration-200 data-[state=open]:bg-white/3"
-            >
-              <Accordion.Header className="m-0">
-                <Accordion.Trigger className="group flex h-9 w-full items-center justify-between rounded-lg pl-3 pr-2 transition-colors duration-200 data-[state=closed]:hover:bg-white/4 text-left -outline-offset-2">
-                  <span
+          <div className="flex flex-col gap-0.5 p-1">
+            {sections.map((s) => {
+              const isOpen = open.includes(s.id);
+              const complete = s.items.length > 0 && s.items.every((it) => isDone(s, it));
+              const currentId = s.items.find((it) => !isDone(s, it))?.id;
+              return (
+                <div key={s.id} className="relative isolate rounded-[8px]">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={`${baseId}${s.id}`}
+                    onClick={() => toggleSection(s.id)}
                     className={cn(
-                      "font-medium transition-colors duration-200",
-                      complete ? "text-white/46 line-through" : "text-white",
+                      "flex h-9 w-full items-center justify-between rounded-lg pl-3 pr-2 text-left transition-colors duration-100 -outline-offset-2",
+                      !isOpen && "hover:bg-white/4",
                     )}
                   >
-                    {s.title}
-                  </span>
-                  <ChevronDown
-                    className="size-4 text-white/50 transition-transform duration-[320ms] ease-out-quint group-data-[state=open]:rotate-180"
-                    strokeWidth={1.5}
+                    <span
+                      className={cn("font-medium leading-5 [transition:color_0.3s_ease]", complete ? "text-white/46 line-through" : "text-white")}
+                    >
+                      {s.title}
+                    </span>
+                    <ChevronDown
+                      className={cn("size-4 text-white/50 [transition:transform_0.32s_cubic-bezier(0.22,1,0.36,1)]", isOpen && "[transform:rotate(180deg)]")}
+                      strokeWidth={1.5}
+                    />
+                  </button>
+                  <div
+                    id={`${baseId}${s.id}`}
+                    inert={!isOpen}
+                    className={cn("grid", isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}
+                    style={{ transition: `grid-template-rows 0.38s ${QUINT}` }}
+                  >
+                    <div className="min-h-0 overflow-hidden">
+                      <div className="px-1 pb-1.5">
+                        {s.items.map((it) => {
+                          const checked = isDone(s, it);
+                          const current = it.id === currentId;
+                          const delay = isOpen ? " 0.08s" : "";
+                          return (
+                            <button
+                              key={it.id}
+                              type="button"
+                              aria-pressed={checked}
+                              disabled={sequential && !checked && !current}
+                              onClick={() => toggle(s, it)}
+                              className={cn(
+                                "group/item flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-left -outline-offset-2 enabled:hover:bg-white/4",
+                                checked || !current ? "text-white/46" : "text-white/90",
+                                isOpen ? "opacity-100" : "opacity-0 [transform:translateY(-4px)]",
+                              )}
+                              style={
+                                {
+                                  transition: `transform 0.32s ${QUINT}${delay}, opacity 0.26s ease${delay}, background-color 0.1s ease, color 0.26s ease`,
+                                } as CSSProperties
+                              }
+                            >
+                              <span
+                                className={cn(
+                                  "relative size-4 shrink-0 rounded-full [transition:box-shadow_0.16s_ease]",
+                                  current && !checked
+                                    ? "shadow-[inset_0_0_0_1px_rgb(255_255_255/0.26)] group-hover/item:shadow-[inset_0_0_0_1px_#4fb0fe]"
+                                    : "text-white/30",
+                                )}
+                              >
+                                {checked ? (
+                                  <CheckMark />
+                                ) : (
+                                  !current && (
+                                    <svg viewBox="0 0 16 16" aria-hidden className="size-4">
+                                      <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2.2 2.2" />
+                                    </svg>
+                                  )
+                                )}
+                              </span>
+                              <span className={cn("truncate leading-5 [transition:color_0.26s_ease,text-decoration-color_0.26s_ease]", checked && "line-through")}>
+                                {it.label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    aria-hidden
+                    className={cn("absolute inset-0 -z-10 rounded-[8px] transition-colors duration-200 ease-[ease]", isOpen && "bg-white/3")}
                   />
-                </Accordion.Trigger>
-              </Accordion.Header>
-              <Accordion.Content className="overflow-hidden data-[state=closed]:animate-[sg-up_200ms_var(--ease-out-quint)] data-[state=open]:animate-[sg-down_220ms_var(--ease-out-quint)]">
-                <ul className="m-0 list-none px-1 pb-1.5">
-                  {s.items.map((it, n) => {
-                    const checked = isDone(s, it);
-                    const current = it.id === currentId;
-                    return (
-                      <li
-                        key={it.id}
-                        className={staged ? "animate-[ui-in_0.32s_var(--ease-out-quint)_both] [--in-y:4px]" : undefined}
-                        style={staged ? { animationDelay: `${n * 40}ms` } : undefined}
-                      >
-                        <button
-                          type="button"
-                          role="checkbox"
-                          aria-checked={checked}
-                          onClick={() => toggle(s, it)}
-                          className="group/item flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-left transition-colors duration-100 hover:bg-white/4 -outline-offset-2"
-                        >
-                          {checked ? (
-                            <span className="flex size-4 shrink-0 animate-[ui-pop_0.42s_var(--ease-out-quint)_both] items-center justify-center rounded-full bg-[#4fb0fe] text-[#101012] [--pop-from:0.5]">
-                              <Check className="size-2.5" strokeWidth={3} />
-                            </span>
-                          ) : current ? (
-                            <span className="size-4 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(255_255_255/0.26)] transition-shadow duration-[160ms] group-hover/item:shadow-[inset_0_0_0_1px_#4fb0fe]" />
-                          ) : (
-                            <svg viewBox="0 0 16 16" aria-hidden className="size-4 shrink-0 text-white/30">
-                              <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2.2 2.2" />
-                            </svg>
-                          )}
-                          <span
-                            className={cn(
-                              "truncate transition-colors duration-[250ms]",
-                              checked || !current ? "text-white/46" : "text-white/90",
-                            )}
-                          >
-                            {it.label}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </Accordion.Content>
-            </Accordion.Item>
-          );
-        })}
-      </Accordion.Root>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
-      <style>{`
-        @keyframes sg-down { from { height: 0; opacity: 0 } to { height: var(--radix-accordion-content-height); opacity: 1 } }
-        @keyframes sg-up { from { height: var(--radix-accordion-content-height); opacity: 1 } to { height: 0; opacity: 0 } }
-      `}</style>
     </section>
   );
 }

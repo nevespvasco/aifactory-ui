@@ -17,8 +17,8 @@ const sections: SetupGuideSection[] = [
     id: "billing",
     title: "Set up billing",
     items: [
-      { id: "plan", label: "Choose a plan" },
       { id: "card", label: "Add a payment method" },
+      { id: "plan", label: "Choose a plan" },
     ],
   },
   { id: "verify", title: "Verify your account", items: [{ id: "email", label: "Confirm your email address", done: true }] },
@@ -36,6 +36,7 @@ const meta = {
     onMinimize: fn(),
     onClose: fn(),
     onOpenSectionsChange: fn(),
+    sequential: true,
   },
   argTypes: { openSections: { control: false }, defaultOpenSections: { control: false } },
 } satisfies Meta<typeof SetupGuide>;
@@ -44,7 +45,28 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/setup-guide-dark.mp4`). */
-export const Overview: Story = {};
+export const Overview: Story = {
+  decorators: [
+    (Story) => (
+      <div className="flex h-[430px] w-[804px] max-w-full items-start justify-center pt-9">
+        <Story />
+      </div>
+    ),
+  ],
+  render: (args) => {
+    const [run, setRun] = useState(0);
+    return (
+      <SetupGuide
+        key={run}
+        {...args}
+        onClose={() => {
+          args.onClose?.();
+          setRun((n) => n + 1);
+        }}
+      />
+    );
+  },
+};
 
 export const AllCollapsed: Story = { args: { defaultOpenSections: [] } };
 

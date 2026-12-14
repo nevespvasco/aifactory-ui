@@ -45,6 +45,11 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   gained a trailing argument; a row's name includes its cost.
 - `AgentGraph`: a node's accessible name is a sentence ("Researcher, agent, working: …").
 
+- `SetupGuide`: one section open at a time by default (was several; `multiple` restores it); closed sections stay
+  mounted; items are buttons with `aria-pressed` (were `role=checkbox`). New `sequential` disables later pending steps.
+- `SelfReviewLoop`: before an autoPlay demo starts, the finished state shows without the green "passed" styling.
+- `ToggleGroup`: hover colour and background apply to unpressed items only.
+
 ### Changed defaults (labels, timing)
 
 - `ApprovalGates`: `previousGate` / `nextGate` read "Previous request" / "Next request"; `added` / `removed` read "Added:" / "Removed:".
@@ -110,3 +115,5 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `ToolActivity`: `callsPerTick`, `liveRows`, `accent`, `activeDay` pair (arrow keys read a day); `labels.summary` gets `title`.
 - `UsageMeter`: `description` takes an array, `activeCategory` and `activeDay` pairs, `UsagePeriod.dayLabels`, labels;
   `dailyUsage` gets `(avg, name, unit)`. Tabs are a radiogroup.
+- `SelfReviewLoop`: `ReviewRound.summary`, `labels.roundSummary`.
+- `SetupGuide`: `multiple`, `sequential`.
