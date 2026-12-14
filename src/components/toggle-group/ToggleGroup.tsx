@@ -61,14 +61,14 @@ const motion =
 
 const pill =
   "group inline-flex select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] font-medium text-white/62 ring-inset-soft " +
-  `${motion} hover:bg-white/4 hover:text-fg active:scale-[0.97] data-[state=on]:text-fg ` +
+  `${motion} data-[state=off]:hover:bg-white/4 data-[state=off]:hover:text-fg active:scale-[0.97] data-[state=on]:text-fg ` +
   "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3.5 [&_svg]:stroke-[1.75]";
 
 const pillSizes = { sm: "h-6 px-2 text-xs", md: "h-7 px-2.5 text-[0.8125rem]" };
 
 const tool =
   "group inline-flex size-5 items-center justify-center rounded-[6px] text-white/62 " +
-  `${motion} hover:text-fg ` +
+  `${motion} data-[state=off]:hover:text-fg ` +
   "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3.5 [&_svg]:stroke-[1.75]";
 
 /** A set of two-state buttons (Radix `ToggleGroup`): roving focus, arrow keys, `aria-pressed`. */
@@ -90,7 +90,7 @@ export function ToggleGroup({ items, variant = "pills", size = "md", className, 
     >
       {item.icon ? (
         variant === "toolbar" ? (
-          <span className={cn("inline-flex text-white/46 group-hover:text-fg group-data-[state=on]:text-fg", motion)}>{item.icon}</span>
+          <span className={cn("inline-flex text-white/46 group-data-[state=off]:group-hover:text-fg group-data-[state=on]:text-fg [&_svg]:text-white/46 group-data-[state=off]:group-hover:[&_svg]:text-fg group-data-[state=on]:[&_svg]:text-fg [&_svg]:[transition:color_0.09s_ease]", motion)}>{item.icon}</span>
         ) : (
           item.icon
         )
