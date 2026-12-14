@@ -121,3 +121,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   drawn (no dimmed "Off" row).
 - `AgentTree`: label `tree`; default `toggle` and `card` copy.
 - `ConflictRadar`: `tableLabel`, `fileLabel`, `workingLabel`, `onStatusClick`; the status chip is a button.
+- `AgentMonitor`: the cost ticks on a 0.1 s clock without catching up with wall time; the label under Pause no longer
+  plays its entrance on first mount.
+- `CommentsPanel`: times and count badges use tabular numerals.

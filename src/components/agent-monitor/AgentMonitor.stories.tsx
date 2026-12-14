@@ -24,7 +24,7 @@ const meta = {
     icon: <Asterisk />,
     steps,
     autoPlay: true,
-    startDelay: 0.3,
+    startDelay: 0,
     costPerSecond: 0.0058,
     onPause: fn(),
     onResume: fn(),

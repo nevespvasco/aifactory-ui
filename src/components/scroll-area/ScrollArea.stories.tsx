@@ -57,9 +57,9 @@ export const Overview: Story = {
       </ScrollArea>
       <footer className="shadow-[inset_0_0.5px_0_0_rgb(255_255_255/0.08)]">
         <ScrollArea {...args} orientation="horizontal" aria-label="Attached files">
-          <ul className="m-0 flex w-max list-none gap-1.5 px-4 py-[13px]">
+          <ul className="m-0 flex w-max list-none gap-1.5 px-4 pb-3.5 pt-3">
             {files.map((f) => (
-              <li key={f} className="flex h-7 items-center gap-1.5 rounded-[6px] bg-[#1f1f22] pl-2 pr-2.5 text-[12px] text-fg ring-card-strong">
+              <li key={f} className="flex h-7 items-center gap-1.5 rounded-[6px] bg-[#1f1f22] light:bg-[#ffffff] pl-2 pr-2.5 text-[12px] text-fg ring-card-strong">
                 <File className="size-3.5 text-muted" strokeWidth={1.5} />
                 {f}
               </li>

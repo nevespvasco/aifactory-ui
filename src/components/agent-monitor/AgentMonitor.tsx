@@ -117,7 +117,7 @@ const clockFmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 6
 
 const chip: Record<AgentMonitorStatus, string> = {
   idle: "text-subtle",
-  running: "bg-[#4fb0fe]/16 text-[#4fb0fe]",
+  running: "bg-[#4fb0fe]/16 text-[#4fb0fe] light:bg-[#0070d6]/8 light:text-[#0070d6]",
   paused: "bg-white/4 text-muted",
   done: "bg-success/16 text-success",
   cancelled: "bg-white/4 text-muted",
@@ -144,14 +144,16 @@ const defaultLabels: AgentMonitorLabels = {
 };
 
 const ghostBtn =
-  "flex h-6 items-center gap-1 rounded-[7px] bg-[#161618] pl-[7px] pr-[9px] text-[11.5px] font-medium text-fg-soft transition-colors duration-150 hover:bg-white/11 hover:text-fg active:scale-[0.97] [&_svg]:size-[11px] [&_svg]:text-subtle";
+  "flex h-6 items-center gap-1 rounded-[7px] bg-[#161618] light:bg-[#f4f4f5] pl-[7px] pr-[9px] text-[11.5px] font-medium text-fg-soft transition-colors duration-150 hover:bg-white/11 hover:text-fg active:scale-[0.97] [&_svg]:size-[11px] [&_svg]:text-subtle";
 
 const shineText =
   "bg-[linear-gradient(90deg,rgb(255_255_255/0.45)_0%,rgb(255_255_255/0.45)_38%,rgb(255_255_255)_50%,rgb(255_255_255/0.45)_62%,rgb(255_255_255/0.45)_100%)] bg-[length:300%_100%] bg-clip-text text-transparent animate-[ui-shine_1.5s_linear_infinite]";
 
 /** Shows `children` and, when `id` changes, slides the previous content out while the new one slides in. */
-function Morph({ id, children, y, scale = 1, blur = 2, className }: { id: string; children: ReactNode; y: number; scale?: number; blur?: number; className?: string }) {
+function Morph({ id, children, y, scale = 1, blur = 2, className, still }: { id: string; children: ReactNode; y: number; scale?: number; blur?: number; className?: string; still?: boolean }) {
   const last = useRef({ id, children });
+  const swapped = useRef(false);
+  if (last.current.id !== id) swapped.current = true;
   const [gone, setGone] = useState<{ key: number; node: ReactNode }[]>([]);
   const n = useRef(0);
   useEffect(() => {
@@ -181,7 +183,7 @@ function Morph({ id, children, y, scale = 1, blur = 2, className }: { id: string
       <span
         key={id}
         style={{ "--in-y": `${y}px`, "--in-scale": scale, "--in-blur": `${blur}px` } as CSSProperties}
-        className="flex min-w-0 flex-1 animate-[ui-in_0.38s_var(--ease-grow)_both] items-center"
+        className={cn("flex min-w-0 flex-1 items-center", (!still || swapped.current) && "animate-[ui-in_0.38s_var(--ease-grow)_both]")}
       >
         {children}
       </span>
@@ -235,6 +237,11 @@ export function AgentMonitor({
   const [cancelled, setCancelled] = useControllableState({ value: cancelledProp, defaultValue: defaultCancelled, onChange: onCancelledChange });
   const [collapsed, setCollapsed] = useControllableState({ value: collapsedProp, defaultValue: defaultCollapsed, onChange: onCollapsedChange });
   const ticking = elapsed === undefined;
+  const [begun, setBegun] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setBegun(true), 20);
+    return () => window.clearTimeout(id);
+  }, []);
   const base = useRef(clock);
   base.current = clock;
 
@@ -242,12 +249,8 @@ export function AgentMonitor({
   const finished = run >= total;
   useEffect(() => {
     if (!autoPlay || !ticking || paused || cancelled || finished) return;
-    const t0 = performance.now();
-    const from = base.current;
-    let ticks = 0;
-    const id = window.setInterval(() => {
-      ticks += 1;
-      base.current = from + Math.max(ticks * 0.1, (performance.now() - t0) / 1000);
+        const id = window.setInterval(() => {
+      base.current = base.current + 0.1;
       setClock(base.current);
     }, 100);
     return () => window.clearInterval(id);
@@ -261,7 +264,7 @@ export function AgentMonitor({
     }
   }, [finished, onComplete]);
 
-  const started = clock >= startDelay && steps.length > 0;
+  const started = (clock > startDelay || (autoPlay && begun && clock >= startDelay)) && steps.length > 0;
   const status: AgentMonitorStatus = cancelled ? "cancelled" : !started ? "idle" : finished ? "done" : paused ? "paused" : "running";
 
   let acc = 0;
@@ -290,7 +293,7 @@ export function AgentMonitor({
       {...props}
       aria-label={t.summary(name, t.statuses[status], task)}
       className={cn(
-        "relative w-[340px] max-w-full animate-[ui-in_0.34s_var(--ease-grow)_both] rounded-[14px] bg-card p-[14px] pb-3 [box-shadow:0_0_0_1px_rgb(255_255_255/0.08),0_10px_16px_-6px_rgb(0_0_0/0.5)] [--in-scale:0.92] [--in-y:0px]",
+        "relative w-[340px] max-w-full animate-[ui-in_0.34s_var(--ease-grow)_both] rounded-[14px] bg-card p-[14px] pb-3 [box-shadow:0_0_0_1px_rgb(255_255_255/0.08),0_10px_16px_-6px_rgb(0_0_0/0.5)] light:[box-shadow:0_0_0_1px_rgb(239_238_238),0_10px_6px_rgb(0_0_0/0.02),0_5px_5px_rgb(0_0_0/0.03),0_1px_2px_rgb(0_0_0/0.04)] [--in-scale:0.92] [--in-y:0px]",
         className,
       )}
     >
@@ -322,7 +325,7 @@ export function AgentMonitor({
 
       {!collapsed && (
         <>
-          <div aria-live="polite" className="mt-2.5 flex h-9 items-center gap-2 overflow-hidden rounded-[8px] bg-[#161618] pl-1.5 pr-2.5">
+          <div aria-live="polite" className="mt-2.5 flex h-9 items-center gap-2 overflow-hidden rounded-[8px] bg-[#161618] light:bg-[#f4f4f5] pl-1.5 pr-2.5">
             <Morph id={`${shown?.id ?? "none"}:${status}`} y={16.8} className="min-w-0 flex-1">
               {shown ? (
                 <span className="flex min-w-0 flex-1 items-center gap-[7px]">
@@ -355,7 +358,7 @@ export function AgentMonitor({
                     style={{ flexGrow: b.grow, flexBasis: 0, "--grow-radius": "3px" } as CSSProperties}
                     className={cn(
                       "h-full min-w-[3px] animate-[ui-grow-x_0.42s_var(--ease-grow)_backwards] rounded-[3px] transition-[flex-grow,background-color] [transition-duration:300ms,400ms] [transition-timing-function:linear,ease]",
-                      b.live ? "bg-[#5b9aff]/28" : b.cancelled ? "bg-white/40" : "bg-white/9",
+                      b.live ? "bg-[#5b9aff]/28 light:bg-[#0070d6]/28" : b.cancelled ? "bg-white/40" : "bg-white/9 light:bg-black/8",
                     )}
                   />
                 ))}
@@ -393,7 +396,7 @@ export function AgentMonitor({
                   }}
                 >
                   {paused ? <Play className="fill-current" /> : <Pause strokeWidth={2.5} />}
-                  <Morph id={paused ? "resume" : "pause"} y={0} scale={0.88} blur={3}>
+                  <Morph id={paused ? "resume" : "pause"} y={0} scale={0.88} blur={3} still>
                     {paused ? t.resume : t.pause}
                   </Morph>
                 </button>
@@ -416,7 +419,7 @@ export function AgentMonitor({
             <button
               type="button"
               onClick={onOpenLog}
-              className="-mr-1 ml-2 flex h-[26px] items-center gap-[5px] rounded-md px-2 text-[12px] font-medium text-subtle transition-colors duration-150 hover:bg-white/7 hover:text-white/90 [&_svg]:size-3"
+              className="-mr-1 ml-2 flex h-[26px] items-center gap-[5px] rounded-md px-2 text-[12px] font-medium text-subtle transition-colors duration-150 hover:bg-white/7 hover:text-white/90 [&_svg]:size-3 [&_svg]:transition-colors"
             >
               {t.log} <ArrowUpRight strokeWidth={2} />
             </button>

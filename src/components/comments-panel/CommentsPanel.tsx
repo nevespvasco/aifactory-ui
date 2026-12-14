@@ -193,7 +193,7 @@ function PanelComment({
       <div className="flex h-5 items-center gap-2">
         <Face author={author} />
         <span className="truncate text-[13px] font-medium leading-4 text-white">{author.name}</span>
-        <span className="ml-auto shrink-0 text-[12px] leading-[15px] text-faint">{time}</span>
+        <span className="ml-auto shrink-0 text-[12px] leading-[15px] tabular-nums text-faint">{time}</span>
         <button
           type="button"
           aria-label={resolved ? t.reopenComment : t.resolveComment}
@@ -386,7 +386,7 @@ export const CommentsPanel = forwardRef<HTMLDivElement, CommentsPanelProps>(func
                       {n !== undefined && (
                         <span
                           key={n}
-                          className="grid h-4 min-w-4 animate-[ui-pop_0.22s_var(--ease-out-quint)_both] place-items-center rounded-[5px] bg-white/8 px-1 text-[11px] font-medium leading-none text-fg-soft [--pop-from:0.8]"
+                          className="grid h-4 min-w-4 animate-[ui-pop_0.22s_var(--ease-out-quint)_both] place-items-center rounded-[5px] bg-white/8 px-1 text-[11px] font-medium leading-none tabular-nums text-fg-soft [--pop-from:0.8]"
                         >
                           {n}
                         </span>
