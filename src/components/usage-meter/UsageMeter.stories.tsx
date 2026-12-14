@@ -3,11 +3,13 @@ import { useState } from "react";
 import { fn } from "storybook/test";
 import { UsageMeter, type UsagePeriod } from "./UsageMeter";
 
-const colors = ["#4aa3f5", "#3d62b0", "#33508e", "#2a3d6b"];
-const scale = (hs: number[], total: number) => {
-  const k = total / hs.reduce((a, b) => a + b, 0);
-  return hs.map((h) => Math.round(h * k));
-};
+const CHAT = "#4fb0fe";
+const SEARCH = "rgb(77 141 255 / 0.62)";
+const IMAGE = "rgb(77 141 255 / 0.4)";
+const API = "rgb(77 141 255 / 0.22)";
+
+/** Names of the days, a 30-day window starting on Nov 23. */
+const dayLabels = Array.from({ length: 30 }, (_, i) => new Date(Date.UTC(2026, 10, 23 + i)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }));
 
 const periods: UsagePeriod[] = [
   {
@@ -16,15 +18,13 @@ const periods: UsagePeriod[] = [
     used: 7420,
     limit: 10000,
     breakdown: [
-      { label: "Chat", value: 3980, color: colors[0] },
-      { label: "Search", value: 1640, color: colors[1] },
-      { label: "Image", value: 1120, color: colors[2] },
-      { label: "API", value: 680, color: colors[3] },
+      { label: "Chat", value: 3980, color: CHAT },
+      { label: "Search", value: 1640, color: SEARCH },
+      { label: "Image", value: 1120, color: IMAGE },
+      { label: "API", value: 680, color: API },
     ],
-    daily: [
-      ...scale([15, 21.5, 9, 7.5, 28, 22, 24, 24, 24, 9, 9, 28.5, 20, 24, 28, 32, 11.5, 9, 23, 32, 30, 29.5], 7420),
-      ...Array<null>(8).fill(null),
-    ],
+    daily: [...[257, 357, 149, 124, 465, 365, 398, 390, 398, 158, 158, 473, 332, 398, 465, 531, 191, 158, 382, 531, 498, 490], ...Array<null>(8).fill(null)],
+    dayLabels,
     quotas: [
       { label: "Seats", used: 8, limit: 10 },
       { label: "Storage", used: 3.2, limit: 5, unit: "GB", precision: 1 },
@@ -37,15 +37,13 @@ const periods: UsagePeriod[] = [
     used: 10000,
     limit: 10000,
     breakdown: [
-      { label: "Chat", value: 5210, color: colors[0] },
-      { label: "Search", value: 2140, color: colors[1] },
-      { label: "Image", value: 1690, color: colors[2] },
-      { label: "API", value: 960, color: colors[3] },
+      { label: "Chat", value: 5210, color: CHAT },
+      { label: "Search", value: 2140, color: SEARCH },
+      { label: "Image", value: 1690, color: IMAGE },
+      { label: "API", value: 960, color: API },
     ],
-    daily: scale(
-      [13.5, 23, 24.5, 17.5, 8.5, 8.5, 19, 23, 23.5, 16, 16.5, 7, 7, 15.5, 23, 20.5, 22, 19, 8, 13, 18, 29.5, 18, 31, 25, 9.5, 12.5, 32, 18.5, 23],
-      10000,
-    ),
+    daily: [100, 174, 407, 290, 324, 307, 315, 174, 174, 266, 274, 266, 274, 257, 174, 158, 365, 315, 299, 490, 299, 224, 133, 514, 415, 357, 456, 531, 141, 174],
+    dayLabels: Array.from({ length: 30 }, (_, i) => new Date(Date.UTC(2026, 9, 24 + i)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })),
     quotas: [
       { label: "Seats", used: 10, limit: 10 },
       { label: "Storage", used: 2.9, limit: 5, unit: "GB", precision: 1 },
@@ -55,15 +53,15 @@ const periods: UsagePeriod[] = [
   {
     id: "7d",
     label: "7 days",
-    used: 2410,
+    used: 2140,
     limit: 10000,
     breakdown: [
-      { label: "Chat", value: 1290, color: colors[0] },
-      { label: "Search", value: 540, color: colors[1] },
-      { label: "Image", value: 370, color: colors[2] },
-      { label: "API", value: 210, color: colors[3] },
+      { label: "Chat", value: 1260, color: CHAT },
+      { label: "Search", value: 540, color: SEARCH },
+      { label: "API", value: 340, color: API },
     ],
-    daily: [410, 180, 150, 400, 520, 480, 270],
+    daily: [284, 466, 520, 408, 240, 171, 439],
+    dayLabels: dayLabels.slice(15, 22),
     quotas: [
       { label: "Seats", used: 8, limit: 10 },
       { label: "Storage", used: 3.2, limit: 5, unit: "GB", precision: 1 },
@@ -78,7 +76,7 @@ const meta = {
   tags: ["autodocs"],
   args: {
     name: "Acme AI",
-    description: "Pro plan  ·  Resets in 9 days",
+    description: ["Pro plan", "Resets in 9 days"],
     unit: "credits",
     periods,
     onPeriodChange: fn(),
@@ -113,7 +111,7 @@ export const Controlled: Story = {
 export const Translated: Story = {
   args: {
     name: "Acme IA",
-    description: "Plano Pro  ·  Renova em 9 dias",
+    description: ["Plano Pro", "Renova em 9 dias"],
     unit: "créditos",
     locale: "pt-PT",
     defaultPeriod: "month",
@@ -123,7 +121,13 @@ export const Translated: Story = {
       ofLimit: (limit, unit) => `de ${limit} ${unit}`,
       perDay: "Por dia",
       average: (value) => <>Média {value} / dia</>,
-      dailyUsage: (avg) => `Utilização diária, média de ${avg} por dia`,
+      categories: (used, limit, unit) => `${used} de ${limit} ${unit} usados – as setas leem cada categoria`,
+      dailyUsage: (avg, name, unit) => `${name}, por dia, média de ${avg} ${unit} – as setas leem cada dia`,
+      amount: (value, unit) => `${value} ${unit}`,
+      quotas: "Limites do plano",
+      unlimitedQuota: (label, used) => `${label}: ${used}, ilimitado`,
+      limitAnnouncement: (name, used, limit, unit) => `${name}: limite atingido, ${used} de ${limit} ${unit} usados`,
+      atLimit: "No limite",
       quotaOf: "de",
       limitReached: "Limite atingido",
       nearLimit: "Perto do limite",

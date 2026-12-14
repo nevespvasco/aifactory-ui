@@ -107,3 +107,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `IntegrationSettings`: `resultDelay`.
 - `Popover`: `closeOnFocusOutside`, `closeOnTriggerClick` (both default true).
 - `Breadcrumb`: `menuLabel`, `BreadcrumbExplorerLabels.menu`.
+- `ToolActivity`: `callsPerTick`, `liveRows`, `accent`, `activeDay` pair (arrow keys read a day); `labels.summary` gets `title`.
+- `UsageMeter`: `description` takes an array, `activeCategory` and `activeDay` pairs, `UsagePeriod.dayLabels`, labels;
+  `dailyUsage` gets `(avg, name, unit)`. Tabs are a radiogroup.

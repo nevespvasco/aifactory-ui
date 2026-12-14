@@ -4,25 +4,25 @@ import { Zap } from "lucide-react";
 import { ToolActivity, type ToolActivityDay, type ToolActivityTool } from "./ToolActivity";
 
 const tools: ToolActivityTool[] = [
-  { id: "search", label: "Web search", color: "#3b9af0" },
-  { id: "browser", label: "Browser", color: "#ec5fa8" },
-  { id: "code", label: "Code", color: "#b57bf0" },
-  { id: "files", label: "Files", color: "#25b4e8" },
-  { id: "crm", label: "CRM", color: "#f08a2c" },
+  { id: "search", label: "Web search", color: "#2f9bff" },
+  { id: "browser", label: "Browser", color: "#f45cae" },
+  { id: "code", label: "Code", color: "#b77cf5" },
+  { id: "files", label: "Files", color: "#14b3f0" },
+  { id: "crm", label: "CRM", color: "#f28a2e" },
 ];
 
-// rows = tools, columns = days 13..26 (levels 0-3 from the recording, last column is today)
-const levels = [
-  [1, 3, 2, 2, 2, 2, 2, 2, 1, 3, 2, 3, 2, 0],
-  [1, 3, 3, 3, 0, 3, 3, 2, 2, 2, 3, 1, 2, 0],
-  [1, 3, 0, 0, 0, 0, 0, 3, 3, 0, 2, 0, 0, 0],
-  [1, 0, 0, 0, 2, 2, 0, 0, 0, 3, 0, 0, 3, 0],
-  [0, 0, 3, 2, 2, 2, 3, 1, 0, 0, 0, 3, 0, 0],
+// rows = tools, columns = days 13..26 (calls per tool and day; the last column is today and starts empty)
+const counts = [
+  [31, 87, 48, 49, 69, 61, 46, 70, 28, 79, 54, 97, 66, 0],
+  [71, 59, 69, 60, 0, 67, 62, 31, 40, 37, 47, 23, 35, 0],
+  [31, 97, 0, 0, 0, 0, 0, 72, 79, 0, 66, 0, 0, 0],
+  [58, 0, 0, 0, 33, 39, 0, 0, 0, 84, 0, 0, 97, 0],
+  [0, 0, 91, 67, 36, 55, 91, 33, 0, 0, 0, 97, 0, 0],
 ];
 const days: ToolActivityDay[] = Array.from({ length: 14 }, (_, c) => ({
   label: String(13 + c),
   tick: c % 4 === 1,
-  counts: levels.map((row) => row[c] * 12),
+  counts: counts.map((row) => row[c]),
 }));
 
 const meta = {
@@ -36,7 +36,9 @@ const meta = {
     days,
     previousCalls: 1770,
     live: true,
-    interval: 190,
+    interval: 700,
+    callsPerTick: 4,
+    liveRows: [0, 0, 1, 0, 4],
     onAction: fn(),
   },
   argTypes: { icon: { control: false }, tools: { control: false }, days: { control: false } },
@@ -49,7 +51,7 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {};
 
 export const Static: Story = {
-  args: { live: false, previousCalls: 1770, days: days.map((d, i) => (i === 13 ? { ...d, counts: [8, 6, 0, 0, 6] } : d)) },
+  args: { live: false, previousCalls: 1770, days: days.map((d, i) => (i === 13 ? { ...d, counts: [8, 4, 0, 0, 0] } : d)) },
 };
 
 export const Disabled: Story = { args: { live: false, disabled: true } };
