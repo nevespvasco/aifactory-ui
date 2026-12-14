@@ -1,5 +1,5 @@
-import { useEffect, useId, useState, type HTMLAttributes, type ReactNode } from "react";
-import { CircleCheck, TriangleAlert, User } from "lucide-react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { Check, CircleCheck, TriangleAlert, User } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -23,6 +23,8 @@ export interface AgentRecapItem {
   action?: string;
   /** Quiet secondary action label, e.g. "Review". */
   secondaryAction?: string;
+  /** Badge shown once the main action went through, e.g. "Approved", "Merged". Defaults to the Done label. */
+  resolvedLabel?: string;
 }
 
 /** Every UI text of the recap, so it can be translated. Entries that carry values are functions. */
@@ -40,6 +42,12 @@ export interface AgentRecapLabels {
   undo: string;
   /** Button that brings an undone item back. */
   redo: string;
+  /** Status of a failed item whose retry is running. */
+  retrying: string;
+  /** Accessible name of an item's button, e.g. "Approve: Refund $240". */
+  button: (action: string, title: string) => string;
+  /** Spoken confirmation after an action. */
+  announce: (kind: "resolved" | "retrying" | "undone" | "redone", title: string, label: string) => string;
 }
 
 export interface AgentRecapProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -53,24 +61,26 @@ export interface AgentRecapProps extends Omit<HTMLAttributes<HTMLElement>, "titl
   /** Length of the away window in minutes (the chart's x range). */
   durationMinutes: number;
   items: AgentRecapItem[];
-  /** Draw the chart in and reveal the items in time order on mount. */
+  /** Reveal the chart dots and the items in time order on mount. */
   animate?: boolean;
-  /** Ids of the items moved to Done by their primary action (controlled). */
+  /** How long a retry runs before the item counts as handled, ms. */
+  retryMs?: number;
+  /** Ids of the items whose primary action went through (controlled). They stay in their column with a badge and an Undo. */
   resolved?: string[];
   /** Ids resolved at mount when uncontrolled. */
   defaultResolved?: string[];
   /** Called with the next resolved ids when a primary action or an undo changes them. */
   onResolvedChange?: (ids: string[]) => void;
-  /** Ids of the done items that were undone and are struck out (controlled). */
+  /** Ids of the done items that were undone (controlled). */
   undone?: string[];
   /** Ids undone at mount when uncontrolled. */
   defaultUndone?: string[];
   /** Called with the next undone ids when Undo or Redo is pressed on a done item. */
   onUndoneChange?: (ids: string[]) => void;
-  /** Primary action of a needs-you / failed item. The item then moves to Done. */
+  /** Primary action of a needs-you / failed item. */
   onAction?: (item: AgentRecapItem) => void;
   onSecondaryAction?: (item: AgentRecapItem) => void;
-  /** Undo of a done item. */
+  /** Undo of a done or resolved item. */
   onUndo?: (item: AgentRecapItem) => void;
   /** Called when an undone item is brought back with Redo. */
   onRedo?: (item: AgentRecapItem) => void;
@@ -86,21 +96,83 @@ const defaultLabels: AgentRecapLabels = {
   undone: "Undone",
   undo: "Undo",
   redo: "Redo",
+  retrying: "Retrying…",
+  button: (action, title) => `${action}: ${title}`,
+  announce: (_kind, title, label) => `${label}: ${title}`,
 };
 
-const columns: { status: AgentRecapStatus; icon: ReactNode }[] = [
-  { status: "needs-you", icon: <User className="size-[0.8125rem]" strokeWidth={1.75} /> },
-  { status: "failed", icon: <TriangleAlert className="size-[0.8125rem]" strokeWidth={1.75} /> },
-  { status: "done", icon: <CircleCheck className="size-[0.8125rem]" strokeWidth={1.75} /> },
+const columns: { status: AgentRecapStatus; icon: typeof User }[] = [
+  { status: "needs-you", icon: User },
+  { status: "failed", icon: TriangleAlert },
+  { status: "done", icon: CircleCheck },
 ];
-const dot: Record<AgentRecapStatus, string> = { "needs-you": "#f0a04a", failed: "#f0625f", done: "#d9d9dc" };
+const dot: Record<AgentRecapStatus, string> = { "needs-you": "#f2a15c", failed: "#ff6b5f", done: "rgb(255 255 255 / 0.65)" };
 const CW = 772;
-const CH = 95;
-const BASE = 91.5;
+const CH = 96;
+const BASE = 92;
+const EASE_GROW = "cubic-bezier(0.32,0.72,0.24,1)";
 
-const quiet = "h-6 rounded-md px-[0.5625rem] text-[0.75rem] text-muted transition-colors hover:bg-raised hover:text-fg";
+/** When the item at chart position `fx` (0-1) appears on load, ms. */
+const REVEAL: [number, number][] = [
+  [0, 0],
+  [0.031, 20],
+  [0.111, 84],
+  [0.284, 196],
+  [0.56, 436],
+  [0.62, 500],
+  [0.737, 660],
+  [1, 900],
+];
+function revealAt(fx: number) {
+  for (let i = 1; i < REVEAL.length; i++) {
+    const [x1, t1] = REVEAL[i];
+    if (fx <= x1) {
+      const [x0, t0] = REVEAL[i - 1];
+      return t0 + ((fx - x0) / (x1 - x0)) * (t1 - t0);
+    }
+  }
+  return 900;
+}
+
+const quiet =
+  "h-6 cursor-pointer rounded-[6px] px-2 text-[12px] leading-[15px] font-medium text-subtle transition-colors duration-[160ms] outline-none hover:bg-white/6 hover:text-fg focus-visible:bg-white/6 focus-visible:text-fg";
 const solid =
-  "h-6 rounded-md border border-line bg-[#19191b] px-[0.5625rem] text-[0.75rem] font-medium text-fg shadow-card transition-colors hover:bg-raised active:scale-[0.97]";
+  "h-6 cursor-pointer rounded-[6px] bg-card px-[9px] text-[12px] leading-[15px] font-medium text-fg ring-card outline-none active:scale-[0.97]";
+
+const KEYFRAMES = "@keyframes ui-rcp-spin{to{transform:rotate(360deg)}}";
+
+function RevealLi({ animate, style, ...rest }: HTMLAttributes<HTMLLIElement> & { animate: boolean }) {
+  const [on, setOn] = useState(!animate);
+  useEffect(() => {
+    if (on) return;
+    const frame = requestAnimationFrame(() => setOn(true));
+    return () => cancelAnimationFrame(frame);
+  }, [on]);
+  return (
+    <li
+      {...rest}
+      style={{
+        opacity: on ? 1 : 0,
+        transform: on ? "none" : "translateY(4px)",
+        filter: on ? "none" : "blur(2px)",
+        transition: `opacity 0.32s ease, filter 0.32s ease, transform 0.42s ${EASE_GROW}, background-color 0.16s ease, box-shadow 0.16s ease`,
+        ...style,
+      }}
+    />
+  );
+}
+
+function Tip({ x, y, children }: { x: number; y: number; children: ReactNode }) {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute z-10 ml-[-10px] animate-[ui-fade_0.14s_ease_both] rounded-[6px] bg-[#fafafa] px-1.5 text-[11.5px] leading-[22px] whitespace-nowrap text-[#111113]"
+      style={{ left: `${(x / CW) * 100}%`, top: `${((y - 34) / CH) * 100}%` }}
+    >
+      {children}
+    </span>
+  );
+}
 
 /** "While you were away": what agents finished, what failed and what is waiting on you, on one timeline. */
 export function AgentRecap({
@@ -111,6 +183,7 @@ export function AgentRecap({
   durationMinutes,
   items,
   animate = true,
+  retryMs = 1800,
   resolved: resolvedProp,
   defaultResolved = [],
   onResolvedChange,
@@ -127,186 +200,271 @@ export function AgentRecap({
 }: AgentRecapProps) {
   const text = { ...defaultLabels, ...labelOverrides, statuses: { ...defaultLabels.statuses, ...labelOverrides?.statuses }, counts: { ...defaultLabels.counts, ...labelOverrides?.counts } };
   const uid = useId();
-  // Progress of the intro animation; it only counts while `animate` is on, otherwise the chart is fully drawn.
-  const [introT, setIntro] = useState(0);
-  const intro = animate ? introT : 1;
+
+  const fx = (it: AgentRecapItem) => Math.max(0, Math.min(1, it.at / durationMinutes));
+  const [shownIds, setShown] = useState<string[]>([]);
+  const idsKey = items.map((it) => `${it.id}:${it.at}`).join("|");
   useEffect(() => {
     if (!animate) return;
-    setIntro(0);
-    const t0 = performance.now();
-    const id = window.setInterval(() => {
-      const p = Math.min(1, (performance.now() - t0) / 900);
-      setIntro(p);
-      if (p >= 1) window.clearInterval(id);
-    }, 1000 / 60);
-    return () => window.clearInterval(id);
-  }, [animate]);
+    setShown([]);
+    const timers = items.map((it) => window.setTimeout(() => setShown((s) => [...s, it.id]), revealAt(fx(it))));
+    return () => timers.forEach(window.clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [animate, idsKey, durationMinutes]);
+  const isShown = (id: string) => !animate || shownIds.includes(id);
 
-  // Resolution state: resolved items move to Done, undone items are struck out.
   const [resolvedIds, setResolved] = useControllableState<string[]>({ value: resolvedProp, defaultValue: defaultResolved, onChange: onResolvedChange });
   const [undoneIds, setUndone] = useControllableState<string[]>({ value: undoneProp, defaultValue: defaultUndone, onChange: onUndoneChange });
-  const resolved = new Set(resolvedIds);
-  const undone = new Set(undoneIds);
-  const toggle = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
-  const statusOf = (it: AgentRecapItem): AgentRecapStatus => (resolved.has(it.id) ? "done" : it.status);
+  const [retrying, setRetrying] = useState<string[]>([]);
+  const [message, setMessage] = useState("");
+  const [hovered, setHovered] = useState<string | null>(null);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
 
-  const weight = (it: AgentRecapItem) => (it.count ? 0.64 + 0.24 * Math.min(1, it.count / 38) : 0.67);
-  const fx = (it: AgentRecapItem) => Math.max(0, Math.min(1, it.at / durationMinutes));
+  const toggle = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+  const isResolved = (it: AgentRecapItem) => resolvedIds.includes(it.id);
+  const isUndone = (it: AgentRecapItem) => it.status === "done" && undoneIds.includes(it.id);
+  /** Handled: done on arrival, or its primary action went through. */
+  const handled = (it: AgentRecapItem) => (it.status === "done" || isResolved(it)) && !isUndone(it);
+
+  const weight = (it: AgentRecapItem) => (it.count ? 0.53 + 0.058 * Math.sqrt(Math.min(it.count, 38)) : 0.655);
   const level = (x: number) => items.reduce((a, it) => Math.max(a, 0) + weight(it) * Math.exp(-Math.pow((x - fx(it)) / 0.031, 2)), 0);
   const y = (x: number) => BASE - Math.min(1, level(x)) * 90;
   const N = 260;
   const path = Array.from({ length: N + 1 }, (_, i) => `${i ? "L" : "M"}${((i / N) * CW).toFixed(1)} ${y(i / N).toFixed(1)}`).join("");
-  const count = (s: AgentRecapStatus) => items.filter((it) => statusOf(it) === s).length;
+  const countOf = (s: AgentRecapStatus) => items.filter((it) => (s === "done" ? handled(it) : it.status === s && !handled(it))).length;
+  const columnCount = (s: AgentRecapStatus) => items.filter((it) => it.status === s && (s === "done" ? !isUndone(it) : !handled(it))).length;
+
+  const labelOf = (it: AgentRecapItem) => it.resolvedLabel ?? text.statuses.done;
+  const say = (kind: "resolved" | "retrying" | "undone" | "redone", it: AgentRecapItem, label: string) => setMessage(text.announce(kind, it.title, label));
+
+  const act = (it: AgentRecapItem) => {
+    onAction?.(it);
+    setHovered(null);
+    if (it.status === "failed") {
+      if (retrying.includes(it.id)) return;
+      setRetrying((r) => [...r, it.id]);
+      say("retrying", it, text.retrying.replace("…", ""));
+      timers.current.push(
+        window.setTimeout(() => {
+          setRetrying((r) => r.filter((x) => x !== it.id));
+          setResolved((ids) => (ids.includes(it.id) ? ids : [...ids, it.id]));
+          say("resolved", it, labelOf(it));
+        }, retryMs),
+      );
+      return;
+    }
+    setResolved(toggle(resolvedIds, it.id));
+    say("resolved", it, labelOf(it));
+  };
+  const undo = (it: AgentRecapItem) => {
+    if (isResolved(it)) setResolved(resolvedIds.filter((x) => x !== it.id));
+    else setUndone(toggle(undoneIds, it.id));
+    onUndo?.(it);
+    say("undone", it, text.undone);
+  };
+  const redo = (it: AgentRecapItem) => {
+    setUndone(undoneIds.filter((x) => x !== it.id));
+    onRedo?.(it);
+    say("redone", it, text.statuses.done);
+  };
+
+  const hoveredItem = items.find((it) => it.id === hovered);
+  const pos = (it: AgentRecapItem) => ({ x: fx(it) * CW, y: y(fx(it)) });
 
   return (
-    <section {...props} aria-label={title} className={cn("@container w-[50.25rem] max-w-full rounded-2xl border border-line bg-[#1c1c1e] p-4 pb-[0.8125rem] shadow-card", className)}>
+    <section {...props} aria-label={title} className={cn("@container relative w-[50.25rem] max-w-full rounded-[14px] bg-card p-4 pb-3 ring-card", className)}>
+      <style href="ui-agent-recap" precedence="default">
+        {KEYFRAMES}
+      </style>
+      {message && (
+        <p role="status" className="sr-only top-[18px] left-4 text-[13px] leading-4 text-fg-soft">
+          {message}
+        </p>
+      )}
       <header className="flex items-start @max-[36rem]:flex-wrap @max-[36rem]:gap-y-2">
         <div>
-          <h3 className="mt-[0.125rem] text-[0.9375rem] font-medium leading-5 text-fg">{title}</h3>
-          <p className="mt-[0.1875rem] flex items-center gap-[0.4375rem] text-[0.75rem] text-muted">
+          <h3 className="mt-1 text-[15px] leading-[19px] font-medium text-white">{title}</h3>
+          <p className="mt-[5px] flex items-center gap-1.5 text-[12px] leading-[15px] text-subtle tabular-nums">
             {text.since(since)}
-            <span className="rounded-[0.3125rem] bg-[#29292c] px-[0.375rem] text-[0.75rem] leading-[1.125rem] text-fg-soft">{duration}</span>
+            <span className="relative top-px rounded-[5px] bg-fill px-1.5 text-[11.5px] leading-4 font-medium text-fg-soft tabular-nums">{duration}</span>
           </p>
         </div>
-        <ul className="ml-auto mt-[0.125rem] flex items-center gap-[0.875rem] text-[0.75rem] text-muted @max-[36rem]:ml-0 @max-[36rem]:flex-wrap @max-[36rem]:gap-y-1" aria-live="polite">
+        <ul className="mt-1.5 ml-auto flex items-center gap-3 text-[12px] leading-[15px] text-subtle @max-[36rem]:ml-0 @max-[36rem]:flex-wrap @max-[36rem]:gap-y-1" aria-live="polite">
           {[columns[2], columns[0], columns[1]].map((c) => (
-            <li key={c.status} className="flex items-center gap-[0.375rem]">
-              {c.icon}
-              <span className="ml-[1px] font-semibold tabular-nums text-fg-soft">{count(c.status)}</span>
+            <li key={c.status} className="flex items-center gap-[5px]">
+              <c.icon className="size-3.5" strokeWidth={1.75} aria-hidden />
+              <b className="font-medium tabular-nums text-fg">{countOf(c.status)}</b>
               {text.counts[c.status]}
             </li>
           ))}
         </ul>
       </header>
 
-      <svg viewBox={`0 0 ${CW} ${CH}`} className="mt-[0.8125rem] block w-full overflow-visible" role="img" aria-label={text.chart(since, until)}>
-        <defs>
-          <linearGradient id={`${uid}fill`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#fff" stopOpacity="0.09" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0.01" />
-          </linearGradient>
-          <clipPath id={`${uid}clip`}>
-            <rect x="0" y="-6" width={CW * intro} height={CH + 12} />
-          </clipPath>
-        </defs>
-        <g stroke="rgb(255 255 255 / 0.05)" strokeWidth="1">
-          {Array.from({ length: 14 }, (_, i) => (
-            <line key={i} x1={19 + i * 57.2} x2={19 + i * 57.2} y1="0" y2={CH} />
-          ))}
-          {[0.5, 24, 47.5, 71, 94.5].map((gy) => (
-            <line key={gy} x1="0" x2={CW} y1={gy} y2={gy} />
-          ))}
-        </g>
-        <g clipPath={`url(#${uid}clip)`}>
+      <div className="relative mt-4 aspect-[772/96] w-full">
+        <svg viewBox={`0 0 ${CW} ${CH}`} className="absolute inset-0 block size-full overflow-visible" role="img" aria-label={text.chart(since, until)}>
+          <defs>
+            <linearGradient id={`${uid}fill`} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity="0.09" />
+              <stop offset="1" stopColor="#fff" stopOpacity="0.01" />
+            </linearGradient>
+          </defs>
+          <g stroke="rgb(255 255 255 / 0.05)" strokeWidth="1">
+            {Array.from({ length: 14 }, (_, i) => (
+              <line key={i} x1={19 + i * 57.2} x2={19 + i * 57.2} y1="0" y2={CH} />
+            ))}
+            {[0.5, 24, 47.5, 71, 95.5].map((gy) => (
+              <line key={gy} x1="0" x2={CW} y1={gy} y2={gy} />
+            ))}
+          </g>
           <path d={`${path}L${CW} ${CH}L0 ${CH}Z`} fill={`url(#${uid}fill)`} />
           <path d={path} fill="none" stroke="#a3a3a8" strokeWidth="1.25" strokeLinejoin="round" />
-        </g>
-        {items.map((it) => (
-          <circle
-            key={it.id}
-            cx={fx(it) * CW}
-            cy={y(fx(it))}
-            r="2.75"
-            fill={dot[it.status]}
-            stroke="#1c1c1e"
-            strokeWidth="0.75"
-            className="transition-opacity duration-200"
-            opacity={intro >= fx(it) ? 1 : 0}
-          />
-        ))}
-      </svg>
-      <div className="mt-[0.25rem] flex justify-between text-[0.71875rem] text-subtle" aria-hidden>
+        </svg>
+        <span aria-hidden className="pointer-events-none absolute inset-0 border border-white/5" />
+        {items.map((it) => {
+          const p = pos(it);
+          const color = handled(it) ? dot.done : dot[it.status];
+          return (
+            <span
+              key={it.id}
+              aria-hidden
+              className="absolute size-[5px] rounded-[50px]"
+              style={{
+                left: `${(p.x / CW) * 100}%`,
+                top: `${(p.y / CH) * 100}%`,
+                backgroundColor: color,
+                boxShadow: "0 0 0 1.5px var(--color-card)",
+                transform: `translate(-2.5px,-2.5px) scale(${!isShown(it.id) ? 0 : hovered === it.id ? 1.6 : 1})`,
+                transition: `transform 0.36s ${EASE_GROW}, background-color 0.24s ease`,
+              }}
+            />
+          );
+        })}
+        {hoveredItem && (
+          <Tip x={pos(hoveredItem).x} y={pos(hoveredItem).y}>
+            {hoveredItem.time} · {hoveredItem.title}
+          </Tip>
+        )}
+      </div>
+      <div className="mt-1 flex justify-between text-[10.5px] leading-[13px] text-white/28 tabular-nums" aria-hidden>
         <span>{since}</span>
         <span>{until}</span>
       </div>
 
-      <div className="mt-[0.8125rem] grid grid-cols-3 gap-2 @max-[40rem]:grid-cols-1">
+      <div className="mt-[15px] grid grid-cols-3 gap-2 @max-[40rem]:grid-cols-1">
         {columns.map((c) => {
-          const list = items.filter((it) => statusOf(it) === c.status);
+          const list = items.filter((it) => (it.status === "failed" || it.status === "needs-you" ? it.status === c.status : c.status === "done"));
           return (
-            <section key={c.status} aria-label={text.statuses[c.status]} className="min-h-[19.8125rem] rounded-xl bg-[#161618] p-1">
-              <header className="flex h-[1.9375rem] items-center gap-[0.625rem] pl-[0.75rem] pr-[0.5625rem] text-[0.71875rem] font-medium text-muted">
-                {c.icon}
-                <span className="ml-[0.125rem]">{text.statuses[c.status]}</span>
-                <span className="ml-auto min-w-[1.25rem] rounded-[0.3125rem] bg-[#262628] px-[0.375rem] text-center text-[0.75rem] leading-[1.125rem] tabular-nums text-fg-soft">
-                  {list.length}
-                </span>
+            <div key={c.status} className="min-h-[318px] rounded-[14px] bg-[#161618] p-1">
+              <header className="flex h-8 items-center gap-2 pr-[10.5px] pl-[9px] text-[11.5px] leading-[14px] font-medium text-subtle">
+                <c.icon className="h-3.5 w-[18px]" strokeWidth={1.75} aria-hidden />
+                <span>{text.statuses[c.status]}</span>
+                <span className="ml-auto rounded-[6px] bg-fill px-1.5 text-[11px] leading-[18px] font-medium tabular-nums text-fg-soft">{columnCount(c.status)}</span>
               </header>
               <ul className="flex flex-col gap-1">
-                {list.map((it) => {
-                  const shown = intro >= fx(it) * 0.9;
-                  const isDone = c.status === "done";
-                  const gone = undone.has(it.id);
+                {list.filter((it) => isShown(it.id)).map((it) => {
+                  const isDone = it.status === "done";
+                  const gone = isUndone(it);
+                  const ok = isResolved(it) && !isDone;
+                  const busy = retrying.includes(it.id);
                   return (
-                    <li
+                    <RevealLi
                       key={it.id}
+                      animate={animate}
+                      onPointerEnter={() => setHovered(it.id)}
+                      onPointerLeave={() => setHovered((h) => (h === it.id ? null : h))}
+                      onFocus={() => setHovered(it.id)}
+                      onBlur={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHovered((h) => (h === it.id ? null : h));
+                      }}
                       className={cn(
-                        "h-[5.625rem] rounded-[0.625rem] border border-line bg-[#1e1e20] px-[0.5625rem] pt-[0.5625rem] shadow-card transition-[opacity,transform] duration-300 ease-out-quint",
-                        shown ? "opacity-100" : "translate-y-1 opacity-0",
+                        "relative h-[90px] rounded-[10px]",
+                        hovered === it.id ? "bg-[#222226] shadow-[0_0_0_0.5px_rgb(0_0_0/0.1),0_1px_3px_0_rgb(0_0_0/0.06)]" : "bg-card ring-card",
                       )}
                     >
-                      <div className="flex items-center gap-[0.4375rem]">
-                        <span className="flex size-[1.1875rem] shrink-0 items-center justify-center rounded-[0.3125rem] border border-line bg-[#19191b]">{it.icon}</span>
-                        <span className={cn("min-w-0 truncate text-[0.8125rem] font-medium leading-5 text-fg", gone && "text-muted line-through")}>{it.title}</span>
-                      </div>
-                      <div className="mt-[1px] flex h-[1.3125rem] items-center gap-2 pl-[1.625rem] text-[0.75rem]">
-                        <span className={cn("min-w-0 flex-1 truncate", it.status === "failed" && !isDone ? "text-[#f0625f]" : "text-subtle")}>{it.detail}</span>
-                        {it.count !== undefined && (
-                          <span className="rounded-[0.3125rem] bg-[#29292c] px-[0.375rem] text-[0.75rem] font-medium leading-[1.125rem] tabular-nums text-fg-soft">{it.count}</span>
+                      <span
+                        className={cn(
+                          "absolute top-2.5 left-[9px] grid size-[18px] place-items-center rounded-[5px] transition-colors duration-200 [&_svg]:size-[11px]",
+                          ok ? "bg-[#7dcf9f]/16 text-[#2fb26a]" : "bg-card text-fg ring-card",
                         )}
-                        <span className="shrink-0 text-[0.71875rem] tabular-nums text-subtle">{it.time}</span>
+                      >
+                        {ok ? <Check strokeWidth={2.25} aria-hidden /> : it.icon}
+                      </span>
+                      <span
+                        className={cn(
+                          "absolute top-[11px] right-2.5 left-[35px] truncate text-[13px] leading-4 font-medium",
+                          ok || gone ? "text-subtle" : "text-fg",
+                        )}
+                      >
+                        {it.title}
+                      </span>
+                      <div className="absolute top-8 right-2.5 left-[35px] flex h-[15px] items-center gap-2 text-[12px]">
+                        <span className={cn("min-w-0 flex-1 truncate", it.status === "failed" && !isDone && !busy && !ok ? "text-[#ff6b5f]" : "text-subtle")}>
+                          {it.detail}
+                        </span>
+                        {it.count !== undefined && (
+                          <span className="mr-px rounded-[4px] bg-fill px-1 text-[10.5px] leading-[13px] font-medium tabular-nums text-fg-soft">{it.count}</span>
+                        )}
+                        <time className="shrink-0 text-[11px] leading-[14px] tabular-nums text-white/28">{it.time}</time>
                       </div>
-                      <div className="mt-[0.4375rem] flex items-center justify-end gap-[0.1875rem]">
-                        {isDone ? (
+                      <div className="absolute top-[57px] right-2.5 left-[9px] flex h-6 items-center justify-end gap-1">
+                        {isDone || ok ? (
                           <>
                             <span
                               className={cn(
-                                "mr-auto rounded-[0.3125rem] px-[0.375rem] text-[0.75rem] font-medium leading-5",
-                                gone ? "bg-[#29292c] text-muted" : "bg-[#1f3a2b] text-[#4ec98a]",
+                                "mr-auto rounded-[5px] px-1.5 text-[11.5px] leading-5 font-medium",
+                                gone ? "bg-fill text-subtle" : "bg-[#7dcf9f]/16 text-[#2fb26a]",
                               )}
                             >
-                              {gone ? text.undone : text.statuses.done}
+                              {gone ? text.undone : ok ? labelOf(it) : text.statuses.done}
                             </span>
                             <button
                               type="button"
+                              aria-label={text.button(gone ? text.redo : text.undo, it.title)}
                               className={quiet}
-                              onClick={() => {
-                                if (resolved.has(it.id)) setResolved(toggle(resolvedIds, it.id));
-                                else setUndone(toggle(undoneIds, it.id));
-                                if (!gone) onUndo?.(it);
-                                else onRedo?.(it);
-                              }}
+                              onClick={() => (gone ? redo(it) : undo(it))}
                             >
                               {gone ? text.redo : text.undo}
                             </button>
                           </>
                         ) : (
                           <>
-                            {it.secondaryAction && (
-                              <button type="button" className={quiet} onClick={() => onSecondaryAction?.(it)}>
+                            {busy && <span className="mr-auto text-[12px] leading-[15px] text-subtle">{text.retrying}</span>}
+                            {it.secondaryAction && !busy && (
+                              <button
+                                type="button"
+                                aria-label={text.button(it.secondaryAction, it.title)}
+                                className={quiet}
+                                onClick={() => onSecondaryAction?.(it)}
+                              >
                                 {it.secondaryAction}
                               </button>
                             )}
                             {it.action && (
                               <button
                                 type="button"
-                                className={solid}
-                                onClick={() => {
-                                  setResolved(toggle(resolvedIds, it.id));
-                                  onAction?.(it);
-                                }}
+                                aria-label={text.button(it.action, it.title)}
+                                disabled={busy}
+                                className={cn(solid, "flex items-center gap-[3.5px]", "transition-opacity duration-[160ms]", busy && "opacity-60")}
+                                onClick={() => act(it)}
                               >
-                                {it.action}
+                                {busy && (
+                                  <span
+                                    aria-hidden
+                                    className="size-[12.5px] animate-[ui-rcp-spin_0.7s_linear_infinite] rounded-[50px] border border-white/25 border-t-white/90"
+                                  />
+                                )}
+                                <span>{it.action}</span>
                               </button>
                             )}
                           </>
                         )}
                       </div>
-                    </li>
+                    </RevealLi>
                   );
                 })}
               </ul>
-            </section>
+            </div>
           );
         })}
       </div>

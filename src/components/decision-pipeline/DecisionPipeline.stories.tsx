@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { CircleCheck, Share2, Split, ZoomIn } from "lucide-react";
-import { DecisionPipeline, type PipelineStep } from "./DecisionPipeline";
+import { Bug, CircleCheck, Share2, Shuffle, ZoomIn } from "lucide-react";
+import { DecisionPipeline, type PipelineRun, type PipelineStep } from "./DecisionPipeline";
 
 const IntercomGlyph = () => (
   <svg viewBox="0 0 16 16" className="!size-4" aria-hidden>
@@ -23,6 +23,35 @@ const StripeGlyph = () => (
   </svg>
 );
 
+const GmailGlyph = () => (
+  <svg viewBox="0 0 16 16" className="!size-4" aria-hidden>
+    <rect x="1" y="3" width="14" height="10" rx="2" fill="#fff" fillOpacity="0.9" />
+    <path d="M1.8 4.2 8 9l6.2-4.8" stroke="#ea4335" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <path d="M2 4v8" stroke="#4285f4" strokeWidth="1.5" strokeLinecap="round" />
+    <path d="M14 4v8" stroke="#34a853" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
+const HumanGlyph = () => (
+  <span className="grid grid-cols-3 gap-[1.5px]" aria-hidden>
+    {Array.from({ length: 9 }, (_, i) => (
+      <i key={i} className="block size-[3px] rounded-[1px] bg-white/90" />
+    ))}
+  </span>
+);
+
+const refund: PipelineStep = {
+  id: "refund",
+  title: "Refund $38",
+  subtitle: "Stripe",
+  icon: <StripeGlyph />,
+  rows: [
+    { label: "Result", value: "Refunded", pending: true },
+    { label: "Calls", value: "refunds.create", pending: true },
+  ],
+  latency: "212 ms",
+  cost: "$0.00",
+};
+
 const steps: PipelineStep[] = [
   {
     id: "intercom",
@@ -32,7 +61,7 @@ const steps: PipelineStep[] = [
     icon: <IntercomGlyph />,
     message: {
       title: "Charged twice for my plan",
-      body: "Hi, I see two charges of $38 on my card from this morning. Can you refund one?",
+      body: "Hi, I see two charges of $38 on my card from this morning. Can you refund one of them?",
     },
     output: "text",
   },
@@ -56,7 +85,7 @@ const steps: PipelineStep[] = [
     icon: <CircleCheck />,
     rows: [
       { label: "Asks", value: "Charged twice?" },
-      { label: "Answer", value: "true", pending: true, confidence: "0.97" },
+      { label: "Answer", value: "true", pending: true },
     ],
     latency: "0.31 ms",
     cost: "$0.00001",
@@ -69,7 +98,7 @@ const steps: PipelineStep[] = [
     icon: <Share2 />,
     rows: [
       { label: "Asks", value: "In refund policy?" },
-      { label: "Answer", value: "true", pending: true, confidence: "0.92" },
+      { label: "Answer", value: "true", pending: true },
     ],
     latency: "0.38 ms",
     cost: "$0.00002",
@@ -79,34 +108,69 @@ const steps: PipelineStep[] = [
     id: "route",
     title: "Route",
     subtitle: "Decision",
-    icon: <Split className="rotate-90" />,
+    icon: <Shuffle />,
     rows: [
       { label: "Asks", value: "Where to send it?" },
-      { label: "Answer", value: "refund", pending: true, confidence: "0.95" },
+      { label: "Answer", value: "refund", pending: true },
     ],
     latency: "0.29 ms",
     cost: "$0.00001",
-    output: "refund",
+    output: '"refund"',
+  },
+  refund,
+];
+
+const exportRun: PipelineStep[] = [
+  {
+    ...steps[0],
+    id: "gmail",
+    title: "Gmail",
+    icon: <GmailGlyph />,
+    message: {
+      title: "Export to CSV is broken",
+      body: "Since yesterday the CSV export only downloads an empty file. Happens in Chrome and Safari.",
+    },
   },
   {
-    id: "refund",
-    title: "Refund $38",
-    subtitle: "Stripe",
-    icon: <StripeGlyph />,
+    ...steps[1],
     rows: [
-      { label: "Result", value: "Refunded", pending: true },
-      { label: "Calls", value: "refunds.create", pending: true },
+      { label: "Asks", value: "Feature and plan" },
+      { label: "Answer", value: "$38 · Pro", pending: true },
     ],
-    latency: "212 ms",
-    cost: "$0.00",
+    output: "export",
   },
+  { ...steps[2], rows: [{ label: "Asks", value: "Export empty?" }, { label: "Answer", value: "true", pending: true }], output: "true" },
+  { ...steps[3], rows: [{ label: "Asks", value: "Is it a bug?" }, { label: "Answer", value: "true", pending: true }] },
+  { ...steps[4], output: '"bug"' },
+  { ...refund, title: "Bug report", subtitle: "Linear", icon: <Bug /> },
+];
+
+const reviewRun: PipelineStep[] = [
+  {
+    ...steps[0],
+    message: {
+      title: "Not sure the yearly plan is for me",
+      body: "I upgraded last week but I'm not using it much. Could I switch back or get something cheaper?",
+    },
+  },
+  { ...steps[1], output: "amount: null" },
+  { ...steps[2], rows: [{ label: "Asks", value: "Wants money back?" }, { label: "Answer", value: "unknown", pending: true }], output: "unknown" },
+  steps[3],
+  { ...steps[4], output: '"review"' },
+  { ...refund, title: "Human review", subtitle: "Support team", icon: <HumanGlyph /> },
+];
+
+const runs: PipelineRun[] = [
+  { id: "refund", steps },
+  { id: "export", steps: exportRun },
+  { id: "review", steps: reviewRun },
 ];
 
 const meta = {
   title: "Agents/Decision Pipeline",
   component: DecisionPipeline,
   tags: ["autodocs"],
-  args: { steps, columns: 3, autoPlay: true, loop: false, onStepChange: fn(), onComplete: fn() },
+  args: { runs, columns: 3, autoPlay: true, loop: false, onStepChange: fn(), onComplete: fn() },
   decorators: [
     (Story) => (
       <div className="flex min-h-[502px] max-w-full items-center">
@@ -114,7 +178,7 @@ const meta = {
       </div>
     ),
   ],
-  argTypes: { steps: { control: false }, activeIndex: { control: { type: "number", min: 0, max: 6 } } },
+  argTypes: { steps: { control: false }, runs: { control: false }, activeIndex: { control: { type: "number", min: 0, max: 6 } } },
 } satisfies Meta<typeof DecisionPipeline>;
 
 export default meta;
