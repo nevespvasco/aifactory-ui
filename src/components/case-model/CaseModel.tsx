@@ -245,8 +245,9 @@ const KEYFRAMES =
   "@keyframes ui-case-model-back{from{transform:scale(1.015)}}" +
   "@keyframes ui-case-model-in{from{opacity:0;transform:translateY(3px) scale(.96);filter:blur(3px)}}" +
   "@keyframes ui-case-model-swap{from{opacity:0;transform:translateY(4px);filter:blur(4px)}70%{filter:blur(0)}to{opacity:1;transform:none;filter:blur(0)}}" +
-  "@keyframes ui-case-model-pass{from{opacity:0;transform:translateX(-320.3px)}50%{opacity:1}to{opacity:0;transform:translateX(320.3px)}}" +
-  "@keyframes ui-case-model-drift{0%,100%{transform:rotate(var(--r0)) scale(var(--s0))}50%{transform:rotate(var(--r1)) scale(var(--s1))}}" +
+  "@keyframes ui-case-model-pass{from{opacity:0;transform:translateX(-127.1%)}50%{opacity:1}to{opacity:0;transform:translateX(127.1%)}}" +
+  "@keyframes ui-case-model-pass-y{from{opacity:0;transform:translateY(-127.1%)}50%{opacity:1}to{opacity:0;transform:translateY(127.1%)}}" +
+  "@keyframes ui-case-model-drift{0%,100%{transform:translate(var(--x0),var(--y0)) rotate(var(--r0)) scale(var(--s0))}50%{transform:translate(var(--x1),var(--y1)) rotate(var(--r1)) scale(var(--s1))}}" +
   "@keyframes ui-case-model-morph{0%,100%{border-radius:50%}50%{border-radius:42% 58% 55% 45%}}" +
   "@keyframes ui-case-model-met{from{outline:3px solid color-mix(in srgb,#4fb0fe 45%,transparent);outline-offset:0}to{outline:3px solid transparent;outline-offset:3px}}" +
   
@@ -353,10 +354,10 @@ function DotGlyph({ glyph, busy }: { glyph: CaseGlyph; busy: boolean }) {
 }
 
 const BLOBS = [
-  { x: 67.3, y: -23.75, w: 241, h: 277, drift: "1.5s", delay: "-0.3s", morph: "1.05s", r0: "-3deg", s0: 0.99, r1: "3deg", s1: 1.02 },
-  { x: 42.8, y: 23.25, w: 168, h: 181, drift: "1.8s", delay: "-0.9s", morph: "1.26s", r0: "-3deg", s0: 0.99, r1: "3deg", s1: 1.02 },
-  { x: 79.3, y: 22.25, w: 181, h: 157, drift: "1.1s", delay: "-0.6s", morph: "0.77s", r0: "-3deg", s0: 0.99, r1: "3deg", s1: 1.02 },
-];
+  { x: "-31.9%", y: "-43%", size: "120%", drift: "1.5s", delay: "-0.3s", morph: "1.05s", from: ["14.38%", "9.26%", "26.66deg", 1.053], to: ["37.27%", "24.03%", "69.12deg", 1.138] },
+  { x: "30.4%", y: "6%", size: "95%", drift: "1.1s", delay: "-0.6s", morph: "0.77s", from: ["31.9%", "20.6%", "59.2deg", 1.118], to: ["-2.79%", "33.19%", "-16.04deg", 0.953] },
+  { x: "-13.3%", y: "33.5%", size: "80%", drift: "1.8s", delay: "-0.9s", morph: "1.26s", from: ["66.46%", "4.7%", "135.13deg", 1.287], to: ["8.04%", "29.38%", "7.39deg", 1.004] },
+] as const;
 
 /** Case-management model: stages of tasks and milestones that run as their entry criteria are met. */
 export function CaseModel({
@@ -400,6 +401,7 @@ export function CaseModel({
   const [open, setOpen] = useControllableState<string | null>({ value: openItemId, defaultValue: defaultOpenItemId, onChange: onOpenItemChange });
   const [clock, setClock] = useState(0);
   const [run, setRun] = useState(0);
+  const [switched, setSwitched] = useState(false);
   const t = time ?? clock;
   const activeIndex = Math.max(0, cases.findIndex((c) => c.id === active));
   const activeCase = cases[activeIndex];
@@ -425,6 +427,7 @@ export function CaseModel({
   useEffect(() => {
     if (shownCase.current === active) return;
     shownCase.current = active;
+    setSwitched(true);
     if (activeCase?.stages || activeCase?.files) {
       completed.current = false;
       setClock(leadIn);
@@ -633,6 +636,7 @@ export function CaseModel({
       value={active}
       onValueChange={(v) => {
         shownCase.current = v;
+        setSwitched(true);
         setActive(v);
         setOpen(null);
         restart();
@@ -672,7 +676,6 @@ export function CaseModel({
               style={{ zIndex: 10 - dist }}
             >
               <span
-                key={`main-${on ? active : "off"}`}
                 aria-hidden
                 className={cn(
                   "absolute inset-x-0 top-0 rounded-[12px] transition-[background-color] duration-[380ms] ease-[cubic-bezier(0.45,0,0.2,1)]",
@@ -769,233 +772,248 @@ export function CaseModel({
       </div>
 
       <Tabs.Content value={active ?? ""} className="outline-none" tabIndex={-1}>
-        {stages.map((s, si) => (
-          <div
-            key={s.id}
-            className="absolute rounded-[14px] bg-white/2"
-            style={{ left: STAGE_X + si * (STAGE_W + STAGE_GAP), top: STAGE_Y, width: STAGE_W, height: stageH }}
-          >
-            <span className="absolute left-[9.5px] top-[9.5px] flex h-[17.5px] items-center rounded-[4.5px] bg-surface px-[6px] text-[9.51px] font-medium text-white/62 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14)] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08)]">
-              {s.label}
-            </span>
-          </div>
-        ))}
-
-        <svg aria-hidden className="pointer-events-none absolute left-0 top-0 overflow-visible text-white/62" width={W} height={H}>
+        <div
+          key={active}
+          className={cn(
+            "pointer-events-none absolute inset-0 [&>:not(svg)]:pointer-events-auto",
+            switched && "animate-[ui-case-model-swap_0.56s_cubic-bezier(0.45,0,0.2,1)_both]",
+          )}
+        >
           {stages.map((s, si) => (
-            <rect
+            <div
               key={s.id}
-              x={STAGE_X + si * (STAGE_W + STAGE_GAP) + 0.5}
-              y={STAGE_Y + 0.5}
-              width={STAGE_W - 1}
-              height={stageH - 1}
-              rx={13.5}
-              fill="none"
-              stroke="currentColor"
-              strokeOpacity={0.3}
-              strokeDasharray="4 3"
-            />
+              className="absolute rounded-[14px] bg-white/2"
+              style={{ left: STAGE_X + si * (STAGE_W + STAGE_GAP), top: STAGE_Y, width: STAGE_W, height: stageH }}
+            >
+              <span className="absolute left-[9.5px] top-[9.5px] flex h-[17.5px] items-center rounded-[4.5px] bg-surface px-[6px] text-[9.51px] font-medium text-white/62 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14)] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08)]">
+                {s.label}
+              </span>
+            </div>
           ))}
-          {links}
-        </svg>
 
-        {layout.flat().map(({ item, x, y, h, index }) => {
-          const status = statusOf(item);
-          const reqs = item.requires ?? [];
-          const met = reqs.filter(isAvailable).length;
-          const entryMet = reqs.length > 0 && met === reqs.length;
-          const isOpen = open === item.id;
-          const tm = plan.timing(item.id);
-          const diamond = (
-            <i
-              aria-hidden
-              className={cn(
-                "absolute size-[8.5px] rotate-45 rounded-[1px] transition-[background-color,box-shadow] duration-[260ms] ease-[ease]",
-                entryMet
-                  ? "bg-[#4fb0fe] [box-shadow:inset_0_0_0_1.5px_#4fb0fe,0_0_0_3px_color-mix(in_srgb,#4fb0fe_16%,transparent)] light:bg-[#0190fe] light:[box-shadow:inset_0_0_0_1.5px_#0190fe,0_0_0_3px_color-mix(in_srgb,#0190fe_16%,transparent)] animate-[ui-case-model-met_0.42s_cubic-bezier(0.32,0.72,0.24,1)]"
-                  : "bg-surface [box-shadow:inset_0_0_0_1.5px_rgb(255_255_255/0.3)] light:[box-shadow:inset_0_0_0_1.5px_rgb(0_0_0/0.3)]",
-              )}
-              style={index === 0 ? { left: -4.25, top: h / 2 - 4.25 } : { left: CARD_W / 2 - 4.25, top: -4.25 }}
-            />
-          );
-          const press = () => {
-            onItemClick?.(item.id, item);
-            setOpen(isOpen ? null : item.id);
-          };
-          const cardShadow = isOpen
-            ? "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_2px_10px_0_rgb(0_0_0/0.5)]"
-            : "ring-card-soft hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_1px_2px_0_rgb(0_0_0/0.4)]";
+          <svg aria-hidden className="pointer-events-none absolute left-0 top-0 overflow-visible text-white/62" width={W} height={H}>
+            {stages.map((s, si) => (
+              <rect
+                key={s.id}
+                x={STAGE_X + si * (STAGE_W + STAGE_GAP) + 0.5}
+                y={STAGE_Y + 0.5}
+                width={STAGE_W - 1}
+                height={stageH - 1}
+                rx={13.5}
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity={0.3}
+                strokeDasharray="4 3"
+              />
+            ))}
+            {links}
+          </svg>
 
-          if (item.kind === "milestone") {
-            const reached = status === "done";
+          {layout.flat().map(({ item, x, y, h, index }) => {
+            const status = statusOf(item);
+            const reqs = item.requires ?? [];
+            const met = reqs.filter(isAvailable).length;
+            const entryMet = reqs.length > 0 && met === reqs.length;
+            const isOpen = open === item.id;
+            const tm = plan.timing(item.id);
+            const diamond = (
+              <i
+                aria-hidden
+                className={cn(
+                  "absolute size-[8.5px] rotate-45 rounded-[1px] transition-[background-color,box-shadow] duration-[260ms] ease-[ease]",
+                  entryMet
+                    ? "bg-[#4fb0fe] [box-shadow:inset_0_0_0_1.5px_#4fb0fe,0_0_0_3px_color-mix(in_srgb,#4fb0fe_16%,transparent)] light:bg-[#0190fe] light:[box-shadow:inset_0_0_0_1.5px_#0190fe,0_0_0_3px_color-mix(in_srgb,#0190fe_16%,transparent)] animate-[ui-case-model-met_0.42s_cubic-bezier(0.32,0.72,0.24,1)]"
+                    : "bg-surface [box-shadow:inset_0_0_0_1.5px_rgb(255_255_255/0.3)] light:[box-shadow:inset_0_0_0_1.5px_rgb(0_0_0/0.3)]",
+                )}
+                style={index === 0 ? { left: -4.25, top: h / 2 - 4.25 } : { left: CARD_W / 2 - 4.25, top: -4.25 }}
+              />
+            );
+            const press = () => {
+              onItemClick?.(item.id, item);
+              setOpen(isOpen ? null : item.id);
+            };
+            const cardShadow = isOpen
+              ? "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_2px_10px_0_rgb(0_0_0/0.5)]"
+              : "ring-card-soft hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_1px_2px_0_rgb(0_0_0/0.4)]";
+
+            if (item.kind === "milestone") {
+              const reached = status === "done";
+              return (
+                <div
+                  key={item.id}
+                  data-case-card=""
+                  className={cn("absolute rounded-[864px] bg-surface transition-shadow duration-200 ease-[ease]", cardShadow)}
+                  style={{ left: x, top: y, width: CARD_W, height: h }}
+                >
+                  <button
+                    type="button"
+                    aria-label={labels.milestone(item.title, reached)}
+                    aria-expanded={isOpen}
+                    className="absolute inset-0 rounded-[inherit] outline-none focus-visible:[box-shadow:0_0_0_2px_rgb(79_176_254/0.6)]"
+                    onClick={press}
+                  />
+                  {diamond}
+                  <span
+                    className={cn(
+                      "pointer-events-none absolute left-[7px] top-[6px] grid size-[17.5px] place-items-center rounded-[864px] transition-colors duration-500 [&_svg]:size-[10.5px]",
+                      reached ? "bg-[#4fb0fe]/14 text-[#4fb0fe] light:bg-[#0190fe]/12 light:text-[#0190fe]" : "bg-white/7 text-white/46",
+                    )}
+                  >
+                    <FlagGlyph />
+                  </span>
+                  <span
+                    className={cn(
+                      "pointer-events-none absolute left-[31.5px] top-[7.5px] text-[10.38px] font-medium leading-[14px] transition-colors duration-500",
+                      reached ? "text-white/90" : "text-white/62",
+                    )}
+                  >
+                    {item.title}
+                  </span>
+                </div>
+              );
+            }
+            const elapsed = status === "done" ? tm.end - tm.start : t - tm.start;
             return (
               <div
                 key={item.id}
                 data-case-card=""
-                className={cn("absolute rounded-[864px] bg-surface transition-shadow duration-200 ease-[ease]", cardShadow)}
+                className={cn(
+                  "absolute rounded-[10.5px] bg-surface transition-shadow duration-200 ease-[ease]",
+                  item.optional ? "outline-1 -outline-offset-1 outline-dashed outline-white/18" : cardShadow,
+                )}
                 style={{ left: x, top: y, width: CARD_W, height: h }}
               >
                 <button
                   type="button"
-                  aria-label={labels.milestone(item.title, reached)}
+                  aria-label={labels.task(item.title, labels.taskStatuses[status], item.subtitle, item.optional)}
                   aria-expanded={isOpen}
                   className="absolute inset-0 rounded-[inherit] outline-none focus-visible:[box-shadow:0_0_0_2px_rgb(79_176_254/0.6)]"
                   onClick={press}
                 />
                 {diamond}
-                <span
-                  className={cn(
-                    "pointer-events-none absolute left-[7px] top-[6px] grid size-[17.5px] place-items-center rounded-[864px] transition-colors duration-500 [&_svg]:size-[10.5px]",
-                    reached ? "bg-[#4fb0fe]/14 text-[#4fb0fe] light:bg-[#0190fe]/12 light:text-[#0190fe]" : "bg-white/7 text-white/46",
-                  )}
-                >
-                  <FlagGlyph />
+                <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+                  <span
+                    key={run}
+                    className={cn(
+                      "absolute",
+                      index === 0 ? "left-[241px] top-0 h-full w-[140%]" : "left-0 top-[96.5px] h-[140%] w-full",
+                      status !== "working"
+                        ? cn("opacity-0", !(entryMet && status !== "skipped") && (index === 0 ? "[transform:translateX(-220%)]" : "[transform:translateY(-220%)]"))
+                        : index === 0
+                          ? "animate-[ui-case-model-pass_1.15s_cubic-bezier(0.35,0.05,0.45,0.95)_both]"
+                          : "animate-[ui-case-model-pass-y_1.15s_cubic-bezier(0.35,0.05,0.45,0.95)_both]",
+                    )}
+                  >
+                    {BLOBS.map((b, bi) => (
+                      <i
+                        key={bi}
+                        className="absolute bg-[radial-gradient(closest-side,rgb(79_176_254/0.14),transparent)]"
+                        style={{
+                          left: b.x,
+                          top: b.y,
+                          width: b.size,
+                          height: b.size,
+                          ["--x0" as string]: b.from[0],
+                          ["--y0" as string]: b.from[1],
+                          ["--r0" as string]: b.from[2],
+                          ["--s0" as string]: b.from[3],
+                          ["--x1" as string]: b.to[0],
+                          ["--y1" as string]: b.to[1],
+                          ["--r1" as string]: b.to[2],
+                          ["--s1" as string]: b.to[3],
+                          animation: `ui-case-model-drift ${b.drift} ease-in-out ${b.delay} infinite, ui-case-model-morph ${b.morph} ease-in-out infinite`,
+                        }}
+                      />
+                    ))}
+                  </span>
                 </span>
-                <span
-                  className={cn(
-                    "pointer-events-none absolute left-[31.5px] top-[7.5px] text-[10.38px] font-medium leading-[14px] transition-colors duration-500",
-                    reached ? "text-white/90" : "text-white/62",
+                <span className={cn("pointer-events-none absolute left-[10.5px] top-[10.5px]", glyphBox)}>{iconOf(item, status)}</span>
+                <span className="pointer-events-none absolute left-[43.5px] right-[10px] top-[8px] flex flex-col">
+                  <b
+                    className={cn(
+                      "block truncate text-[11.24px] font-medium leading-[14px]",
+                      busyOf(item)
+                        ? "bg-[linear-gradient(90deg,var(--color-white)_40%,color-mix(in_srgb,var(--color-white)_35%,transparent)_50%,var(--color-white)_60%)] bg-[length:250%_100%] bg-clip-text text-transparent animate-[ui-case-model-shimmer_1.8s_linear_infinite]"
+                        : item.optional
+                          ? "text-white/62"
+                          : "text-white",
+                    )}
+                  >
+                    {item.title}
+                  </b>
+                  {item.subtitle && (
+                    <span className={cn("block truncate text-[10.38px] leading-[14px]", item.optional ? "text-white/30 light:text-[rgb(0_0_0/0.27)]" : "text-white/46")}>
+                      {item.subtitle}
+                    </span>
                   )}
-                >
-                  {item.title}
                 </span>
+                <div className="pointer-events-none absolute bottom-[5px] left-[5.5px] right-[5px] flex h-[26px] items-center justify-between rounded-[7px] bg-white/3 pl-[3.5px] pr-[5px] text-[9.51px] font-medium ring-inset">
+                  {pill(item, status)}
+                  {item.optional ? (
+                    <span className="text-white/46">{item.note}</span>
+                  ) : status === "waiting" ? (
+                    reqs.length > 0 && (
+                      <span className="flex items-center gap-[4.5px] text-white/46">
+                        <svg viewBox="0 0 12 12" className="size-3 -rotate-90" aria-hidden>
+                          <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" strokeOpacity={0.5} strokeWidth="1.5" />
+                          <circle
+                            cx="6"
+                            cy="6"
+                            r="4.5"
+                            fill="none"
+                            className="stroke-[#4fb0fe] light:stroke-[#0190fe]"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            style={{
+                              strokeDasharray: `${(28.27 * met) / reqs.length} 28.27`,
+                              transition: "stroke-dasharray 0.4s cubic-bezier(0.32, 0.72, 0.24, 1)",
+                            }}
+                          />
+                        </svg>
+                        {met}/{reqs.length}
+                      </span>
+                    )
+                  ) : (
+                    <span className="text-white/46">{labels.seconds(Math.max(1, Math.round(elapsed)))}</span>
+                  )}
+                </div>
               </div>
             );
-          }
-          const working = status === "working";
-          const elapsed = status === "done" ? tm.end - tm.start : t - tm.start;
-          return (
-            <div
-              key={item.id}
-              data-case-card=""
-              className={cn(
-                "absolute rounded-[10.5px] bg-surface transition-shadow duration-200 ease-[ease]",
-                item.optional ? "outline-1 -outline-offset-1 outline-dashed outline-white/18" : cardShadow,
-              )}
-              style={{ left: x, top: y, width: CARD_W, height: h }}
-            >
-              <button
-                type="button"
-                aria-label={labels.task(item.title, labels.taskStatuses[status], item.subtitle, item.optional)}
-                aria-expanded={isOpen}
-                className="absolute inset-0 rounded-[inherit] outline-none focus-visible:[box-shadow:0_0_0_2px_rgb(79_176_254/0.6)]"
-                onClick={press}
-              />
-              {diamond}
-              <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-                <span
-                  key={run}
-                  className={cn(
-                    "absolute top-0 h-[72.5px] w-[252px]",
-                    working ? "animate-[ui-case-model-pass_1.15s_cubic-bezier(0.35,0.05,0.45,0.95)_both]" : "[transform:translateX(-320.3px)] opacity-0",
-                  )}
-                  style={{ left: 241 }}
-                >
-                  {BLOBS.map((b, bi) => (
-                    <i
-                      key={bi}
-                      className="absolute bg-[radial-gradient(closest-side,rgb(79_176_254/0.14),transparent)]"
-                      style={{
-                        left: 126 + b.x - b.w / 2,
-                        top: 36.25 + b.y - b.h / 2,
-                        width: b.w,
-                        height: b.h,
-                        ["--r0" as string]: b.r0,
-                        ["--s0" as string]: b.s0,
-                        ["--r1" as string]: b.r1,
-                        ["--s1" as string]: b.s1,
-                        animation: `ui-case-model-drift ${b.drift} ease-in-out ${b.delay} infinite, ui-case-model-morph ${b.morph} ease-in-out infinite`,
-                      }}
-                    />
-                  ))}
-                </span>
-              </span>
-              <span className={cn("pointer-events-none absolute left-[10.5px] top-[10.5px]", glyphBox)}>{iconOf(item, status)}</span>
-              <span className="pointer-events-none absolute left-[43.5px] right-[10px] top-[8px] flex flex-col">
-                <b
-                  className={cn(
-                    "block truncate text-[11.24px] font-medium leading-[14px]",
-                    busyOf(item)
-                      ? "bg-[linear-gradient(90deg,var(--color-white)_40%,color-mix(in_srgb,var(--color-white)_35%,transparent)_50%,var(--color-white)_60%)] bg-[length:250%_100%] bg-clip-text text-transparent animate-[ui-case-model-shimmer_1.8s_linear_infinite]"
-                      : item.optional
-                        ? "text-white/62"
-                        : "text-white",
-                  )}
-                >
-                  {item.title}
-                </b>
-                {item.subtitle && (
-                  <span className={cn("block truncate text-[10.38px] leading-[14px]", item.optional ? "text-white/30 light:text-[rgb(0_0_0/0.27)]" : "text-white/46")}>
-                    {item.subtitle}
-                  </span>
-                )}
-              </span>
-              <div className="pointer-events-none absolute bottom-[5px] left-[5.5px] right-[5px] flex h-[26px] items-center justify-between rounded-[7px] bg-white/3 pl-[3.5px] pr-[5px] text-[9.51px] font-medium ring-inset">
-                {pill(item, status)}
-                {item.optional ? (
-                  <span className="text-white/46">{item.note}</span>
-                ) : status === "waiting" ? (
-                  reqs.length > 0 && (
-                    <span className="flex items-center gap-[4.5px] text-white/46">
-                      <svg viewBox="0 0 12 12" className="size-3 -rotate-90" aria-hidden>
-                        <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" strokeOpacity={0.5} strokeWidth="1.5" />
-                        <circle
-                          cx="6"
-                          cy="6"
-                          r="4.5"
-                          fill="none"
-                          className="stroke-[#4fb0fe] light:stroke-[#0190fe]"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          style={{
-                            strokeDasharray: `${(28.27 * met) / reqs.length} 28.27`,
-                            transition: "stroke-dasharray 0.4s cubic-bezier(0.32, 0.72, 0.24, 1)",
-                          }}
-                        />
-                      </svg>
-                      {met}/{reqs.length}
-                    </span>
-                  )
-                ) : (
-                  <span className="text-white/46">{labels.seconds(Math.max(1, Math.round(elapsed)))}</span>
-                )}
-              </div>
-            </div>
-          );
-        })}
+          })}
 
-        {openBox && (
-          <Details
-            box={openBox}
-            stage={stages[openBox.stage]!}
-            status={statusOf(openBox.item)}
-            t={t}
-            start={plan.timing(openBox.item.id).start}
-            icon={iconOf(openBox.item, statusOf(openBox.item), true)}
-            glyphBox={glyphBox}
-            pill={pill(openBox.item, statusOf(openBox.item))}
-            labels={labels}
-            criteria={(openBox.item.requires ?? []).map((r) => {
-              const isFile = plan.fileAt.has(r);
-              const target = plan.items.get(r);
-              const ok = isAvailable(r);
-              const label = isFile ? (files.find((f) => f.id === r)?.label ?? r) : (target?.title ?? r);
-              const kind =
-                openBox.item.kind === "milestone"
-                  ? ok
-                    ? labels.done
-                    : labels.notYet
-                  : isFile
+          {openBox && (
+            <Details
+              box={openBox}
+              stage={stages[openBox.stage]!}
+              status={statusOf(openBox.item)}
+              t={t}
+              start={plan.timing(openBox.item.id).start}
+              icon={iconOf(openBox.item, statusOf(openBox.item), true)}
+              glyphBox={glyphBox}
+              pill={pill(openBox.item, statusOf(openBox.item))}
+              labels={labels}
+              criteria={(openBox.item.requires ?? []).map((r) => {
+                const isFile = plan.fileAt.has(r);
+                const target = plan.items.get(r);
+                const ok = isAvailable(r);
+                const label = isFile ? (files.find((f) => f.id === r)?.label ?? r) : (target?.title ?? r);
+                const kind =
+                  openBox.item.kind === "milestone"
                     ? ok
-                      ? labels.inFile
-                      : labels.notInYet
-                    : target?.kind === "milestone"
-                      ? labels.kindMilestone
-                      : labels.kindTask;
-              return { id: r, label, kind, ok };
-            })}
-          />
-        )}
+                      ? labels.done
+                      : labels.notYet
+                    : isFile
+                      ? ok
+                        ? labels.inFile
+                        : labels.notInYet
+                      : target?.kind === "milestone"
+                        ? labels.kindMilestone
+                        : labels.kindTask;
+                return { id: r, label, kind, ok };
+              })}
+            />
+          )}
+        </div>
       </Tabs.Content>
 
       <span aria-live="polite" className="sr-only" style={{ top: H }}>
