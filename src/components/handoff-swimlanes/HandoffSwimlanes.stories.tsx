@@ -8,31 +8,60 @@ import {
   type SwimlaneStep,
 } from "./HandoffSwimlanes";
 
-/** Vercel-style mark: solid white triangle. */
+/** Vercel-style mark: solid triangle in the text colour. */
 const VercelMark = () => (
-  <svg viewBox="0 0 12 10.4" width={12} height={10.4} aria-hidden>
-    <path d="M6 0l6 10.4H0z" fill="#f4f4f6" />
+  <svg viewBox="0 0 14 14" width={14} height={14} aria-hidden>
+    <path d="M7 2.5l5.2 9H1.8z" fill="currentColor" />
   </svg>
 );
 
 const agents: SwimlaneAgent[] = [
-  { id: "you", name: "You", role: "Owner", color: "#f4f4f6", glyph: "111111111" },
-  { id: "planner", name: "Planner", role: "Splits the work", color: "#4a7ce4", glyph: "000111111" },
-  { id: "coder", name: "Coder", role: "Writes code", color: "#8e4ad6", glyph: "101101010" },
-  { id: "writer", name: "Writer", role: "Docs & changelog", color: "#17a1d7", glyph: "111000111" },
-  { id: "reviewer", name: "Reviewer", role: "Reviews PRs", color: "#52b97f", glyph: "101010101" },
-  { id: "vercel", name: "Vercel", role: "Deploys", color: "#ececee", icon: <VercelMark /> },
+  { id: "you", name: "You", role: "Owner", color: "var(--color-fg)", glyph: "111111111", kind: "person" },
+  {
+    id: "planner",
+    name: "Planner",
+    role: "Splits the work",
+    color: "rgb(77 141 255 / 0.85)",
+    lightColor: "rgb(21 109 228 / 0.85)",
+    glyph: "000111111",
+    description: "Turns a request into tasks and hands each to the agent that fits it best.",
+  },
+  {
+    id: "coder",
+    name: "Coder",
+    role: "Writes code",
+    color: "rgb(166 81 240 / 0.85)",
+    glyph: "101101010",
+    description: "Claude Code on the billing repo – opens a pull request per task.",
+  },
+  {
+    id: "writer",
+    name: "Writer",
+    role: "Docs & changelog",
+    color: "rgb(20 179 240 / 0.85)",
+    glyph: "111000111",
+    description: "Keeps the changelog and the help center in step with what ships.",
+  },
+  {
+    id: "reviewer",
+    name: "Reviewer",
+    role: "Reviews PRs",
+    color: "rgb(95 200 138 / 0.9)",
+    glyph: "101010101",
+    description: "Reads every pull request against the team's checklist before a person looks at it.",
+  },
+  { id: "vercel", name: "Vercel", role: "Deploys", color: "var(--color-fg)", icon: <VercelMark />, kind: "tool" },
 ];
 
 const steps: SwimlaneStep[] = [
-  { id: "start", lane: "you", kind: "start", x: 119.5 },
-  { id: "split", lane: "planner", label: "Split into tasks", x: 162.5, duration: 2.1 },
-  { id: "fix", lane: "coder", label: "Fix invoice rounding", x: 284.5, duration: 4.4 },
-  { id: "changelog", lane: "writer", label: "Draft the changelog", x: 284.5, duration: 2.23 },
+  { id: "start", lane: "you", kind: "start", x: 118.5 },
+  { id: "split", lane: "planner", label: "Split into tasks", description: "Two tasks: fix the rounding in invoice totals, and a changelog entry for it.", x: 162.5, duration: 2.2 },
+  { id: "fix", lane: "coder", label: "Fix invoice rounding", description: "Rounds once per invoice instead of per line – PR #482, 3 files, tests added.", x: 285, duration: 4.4 },
+  { id: "changelog", lane: "writer", label: "Draft the changelog", description: "“Invoice totals now match your line items to the cent.”", x: 285, duration: 4 },
   { id: "review", lane: "reviewer", label: "Review PR #482", x: 407, duration: 1.8 },
-  { id: "approve", lane: "you", kind: "gate", label: "Approve deploy", x: 536, requiresApproval: true },
-  { id: "deploy", lane: "vercel", label: "Deploy to production", x: 593.5, duration: 1.8 },
-  { id: "end", lane: "you", kind: "end", x: 745.5 },
+  { id: "approve", lane: "you", kind: "gate", label: "Approve deploy", x: 534, requiresApproval: true },
+  { id: "deploy", lane: "vercel", label: "Deploy to production", x: 593, duration: 1.8 },
+  { id: "end", lane: "you", kind: "end", label: "Shipped", x: 744.5 },
 ];
 
 const edges: SwimlaneEdge[] = [
@@ -56,6 +85,7 @@ const meta = {
     steps,
     edges,
     autoPlay: true,
+    entrance: true,
     speed: 1,
     runningLabel: "Running",
     waitingLabel: "Waiting",
@@ -81,6 +111,12 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/handoff-swimlanes-dark.mp4`). */
 export const Overview: Story = {};
+
+/** A lane's detail panel open: what it is, its status and its hand-offs. */
+export const LanePanel: Story = { args: { autoPlay: false, initialTime: 3.3, defaultSelectedAgent: "coder", entrance: false } };
+
+/** The start step's panel open. */
+export const StepPanel: Story = { args: { autoPlay: false, initialTime: 3.3, defaultSelectedStep: "start", entrance: false } };
 
 /** Frozen mid-run: the plan is split, the coder and writer work in parallel. */
 export const Parallel: Story = { args: { autoPlay: false, initialTime: 3.3 } };

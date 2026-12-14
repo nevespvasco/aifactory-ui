@@ -135,3 +135,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   (`ThreatModelLabels`); node `kind`, `personalData`, `facts`; edge `name`, `dataClass`, `crossing`, `protection`,
   `handling`; new export `ThreatModelPixels`. `flows` defaults to the edge count. Selecting a node or flow opens a
   details panel and pauses the trace.
+- `HandoffSwimlanes`: agent `kind`, `description`, `lightColor`; step `description`; `selectedAgent` /
+  `defaultSelectedAgent` / `onSelectedAgentChange`, `selectedStep` / `defaultSelectedStep` / `onSelectedStepChange`,
+  `formatTaskCount`, `entrance`, new labels (`stepDone` kept, unused). Lanes and steps are buttons that open a detail
+  panel.
