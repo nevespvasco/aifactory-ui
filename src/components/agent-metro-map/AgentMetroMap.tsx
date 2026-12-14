@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { cubicBezier, useReducedMotion } from "motion/react";
 import { Popover } from "radix-ui";
 import { X } from "lucide-react";
@@ -128,6 +128,10 @@ const PAD_X = 34;
 const PAD_TOP = 52;
 const PAD_BOTTOM = 52;
 const TRACKING = "tracking-[-0.15px]";
+const WHITE62 = "color-mix(in srgb, var(--color-white) 62%, transparent)";
+/** Station ring: the line colour (or white for a hand-off) once reached, a quiet mix of it with the surface before. */
+const ringColor = (color: string, shared: boolean, reached: boolean) =>
+  shared ? (reached ? WHITE62 : `color-mix(in srgb, ${WHITE62} 40%, var(--color-surface))`) : reached ? color : `color-mix(in srgb, ${color} 30%, var(--color-surface))`;
 const ease = cubicBezier(0.45, 0, 0.3, 1);
 
 interface Pt { x: number; y: number }
@@ -381,7 +385,7 @@ export function AgentMetroMap({
                       onLineSelect?.(l);
                     }}
                     className={cn(
-                      "flex h-7 items-center gap-[7px] rounded-[7px] bg-[#2c2c2f] pl-[9px] pr-2 text-xs font-medium text-white/90 outline-none transition-[opacity,box-shadow] [transition-duration:260ms,200ms] [transition-timing-function:ease,cubic-bezier(0.32,0.72,0.24,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5b8def]",
+                      "flex h-7 items-center gap-[7px] rounded-[7px] bg-[#2c2c2f] pl-[9px] pr-2 text-xs font-medium text-white/90 outline-none transition-[opacity,box-shadow] [transition-duration:260ms,200ms] [transition-timing-function:ease] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5b8def]",
                       TRACKING,
                       pointed === l.id || detail === l.id || focusLine === l.id ? "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_3px_rgb(0_0_0/0.5)]" : "ring-card-soft",
                       dimmed(l.id) && "opacity-45",
@@ -427,7 +431,7 @@ export function AgentMetroMap({
               <div className="flex h-[22px] items-center gap-1.5 pl-0.5">
                 <span aria-hidden className="grid size-4 shrink-0 grid-cols-3 place-content-center place-items-center gap-[1.5px]">
                   {Array.from({ length: 9 }, (_, i) => (
-                    <i key={i} className="size-[3px] animate-[ui-ammc-pixel_1.2s_ease-in-out_infinite_both] rounded-[1px]" style={{ background: openTrain.line.color, animationDelay: `${((i % 3) + Math.floor(i / 3)) * 0.12}s` }} />
+                    <i key={i} className="size-[3px] rounded-[1px]" style={{ background: openTrain.line.color }} />
                   ))}
                 </span>
                 <h4 id={`${panelId}-title`} className={cn("m-0 text-[13px] font-medium leading-5 text-white", TRACKING)}>
@@ -455,13 +459,13 @@ export function AgentMetroMap({
                   const color = openTrain.line.color;
                   const label = stations.find((s) => s.id === st.id)?.label ?? st.id;
                   return (
-                    <li key={`${st.id}-${k}`} aria-current={now ? "step" : undefined} className="relative flex h-[22px] items-center pl-[21px]">
+                    <li key={`${st.id}-${k}`} aria-current={now ? "step" : undefined} className={cn("relative flex h-[22px] items-center pl-[21px] transition-colors", reached ? "text-white/90" : "text-white/46")}>
                       <span
                         aria-hidden
-                        className="absolute left-[2px] top-1/2 size-[11px] -translate-y-1/2 rounded-full bg-[#2c2c2f]"
+                        className="absolute left-[2px] top-1/2 size-[11px] -translate-y-1/2 rounded-full bg-[#2c2c2f] transition-[color,box-shadow]"
                         style={{ boxShadow: `inset 0 0 0 2.5px ${reached ? color : tint(color, 30)}` }}
                       />
-                      <span className={cn("text-xs leading-[18px]", TRACKING, reached ? "text-white/90" : "text-white/46", now && "font-medium")}>{label}</span>
+                      <span className={cn("text-xs leading-[18px] transition-colors", TRACKING, now && "font-medium")}>{label}</span>
                       {now && (
                         <span className={cn("ml-2 inline-flex h-[18px] items-center rounded-[5px] bg-[#4d8dff]/14 px-1.5 text-[11px] leading-none text-[#7fb0ff]", TRACKING)}>
                           {t.now}
@@ -479,12 +483,12 @@ export function AgentMetroMap({
       <div ref={fit.ref} className="relative mt-4" style={{ width: model.width - 1, height: model.height, ...fit.style }}>
         <svg width={model.width} height={model.height} className="absolute left-0 top-0 max-w-none overflow-visible" role="group" aria-label={t.map}>
           {trains.map((b, li) => (
-            <g key={b.line.id} fill="none" strokeLinecap="round" strokeLinejoin="round" className={cn(animated && "animate-[ui-fade_0.5s_ease_backwards]")}
+            <g key={b.line.id} fill="none" strokeLinecap="round" strokeLinejoin="round" className={cn("transition-opacity duration-[260ms]", dimmed(b.line.id) && "opacity-25", animated && "animate-[ui-fade_0.5s_ease_backwards]")}
               style={animated ? { animationDelay: `${0.08 + 0.09 * li}s` } : undefined}
             >
-              <path d={b.d} stroke={b.line.color} strokeOpacity={0.28 * (dimmed(b.line.id) ? 0.25 : 1)} strokeWidth={1.5} className="transition-[stroke-opacity] duration-[260ms]" />
+              <path d={b.d} stroke={b.line.color} strokeOpacity={0.28} strokeWidth={1.5} />
               {b.started && b.dist > 0 && (
-                <path d={b.d} stroke={b.line.color} strokeOpacity={dimmed(b.line.id) ? 0.25 : 1} strokeWidth={2} pathLength={b.total} strokeDasharray={`${b.dist} ${b.total}`} className="transition-[stroke-opacity] duration-[260ms]" />
+                <path d={b.d} stroke={b.line.color} strokeWidth={2} pathLength={b.total} strokeDasharray={`${b.dist} ${b.total}`} />
               )}
               {b.moving && (() => {
                 const p = at(b, b.dist);
@@ -499,7 +503,6 @@ export function AgentMetroMap({
             const shared = (model.count.get(s.id) ?? 0) > 1;
             const owner = model.built.find((b) => b.stationAt.some((st) => st.id === s.id));
             const color = owner?.line.color ?? "#888";
-            const onOpen = openTrain?.stationAt.some((st) => st.id === s.id) ?? false;
             const fade = emphasis !== null && !model.built.some((b) => b.line.id === emphasis && b.stationAt.some((st) => st.id === s.id));
             const grow = emphasis !== null && !fade;
             return (
@@ -522,13 +525,10 @@ export function AgentMetroMap({
                   cx={p.x}
                   cy={p.y}
                   r={5}
-                  fill={onOpen ? "#2c2c2f" : "#1c1c1e"}
-                  stroke={hit ? (shared ? "#d6d6da" : color) : shared ? "#5c5c61" : color}
-                  strokeOpacity={hit || shared ? 1 : 0.4}
                   strokeWidth={2}
                   opacity={fade ? 0.35 : 1}
-                  style={{ transformBox: "fill-box", transformOrigin: "center", transform: grow ? "scale(1.2)" : undefined }}
-                  className={cn("transition-[stroke,stroke-opacity,opacity,transform] [transition-duration:300ms,300ms,260ms,200ms] [transition-timing-function:ease,ease,ease,cubic-bezier(0.32,0.72,0.24,1)] group-hover:[stroke-opacity:1] group-focus-visible:stroke-[#5b8def] group-focus-visible:[stroke-opacity:1]", animated && "animate-[ui-fade_0.4s_ease_0.3s_backwards]")}
+                  style={{ "--st": ringColor(color, shared, !!hit), transformBox: "fill-box", transformOrigin: "center", transform: grow ? "scale(1.15)" : undefined } as CSSProperties}
+                  className={cn("fill-surface [stroke:var(--st)] transition-[stroke,opacity,transform] [transition-duration:200ms,260ms,200ms] [transition-timing-function:ease,ease,cubic-bezier(0.32,0.72,0.24,1)] group-focus-visible:[stroke:#5b8def]", animated && "animate-[ui-fade_0.4s_ease_0.3s_backwards]")}
                 />
                 {!hit && !shared && <circle cx={p.x} cy={p.y} r={4} fill={color} fillOpacity={fade ? 0.04 : 0.12} className="transition-[fill-opacity] duration-[260ms]" />}
               </g>
@@ -543,17 +543,17 @@ export function AgentMetroMap({
             const owner = model.built.find((b) => b.stationAt.some((st) => st.id === s.id));
             const fade = emphasis !== null && !model.built.some((b) => b.line.id === emphasis && b.stationAt.some((st) => st.id === s.id));
             return (
-              <span
-                key={s.id}
-                className={cn(
-                  "absolute whitespace-nowrap rounded-[4px] bg-surface px-[3px] text-xs/4 font-medium transition-[color,opacity] [transition-duration:200ms,260ms]",
-                  TRACKING,
-                  heading ? "text-white" : hit ? "text-white/90" : "text-white/46",
-                  fade && "opacity-45",
-                )}
-                style={labelBox(s, p)}
-              >
-                {s.label}
+              <span key={s.id} className={cn("absolute size-0 transition-opacity duration-[260ms]", fade && "opacity-35")} style={{ left: p.x, top: p.y }}>
+                <span
+                  className={cn(
+                    "absolute whitespace-nowrap rounded-[4px] bg-surface px-[3px] text-xs/4 font-medium transition-colors duration-200",
+                    TRACKING,
+                    heading ? "text-white" : hit ? "text-white/90" : "text-white/46",
+                  )}
+                  style={labelBox(s, { x: 0, y: 0 })}
+                >
+                  {s.label}
+                </span>
               </span>
             );
           })}
@@ -565,10 +565,9 @@ export function AgentMetroMap({
             <span
               key={b.line.id}
               aria-hidden
-              className={cn("pointer-events-none absolute grid size-5 -translate-x-1/2 -translate-y-1/2 grid-cols-3 place-content-start place-items-start gap-px rounded-[6px] p-[5px] bg-[#2c2c2f] transition-opacity duration-[260ms]", dimmed(b.line.id) && "opacity-30")}
+              className={cn("pointer-events-none absolute left-0 top-0 grid size-5 grid-cols-3 place-content-start place-items-start gap-px rounded-[6px] p-[5px] bg-[#2c2c2f] transition-opacity duration-[260ms]", dimmed(b.line.id) && "opacity-30")}
               style={{
-                left: p.x,
-                top: p.y,
+                transform: `translate(${p.x - 10}px, ${p.y - 10}px)`,
                 backgroundImage: `linear-gradient(color-mix(in srgb, ${b.line.color} 13%, transparent), color-mix(in srgb, ${b.line.color} 13%, transparent))`,
                 boxShadow: `0 0 0 0.5px color-mix(in srgb, ${b.line.color} 42%, transparent), 0 1px 3px rgb(0 0 0 / 0.08)`,
                               }}

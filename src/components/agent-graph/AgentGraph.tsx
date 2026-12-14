@@ -67,7 +67,7 @@ export interface AgentGraphPulse {
   label?: string;
   /** When the pulse arrives, the agent it reaches starts working on this activity. */
   starts?: string;
-  /** Milliseconds between the pulse's arrival and the agent starting on `starts` (picking the job up). Default 0. */
+  /** Milliseconds between the pulse's arrival and the agent starting on `starts` (picking the job up); negative starts it before the pulse lands. Default 0. */
   startsDelay?: number;
 }
 
@@ -230,7 +230,7 @@ const KEYFRAMES = `
 @keyframes ui-agent-graph-breathe { 0%, 100% { box-shadow: 0 0 0 5px rgb(79 176 254 / 0.16); } 50% { box-shadow: 0 0 0 6px rgb(79 176 254 / 0.1); } }
 @keyframes ui-agent-graph-halo { from { opacity: 0.9; } to { opacity: 0; } }
 @keyframes ui-agent-graph-turn { to { --ui-agent-graph-a: 360deg; } }
-@keyframes ui-agent-graph-rise { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+@keyframes ui-agent-graph-rise { from { opacity: 0; transform: translateY(4px) scale(0.98); } to { opacity: 1; transform: none; } }
 `;
 const R = 8;
 
@@ -425,7 +425,7 @@ export function AgentGraph({
       const travel = pulseDuration * 1000;
       if (p.starts) {
         const to = (p.reverse ?? p.kind === "answer") ? e.from : e.to;
-        timers.current.push(window.setTimeout(() => setLive((l) => ({ ...l, [to]: p.starts as string })), travel + (p.startsDelay ?? 0)));
+        timers.current.push(window.setTimeout(() => setLive((l) => ({ ...l, [to]: p.starts as string })), Math.max(0, travel + (p.startsDelay ?? 0))));
       }
       setNodeCalls((c) => ({
         ...c,
@@ -442,17 +442,11 @@ export function AgentGraph({
       };
       const payer = pays(src) ? src : pays(dst) ? dst : undefined;
       if (pays(src) && kind !== "answer")
-        timers.current.push(
-          window.setTimeout(
-            () =>
-              setOutgoing((o) => {
-                const list = o[src] ?? [];
-                const at = list.findIndex(([id]) => id === dst);
-                return { ...o, [src]: at < 0 ? [...list, [dst, 1]] : list.map((x, i) => (i === at ? [x[0], x[1] + 1] : x)) };
-              }),
-            travel,
-          ),
-        );
+        setOutgoing((o) => {
+          const list = o[src] ?? [];
+          const at = list.findIndex(([id]) => id === dst);
+          return { ...o, [src]: at < 0 ? [...list, [dst, 1]] : list.map((x, i) => (i === at ? [x[0], x[1] + 1] : x)) };
+        });
       if (payer)
         setSpend((s) => ({
           ...s,
@@ -464,14 +458,17 @@ export function AgentGraph({
         [dst]: [{ key, dir: "from" as const, peer: src, label: p.label, kind }, ...(l[dst] ?? [])].slice(0, LOG_MAX),
       }));
     };
+    const t0 = performance.now();
+    let due = 0;
     const next = () => {
       const p = activity[step.current % activity.length];
+      due += p.delay ?? (step.current === 0 ? startDelay : interval);
       id = window.setTimeout(
         () => {
           fire();
           next();
         },
-        p.delay ?? (step.current === 0 ? startDelay : interval),
+        Math.max(0, due - (performance.now() - t0)),
       );
     };
     next();
@@ -726,7 +723,7 @@ export function AgentGraph({
                     )}
                     style={{
                       ...box,
-                      transform: open?.id === n.id ? "scale(1.065)" : undefined,
+                      transform: open?.id === n.id ? "scale(1.06)" : undefined,
                     }}
                   >
                     <span className="flex items-center justify-center [&>svg]:size-full" style={{ width: t.icon, height: t.icon }}>
@@ -869,7 +866,7 @@ function NodeDetails({ ref, node, nodes, edges, byId, canvas, status, activity, 
           onClose();
         }
       }}
-      className="absolute z-10 flex flex-col gap-2.5 rounded-[10px] bg-[#232326] p-2.5 shadow-[0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)] light:bg-[#fff] light:shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_12px_28px_-10px_rgb(0_0_0/0.18)] animate-[ui-agent-graph-rise_0.22s_cubic-bezier(0.32,0.72,0.24,1)_both]"
+      className="absolute z-10 flex flex-col gap-2.5 rounded-[10px] bg-[#232326] p-2.5 shadow-[0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)] light:bg-[#fff] light:shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_12px_28px_-10px_rgb(0_0_0/0.18)] animate-[ui-agent-graph-rise_0.2s_cubic-bezier(0.32,0.72,0.24,1)_both]"
       style={{ left, top, width: POP_W, visibility: h ? undefined : "hidden" }}
     >
       <div className="flex h-[30px] items-center gap-2">
