@@ -117,3 +117,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `dailyUsage` gets `(avg, name, unit)`. Tabs are a radiogroup.
 - `SelfReviewLoop`: `ReviewRound.summary`, `labels.roundSummary`.
 - `SetupGuide`: `multiple`, `sequential`.
+- `AgentQueue`: `arrivalTimes`, `onJobClick`, `AgentQueueJob.kind`, labels. Workers beyond `concurrency` are no longer
+  drawn (no dimmed "Off" row).
+- `AgentTree`: label `tree`; default `toggle` and `card` copy.

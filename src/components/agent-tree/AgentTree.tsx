@@ -51,8 +51,10 @@ export interface AgentTreeLabels {
   seconds: (seconds: number) => string;
   /** Cost shown for a tiny amount; `formatted` is the formatted minimum amount, e.g. "<$0.01". */
   lessThan: (formatted: string) => string;
-  /** Accessible name of the sub-agent toggle. */
+  /** Accessible name of the sub-agent toggle; `count` is the number of direct sub-agents while open and of all hidden descendants while folded. */
   toggle: (open: boolean, count: number, name: string) => string;
+  /** Accessible name of the tree. Defaults to the title. */
+  tree?: string;
 }
 
 export interface AgentTreeProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -88,14 +90,14 @@ export interface AgentTreeProps extends Omit<HTMLAttributes<HTMLElement>, "title
 
 const defaultLabels: AgentTreeLabels = {
   status: { running: "Running", done: "Done", "needs-you": "Needs you", failed: "Failed", queued: "Queued" },
-  card: (name, status) => `${name}, ${status}`,
+  card: (name, status) => `${name}: ${status}`,
   agents: (n) => `${n} ${n === 1 ? "agent" : "agents"}`,
   running: (n) => `${n} running`,
   needYou: (n) => `${n} ${n === 1 ? "needs" : "need"} you`,
   seconds: (s) => `${s}s`,
   lessThan: (formatted) => `<${formatted}`,
-  toggle: (open, count, name) => `${open ? "Hide" : "Show"} ${count} sub-agents of ${name}`,
-};
+  toggle: (open, count, name) => (open ? `Fold the sub-agents of ${name}` : `Show ${count} sub-agents of ${name}`),
+  };
 
 interface Flat extends Omit<AgentTreeNode, "children"> {
   parentId: string | null;
@@ -115,33 +117,37 @@ function flatten(root: AgentTreeNode) {
 
 const BLUE = "#59a8e3";
 const CARD_W = 216;
-const GAP = 40;
+const COL_W = 248;
+const GAP = 8;
 
 const statusCls: Record<AgentTreeStatus, string> = {
-  running: "bg-[#152a47] text-[#7ec2ff]",
-  done: "bg-[#163525] text-[#6cca96]",
-  "needs-you": "bg-[#4f2608] text-[#feb662]",
-  failed: "bg-[#3d2a26] text-[#ff8f81]",
-  queued: "bg-[#262628] text-[#9b9ba0]",
+  running: "bg-[#0077ff]/23 text-[#70b8ff]",
+  done: "bg-[#00f04a]/12 text-[#5fc88a]",
+  "needs-you": "bg-[#fb6a00]/14 text-[#ffb35c]",
+  failed: "bg-[#ff3523]/17 text-[#ff8a7a]",
+  queued: "bg-white/8 text-fg-soft",
 };
 
 function StatusBadge({ status, label }: { status: AgentTreeStatus; label: string }) {
-  const m = { label, cls: statusCls[status] };
   return (
-    <span key={status} className={cn("inline-flex h-[1.1875rem] shrink-0 animate-fade-in items-center gap-[0.375rem] rounded-[0.3125rem] px-[0.375rem] text-[0.6875rem] font-medium", m.cls)}>
+    <span key={status} className={cn("inline-flex h-[18px] shrink-0 items-center gap-[3.5px] rounded-[4px] pl-1 pr-1.5 text-[11px] font-medium", statusCls[status])}>
       {status === "running" && (
-        <svg viewBox="0 0 10 10" className="size-[0.5625rem] animate-spin-slow" aria-hidden>
-          <circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" strokeOpacity=".3" strokeWidth="1.4" />
-          <path d="M5 1a4 4 0 0 1 4 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+        <svg viewBox="0 0 10 10" className="size-[13.5px] animate-[spin_0.9s_linear_infinite]" aria-hidden>
+          <circle cx="5" cy="5" r="3.2" fill="none" stroke="currentColor" strokeOpacity=".3" strokeWidth="1.1" />
+          <path d="M5 1.8a3.2 3.2 0 0 1 3.2 3.2" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
         </svg>
       )}
-      {status === "done" && <Check className="size-[0.625rem]" strokeWidth={2.5} aria-hidden />}
-      {status === "needs-you" && <Clock className="size-[0.625rem]" strokeWidth={2.25} aria-hidden />}
-      {status === "failed" && <X className="size-[0.625rem]" strokeWidth={2.5} aria-hidden />}
-      {m.label}
+      {status === "done" && <Check className="size-[13.5px]" strokeWidth={2.5} aria-hidden />}
+      {status === "needs-you" && <Clock className="size-[13.5px]" strokeWidth={2.25} aria-hidden />}
+      {status === "failed" && <X className="size-[13.5px]" strokeWidth={2.5} aria-hidden />}
+      {label}
     </span>
   );
 }
+
+const shine =
+  "bg-[linear-gradient(90deg,rgb(255_255_255/0.9)_0%,rgb(255_255_255/0.9)_40%,#fff_50%,rgb(255_255_255/0.9)_60%,rgb(255_255_255/0.9)_100%)] bg-[length:250%_100%] bg-clip-text [-webkit-text-fill-color:transparent]";
+const shineOn = "animate-[ui-shine_1.1s_linear_infinite]";
 
 const Port = ({ className }: { className?: string }) => (
   <span aria-hidden className={cn("absolute z-10 size-[0.4375rem] rounded-full border-[1.5px] bg-canvas", className)} style={{ borderColor: BLUE }} />
@@ -181,7 +187,7 @@ export function AgentTree({
       }).format(n));
   const money = (n: number) => (n > 0 && n < 0.005 ? text.lessThan(fmtMoney(0.01)) : fmtMoney(n));
   const uid = useId();
-  const fit = useFitScale<HTMLDivElement>(728);
+  const fit = useFitScale<HTMLDivElement>(760);
   const [nodes, setNodes] = useState(() => flatten(root));
   const [collapsed, setCollapsed] = useControllableState<string[]>({ value: collapsedIds, defaultValue: defaultCollapsedIds, onChange: onCollapsedIdsChange });
 
@@ -232,46 +238,47 @@ export function AgentTree({
 
   const card = (n: Flat) => {
     const open = !collapsed.includes(n.id);
+    const descendants = (id: string): number => nodes[id]!.childIds.reduce((a, c) => a + 1 + descendants(c), 0);
     return (
       <article
-        aria-label={text.card(n.name, text.status[n.status])}
-        className="relative flex h-[7rem] w-[13.5rem] shrink-0 flex-col rounded-[0.625rem] border border-line bg-[#1c1c1e] p-[0.625rem] pb-[0.5625rem] shadow-card transition-colors duration-200 ease-out-quint hover:border-line-strong"
+        className="relative h-28 w-[216px] shrink-0 rounded-md bg-card p-2.5 ring-card"
       >
         <div className="flex items-start gap-2">
-          <span aria-hidden className="mt-[0.1875rem] flex size-[1.375rem] shrink-0 items-center justify-center rounded-[0.375rem] border border-line text-[0.8125rem] text-fg [&_svg]:size-[0.8125rem]">
+          <span aria-hidden className="mt-1 flex size-[22px] shrink-0 items-center justify-center rounded-sm bg-card text-[13px] text-white/62 ring-card [&_svg]:size-[13px]">
             {n.icon}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[0.8125rem] font-medium leading-[1.0625rem] text-fg">{n.name}</p>
-            <p className="truncate text-[0.6875rem] leading-[0.875rem] text-[#8f8f91]">{n.model}</p>
+            <p className="truncate text-[13px] font-medium leading-4 text-white">{n.name}</p>
+            <p className="truncate text-[11px] leading-[14px] text-subtle">{n.model}</p>
           </div>
           <StatusBadge status={n.status} label={text.status[n.status]} />
         </div>
-        <p className="mt-[0.375rem] line-clamp-2 text-[0.75rem] leading-4 text-[#b4b4b6]">
+        <p className="mt-1.5 line-clamp-2 text-[12px] leading-[15.6px] text-fg-soft">
           {n.tools && n.tools.length > 0 && (
-            <span aria-hidden className="mr-[0.375rem] inline-flex h-[0.9375rem] translate-y-[0.125rem] items-center gap-[0.125rem] rounded-[0.25rem] border border-line px-[0.125rem] text-[0.65625rem] text-fg [&_svg]:size-[0.65625rem]">
+            <span aria-hidden className="mr-1.5 inline-flex -space-x-1 align-top">
               {n.tools.map((t, i) => (
-                <span key={i} className="flex">{t}</span>
+                <span key={i} className="relative flex size-4 items-center justify-center rounded-[4px] bg-card text-white ring-card [&_svg]:size-2.5">{t}</span>
               ))}
             </span>
           )}
           {n.task}
         </p>
-        <div className="mt-auto flex h-[1.125rem] items-center justify-between text-[0.71875rem]">
-          <p className="tabular-nums text-[#8b8b8d]">
-            <span className="font-medium text-[#f3f3f5]">{money(totals[n.id] ?? 0)}</span> · {text.seconds(n.seconds ?? 0)}
+        <div className="absolute inset-x-2.5 bottom-2 flex h-5 items-center justify-between text-[11px] tabular-nums">
+          <p className="text-subtle">
+            <span className={cn("font-medium text-fg", shine, n.status === "running" && shineOn)}>{money(totals[n.id] ?? 0)}</span>
+            <span> · {text.seconds(n.seconds ?? 0)}</span>
           </p>
           {n.childIds.length > 0 && (
             <button
               type="button"
               aria-expanded={open}
               aria-controls={`${uid}-${n.id}`}
-              aria-label={text.toggle(open, n.childIds.length, n.name)}
+              aria-label={text.toggle(open, open ? n.childIds.length : descendants(n.id), n.name)}
               onClick={() => toggle(n.id)}
-              className="-mr-1 inline-flex h-5 items-center gap-1 rounded-sm px-1 tabular-nums text-[#8b8b8d] transition-colors duration-150 ease-out-quint hover:bg-raised hover:text-fg"
+              className={cn("inline-flex h-5 items-center gap-0.5 rounded-[5px] pl-1.5 pr-1 font-medium transition-colors duration-[160ms] hover:bg-white/8 hover:text-fg", open ? "text-subtle" : "bg-white/8 text-fg")}
             >
-              {n.childIds.length}
-              <ChevronDown className={cn("size-[0.6875rem] transition-transform duration-200 ease-out-quint", !open && "-rotate-90")} strokeWidth={1.75} />
+              {open ? n.childIds.length : `+${descendants(n.id)}`}
+              <ChevronDown className={cn("size-3 transition-transform duration-[220ms] ease-grow", !open && "-rotate-90")} strokeWidth={1.75} aria-hidden />
             </button>
           )}
         </div>
@@ -283,19 +290,21 @@ export function AgentTree({
   const branch = (n: Flat): ReactNode => {
     if (n.childIds.length === 0 || collapsed.includes(n.id)) return null;
     return (
-      <ul id={`${uid}-${n.id}`} className="relative ml-8 mt-3 flex flex-col gap-3">
+      <ul id={`${uid}-${n.id}`} role="group" className="relative mt-3 flex flex-col gap-3 pl-8">
         {n.childIds.map((cid, i) => {
           const c = nodes[cid]!;
           const last = i === n.childIds.length - 1;
           return (
-            <li key={cid} className="relative animate-slide-up" style={{ animationDuration: "0.35s" }}>
+            <li key={cid} role="none" className="relative">
               <span aria-hidden className="absolute -left-[0.734375rem] -top-3 h-8 w-[0.734375rem] rounded-bl-[0.5rem] border-b-[1.5px] border-l-[1.5px]" style={{ borderColor: BLUE }} />
               {!last && <span aria-hidden className="absolute -bottom-3 -left-[0.734375rem] top-3 w-[1.5px]" style={{ background: BLUE }} />}
-              <div className="relative w-fit">
-                {card(c)}
-                {c.childIds.length > 0 && !collapsed.includes(c.id) && <Port className="-bottom-[0.21875rem] left-[1.09375rem]" />}
+              <div role="treeitem" aria-label={text.card(c.name, text.status[c.status])} aria-expanded={c.childIds.length ? !collapsed.includes(c.id) : undefined}>
+                <div className="relative w-fit animate-[ui-agent-tree-rise_0.36s_cubic-bezier(0.32,0.72,0.24,1)_0.16s_both]">
+                  {card(c)}
+                  {c.childIds.length > 0 && !collapsed.includes(c.id) && <Port className="-bottom-[0.21875rem] left-[1.09375rem]" />}
+                </div>
+                {branch(c)}
               </div>
-              {branch(c)}
             </li>
           );
         })}
@@ -304,10 +313,11 @@ export function AgentTree({
   };
 
   const kids = collapsed.includes(rootNode.id) ? [] : rootNode.childIds;
-  const rowW = kids.length * CARD_W + Math.max(0, kids.length - 1) * GAP;
-  const cx = (i: number) => i * (CARD_W + GAP) + CARD_W / 2;
+  const rowW = kids.length * COL_W + Math.max(0, kids.length - 1) * GAP;
+  const cx = (i: number) => i * (COL_W + GAP) + CARD_W / 2;
+  const mid = kids.length ? (cx(0) + cx(kids.length - 1)) / 2 : rowW / 2;
   const busPath = (i: number) => {
-    const from = rowW / 2;
+    const from = mid;
     const to = cx(i);
     const d = to - from;
     const r = Math.min(8, Math.abs(d) / 2);
@@ -317,13 +327,13 @@ export function AgentTree({
   };
 
   return (
-    <section {...props} aria-labelledby={`${uid}-title`} className={cn("w-[47.5rem] max-w-full", className)}>
-      <header className="flex h-6 items-center gap-[0.625rem] pl-1 pr-[0.125rem]">
-        {icon && <span aria-hidden className="flex text-[#47b1ff] [&_svg]:size-[0.8125rem]">{icon}</span>}
-        <h3 id={`${uid}-title`} className="text-[0.8125rem] font-medium text-fg">{title}</h3>
-        <p className="ml-auto flex items-center gap-[0.6875rem] text-[0.75rem] tabular-nums text-[#909092]" aria-live="off">
+    <section {...props} aria-labelledby={`${uid}-title`} className={cn("w-[760px] max-w-full", className)}>
+      <header className="flex h-6 items-center gap-[9px] pl-px">
+        {icon && <span aria-hidden className="flex text-[#4fb0fe] [&_svg]:size-3.5">{icon}</span>}
+        <h3 id={`${uid}-title`} className="text-[13px] font-medium text-white">{title}</h3>
+        <p className="ml-auto flex items-center gap-2.5 text-[12px] tabular-nums text-subtle" aria-live="off">
           <span>{text.agents(all.length)}</span>
-          {running > 0 && <span className="text-[#7fb2f3]">{text.running(running)}</span>}
+          {running > 0 && <span className="text-[#70b8ff]">{text.running(running)}</span>}
           {waiting.length > 0 && (
             <button
               type="button"
@@ -334,12 +344,21 @@ export function AgentTree({
               <ChevronDown className="size-[0.6875rem]" strokeWidth={2} aria-hidden />
             </button>
           )}
-          <span className="ml-[0.5rem] text-[0.78125rem] text-[#f3f3f5]">{money(totals[root.id] ?? 0)}</span>
+          <span className={cn("ml-[9.5px] font-medium text-fg", shine, running > 0 && shineOn)}>{money(totals[root.id] ?? 0)}</span>
         </p>
       </header>
 
-      <div ref={fit.ref} className="mt-[0.875rem] flex w-[45.5rem] max-w-full flex-col items-center" style={fit.style}>
-        <div className="relative">
+      <div ref={fit.ref} role="tree" aria-label={text.tree ?? title} className="mt-3.5 flex w-[760px] max-w-full flex-col" style={fit.style}>
+        <style href="ui-agent-tree-keys" precedence="default">
+          {"@keyframes ui-agent-tree-rise{from{opacity:0;transform:translateY(6px) scale(.98)}}"}
+        </style>
+        <div
+          role="treeitem"
+          aria-label={text.card(rootNode.name, text.status[rootNode.status])}
+          aria-expanded={kids.length ? true : undefined}
+          className="relative self-start animate-[ui-agent-tree-rise_0.36s_cubic-bezier(0.32,0.72,0.24,1)_both] transition-[margin-left] duration-[350ms] ease-out-quint"
+          style={{ marginLeft: `calc(50% - ${rowW / 2}px + ${mid - CARD_W / 2}px)` }}
+        >
           {card(rootNode)}
           {kids.length > 0 && <Port className="-bottom-[0.21875rem] left-1/2 -translate-x-1/2" />}
         </div>
@@ -357,21 +376,25 @@ export function AgentTree({
                   d={busPath(i)}
                   stroke={BLUE}
                   strokeWidth="1.5"
-                  className="animate-fade-in"
+                  pathLength={1}
+                  strokeDasharray={1}
+                  className="animate-[ui-draw_0.42s_cubic-bezier(0.32,0.72,0.24,1)_both]"
                   style={{ d: `path("${busPath(i)}")`, transition: "d 350ms cubic-bezier(0.22,1,0.36,1)" } as React.CSSProperties}
                 />
               ))}
             </svg>
-            <ul className="flex items-start" style={{ gap: GAP }}>
+            <ul role="group" className="flex items-start" style={{ gap: GAP }}>
               {kids.map((cid) => {
                 const c = nodes[cid]!;
                 return (
-                  <li key={cid} className="w-[13.5rem] shrink-0 animate-slide-up" style={{ animationDuration: "0.35s" }}>
-                    <div className="relative">
-                      {card(c)}
-                      {c.childIds.length > 0 && !collapsed.includes(c.id) && <Port className="-bottom-[0.21875rem] left-[1.09375rem]" />}
+                  <li key={cid} role="none" className="w-[248px] shrink-0">
+                    <div role="treeitem" aria-label={text.card(c.name, text.status[c.status])} aria-expanded={c.childIds.length ? !collapsed.includes(c.id) : undefined}>
+                      <div className="relative w-fit animate-[ui-agent-tree-rise_0.36s_cubic-bezier(0.32,0.72,0.24,1)_0.16s_both]">
+                        {card(c)}
+                        {c.childIds.length > 0 && !collapsed.includes(c.id) && <Port className="-bottom-[0.21875rem] left-[1.09375rem]" />}
+                      </div>
+                      {branch(c)}
                     </div>
-                    {branch(c)}
                   </li>
                 );
               })}

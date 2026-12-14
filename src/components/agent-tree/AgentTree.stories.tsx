@@ -33,7 +33,7 @@ const scraper: AgentTreeNode = {
 };
 const analyst: AgentTreeNode = {
   id: "analyst", name: "Analyst", model: "Sonnet 5.5", icon: <ClaudeIcon />, status: "running",
-  task: "Summarize 120 G2 reviews that mention price", tools: [<HubSpotIcon />, <NotionIcon />], costPerSecond: 0.003,
+  task: "Summarize 120 G2 reviews that mention price", tools: [<HubSpotIcon />, <NotionIcon />], costPerSecond: 0.0022,
 };
 const tester: AgentTreeNode = {
   id: "tester", name: "Tester", model: "GPT-6 Mini", icon: <OpenAIIcon />, status: "running",
@@ -43,11 +43,11 @@ const tester: AgentTreeNode = {
 const orchestrator: AgentTreeNode = {
   id: "orchestrator", name: "Orchestrator", model: "Opus 5.5", icon: <ClaudeIcon />, status: "running",
   task: "Launch the new pricing page by Friday", tools: [<SlackIcon />, <NotionIcon />, <GitHubIcon />],
-  cost: 0.055, costPerSecond: 0.011, seconds: 5,
+  cost: 0.055, costPerSecond: 0.0114, seconds: 5,
 };
 
-/** The recording runs the agents' clocks at about 8× real time; one agent-second is 125ms. */
-const at = (agentSecond: number) => (agentSecond - 5) * 125;
+/** The recording runs the agents' clocks at about 6.9× real time; one agent-second is 145ms. */
+const at = (agentSecond: number) => Math.round((agentSecond - 5) * 145);
 const events: AgentTreeEvent[] = [
   { afterMs: at(6), type: "spawn", parentId: "orchestrator", node: researcher },
   { afterMs: at(11), type: "spawn", parentId: "orchestrator", node: writer },
@@ -88,7 +88,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/agent-tree-dark.mp4`): the orchestrator spawns six sub-agents while costs and clocks run. */
 export const Overview: Story = {
-  args: { root: orchestrator, live: true, clockSpeed: 8, events },
+  args: { root: orchestrator, live: true, clockSpeed: 6.9, events },
   render: (args) => (
     <div className="min-h-[550px] max-w-full">
       <AgentTree {...args} />
