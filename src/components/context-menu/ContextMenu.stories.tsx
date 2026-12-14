@@ -80,7 +80,7 @@ function FilesDemo({ openOn, modal, onSelect }: { openOn?: string; modal?: boole
   };
   return (
     <ContextMenu items={spaceItems} onSelect={handle(null)} modal={modal}>
-      <section ref={ref} aria-label="Run files" className="w-[400px] max-w-full rounded-[10px] bg-[#141416] ring-card">
+      <section ref={ref} aria-label="Run files" className="w-[400px] max-w-full rounded-[10px] bg-[#141416] ring-card light:bg-[#fff]">
         <div className="flex h-12 items-center gap-2 px-4">
           <h3 className="m-0 text-[10px] font-medium uppercase tracking-[0.5px] text-muted">Files</h3>
           <span className="text-xs tabular-nums text-white/28">{files.length}</span>
@@ -106,7 +106,7 @@ function FilesDemo({ openOn, modal, onSelect }: { openOn?: string; modal?: boole
                     selected === f.id && "bg-white/7 hover:bg-white/7",
                   )}
                 >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-white/6 [&_svg]:size-4 [&_svg]:stroke-[1.6]">{f.icon}</span>
+                  <span className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-white/6 light:bg-white/3.5 [&_svg]:size-4 [&_svg]:stroke-[1.6]">{f.icon}</span>
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="flex items-center gap-1.5 text-[13px] font-medium leading-4 text-white">
                       <span className="truncate">{f.name}</span>

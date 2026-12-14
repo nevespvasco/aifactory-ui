@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { Archive, ArrowDownAZ, Atom, Bell, Bot, ChevronDown, CircleDollarSign, Clock, Copy, Ellipsis, FlaskConical, FolderClosed, Link, Goal, Repeat2, Timer, Trash2 } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { DropdownMenu, type DropdownMenuEntry } from "./DropdownMenu";
 
 const folders = ["Evals", "Agents", "Experiments", "Archive"];
@@ -60,10 +61,12 @@ function RunsDemo({ defaultOpen, modal, onSelect }: { defaultOpen?: boolean; mod
   const [sort, setSort] = useState<SortKey>("newest");
   const [status, setStatus] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(defaultOpen ? initialRuns[0].id : null);
+  const [activeId, setActiveId] = useState<string | null>(openId);
   const patch = (id: string, change: Partial<Run>) => setRuns((rs) => rs.map((r) => (r.id === id ? { ...r, ...change } : r)));
   const sorted = [...runs].sort((a, b) => compare(sort, a, b));
   const handle = (run: Run) => (id: string) => {
     onSelect?.(id);
+    setActiveId(null);
     if (id === "rerun") setStatus(`Rerun queued for ${run.name}`);
     if (id === "duplicate") setStatus(`${run.name} duplicated`);
     if (id === "copy-link") setStatus("Link copied");
@@ -72,17 +75,18 @@ function RunsDemo({ defaultOpen, modal, onSelect }: { defaultOpen?: boolean; mod
   const sortLabel = sortOptions.find((o) => o.id === sort)?.label;
   return (
     <div className="w-[400px] max-w-full pb-[140px]">
-      <section aria-label="Runs" className="rounded-[10px] bg-[#141416] ring-card">
+      <section aria-label="Runs" className="rounded-[10px] bg-[#141416] ring-card light:bg-[#fff]">
         <div className="flex h-11 items-center justify-between px-4 pt-1">
           <h3 className="m-0 text-[10px] font-medium uppercase tracking-[0.5px] text-muted">Runs</h3>
           <DropdownMenu
             items={sortOptions.map((o) => ({ type: "radio" as const, id: o.id, label: o.label, icon: o.icon, checked: o.id === sort, onSelect: () => setSort(o.id) }))}
             header={<div className="px-2.5 pb-[5px] pt-1.5 text-xs font-medium leading-[15px] text-white/28">Sort by</div>}
             sideOffset={4}
+            onOpenChange={(o) => o && setActiveId(null)}
           >
             <button
               type="button"
-              className="-mr-2 flex h-7 items-center gap-1 rounded-[6px] px-2 text-[13px] font-medium text-fg outline-none hover:bg-white/7 data-[state=open]:bg-white/7"
+              className="-mr-2 flex h-7 items-center gap-1 rounded-[6px] px-2 text-[13px] font-medium text-fg outline-none hover:bg-white/7 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/30 data-[state=open]:bg-white/7"
             >
               <span className="font-normal text-muted">Sort:</span> {sortLabel}
               <ChevronDown aria-hidden className="size-[13px] text-muted" />
@@ -92,7 +96,7 @@ function RunsDemo({ defaultOpen, modal, onSelect }: { defaultOpen?: boolean; mod
         <ul className="m-0 list-none p-0">
           {sorted.map((r) => (
             <li key={r.id} className="flex h-14 items-center gap-3 pl-4 pr-2 shadow-[inset_0_0.5px_0_0_rgb(255_255_255/0.08)]">
-              <span className="grid size-7 shrink-0 place-items-center rounded-[7px] bg-white/6 text-white/60 [&_svg]:size-[15px] [&_svg]:stroke-[1.6]">{r.icon}</span>
+              <span className="grid size-7 shrink-0 place-items-center rounded-[7px] bg-white/6 text-white/60 light:bg-white/4 [&_svg]:size-[15px] [&_svg]:stroke-[1.6]">{r.icon}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-medium leading-5 text-white">{r.name}</span>
                 <span className="block truncate text-xs leading-4 tabular-nums text-muted">
@@ -106,13 +110,16 @@ function RunsDemo({ defaultOpen, modal, onSelect }: { defaultOpen?: boolean; mod
                 })}
                 onSelect={handle(r)}
                 open={openId === r.id}
-                onOpenChange={(o) => setOpenId((cur) => (o ? r.id : cur === r.id ? null : cur))}
+                onOpenChange={(o) => {
+                  setOpenId((cur) => (o ? r.id : cur === r.id ? null : cur));
+                  if (o) setActiveId(r.id);
+                }}
                 modal={modal}
               >
                 <button
                   type="button"
                   aria-label={`Actions for ${r.name}`}
-                  className="grid size-7 place-items-center rounded-[6px] text-muted outline-none data-[state=open]:bg-white/7 data-[state=open]:text-fg"
+                  className={cn("grid size-7 place-items-center rounded-[6px] text-muted outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/30", activeId === r.id && "bg-white/7 text-fg")}
                 >
                   <Ellipsis className="size-4" />
                 </button>

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { DropdownMenu as Radix } from "radix-ui";
 import { cn } from "@/lib/cn";
 
@@ -109,7 +109,7 @@ function Keyframes() {
 }
 
 const surface =
-  "min-w-[10.5rem] rounded-xl bg-surface p-1 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_12px_32px_-8px_rgb(0_0_0/0.6)] outline-none";
+  "min-w-[10.5rem] rounded-xl bg-surface p-1 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_12px_32px_-8px_rgb(0_0_0/0.6)] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.1),0_12px_32px_-8px_rgb(0_0_0/0.16)] outline-none";
 
 const contentAnim =
   surface + " z-50 outline-none origin-[var(--radix-dropdown-menu-content-transform-origin)] data-[state=open]:animate-[ui-dmc-in_0.22s_cubic-bezier(0.22,1,0.36,1)_both]";
@@ -117,18 +117,52 @@ const subAnim =
   surface + " z-50 outline-none origin-[var(--radix-dropdown-menu-content-transform-origin)] data-[state=open]:animate-[ui-dmc-in-side_0.16s_cubic-bezier(0.22,1,0.36,1)_both]";
 
 const itemClass =
-  "group relative flex h-8 shrink-0 cursor-default select-none items-center gap-[9.5px] rounded-[8px] pl-[10.5px] pr-2.5 text-[13px] text-fg-soft outline-none " +
+  "group relative flex h-8 shrink-0 cursor-default select-none items-center gap-[9px] rounded-[8px] px-2.5 text-[13px] text-fg-soft outline-none " +
   "transition-colors duration-120 data-[highlighted]:text-fg data-[state=open]:text-fg data-[state=checked]:font-medium data-[state=checked]:text-fg " +
   "data-[disabled]:pointer-events-none data-[disabled]:opacity-40";
 
 const iconClass =
-  "grid size-[15px] shrink-0 place-items-center text-subtle transition-colors duration-120 group-data-[highlighted]:text-fg group-data-[state=open]:text-fg group-data-[state=checked]:text-fg [&_svg]:size-[15px] [&_svg]:shrink-0 [&_svg]:stroke-[1.6]";
+  "grid size-4 shrink-0 place-items-center text-subtle transition-colors duration-120 group-data-[highlighted]:text-fg group-data-[state=open]:text-fg group-data-[state=checked]:text-fg [&_svg]:size-[15px] [&_svg]:shrink-0 [&_svg]:stroke-[1.6]";
 
-const dangerClass = "text-[#ff6b5f] data-[highlighted]:text-[#ff6b5f]";
+const dangerClass = "text-[#ff6b5f] data-[highlighted]:text-[#ff6b5f] light:text-[#f04438] light:data-[highlighted]:text-[#f04438]";
+
+/** Hands the theme of the place the menu opens from to its portalled surfaces, so a themed subtree keeps its look. */
+const InheritTheme = createContext<(el: HTMLElement | null) => void>(() => {});
+
+function useInheritTheme() {
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const inherit = useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    for (const attr of ["data-theme", "data-style"]) {
+      const value = triggerRef.current?.closest(`[${attr}]`)?.getAttribute(attr);
+      if (value) el.setAttribute(attr, value);
+      else el.removeAttribute(attr);
+    }
+  }, []);
+  const setTrigger = useCallback((el: HTMLElement | null) => {
+    triggerRef.current = el;
+  }, []);
+  return { setTrigger, inherit };
+}
 
 function MenuList({ label, children }: { label?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [mark, setMark] = useState<{ top: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const list = ref.current;
+    if (!list) return;
+    const update = () => {
+      const el = list.querySelector<HTMLElement>("[data-highlighted]") ?? list.querySelector<HTMLElement>("[aria-haspopup][data-state=open]");
+      setMark((m) => (el ? (m?.top === el.offsetTop && m.height === el.offsetHeight ? m : { top: el.offsetTop, height: el.offsetHeight }) : null));
+    };
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(list, { subtree: true, attributes: true, attributeFilter: ["data-highlighted", "data-state"] });
+    return () => observer.disconnect();
+  }, []);
   return (
-    <div role="menu" aria-label={label} className="flex flex-col gap-px">
+    <div ref={ref} role="menu" aria-label={label} className="relative flex flex-col gap-px">
+      {mark && <span aria-hidden className="pointer-events-none absolute inset-x-0 rounded-[8px] bg-white/6" style={{ top: mark.top, height: mark.height }} />}
       {children}
     </div>
   );
@@ -147,6 +181,7 @@ function CheckMark() {
 }
 
 function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (id: string) => void }) {
+  const inherit = useContext(InheritTheme);
   return (
     <>
       {items.map((entry, i) => {
@@ -166,7 +201,7 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
         const inner = (
           <>
             {entry.icon !== undefined && (
-              <span aria-hidden className={cn(iconClass, danger && "text-[#ff6b5f] group-data-[highlighted]:text-[#ff6b5f]")}>
+              <span aria-hidden className={cn(iconClass, danger && "text-[#ff6b5f] group-data-[highlighted]:text-[#ff6b5f] light:text-[#f04438] light:group-data-[highlighted]:text-[#f04438]")}>
                 {entry.icon}
               </span>
             )}
@@ -225,7 +260,7 @@ function Entries({ items, onSelect }: { items: DropdownMenuEntry[]; onSelect?: (
                 </svg>
               </Radix.SubTrigger>
               <Radix.Portal>
-                <Radix.SubContent role="presentation" sideOffset={8} alignOffset={-4} className={subAnim}>
+                <Radix.SubContent ref={inherit} role="presentation" sideOffset={8} alignOffset={-4} className={subAnim}>
                   <Keyframes />
                   <MenuList label={entry.label}>
                     <Entries items={entry.items} onSelect={onSelect} />
@@ -271,27 +306,31 @@ export function DropdownMenu({
   contentClassName,
   labels,
 }: DropdownMenuProps) {
+  const { setTrigger, inherit } = useInheritTheme();
   return (
     <Radix.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} modal={modal}>
-      <Radix.Trigger asChild disabled={disabled}>
+      <Radix.Trigger ref={setTrigger} asChild disabled={disabled}>
         {children}
       </Radix.Trigger>
-      <Radix.Portal>
-        <Radix.Content
-          role="presentation"
-          side={side}
-          align={align}
-          sideOffset={sideOffset}
-          collisionPadding={8}
-          className={cn(contentAnim, contentClassName)}
-        >
-          <Keyframes />
-          {header}
-          <MenuList label={labels?.menu}>
-            <Entries items={items} onSelect={onSelect} />
-          </MenuList>
-        </Radix.Content>
-      </Radix.Portal>
+      <InheritTheme.Provider value={inherit}>
+        <Radix.Portal>
+          <Radix.Content
+            ref={inherit}
+            role="presentation"
+            side={side}
+            align={align}
+            sideOffset={sideOffset}
+            collisionPadding={8}
+            className={cn(contentAnim, contentClassName)}
+          >
+            <Keyframes />
+            {header}
+            <MenuList label={labels?.menu}>
+              <Entries items={items} onSelect={onSelect} />
+            </MenuList>
+          </Radix.Content>
+        </Radix.Portal>
+      </InheritTheme.Provider>
     </Radix.Root>
   );
 }

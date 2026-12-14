@@ -340,3 +340,8 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   taller.
 - `RunningNow`: `portal` (default true).
 - `DecisionCard`: option rows take the hover look on keyboard focus.
+- `FlowBuilder`: `selectedId` / `defaultSelectedId` / `onSelectedChange`, `stepTypes` + `onPickStep` (a "+" opens a step
+  menu; `onAddStep` still fires), `onRemoveStep`, `onMoveStep` (Remove button; ↑↓, ⌫, Esc), `animateIn`; new labels.
+  The canvas itself is no longer a tab stop (its cards are).
+- `ContextMenu`, `DropdownMenu`: portalled content carries the trigger's `data-theme` / `data-style`; light values for
+  the surface shadow and danger colour.
