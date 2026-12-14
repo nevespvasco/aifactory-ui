@@ -246,3 +246,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `CaseModel`: `openItemId` / `defaultOpenItemId` / `onOpenItemChange` (details popover; the run pauses while it is
   open), `onItemClick`, `leadIn`, `handoff`, `intro`, `CaseTask.glyph` (`CaseGlyph` with `lightColor`), popover and
   live-region labels; `labels.pending` and `labels.reached` are deprecated (unused).
+- `AgentFlameGraph`: `selectedId` / `defaultSelectedId` / `onSelectedIdChange` (clicking a block opens a details
+  popover), `playbackRate`, `FlameSpan.model`, `.tokensPerSecond`, `.costPerSecond`; new labels `search`, `failed`,
+  `statusRunning`/`statusFailed`/`statusDone`, `total`, `self`, `details`; `plot` takes a crumb argument. Default copy
+  follows the reference ("Size blocks by", "Time/Tokens/Cost", "Search blocks").

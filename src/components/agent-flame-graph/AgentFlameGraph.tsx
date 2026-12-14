@@ -1,5 +1,14 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { ToggleGroup } from "radix-ui";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { Play, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -10,7 +19,7 @@ export type FlameMetric = "time" | "tokens" | "cost";
 export interface FlameSpan {
   /** Stable id. */
   id: string;
-  /** Name shown inside the block when it is wide enough (and always in its tooltip). */
+  /** Name shown inside the block when it is wide enough (and in its accessible name). */
   label?: string;
   /** What the span is: sub-agent, model call, tool call, failed tool call, or anything else. */
   kind: FlameSpanKind;
@@ -25,10 +34,19 @@ export interface FlameSpan {
    * (e.g. `["010", "111", "111"]`).
    */
   glyph?: string[];
-  /** Tokens used by the span (defaults to its share of the run total by duration). */
+  /** Model an agent runs on, shown in its details ("Agent · claude-opus-4.5"). Defaults to its first model call. */
+  model?: string;
+  /**
+   * Tokens used by the span. Agents without it add up their children. When no span of the run has tokens,
+   * blocks take their share of the run total by duration.
+   */
   tokens?: number;
-  /** Cost of the span (defaults to its share of the run total by duration). */
+  /** Cost of the span (same rules as `tokens`). */
   cost?: number;
+  /** Tokens added per second while the span runs (on top of `tokens`). */
+  tokensPerSecond?: number;
+  /** Cost added per second while the span runs (on top of `cost`). */
+  costPerSecond?: number;
   /** Nested spans, drawn one row below. */
   children?: FlameSpan[];
 }
@@ -39,7 +57,7 @@ export interface AgentFlameGraphLabels {
   live: string;
   /** Accessible name of the metric switch. */
   metric: string;
-  /** Names of the three metrics (button text). */
+  /** Names of the three metrics (button text, and the token and cost rows of the details). */
   metrics: Record<FlameMetric, string>;
   /** Accessible name of the zoom breadcrumb. */
   zoom: string;
@@ -49,14 +67,30 @@ export interface AgentFlameGraphLabels {
   hint: string;
   /** Default placeholder of the search field (when `searchPlaceholder` is not set). */
   searchPlaceholder: string;
-  /** Unit after the token count in the header ("136.2K tokens"). */
+  /** Accessible name of the search field. */
+  search: string;
+  /** Unit after the token count ("136.2K tokens"). */
   tokens: string;
-  /** Accessible name of the plot. */
-  plot: (title: string) => string;
-  /** Names of the span kinds, used when a span has no `label`. */
+  /** Accessible name of the plot, from the run title and the current breadcrumb. */
+  plot: (title: string, crumb?: string) => string;
+  /** Names of the span kinds, used in accessible names and the details. */
   kinds: Record<FlameSpanKind, string>;
-  /** Suffix of a running span's accessible description. */
+  /** Suffix of a running span's accessible name. */
   running: string;
+  /** Suffix of a failed span's accessible name. */
+  failed: string;
+  /** Status shown in the details of a running span. */
+  statusRunning: string;
+  /** Status shown in the details of a failed span. */
+  statusFailed: string;
+  /** Status shown in the details of a finished span. */
+  statusDone: string;
+  /** Row of the details: the span's whole duration. */
+  total: string;
+  /** Row of the details: time not spent in child spans. */
+  self: string;
+  /** Accessible name of the details popover. */
+  details: (name: string) => string;
 }
 
 export interface AgentFlameGraphProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "onSelect"> {
@@ -66,19 +100,21 @@ export interface AgentFlameGraphProps extends Omit<HTMLAttributes<HTMLDivElement
   root: FlameSpan;
   /** Seconds elapsed in the run (the playhead). With `live` + `autoPlay` this is the starting value. */
   elapsed: number;
-  /** Total tokens used so far. */
+  /** Total tokens used so far (defaults to the root span's tokens). */
   tokens?: number;
-  /** Total cost so far, in `currency` units. */
+  /** Total cost so far, in `currency` units (defaults to the root span's cost). */
   cost?: number;
   /** The run is still in progress: shows the Live badge and the playhead. */
   live?: boolean;
-  /** Advance the playhead in real time while `live`. */
+  /** Advance the playhead while `live`, one step every 100 ms. */
   autoPlay?: boolean;
-  /** Tokens added per second while playing. */
+  /** Run seconds per real second while playing. */
+  playbackRate?: number;
+  /** Tokens added per second to `tokens` while playing. */
   tokensPerSecond?: number;
-  /** Cost added per second while playing. */
+  /** Cost added per second to `cost` while playing. */
   costPerSecond?: number;
-  /** Controlled metric of the segmented control. */
+  /** Controlled metric that sizes the blocks. */
   metric?: FlameMetric;
   /** Initial metric when uncontrolled. */
   defaultMetric?: FlameMetric;
@@ -96,13 +132,19 @@ export interface AgentFlameGraphProps extends Omit<HTMLAttributes<HTMLDivElement
   defaultZoomId?: string | null;
   /** Called when the zoomed span changes. */
   onZoomIdChange?: (zoomId: string | null) => void;
+  /** Id of the span whose details are open, `null` for none (controlled). */
+  selectedId?: string | null;
+  /** Initial open details when uncontrolled. */
+  defaultSelectedId?: string | null;
+  /** Called when the details open on another span or close. */
+  onSelectedIdChange?: (selectedId: string | null) => void;
   /** Search text (controlled). */
   query?: string;
   /** Initial search text when uncontrolled. */
   defaultQuery?: string;
   /** Called when the search text changes. */
   onQueryChange?: (query: string) => void;
-  /** Called when a block is clicked (the graph also zooms to it). */
+  /** Called when a block is clicked (the graph also zooms to it and opens its details). */
   onSpanSelect?: (span: FlameSpan) => void;
   /** ISO 4217 currency code of `cost`. */
   currency?: string;
@@ -112,7 +154,7 @@ export interface AgentFlameGraphProps extends Omit<HTMLAttributes<HTMLDivElement
   formatCost?: (amount: number) => string;
   /** Formats every token count. Defaults to "136.2K". */
   formatTokens?: (tokens: number) => string;
-  /** Formats every duration given in seconds. Defaults to "1m 5s". */
+  /** Formats every duration given in seconds. Defaults to "3.9s", "17s", "1m 35s". */
   formatDuration?: (seconds: number) => string;
   /** Minimum number of rows the plot reserves. */
   minRows?: number;
@@ -121,80 +163,110 @@ export interface AgentFlameGraphProps extends Omit<HTMLAttributes<HTMLDivElement
 }
 
 const ROW = 22;
-const BAR = 20;
-const AXIS = 23.5;
+const AXIS = 24;
+const TICK_MS = 100;
+const HEADROOM = 1.06;
+const GROW = "cubic-bezier(0.32,0.72,0,1)";
 
 const kindStyle: Record<FlameSpanKind, string> = {
-  agent: "bg-[#2c2c2e] border-[#3b3b3e] text-fg",
-  model: "bg-[#2c2b45] border-[#46436a] text-[#b4b0f5]",
-  tool: "bg-[#1f3038] border-[#2b4a55] text-[#6cc3d6]",
-  error: "bg-[#46201f] border-[#70302d] text-[#f07a6e]",
-  other: "bg-[#2c2c2e] border-[#3b3b3e] text-muted",
+  agent:
+    "bg-[linear-gradient(rgb(255_255_255/0.07),rgb(255_255_255/0.07))] [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.14)] light:bg-[linear-gradient(rgb(0_0_0/0.043),rgb(0_0_0/0.043))] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.1)]",
+  model:
+    "bg-[linear-gradient(rgb(129_129_255/0.16),rgb(129_129_255/0.16))] [box-shadow:inset_0_0_0_0.5px_rgb(129_129_255/0.38)] text-[#b9b9ff] light:bg-[linear-gradient(rgb(91_91_214/0.1),rgb(91_91_214/0.1))] light:[box-shadow:inset_0_0_0_0.5px_rgb(91_91_214/0.3)] light:text-[#4a4ac2]",
+  tool:
+    "bg-[linear-gradient(rgb(56_178_224/0.13),rgb(56_178_224/0.13))] [box-shadow:inset_0_0_0_0.5px_rgb(56_178_224/0.36)] text-[#7fcdec] light:bg-[linear-gradient(rgb(0_123_172/0.086),rgb(0_123_172/0.086))] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_123_172/0.28)] light:text-[#007bac]",
+  error:
+    "bg-[linear-gradient(rgb(255_53_35/0.17),rgb(255_53_35/0.17))] [box-shadow:inset_0_0_0_0.5px_rgb(255_107_95/0.4)] text-[#ff8a7a] light:bg-[linear-gradient(rgb(245_43_0/0.094),rgb(245_43_0/0.094))] light:[box-shadow:inset_0_0_0_0.5px_rgb(215_36_0/0.34)] light:text-[rgb(215_36_0/0.855)]",
+  other:
+    "bg-[linear-gradient(rgb(255_255_255/0.07),rgb(255_255_255/0.07))] [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.14)] text-white/62 light:bg-[linear-gradient(rgb(0_0_0/0.043),rgb(0_0_0/0.043))] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.1)]",
 };
 
 const defaultLabels: AgentFlameGraphLabels = {
   live: "Live",
-  metric: "Metric",
-  metrics: { time: "time", tokens: "tokens", cost: "cost" },
+  metric: "Size blocks by",
+  metrics: { time: "Time", tokens: "Tokens", cost: "Cost" },
   zoom: "Zoom",
   run: "Run",
   hint: "Click a block to zoom in",
   searchPlaceholder: "Search",
+  search: "Search blocks",
   tokens: "tokens",
-  plot: (title) => `${title} flame graph`,
-  kinds: { agent: "agent", model: "model", tool: "tool", error: "error", other: "other" },
+  plot: (title, crumb = "Run") => `${title} – ${crumb}`,
+  kinds: { agent: "Agent", model: "LLM call", tool: "Tool call", error: "Tool call", other: "Span" },
   running: "running",
+  failed: "failed",
+  statusRunning: "Running",
+  statusFailed: "Failed",
+  statusDone: "Done",
+  total: "Total",
+  self: "Self",
+  details: (name) => `${name} details`,
 };
 
 const defaultFormatDuration = (s: number) => {
-  const t = Math.max(0, Math.floor(s));
+  if (s < 10) return `${Math.max(0, s).toFixed(1)}s`;
+  const t = Math.round(s);
   if (t < 60) return `${t}s`;
   const m = Math.floor(t / 60);
   const r = t % 60;
   return r ? `${m}m ${r}s` : `${m}m`;
 };
-const defaultFormatTokens = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}K` : `${Math.round(n)}`);
+const defaultFormatTokens = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}K` : `${Math.round(n)}`);
 
-const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
-const tickStep = (span: number) => STEPS.find((s) => span / s <= 7) ?? 7200;
+const TIME_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+const timeStep = (span: number) => TIME_STEPS.find((s) => span / s <= 7) ?? 7200;
+const valueStep = (span: number) => {
+  for (let p = Math.pow(10, Math.floor(Math.log10(Math.max(span, 1e-9)) - 1)); ; p *= 10)
+    for (const m of [1, 2, 5]) if (span / (m * p) <= 7) return m * p;
+};
+const NICE = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+const niceCeil = (v: number) => {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  return (NICE.find((n) => n * p >= v - 1e-9) ?? 10) * p;
+};
 
-/** 12px pixel-dot avatar for agent spans. */
+/** 12px pixel-dot avatar for agent spans; cells blink in a diagonal wave while the agent runs. */
 function PixelGlyph({ rows, pulse }: { rows: string[]; pulse?: boolean }) {
+  const grid = [...Array(3 - Math.min(3, rows.length)).fill("000"), ...rows.slice(-3)];
   return (
-    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden className="shrink-0">
-      {rows.flatMap((row, y) =>
-        [...row].map((c, x) =>
+    <span aria-hidden className="relative size-3 shrink-0">
+      {grid.flatMap((row, r) =>
+        [...row.padEnd(3, "0")].slice(0, 3).map((c, x) =>
           c === "0" ? null : (
-            <rect
-              key={`${x}-${y}`}
-              x={x * 4.250}
-              y={y * 4.250 + (3 - rows.length) * 4.250}
-              width="3.200"
-              height="3.200"
-              rx="0.6"
-              fill="#4d84ea"
-              opacity={c === "." ? 0.4 : 1}
-              className={pulse ? "animate-pulse-soft" : undefined}
-              style={pulse ? { animationDelay: `${((x * 3 + y * 5) % 7) * -0.23}s` } : undefined}
+            <i
+              key={`${x}-${r}`}
+              className={cn(
+                "absolute size-[3px] rounded-[1px] bg-[#4d8dff]/85 light:bg-[rgb(0_96_226/0.78)]",
+                c === "." && "opacity-40",
+                pulse && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]",
+              )}
+              style={{ left: x * 4.5, top: r * 4.5, animationDelay: pulse ? `${(x + r) * 0.12}s` : undefined }}
             />
           ),
         ),
       )}
-    </svg>
+    </span>
   );
 }
 
-interface Laid {
+interface Node {
   span: FlameSpan;
   depth: number;
   start: number;
   end: number;
   live: boolean;
+  tokens?: number;
+  cost?: number;
+  children: Node[];
+  parent?: Node;
+  x0: number;
+  x1: number;
 }
 
 /**
  * Flame graph of an agent run: nested agents, model calls and tool calls on a time axis, with a live
- * playhead, a metric switch, search, and click-to-zoom.
+ * playhead, a metric switch that resizes the blocks, search, click-to-zoom and span details.
  */
 export function AgentFlameGraph({
   title,
@@ -204,6 +276,7 @@ export function AgentFlameGraph({
   cost,
   live = false,
   autoPlay = true,
+  playbackRate = 1,
   tokensPerSecond = 0,
   costPerSecond = 0,
   metric: metricProp,
@@ -215,11 +288,14 @@ export function AgentFlameGraph({
   zoomId: zoomIdProp,
   defaultZoomId = null,
   onZoomIdChange,
+  selectedId: selectedIdProp,
+  defaultSelectedId = null,
+  onSelectedIdChange,
   query: queryProp,
   defaultQuery = "",
   onQueryChange,
   onSpanSelect,
-  minRows = 9,
+  minRows = 10,
   currency = "USD",
   locale,
   formatCost: formatCostProp,
@@ -237,73 +313,112 @@ export function AgentFlameGraph({
   const [metric, setMetric] = useControllableState<FlameMetric>({ value: metricProp, defaultValue: defaultMetric, onChange: onMetricChange });
   const [query, setQuery] = useControllableState({ value: queryProp, defaultValue: defaultQuery, onChange: onQueryChange });
   const [zoomId, setZoomId] = useControllableState<string | null>({ value: zoomIdProp, defaultValue: defaultZoomId, onChange: onZoomIdChange });
+  const [selectedId, setSelectedId] = useControllableState<string | null>({
+    value: selectedIdProp,
+    defaultValue: defaultSelectedId,
+    onChange: onSelectedIdChange,
+  });
   // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original output);
   // grouping stays off in that case because the original `toFixed(2)` never grouped.
   const formatCost =
     formatCostProp ??
-    ((n: number) =>
-      new Intl.NumberFormat(locale ?? "en-US", {
+    ((n: number) => {
+      const digits = n > 0 && n < 0.01 ? 3 : 2;
+      return new Intl.NumberFormat(locale ?? "en-US", {
         style: "currency",
         currency,
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
         useGrouping: locale !== undefined,
-      }).format(n));
+      }).format(n);
+    });
 
-  // Playhead: real-time while live. Timers (not rAF) so it also advances in background tabs.
+  // Playhead: one step every 100 ms while live (timers, so it also advances in background tabs).
   const [extra, setExtra] = useState(0);
   useEffect(() => {
     setExtra(0);
     if (!live || !autoPlay) return;
-    const t0 = Date.now();
-    const id = window.setInterval(() => setExtra((Date.now() - t0) / 1000), 33);
+    const id = window.setInterval(() => setExtra((e) => e + (TICK_MS / 1000) * playbackRate), TICK_MS);
     return () => window.clearInterval(id);
-  }, [live, autoPlay, elapsed]);
+  }, [live, autoPlay, elapsed, playbackRate]);
   const now = elapsed + extra;
 
-  // Flatten the tree; spans that have not started yet are hidden, running ones follow the playhead.
-  const laid = useMemo(() => {
-    const out: Laid[] = [];
-    const walk = (s: FlameSpan, depth: number) => {
-      if (s.start > now) return;
-      const isLive = live && (s.end === undefined || s.end > now);
-      out.push({ span: s, depth, start: s.start, end: Math.min(s.end ?? now, now), live: isLive });
-      s.children?.forEach((c) => walk(c, depth + 1));
+  // Labels fade in once mounted; a block shows once it has width.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const { nodes, top } = useMemo(() => {
+    const out: Node[] = [];
+    const walk = (s: FlameSpan, depth: number, parent?: Node): Node | null => {
+      if (s.start > now) return null;
+      const end = Math.min(s.end ?? now, now);
+      const n: Node = { span: s, depth, start: s.start, end, live: live && (s.end === undefined || s.end > now), children: [], parent, x0: 0, x1: 0 };
+      out.push(n);
+      for (const c of s.children ?? []) {
+        const k = walk(c, depth + 1, n);
+        if (k) n.children.push(k);
+      }
+      // A running span with a known end has used its share so far; an open one adds its rate.
+      const share = live && s.end !== undefined && s.end > now ? Math.max(0, now - s.start) / Math.max(1e-9, s.end - s.start) : 1;
+      const own = (base: number | undefined, rate: number | undefined) =>
+        base === undefined && !rate ? undefined : (base ?? 0) * share + (rate ?? 0) * Math.max(0, end - s.start);
+      const sum = (key: "tokens" | "cost") =>
+        n.children.some((c) => c[key] !== undefined) ? n.children.reduce((a, c) => a + (c[key] ?? 0), 0) : undefined;
+      n.tokens = own(s.tokens, s.tokensPerSecond) ?? sum("tokens");
+      n.cost = own(s.cost, s.costPerSecond) ?? sum("cost");
+      return n;
     };
-    walk(root, 0);
-    return out;
+    const top = walk(root, 0);
+    return { nodes: out, top };
   }, [root, now, live]);
-  const rows = Math.max(minRows, ...laid.map((l) => l.depth + 1));
+  const rows = Math.max(minRows, ...nodes.map((n) => n.depth + 1));
 
-  // Time domain: fits the run with some headroom and re-fits when the playhead gets close to the edge.
-  const fit = (t: number, k: number) => Math.max(5, Math.round((t * k) / 5) * 5);
-  const [autoEnd, setAutoEnd] = useState(() => fit(elapsed, 1.09));
-  useEffect(() => setAutoEnd(fit(elapsed, 1.09)), [elapsed]);
+  const runTime = top ? top.end - top.start || 1 : 1;
+  const totalTokens = tokens !== undefined ? tokens + extra * tokensPerSecond : top?.tokens;
+  const totalCost = cost !== undefined ? cost + extra * costPerSecond : top?.cost;
+  const valueOf = (n: Node, m: FlameMetric) => {
+    if (m === "time") return n.end - n.start;
+    const v = m === "tokens" ? n.tokens : n.cost;
+    if (v !== undefined) return v;
+    if ((m === "tokens" ? top?.tokens : top?.cost) !== undefined) return 0;
+    const total = m === "tokens" ? totalTokens : totalCost;
+    return total === undefined ? 0 : ((n.end - n.start) / runTime) * total;
+  };
+
+  // Layout in metric units: time puts blocks where they ran, tokens and cost pack children left to right.
+  if (top) {
+    if (metric === "time") for (const n of nodes) [n.x0, n.x1] = [n.start, n.end];
+    else {
+      const place = (n: Node, x: number) => {
+        n.x0 = x;
+        n.x1 = x + valueOf(n, metric);
+        let c = x;
+        for (const k of n.children) {
+          place(k, c);
+          c = k.x1;
+        }
+      };
+      place(top, 0);
+    }
+  }
+
+  const zoomed = zoomId ? nodes.find((n) => n.span.id === zoomId) : undefined;
+  const fullEnd = niceCeil(((top?.x1 ?? 1) - (top?.x0 ?? 0)) * HEADROOM);
+  const domain: [number, number] = zoomed
+    ? [zoomed.x0, Math.max(zoomed.x1 + (zoomed.live && metric === "time" ? (zoomed.x1 - zoomed.x0) * 0.08 : 0), zoomed.x0 + 1e-6)]
+    : [top?.x0 ?? 0, (top?.x0 ?? 0) + fullEnd];
+
+  // A change of domain (re-fit, zoom, metric) moves every block with the long ease, also the running ones.
+  const domainKey = `${metric}:${domain[0].toFixed(6)}:${domain[1].toFixed(6)}`;
+  const [moving, setMoving] = useState(false);
+  const lastDomain = useRef(domainKey);
   useEffect(() => {
-    if (now > autoEnd * 0.95) setAutoEnd(fit(now, 1.26));
-  }, [now, autoEnd]);
-
-  const zoomed = zoomId ? laid.find((l) => l.span.id === zoomId) : undefined;
-  const target: [number, number] = zoomed
-    ? [zoomed.start, Math.max(zoomed.end, zoomed.start + 1) + (zoomed.live ? (zoomed.end - zoomed.start) * 0.08 : 0)]
-    : [0, autoEnd];
-
-  // Ease the visible domain towards the target (zoom and re-fit animate, ~0.5s).
-  const [view, setView] = useState<[number, number]>(target);
-  const targetRef = useRef(target);
-  targetRef.current = target;
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setView((v) => {
-        const [a, b] = targetRef.current;
-        if (Math.abs(v[0] - a) < 0.01 && Math.abs(v[1] - b) < 0.01) return v[0] === a && v[1] === b ? v : [a, b];
-        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-        const k = reduce ? 1 : 0.2;
-        return [v[0] + (a - v[0]) * k, v[1] + (b - v[1]) * k];
-      });
-    }, 33);
-    return () => window.clearInterval(id);
-  }, []);
+    if (lastDomain.current === domainKey) return;
+    lastDomain.current = domainKey;
+    setMoving(true);
+    const id = window.setTimeout(() => setMoving(false), 450);
+    return () => window.clearTimeout(id);
+  }, [domainKey]);
 
   const plotRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(732);
@@ -316,179 +431,384 @@ export function AgentFlameGraph({
     return () => ro.disconnect();
   }, []);
 
-  const scale = width / (view[1] - view[0]);
-  const x = (t: number) => (t - view[0]) * scale;
+  const scale = width / (domain[1] - domain[0]);
+  const x = (v: number) => (v - domain[0]) * scale;
 
-  const total = now - root.start || 1;
-  const totalTokens = (tokens ?? 0) + extra * tokensPerSecond;
-  const totalCost = (cost ?? 0) + extra * costPerSecond;
-  const unit = metric === "tokens" ? totalTokens / total : metric === "cost" ? totalCost / total : 1;
-  const formatMetric = (v: number) => (metric === "tokens" ? formatTokens(v) : metric === "cost" ? formatCost(v) : formatDuration(v));
-  const valueOf = (l: Laid) => {
-    if (metric === "tokens" && l.span.tokens !== undefined) return l.span.tokens;
-    if (metric === "cost" && l.span.cost !== undefined) return l.span.cost;
-    return (l.end - l.start) * unit;
+  const formatValue = (v: number, m: FlameMetric) => (m === "tokens" ? formatTokens(v) : m === "cost" ? formatCost(v) : formatDuration(v));
+  const tickLabel = (v: number) => {
+    if (Math.abs(v) < 1e-9) return "0";
+    if (metric === "time" && formatDuration === defaultFormatDuration && Number.isInteger(v) && v < 10) return `${v}s`;
+    return formatValue(v, metric);
   };
-
-  const step = tickStep(target[1] - target[0]);
+  const step = metric === "time" ? timeStep(domain[1] - domain[0]) : valueStep(domain[1] - domain[0]);
   const ticks: number[] = [];
-  for (let t = Math.ceil(view[0] / step) * step; t <= view[1] + 0.001; t += step) ticks.push(t);
+  for (let v = Math.ceil(domain[0] / step - 1e-9) * step; v < domain[1] - 1e-9; v += step) ticks.push(+v.toFixed(9));
 
   const q = query.trim().toLowerCase();
+  const nameOf = (s: FlameSpan) => s.label ?? t.kinds[s.kind];
+  const crumb = zoomed ? nameOf(zoomed.span) : rootLabel;
+  const titleText = typeof title === "string" ? title : rootLabel;
+  const ariaOf = (n: Node) => {
+    const s = n.span;
+    const parts = [nameOf(s), t.kinds[s.kind]];
+    if (n.live) parts.push(t.running);
+    if (s.kind === "error") parts.push(t.failed);
+    parts.push(formatDuration(n.end - n.start));
+    if (n.tokens !== undefined) parts.push(`${formatTokens(n.tokens)} ${t.tokens}`);
+    if (n.cost !== undefined) parts.push(formatCost(n.cost));
+    return parts.join(", ");
+  };
+
+  // Details popover: anchored at the pointer, under the clicked block.
+  const [anchorX, setAnchorX] = useState(0);
+  const selected = selectedId ? nodes.find((n) => n.span.id === selectedId) : undefined;
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!selectedId) return;
+    const close = (e: PointerEvent) => {
+      const el = e.target as Element | null;
+      if (el?.closest?.("[data-flame-block],[data-flame-details]") && rootRef.current?.contains(el)) return;
+      setSelectedId(null);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [selectedId, setSelectedId]);
+
+  const choose = (n: Node, ax: number) => {
+    setAnchorX(ax);
+    setZoomId(n.span.id === root.id ? null : n.span.id);
+    setSelectedId(n.span.id);
+    onSpanSelect?.(n.span);
+  };
+
+  // Roving focus over the blocks: arrows walk siblings and levels, Enter opens.
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const blockRefs = useRef(new Map<string, HTMLDivElement>());
+  const onBlockKey = (e: KeyboardEvent<HTMLDivElement>, n: Node) => {
+    const siblings = n.parent?.children ?? [n];
+    const i = siblings.indexOf(n);
+    const go = (m?: Node) => {
+      if (!m) return;
+      e.preventDefault();
+      setFocusId(m.span.id);
+      blockRefs.current.get(m.span.id)?.focus();
+    };
+    if (e.key === "ArrowRight") go(siblings[i + 1]);
+    else if (e.key === "ArrowLeft") go(siblings[i - 1]);
+    else if (e.key === "ArrowDown") go(n.children[0]);
+    else if (e.key === "ArrowUp") go(n.parent);
+    else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      choose(n, x(n.x0) + Math.max(0, x(n.x1) - x(n.x0)) / 2);
+    }
+  };
+  const tabId = focusId && nodes.some((n) => n.span.id === focusId) ? focusId : top?.span.id;
+
+  const metrics: FlameMetric[] = ["time", "tokens", "cost"];
+  const metricIndex = metrics.indexOf(metric);
+  const metricRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const selfOf = (n: Node) => {
+    const covered = n.children.reduce((a, c) => a + (c.end - c.start), 0);
+    return Math.max(0, n.end - n.start - covered);
+  };
+  const modelOf = (n: Node) => n.span.model ?? (n.span.kind === "agent" ? n.children.find((c) => c.span.kind === "model")?.span.label : undefined);
 
   return (
     <div
-      className={cn("w-[47.4375rem] max-w-full animate-[flame-in_0.5s_var(--ease-out-quint)_both] rounded-[0.875rem] border border-line bg-[#1c1c1e] text-[0.8125rem] leading-5", className)}
+      ref={rootRef}
+      className={cn("@container w-[756px] max-w-full rounded-[14px] bg-card ring-card", className)}
       onKeyDown={(e) => {
-        if (e.key === "Escape" && zoomId) setZoomId(null);
+        if (e.key !== "Escape") return;
+        if (selectedId) setSelectedId(null);
+        else if (zoomId) setZoomId(null);
       }}
       {...props}
     >
-      <style>{"@keyframes flame-in{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:blur(0)}}"}</style>
-      <div className="flex h-16 items-center justify-between border-b border-line px-4">
-        <div className="min-w-0">
+      <style href="ui-agent-flame-graph" precedence="default">
+        {
+          "@keyframes ui-agent-flame-graph-crumb{from{opacity:0;transform:translateX(-4px)}}@keyframes ui-agent-flame-graph-tip{from{opacity:0;transform:translateY(-4px) scale(0.97)}}@keyframes ui-agent-flame-graph-sweep{from{opacity:1;transform:translateX(-100%)}to{opacity:1;transform:translateX(100%)}}@keyframes ui-agent-flame-graph-glow{from{opacity:1}to{opacity:0}}"
+        }
+      </style>
+      <div className="flex min-h-16 items-center gap-4 px-4 py-3.5 @max-[520px]:flex-wrap">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h3 className="truncate text-sm font-medium leading-[1.125rem] text-fg">{title}</h3>
+            <h3 className="truncate text-[13px] font-medium leading-5 text-white/92 light:text-black/88">{title}</h3>
             {live && (
-              <span className="inline-flex h-[1.0625rem] items-center gap-[0.3125rem] rounded-[0.25rem] bg-[#14324e] px-1.5 text-xs font-medium text-[#6db1f5]">
-                <span aria-hidden className="size-[0.3125rem] animate-pulse-soft rounded-full bg-current" />
+              <span className="inline-flex h-[18px] shrink-0 items-center gap-[5px] rounded-[4px] bg-[#0077ff]/23 px-1.5 text-xs font-medium leading-4 text-[#70b8ff] light:bg-[rgb(0_143_245/0.098)] light:text-[rgb(0_109_203/0.95)]">
+                <span aria-hidden className="size-1.5 animate-[ui-pulse_1.4s_ease-in-out_infinite] rounded-[50%] bg-current" />
                 {t.live}
               </span>
             )}
           </div>
-          <p className="mt-px truncate text-xs leading-[1.0625rem] tracking-[0.01em] text-subtle tabular-nums">
+          <span
+            className={cn(
+              "block truncate text-xs leading-4 text-white/45 tabular-nums",
+              live &&
+                "animate-[ui-shine_1.4s_linear_infinite] bg-[linear-gradient(90deg,rgb(255_255_255/0.45)_0%,rgb(255_255_255/0.45)_44%,rgb(255_255_255/0.75)_50%,rgb(255_255_255/0.45)_56%,rgb(255_255_255/0.45)_100%)] bg-[length:200%_100%] bg-clip-text [-webkit-text-fill-color:transparent] light:bg-[linear-gradient(90deg,rgb(0_0_0/0.45)_0%,rgb(0_0_0/0.45)_44%,rgb(0_0_0/0.75)_50%,rgb(0_0_0/0.45)_56%,rgb(0_0_0/0.45)_100%)]",
+            )}
+          >
             {formatDuration(now)}
-            {tokens !== undefined && <> · {formatTokens(totalTokens)} {t.tokens}</>}
-            {cost !== undefined && <> · {formatCost(totalCost)}</>}
-          </p>
+            {totalTokens !== undefined && <> · {formatTokens(totalTokens)} {t.tokens}</>}
+            {totalCost !== undefined && <> · {formatCost(totalCost)}</>}
+          </span>
         </div>
-        <ToggleGroup.Root
-          type="single"
-          value={metric}
-          onValueChange={(v) => v && setMetric(v as FlameMetric)}
+        <div
+          role="radiogroup"
           aria-label={t.metric}
-          className="flex h-7 shrink-0 items-center rounded-md bg-[#2c2c2e] p-0.5"
+          className="relative flex h-7 w-[200px] shrink-0 rounded-[8px] bg-white/7 p-0.5"
         >
-          {(["time", "tokens", "cost"] as const).map((m) => (
-            <ToggleGroup.Item
+          <span
+            aria-hidden
+            className="absolute left-0.5 top-0.5 h-6 w-[calc((100%-4px)/3)] rounded-[6px] bg-card ring-card light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.1)] transition-transform duration-320 ease-[cubic-bezier(0.32,0.72,0,1)]"
+            style={{ transform: `translateX(${metricIndex * 100}%)` }}
+          />
+          {metrics.map((m, i) => (
+            <button
               key={m}
-              value={m}
-              className="h-6 w-[4.0625rem] rounded-[0.375rem] text-xs font-medium capitalize text-fg-soft transition-colors hover:text-fg data-[state=on]:bg-[#1c1c1e] data-[state=on]:text-fg data-[state=on]:shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_1px_2px_rgb(0_0_0/0.4)]"
+              ref={(el) => {
+                metricRefs.current[i] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={metric === m}
+              tabIndex={metric === m ? 0 : -1}
+              onClick={() => setMetric(m)}
+              onKeyDown={(e) => {
+                const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+                if (!d) return;
+                e.preventDefault();
+                const next = (i + d + metrics.length) % metrics.length;
+                setMetric(metrics[next]);
+                metricRefs.current[next]?.focus();
+              }}
+              className="relative h-6 flex-1 rounded-md text-xs font-medium leading-4 text-white/62 transition-colors duration-160 hover:text-white/88 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-white/30 aria-checked:text-white/88"
             >
               {t.metrics[m]}
-            </ToggleGroup.Item>
+            </button>
           ))}
-        </ToggleGroup.Root>
+        </div>
       </div>
+      <span aria-hidden className="block h-[0.5px] bg-white/8" />
 
-      <div className="flex h-[2.65625rem] items-center pl-[1.0625rem] pr-4">
-        <nav aria-label={t.zoom} className="flex min-w-0 items-center text-[0.8125rem]">
-          <button
-            type="button"
-            onClick={() => setZoomId(null)}
-            aria-current={zoomed ? undefined : "page"}
-            className="-ml-1 flex h-6 items-center gap-2 rounded-sm px-1 font-medium text-fg transition-colors hover:bg-white/5"
-          >
-            <Play aria-hidden className="size-[0.6875rem] text-muted" strokeWidth={2} />
-            {rootLabel}
-          </button>
+      <div className="flex h-11 items-center gap-3 pl-2.5 pr-4">
+        <nav aria-label={t.zoom} className="flex min-w-0 flex-1 items-center">
+          <span className="flex shrink-0 animate-[ui-agent-flame-graph-crumb_0.26s_cubic-bezier(0.32,0.72,0,1)_both]">
+            <button
+              type="button"
+              onClick={() => setZoomId(null)}
+              aria-current={zoomed ? undefined : "page"}
+              className="flex h-6 items-center gap-[7px] rounded-md pl-[7px] pr-1.5 text-[13px] font-medium leading-5 text-white/92 light:text-black/88 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-white/30"
+            >
+              <Play aria-hidden className="size-3 text-white/45" strokeWidth={2} />
+              <span>{rootLabel}</span>
+            </button>
+          </span>
           {zoomed ? (
             <>
-              <span aria-hidden className="mx-1.5 text-faint">/</span>
-              <span aria-current="page" className="truncate font-medium text-fg-soft">{zoomed.span.label ?? t.kinds[zoomed.span.kind]}</span>
+              <span aria-hidden className="mx-1 text-xs text-white/28">/</span>
+              <span aria-current="page" className="truncate text-[13px] font-medium leading-5 text-white/62">
+                {nameOf(zoomed.span)}
+              </span>
             </>
           ) : (
-            <span className="ml-2.5 truncate text-xs text-subtle">{hint}</span>
+            <span key="hint" className="ml-2 animate-[ui-agent-flame-graph-crumb_0.26s_ease_both] truncate text-xs leading-4 text-white/28">
+              {hint}
+            </span>
           )}
         </nav>
         <label
           htmlFor={searchId}
-          className="ml-auto flex h-7 w-[12.5rem] shrink-0 items-center gap-[0.4375rem] rounded-md bg-[#29292b] pl-[0.5625rem] pr-2 transition-shadow focus-within:shadow-[0_0_0_1px_rgb(255_255_255/0.16)]"
+          className="flex h-7 w-[200px] shrink-0 items-center gap-[7px] rounded-[6px] bg-white/6 pl-[9px] pr-1 [box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0)] transition-[background-color,box-shadow] duration-160 focus-within:bg-card focus-within:[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.24)] @max-[520px]:w-36"
         >
-          <Search aria-hidden className="size-[0.875rem] shrink-0 text-muted" strokeWidth={1.75} />
+          <Search aria-hidden className="size-3.5 shrink-0 text-white/45" strokeWidth={1.75} />
           <input
             id={searchId}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={searchPlaceholder}
-            aria-label={searchPlaceholder}
-            className="h-full min-w-0 flex-1 bg-transparent text-[0.8125rem] text-fg outline-none placeholder:text-subtle [&::-webkit-search-cancel-button]:hidden"
+            aria-label={t.search}
+            className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-white/92 outline-none placeholder:text-white/45 [&::-webkit-search-cancel-button]:hidden"
           />
         </label>
       </div>
 
-      <div
-        ref={plotRef}
-        role="group"
-        aria-label={t.plot(typeof title === "string" ? title : t.run)}
-        className="relative mx-3 mb-[0.8125rem] mt-[0.125rem] overflow-hidden border-l border-[#343437]"
-        style={{ height: AXIS + rows * ROW + 21.5 }}
-      >
-        {ticks.map((t) => (
-          <div key={`${step}-${t}`} aria-hidden className="absolute inset-y-0 animate-fade-in" style={{ left: x(t) - 1 }}>
-            {t > view[0] + 0.001 && <div className="absolute inset-y-0 left-0 w-px bg-[#262628]" />}
-            <span className="absolute left-[0.3125rem] top-0 whitespace-nowrap text-xs leading-[1.125rem] text-subtle tabular-nums">
-              {t === 0 ? "0" : formatMetric(metric === "time" ? t : t * unit)}
-            </span>
-          </div>
+      <div ref={plotRef} className="relative mx-3 mb-3.5" style={{ height: AXIS + rows * ROW }}>
+        {ticks.map((v, i) => (
+          <span
+            key={`${metric}-${v}`}
+            aria-hidden
+            className={cn("absolute inset-y-0 left-0 w-[0.5px] animate-[ui-fade_0.32s_ease_both]", i === 0 && v === domain[0] ? "bg-white/12" : "bg-white/5")}
+            style={{ transform: `translateX(${x(v)}px)` }}
+          >
+            <span className="absolute left-[5px] top-0.5 whitespace-nowrap text-xs leading-4 text-white/45 tabular-nums">{tickLabel(v)}</span>
+          </span>
         ))}
 
-        {laid.map((l) => {
-          const left = x(l.start) - 0.5;
-          const w = Math.max(2.5, x(l.end) - x(l.start) - 3);
-          if (left > width || left + w < 0) return null;
-          const s = l.span;
-          const showContent = w >= 40 && !!(s.label || s.icon);
-          const showChip = s.kind === "agent" && w >= 140;
-          const match = !q || (s.label ?? "").toLowerCase().includes(q);
-          const value = formatMetric(valueOf(l));
-          const name = s.label ?? t.kinds[s.kind];
-          const kindName = t.kinds[s.kind];
-          return (
-            <button
-              key={s.id}
-              type="button"
-              title={`${name} · ${value}`}
-              aria-label={showContent ? undefined : `${name}, ${kindName}, ${value}${l.live ? `, ${t.running}` : ""}`}
-              aria-description={showContent ? `${kindName}${l.live ? `, ${t.running}` : ""}` : undefined}
-              onClick={() => {
-                setZoomId(s.id === root.id ? null : s.id);
-                onSpanSelect?.(s);
-              }}
-              className={cn(
-                "absolute flex items-center overflow-hidden border text-left transition-[opacity,filter] duration-200 hover:brightness-125 focus-visible:z-10 focus-visible:outline-offset-0",
-                w < 12 ? "rounded-[0.1875rem]" : "rounded-[0.3125rem]",
-                kindStyle[s.kind],
-                l.live && s.kind === "model" && "bg-linear-to-r from-[#2c2b45] to-[#3f3d6c]",
-                l.live && s.kind === "agent" && "bg-linear-to-r from-[#2c2c2e] from-60% to-[#39393c]",
-                q && !match && "opacity-25",
-                q && match && "brightness-125",
-              )}
-              style={{ left, width: w, top: AXIS + l.depth * ROW, height: BAR }}
-            >
-              {showContent && (
-                <span className="flex min-w-0 flex-1 items-center gap-[0.3125rem] pl-[0.3125rem] pr-1">
-                  {s.kind === "agent" && s.glyph ? (
-                    <PixelGlyph rows={s.glyph} pulse={l.live} />
-                  ) : s.icon ? (
-                    <span className="flex size-3 shrink-0 items-center justify-center [&_svg]:size-3">{s.icon}</span>
-                  ) : null}
-                  {s.label && <span className="truncate text-xs leading-[1.125rem]">{s.label}</span>}
-                </span>
-              )}
-              {showChip && (
-                <span className="mr-[0.125rem] shrink-0 rounded-[0.1875rem] bg-[#1d1d1f] px-[0.3125rem] text-xs leading-4 tracking-[0.02em] text-fg-soft/90 tabular-nums">
-                  {value}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        {live && metric === "time" && x(now) >= 0 && x(now) <= width && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-px bg-[#4d8dff]/60 transition-transform duration-140 ease-linear after:absolute after:left-[-2px] after:top-[19px] after:size-[5px] after:rounded-full after:bg-[#4d8dff] light:bg-[rgb(0_96_226/0.5)] light:after:bg-[rgb(0_96_226)]"
+            style={{ transform: `translateX(${x(now)}px)` }}
+          />
+        )}
 
-        {live && x(now) >= 0 && x(now) <= width && (
-          <div aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-[#4470d8]/80" style={{ left: x(now) - 0.5 }}>
-            <span className="absolute -left-[0.125rem] top-[1.21875rem] size-[0.3125rem] rounded-full bg-[#4d84ea]" />
+        <div
+          role="tree"
+          aria-label={t.plot(titleText, crumb)}
+          className="absolute inset-x-0 bottom-0 overflow-hidden"
+          style={{ top: AXIS }}
+        >
+          {nodes.map((n) => {
+            const s = n.span;
+            const left = x(n.x0);
+            const raw = Math.max(0, (n.x1 - n.x0) * scale);
+            const w = raw > 3 ? raw - 1 : raw;
+            const showContent = w >= 40 && !!(s.label || s.icon || s.glyph);
+            const chipValue = metric === "time" ? n.end - n.start : metric === "tokens" ? n.tokens : n.cost;
+            const showChip = w >= 160;
+            const match = !q || nameOf(s).toLowerCase().includes(q);
+            const isSelected = selectedId === s.id;
+            const widthEase = n.live && !moving ? "0.14s linear" : `0.45s ${GROW}`;
+            return (
+              <div
+                key={s.id}
+                ref={(el) => {
+                  if (el) blockRefs.current.set(s.id, el);
+                  else blockRefs.current.delete(s.id);
+                }}
+                role="treeitem"
+                aria-level={n.depth + 1}
+                aria-selected={isSelected}
+                aria-label={ariaOf(n)}
+                tabIndex={tabId === s.id ? 0 : -1}
+                data-flame-block=""
+                onFocus={() => setFocusId(s.id)}
+                onClick={(e) => {
+                  const box = plotRef.current?.getBoundingClientRect();
+                  choose(n, box ? e.clientX - box.left : left + w / 2);
+                }}
+                onKeyDown={(e) => onBlockKey(e, n)}
+                className={cn(
+                  "absolute left-0 top-px h-5 cursor-pointer overflow-hidden rounded-[4px] bg-card outline-none",
+                  "hover:[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.32)] focus-visible:[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.5)] light:hover:[box-shadow:inset_0_0_0_1px_rgb(0_0_0/0.3)]",
+                  kindStyle[s.kind],
+                  isSelected && "[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.32)] light:[box-shadow:inset_0_0_0_1px_rgb(0_0_0/0.3)]",
+                  "animate-[ui-grow-x_0.56s_cubic-bezier(0.32,0.72,0,1)_backwards]",
+                  raw < 1 && "opacity-0",
+                  n.live &&
+                    "before:pointer-events-none before:absolute before:inset-0 before:animate-[ui-agent-flame-graph-sweep_0.56s_cubic-bezier(0.32,0.72,0,1)_backwards] before:bg-[linear-gradient(90deg,transparent,rgb(77_141_255/0.22),transparent)] before:opacity-0 after:pointer-events-none after:absolute after:inset-0 after:animate-[ui-agent-flame-graph-glow_0.56s_cubic-bezier(0.32,0.72,0,1)_backwards] after:rounded-[4px] after:opacity-0 after:[box-shadow:inset_0_0_0_1px_rgb(77_141_255/0.6)]",
+                  q && !match && "opacity-25",
+                )}
+                style={{
+                  width: w,
+                  transform: `translate(${left}px, ${n.depth * ROW}px)`,
+                  transition: `transform 0.45s ${GROW}, width ${widthEase}, box-shadow 0.16s ease, opacity 0.24s ease`,
+                }}
+              >
+                {(s.label || s.icon || s.glyph) && (
+                  <span
+                    className={cn(
+                      "absolute inset-y-0 left-0 flex min-w-0 items-center gap-[5px] pl-1.5 pr-1 transition-opacity duration-160",
+                      mounted && showContent ? "opacity-100" : "opacity-0",
+                    )}
+                    style={{ width: w }}
+                  >
+                    {s.kind === "agent" && s.glyph ? (
+                      <PixelGlyph rows={s.glyph} pulse={n.live} />
+                    ) : s.icon ? (
+                      <span aria-hidden className="flex size-3 shrink-0 items-center justify-center [&_svg]:size-3">
+                        {s.icon}
+                      </span>
+                    ) : null}
+                    {s.label && (
+                      <span
+                        className={cn(
+                          "min-w-0 truncate text-xs leading-4",
+                          s.kind === "agent" ? "font-medium text-white/82 light:text-black/78" : s.kind === "other" ? "text-white/62" : undefined,
+                        )}
+                      >
+                        {s.label}
+                      </span>
+                    )}
+                  </span>
+                )}
+                {chipValue !== undefined && (
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "absolute right-0.5 top-0.5 h-4 whitespace-nowrap rounded-[2px] bg-card px-1 text-xs leading-4 text-white/62 tabular-nums",
+                      !showChip && "hidden",
+                    )}
+                  >
+                    {formatValue(chipValue, metric)}
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {selected && (
+          <div
+            role="dialog"
+            aria-label={t.details(nameOf(selected.span))}
+            data-flame-details=""
+            className="absolute z-20 w-[280px] max-w-full animate-[ui-agent-flame-graph-tip_0.16s_cubic-bezier(0.32,0.72,0,1)_both] rounded-[10px] bg-card p-3 shadow-[0_0_0_0.5px_rgb(255_255_255/0.12),0_8px_24px_rgb(0_0_0/0.45)] light:shadow-[0_0_0_0.5px_rgb(0_0_0/0.1),0_8px_24px_rgb(0_0_0/0.12)]"
+            style={{
+              left: Math.max(0, Math.min(width - 280, anchorX - 136)),
+              top: AXIS + 1 + selected.depth * ROW + 27.5,
+            }}
+          >
+            <div className="flex items-center gap-2">
+              {selected.span.kind === "agent" && selected.span.glyph ? (
+                <PixelGlyph rows={selected.span.glyph} pulse={selected.live} />
+              ) : selected.span.icon ? (
+                <span aria-hidden className="flex size-3 shrink-0 items-center justify-center [&_svg]:size-3">
+                  {selected.span.icon}
+                </span>
+              ) : null}
+              <span className="min-w-0 flex-1 truncate text-[13px] font-medium leading-5 text-white/92">{nameOf(selected.span)}</span>
+              <span
+                className={cn(
+                  "shrink-0 rounded-[4px] px-1.5 text-xs font-medium leading-[18px]",
+                  selected.live
+                    ? "bg-[#0077ff]/23 text-[#70b8ff] light:bg-[rgb(0_143_245/0.098)] light:text-[rgb(0_109_203/0.95)]"
+                    : selected.span.kind === "error"
+                      ? "bg-[#ff3523]/17 text-[#ff8a7a] light:bg-[rgb(245_43_0/0.094)] light:text-[rgb(215_36_0/0.855)]"
+                      : "bg-white/7 text-white/62",
+                )}
+              >
+                {selected.live ? t.statusRunning : selected.span.kind === "error" ? t.statusFailed : t.statusDone}
+              </span>
+            </div>
+            <p className="mt-0.5 truncate text-xs leading-4 text-white/45">
+              {t.kinds[selected.span.kind]}
+              {modelOf(selected) && ` · ${modelOf(selected)}`}
+            </p>
+            <span aria-hidden className="my-2.5 block h-[0.5px] bg-white/8" />
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs leading-[18px] tabular-nums">
+              <dt className="text-white/45">{t.total}</dt>
+              <dd className="text-right text-white/82">{formatDuration(selected.end - selected.start)}</dd>
+              <dt className="text-white/45">{t.self}</dt>
+              <dd className="flex justify-end gap-1 text-white/82">
+                <span>{formatDuration(selfOf(selected))}</span>
+                <span className="text-white/45">{`· ${Math.round((selfOf(selected) / Math.max(1e-9, selected.end - selected.start)) * 100)}%`}</span>
+              </dd>
+              {selected.tokens !== undefined && (
+                <>
+                  <dt className="text-white/45">{t.metrics.tokens}</dt>
+                  <dd className="text-right text-white/82">{formatTokens(selected.tokens)}</dd>
+                </>
+              )}
+              {selected.cost !== undefined && (
+                <>
+                  <dt className="text-white/45">{t.metrics.cost}</dt>
+                  <dd className="text-right text-white/82">{formatCost(selected.cost)}</dd>
+                </>
+              )}
+            </dl>
           </div>
         )}
       </div>
