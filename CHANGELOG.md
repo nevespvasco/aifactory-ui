@@ -401,3 +401,8 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   the step panel's Running chip is blue.
 - New items: `AgentMailroom`, `BlockedOnYou`, `FeedbackMemory`, `ModelFit` and `ModelPull` (AI / Agents groups), each
   with controllable state, `labels` and an `Overview` story that mirrors the reference.
+- `AppShell` / `AppShellScreen`: resizable sidebar and aside, rail toggle, overlay slot; controlled `sidebarCollapsed`,
+  `workspaceMenuOpen`, `searchOpen`, `url`; `workspaceMenu`, `commandGroups`, `onUrlSubmit`; `ShellProgressCard`
+  `animateIn`. **Changed default copy:** "Collapse sidebar", "Search…", "Close workspace", "Close {tab}". The promo
+  dismiss control and the progress card are always buttons; the tab close button moved out of the tablist. Every
+  screen built on the shell changes slightly (sidebar rows, search, user row, aside chrome).

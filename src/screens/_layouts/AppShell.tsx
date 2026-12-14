@@ -8,10 +8,9 @@
  * Design screens in NATIVE px: native = recording CSS px / 0.586 = full-res frame px * 0.853.
  * Portalled overlays (menus, tooltips) render outside the zoomed root at 1:1; that is acceptable for static stories.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, PanelLeft } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { Avatar } from "@/components/avatar";
 import { useScreenLayout } from "./layout-context";
 
 /** Zoom factor applied to every screen root (~894 / 1526). */
@@ -90,6 +89,8 @@ export interface AppShellBrand {
   icon?: ReactNode;
   /** Called when the switcher is clicked. */
   onClick?: () => void;
+  /** Open state of a menu the switcher controls; when set, the switcher announces it (`aria-haspopup`, `aria-expanded`). */
+  expanded?: boolean;
 }
 
 /** UI text of the frame, so it can be translated. */
@@ -102,9 +103,57 @@ export interface AppShellLabels {
   primary: string;
   /** Accessible name of the right panel. */
   details: string;
+  /** Accessible name of the sidebar resize handle (`resizable`). */
+  resizeSidebar: string;
+  /** Accessible name of the right panel resize handle (`resizable`). */
+  resizeAside: string;
 }
 
-const defaultLabels: AppShellLabels = { sidebar: "Sidebar", toggleSidebar: "Toggle sidebar", primary: "Primary", details: "Details" };
+const defaultLabels: AppShellLabels = {
+  sidebar: "Sidebar",
+  toggleSidebar: "Collapse sidebar",
+  primary: "Primary",
+  details: "Details",
+  resizeSidebar: "Resize sidebar",
+  resizeAside: "Resize panel",
+};
+
+/** Initials of a name ("Alex Morgan" → "AM"). */
+function initialsOf(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
+/** Default workspace mark: a small tile with the workspace initial. */
+function BrandTile({ name, className }: { name: string; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-flex size-[18.75px] shrink-0 items-center justify-center rounded-[5px] bg-[#2a2a2e] text-[11.13px] font-medium leading-none text-white/90 [box-shadow:0_0_0_0.5px_rgba(0,0,0,0.08),0_1px_1px_0_rgba(0,0,0,0.12)] light:bg-[#fff]",
+        className,
+      )}
+    >
+      {name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+/** Signed-in user mark: initials on an accent-tinted circle. */
+function UserMark({ initials }: { initials: string }) {
+  return (
+    <span
+      aria-hidden
+      className="inline-flex size-[22.25px] shrink-0 items-center justify-center rounded-[53px] bg-[#4fb0fe]/16 text-[10.07px] font-medium leading-none text-[#4fb0fe] light:bg-[#0060e2]/8 light:text-[#0070d6]"
+    >
+      {initials}
+    </span>
+  );
+}
 
 export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Override the frame's UI text. */
@@ -132,6 +181,8 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
   searchShortcut?: string;
   /** Called when the search field is activated. */
   onSearch?: () => void;
+  /** Open state of a dialog the search field opens; when set, the field announces it (`aria-haspopup`, `aria-expanded`). */
+  searchExpanded?: boolean;
   /** Content pinned to the bottom of the sidebar, above the profile row (promo / progress cards). */
   sidebarFooter?: ReactNode;
   /** Signed-in user shown at the bottom of the sidebar. */
@@ -150,9 +201,9 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
   asideWidth?: number;
   /** Main content. Scrolls vertically. */
   children?: ReactNode;
-  /** Sidebar padding as a CSS `padding` value in native px (e.g. `"0 10px"`). Defaults to 8px 10px (4px when `collapsed`). */
+  /** Sidebar padding as a CSS `padding` value in native px (e.g. `"0 10px"`). Defaults to 1px 9.5px 1px 10.25px (4px when `collapsed`). */
   sidebarPadding?: CSSProperties["padding"];
-  /** Gap in native px between the navigation sections in the sidebar. Defaults to 20 (4 when `collapsed`). */
+  /** Gap in native px between the navigation sections in the sidebar. Defaults to 10.25 (4 when `collapsed`). */
   navGap?: number;
   /** Height in native px of the top bar shown when `header` / `headerActions` are given. Defaults to 40. */
   headerHeight?: number;
@@ -160,11 +211,101 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
   className?: string;
   /** Extra classes for the scrolling content area. */
   contentClassName?: string;
+  /** Extra classes for the right panel (`aside`). */
+  asideClassName?: string;
+  /**
+   * Adds drag handles (role `separator`, arrow keys too) on the sidebar's and the right panel's inner edges that resize them.
+   * Off by default.
+   */
+  resizable?: boolean;
+  /** Called with the new sidebar width in native px while it is resized (`resizable`). */
+  onSidebarResize?: (width: number) => void;
+  /** Called with the new right panel width in native px while it is resized (`resizable`). */
+  onAsideResize?: (width: number) => void;
+  /** Layer drawn over the whole frame, inside its zoom (menus and dialogs the screen opens). Position it absolutely. */
+  overlay?: ReactNode;
+  /** Also show the sidebar toggle in the icon rail, so a collapsed sidebar can be expanded again. Off by default. */
+  railToggle?: boolean;
+}
+
+/** Native px of the expanded sidebar. */
+const SIDEBAR_WIDTH = 288.5;
+const SIDEBAR_MIN = 220;
+const SIDEBAR_MAX = 420;
+const ASIDE_MIN = 280;
+const ASIDE_MAX = 640;
+const RESIZE_STEP = 16;
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** A vertical drag handle that reports a new width (pointer drag and arrow keys). */
+function ResizeHandle({
+  label,
+  value,
+  min,
+  max,
+  dir,
+  onResize,
+  className,
+  style,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  /** 1 when dragging right grows the width, -1 when dragging left does. */
+  dir: 1 | -1;
+  onResize: (w: number) => void;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const start = useRef<{ x: number; w: number; z: number } | null>(null);
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    start.current = { x: e.clientX, w: value, z: el.getBoundingClientRect().width / (el.offsetWidth || 1) || 1 };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const s = start.current;
+    if (!s) return;
+    onResize(clamp(s.w + (dir * (e.clientX - s.x)) / s.z, min, max));
+  };
+  const onPointerUp = () => {
+    start.current = null;
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    onResize(clamp(value + d * dir * RESIZE_STEP, min, max));
+  };
+  return (
+    <div
+      role="separator"
+      aria-label={label}
+      aria-orientation="vertical"
+      aria-valuenow={Math.round(value)}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      tabIndex={0}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onKeyDown={onKeyDown}
+      className={cn(
+        "absolute z-10 w-[12.75px] cursor-col-resize touch-none outline-none focus-visible:bg-[#4fb0fe]/20",
+        className,
+      )}
+      style={style}
+    />
+  );
 }
 
 const row =
-  "group/nav flex h-8 w-full items-center gap-2 rounded-md px-1.5 text-left text-[0.875rem] text-muted transition-colors" +
-  "hover:bg-white/[0.04] hover:text-fg data-[active=true]:bg-surface data-[active=true]:text-fg [&_svg]:size-[1.125rem] [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";
+  "group/nav flex h-[31.75px] w-full items-center gap-[8.5px] rounded-[8.5px] px-[6.75px] text-left text-[13.77px] text-white/62 transition-colors " +
+  "outline-none focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60 not-data-[active=true]:hover:bg-white/5 hover:text-white/90 " +
+  "data-[active=true]:bg-white/8 light:data-[active=true]:bg-black/[0.055] data-[active=true]:font-medium data-[active=true]:text-white/90 " +
+  "[&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:stroke-[1.5] [&>svg]:text-white/45 data-[active=true]:[&>svg]:text-white/90";
 
 /** Sidebar navigation list shared by AppShell and SettingsLayout. */
 export function AppNav({
@@ -181,14 +322,16 @@ export function AppNav({
   activeId?: string;
   onNavigate?: (id: string) => void;
   collapsed?: boolean;
-  /** Gap in px between sections (default 20; ignored when collapsed). */
+  /** Gap in px between sections (default 10.25; ignored when collapsed). */
   gap?: number;
 }) {
   return (
-    <nav aria-label={label} className={cn("flex flex-col", collapsed ? "items-center gap-1" : "gap-5")} style={!collapsed && gap !== undefined ? { gap } : undefined}>
+    <nav aria-label={label} className={cn("flex flex-col", collapsed ? "items-center gap-1" : "gap-[10.25px]")} style={!collapsed && gap !== undefined ? { gap } : undefined}>
       {sections.map((s) => (
-        <div key={s.id} className={cn("flex flex-col", collapsed ? "items-center gap-1" : "gap-px")}>
-          {s.label && !collapsed && <div className="px-2 pb-1 pt-0.5 text-[0.8125rem] text-subtle">{s.label}</div>}
+        <div key={s.id} className={cn("flex flex-col", collapsed && "items-center gap-1")}>
+          {s.label && !collapsed && (
+            <div className="px-[6.75px] pb-[4.5px] pt-[6.75px] text-[13.24px] leading-[17px] text-white/45">{s.label}</div>
+          )}
           {s.items.map((it) => (
             <button
               key={it.id}
@@ -225,6 +368,7 @@ export function AppShell({
   searchPlaceholder,
   searchShortcut,
   onSearch,
+  searchExpanded,
   sidebarFooter,
   user,
   collapsed,
@@ -239,6 +383,12 @@ export function AppShell({
   children,
   className,
   contentClassName,
+  asideClassName,
+  resizable,
+  onSidebarResize,
+  onAsideResize,
+  overlay,
+  railToggle,
   labels,
   onToggleSidebar,
   fluid: fluidProp,
@@ -251,6 +401,12 @@ export function AppShell({
   const ref = useRef<HTMLDivElement>(null);
   const compact = useShellCompact(ref, fluid);
   const rail = collapsed || compact;
+  const [sideW, setSideW] = useState(SIDEBAR_WIDTH);
+  const [asideW, setAsideW] = useState<number | null>(null);
+  const asideWidthNow = asideW ?? asideWidth;
+  const handles = resizable && !compact;
+  const brandMark = brand ? (brand.icon ?? <BrandTile name={brand.name} />) : null;
+  const userInitials = user ? (user.initials ?? initialsOf(user.name)) : "";
   return (
     <div
       {...rest}
@@ -258,7 +414,7 @@ export function AppShell({
       className={cn(
         screenRootClass,
         "@container flex gap-0 pl-0",
-        flat ? "pr-0" : "py-2 pr-2.5",
+        flat ? "pr-0" : "py-[8.5px] pr-[8.5px]",
         fluid ? "h-full w-full" : "max-[879px]:!h-dvh max-[879px]:!w-full max-[879px]:![zoom:1]",
         className,
       )}
@@ -267,36 +423,51 @@ export function AppShell({
       <aside
         aria-label={t.sidebar}
         className={cn(
-          "flex shrink-0 flex-col",
-          rail ? "w-[3.1875rem] items-center" : "w-[18rem]",
-          sidebarPadding === undefined && (rail ? "px-0 py-1" : "px-2.5 py-2"),
+          "flex shrink-0 flex-col overflow-hidden transition-[width] duration-[420ms] ease-out-quint",
+          rail ? "w-[3.1875rem] items-center" : !handles && "w-[288.5px]",
+          sidebarPadding === undefined && (rail ? "px-0 py-1" : flat ? "pb-[11px] pl-[10.25px] pr-[11px] pt-[9.5px]" : "py-px pl-[10.25px] pr-[9.5px]"),
         )}
-        style={sidebarPadding === undefined ? undefined : { padding: sidebarPadding }}
+        style={{ ...(handles && !rail ? { width: sideW } : null), ...(sidebarPadding === undefined ? null : { padding: sidebarPadding }) }}
       >
         {rail ? (
-          <div className="mb-3 mt-0.5">
-            {brand?.icon ?? (brand && <Avatar name={brand.name} kind="workspace" size="xs" />)}
+          <div className="mb-3 mt-0.5 flex flex-col items-center gap-2">
+            {brandMark}
+            {railToggle && (
+              <button
+                type="button"
+                aria-label={t.toggleSidebar}
+                aria-expanded={false}
+                onClick={onToggleSidebar}
+                className="inline-flex size-[29.75px] items-center justify-center rounded-[8.5px] text-white/45 outline-none transition-colors hover:bg-white/5 hover:text-white/90 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60"
+              >
+                <PanelLeft className="size-[17px] stroke-[1.5]" />
+              </button>
+            )}
           </div>
         ) : (
-          <div className="mb-3 flex h-8 items-center justify-between">
+          <div className="mb-[12px] flex h-[31.5px] shrink-0 items-center justify-between">
             {sidebarHeader ?? (
               <button
                 type="button"
+                data-workspace-switcher=""
+                aria-haspopup={brand?.expanded === undefined ? undefined : "menu"}
+                aria-expanded={brand?.expanded}
                 onClick={brand?.onClick}
-                className="flex h-8 items-center gap-2 rounded-md px-1 text-[0.9375rem] font-semibold text-fg hover:bg-white/[0.04]"
+                className="flex h-[31.5px] items-center rounded-[8.5px] pl-[6.75px] pr-[6px] text-[14.83px] font-medium text-white/90 outline-none hover:bg-white/5 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60"
               >
-                {brand?.icon ?? (brand && <Avatar name={brand.name} kind="workspace" size="xs" />)}
-                {brand?.name}
-                <ChevronDown className="size-3.5 text-subtle" />
+                {brandMark}
+                <span className="ml-[7.75px]">{brand?.name}</span>
+                <ChevronDown className="ml-[6px] size-[13.65px] text-white/28" />
               </button>
             )}
             <button
               type="button"
               aria-label={t.toggleSidebar}
+              aria-expanded={railToggle ? true : undefined}
               onClick={onToggleSidebar}
-              className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"
+              className="inline-flex size-[29.75px] shrink-0 items-center justify-center rounded-[8.5px] text-white/45 outline-none transition-colors hover:bg-white/5 hover:text-white/90 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60"
             >
-              <PanelLeft className="size-[1.125rem] stroke-[1.5]" />
+              <PanelLeft className="size-[17px] stroke-[1.5]" />
             </button>
           </div>
         )}
@@ -304,18 +475,21 @@ export function AppShell({
           <button
             type="button"
             onClick={onSearch}
+            aria-haspopup={searchExpanded === undefined ? undefined : "dialog"}
+            aria-expanded={searchExpanded}
             aria-label={rail ? searchPlaceholder : undefined}   // expanded: the visible text is the accessible name
             className={cn(
-              "mb-3 flex items-center rounded-lg bg-surface text-[0.9375rem] text-subtle transition-colors hover:bg-raised",
-              rail ? "size-8 justify-center" : "h-8 w-full gap-2 px-2.5",
+              "flex shrink-0 items-center rounded-[8.5px] bg-surface text-[13.77px] text-white/46 outline-none ring-card transition-[color,box-shadow] hover:text-white/62",
+              "hover:[box-shadow:0_0_0_0.5px_rgba(255,255,255,0.16),0_1px_2px_0_rgba(0,0,0,0.4)] focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60",
+              rail ? "mb-3 size-8 justify-center" : "mb-[12.75px] h-[31.5px] w-full gap-[8.5px] pl-[8.5px] pr-[6px]",
             )}
           >
             <SearchGlyph />
             {!rail && (
               <>
-                <span className="flex-1 text-left">{searchPlaceholder}</span>
+                <span className="flex-1 truncate text-left">{searchPlaceholder}</span>
                 {searchShortcut && (
-                  <kbd className="rounded-sm bg-raised px-1.5 text-[0.75rem] leading-[1.125rem] text-subtle">{searchShortcut}</kbd>
+                  <kbd className="rounded-[4.25px] px-[5px] font-sans text-[11.66px] leading-[18.75px] text-white/46 ring-inset">{searchShortcut}</kbd>
                 )}
               </>
             )}
@@ -324,60 +498,98 @@ export function AppShell({
         <div className="min-h-0 flex-1 overflow-y-auto">
           <AppNav label={t.primary} sections={nav} activeId={activeId} onNavigate={onNavigate} collapsed={rail} gap={navGap} />
         </div>
-        {!rail && sidebarFooter && <div className="mb-1 flex flex-col gap-1.5">{sidebarFooter}</div>}
+        {!rail && sidebarFooter && <div className="mb-[7.75px] flex shrink-0 flex-col gap-[9.5px]">{sidebarFooter}</div>}
         {user && (
           <button
             type="button"
             onClick={user.onClick}
             aria-label={rail ? `${user.initials ?? ""} ${user.name}`.trim() : undefined}   // expanded: the visible name is the accessible name; rail: starts with the visible initials
             className={cn(
-              "flex h-9 items-center gap-2 rounded-md text-[0.875rem] text-fg hover:bg-white/[0.04]",
-              rail ? "mt-auto justify-center" : "w-full px-1",
+              "flex h-[35.75px] shrink-0 items-center gap-[7.75px] rounded-[8.5px] text-[13.77px] font-medium text-white/90 outline-none hover:bg-white/5 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60",
+              rail ? "mt-auto justify-center px-[6.75px]" : "w-full pl-[6.75px] pr-[6px]",
             )}
           >
-            <Avatar name={user.name} initials={user.initials} size="xs" />
+            <UserMark initials={userInitials} />
             {!rail && (
               <>
                 <span className="flex-1 truncate text-left">{user.name}</span>
-                <ChevronDown className="size-3.5 text-subtle" />
+                <ChevronDown className="size-[13.65px] text-white/28" />
               </>
             )}
           </button>
         )}
       </aside>
 
-      <div className={cn("flex min-w-0 flex-1 @max-3xl:flex-col", !flat && "gap-2")}>
+      <div className={cn("flex min-w-0 flex-1 @max-3xl:flex-col", !flat && "gap-[4.25px]")}>
         <div
           className={cn(
             "flex min-w-0 flex-1 flex-col",
-            !flat && "overflow-hidden rounded-xl border border-line-strong bg-sunken",
+            !flat && "overflow-hidden rounded-[12.75px] border-[0.5px] border-white/8 bg-sunken",
           )}
         >
           {(header || headerActions) && (
-            <div className="flex h-10 shrink-0 items-center justify-between px-3" style={headerHeight === undefined ? undefined : { height: headerHeight }}>
+            <div
+              className={cn("flex shrink-0 items-center justify-between", flat ? "h-[51.25px] bg-sunken pl-[11px] pr-[13.75px]" : "h-10 px-3")}
+              style={headerHeight === undefined ? undefined : { height: headerHeight }}
+            >
               <div className="flex min-w-0 items-center gap-1">{header}</div>
-              <div className="flex items-center gap-1">{headerActions}</div>
+              <div className={cn("flex items-center", flat ? "gap-[1.75px]" : "gap-1")}>{headerActions}</div>
             </div>
           )}
-          <main className={cn("@container/main min-h-0 flex-1 overflow-y-auto", contentClassName)}>{children}</main>
+          <main className={cn("@container/main min-h-0 flex-1 overflow-y-auto", flat && "bg-sunken", contentClassName)}>{children}</main>
         </div>
         {aside && (
           <aside
             aria-label={t.details}
-            style={{ width: asideWidth }}
-            className={cn("shrink-0 overflow-hidden @max-3xl:!w-full @max-3xl:max-h-[45%] @max-3xl:overflow-y-auto", !flat && "rounded-xl border border-line-strong bg-[#161618]")}
+            style={{ width: asideWidthNow }}
+            className={cn(
+              "shrink-0 overflow-hidden @max-3xl:!w-full @max-3xl:max-h-[45%] @max-3xl:overflow-y-auto",
+              flat ? "bg-sunken" : "rounded-[12.75px] border-[0.5px] border-white/8 bg-sunken",
+              asideClassName,
+            )}
           >
             {aside}
           </aside>
         )}
       </div>
+      {handles && !rail && (
+        <ResizeHandle
+          label={t.resizeSidebar}
+          value={sideW}
+          min={SIDEBAR_MIN}
+          max={SIDEBAR_MAX}
+          dir={1}
+          onResize={(w) => {
+            setSideW(w);
+            onSidebarResize?.(w);
+          }}
+          className={flat ? (header || headerActions ? "bottom-0 top-[51.25px]" : "inset-y-0") : "inset-y-[8.5px]"}
+          style={{ left: sideW - 6.75 }}
+        />
+      )}
+      {handles && aside && (
+        <ResizeHandle
+          label={t.resizeAside}
+          value={asideWidthNow}
+          min={ASIDE_MIN}
+          max={ASIDE_MAX}
+          dir={-1}
+          onResize={(w) => {
+            setAsideW(w);
+            onAsideResize?.(w);
+          }}
+          className={flat ? (header || headerActions ? "bottom-0 top-[51.25px]" : "inset-y-0") : "inset-y-[8.5px]"}
+          style={{ right: (flat ? 0 : 8.5) + asideWidthNow + 6 - 12.75 }}
+        />
+      )}
+      {overlay}
     </div>
   );
 }
 
 function SearchGlyph() {
   return (
-    <svg viewBox="0 0 24 24" className="size-[1.125rem] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+    <svg viewBox="0 0 24 24" className="size-[16.25px] shrink-0 text-white/28" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-3.5-3.5" strokeLinecap="round" />
     </svg>

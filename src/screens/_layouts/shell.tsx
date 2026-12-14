@@ -19,7 +19,7 @@ export interface ScreenShell {
   /** Workspace chip icon and click handler; its name comes from the screen's brand/workspace prop. */
   brandIcon?: ReactNode;
   onBrandClick?: () => void;
-  /** Search field text; "Search..." by default. */
+  /** Search field text; "Search…" by default. */
   searchPlaceholder?: string;
   /** Keyboard hint inside the search field; "⌘K" by default, empty string hides it. */
   searchShortcut?: string;
@@ -59,7 +59,7 @@ export function shellProps(
     onToggleSidebar: shell.onToggleSidebar,
     labels: shell.labels,
     fluid: shell.fluid,
-    searchPlaceholder: shell.searchPlaceholder ?? "Search...",
+    searchPlaceholder: shell.searchPlaceholder ?? "Search…",
     searchShortcut: shell.searchShortcut === "" ? undefined : (shell.searchShortcut ?? "⌘K"),
     user: shell.user ?? defaults.user ?? DEFAULT_SHELL_USER,
   };
