@@ -24,29 +24,29 @@ const meta = {
       { label: "Problems", items: [{ label: "Password reset emails failing", icon: Mail }, { label: "Payments failing for some users", icon: CreditCard }, { label: "Dashboard loads slowly", icon: Bug }] },
     ],
     crumbs: ["Inbox", "Overview"],
-    labels: { filter: "Filter", sort: "Sort by", board: "Board", list: "List", newTask: "New task" },
+    labels: { filter: "Filter", sort: "Sort by", board: "Board", list: "List", newTask: "New task", favourite: "Add to favorites", tasks: "Issues" },
     tabs: [{ id: "all", label: "All tasks", count: 11 }, { id: "open", label: "Open", count: 9 }, { id: "done", label: "Completed", count: 2 }],
     activeTab: "all",
     columns: [
       {
         id: "low", label: "Low priority", tasks: [
-          t("l1", "Reset password flow issue", "Users who signed up with Google but later added a password can't…", "review", 32, 1),
+          t("l1", "Reset password flow issue", "Users who signed up with Google but later added a password can't reset it.", "review", 32, 1),
           t("l2", "Avatar upload ignores crop", "The cropped area is shown in the editor, but the full image is saved.", "progress", 8, 2),
-          t("l3", "Export settings to CSV", "Admins want to download the workspace settings as a CSV for…", "progress", 6, 1),
+          t("l3", "Export settings to CSV", "Admins want to download the workspace settings as a CSV for their audits.", "progress", 6, 1),
         ],
       },
       {
         id: "medium", label: "Medium priority", tasks: [
-          t("m1", "Session tokens expire too early", "Sessions end after 20 minutes instead of the expected 24 hours,…", "attention", 32, 1),
+          t("m1", "Session tokens expire too early", "Sessions end after 20 minutes instead of the expected 24 hours, so people sign in again and again.", "attention", 32, 1),
           t("m2", "Broken password reset link", "Reset emails go out, but the magic link opens a 404 page.", "review", 32, 1),
           t("m3", "Slow dashboard load", "The analytics dashboard takes 6–8 seconds to render.", "review", 14, 1),
         ],
       },
       {
         id: "high", label: "High priority", tasks: [
-          t("h1", "Checkout fails on Safari", "Customers on Safari 17 can't complete a purchase in the…", "attention", 32, 1),
-          t("h2", "Video calls drop after 10 minutes", "Calls with more than four people end without a warning after about…", "attention", 18, 2),
-          t("h3", "Webhook retries pile up", "Failed deliveries retry every second instead of backing off, and the…", "review", 9, 1),
+          t("h1", "Checkout fails on Safari", "Customers on Safari 17 can't complete a purchase in the checkout flow.", "attention", 32, 1),
+          t("h2", "Video calls drop after 10 minutes", "Calls with more than four people end without a warning after about ten minutes.", "attention", 18, 2),
+          t("h3", "Webhook retries pile up", "Failed deliveries retry every second instead of backing off, and the queue keeps growing.", "review", 9, 1),
         ],
       },
       {
@@ -59,6 +59,7 @@ const meta = {
     onSelectTab: fn(),
     onTabChange: fn(),
     onViewChange: fn(),
+    onSelectTask: fn(),
     onFavourite: fn(),
     onFilter: fn(),
     onSort: fn(),
@@ -76,7 +77,6 @@ export const Overview: Story = {};
 export const WiredShell: Story = {
   args: {
     onCrumbSelect: fn(),
-    onSelectTask: fn(),
     crumbs: [{ id: "inbox", label: "Entrada" }, { id: "overview", label: "Resumo" }],
     shell: {
       onNavigate: fn(),

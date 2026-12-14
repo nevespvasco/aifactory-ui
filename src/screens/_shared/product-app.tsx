@@ -29,8 +29,8 @@ export function productNav(groups: ProductNavGroup[]): AppNavSection[] {
     items: g.items.map((it) => ({
       id: it.label,
       label: it.label,
-      icon: <it.icon className="size-[1.125rem] stroke-[1.5]" />,
-      trailing: it.count !== undefined ? <span className="text-[0.8125rem] tabular-nums text-subtle">{it.count}</span> : undefined,
+      icon: <it.icon />,
+      trailing: it.count !== undefined ? <span className="text-[12.71px] tabular-nums text-subtle">{it.count}</span> : undefined,
     })),
   }));
 }
@@ -62,14 +62,7 @@ export function ProductApp({ shell, workspace, nav, active, footer, userName = "
     <AppShell
       {...shellProps(
         shell,
-        {
-          name: workspace,
-          icon: (
-            <span className="inline-flex size-5 items-center justify-center rounded-[0.3125rem] bg-raised text-[0.6875rem] font-medium text-fg">
-              {workspace[0]}
-            </span>
-          ),
-        },
+        { name: workspace },
         { user: { name: userName, initials: "AM" } },
       )}
       nav={translateNav(productNav(nav), shell)}
@@ -82,8 +75,7 @@ export function ProductApp({ shell, workspace, nav, active, footer, userName = "
           </>
         )
       }
-      sidebarPadding="0 10px"
-      navGap={14}
+      resizable
       {...rest}
     >
       {children}

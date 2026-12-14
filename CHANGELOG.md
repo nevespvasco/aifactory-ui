@@ -8,6 +8,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 
 ### Changed behaviour (check these when upgrading)
 
+- Product screens (`ProductApp`, kanban, folder): `ProductApp` passes `resizable` by default and uses the AppShell workspace tile and spacing; the Kanban Board/List toggle is a `radiogroup` of `radio`s instead of pressed buttons; kanban cards are `ring-card` articles (focusable buttons with `onSelectTask`); the folder title glyph is a mono `FolderOpen`, its breadcrumb is a plain `nav`.
 - `Card`: no border any more; it is drawn with the `ring-card` hairline (box-shadow). Content inside moves up 1px.
 - `Kbd`: default key cap restyled.
 - `DropdownMenu`: default `sideOffset` is 6; new surface and enter/exit keyframes for every menu built on it.
