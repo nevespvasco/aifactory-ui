@@ -41,6 +41,7 @@ const items: PromptHistoryItem[] = [
     id: "draft",
     text: "Draft a launch email for our new pricing",
     ...dots("color-mix(in srgb, #4d8dff 85%, transparent)", "101111000"),
+    colorLight: "color-mix(in srgb, #156de4 85%, transparent)",
     attachment: { icons: [<Folder />, <Word />, <Sheet />], label: "Pricing launch", extra: 2, files: ["Pricing launch", "launch-email.docx", "pricing-2027.xlsx"] },
     cost: 0.04,
   },
@@ -120,7 +121,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/prompt-history-dark.mp4`): an edit forks v2, a prompt is added, a second edit starts. */
-export const Overview: Story = { args: { demo } };
+export const Overview: Story = { args: { demo, pendingDuration: 1150 } };
 
 export const Linear: Story = {};
 

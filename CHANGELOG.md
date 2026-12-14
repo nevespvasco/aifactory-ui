@@ -329,3 +329,5 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `DiffTimeline`: `finishOnHover`. A click keeps the probe where it was; the tooltip is `role=status`; the chart
   summary (`labels.chart`) is the group's `aria-description` and the svg is `aria-hidden`.
 - `FilterMenu`: `role=group` sits on the collapsible wrapper.
+- `AwaySummary`: `collapsible` (default false) with `collapsed` / `defaultCollapsed` / `onCollapsedChange` and labels
+  `collapsedSummary`, `collapsedNeedsYou` ("Got it" folds the card into a pill). `PromptHistory`: item `colorLight`.

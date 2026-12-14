@@ -5,7 +5,7 @@ import { FlaskConical, Search, SquareTerminal } from "lucide-react";
 import { ContextCompaction, type ContextItem } from "./ContextCompaction";
 
 /* Simplified stand-ins for the integration marks in the recording. */
-const markClass = "[box-shadow:0_0_0_1.5px_#1c1c1e,inset_0_0_0_0.5px_rgb(255_255_255/0.14)] grid size-[18px] place-items-center rounded-[5px] bg-[#1c1c1e] text-fg";
+const markClass = "[box-shadow:0_0_0_1.5px_var(--color-surface),inset_0_0_0_0.5px_rgb(255_255_255/0.14)] light:[box-shadow:0_0_0_1.5px_var(--color-surface),inset_0_0_0_0.5px_rgb(0_0_0/0.1)] grid size-[18px] place-items-center rounded-[5px] bg-surface text-fg";
 const Marks = () => (
   <>
     <span className="ml-3 flex items-center">
@@ -15,7 +15,7 @@ const Marks = () => (
       <span className={`${markClass} -ml-1`}>
         <svg viewBox="0 0 11 11" className="size-[11px]"><circle cx="5.5" cy="5.5" r="4" fill="currentColor" /></svg>
       </span>
-      <span className={`${markClass} -ml-1 !bg-white`}>
+      <span className={`${markClass} -ml-1 !bg-[#fff]`}>
         <svg viewBox="0 0 11 11" className="size-[11px]"><path d="M5.5 1.5 10 9.5H1z" fill="#111" /></svg>
       </span>
     </span>
@@ -28,19 +28,19 @@ const TsFile = () => (
     <text x="4.3" y="12.6" fontSize="5" fontWeight="700" fill="#4fb0fe" fontFamily="Inter, sans-serif">TS</text>
   </svg>
 );
-const teal = "text-[#4fc3b4]";
+const teal = "text-[#4fc3b4] light:text-[#13b3a0]";
 
 const items: ContextItem[] = [
-  { id: "sys", kind: "system", label: "System prompt", tokens: 3200, at: 300 },
-  { id: "tools", kind: "definitions", label: "14 tools", tokens: 9800, trailing: <Marks />, at: 300 },
-  { id: "u1", kind: "you", label: "The cart total is off by a cent – can you fix it?", tokens: 400, at: 1200 },
-  { id: "a1", kind: "agent", label: "Looking at how the cart adds up", tokens: 600, at: 1820 },
-  { id: "t1", kind: "tool", label: "search_code · cart total", tokens: 6200, at: 2450, icon: <Search className={teal} /> },
-  { id: "f1", kind: "file", label: "src/cart/cart.ts", tokens: 18400, at: 3100, icon: <TsFile /> },
-  { id: "t2", kind: "tool", label: "read_file · pricing.ts", tokens: 14100, at: 3700, icon: <SquareTerminal className={teal} /> },
-  { id: "a2", kind: "agent", label: "Rounding happens per line, not on the total", tokens: 1200, at: 4400 },
-  { id: "f2", kind: "file", label: "src/cart/cart.test.ts", tokens: 22600, at: 5000, icon: <TsFile /> },
-  { id: "t3", kind: "tool", label: "run_tests · 48 tests, 2 failed", tokens: 26300, at: 5500, icon: <FlaskConical className={teal} /> },
+  { id: "sys", kind: "system", label: "System prompt", tokens: 3200 },
+  { id: "tools", kind: "definitions", label: "14 tools", tokens: 9800, trailing: <Marks /> },
+  { id: "u1", kind: "you", label: "The cart total is off by a cent – can you fix it?", tokens: 400, at: 900 },
+  { id: "a1", kind: "agent", label: "Looking at how the cart adds up", tokens: 600, at: 1520 },
+  { id: "t1", kind: "tool", label: "search_code · cart total", tokens: 6200, at: 2140, icon: <Search className={teal} /> },
+  { id: "f1", kind: "file", label: "src/cart/cart.ts", tokens: 18400, at: 2800, icon: <TsFile /> },
+  { id: "t2", kind: "tool", label: "read_file · pricing.ts", tokens: 14100, at: 3400, icon: <SquareTerminal className={teal} /> },
+  { id: "a2", kind: "agent", label: "Rounding happens per line, not on the total", tokens: 1200, at: 4100 },
+  { id: "f2", kind: "file", label: "src/cart/cart.test.ts", tokens: 22600, at: 4700, icon: <TsFile /> },
+  { id: "t3", kind: "tool", label: "run_tests · 48 tests, 2 failed", tokens: 26300, at: 5200, icon: <FlaskConical className={teal} /> },
 ];
 
 const meta = {
@@ -63,8 +63,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the reference recording (`videos/components/context-compaction-dark.mp4`). */
-export const Overview: Story = {};
+/** Mirrors the reference recording (`videos/components/context-compaction-dark.mp4`). The app keeps the window uncompacted: "Compact now" reports through `onCompact` and `onCompactedChange`. */
+export const Overview: Story = { args: { compacted: false } };
 export const Filled: Story = { args: { autoPlay: false } };
 export const Start: Story = { args: { autoPlay: false, items: items.slice(0, 2) } };
 export const Compacted: Story = { args: { autoPlay: false, compacted: true } };

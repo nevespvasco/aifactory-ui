@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowUp, Pencil } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -27,6 +27,8 @@ export interface PromptHistoryItem {
   pixels?: [number, number][];
   /** Colour of the pixel grid (any CSS colour). */
   color?: string;
+  /** Colour of the pixel grid in the light theme. Defaults to `color`. */
+  colorLight?: string;
   /** Context attached to the prompt. */
   attachment?: PromptHistoryAttachment;
   /** Cost of the run in currency units. */
@@ -142,6 +144,7 @@ function fork(items: PromptHistoryItem[], id: string, text: string, result?: Par
     glyph: source.glyph,
     pixels: source.pixels,
     color: source.color,
+    colorLight: source.colorLight,
     attachment: source.attachment,
     cost: source.cost,
     ...result,
@@ -219,15 +222,15 @@ function Timeline({ items, dim }: { items: PromptHistoryItem[]; dim: boolean[] }
   );
 }
 
-function Pixels({ cells, color, twinkle }: { cells: [number, number][]; color?: string; twinkle: boolean }) {
+function Pixels({ cells, color, colorLight, twinkle }: { cells: [number, number][]; color?: string; colorLight?: string; twinkle: boolean }) {
   return (
     <span aria-hidden className="grid size-3 grid-cols-[3px_3px_3px] grid-rows-[3px_3px_3px] gap-[1.5px]">
       {CELLS.map(([cx, cy]) =>
         cells.some(([x, yy]) => x === cx && yy === cy) ? (
           <i
             key={`${cx}${cy}`}
-            className={cn("size-[3px] rounded-[1px]", twinkle && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]")}
-            style={{ background: color, animationDelay: `${(cx + cy) * 0.12}s` }}
+            className={cn("size-[3px] rounded-[1px] bg-(--px) light:bg-(--px-light)", twinkle && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]")}
+            style={{ "--px": color, "--px-light": colorLight ?? color, animationDelay: `${(cx + cy) * 0.12}s` } as CSSProperties}
           />
         ) : (
           <i key={`${cx}${cy}`} />
@@ -271,8 +274,11 @@ export function PromptHistory({
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const scripted = useRef(false);
+  const scriptedResult = useRef<{ id: string; result?: Partial<PromptHistoryItem> } | null>(null);
   const editingRef = useRef<string | null>(null);
   editingRef.current = editing;
+  const listRef = useRef(list);
+  listRef.current = list;
   const [viewed, setViewed] = useControllableState<number | null>({ value: activeVersionProp, defaultValue: defaultActiveVersion, onChange: onActiveVersionChange });
 
   useEffect(() => {
@@ -310,9 +316,12 @@ export function PromptHistory({
           setList((prev) => prev.map((item) => (item.id === step.item.id ? { ...item, pending: false } : item))),
         );
       } else {
+        let started = false;
         later(step.at, () => {
           if (editingRef.current && !scripted.current) return;
+          started = true;
           scripted.current = true;
+          scriptedResult.current = { id: step.id, result: step.result };
           setDraft("");
           setEditing(step.id);
         });
@@ -320,8 +329,11 @@ export function PromptHistory({
         for (let n = 1; n <= step.text.length; n++) later(start + n * typingInterval, () => editingRef.current === step.id && scripted.current && setDraft(step.text.slice(0, n)));
         if (step.submit !== false)
           later(start + step.text.length * typingInterval + 280, () => {
-            if (editingRef.current !== step.id || !scripted.current) return;
-            scripted.current = false;
+            // A prompt the user opened meanwhile keeps its editor; the scripted edit still lands, unless the user already sent it.
+            const target = listRef.current.find((item) => item.id === step.id);
+            if (!started || !target || target.superseded) return;
+            if (editingRef.current === step.id) scripted.current = false;
+            if (scriptedResult.current?.id === step.id) scriptedResult.current = null;
             submit(step.id, step.text, step.result, true);
           });
       }
@@ -373,10 +385,42 @@ export function PromptHistory({
                 className="group/row relative flex animate-[ui-prompt-history-rise_0.22s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center pr-3.5 transition-[padding-left] duration-[260ms] ease-grow"
                 style={{ height: ROW, paddingLeft: forked ? 52 : 52 - LANE }}
               >
-                <>
-                    <span className={cn("flex size-4 shrink-0 items-center justify-center transition-opacity duration-[240ms] [&_svg]:size-3", dim[index] && "opacity-50 group-focus-within/row:opacity-85")}>
-                      {item.pixels ? <Pixels cells={item.pixels} color={item.color} twinkle={!!item.pending} /> : item.glyph}
-                    </span>
+                <span className={cn("flex size-4 shrink-0 items-center justify-center transition-opacity duration-[240ms] [&_svg]:size-3", dim[index] && "opacity-50 group-has-[button:focus]/row:opacity-85")}>
+                  {item.pixels ? <Pixels cells={item.pixels} color={item.color} colorLight={item.colorLight} twinkle={!!item.pending} /> : item.glyph}
+                </span>
+                {isEditing ? (
+                  <form
+                    className="-mr-1 ml-0.5 flex h-[26px] min-w-0 flex-1 animate-[ui-prompt-history-blur-in_0.2s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center gap-1 rounded-[7px] bg-white/6 pl-1.5 pr-[3px] shadow-[inset_0_0_0_0.5px_transparent] transition-[box-shadow] duration-150 focus-within:shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.12)]"
+                    onSubmit={(event: FormEvent) => {
+                      event.preventDefault();
+                      if (!draft.trim() || draft.trim() === item.text) return;
+                      const own = scriptedResult.current?.id === item.id ? scriptedResult.current : null;
+                      if (own) scriptedResult.current = null;
+                      submit(item.id, draft, own?.result);
+                    }}
+                  >
+                    <input
+                      ref={inputRef}
+                      autoFocus={!scripted.current}
+                      aria-label={t.editField(item.text)}
+                      value={draft}
+                      onChange={(event) => setDraft(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") setEditing(null);
+                      }}
+                      className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-subtle"
+                    />
+                    <button
+                      type="submit"
+                      aria-label={submitLabel}
+                      aria-disabled={!draft.trim() || draft.trim() === item.text}
+                      className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-white text-black transition-[transform,opacity] duration-150 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/60 aria-disabled:opacity-20 aria-disabled:active:scale-100"
+                    >
+                      <ArrowUp aria-hidden className="size-3 stroke-[2.75]" />
+                    </button>
+                  </form>
+                ) : (
+                  <>
                     <button
                       type="button"
                       title={t.editPrompt}
@@ -393,14 +437,13 @@ export function PromptHistory({
                       className={cn(
                         "group/prompt ml-0.5 flex h-[26px] min-w-0 items-center gap-1.5 rounded-md px-1.5 text-left text-[13px] font-medium leading-[26px] text-white/90 transition-colors duration-150 hover:bg-white/6 focus:bg-white/6",
                         dim[index] && "opacity-50 hover:opacity-[0.85] focus:opacity-[0.85]",
-                        isEditing && "opacity-0",
                       )}
                     >
                       <span
                         className={cn(
                           "truncate",
                           item.pending &&
-                            "animate-[ui-shine_0.9s_linear_infinite] bg-[linear-gradient(90deg,#ececee_35%,#77777c_50%,#ececee_65%)] bg-[length:200%_100%] bg-clip-text text-card [-webkit-text-fill-color:transparent]",
+                            "animate-[ui-shine_0.9s_linear_infinite] bg-[linear-gradient(90deg,#ececee_35%,#77777c_50%,#ececee_65%)] bg-[length:200%_100%] bg-clip-text text-transparent",
                         )}
                       >
                         {item.text}
@@ -409,7 +452,7 @@ export function PromptHistory({
                         <Pencil className="size-3" />
                       </span>
                     </button>
-                    <span className={cn("ml-auto flex shrink-0 items-center transition-opacity duration-[240ms]", dim[index] && "opacity-50 group-focus-within/row:opacity-85", isEditing && "opacity-0")}>
+                    <span className={cn("ml-auto flex shrink-0 items-center transition-opacity duration-[240ms]", dim[index] && "opacity-50 group-has-[button:focus]/row:opacity-85")}>
                       {startsVersion && (
                         <span className="mr-1.5 animate-[ui-prompt-history-blur-in_0.32s_cubic-bezier(0.32,0.72,0.24,1)_0.16s_both] rounded-[5px] bg-white/7 px-1.5 text-[11px] font-medium leading-[18px] tabular-nums text-white/62">
                           v{item.version}
@@ -418,7 +461,7 @@ export function PromptHistory({
                       {item.attachment && (
                         <span
                           className={cn(
-                            "flex h-[22px] items-center gap-[5px] rounded-[6px] bg-[#2a2a2c] pl-[3px] pr-[7px] text-[12px] font-medium text-white/62 animate-[ui-prompt-history-blur-in_0.32s_cubic-bezier(0.32,0.72,0.24,1)_both]",
+                            "flex h-[22px] items-center gap-[5px] rounded-[6px] bg-[#2a2a2c] pl-[3px] light:bg-[#f5f5f5] pr-[7px] text-[12px] font-medium text-white/62 animate-[ui-prompt-history-blur-in_0.32s_cubic-bezier(0.32,0.72,0.24,1)_both]",
                             item.pending &&
                               "bg-[linear-gradient(100deg,transparent_40%,rgb(255_255_255/0.1)_50%,transparent_60%)] bg-[length:250%_100%] [animation:ui-prompt-history-blur-in_0.32s_cubic-bezier(0.32,0.72,0.24,1)_both,ui-shine_0.32s_cubic-bezier(0.32,0.72,0.24,1)_both]",
                           )}
@@ -441,36 +484,8 @@ export function PromptHistory({
                       )}
                       {item.cost !== undefined && <span className="ml-[11px] text-[12px] tabular-nums text-white/28">{formatCost(item.cost, locale)}</span>}
                     </span>
-                  {isEditing && (
-                  <form
-                    className={cn("absolute right-2.5 top-0.5 flex h-[26px] animate-[ui-prompt-history-blur-in_0.2s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center rounded-[7px] bg-[#262628] pl-1.5 pr-[3px] shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.12)]", scripted.current ? "left-14" : "left-[70px]")}
-                    onSubmit={(event: FormEvent) => {
-                      event.preventDefault();
-                      submit(item.id, draft);
-                    }}
-                  >
-                    <input
-                      ref={inputRef}
-                      autoFocus
-                      aria-label={t.editField(item.text)}
-                      value={draft}
-                      onChange={(event) => setDraft(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape") setEditing(null);
-                      }}
-                      className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-subtle"
-                    />
-                    <button
-                      type="submit"
-                      aria-label={submitLabel}
-                      disabled={!draft.trim() || draft.trim() === item.text}
-                      className="flex size-5 items-center justify-center rounded-[5px] bg-white text-black transition-[transform,opacity] duration-150 hover:bg-[#e9e9e9] active:scale-90 disabled:opacity-20"
-                    >
-                      <ArrowUp aria-hidden className="size-3 stroke-[2.75]" />
-                    </button>
-                  </form>
-                  )}
-                </>
+                  </>
+                )}
               </li>
             );
           })}

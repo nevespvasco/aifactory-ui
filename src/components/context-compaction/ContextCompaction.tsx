@@ -89,6 +89,16 @@ export const contextKindColor: Record<ContextItemKind, string> = {
   summary: "#7dcf9f",
 };
 
+const kindBg: Record<ContextItemKind, string> = {
+  system: "bg-white/40 light:bg-white/30",
+  definitions: "bg-[#e6c24d] light:bg-[#e8b000]",
+  you: "bg-[#f06db5] light:bg-[#ee3e9e]",
+  agent: "bg-[#4fb0fe] light:bg-[#0190fe]",
+  tool: "bg-[#4fc3b4] light:bg-[#13b3a0]",
+  file: "bg-[#b98af0] light:bg-[#a651f0]",
+  summary: "bg-[#7dcf9f] light:bg-[#5fc88a]",
+};
+
 const defaultLabels: ContextCompactionLabels = {
   contextUsed: "Context used",
   contextItems: "Context items",
@@ -123,13 +133,13 @@ function DotGrid({ cells, className }: { cells: number[]; className: string }) {
 
 function KindIcon({ kind }: { kind: ContextItemKind }) {
   switch (kind) {
-    case "system": return <Settings className="text-white/40" />;
-    case "definitions": return <Wrench className="text-[#e6c24d]" />;
+    case "system": return <Settings className="text-white/40 light:text-white/33" />;
+    case "definitions": return <Wrench className="text-[#e6c24d] light:text-[#e8b000]" />;
     case "you": return <DotGrid cells={[0, 1, 2, 3, 4, 5, 6, 7, 8]} className="bg-fg" />;
-    case "agent": return <DotGrid cells={[1, 3, 5, 6, 8]} className="bg-[#4fb0fe]" />;
-    case "tool": return <Search className="text-[#4fc3b4]" />;
+    case "agent": return <DotGrid cells={[1, 3, 5, 6, 8]} className="bg-[#4fb0fe] light:bg-[#0190fe]" />;
+    case "tool": return <Search className="text-[#4fc3b4] light:text-[#13b3a0]" />;
     case "file": return <FileText className="text-white/45" />;
-    case "summary": return <ScrollText className="text-[#7dcf9f]" />;
+    case "summary": return <ScrollText className="text-[#7dcf9f] light:text-[#5fc88a]" />;
   }
 }
 
@@ -193,7 +203,7 @@ export function ContextCompaction({
   return (
     <section
       {...rest}
-      className={cn("@container ring-card-soft relative w-[28.75rem] max-w-full rounded-[10px] bg-[#1c1c1e] px-4 pb-1.5 pt-[14px]", className)}
+      className={cn("@container ring-card-soft relative w-[28.75rem] max-w-full rounded-[10px] bg-surface px-4 pb-1.5 pt-[14px]", className)}
     >
       <style href="ui-cpxc-keyframes" precedence="default">
         {"@keyframes ui-cpxc-grow{from{width:0}}@keyframes ui-cpxc-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}"}
@@ -216,12 +226,12 @@ export function ContextCompaction({
         aria-valuenow={Math.round(total)}
         aria-valuetext={t.usageText(formatTokens(total), formatTokens(limit))}
       >
-        <div className="flex h-2 w-full gap-px overflow-hidden rounded-[3px] bg-white/6">
+        <div className="flex h-2 w-full gap-px overflow-hidden rounded-[3px] bg-white/6 light:bg-white/4">
           {current.map((it) => (
             <span
               key={it.id}
-              className="h-full shrink-0 animate-[ui-cpxc-grow_0.7s_cubic-bezier(0.32,0.72,0.24,1)_both]"
-              style={{ background: contextKindColor[it.kind], width: `${(it.tokens / limit) * 100}%` }}
+              className={cn("h-full shrink-0 animate-[ui-cpxc-grow_0.7s_cubic-bezier(0.32,0.72,0.24,1)_both]", kindBg[it.kind])}
+              style={{ width: `${(it.tokens / limit) * 100}%` }}
             />
           ))}
         </div>
@@ -271,7 +281,7 @@ export function ContextCompaction({
         <ul className="m-0 flex list-none gap-[0.9375rem] p-0 pl-[3px] text-[12px] leading-[15px] text-muted @max-[26rem]:flex-wrap @max-[26rem]:gap-y-1">
           {legend.map((l) => (
             <li key={l.kind} className="flex items-center gap-[5px]">
-              <span aria-hidden className="size-2 rounded-[2px]" style={{ background: contextKindColor[l.kind] }} />
+              <span aria-hidden className={cn("size-2 rounded-[2px]", kindBg[l.kind])} />
               {l.label}
             </li>
           ))}
@@ -283,7 +293,7 @@ export function ContextCompaction({
             setCompacted(true);
             onCompact?.();
           }}
-          className="ring-card-soft h-7 rounded-[6px] bg-[#1c1c1e] px-[10px] text-[13px] font-medium text-white transition-colors duration-[160ms] hover:bg-white/6 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
+          className="ring-card-soft h-7 rounded-[6px] bg-surface px-[10px] text-[13px] font-medium text-white transition-colors duration-[160ms] hover:bg-white/6 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45"
         >
           {compactLabel}
         </button>
