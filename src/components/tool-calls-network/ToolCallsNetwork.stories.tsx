@@ -1,44 +1,45 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
-import { Globe } from "lucide-react";
 import { ToolCallsNetwork, type NetworkToolCall, type ToolCallAgent, type ToolCallFilter, type ToolCallSort } from "./ToolCallsNetwork";
-import { GeminiMark, GitHubMark, NotionMark, OpenAIMark, TerminalMark } from "../agent-findings/story-icons";
+import { ClaudeMark, GeminiMark, GitHubMark, GlobeMark, NotionMark, OpenAIMark, ShellMark } from "./story-icons";
 
 const agents: Record<string, ToolCallAgent> = {
-  researcher: { name: "Researcher", color: "#9b5de5", glyph: [1, 1, 1, 1, 1, 1, 1, 0, 1] },
-  coder: { name: "Coder", color: "#2fb37f", glyph: [0.2, 0.25, 0.4, 0.3, 0.45, 0.7, 0.5, 0.75, 1] },
-  tester: { name: "Test Runner", color: "#f0973a", glyph: [1, 0, 1, 1, 1, 1, 0, 1, 0] },
+  planner: { name: "Planner", color: "#4d8dff", glyph: [0, 0, 0, 1, 1, 1, 1, 1, 1] },
+  researcher: { name: "Researcher", color: "#a651f0", glyph: [1, 1, 1, 1, 1, 1, 1, 0, 1] },
+  coder: { name: "Coder", color: "#14a078", glyph: [1, 0, 1, 1, 0, 1, 0, 1, 0] },
+  tester: { name: "Test Runner", color: "#f28a2e", glyph: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
 };
 
+const claude = <ClaudeMark />;
 const github = <GitHubMark />;
 const notion = <NotionMark />;
 const gemini = <GeminiMark />;
 const openai = <OpenAIMark />;
-const shell = <TerminalMark />;
-const globe = <Globe color="#4a8bf0" strokeWidth={2} />;
+const shell = <ShellMark />;
+const globe = <GlobeMark />;
 
-/** Call timings measured from the recording's overview strip (session seconds). */
+/** Call timings measured from the reference's overview strip (session seconds). */
 const calls: NetworkToolCall[] = [
-  { id: "c1", name: "gemini-3-pro", detail: "plan the research", icon: gemini, kind: "llm", agent: "researcher", start: 0, duration: 7.3, tokens: 6200, ttft: 0.8 },
-  { id: "c2", name: "github.search_code", detail: "rounding billing", icon: github, kind: "tool", agent: "researcher", start: 7.6, duration: 1.1, size: 7400 },
-  { id: "c3", name: "gemini-3-pro", detail: "rank the matches", icon: gemini, kind: "llm", agent: "researcher", start: 8.9, duration: 5.1, tokens: 5400, ttft: 0.6 },
-  { id: "c4", name: "gemini-3-pro", detail: "draft search plan", icon: gemini, kind: "llm", agent: "researcher", start: 14.3, duration: 4.5, tokens: 6300, ttft: 0.6 },
-  { id: "c5", name: "github.search_code", detail: "roundToCents usages", icon: github, kind: "tool", agent: "researcher", start: 19.1, duration: 1.3, size: 18400 },
-  { id: "c6", name: "github.search_code", detail: "toFixed(2) in billing", icon: github, kind: "tool", agent: "researcher", start: 19.2, duration: 1.1, size: 9600 },
-  { id: "c7", name: "github.search_code", detail: "taxRate rounding", icon: github, kind: "tool", agent: "researcher", start: 19.3, duration: 1.6, size: 31200 },
-  { id: "c8", name: "notion.fetch_page", detail: "Billing spec", icon: notion, kind: "tool", agent: "researcher", start: 21.0, duration: 1.8, size: 142000 },
-  { id: "c9", name: "browser.open", detail: "stripe.com/docs/currencies", icon: globe, kind: "tool", agent: "researcher", start: 21.1, duration: 3.4, size: 486000 },
-  { id: "c10", name: "gemini-3-pro", detail: "summarize the findings", icon: gemini, kind: "llm", agent: "researcher", start: 25.0, duration: 6.1, tokens: 13900, ttft: 0.7 },
-  { id: "c11", name: "gpt-5.5-codex", detail: "read billing module", icon: openai, kind: "llm", agent: "coder", start: 31.6, duration: 5.4, tokens: 10000, ttft: 0.7 },
-  { id: "c12", name: "shell.run", detail: "git checkout -b fix/rounding", icon: shell, kind: "tool", agent: "coder", start: 37.2, duration: 0.6, size: 312 },
-  { id: "c13", name: "github.search_code", detail: "callers of roundToCents", icon: github, kind: "tool", agent: "coder", start: 37.9, duration: 1.2, size: 12100 },
-  { id: "c14", name: "gpt-5.5-codex", detail: "write the fix", icon: openai, kind: "llm", agent: "coder", start: 39.4, duration: 11.8, tokens: 16300, ttft: 1.2 },
-  { id: "c15", name: "shell.run", detail: "apply patch – 5 files", icon: shell, kind: "tool", agent: "coder", start: 51.4, duration: 0.9, size: 1800 },
-  { id: "c16", name: "shell.run", detail: "npm test -- billing", icon: shell, kind: "tool", agent: "tester", start: 52.5, duration: 9.8, size: 64200, status: "error", errorLabel: "exit 1" },
-  { id: "c17", name: "gpt-5.5-mini", detail: "read the failure", icon: openai, kind: "llm", agent: "tester", start: 62.4, duration: 3.1, startTokens: 7800, tokens: 8200, ttft: 0.5 },
-  { id: "c18", name: "gpt-5.5-codex", detail: "fix half-to-even rounding", icon: openai, kind: "llm", agent: "coder", start: 65.65, duration: 4.4, startTokens: 9100, tokens: 9250, ttft: 0.6 },
-];
+  { id: "c1", name: "claude-opus-5.5", detail: "plan the release", icon: claude, kind: "llm", agent: "planner", start: 0, duration: 7.38, tokens: 6100, ttft: 0.8 },
+  { id: "c2", name: "notion.fetch_page", detail: "Release checklist", icon: notion, kind: "tool", agent: "planner", start: 7.62, duration: 1.11, size: 24800 },
+  { id: "c3", name: "claude-opus-5.5", detail: "split into tasks", icon: claude, kind: "llm", agent: "planner", start: 8.91, duration: 5.23, tokens: 7400, ttft: 0.6 },
+  { id: "c4", name: "gemini-3-pro", detail: "find the rounding bug", icon: gemini, kind: "llm", agent: "researcher", start: 14.31, duration: 4.61, tokens: 4400, ttft: 0.6 },
+  { id: "c5", name: "github.search_code", detail: "round( in billing/", icon: github, kind: "tool", agent: "researcher", start: 19.06, duration: 1.29, size: 18400 },
+  { id: "c6", name: "github.search_code", detail: "toFixed( in billing/", icon: github, kind: "tool", agent: "researcher", start: 19.12, duration: 1.11, size: 9600 },
+  { id: "c7", name: "github.search_code", detail: "taxRate in billing/", icon: github, kind: "tool", agent: "researcher", start: 19.24, duration: 1.6, size: 31200 },
+  { id: "c8", name: "notion.fetch_page", detail: "Billing rules", icon: notion, kind: "tool", agent: "researcher", start: 21.03, duration: 1.78, size: 142000 },
+  { id: "c9", name: "browser.open", detail: "stripe.com/docs/currencies", icon: globe, kind: "tool", agent: "researcher", start: 21.21, duration: 3.38, size: 486000 },
+  { id: "c10", name: "gemini-3-pro", detail: "summarize the findings", icon: gemini, kind: "llm", agent: "researcher", start: 25.02, duration: 6.09, tokens: 13900, ttft: 0.7 },
+  { id: "c11", name: "gpt-5.5-codex", detail: "read billing/totals.ts", icon: openai, kind: "llm", agent: "coder", start: 31.6, duration: 5.41, wait: 0.3, tokens: 10000, ttft: 0.7 },
+  { id: "c12", name: "shell.run", detail: "git checkout -b fix/rounding", icon: shell, kind: "tool", agent: "coder", start: 37.19, duration: 0.61, size: 312 },
+  { id: "c13", name: "github.search_code", detail: "callers of lineTotal", icon: github, kind: "tool", agent: "coder", start: 37.93, duration: 1.23, size: 12100 },
+  { id: "c14", name: "gpt-5.5-codex", detail: "write the fix", icon: openai, kind: "llm", agent: "coder", start: 39.41, duration: 11.8, tokens: 16300, ttft: 1.2 },
+  { id: "c15", name: "shell.run", detail: "apply patch – 5 files", icon: shell, kind: "tool", agent: "coder", start: 51.4, duration: 0.92, size: 1800 },
+  { id: "c16", name: "shell.run", detail: "npm test -- billing", icon: shell, kind: "tool", agent: "tester", start: 52.62, duration: 9.8, size: 64200, status: "error", errorLabel: "exit 1" },
+  { id: "c17", name: "gpt-5.5-mini", detail: "read the failure", icon: openai, kind: "llm", agent: "tester", start: 62.6, duration: 3.1, startTokens: 7800, tokens: 8200, ttft: 0.5 },
+  { id: "c18", name: "gpt-5.5-codex", detail: "fix half-to-even rounding", icon: openai, kind: "llm", agent: "coder", start: 65.85, duration: 4.4, startTokens: 9100, tokens: 9250, ttft: 0.6 },
+].map((c) => (c.status === "error" ? c : { ...c, code: 200 })) as NetworkToolCall[];
 
 const meta = {
   title: "Agents/Tool Calls Network",
@@ -47,14 +48,20 @@ const meta = {
   args: {
     calls,
     agents,
-    defaultTime: 58.4,
+    defaultTime: 57.9,
     autoPlay: true,
-    speed: 1.45,
+    speed: 1.56,
+    tickMs: 100,
+    animateIn: true,
     overviewDuration: 90,
-    windowDuration: 36.5,
+    windowDuration: 36,
+    windowLead: 2.7,
+    labels: { table: "Ship v2.4 – tool calls" },
     onFilterChange: fn(),
     onQueryChange: fn(),
     onSortChange: fn(),
+    onSortByChange: fn(),
+    onRangeChange: fn(),
     onCallSelect: fn(),
     onTimeChange: fn(),
   },
@@ -140,20 +147,25 @@ export const Translated: Story = {
       filterByType: "Filtrar chamadas por tipo",
       tabs: { all: "Todas", llm: "LLM", tools: "Ferramentas", errors: "Erros", retries: "Repetições" },
       filterCalls: "Filtrar chamadas",
-      overview: (elapsed) => `Resumo da sessão, ${elapsed} decorridos`,
+      filterCallsLabel: "Filtrar chamadas por nome ou agente",
+      overview: () => "Linha temporal – arraste para escolher um intervalo, ou use as setas",
       table: "Chamadas de ferramentas",
+      columnStatus: "Estado",
       columnName: "Nome",
       columnAgent: "Agente",
       columnSize: "Tamanho",
       columnTime: "Tempo",
       columnWaterfall: "Cascata",
-      status: { running: "a correr", failed: "falhou", done: "concluída" },
-      row: (c, status) => `${c.name}${c.detail ? ` ${c.detail}` : ""}, ${status}`,
+      status: { running: "A correr", failed: "Falhou", done: "Concluída" },
+      kinds: { llm: "Chamada LLM", tool: "Chamada de ferramenta" },
+      row: (c, status, { agent, kind, duration }) => `${c.name}${c.detail ? ` ${c.detail}` : ""}, ${kind} de ${agent}, ${status}, ${duration}`,
       tokensShort: (tokens) => `${tokens} tok.`,
-      calls: (n) => <>{n} chamadas</>,
+      calls: (n, total) => <>{total != null ? `${n}/${total}` : n} chamadas</>,
       failed: (n) => <>{n} falhadas</>,
       tokens: (tokens) => <>{tokens} tokens</>,
       live: "Em direto",
+      noMatches: "Nenhuma chamada corresponde",
+      clearFilters: "Limpar filtros",
     },
   },
 };

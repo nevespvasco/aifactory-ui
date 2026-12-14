@@ -297,3 +297,8 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `RunWindow`: `entrance` (opt-in fade-in of the status line). **Behaviour change:** the countdown rounds up, and the
   status fades only when the run starts or finishes.
 - `ColorPicker`: the trigger is named through `aria-labelledby` (same accessible name).
+- `ToolCallsNetwork`: `tickMs`, `animateIn`, `sortBy` / `defaultSortBy` / `onSortByChange` (Name, Size, Time,
+  Waterfall), `range` / `defaultRange` / `onRangeChange` (overview brush: drag, arrow keys, Escape resets); call `wait`,
+  `code`; labels `filterCallsLabel`, `columnStatus`, `kinds`, `noMatches`, `clearFilters`; `row` takes a third info
+  argument and `calls` an optional `total`; an empty state. The table is a treegrid and the tabs a radiogroup; default
+  labels follow the reference copy.
