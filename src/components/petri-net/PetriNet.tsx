@@ -566,12 +566,15 @@ export function PetriNet({
   const fit = useFitScale<HTMLElement>(width);
 
   const lastEvent = sim.last ? transitions.find((tr) => tr.id === sim.last?.id) : undefined;
+  const workingNow = transitions.filter((tr) => sim.t[tr.id]?.phase === "working").sort((a, b) => sim.t[a.id].since - sim.t[b.id].since);
   const announce = lastEvent
-    ? t.announce(
-        lastEvent.label,
-        sim.last!.kind,
-        lastEvent.outputs.map((id) => placeById[id]?.label ?? id),
-      )
+    ? sim.last!.kind === "working" && workingNow.length > 0
+      ? t.announce(workingNow.map((tr) => tr.label).join(", "), "working", [])
+      : t.announce(
+          lastEvent.label,
+          sim.last!.kind,
+          lastEvent.outputs.map((id) => placeById[id]?.label ?? id),
+        )
     : "";
 
   const open = selected === null ? undefined : transitions.find((tr) => tr.id === selected);
@@ -660,13 +663,13 @@ export function PetriNet({
                   const p = placeById[pid];
                   if (!p) return null;
                   const sx = placeX(p.col) + 16;
-                  return <Arc key={pid} sx={sx} sy={rowY(p.row)} tipX={bx - 5.5} ey={by} vx={sx + 7} active={flowIn} paused={!playing} />;
+                  return <Arc key={pid} sx={sx} sy={rowY(p.row)} tipX={bx - 5.5} ey={by} vx={sx + 7} active={flowIn} paused={false} />;
                 })}
                 {tr.outputs.map((pid) => {
                   const p = placeById[pid];
                   if (!p) return null;
                   const tip = placeX(p.col) - 17;
-                  return <Arc key={pid} sx={bx + BOX_W + 4} sy={by} tipX={tip} ey={rowY(p.row)} vx={tip - 11} active={false} paused={!playing} />;
+                  return <Arc key={pid} sx={bx + BOX_W + 4} sy={by} tipX={tip} ey={rowY(p.row)} vx={tip - 11} active={false} paused={false} />;
                 })}
               </g>
             );
@@ -770,8 +773,7 @@ export function PetriNet({
           role="dialog"
           aria-label={open.label}
           data-petri-dialog
-          className={cn("absolute z-10 rounded-xl bg-surface p-3 shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-white)_10%,transparent),0_16px_40px_-8px_rgb(0_0_0/0.7)] animate-[ui-in_0.18s_cubic-bezier(0.32,0.72,0.24,1)_both] [--in-scale:0.97]",
-            above ? "[--in-y:4px]" : "[--in-y:-4px]",
+          className={cn("absolute z-10 rounded-xl bg-surface p-3 shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-white)_10%,transparent),0_16px_40px_-8px_rgb(0_0_0/0.7)] animate-[ui-in_0.18s_cubic-bezier(0.32,0.72,0.24,1)_both] [--in-scale:0.97] [--in-y:-4px]",
           )}
           style={{ left: dialogLeft, top: dialogTop, width: DIALOG_W, height: DIALOG_H }}
         >

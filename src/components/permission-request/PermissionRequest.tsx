@@ -401,7 +401,7 @@ export function PermissionRequest({
             <button
               type="button"
               onClick={deny}
-              className="inline-flex h-[30px] items-center gap-[9px] rounded-[6.5px] bg-card pl-[13px] pr-[9px] text-[14.04px] font-medium leading-[17px] text-fg ring-card active:scale-[0.97]"
+              className="inline-flex h-[30px] items-center gap-[9px] rounded-[6.5px] bg-card pl-[13px] pr-[9px] text-[14.04px] font-medium leading-[17px] text-fg ring-card transition-colors duration-[160ms] hover:bg-white/4 active:scale-[0.97]"
             >
               {denyLabel}
               <Kbd>{text.escKey}</Kbd>
@@ -409,7 +409,7 @@ export function PermissionRequest({
             <button
               type="button"
               onClick={allow}
-              className="inline-flex h-[30px] items-center gap-[9px] rounded-[6.5px] bg-[#ededed] light:bg-[#171717] pl-[13px] pr-[9px] text-[14.04px] font-medium leading-[17px] text-[#111113] light:text-[#fff] active:scale-[0.97]"
+              className="inline-flex h-[30px] items-center gap-[9px] rounded-[6.5px] bg-[#ededed] light:bg-[#171717] pl-[13px] pr-[9px] text-[14.04px] font-medium leading-[17px] text-[#111113] light:text-[#fff] hover:opacity-88 active:scale-[0.97]"
             >
               <span
                 key={current?.value}

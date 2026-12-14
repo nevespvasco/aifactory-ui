@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { FileText, Rocket, User } from "lucide-react";
@@ -61,12 +61,13 @@ const pushArgs: PermissionRequestProps = {
     { id: "deploy", icon: <Rocket />, label: "Deploys to production after the merge" },
   ],
   scopes: [
-    { value: "once", label: "Just once", allowLabel: "Allow once", grantedLabel: "Allowed once", grantedMeta: "Used for this push only", grantedProgress: 1 },
+    { value: "once", label: "Just once", allowLabel: "Allow once", grantedLabel: "Allowed once", grantedMeta: "At 01:00 AM · it won't carry over" },
     { value: "hour", label: "1 hour", allowLabel: "Allow for 1 hour", grantedLabel: "Allowed for 1 hour", grantedMeta: "1 h left · until 11:30 AM", grantedProgress: 1 },
     { value: "always", label: "Always", allowLabel: "Always allow", grantedLabel: "Always allowed", grantedMeta: "Until you revoke it", grantedProgress: 1 },
   ],
   defaultScope: "once",
   resolvable: true,
+  labels: { revoke: "Change" },
   onAllow: fn(),
   onDeny: fn(),
   onScopeChange: fn(),
@@ -107,12 +108,15 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {
   render: function PlaygroundStory(args) {
     const [scope, setScope] = useState(args.defaultScope ?? "once");
+    const touched = useRef(false);
     useEffect(() => {
-      const t = setTimeout(() => setScope("hour"), 1500);
+      const t = setTimeout(() => {
+        if (!touched.current) setScope("hour");
+      }, 1500);
       return () => clearTimeout(t);
     }, []);
     return (
-      <div className="h-[358.5px]">
+      <div className="h-[358.5px]" onPointerDownCapture={() => (touched.current = true)} onKeyDownCapture={() => (touched.current = true)}>
         <PermissionRequest
           {...args}
           scope={scope}

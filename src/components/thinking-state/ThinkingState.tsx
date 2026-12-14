@@ -77,6 +77,8 @@ export interface ThinkingStateProps extends Omit<HTMLAttributes<HTMLDivElement>,
   elapsed?: number;
   /** Delay between source chips appearing (ms, autoPlay). */
   sourceStagger?: number;
+  /** Delay between the chips that appear when the sources are expanded (ms, autoPlay). */
+  expandStagger?: number;
   /** When searching finishes and the first step starts (ms after mount, autoPlay). */
   searchDuration?: number;
   /** Time each step stays active before the next one starts (ms, autoPlay). */
@@ -178,6 +180,7 @@ export function ThinkingState({
   autoPlay = true,
   elapsed,
   sourceStagger = 160,
+  expandStagger = 70,
   searchDuration = 2100,
   stepDuration = 1200,
   onActiveStepChange,
@@ -267,29 +270,31 @@ export function ThinkingState({
       >
         <ThinkingIcon active={!complete} />
         <span className={cn("flex items-center gap-2", animateIn && ENTER_HEAD)}>
-          <span className={cn("font-medium text-muted transition-colors duration-[160ms]", open && "group-hover/head:text-fg-soft")}>
+          <span className={cn("font-medium text-muted transition-colors duration-[160ms]", open && "group-hover/head:text-fg")}>
             {label ?? text.thinking}
           </span>
           <span className="tabular-nums text-faint">{text.seconds(shownSeconds)}</span>
         </span>
-        <ChevronDown
+        <span
           aria-hidden
           className={cn(
-            "absolute right-2 top-[10px] size-4 text-white/50 transition-opacity duration-[160ms]",
-            open ? "rotate-180 opacity-0 group-hover/head:opacity-60 group-focus-visible/head:opacity-60" : "opacity-100",
+            "absolute right-2 top-[10px] flex size-4 transition-opacity duration-[160ms]",
+            open ? "opacity-0 group-hover/head:opacity-60 group-focus-visible/head:opacity-60" : "opacity-60",
           )}
-          strokeWidth={1.75}
-        />
+        >
+          <ChevronDown
+            className={cn("size-4 text-white/80 [transition:transform_0.26s_cubic-bezier(0.22,1,0.36,1)]", !open && "[transform:rotate(-90deg)]")}
+            strokeWidth={1.75}
+          />
+        </span>
       </button>
 
       {showPanel && (
         <div
           inert={!open}
-          onTransitionEnd={(e) => e.target === e.currentTarget && setSettled(open)}
-          className={cn(
-            "grid transition-[grid-template-rows] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
-            open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-          )}
+          onTransitionEnd={(e) => e.target === e.currentTarget && e.propertyName === "grid-template-rows" && setSettled(open)}
+          style={{ transition: "grid-template-rows 0.36s cubic-bezier(0.22,1,0.36,1), opacity 0.26s ease" }}
+          className={cn("grid", open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}
         >
           <ol className={cn("flex min-h-0 flex-col pt-2", open && settled ? "overflow-visible" : "overflow-hidden")}>
             <li
@@ -309,35 +314,22 @@ export function ThinkingState({
                 <ul className="mt-[9px] flex flex-wrap gap-1.5 pl-[26px]" aria-label={text.sources}>
                   {visible.map((s, i) => (
                     <li key={s.id} className="max-w-full">
-                      <SourceChip source={s} animate={animateIn} delay={120 + (i >= maxSources ? i - maxSources : i) * sourceStagger} />
+                      <SourceChip source={s} animate={animateIn} delay={i >= maxSources ? (i - maxSources) * expandStagger : 120 + i * sourceStagger} />
                     </li>
                   ))}
-                  {expanded && sources.length > maxSources && (
-                    <li>
+                  {(hidden > 0 || (expanded && sources.length > maxSources)) && (
+                    <li key="toggle">
                       <button
                         type="button"
-                        onClick={() => setExpanded(false)}
+                        aria-expanded={expanded}
+                        onClick={() => setExpanded(!expanded)}
+                        style={animateIn && !expanded ? { animationDelay: `${120 + visible.length * sourceStagger}ms` } : undefined}
                         className={cn(
                           "inline-flex h-[26px] items-center rounded-[6px] px-2 text-xs font-medium leading-[15px] text-fg-soft ring-inset-soft transition-colors duration-[160ms] hover:bg-white/[0.04] hover:text-fg",
                           animateIn && CHIP,
                         )}
                       >
-                        {text.less}
-                      </button>
-                    </li>
-                  )}
-                  {hidden > 0 && (
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => setExpanded(true)}
-                        style={animateIn ? { animationDelay: `${120 + visible.length * sourceStagger}ms` } : undefined}
-                        className={cn(
-                          "inline-flex h-[26px] items-center rounded-[6px] px-2 text-xs font-medium leading-[15px] text-fg-soft ring-inset-soft transition-colors duration-[160ms] hover:bg-white/[0.04] hover:text-fg",
-                          animateIn && CHIP,
-                        )}
-                      >
-                        {(formatMore ?? text.more)(hidden)}
+                        {expanded ? text.less : (formatMore ?? text.more)(hidden)}
                       </button>
                     </li>
                   )}

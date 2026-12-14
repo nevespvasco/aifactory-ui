@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type HTMLAttributes } from "react";
+import { useEffect, useMemo, useState, type HTMLAttributes } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -75,6 +75,12 @@ export interface PlanVsActualProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   defaultTime?: number;
   /** Called as the run clock moves (once per simulated second while auto-playing). */
   onTimeChange?: (time: number) => void;
+  /** Id of the step whose dependencies are highlighted (controlled). Hovering or focusing a row sets it; `null` clears it. */
+  activeStepId?: string | null;
+  /** Initial highlighted step when uncontrolled. */
+  defaultActiveStepId?: string | null;
+  /** Called when the highlighted step changes. */
+  onActiveStepChange?: (id: string | null) => void;
   /** Plays the run clock from 0 until the last recorded step finishes. */
   autoPlay?: boolean;
   /** Simulated seconds per real second while auto-playing (the clock moves in whole seconds). */
@@ -246,6 +252,9 @@ export function PlanVsActual({
   time,
   defaultTime,
   onTimeChange,
+  activeStepId,
+  defaultActiveStepId = null,
+  onActiveStepChange,
   autoPlay = true,
   speed = 10,
   axisMax,
@@ -273,16 +282,50 @@ export function PlanVsActual({
     if (!autoPlay) { setClock(defaultTime ?? runEnd); return; }
     setClock(0);
     let t = 0;
-    const id = window.setInterval(() => {
+    let id = 0;
+    const tickMs = 960 / speed;
+    const tick = () => {
       t += 1;
       setClock(Math.min(t, runEnd));
       if (t >= runEnd) window.clearInterval(id);
-    }, 960 / speed);
-    return () => window.clearInterval(id);
+    };
+    const first = window.setTimeout(() => {
+      tick();
+      id = window.setInterval(tick, tickMs);
+    }, tickMs * 0.62);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [controlled, autoPlay, speed, runEnd, setClock]);
 
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useControllableState<string | null>({ value: activeStepId, defaultValue: defaultActiveStepId, onChange: onActiveStepChange });
   const { rows, planTotal, eta, cost } = useMemo(() => compute(steps, now), [steps, now]);
+  const related = useMemo(() => {
+    if (activeId === null) return null;
+    const ids = new Set<string>([activeId]);
+    for (const st of steps) {
+      if (st.id === activeId) st.after?.forEach((d) => ids.add(d));
+      else if (st.after?.includes(activeId)) ids.add(st.id);
+    }
+    return ids;
+  }, [activeId, steps]);
+  const edges = useMemo(() => {
+    if (activeId === null) return [];
+    const index = new Map(rows.map((r, i) => [r.step.id, i]));
+    const out: { key: string; from: number; to: number; end: number; start: number }[] = [];
+    rows.forEach((c, ic) => {
+      for (const d of c.step.after ?? []) {
+        const ip = index.get(d);
+        if (ip === undefined || (c.step.id !== activeId && d !== activeId)) continue;
+        const p = rows[ip];
+        out.push({ key: `${d}>${c.step.id}`, from: ip, to: ic, end: p.status === "done" ? (p.aEnd ?? p.fEnd) : p.fEnd, start: c.status === "pending" ? c.fStart : (c.aStart ?? c.fStart) });
+      }
+    });
+    return out;
+  }, [activeId, rows]);
   const max = axisMax ?? (Math.ceil(planTotal / tick) + 2) * tick;
   const x = (t: number) => `${(Math.min(Math.max(t, 0), max) / max) * 100}%`;
   const ticks = Array.from({ length: Math.floor((max - 1) / tick) }, (_, i) => (i + 1) * tick);
@@ -303,6 +346,9 @@ export function PlanVsActual({
       )}
       {...props}
     >
+      <style href="ui-plan-vs-actual" precedence="default">
+        {"@keyframes ui-plan-draw{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(-4px calc(0% - 4px) -4px -4px)}}"}
+      </style>
       {/* Header */}
       <div className="flex h-[47px] items-center gap-2 border-b border-line pr-3.5 pl-4 @max-[40rem]:h-auto @max-[40rem]:flex-wrap @max-[40rem]:py-2">
         <GanttIcon />
@@ -371,7 +417,28 @@ export function PlanVsActual({
                 ? l.plannedDetail(fmt(s.planned), fmt(Math.ceil(Math.max(0, r.fStart - now) - 1e-6)))
                 : (r.status === "done" ? l.tookDetail : l.runningDetail)(fmt(elapsed), fmt(s.planned), rowCost);
             return (
-              <li key={s.id} role="listitem" className="relative flex h-8 items-center" aria-label={l.row(s.label, l.status[r.status], desc)}>
+              <li
+                key={s.id}
+                role="listitem"
+                tabIndex={0}
+                onPointerEnter={() => setActiveId(s.id)}
+                onPointerLeave={() => activeId === s.id && setActiveId(null)}
+                onFocus={() => {
+                  setFocusId(s.id);
+                  setActiveId(s.id);
+                }}
+                onBlur={() => {
+                  setFocusId(null);
+                  if (activeId === s.id) setActiveId(null);
+                }}
+                className={cn(
+                  "relative flex h-8 items-center outline-none focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/40",
+                  activeId === s.id && "bg-white/2",
+                  related && !related.has(s.id) && "opacity-45",
+                )}
+                style={{ transition: "opacity 0.2s ease, background-color 0.14s ease" }}
+                aria-label={l.row(s.label, l.status[r.status], desc)}
+              >
                 <div className="flex items-center gap-2 pl-4" style={{ width: labelWidth }}>
                   <span className="flex h-3.5 w-4 items-center justify-center">
                     <span className={cn("flex", r.status !== "done" && "[--pop-from:0.85] animate-[ui-pop_0.24s_cubic-bezier(0.32,0.72,0.24,1)_both]")}>
@@ -396,7 +463,7 @@ export function PlanVsActual({
                   {/* actual */}
                   {r.aStart !== undefined && aEnd > r.aStart && (
                     <div
-                      className="absolute inset-y-0 overflow-hidden rounded-[4px] bg-[#b98af0]/16 [box-shadow:inset_0_0_0_0.5px_rgb(185_138_240/0.38)]"
+                      className={cn("absolute inset-y-0 overflow-hidden rounded-[4px] bg-[#b98af0]/16", activeId === s.id ? "[box-shadow:inset_0_0_0_1px_rgb(185_138_240/0.8)]" : "[box-shadow:inset_0_0_0_0.5px_rgb(185_138_240/0.38)]")}
                       style={{ left: x(r.aStart), width: `calc(${x(aEnd)} - ${x(r.aStart)})` }}
                     >
                       {aEnd > over && (
@@ -415,14 +482,14 @@ export function PlanVsActual({
                   {/* label */}
                   {r.status === "pending" ? (
                     <span
-                      className="absolute top-1/2 ml-[3px] flex h-[18px] -translate-y-1/2 items-center rounded-[4px] bg-card px-1 text-xs whitespace-nowrap text-white/28 tabular-nums"
+                      className={cn("absolute top-1/2 ml-[3px] flex h-[18px] -translate-y-1/2 items-center rounded-[4px] px-1 text-xs whitespace-nowrap text-white/28 tabular-nums", activeId === s.id ? "bg-transparent" : "bg-card")}
                       style={{ left: x(labelAt) }}
                     >
                       {fmt(s.planned)}
                     </span>
                   ) : (
                     <div
-                      className="absolute top-1/2 ml-[3px] flex h-[18px] -translate-y-1/2 items-center gap-[5px] rounded-[4px] bg-card px-1 whitespace-nowrap"
+                      className={cn("absolute top-1/2 ml-[3px] flex h-[18px] -translate-y-1/2 items-center gap-[5px] rounded-[4px] px-1 whitespace-nowrap", activeId === s.id ? "bg-transparent" : "bg-card")}
                       style={{ left: x(labelAt) }}
                     >
                       <span className="text-xs text-fg tabular-nums">{fmt(elapsed)}</span>
@@ -436,12 +503,31 @@ export function PlanVsActual({
                           {l.delta(delta)}
                         </span>
                       )}
+                      {focusId === s.id && rowCost && (
+                        <span className="inline-flex h-4 [--pop-from:0.85] animate-[ui-pop_0.18s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center px-1 text-xs text-fg-soft tabular-nums">{rowCost}</span>
+                      )}
                     </div>
                   )}
                 </div>
               </li>
             );
           })}
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 right-4" style={{ left: labelWidth }}>
+            {edges.map((e) => (
+              <span
+                key={e.key}
+                className="absolute animate-[ui-plan-draw_0.26s_cubic-bezier(0.32,0.72,0.24,1)_both] before:absolute before:inset-0 before:rounded-bl-[6px] before:border-b before:border-l before:border-white/70 before:content-[''] after:absolute after:-top-[2.5px] after:-left-[2.5px] after:size-[5px] after:rounded-[1px] after:border after:border-white/80 after:bg-card after:content-['']"
+                style={{
+                  left: `min(${x(e.end)}, calc(${x(e.start)} - 12.5px))`,
+                  right: `calc(100% - ${x(e.start)})`,
+                  top: e.from * 32 + 23,
+                  height: (e.to - e.from) * 32 - 7,
+                }}
+              >
+                <span className="absolute -right-[2.5px] -bottom-[2.5px] size-[5px] before:absolute before:inset-0 before:rounded-[1px] before:border before:border-white/80 before:bg-card before:content-['']" />
+              </span>
+            ))}
+          </div>
         </div>
 
         {/* Footer / legend */}

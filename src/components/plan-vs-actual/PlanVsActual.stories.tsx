@@ -5,7 +5,7 @@ import { PlanVsActual, type PlanStep } from "./PlanVsActual";
 
 /** The run in the recording: the brief finishes 3.5s early, the copy runs 5s over. */
 const steps: PlanStep[] = [
-  { id: "brief", label: "Read the brief", planned: 20, startedAt: 0, finishedAt: 16.1, costRate: 0.0015 },
+  { id: "brief", label: "Read the brief", planned: 20, startedAt: 0, finishedAt: 16.1, costRate: 0.002 },
   { id: "copy", label: "Draft the copy", planned: 40, after: ["brief"], startedAt: 16.9, finishedAt: 61.5, costRate: 0.005 },
   { id: "layout", label: "Build the layout", planned: 60, after: ["brief"], startedAt: 16.9, finishedAt: 74, costRate: 0.005 },
   { id: "tests", label: "Write the tests", planned: 30, after: ["copy"], startedAt: 61.5, finishedAt: 90, costRate: 0.004 },
@@ -18,7 +18,7 @@ const meta = {
   title: "Charts/Plan Vs Actual",
   component: PlanVsActual,
   tags: ["autodocs"],
-  args: { title: "Plan vs actual", subtitle: "Ship the pricing page", steps, budget: 1.03, autoPlay: true, speed: 10, onTimeChange: fn() },
+  args: { title: "Plan vs actual", subtitle: "Ship the pricing page", steps, budget: 1.03, autoPlay: true, speed: 9.6, onTimeChange: fn() },
   argTypes: {
     time: { control: { type: "range", min: 0, max: 180, step: 1 } },
     speed: { control: { type: "number", min: 1, max: 60 } },

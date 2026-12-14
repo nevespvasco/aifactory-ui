@@ -14,6 +14,8 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `Dialog`: rebuilt to the reference's structure; props unchanged.
 - `AgentMonitor`: new optional `AgentMonitorStep.tool`, labels `stepPeek` and `unfoldCard`; the default `summary` drops " – task" when the task is empty; `collapsed` renders a folded pill button with step-icon chips.
 - `AgentHandoff`: the agent card opens its panel while idle too, its `aria-label` uses `upNext` while idle, queue sections clip overflow.
+- `PlanVsActual`: new optional `activeStepId`, `defaultActiveStepId`, `onActiveStepChange`; rows are focusable, hover or focus dims unrelated rows, draws connectors to parents and children and shows the row cost on focus.
+- `ThinkingState`: new optional `expandStagger` (default 70); "+3 more" and "Show less" are one persistent button with a rotating chevron.
 - `Toaster`: default `duration` is 9000; no 300 ms announce delay; new toasts reflow the stack two frames after mount.
 - `OtpInput`: one text field drawn as cells (was one input per cell).
 - `TreeView`: default height 334.

@@ -35,14 +35,33 @@ const WikipediaIcon = () => (
   </svg>
 );
 
+const GoogleIcon = () => (
+  <svg viewBox="0 0 14 14" className="size-full" aria-hidden>
+    <rect width="14" height="14" fill="#fff" />
+    <path d="M10.6 7.2H7.1V8.6h2.1c-.3 1-1.1 1.5-2.1 1.5a2.6 2.6 0 1 1 1.7-4.5l1-1A4 4 0 1 0 7.1 11c2.3 0 3.6-1.6 3.6-3.4 0-.2 0-.3-.1-.4Z" fill="#4285f4" />
+  </svg>
+);
+const BookingIcon = () => (
+  <svg viewBox="0 0 14 14" className="size-full" aria-hidden>
+    <rect width="14" height="14" fill="#003580" />
+    <path d="M5 3.5h2.4a1.6 1.6 0 0 1 .9 2.9 1.8 1.8 0 0 1-.8 3.4H5V3.5Z" fill="#fff" />
+  </svg>
+);
+const AirbnbIcon = () => (
+  <svg viewBox="0 0 14 14" className="size-full" aria-hidden>
+    <rect width="14" height="14" fill="#ff385c" />
+    <path d="M7 3.2c.6 0 1 .5 1.4 1.3l1.6 3.2c.4.9-.1 2-1.1 2.1-.7.1-1.2-.2-1.9-.9-.7.7-1.2 1-1.9.9-1-.1-1.5-1.2-1.1-2.1l1.6-3.2C6 3.700 6.400 3.200 7 3.200Z" fill="none" stroke="#fff" strokeWidth="1" />
+  </svg>
+);
+
 const sources: ThinkingSource[] = [
   { id: "slack", label: "Slack – #team-offsite", icon: <SlackIcon />, href: "https://slack.com", domain: "slack.com" },
   { id: "x", label: "X – @lisbonguide", icon: <XIcon />, href: "https://x.com", domain: "x.com" },
   { id: "notion", label: "Notion – Offsite plan", icon: <NotionIcon />, href: "https://www.notion.so", domain: "www.notion.so" },
   { id: "wiki", label: "Wikipedia – Lisbon", icon: <WikipediaIcon />, href: "https://en.wikipedia.org/wiki/Lisbon", domain: "en.wikipedia.org/wiki/Lisbon" },
-  { id: "flights", label: "Google Flights – LIS", href: "https://www.google.com/travel/flights", domain: "www.google.com/travel/flights" },
-  { id: "hotels", label: "Booking.com – Lisbon", href: "https://www.booking.com", domain: "www.booking.com" },
-  { id: "airbnb", label: "Airbnb – Alfama", href: "https://www.airbnb.com", domain: "www.airbnb.com" },
+  { id: "flights", label: "Google Flights – LIS", icon: <GoogleIcon />, href: "https://www.google.com/travel/flights", domain: "www.google.com/travel/flights" },
+  { id: "hotels", label: "Booking.com – Lisbon", icon: <BookingIcon />, href: "https://www.booking.com", domain: "www.booking.com" },
+  { id: "airbnb", label: "Airbnb – Alfama", icon: <AirbnbIcon />, href: "https://www.airbnb.com", domain: "www.airbnb.com" },
 ];
 
 const steps: ThinkingStep[] = [
