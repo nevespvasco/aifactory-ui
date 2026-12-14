@@ -176,3 +176,10 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `selectedOverlap` / `defaultSelectedOverlap` / `onSelectedOverlapChange`, labels `agent`, `card`, `overlapList`;
   `labels.overlap` takes an optional third `detail` argument. Pills are buttons; one active model (hover, focus or
   selection) dims unrelated items. `inSyncIcon` defaults to a dimmed full glyph.
+- `AgentRouter`: `RouterCell`; `cells` on agents, router and candidates (`router.color`); `onSendTo(requestId,
+  request, targetId)`; new labels and reference defaults for `taskQueueOf`, `closeDetails`, `candidates`. Clicking the
+  incoming card opens the routing panel, whose score rows route the request by hand.
+- `PetriNet`: `selectedId` / `defaultSelectedId` / `onSelectedChange` (details dialog), `PetriAgent.dotAlpha`,
+  `.tileAlpha`, `.accent`, `PetriTransition.start`, `.work`, `timing.lead`, labels `states`, `net`, `needs`, `gives`,
+  `announce`; new type `PetriState`. Default status words changed (`starting` shows nothing, `finishing` reads
+  "Starting"). Pause lets running steps finish and starts no new one.
