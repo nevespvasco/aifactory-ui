@@ -52,7 +52,7 @@ const meta = {
         label: "API key",
         text: "Generate a new API key",
         icon: <KeyRound className="fill-current" />,
-        result: "sk_live_15836d3bf983afd64e4442c67845b76b",
+        result: "sk_live_9720a73fc43218e564b90109c6f7c9a3",
         resultHint: "Copy it now – it is shown in full only once.",
       },
       {

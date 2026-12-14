@@ -774,8 +774,8 @@ export function AgentFleet({
       style: { animationDelay: leave ? lastOut(index) : `${index * 0.05}s` },
     };
   };
-  const circleOut = `${((subs.length - 1) * STAGGER_MS + 25) / 1000}s`;
-  const fade = leave ? "animate-[ui-agent-fleet-fade-out_0.22s_var(--ease-grow)_both]" : "animate-[ui-fade_0.2s_ease_both] motion-reduce:animate-none";
+  const circleOut = `${((subs.length - 1) * STAGGER_MS) / 1000}s`;
+  const fade = leave ? "animate-[ui-agent-fleet-fade-out_0.22s_ease_both]" : "animate-[ui-fade_0.2s_ease_both] motion-reduce:animate-none";
 
   const branches = [true, false].flatMap((queuedPass) =>
     subs.map((s, i) => {

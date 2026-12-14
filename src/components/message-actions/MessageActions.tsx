@@ -212,7 +212,8 @@ function Swap({ on, a, b, lazy, className, bClassName }: { on: boolean; a: React
 }
 
 /** Text that blurs out and in when it changes: the old text leaves on top of the new one for 300 ms. */
-function Fade({ text, className }: { text: string; className?: string }) {
+function Fade({ text, className, animateIn = true }: { text: string; className?: string; animateIn?: boolean }) {
+  const [initial] = useState(text);
   const [prev, setPrev] = useState(text);
   const [leaving, setLeaving] = useState<string | null>(null);
   if (prev !== text) {
@@ -231,7 +232,7 @@ function Fade({ text, className }: { text: string; className?: string }) {
           {leaving}
         </span>
       )}
-      <span key={text} className="whitespace-nowrap [grid-area:1/1] animate-[ui-message-actions-in_0.3s_ease_backwards]">
+      <span key={text} className={cn("whitespace-nowrap [grid-area:1/1]", (animateIn || text === initial) && "animate-[ui-message-actions-in_0.3s_ease_backwards]")}>
         {text}
       </span>
     </span>
@@ -248,6 +249,7 @@ function ActionButton({
   pressed,
   on,
   done,
+  fadeTip = true,
   children,
   className,
   ...props
@@ -258,6 +260,7 @@ function ActionButton({
   pressed?: boolean;
   on?: boolean;
   done?: boolean;
+  fadeTip?: boolean;
   children: ReactNode;
 } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -288,7 +291,7 @@ function ActionButton({
           "data-[show]:opacity-100 data-[show]:[transform:translate(-50%,0)] data-[show]:[transition-delay:0ms,0ms]",
         )}
       >
-        <Fade text={tip} />
+        <Fade text={tip} animateIn={fadeTip} />
       </span>
     </span>
   );
@@ -499,6 +502,7 @@ export function MessageActions({
           label={t.goodResponse}
           tip={rating === "up" ? thanksLabel : t.goodResponse}
           pressed={rating === "up"}
+          fadeTip={false}
           disabled={disabled}
           onClick={() => rate("up")}
         >

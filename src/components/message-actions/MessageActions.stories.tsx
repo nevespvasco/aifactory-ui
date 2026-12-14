@@ -39,7 +39,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       <div className="mt-[3px] pb-3.5 text-[13px] leading-5 text-fg">
         <div className={`grid ${text.writing ? "animate-[ui-message-actions-writing_1s_ease-in-out_infinite]" : ""}`}>
           {leaving && (
-            <p key={`out-${leaving.id}`} aria-hidden className="[grid-area:1/1] animate-[ui-message-actions-text-out_0.27s_ease_both]">
+            <p key={`out-${leaving.id}`} aria-hidden className="[grid-area:1/1] animate-[ui-message-actions-text-out_0.26s_ease_both]">
               {leaving.value}
             </p>
           )}
