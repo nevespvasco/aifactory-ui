@@ -234,3 +234,9 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `RepoMapFile.path`, `labels.editingStatus`; the `changed`/`editing`/`conflictDescription` labels take a trailing
   `lines` argument; `labels.fileMap` is deprecated. Tiles are focusable images with a tooltip; click or Enter fires
   `onFileSelect`.
+- `AgentRoadmap`: `selectedId` / `defaultSelectedId` / `onSelectedIdChange` (details popover per task),
+  `onTaskAction(id, task)`, `viewStart`; task `agent`, `detail`, `now`, `history`, `callout`, `finishedAt`; statuses
+  `off-track`, `needs-you`; new labels. **Breaking:** `labels.task` receives formatted dates ("Jul 31") instead of ISO,
+  plus optional `agent` and `late`; `labels.roadmap` defaults to "" (no root aria-label); `weeks` is the timeline
+  length; `at-risk` is orange; a full `AgentRoadmapLabels` object needs the two new status keys. The timeline scrolls
+  sideways inside the card instead of scaling to fit.
