@@ -131,3 +131,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `defaultExpandedItemId` / `onExpandedItemChange`, `onChipAction`, `intro`, labels `close`, `tools`;
   `HandoffItem.brief`, `.tools`, `.chips`. Default queue label is "Handed from X to Y"; `labels.agent` takes an optional
   third `task` argument.
+- `ThreatModel`: `selected` / `defaultSelected` / `onSelectedChange` (`ThreatModelSelection`), `labels`
+  (`ThreatModelLabels`); node `kind`, `personalData`, `facts`; edge `name`, `dataClass`, `crossing`, `protection`,
+  `handling`; new export `ThreatModelPixels`. `flows` defaults to the edge count. Selecting a node or flow opens a
+  details panel and pauses the trace.
