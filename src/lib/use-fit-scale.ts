@@ -3,7 +3,7 @@ import { useLayoutEffect, useEffect, useRef, useState, type CSSProperties, type 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export interface UseFitScaleResult<T extends HTMLElement> {
-  /** Attach to the element drawn at `designWidth`. Its parent is what gets measured. */
+  /** Attach to the element drawn at `designWidth`. Its parent (past any `display: contents` wrapper) is what gets measured. */
   ref: RefObject<T | null>;
   /** 1 while the parent is at least `designWidth` wide, else parent width / design width (never below `min`). */
   scale: number;
@@ -25,7 +25,9 @@ export function useFitScale<T extends HTMLElement = HTMLElement>(designWidth: nu
   const ref = useRef<T | null>(null);
   const [scale, setScale] = useState(1);
   useIsoLayoutEffect(() => {
-    const parent = ref.current?.parentElement;
+    // A `display: contents` ancestor has no box (width 0): measure the first ancestor that does.
+    let parent = ref.current?.parentElement ?? null;
+    while (parent && getComputedStyle(parent).display === "contents") parent = parent.parentElement;
     if (!parent || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(([entry]) => {
       const w = entry.contentRect.width;

@@ -192,13 +192,14 @@ export function ConflictRadar({
   const status = open.length
     ? `${open.length} conflict${open.length > 1 ? "s" : ""} to settle`
     : (waitingLabel ?? `Waiting for ${agents.length} agents`);
-  const cols = `248px repeat(${agents.length}, minmax(0, 1fr))`;
+  const FIRST = "min(248px, 50%)"; // the file column gives way on narrow containers
+  const cols = `${FIRST} repeat(${agents.length}, minmax(0, 1fr))`;
   const fileName = (p: string) => p.slice(p.lastIndexOf("/") + 1);
 
   const working = new Set(visible.map((c) => c.agent));
 
   return (
-    <section className={cn("w-[35rem] max-w-full overflow-hidden rounded-[10px] bg-card ring-card", className)}>
+    <section className={cn("@container w-[35rem] max-w-full overflow-hidden rounded-[10px] bg-card ring-card", className)}>
       <header className="mb-px flex h-[3.1875rem] items-center gap-2.5 pl-4 pr-3">
         <span aria-hidden className="text-[#4fb0fe] [&_svg]:size-4">{icon ?? <Radar />}</span>
         <h3 className="m-0 flex-1 text-[13px] font-medium text-white">{title}</h3>
@@ -216,7 +217,7 @@ export function ConflictRadar({
 
       <div role="table" aria-label={tableLabel}>
         <div role="row" className="grid h-8" style={{ gridTemplateColumns: cols }}>
-          <span role="columnheader" className="flex items-center gap-3 pl-4 text-[11px] text-white/50">
+          <span role="columnheader" className="flex items-center gap-3 pl-4 text-[11px] text-white/50 @max-[30rem]:gap-1.5 @max-[30rem]:pl-3 @max-[30rem]:text-[10px]">
             <span className="sr-only text-[13px] text-white/62">{fileLabel}</span>
             {(["changed", "conflict", "kept"] as const).map((k) => (
               <span key={k} className="inline-flex items-center gap-[5px]">
@@ -228,7 +229,7 @@ export function ConflictRadar({
           {agents.map((a) => (
             <span key={a.id} role="columnheader" className="flex items-center justify-center gap-1.5 pl-px text-[12px] text-white/50">
               <AgentTile icon={a.icon} breathe />
-              <span>{a.name}</span>
+              <span className="@max-[30rem]:sr-only">{a.name}</span>
               {working.has(a.id) && <span className="sr-only text-[13px] text-white/62">{workingLabel}</span>}
             </span>
           ))}
@@ -281,8 +282,8 @@ export function ConflictRadar({
                   transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                   className="pointer-events-none absolute top-1/2 h-[1.5px] origin-left -translate-y-1/2 bg-[#996842]"
                   style={{
-                    left: `calc(248px + (100% - 248px) * ${(idx[0] + 0.5) / agents.length} + 16px)`,
-                    width: `calc((100% - 248px) * ${(idx[idx.length - 1] - idx[0]) / agents.length} - 32px)`,
+                    left: `calc(${FIRST} + (100% - ${FIRST}) * ${(idx[0] + 0.5) / agents.length} + 16px)`,
+                    width: `calc((100% - ${FIRST}) * ${(idx[idx.length - 1] - idx[0]) / agents.length} - 32px)`,
                   }}
                 />
               )}

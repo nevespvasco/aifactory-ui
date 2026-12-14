@@ -224,7 +224,7 @@ export function ToolCallCard({
         className="flex h-[47.5px] w-full items-center rounded-[11px] px-[15px] text-left text-[14.04px] leading-[21.5px] outline-offset-[-0.125rem] transition-colors duration-160 ease-[ease] enabled:hover:bg-white/2"
       >
         <span aria-hidden className="flex size-[17.5px] shrink-0 items-center justify-center text-white/50 [&_svg]:size-[17.5px]">{call.icon}</span>
-        <code className={cn(MONO, "ml-[10.5px] shrink-0 text-[12.96px] font-medium text-white")}>{call.name}</code>
+        <code className={cn(MONO, "ml-[10.5px] min-w-0 truncate text-[12.96px] font-medium text-white")}>{call.name}</code>
         <span className="-mt-px ml-[9px] min-w-0 flex-1 truncate text-fg-soft">{running ? (call.runningLabel ?? call.label) : (call.label ?? call.runningLabel)}</span>
         <span
           key={call.status}
