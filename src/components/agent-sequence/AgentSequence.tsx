@@ -384,7 +384,7 @@ export function AgentSequence({
             const ring = c ?? ink(77);
             const pillStyle = (c
               ? { "--pill": mix(c, 10, "var(--color-surface)"), "--pill-hover": mix(c, 16, "var(--color-surface)"), color: mix(mix(c, 70, "var(--seq-hi)"), 89) }
-              : { "--pill": isReturn ? "var(--seq-ret)" : "var(--seq-pill)", "--pill-hover": isReturn ? "var(--seq-ret-hover)" : "var(--seq-pill-hover)", color: isReturn ? ink(46) : ink(93) }) as CSSProperties;
+              : { "--pill": isReturn ? "var(--seq-ret)" : "var(--seq-pill)", "--pill-hover": isReturn ? "var(--seq-ret-hover)" : "var(--seq-pill-hover)", color: isReturn ? ink(50) : ink(93) }) as CSSProperties;
             const open = selected?.type === "message" && selected.id === m.id;
             const pill = (
               <span
@@ -467,7 +467,7 @@ export function AgentSequence({
                   )}
                   {/* after the message so the visible text reads in the order of the accessible name (label, then time) */}
                   {m.time && " "}
-                  {m.time && <span className="absolute left-[5.5px] top-[18px] text-[11px] leading-[14px] tabular-nums text-white/[0.32]">{m.time}</span>}
+                  {m.time && <span className="absolute left-[5.5px] top-[18px] text-[11px] leading-[14px] tabular-nums text-white/[0.47]">{m.time}</span>}
                 </div>
                 {open && (
                   <div

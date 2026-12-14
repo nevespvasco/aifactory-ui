@@ -67,7 +67,7 @@ const stages: AgentLoopStage[] = [
 ];
 
 const Log = ({ lines }: { lines: string[] }) => (
-  <span className="absolute inset-x-[9px] bottom-[8px] top-[18px] block overflow-hidden rounded-[5px] bg-[#2b2b2e] px-[7px] pt-[14px] font-mono text-[8px] leading-[11.5px] text-muted">
+  <span className="absolute inset-x-[9px] bottom-[8px] top-[18px] block overflow-hidden rounded-[5px] bg-[#2b2b2e] px-[7px] pt-[14px] font-mono text-[8px] leading-[11.5px] text-white/50">
     {lines.map((l) => (
       <span key={l} className="block truncate">{l}</span>
     ))}

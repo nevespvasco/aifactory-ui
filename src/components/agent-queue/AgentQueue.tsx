@@ -69,6 +69,8 @@ export interface AgentQueueJobInfo {
   state: "waiting" | "running" | "done" | "failed" | "limited";
   /** Elapsed or waited time, formatted with `labels.seconds`. */
   seconds: string;
+  /** The text shown on the job next to its title (time, "Done", "Failed" or "Paused"). Keep it in the name, right after `title`. */
+  timeText: string;
   percent: number;
   position: number;
   total: number;
@@ -234,12 +236,12 @@ const defaultLabels: AgentQueueLabels = {
   workerCount: (n) => `${n} workers`,
   jobsGroup: (running, waiting) => `Jobs: ${running} running, ${waiting} waiting`,
   jobName: (j) => {
-    const base = `${j.title}, ${j.kind}`;
+    const base = `${j.title} ${j.timeText}, ${j.kind}`;
     if (j.state === "done") return base;
-    if (j.state === "failed") return `${base}, failed`;
+    if (j.state === "failed") return base;
     if (j.state === "limited") return `${base}, paused by the rate limit`;
-    if (j.state === "waiting") return `${base}, waiting ${j.seconds}, position ${j.position} of ${j.total}`;
-    return `${base}, running ${j.seconds}, ${j.percent}%${j.priority ? ", high priority" : ""}`;
+    if (j.state === "waiting") return `${base}, waiting, position ${j.position} of ${j.total}`;
+    return `${base}, running, ${j.percent}%${j.priority ? ", high priority" : ""}`;
   },
   llmCall: "LLM call",
   toolCall: "Tool call",
@@ -808,6 +810,7 @@ export function AgentQueue({
                   kind: kindOf(c.job),
                   state: c.state,
                   seconds: t.seconds(c.seconds),
+                  timeText,
                   percent: c.percent,
                   position: c.position,
                   total: view.queue.length,
@@ -856,7 +859,7 @@ export function AgentQueue({
                 >
                   {c.job.icon ?? <Sparkles strokeWidth={2} aria-hidden />}
                 </span>
-                <span className="relative min-w-0 flex-1 truncate text-[12px] text-fg">{c.job.title}</span>
+                <span className="relative min-w-0 flex-1 truncate text-[12px] text-fg">{c.job.title}</span>{" "}
                 {c.job.priority && c.state !== "waiting" && (
                   <span className="relative flex size-4 items-center justify-center rounded-[4px] bg-[#fb6a00]/14 text-[#ffb35c]">
                     <ArrowUp className="size-2.5" strokeWidth={2.5} aria-label={t.priority} />

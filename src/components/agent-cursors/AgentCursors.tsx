@@ -860,7 +860,7 @@ export function AgentCursors({
             <Tabs.Trigger
               key={v}
               value={v}
-              className="h-7 rounded-[6px] bg-white/6 px-2.5 text-[13px] font-medium text-subtle transition-[color,background-color,box-shadow] duration-[160ms] hover:text-fg data-[state=active]:bg-card data-[state=active]:text-fg data-[state=active]:ring-card"
+              className="h-7 rounded-[6px] bg-white/6 px-2.5 text-[13px] font-medium text-white/50 transition-[color,background-color,box-shadow] duration-[160ms] hover:text-fg data-[state=active]:bg-card data-[state=active]:text-fg data-[state=active]:ring-card"
             >
               {tabLabels[v]}
             </Tabs.Trigger>
@@ -1083,7 +1083,7 @@ export function AgentCursors({
                 >
                   <div className="flex h-[15px] items-center pl-[19px]">
                     <b className="min-w-0 flex-1 truncate text-[12px] leading-[15px] font-medium">{a.name}</b>
-                    <span className="-mr-0.5 text-[12px] leading-[15px] text-[#141416]/50 light:text-[#fff]/50">{c.time ?? l.now}</span>
+                    <span className="-mr-0.5 text-[12px] leading-[15px] text-[#141416]/60 light:text-[#fff]/60">{c.time ?? l.now}</span>
                   </div>
                   <p className="mt-[3px] min-h-5 text-[13px] leading-5 text-[#141416]/86 light:text-[#fff]/86">
                     {typing ? c.text.slice(0, Math.max(0, Math.floor((t - c.at! - 200) / 28))) : c.text}

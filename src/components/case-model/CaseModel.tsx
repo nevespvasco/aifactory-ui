@@ -612,7 +612,7 @@ export function CaseModel({
           {status === "done" ? labels.reachedStatus : labels.notYet}
         </span>
       );
-    if (item.optional) return <span className={cn(base, "text-white/46 [box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.18)]")}>{labels.optional}</span>;
+    if (item.optional) return <span className={cn(base, "text-white/48 [box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.18)]")}>{labels.optional}</span>;
     return (
       <span
         className={cn(
@@ -629,7 +629,7 @@ export function CaseModel({
   };
 
   const iconBtn =
-    "grid size-[22.5px] place-items-center rounded-[6px] text-white/46 transition-colors hover:bg-white/7 hover:text-white/90 disabled:opacity-40 [&_svg]:size-[11px]";
+    "grid size-[22.5px] place-items-center rounded-[6px] text-white/48 transition-colors hover:bg-white/7 hover:text-white/90 disabled:opacity-40 [&_svg]:size-[11px]";
 
   return (
     <Tabs.Root
@@ -732,7 +732,7 @@ export function CaseModel({
                 "flex h-[21px] items-center gap-[4.5px] rounded-[6px] pl-[5px] pr-[7px] text-[10.38px] [&_svg]:size-[11px]",
                 here
                   ? "bg-surface text-white/90 ring-card-soft animate-[ui-case-model-in_0.42s_cubic-bezier(0.32,0.72,0.24,1)]"
-                  : "text-white/46 outline-1 -outline-offset-1 outline-dashed outline-white/14",
+                  : "text-white/48 outline-1 -outline-offset-1 outline-dashed outline-white/14",
               )}
             >
               {here ? (
@@ -857,7 +857,7 @@ export function CaseModel({
                   <span
                     className={cn(
                       "pointer-events-none absolute left-[7px] top-[6px] grid size-[17.5px] place-items-center rounded-[864px] transition-colors duration-500 [&_svg]:size-[10.5px]",
-                      reached ? "bg-[#4fb0fe]/14 text-[#4fb0fe] light:bg-[#0190fe]/12 light:text-[#0190fe]" : "bg-white/7 text-white/46",
+                      reached ? "bg-[#4fb0fe]/14 text-[#4fb0fe] light:bg-[#0190fe]/12 light:text-[#0190fe]" : "bg-white/7 text-white/48",
                     )}
                   >
                     <FlagGlyph />
@@ -943,7 +943,7 @@ export function CaseModel({
                     {item.title}
                   </b>
                   {item.subtitle && (
-                    <span className={cn("block truncate text-[10.38px] leading-[14px]", item.optional ? "text-white/30 light:text-[rgb(0_0_0/0.27)]" : "text-white/46")}>
+                    <span className={cn("block truncate text-[10.38px] leading-[14px]", item.optional ? "text-white/48 light:text-[rgb(0_0_0/0.27)]" : "text-white/48")}>
                       {item.subtitle}
                     </span>
                   )}
@@ -951,10 +951,10 @@ export function CaseModel({
                 <div className="pointer-events-none absolute bottom-[5px] left-[5.5px] right-[5px] flex h-[26px] items-center justify-between rounded-[7px] bg-white/3 pl-[3.5px] pr-[5px] text-[9.51px] font-medium ring-inset">
                   {pill(item, status)}
                   {item.optional ? (
-                    <span className="text-white/46">{item.note}</span>
+                    <span className="text-white/48">{item.note}</span>
                   ) : status === "waiting" ? (
                     reqs.length > 0 && (
-                      <span className="flex items-center gap-[4.5px] text-white/46">
+                      <span className="flex items-center gap-[4.5px] text-white/48">
                         <svg viewBox="0 0 12 12" className="size-3 -rotate-90" aria-hidden>
                           <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" strokeOpacity={0.5} strokeWidth="1.5" />
                           <circle
@@ -975,7 +975,7 @@ export function CaseModel({
                       </span>
                     )
                   ) : (
-                    <span className="text-white/46">{labels.seconds(Math.max(1, Math.round(elapsed)))}</span>
+                    <span className="text-white/48">{labels.seconds(Math.max(1, Math.round(elapsed)))}</span>
                   )}
                 </div>
               </div>
@@ -1056,7 +1056,7 @@ function Details({ box, stage, status, t, start, icon, glyphBox, pill, labels, c
           <span className={glyphBox}>{icon}</span>
           <span className="-mt-[1.5px] flex min-w-0 flex-col">
             <b className="truncate text-[11.24px] font-medium leading-[14px] text-white">{item.title}</b>
-            <span className="truncate text-[10.38px] leading-[14px] text-white/46">
+            <span className="truncate text-[10.38px] leading-[14px] text-white/48">
               {item.kind === "milestone" ? labels.kindMilestone : item.subtitle}
             </span>
           </span>
@@ -1066,14 +1066,14 @@ function Details({ box, stage, status, t, start, icon, glyphBox, pill, labels, c
       {item.kind === "task" && (
         <dl className="mt-[14px] rounded-[7px] bg-white/3 px-[7.5px] py-[2.5px] text-[9.51px] ring-inset">
           <div className={row}>
-            <dt className="flex items-center gap-[6px] text-white/46 [&_svg]:size-[11px]">
+            <dt className="flex items-center gap-[6px] text-white/48 [&_svg]:size-[11px]">
               <StageGlyph />
               {labels.stage}
             </dt>
             <dd className="text-white/90">{stage.label}</dd>
           </div>
           <div className={row}>
-            <dt className="flex items-center gap-[6px] text-white/46">
+            <dt className="flex items-center gap-[6px] text-white/48">
               <Clock className="size-[11px]" strokeWidth={1.25} />
               {labels.startedAt}
             </dt>
@@ -1083,7 +1083,7 @@ function Details({ box, stage, status, t, start, icon, glyphBox, pill, labels, c
       )}
       {criteria.length > 0 && (
         <>
-          <p className={cn("pl-[5.5px] text-[9.51px] leading-[12px] text-white/46", item.kind === "task" ? "mt-[7.5px]" : "mt-[16px]")}>
+          <p className={cn("pl-[5.5px] text-[9.51px] leading-[12px] text-white/48", item.kind === "task" ? "mt-[7.5px]" : "mt-[16px]")}>
             {item.kind === "task" ? labels.startsWhen : labels.reachedWhen}
           </p>
           <ul className="mt-[9.5px] flex flex-col gap-[7px] pl-[5.5px] pr-[5px]">
@@ -1092,13 +1092,13 @@ function Details({ box, stage, status, t, start, icon, glyphBox, pill, labels, c
                 <span
                   className={cn(
                     "grid size-[15.5px] shrink-0 place-items-center rounded-[4.5px] [&_svg]:size-[9.5px]",
-                    c.ok ? "bg-[#7dcf9f]/14 text-[#7dcf9f] light:bg-[#1e8a4f]/12 light:text-[#1e8a4f]" : "bg-[#272729] light:bg-black/5 text-white/46",
+                    c.ok ? "bg-[#7dcf9f]/14 text-[#7dcf9f] light:bg-[#1e8a4f]/12 light:text-[#1e8a4f]" : "bg-[#272729] light:bg-black/5 text-white/48",
                   )}
                 >
                   {c.ok ? <Check strokeWidth={2} /> : <Clock strokeWidth={1.5} />}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-white/62">{c.label}</span>
-                <span className="text-white/46">{c.kind}</span>
+                <span className="text-white/48">{c.kind}</span>
               </li>
             ))}
           </ul>

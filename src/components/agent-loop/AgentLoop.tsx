@@ -844,9 +844,9 @@ export function AgentLoop({
                     }}
                     aria-haspopup="dialog"
                     aria-expanded={same(open, item)}
-                    aria-label={text.artifactLabel(a.name, stageName, ready, `${ready ? a.kind : text.pending} · ${stageName}`)}
+                    aria-label={text.artifactLabel(a.name, stageName, ready, `${ready ? a.kind : text.pending} · ${stageName}${ready && a.badge ? `, ${a.badge}` : ""}`)}
                     className={cn(
-                      "block w-full rounded-xl p-1 pb-2 text-left outline-none [transition:background-color_0.16s_ease,opacity_0.28s_ease] hover:bg-white/7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/40",
+                      "relative block w-full rounded-xl p-1 pb-2 text-left outline-none [transition:background-color_0.16s_ease,opacity_0.28s_ease] hover:bg-white/7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/40",
                       same(open, item) && "bg-white/7",
                       lit && !artOn(a) && "opacity-40",
                     )}
@@ -855,11 +855,6 @@ export function AgentLoop({
                       {ready && (
                         <span className="absolute inset-0 animate-[ui-fade_0.4s_ease_both]">
                           {a.preview}
-                          {a.badge && (
-                            <span className={cn("absolute right-[0.375rem] top-[0.375rem] rounded-[0.25rem] px-[0.3125rem] text-[0.6875rem] font-medium leading-4", badgeTones[a.badgeTone ?? "success"])}>
-                              {a.badge}
-                            </span>
-                          )}
                         </span>
                       )}
                     </span>
@@ -870,6 +865,14 @@ export function AgentLoop({
                     <span className="mt-1 block truncate px-0.5 text-[11px] leading-[14px] text-white/46">
                       {ready ? a.kind : text.pending} · {stageName}
                     </span>
+                    {ready && a.badge && (
+                      <>
+                        {" "}
+                        <span className={cn("absolute right-[0.625rem] top-[0.625rem] animate-[ui-fade_0.4s_ease_both] rounded-[0.25rem] px-[0.3125rem] text-[0.6875rem] font-medium leading-4", badgeTones[a.badgeTone ?? "success"])}>
+                          {a.badge}
+                        </span>
+                      </>
+                    )}
                   </button>
                 </li>
               );

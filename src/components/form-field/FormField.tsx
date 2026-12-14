@@ -112,7 +112,7 @@ export function FormField({
             <p aria-hidden className={cn("flex-1", play && msg)} />
           )}
           {hasCount && (
-            <span aria-live="polite" className={cn("ml-auto tabular-nums", over ? "text-[#ff8a7a] light:text-danger" : "text-white/30")}>
+            <span aria-live="polite" className={cn("ml-auto tabular-nums", over ? "text-[#ff8a7a] light:text-danger" : "text-white/47")}>
               {count}
               {maxCount !== undefined && `/${maxCount}`}
             </span>

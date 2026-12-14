@@ -803,29 +803,30 @@ export function ScheduledRuns({
                     {/* past: icons greyed and dimmed, text kept at AA contrast */}
                     <ul className={cn("flex flex-col gap-[3px]", past && "grayscale [&_svg]:opacity-45")}>
                       {cards.map((p) => (
-                        <li
-                          key={p.key}
-                          role="button"
-                          tabIndex={p.hidden ? -1 : 0}
-                          data-srn-card={p.key}
-                          data-srn-slot-card={p.key}
-                          onClick={activate(p.key)}
-                          onKeyDown={onCardKey(p.key)}
-                          onAnimationEnd={(e) => {
-                            if (e.target === e.currentTarget && p.drop) setPlaced((all) => all.map((x) => (x.key === p.key ? { ...x, drop: false } : x)));
-                          }}
-                          className={cn(
-                            cardBase,
-                            focusRing,
-                            openKey === p.key ? selectedRing : "ring-card",
-                            "[transition:opacity_0.24s_ease]",
-                            p.hidden && "invisible",
-                            p.hidden && p.drop && "[transform:translateY(-6px)_scale(.96)] opacity-0",
-                            !p.hidden && p.drop && !reduced && "animate-[ui-scheduled-runs-drop_0.46s_cubic-bezier(0.32,0.72,0.24,1)_both]",
-                          )}
-                          style={p.hidden && p.drop ? undefined : { opacity: matches(p.task, filterAgent) ? 1 : 0.35 }}
-                        >
-                          <CardBody task={p.task} percent={p.percent} part={p.part} />
+                        <li key={p.key}>
+                          <div
+                            role="button"
+                            tabIndex={p.hidden ? -1 : 0}
+                            data-srn-card={p.key}
+                            data-srn-slot-card={p.key}
+                            onClick={activate(p.key)}
+                            onKeyDown={onCardKey(p.key)}
+                            onAnimationEnd={(e) => {
+                              if (e.target === e.currentTarget && p.drop) setPlaced((all) => all.map((x) => (x.key === p.key ? { ...x, drop: false } : x)));
+                            }}
+                            className={cn(
+                              cardBase,
+                              focusRing,
+                              openKey === p.key ? selectedRing : "ring-card",
+                              "[transition:opacity_0.24s_ease]",
+                              p.hidden && "invisible",
+                              p.hidden && p.drop && "[transform:translateY(-6px)_scale(.96)] opacity-0",
+                              !p.hidden && p.drop && !reduced && "animate-[ui-scheduled-runs-drop_0.46s_cubic-bezier(0.32,0.72,0.24,1)_both]",
+                            )}
+                            style={p.hidden && p.drop ? undefined : { opacity: matches(p.task, filterAgent) ? 1 : 0.35 }}
+                          >
+                            <CardBody task={p.task} percent={p.percent} part={p.part} />
+                          </div>
                         </li>
                       ))}
                     </ul>

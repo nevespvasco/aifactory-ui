@@ -50,6 +50,19 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `PlanVsActual`: the run clock ticks in whole simulated seconds; `plannedDetail` / `tookDetail` / `runningDetail`
   gained a trailing argument; a row's name includes its cost.
 - `AgentGraph`: a node's accessible name is a sentence ("Researcher, agent, working: …").
+- Accessibility pass (contrast to WCAG AA, names that contain the visible text, roles). Colours change by a few alpha points:
+  - `FormField`: the character counter is white/47 (was white/30); `FieldSelect`'s chevron is a fixed grey `#8e8e8f` (was black at 40 %, invisible on dark).
+  - `DecisionTable`: default `labels.passes` / `labels.fails` read "passes" / "fails" (were "true" / "false"); the case source line is white/48.
+  - `AgentLoop`: default `stageLabel` starts with the card's visible text (`name`, `text`, `tokens`) and `artifactLabel` / `feedbackLabel` get an extra trailing argument (`detail`, `countText`) that custom labels should keep in the name; the result badge is read as part of the artifact's name and sits after its text in the DOM; secondary text is white/47-49.
+  - `AgentOrgChart`: default `personLabel` reads "leads N people" and `agentLabel` includes the "+N" more tools; custom labels should keep the visible text in order.
+  - `AgentQueue`: `AgentQueueJobInfo` gains `timeText` (the text shown next to the title); the default job name starts with the title and that text. The worker stepper's disabled buttons (at 1 / at the maximum) are drawn at 40 % opacity without hover.
+  - `ScheduledRuns`: a session cell is named by screen-reader text ahead of its cards (`labels.slot`), no longer by `aria-description`; cards are `role=button` divs inside plain `li`s; text that was white/28-45 is white/47-48; past cards are greyscale with dimmed icons instead of the whole card at 45 % opacity.
+  - `CaseModel`: `labels.pending` is read after a file chip whose file has not arrived (no longer deprecated); secondary text is white/48.
+  - `BillingSchedule`: `labels.to` is read between the start date and the duration (no longer deprecated).
+  - `AgentSequence` and `CompactBreakdown`: message rows / item rows are `role=button` (Enter on key down, Space on key up); the time label is white/47 and the return pill white/50 in `AgentSequence`.
+  - `AgentCursors`: the Doc / Table panels keep Radix's `role=tabpanel` and show a focus ring; the inactive tab text is white/50.
+  - `ApprovalGates`: the "Full context" panel is `inert` while collapsed; secondary text is white/48 (was white/45 and white/28).
+  - `FallbackChain`: header, statuses, provider and cost text are white/47 (were white/45 and white/28).
 
 - `SetupGuide`: one section open at a time by default (was several; `multiple` restores it); closed sections stay
   mounted; items are buttons with `aria-pressed` (were `role=checkbox`). New `sequential` disables later pending steps.
