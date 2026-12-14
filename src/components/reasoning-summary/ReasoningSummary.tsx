@@ -315,7 +315,8 @@ export function ReasoningSummary({
     onChange: onPanelChange,
   });
   const [hoverAgent, setHoverAgent] = useState<string | null>(null);
-  const focusId = hoverAgent ?? openAgent;
+  const [hoverPhase, setHoverPhase] = useState<string | null>(null);
+  const focusId = hoverAgent ?? (hoverPhase ? agents.find((a) => a.phases.includes(hoverPhase))?.id : undefined) ?? openAgent;
   const focused = agents.find((a) => a.id === focusId);
   const seen = useRef<Set<number> | null>(null);
 
@@ -385,7 +386,7 @@ export function ReasoningSummary({
                 className={cn(
                   "h-full shrink-0 rounded-[2px] transition-opacity duration-200",
                   tone,
-                  dimPhase(s.phase) && "opacity-30",
+                  dimPhase(s.phase) && "opacity-25",
                   fresh &&
                     "animate-[ui-reasoning-summary-grow_0.7s_var(--ease-grow)_both] motion-reduce:animate-none",
                 )}
@@ -404,9 +405,13 @@ export function ReasoningSummary({
                 <button
                   type="button"
                   onClick={() => onPhaseClick?.(p)}
+                  onMouseEnter={() => setHoverPhase(p.id)}
+                  onMouseLeave={() => setHoverPhase(null)}
+                  onFocus={() => setHoverPhase(p.id)}
+                  onBlur={() => setHoverPhase(null)}
                   className={cn(
-                    "flex h-7 w-full items-center gap-2 px-2 text-left transition-opacity duration-200",
-                    dimPhase(p.id) && "opacity-30",
+                    "flex h-7 w-full items-center gap-2 rounded-[6px] px-2 text-left transition-opacity duration-200 hover:bg-white/6 focus-visible:bg-white/6",
+                    dimPhase(p.id) && "opacity-45",
                   )}
                 >
                   <Tile className={cn("size-5 rounded-[5px] [&_svg]:size-[13px] [&_svg]:stroke-[1.75]", tone.tile, tone.icon)}>
@@ -434,7 +439,7 @@ export function ReasoningSummary({
           return (
             <li
               key={a.id}
-              className={cn("transition-opacity duration-200", focused && focused.id !== a.id && "opacity-40")}
+              className={cn("transition-opacity duration-[240ms]", focused && (focused.id !== a.id || (!startedAgent && !open)) && "opacity-40")}
             >
               <button
                 type="button"
@@ -459,17 +464,28 @@ export function ReasoningSummary({
               </button>
               <Collapse open={open}>
                 <div className="pl-[38px] pr-2">
-                  {stepCount > 0 && <div className={cn("mt-0.5 h-[3px] rounded-full", tones[firstTone].bar)} />}
-                  <div className={cn("flex h-5 items-center gap-1.5 text-white/62", stepCount > 0 ? "mt-[5px]" : "mt-[0.5px]")}>
+                  {stepCount > 0 && (
+                    <div className="mt-0.5 flex h-1 gap-0.5">
+                      {segs
+                        .filter((s) => s.started && a.phases.includes(s.phase))
+                        .map((s) => (
+                          <i
+                            key={s.index}
+                            className={cn("h-full min-w-0 rounded-[2px]", tones[phaseById.get(s.phase)?.tone ?? firstTone].bar)}
+                            style={{ flexGrow: s.duration, flexBasis: 0 }}
+                          />
+                        ))}
+                    </div>
+                  )}
+                  <div className={cn("flex items-center gap-[15.5px] text-xs leading-[15px] text-white/62", stepCount > 0 ? "mt-[7px]" : "mt-[3px]")}>
                     {meta.map((m, i) => (
-                      <span key={i} className="flex items-center gap-1.5">
-                        {i > 0 && <span aria-hidden>·</span>}
+                      <span key={i} className={cn("relative whitespace-nowrap", i > 0 && "before:absolute before:-left-[9.75px] before:text-white/46 before:content-['·']")}>
                         {m}
                       </span>
                     ))}
                   </div>
-                  {a.reason && <p className="mt-1 h-5 text-white/46">{a.reason}</p>}
-                  <div className="h-[7px]" />
+                  {a.reason && <p className="mt-[9px] text-xs leading-[15px] text-white/46">{a.reason}</p>}
+                  <div className="h-[9px]" />
                 </div>
               </Collapse>
             </li>
@@ -485,7 +501,7 @@ export function ReasoningSummary({
             setPanel(panel === "sources" ? null : "sources");
             onSourcesClick?.();
           }}
-          className="flex h-[30px] items-center gap-2 pl-1.5 pr-2 text-left"
+          className={cn("flex h-[30px] items-center gap-2 pl-1.5 pr-2 text-left hover:text-fg", panel === "sources" ? "text-fg" : "text-white/62")}
         >
           <span aria-hidden className="flex shrink-0 items-center">
             {sources.map((s, i) => (
@@ -494,7 +510,7 @@ export function ReasoningSummary({
               </Tile>
             ))}
           </span>
-          <span className={cn("truncate", panel === "sources" ? "text-fg" : "text-white/62")}>{sourcesLabel}</span>
+          <span className="truncate">{sourcesLabel}</span>
         </button>
         <button
           type="button"
@@ -502,7 +518,7 @@ export function ReasoningSummary({
           aria-expanded={panel === "steps"}
           onClick={() => setPanel(panel === "steps" ? null : "steps")}
           className={cn(
-            "grid size-7 shrink-0 place-items-center rounded-[6px] text-white/62 [&_svg]:size-4 [&_svg]:stroke-[1.5]",
+            "grid size-7 shrink-0 place-items-center rounded-[6px] text-white/62 hover:bg-white/6 hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5]",
             panel === "steps" && "bg-white/6",
           )}
         >

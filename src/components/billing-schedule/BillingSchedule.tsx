@@ -40,7 +40,7 @@ export interface BillingScheduleLabels {
   priceOf: (product: string) => string;
   /** Shown when there are no line items. */
   noProducts: string;
-  /** @deprecated The arrow between the start date and the duration is decorative (as in the reference); no longer read. */
+  /** Read between the start date and the duration in place of the arrow (screen-reader only). */
   to: string;
   /** Column heading of the product name. */
   name: string;
@@ -525,6 +525,7 @@ export function BillingSchedule({
           <span aria-hidden className="text-faint">·</span>
           <span>{dateText}</span>
           <ArrowRight aria-hidden className="size-3.5 text-faint" strokeWidth={1.5} />
+          <span className="sr-only"> {t.to} </span>
           <span key={durationText} className={cn(demo && "animate-[ui-fade_0.26s_ease_both] motion-reduce:animate-none")}>{durationText}</span>
         </div>
 

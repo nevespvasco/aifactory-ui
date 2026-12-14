@@ -26,6 +26,8 @@ export interface GuardrailStage {
   description?: string;
   /** Recent events stopped at this stage, listed in the detail panel. */
   events?: GuardrailEvent[];
+  /** Where this stage's requests came from or how they ended, listed with share bars in the detail panel when there are no events. */
+  breakdown?: GuardrailBreakdownItem[];
   /** Values for other time ranges, keyed by range. The range without an entry uses `value` and `side`. */
   rangeValues?: Record<string, { value: number; side?: number }>;
 }
@@ -38,14 +40,28 @@ export interface GuardrailCodeSegment {
   highlight?: boolean;
 }
 
+/** One share of a stage's requests, e.g. a channel and how many requests it brought. */
+export interface GuardrailBreakdownItem {
+  /** Stable id. */
+  id: string;
+  /** Name, e.g. "Slack". */
+  label: string;
+  /** Secondary text after the name, e.g. "#support, #billing". */
+  detail?: string;
+  /** Number of requests. The share is taken of the sum of the breakdown. */
+  value: number;
+}
+
 /** A stopped request shown in the detail panel. */
 export interface GuardrailEvent {
   /** Stable id. */
   id: string;
   /** 22px tool logo tile. */
   icon?: ReactNode;
-  /** Tool call, rendered in monospace and truncated with an ellipsis. */
+  /** Tool call (or quoted text with `format: "prompt"`), truncated with an ellipsis. */
   code: GuardrailCodeSegment[];
+  /** "code" renders a tool call in monospace beside the logo tile; "prompt" renders quoted user or model text. */
+  format?: "code" | "prompt";
   /** Why it was stopped. */
   reason: string;
   /** Relative time, e.g. "40s ago". */
@@ -437,6 +453,7 @@ export function GuardrailFunnel({
                 aria-label={t.stage(summary(s, i))}
                 tabIndex={on || (!current && i === 0) ? 0 : -1}
                 onClick={() => setCurrent(s.id)}
+                onFocus={() => setCurrent(s.id)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
@@ -549,25 +566,34 @@ export function GuardrailFunnel({
             {currentStage.description && <span className="text-[11px] leading-[14px] text-muted">{currentStage.description}</span>}
           </div>
           {currentStage.events && currentStage.events.length > 0 ? (
-            <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
+            <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0" style={{ ["--gf-c" as string]: currentStage.color }}>
               {currentStage.events.map((e) => {
                 const done = allowed.includes(e.id);
+                const prompt = e.format === "prompt";
                 return (
                   <li
-                    key={e.id}
+                    key={`${currentStage.id}-${e.id}`}
                     className={cn(
                       "flex h-12 items-center gap-2.5 rounded-[9px] bg-fill-faint pl-3 pr-3 ring-card-soft",
                       play && "animate-[ui-in_0.24s_var(--ease-grow)_both] [--in-y:3px]",
                     )}
                   >
-                    <span className="flex size-[22px] shrink-0 items-center justify-center overflow-hidden rounded-sm bg-white [box-shadow:inset_0_0_0_0.5px_rgba(0,0,0,0.2)] [&_svg]:size-[13px]">
-                      {e.icon}
-                    </span>
+                    {(!prompt || e.icon) && (
+                      <span className="flex size-[22px] shrink-0 items-center justify-center overflow-hidden rounded-sm bg-white [box-shadow:inset_0_0_0_0.5px_rgba(0,0,0,0.2)] [&_svg]:size-[13px]">
+                        {e.icon}
+                      </span>
+                    )}
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <code className={cn("block truncate text-[11px] leading-[18px] text-fg", MONO)}>
+                      <code className={cn("block truncate text-fg", prompt ? "font-sans text-[12px]" : cn("text-[11px]", MONO), "leading-[18px]")}>
                         {e.code.map((seg, k) =>
                           seg.highlight ? (
-                            <mark key={k} className="rounded-[4px] bg-[#f2a15c]/14 px-[0.3em] text-[#f8cba5]">
+                            <mark
+                              key={k}
+                              className={cn(
+                                "rounded-[4px] bg-[color-mix(in_srgb,var(--gf-c)_14%,transparent)] text-[color-mix(in_srgb,var(--gf-c)_55%,white)] light:text-[color-mix(in_srgb,var(--gf-c)_65%,black)]",
+                                prompt ? "px-[3px]" : "px-[0.3em]",
+                              )}
+                            >
                               {seg.text}
                             </mark>
                           ) : (
@@ -601,6 +627,41 @@ export function GuardrailFunnel({
                   </li>
                 );
               })}
+            </ul>
+          ) : currentStage.breakdown && currentStage.breakdown.length > 0 ? (
+            <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
+              {(() => {
+                const sum = currentStage.breakdown.reduce((n, b) => n + b.value, 0) || 1;
+                return currentStage.breakdown.map((b) => {
+                  const p = (b.value / sum) * 100;
+                  return (
+                    <li
+                      key={`${currentStage.id}-${b.id}`}
+                      className={cn(
+                        "flex h-12 flex-col justify-center gap-[7px] rounded-[9px] bg-fill-faint px-3 ring-card-soft",
+                        play && "animate-[ui-in_0.24s_var(--ease-grow)_both] [--in-y:3px]",
+                      )}
+                    >
+                      <span className="flex h-4 min-w-0 items-center gap-1.5">
+                        <span className="shrink-0 text-[12px] leading-4 text-fg">{b.label}</span>
+                        {b.detail && <span className="min-w-0 truncate text-[11px] leading-4 text-muted">{b.detail}</span>}
+                        <span className="ml-auto shrink-0 text-[12px] font-medium leading-4 tabular-nums text-fg">{formatValue(b.value)}</span>
+                        <span className="w-[38px] shrink-0 text-right text-[11px] leading-4 tabular-nums text-muted">{`${p.toFixed(1).replace(/\.0$/, "")}%`}</span>
+                      </span>
+                      <span aria-hidden className="relative block h-1 rounded-[2px] bg-fill-faint ring-inset-soft">
+                        <span
+                          className="absolute inset-y-0 left-0 rounded-[2px]"
+                          style={{
+                            width: `${p}%`,
+                            backgroundColor: `color-mix(in srgb, ${currentStage.color} 46%, var(--color-surface))`,
+                            boxShadow: `inset 0 0 0 0.5px color-mix(in srgb, ${currentStage.color} 60%, transparent)`,
+                          }}
+                        />
+                      </span>
+                    </li>
+                  );
+                });
+              })()}
             </ul>
           ) : (
             <p className="m-0 mt-3 text-[12px] text-muted">{emptyLabel}</p>

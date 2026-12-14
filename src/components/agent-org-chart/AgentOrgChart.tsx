@@ -85,12 +85,12 @@ export interface AgentOrgChartLabels {
   approve: string;
   /** Detail card: accessible name of the close action. */
   close: string;
-  /** Accessible name of a person's card, e.g. "Noah Bennett, Support lead, owns 2 agents, 1 request waiting". */
+  /** Accessible name of a person's card, e.g. "Noah Bennett, Support lead, owns 2 agents, 1 request waiting". Keep the card's visible text in it, in order. */
   personLabel: (
     node: OrgNode,
     info: { leads: number; owns: number; waiting: number },
   ) => string;
-  /** Accessible name of an agent's card, e.g. "Triage, Haiku 4.5, Working, uses Linear, Slack"; `status` is the status word. */
+  /** Accessible name of an agent's card, e.g. "Triage, Haiku 4.5, Working, uses Linear, Slack"; `status` is the status word. Keep the card's visible text (and "+N" more tools) in it, in order. */
   agentLabel: (node: OrgNode, status: string) => string;
   /** Accessible name of the detail card, e.g. "Lena Hoffmann – details". */
   details: (name: string) => string;
@@ -158,7 +158,7 @@ const defaultLabels: AgentOrgChartLabels = {
       n.name,
       n.subtitle,
       leads
-        ? `leads ${leads}`
+        ? `leads ${leads} people`
         : owns
           ? `owns ${owns} ${owns === 1 ? "agent" : "agents"}`
           : undefined,
@@ -172,6 +172,7 @@ const defaultLabels: AgentOrgChartLabels = {
     [
       n.name,
       n.subtitle,
+      n.moreTools ? `+${n.moreTools}` : undefined,
       status,
       n.toolNames?.length ? `uses ${n.toolNames.join(", ")}` : undefined,
     ]
@@ -553,7 +554,7 @@ export function AgentOrgChart({
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-[13px] font-medium leading-[17px] text-white">
               {n.name}
-            </span>
+            </span>{" "}
             <span className="flex min-w-0 items-center gap-1 text-[12px] leading-4 text-muted">
               {n.modelIcon && (
                 <span className="flex size-3 shrink-0 items-center justify-center [&>svg]:size-3">
@@ -563,8 +564,7 @@ export function AgentOrgChart({
               <span className="truncate">{n.subtitle}</span>
             </span>
           </span>
-        </span>
-
+        </span>{" "}
         <span className="flex flex-1 items-center pl-2.5 pr-2.5">
           {n.kind === "person" ? (
             (leads ? kids : owned).length > 0 && (
@@ -608,7 +608,7 @@ export function AgentOrgChart({
                     +{n.moreTools}
                   </span>
                 )}
-              </span>
+              </span>{" "}
               <span
                 className={cn(
                   "ml-auto text-[11.5px] font-medium leading-4",

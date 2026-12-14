@@ -695,7 +695,7 @@ export function AgentQueue({
                 aria-label={t.fewerWorkers}
                 aria-disabled={concurrency <= 1 || undefined}
                 onClick={() => concurrency > 1 && setConcurrency(concurrency - 1)}
-                className="flex size-6 shrink-0 items-center justify-center rounded-[4px] text-white/55 transition-colors hover:bg-white/8 hover:text-white/90 focus-visible:outline-2 focus-visible:outline-white/40 aria-disabled:cursor-default"
+                className="flex size-6 shrink-0 items-center justify-center rounded-[4px] text-white/55 transition-colors hover:bg-white/8 hover:text-white/90 focus-visible:outline-2 focus-visible:outline-white/40 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent aria-disabled:hover:text-white/55"
               >
                 <Minus className="size-3.5" strokeWidth={1.75} aria-hidden />
               </button>
@@ -705,7 +705,7 @@ export function AgentQueue({
                 aria-label={t.moreWorkers}
                 aria-disabled={concurrency >= workers.length || undefined}
                 onClick={() => concurrency < workers.length && setConcurrency(concurrency + 1)}
-                className="flex size-6 shrink-0 items-center justify-center rounded-[4px] text-white/55 transition-colors hover:bg-white/8 hover:text-white/90 focus-visible:outline-2 focus-visible:outline-white/40 aria-disabled:cursor-default"
+                className="flex size-6 shrink-0 items-center justify-center rounded-[4px] text-white/55 transition-colors hover:bg-white/8 hover:text-white/90 focus-visible:outline-2 focus-visible:outline-white/40 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent aria-disabled:hover:text-white/55"
               >
                 <Plus className="size-3.5" strokeWidth={1.75} aria-hidden />
               </button>

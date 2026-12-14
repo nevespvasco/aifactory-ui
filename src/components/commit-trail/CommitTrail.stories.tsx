@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { CommitTrail, type Commit } from "./CommitTrail";
 
+const ago = (minutes: number) =>
+  new Date(Date.now() - minutes * 60_000).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 const file = (label: string, detail?: string) => ({ kind: "file" as const, label, detail });
 const branch = (label: string, detail?: string) => ({ kind: "branch" as const, label, detail });
 
@@ -12,7 +14,7 @@ const commits: Commit[] = [
     author: "Mara Lind",
     tag: { label: "Release", tone: "pink" },
     time: "26m",
-    date: "Dec 14, 2026, 10:04 AM",
+    date: ago(26),
     hash: "a41c7e2",
     files: 2,
     additions: 14,
@@ -25,14 +27,14 @@ const commits: Commit[] = [
     author: "Tomás Reyes",
     time: "38m",
     branchCommits: [
-      { id: "b1", message: ["Render line items as a PDF table"], author: "Claude", time: "41m", date: "Dec 14, 2026, 9:41 AM", hash: "9d03fa6", files: 2, additions: 63, deletions: 4 },
+      { id: "b1", message: ["Render line items as a PDF table"], author: "Claude", time: "41m", date: ago(41), hash: "9d03fa6", files: 2, additions: 63, deletions: 4, description: "Line items now render as a table with a header row, so long invoices split cleanly across pages." },
       {
         id: "b2",
         message: ["Embed fonts in invoice exports"],
         author: "Tomás Reyes",
         coAuthor: "Claude",
         time: "43m",
-        date: "Dec 14, 2026, 9:47 AM",
+        date: ago(43),
         hash: "53f1b8a",
         files: 3,
         additions: 98,
@@ -43,7 +45,7 @@ const commits: Commit[] = [
         message: ["Add the PDF route in", file("routes.ts", "src/api/routes.ts")],
         author: "Tomás Reyes",
         time: "46m",
-        date: "Dec 14, 2026, 9:44 AM",
+        date: ago(46),
         hash: "2c81e4d",
         files: 2,
         additions: 41,
@@ -57,11 +59,12 @@ const commits: Commit[] = [
     author: "Kai Brandt",
     tag: { label: "Fix", tone: "orange" },
     time: "44m",
-    date: "Dec 14, 2026, 9:42 AM",
-    hash: "7be20d1",
-    files: 1,
-    additions: 6,
-    deletions: 2,
+    date: ago(44),
+    hash: "e02c6d9",
+    files: 2,
+    additions: 18,
+    deletions: 9,
+    description: "Prorations now round half to even, so a mid-month upgrade never charges a cent too much.",
   },
   {
     id: "merge-tax",
@@ -70,8 +73,8 @@ const commits: Commit[] = [
     time: "48m",
     collapsed: true,
     branchCommits: [
-      { id: "t1", message: ["Cache tax rates per region"], author: "Claude", time: "51m", date: "Dec 14, 2026, 9:30 AM", hash: "e8a1c40", files: 2, additions: 37, deletions: 5 },
-      { id: "t2", message: ["Look up VAT by billing address"], author: "Yuki Sato", time: "56m", date: "Dec 14, 2026, 9:22 AM", hash: "1f7d3b9", files: 1, additions: 22, deletions: 1 },
+      { id: "t1", message: ["Cache tax rates per region"], author: "Claude", time: "51m", date: ago(51), hash: "e8a1c40", files: 2, additions: 37, deletions: 5 },
+      { id: "t2", message: ["Look up VAT by billing address"], author: "Yuki Sato", time: "56m", date: ago(56), hash: "1f7d3b9", files: 1, additions: 22, deletions: 1 },
     ],
   },
 ];

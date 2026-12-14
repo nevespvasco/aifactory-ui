@@ -307,7 +307,7 @@ export function ContextMap({
 
   const limitPill = "h-[18px] rounded-[4px] bg-white/7 light:bg-black/4 px-1.5 text-[11px] font-medium leading-[18px] text-white/62 tabular-nums";
   const agentButtonClass =
-    "inline-flex h-7 items-center gap-[7px] rounded-[8px] bg-[#232326] light:bg-[#fff] pl-2 pr-1.5 text-[0.8125rem] text-white/62 ring-card transition-shadow hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.4)]";
+    "inline-flex h-7 items-center gap-[7px] rounded-[8px] bg-[#232326] light:bg-[#fff] pl-2 pr-1.5 text-[0.8125rem] text-white/62 ring-card transition-shadow duration-[160ms] ease-[ease] hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.4)] data-[state=open]:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_1px_3px_rgb(0_0_0/0.45)]";
   const agentButtonBody = shownAgent && (
     <>
       {shownAgent.icon && <span aria-hidden className="[&_svg]:size-[0.875rem]">{shownAgent.icon}</span>}
@@ -341,30 +341,28 @@ export function ContextMap({
             {agents?.length && !agent ? (
               <DropdownMenu.Root open={pickerOpen} onOpenChange={setPickerOpen}>
                 <DropdownMenu.Trigger className={agentButtonClass}>{agentButtonBody}</DropdownMenu.Trigger>
-                <DropdownMenu.Portal>
-                  <DropdownMenu.Content
-                    align="start"
-                    sideOffset={2}
-                    className="z-50 w-[250px] origin-top-left rounded-[10px] bg-[#232326] light:bg-[#fff] p-1 ring-card animate-[ui-in_0.16s_cubic-bezier(0.32,0.72,0.24,1)_both] [--in-y:-4px]"
-                  >
-                    <DropdownMenu.RadioGroup value={picked?.id} onValueChange={setPickedId} className="contents">
-                      {agents.map((a) => (
-                        <DropdownMenu.RadioItem
-                          key={a.id}
-                          value={a.id}
-                          className="mb-px flex h-11 cursor-pointer items-center gap-[9px] rounded-[7px] pl-1.5 pr-2 outline-none last:mb-0 data-[highlighted]:bg-white/7 data-[state=checked]:bg-white/7"
-                        >
-                          <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-[6px] bg-[#232326] light:bg-[#fff] ring-card [&_svg]:size-[13px]">{a.icon}</span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[0.8125rem] font-medium leading-4 text-white/90">{a.name}</span>
-                            {a.model && <span className="block truncate text-[11.5px] leading-[14px] text-white/45">{a.model}</span>}
-                          </span>
-                          <span className={limitPill}>{fmt(a.limit ?? limit)}</span>
-                        </DropdownMenu.RadioItem>
-                      ))}
-                    </DropdownMenu.RadioGroup>
-                  </DropdownMenu.Content>
-                </DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="start"
+                  sideOffset={2}
+                  className="z-50 w-[250px] origin-top-left rounded-[10px] bg-[#232326] light:bg-[#fff] p-1 ring-card animate-[ui-in_0.16s_cubic-bezier(0.32,0.72,0.24,1)_both] [--in-scale:0.97] [--in-y:3px]"
+                >
+                  <DropdownMenu.RadioGroup value={picked?.id} onValueChange={setPickedId} className="contents">
+                    {agents.map((a) => (
+                      <DropdownMenu.RadioItem
+                        key={a.id}
+                        value={a.id}
+                        className="mb-px flex h-11 cursor-pointer items-center gap-[9px] rounded-[7px] pl-1.5 pr-2 outline-none last:mb-0 data-[highlighted]:bg-white/7 data-[state=checked]:bg-white/7"
+                      >
+                        <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-[6px] bg-[#232326] light:bg-[#fff] ring-card [&_svg]:size-[13px]">{a.icon}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[0.8125rem] font-medium leading-4 text-white/90">{a.name}</span>
+                          {a.model && <span className="block truncate text-[11.5px] leading-[14px] text-white/45">{a.model}</span>}
+                        </span>
+                        <span className={limitPill}>{fmt(a.limit ?? limit)}</span>
+                      </DropdownMenu.RadioItem>
+                    ))}
+                  </DropdownMenu.RadioGroup>
+                </DropdownMenu.Content>
               </DropdownMenu.Root>
             ) : (
               <button type="button" onClick={onAgentClick} className={agentButtonClass}>

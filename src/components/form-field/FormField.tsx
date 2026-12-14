@@ -153,8 +153,9 @@ export interface FieldSelectProps extends SelectHTMLAttributes<HTMLSelectElement
   wrapperClassName?: string;
 }
 
+// Fixed mid grey (a data-URL image cannot follow currentColor): 5.2:1 on the dark field (#1c1c1e), 3.3:1 on the light one (#fff).
 const chevron =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-opacity='0.4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")";
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8e8f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")";
 
 /** Native select styled for `FormField`. */
 export const FieldSelect = forwardRef<HTMLSelectElement, FieldSelectProps>(function FieldSelect(

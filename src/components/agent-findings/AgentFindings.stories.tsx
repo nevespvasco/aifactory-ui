@@ -11,7 +11,7 @@ const agents: FindingsAgent[] = [
 ];
 
 const findings: AgentFinding[] = [
-  { id: "immutable", title: "Constant could be immutable", severity: "info", agentId: "gas", location: "Pool.sol:12", age: 40.95 },
+  { id: "immutable", title: "Constant could be immutable", severity: "info", agentId: "gas", location: "Pool.sol:12", age: 40.75 },
 ];
 
 const reentrancy = { id: "reentrancy", title: "Reentrancy in withdraw()", severity: "critical", location: "Vault.sol:142" } as const;
@@ -19,13 +19,13 @@ const unchecked = { id: "unchecked", title: "Return value of transfer not checke
 
 /** Timeline read off the recording (6s). */
 const events: FindingsEvent[] = [
-  { at: 300, agentId: "auditor", checks: 1 },
-  { at: 550, agentId: "fuzzer", checks: 1 },
-  { at: 1550, agentId: "prover", checks: 1 },
-  { at: 1800, agentId: "gas", checks: 1 },
-  { at: 2050, agentId: "auditor", finding: reentrancy },
-  { at: 2300, agentId: "auditor", checks: 1 },
-  { at: 2600, agentId: "fuzzer", checks: 1 },
+  { at: 750, agentId: "auditor", checks: 1 },
+  { at: 1250, agentId: "fuzzer", checks: 1 },
+  { at: 1500, agentId: "prover", checks: 1 },
+  { at: 1750, agentId: "gas", checks: 1 },
+  { at: 2000, agentId: "auditor", finding: reentrancy },
+  { at: 2250, agentId: "auditor", checks: 1 },
+  { at: 2500, agentId: "fuzzer", checks: 1 },
   { at: 3000, agentId: "auditor", checks: 1 },
   { at: 3200, agentId: "gas", checks: 1 },
   { at: 3800, agentId: "prover", checks: 1 },

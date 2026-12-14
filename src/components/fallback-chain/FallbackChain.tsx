@@ -319,7 +319,7 @@ const swap = "animate-[ui-fallback-chain-swap_0.3s_cubic-bezier(0.22,1,0.36,1)]"
 const shimmer =
   "bg-[linear-gradient(100deg,var(--sh)_0px,var(--sh)_40%,var(--color-white)_50%,var(--sh)_60%,var(--sh)_100%)] bg-[length:250%_100%] bg-clip-text text-transparent animate-[ui-fallback-chain-shimmer_2.6s_ease-in-out_infinite]";
 const shimmerFg = "[--sh:color-mix(in_srgb,var(--color-white)_90%,transparent)]";
-const shimmerMuted = "[--sh:color-mix(in_srgb,var(--color-white)_45%,transparent)]";
+const shimmerMuted = "[--sh:color-mix(in_srgb,var(--color-white)_47%,transparent)]";
 const divider = "ml-3 pl-3 shadow-[inset_0.5px_0_0_0_color-mix(in_srgb,var(--color-white)_20%,transparent)]";
 
 /* Popover: hidden until its node is hovered, focused or pinned (data-open). */
@@ -371,7 +371,7 @@ function Popover({
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[12.5px] font-medium leading-[17px] text-white">{title}</span>
-          {subtitle && <span className="truncate text-[11.5px] leading-4 text-white/45">{subtitle}</span>}
+          {subtitle && <span className="truncate text-[11.5px] leading-4 text-white/47">{subtitle}</span>}
         </span>
         {pill && (
           <span className={cn("shrink-0 rounded-sm px-[7px] text-[11px] font-medium leading-5", pillTone[tone])}>{pill}</span>
@@ -385,7 +385,7 @@ function Popover({
       <span className="mt-2.5 flex flex-col gap-1 border-t border-white/8 pt-[9px]">
         {rows.map((r) => (
           <span key={r.label} className="flex items-center justify-between gap-3 text-[12px] leading-[17px]">
-            <span className="shrink-0 text-white/45">{r.label}</span>
+            <span className="shrink-0 text-white/47">{r.label}</span>
             <span className="truncate tabular-nums text-white/90">{r.value}</span>
           </span>
         ))}
@@ -493,7 +493,7 @@ export function FallbackChain({
 
   const dot =
     state.phase === "idle"
-      ? "before:bg-white/28"
+      ? "before:bg-white/34"
       : running
         ? "before:bg-[#4fb0fe]/50 light:before:bg-[#0070d6]/50"
         : state.phase === "answered"
@@ -512,7 +512,7 @@ export function FallbackChain({
           <span
             key={`${state.phase}-${state.current}`}
             className={cn(
-              "inline-flex items-center whitespace-pre text-white/45 before:mr-1.5 before:size-1.5 before:rounded-full",
+              "inline-flex items-center whitespace-pre text-white/47 before:mr-1.5 before:size-1.5 before:rounded-full",
               dot,
               swap,
             )}
@@ -520,7 +520,7 @@ export function FallbackChain({
             {state.phase === "idle" ? text.waiting : state.phase === "exhausted" ? text.allFailed(n) : text.attempt(state.current + 1, n, answered >= 0)}
           </span>
           <span className={cn("inline-flex items-center gap-1", divider, running ? cn(shimmer, shimmerFg) : "text-white/90")}>
-            <Clock aria-hidden className="size-3 text-white/28" strokeWidth={2} />
+            <Clock aria-hidden className="size-3 text-white/34" strokeWidth={2} />
             <span className="sr-only">{text.elapsed} </span>
             {dur(state.totalMs)}
           </span>
@@ -558,7 +558,7 @@ export function FallbackChain({
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-[12.5px] font-medium leading-[17px] text-white/90">{requestLabel}</span>
             {route && (
-              <span className="truncate font-[ui-monospace,SFMono-Regular,Menlo,monospace] text-[10px] leading-[15px] tracking-[-0.1px] tabular-nums text-white/45">
+              <span className="truncate font-[ui-monospace,SFMono-Regular,Menlo,monospace] text-[10px] leading-[15px] tracking-[-0.1px] tabular-nums text-white/47">
                 {route}
               </span>
             )}
@@ -669,7 +669,7 @@ export function FallbackChain({
                           ? "bg-[#ff8a7a] text-[#232327] light:bg-[#c4320a] light:text-[#fff]"
                           : st === "answered"
                             ? "bg-[#5fd38d] text-[#232327] light:bg-[#1a7f37] light:text-[#fff]"
-                            : "bg-[#232327] text-white/45 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08),0_1px_2px_0_rgb(0_0_0/0.08)] light:bg-[#fff] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_0_rgb(0_0_0/0.08)]",
+                            : "bg-[#232327] text-white/47 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08),0_1px_2px_0_rgb(0_0_0/0.08)] light:bg-[#fff] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_0_rgb(0_0_0/0.08)]",
                     )}
                   >
                     {i + 1}
@@ -688,7 +688,7 @@ export function FallbackChain({
                         >
                           {tg.model}
                         </span>
-                        <span className="truncate text-[11px] leading-4 text-white/28">{tg.provider}</span>
+                        <span className="truncate text-[11px] leading-4 text-white/47">{tg.provider}</span>
                       </span>
                       <span
                         key={st}
@@ -701,7 +701,7 @@ export function FallbackChain({
                               ? "text-[#ff8a7a] light:text-[#c4320a]"
                               : st === "answered"
                                 ? "text-[#5fd38d] light:text-[#1a7f37]"
-                                : "text-white/45",
+                                : "text-white/47",
                         )}
                       >
                         {statusText}
@@ -712,12 +712,12 @@ export function FallbackChain({
                         <span className={cn("leading-[17px]", st === "trying" ? cn(shimmer, shimmerFg) : "text-white/90")}>
                           {dur(a.elapsedMs)}
                         </span>
-                        <span className={cn("leading-4", st === "trying" ? cn(shimmer, shimmerMuted) : "text-white/45")}>
+                        <span className={cn("leading-4", st === "trying" ? cn(shimmer, shimmerMuted) : "text-white/47")}>
                           {formatCost(a.cost)}
                         </span>
                       </span>
                     ) : (
-                      <span className="shrink-0 self-center text-[11.5px] leading-[17px] tabular-nums text-white/28">–</span>
+                      <span className="shrink-0 self-center text-[11.5px] leading-[17px] tabular-nums text-white/47">–</span>
                     )}
                   </span>
 
@@ -804,16 +804,16 @@ export function FallbackChain({
           <span
             className={cn(
               "grid size-6 shrink-0 place-items-center rounded-[7px]",
-              answered >= 0 ? "bg-[#5fd38d]/10 text-[#5fd38d] light:bg-[#1a7f37]/10 light:text-[#1a7f37]" : "bg-[#232327] text-white/28 ring-card light:bg-[#fff]",
+              answered >= 0 ? "bg-[#5fd38d]/10 text-[#5fd38d] light:bg-[#1a7f37]/10 light:text-[#1a7f37]" : "bg-[#232327] text-white/34 ring-card light:bg-[#fff]",
             )}
           >
             <MessageSquareText aria-hidden className="size-4" strokeWidth={1.75} />
           </span>
           <span className="flex min-w-0 flex-col">
-            <span className={cn("truncate text-[12.5px] font-medium leading-[17px]", answered >= 0 ? "text-white/90" : "text-white/45")}>
+            <span className={cn("truncate text-[12.5px] font-medium leading-[17px]", answered >= 0 ? "text-white/90" : "text-white/47")}>
               {responseLabel}
             </span>
-            <span key={state.phase} className={cn("truncate text-[11px] leading-[15px] tabular-nums text-white/45", swap)}>
+            <span key={state.phase} className={cn("truncate text-[11px] leading-[15px] tabular-nums text-white/47", swap)}>
               {answered >= 0 ? text.via(targets[answered].model) : state.phase === "exhausted" ? text.noResponse : text.responseWaiting}
             </span>
           </span>

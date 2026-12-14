@@ -101,7 +101,7 @@ export interface AgentLoopLabels {
   stageStates: Record<StageState, string>;
   /** State word of a stage, shown in its details and read in its accessible name. */
   stateNames: Record<StageState, string>;
-  /** Accessible name of a stage card. */
+  /** Accessible name of a stage card. Starts with the card's visible text (`name`, `text`, `tokens`), in that order. */
   stageLabel: (stage: {
     name: string;
     step: number;
@@ -121,12 +121,15 @@ export interface AgentLoopLabels {
   artifacts: string;
   /** Kind placeholder of an artifact whose stage has not finished. */
   pending: string;
-  /** Accessible name of an artifact; `ready` is false while its stage has not finished. */
-  artifactLabel: (name: string, stageName: string, ready: boolean) => string;
+  /**
+   * Accessible name of an artifact; `ready` is false while its stage has not finished. `detail` is the visible line under
+   * the name (e.g. "Screenshot · QA", "Pending · QA"): keep it in the name, after `name`.
+   */
+  artifactLabel: (name: string, stageName: string, ready: boolean, detail?: string) => string;
   /** Fire count on a feedback edge, e.g. "2×". */
   count: (count: number) => string;
-  /** Accessible name of a feedback edge. */
-  feedbackLabel: (label: string, from: string, to: string, count: number) => string;
+  /** Accessible name of a feedback edge. `countText` is the visible count (from `count`): keep it in the name, right after `label`. */
+  feedbackLabel: (label: string, from: string, to: string, count: number, countText?: string) => string;
   /** Details: close button. */
   close: string;
   /** Details: time term. */
@@ -207,17 +210,16 @@ const defaultLabels: AgentLoopLabels = {
   stageStates: { pending: "pending", running: "running", done: "done" },
   stateNames: { pending: "Queued", running: "Running", done: "Done" },
   stageLabel: ({ name, step, total, state, model, text, time, tokens, tools }) =>
-    `${name}, step ${step} of ${total}: ${state}${model ? `, ${model}` : ""}.` +
-    (text ? ` ${text}.` : "") +
-    (time && tokens ? ` ${time}, ${tokens}.` : "") +
+    `${name}${text ? `, ${text}` : ""}${tokens ? `, ${tokens}` : ""}. Step ${step} of ${total}: ${state}${model ? `, ${model}` : ""}.` +
+    (time ? ` ${time}.` : "") +
     (tools.length ? ` Tools: ${tools.join(", ")}` : ""),
   step: (step, total) => `Step ${step} of ${total}`,
   stepProgress: "Step progress",
   artifacts: "Artifacts",
   pending: "Pending",
-  artifactLabel: (name, stage, ready) => `${name}, from ${stage}${ready ? "" : ", pending"}`,
+  artifactLabel: (name, stage, ready, detail) => (detail ? `${name}, ${detail}` : `${name}, from ${stage}${ready ? "" : ", pending"}`),
   count: (n) => `${n}×`,
-  feedbackLabel: (label, from, to, n) => `${label}: ${from} back to ${to}, ${n === 0 ? "never" : n === 1 ? "once" : `${n} times`}`,
+  feedbackLabel: (label, from, to, n, countText) => `${label}, ${countText ?? `${n}×`}: ${from} back to ${to}`,
   close: "Close",
   time: "Time",
   tokensTerm: "Tokens",
@@ -696,7 +698,7 @@ export function AgentLoop({
                   total: n,
                   state: text.stateNames[state],
                   model: stage.model,
-                  text: pending ? undefined : stateText(v),
+                  text: stateText(v),
                   time: pending ? undefined : formatTime(state === "done" ? stage.duration : v.elapsed),
                   tokens: pending ? undefined : text.tokens(formatTokens(v.tokens)),
                   tools: stage.toolLabels ?? [],
@@ -716,7 +718,7 @@ export function AgentLoop({
                   <span className={cn("flex size-3.5 shrink-0 items-center justify-center", pending && "opacity-45")}>
                     {stage.glyph ? <Glyph glyph={stage.glyph} running={state === "running"} size={14} inset={1.5} pitch={4} /> : stage.icon}
                   </span>
-                  <span className={cn("text-[13px] font-medium leading-4", pending ? "text-white/46" : "text-white")}>{stage.name}</span>
+                  <span className={cn("text-[13px] font-medium leading-4", pending ? "text-white/47" : "text-white")}>{stage.name}</span>
                   {stage.agentIcon && (
                     <span className={cn(boxCls, "size-4 text-white [&>svg]:size-2.5", pending && "opacity-45")}>
                       {stage.agentIcon}
@@ -730,15 +732,16 @@ export function AgentLoop({
                       </svg>
                     )}
                     {pending && (
-                      <svg aria-hidden width="14" height="12" viewBox="0 0 14 12" className="text-white/28">
+                      <svg aria-hidden width="14" height="12" viewBox="0 0 14 12" className="text-white/34">
                         <circle cx="7" cy="6" r="5" fill="none" stroke="currentColor" strokeWidth="1.2" strokeDasharray="2 2.2" />
                       </svg>
                     )}
                   </span>
-                </span>
-                <span className={cn("mt-[7px] block h-[15px] truncate text-[12px] leading-[15px] text-white/46")}>{stateText(v)}</span>
+                </span>{" "}
+                {/* AA on the card fill: white/47 on the pending #242427, white/49 on #2c2c2f */}
+                <span className={cn("mt-[7px] block h-[15px] truncate text-[12px] leading-[15px]", pending ? "text-white/47" : "text-white/49")}>{stateText(v)}</span>{" "}
                 <span className="mt-[7px] flex h-4 items-center justify-between">
-                  <span className="text-[11px] leading-[14px] tabular-nums text-white/46">
+                  <span className={cn("text-[11px] leading-[14px] tabular-nums", pending ? "text-white/47" : "text-white/49")}>
                     {pending ? text.noTokens : text.tokens(formatTokens(v.tokens))}
                   </span>
                   {stage.tools && stage.tools.length > 0 && (
@@ -795,17 +798,17 @@ export function AgentLoop({
               }}
               aria-haspopup="dialog"
               aria-expanded={same(open, item)}
-              aria-label={text.feedbackLabel(e.label, nameOf(e.from), nameOf(e.to), c)}
+              aria-label={text.feedbackLabel(e.label, nameOf(e.from), nameOf(e.to), c, text.count(c))}
               className={cn(
                 "absolute flex h-5 items-center gap-[5px] whitespace-nowrap rounded-[10px] bg-[#2c2c2f] px-[7px] light:bg-[#fff] text-[11px] leading-[14px] outline-none [transform:translate(-50%,-50%)] [transition:box-shadow_0.2s_ease,opacity_0.28s_ease] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/40",
                 "animate-[ui-alpc-chip_0.3s_cubic-bezier(0.32,0.72,0.24,1)_0.76s_backwards]",
-                c > 0 ? "text-warning" : "text-white/28",
+                c > 0 ? "text-warning" : "text-white/49",
                 on && focusEdge ? lift : "ring-card-soft",
                 lit && !on && (focusEdge || open?.kind === "stage") && "opacity-35",
               )}
               style={{ left: (x0 + x1) / 2, top: rowH + EDGE_TOP + EDGE_STEP * k }}
             >
-              <span>{e.label}</span>
+              <span>{e.label}</span>{" "}
               <span key={c} className="font-medium tabular-nums animate-[ui-alpc-tick_0.42s_cubic-bezier(0.32,0.72,0.24,1)]">
                 {text.count(c)}
               </span>
@@ -841,7 +844,7 @@ export function AgentLoop({
                     }}
                     aria-haspopup="dialog"
                     aria-expanded={same(open, item)}
-                    aria-label={text.artifactLabel(a.name, stageName, ready)}
+                    aria-label={text.artifactLabel(a.name, stageName, ready, `${ready ? a.kind : text.pending} · ${stageName}`)}
                     className={cn(
                       "block w-full rounded-xl p-1 pb-2 text-left outline-none [transition:background-color_0.16s_ease,opacity_0.28s_ease] hover:bg-white/7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/40",
                       same(open, item) && "bg-white/7",
@@ -863,7 +866,7 @@ export function AgentLoop({
                     <span className="mt-[11px] flex h-4 items-start gap-1.5 px-0.5">
                       {a.icon && <span className={cn(boxCls, "size-4 text-white/62 [&>svg]:size-2.5")}>{a.icon}</span>}
                       <span className="truncate text-[12px] font-medium leading-[15px] text-white/90">{a.name}</span>
-                    </span>
+                    </span>{" "}
                     <span className="mt-1 block truncate px-0.5 text-[11px] leading-[14px] text-white/46">
                       {ready ? a.kind : text.pending} · {stageName}
                     </span>

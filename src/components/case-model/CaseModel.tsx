@@ -95,7 +95,7 @@ export interface CaseModelLabels {
   cases: string;
   /** Accessible name of the case file list. */
   caseFiles: string;
-  /** @deprecated No longer read: file chips do not announce that a file is pending. */
+  /** Screen-reader suffix of a file chip whose file has not arrived yet. */
   pending: string;
   /** @deprecated No longer read: a milestone's accessible name comes from `milestone(title, reached)`. */
   reached: string;
@@ -743,6 +743,7 @@ export function CaseModel({
                 <Clock strokeWidth={1.25} />
               )}
               <span>{f.label}</span>
+              {!here && <span className="sr-only">{labels.pending}</span>}
             </span>
           );
         })}

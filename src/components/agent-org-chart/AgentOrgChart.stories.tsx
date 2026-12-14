@@ -119,8 +119,8 @@ export const Translated: Story = {
         </>
       ),
       personLabel: (n, { leads, owns, waiting }) =>
-        [n.name, n.subtitle, leads ? `lidera ${leads}` : owns ? `tem ${owns} agentes` : "", waiting ? `${waiting} pedido(s) à espera` : ""].filter(Boolean).join(", "),
-      agentLabel: (n, status) => [n.name, n.subtitle, status, n.toolNames?.length ? `usa ${n.toolNames.join(", ")}` : ""].filter(Boolean).join(", "),
+        [n.name, n.subtitle, leads ? `lidera ${leads} pessoas` : owns ? `tem ${owns} ${owns === 1 ? "agente" : "agentes"}` : "", waiting ? `${waiting} pedido(s) à espera` : ""].filter(Boolean).join(", "),
+      agentLabel: (n, status) => [n.name, n.subtitle, n.moreTools ? `+${n.moreTools}` : "", status, n.toolNames?.length ? `usa ${n.toolNames.join(", ")}` : ""].filter(Boolean).join(", "),
       leads: (n) => `Lidera ${n} pessoas`,
       owns: (n) => `Tem ${n} ${n === 1 ? "agente" : "agentes"}`,
       statuses: { working: "A trabalhar", waiting: "À espera", idle: "Inativo" },

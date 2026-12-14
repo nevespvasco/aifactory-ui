@@ -94,8 +94,9 @@ function EditAgent({
 }
 
 /**
- * Mirrors the reference recording (`videos/components/dialog-dark.mp4`): the dialog is scoped to an app panel and, like the
- * reference, is not modal to the page: its scrim covers the panel, whose list is inert while the dialog is open.
+ * Mirrors the reference recording (`videos/components/dialog-dark.mp4`): the dialog is scoped to an app panel, its scrim covers
+ * the panel. It is modal (the reference is not): focus stays in the dialog, the rest is hidden from assistive tech and inert,
+ * Escape closes it. `modal={false}` is still available for a dialog that does not block the page.
  */
 export const Overview: Story = {
   render: (args) => {
@@ -116,7 +117,7 @@ export const Overview: Story = {
           <span className="text-xs text-muted">{agents.length}</span>
         </header>
         {panel && (
-          <EditAgent container={panel} modal={false} open={open} onOpenChange={change}>
+          <EditAgent container={panel} open={open} onOpenChange={change}>
             <ul inert={open} className="list-none p-0 pt-1">
               {agents.map((a) => (
                 <li key={a.name} className="flex h-[60px] items-center gap-3.5 pr-3 pl-[18px] shadow-[inset_0_-0.5px_0_0_rgb(255_255_255/0.06)]">

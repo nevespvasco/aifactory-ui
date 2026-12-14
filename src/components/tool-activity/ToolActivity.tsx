@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -27,11 +27,17 @@ export interface ToolActivityLabels {
   caption: (days: number, tools: number) => string;
   /** Accessible name of the dot matrix. The total arrives formatted; `title` is the card title when it is plain text. */
   summary: (info: { total: string; days: number; tools: string[]; title: string }) => string;
+  /** Day line of the dot tooltip, e.g. "Day 20". */
+  tooltipDay: (day: string) => string;
+  /** Calls line of the dot tooltip; the count arrives formatted, e.g. "0 calls". */
+  tooltipCalls: (calls: string, count: number) => string;
 }
 
 const defaultLabels: ToolActivityLabels = {
   caption: (days, tools) => `${days} days · ${tools} tools`,
   summary: ({ total, days, title }) => `${title ? `${title}: ` : ""}${total} calls over ${days} days – arrow keys show each day and its calls`,
+  tooltipDay: (day) => `Day ${day}`,
+  tooltipCalls: (calls) => `${calls} calls`,
 };
 
 export interface ToolActivityProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -87,8 +93,10 @@ const ROW = 16.5;
 // api-audit-ignore format the default locale is a single named constant, kept so counts render as before
 const DEFAULT_LOCALE = "en-US";
 const KEYFRAMES =
-  "@keyframes ui-aact-in{from{opacity:0;transform:scale(0.3)}to{opacity:1;transform:scale(1)}}" +
-  "@keyframes ui-aact-pop{0%{opacity:0;transform:scale(0.3)}45%{opacity:1;transform:scale(1.7)}100%{opacity:1;transform:scale(1)}}";
+  "@keyframes ui-aact-in{from{opacity:0;transform:scale(0.3)}}" +
+  "@keyframes ui-aact-pop{0%{opacity:0;transform:scale(0.3)}45%{opacity:1;transform:scale(1.7)}}" +
+  "@keyframes ui-aact-tip{from{opacity:0}}";
+const TIP_W = 128;
 
 /** Tool-call dot matrix (tools × days). While `live`, today's column lights up as calls arrive and the counters tick. */
 export function ToolActivity({
@@ -125,6 +133,8 @@ export function ToolActivity({
   const [added, setAdded] = useState<number[]>([]);
   const n = useRef(0);
   const [activeDay, setActiveDay] = useControllableState<number | null>({ value: activeDayProp, defaultValue: defaultActiveDay, onChange: onActiveDayChange });
+  const [hover, setHover] = useState<{ c: number; r: number } | null>(null);
+  const [width, setWidth] = useState(0);
   const rowsKey = liveRows?.join(",");
 
   useEffect(() => {
@@ -150,6 +160,28 @@ export function ToolActivity({
   const todayCounts = tools.map((_, r) => (days[last]?.counts[r] ?? 0) + (added[r] ?? 0));
   const today = todayCounts.reduce((a, b) => a + b, 0);
   const total = previousCalls + today;
+
+  function onPointerMove(e: PointerEvent<HTMLDivElement>) {
+    const box = e.currentTarget.getBoundingClientRect();
+    const scale = box.width / (e.currentTarget.offsetWidth || box.width);
+    const x = (e.clientX - box.left) / scale;
+    const y = (e.clientY - box.top) / scale;
+    const c = Math.round((x - 20) / COL);
+    const r = Math.round((y - 26.5) / ROW);
+    setWidth(e.currentTarget.offsetWidth);
+    const next = c >= 0 && c <= last && r >= 0 && r < tools.length ? { c, r } : null;
+    setHover((cur) => (cur?.c === next?.c && cur?.r === next?.r ? cur : next));
+  }
+
+  const dayTotal = (c: number) => (c === last ? today : (days[c]?.counts ?? []).reduce((x, y) => x + y, 0));
+  const col = hover?.c ?? activeDay;
+  const tip = hover && tools[hover.r] ? (() => {
+    const calls = hover.c === last ? todayCounts[hover.r] : (days[hover.c]?.counts[hover.r] ?? 0);
+    const x = 20 + hover.c * COL + 3.5;
+    const flip = width > 0 && x + 12 + TIP_W > width + 12;
+    return { ...hover, calls, left: flip ? x - 12 - TIP_W : x + 12, top: 26.5 + hover.r * ROW + 3.5 - 25 };
+  })() : null;
+  const axis = col != null && days[col] ? [col] : days.flatMap((d, c) => (d.tick ? [c] : []));
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
@@ -202,6 +234,8 @@ export function ToolActivity({
           tabIndex={0}
           onKeyDown={onKeyDown}
           onBlur={() => setActiveDay(null)}
+          onPointerMove={onPointerMove}
+          onPointerLeave={() => setHover(null)}
           aria-label={text.summary({ total: count(total), days: days.length, tools: tools.map((t) => t.label), title: typeof title === "string" ? title : "" })}
           className="relative flex-1 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/20 @max-[30rem]:h-[150px] @max-[30rem]:flex-none"
         >
@@ -210,6 +244,8 @@ export function ToolActivity({
               const calls = c === last ? todayCounts[r] : (day.counts[r] ?? 0);
               const lit = calls > 0;
               const level = lit ? 0.35 + 0.65 * Math.min(1, calls / max[r]) : 0;
+              const focused = hover ? hover.c === c && hover.r === r : false;
+              const dim = hover ? hover.c !== c && hover.r !== r : col != null && col !== c;
               return (
                 <span
                   key={`${c}-${r}-${lit ? 1 : 0}`}
@@ -221,22 +257,43 @@ export function ToolActivity({
                     left: 20 + c * COL,
                     top: 26.5 + r * ROW,
                     animationDelay: `${(c + r) * 14}ms`,
+                    opacity: dim ? 0.3 : undefined,
+                    transform: focused ? "scale(1.5)" : undefined,
                     background: lit ? `color-mix(in srgb, ${tool.color} ${Math.round(level * 1000) / 10}%, transparent)` : undefined,
                   }}
                 />
               );
             }),
           )}
-          {days.map((day, c) =>
-            day.tick || c === activeDay ? (
-              <span
-                key={day.label}
-                className={cn("absolute -translate-x-1/2 text-center text-[10px] leading-3 tabular-nums", c === activeDay ? "text-white/90" : "text-white/28")}
-                style={{ left: 20 + c * COL + 3.5, top: 115 }}
-              >
-                {day.label}
+          {axis.map((c, i) => (
+            <span
+              key={i}
+              className={cn("absolute -translate-x-1/2 text-center text-[10px] leading-3 tabular-nums transition-colors duration-[160ms]", c === col ? "text-white/90" : "text-white/28")}
+              style={{ left: 20 + c * COL + 3.5, top: 115 }}
+            >
+              {days[c].label}
+            </span>
+          ))}
+          <span className="sr-only" aria-live="polite">
+            {activeDay != null && days[activeDay]
+              ? `${text.tooltipDay(days[activeDay].label)}: ${text.tooltipCalls(count(dayTotal(activeDay)), dayTotal(activeDay))}`
+              : ""}
+          </span>
+          {tip && (
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute z-10 flex h-[50px] flex-col gap-[3px] whitespace-nowrap rounded-[8px] bg-card px-2.5 pt-2 text-xs leading-[15px] shadow-[0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)] animate-[ui-aact-tip_0.16s_var(--ease-grow)_both]"
+              style={{ left: tip.left, top: tip.top, minWidth: TIP_W }}
+            >
+              <span className="flex items-center gap-1.5">
+                <i aria-hidden className="size-[7px] rounded-[50%]" style={{ background: tools[tip.r].color }} />
+                <span className="font-medium text-white/90">{tools[tip.r].label}</span>
               </span>
-            ) : null,
+              <span className="flex items-center justify-between gap-3">
+                <span className="text-subtle">{text.tooltipDay(days[tip.c].label)}</span>
+                <b className="font-medium tabular-nums text-white/90">{text.tooltipCalls(count(tip.calls), tip.calls)}</b>
+              </span>
+            </span>
           )}
         </div>
       </div>

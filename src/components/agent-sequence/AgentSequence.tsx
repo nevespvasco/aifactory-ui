@@ -397,14 +397,22 @@ export function AgentSequence({
             return (
               <li key={m.id}>
                 <div
+                  role="button"
                   tabIndex={0}
+                  aria-expanded={open}
                   onClick={() => {
                     select({ type: "message", id: m.id });
                     onMessageSelect?.(m);
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
+                    if (e.key === "Enter" || e.key === " ") e.preventDefault();
+                    if (e.key === "Enter" && !e.repeat) {
+                      select({ type: "message", id: m.id });
+                      onMessageSelect?.(m);
+                    }
+                  }}
+                  onKeyUp={(e) => {
+                    if (e.key === " ") {
                       select({ type: "message", id: m.id });
                       onMessageSelect?.(m);
                     }
@@ -413,7 +421,6 @@ export function AgentSequence({
                   className={cn("group absolute inset-x-0 h-9 cursor-pointer text-left transition-opacity duration-200", ACCENT, selected?.type === "message" && !open && "opacity-50")}
                   style={{ top: ys[i] - 24.5, ...accent(sender?.color, sender?.lightColor) }}
                 >
-                  {m.time && <span className="absolute left-[5.5px] top-[18px] text-[11px] leading-[14px] tabular-nums text-white/[0.32]">{m.time}</span>}
                   {self ? (
                     <>
                       <svg aria-hidden width="18" height="26" viewBox="0 0 18 26" fill="none" className="absolute overflow-visible text-white/62" style={{ left: x0 + 4, top: 11.5 }} stroke="currentColor">
@@ -458,6 +465,9 @@ export function AgentSequence({
                       </span>
                     </>
                   )}
+                  {/* after the message so the visible text reads in the order of the accessible name (label, then time) */}
+                  {m.time && " "}
+                  {m.time && <span className="absolute left-[5.5px] top-[18px] text-[11px] leading-[14px] tabular-nums text-white/[0.32]">{m.time}</span>}
                 </div>
                 {open && (
                   <div

@@ -562,7 +562,7 @@ export function ApprovalGates({
                   </button>
                 </div>
                 <div id={`${id}-context`} className={cn(collapse, context ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
-                  <div className="min-h-0 overflow-hidden">
+                  <div className="min-h-0 overflow-hidden" inert={!context}>
                     <div className="pb-2.5">
                       <Details context={current.context} steps={current.steps} touches={current.touches} labels={t} />
                     </div>

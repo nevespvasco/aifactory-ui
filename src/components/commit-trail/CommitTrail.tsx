@@ -1,4 +1,4 @@
-import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, ChevronDown, Copy } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -95,7 +95,7 @@ export interface CommitTrailProps {
   incoming?: Commit;
   /** Controlled phase of the incoming commit. Leave undefined to let `autoPlay` drive it. */
   phase?: CommitTrailPhase;
-  /** Plays idle → committing → committed once on mount. */
+  /** Plays idle → committing → committed once on mount. A press inside the card before the incoming commit appears keeps it out. */
   autoPlay?: boolean;
   /** Delay before the incoming commit appears, ms. */
   startDelay?: number;
@@ -187,8 +187,6 @@ function BranchIcon() {
   );
 }
 
-const FocusCtx = createContext(false);
-
 function RowButton({
   render,
   className,
@@ -209,20 +207,18 @@ function RowButton({
       }}
       className={className}
     >
-      <FocusCtx.Provider value={focused}>{render(focused)}</FocusCtx.Provider>
+      {render(focused)}
     </button>
   );
 }
 
 function Chip({ seg, small }: { seg: Exclude<CommitSegment, string>; small?: boolean }) {
-  const [pointer, setPointer] = useState(false);
-  const focused = useContext(FocusCtx);
-  const hover = pointer && focused;
+  const [hover, setHover] = useState(false);
   const icon = seg.icon ?? (seg.kind === "file" ? <FileIcon /> : <BranchIcon />);
   return (
     <span
-      onMouseEnter={() => setPointer(true)}
-      onMouseLeave={() => setPointer(false)}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
       className={cn(
         "relative mx-px -my-px inline-flex shrink-0 items-center gap-[3px] rounded-sm pl-1 pr-[5px] align-middle leading-none text-fg-soft transition-[background-color,box-shadow]",
         MONO,
@@ -430,6 +426,7 @@ export function CommitTrail({
   const [auto, setAuto] = useState<CommitTrailPhase>("idle");
   const phase = phaseProp ?? (incoming ? auto : "idle");
   const [settled, setSettled] = useState(false);
+  const [held, setHeld] = useState(false);
 
   const [openId, setOpenId] = useControllableState<string | null>({ value: openIdProp, defaultValue: defaultOpenId, onChange: onOpenChange });
   const [collapsed, setCollapsed] = useControllableState<string[]>({
@@ -455,7 +452,7 @@ export function CommitTrail({
   }, [menuOpen, setMenuOpen]);
 
   useEffect(() => {
-    if (!autoPlay || !incoming || phaseProp !== undefined) return;
+    if (!autoPlay || !incoming || phaseProp !== undefined || held) return;
     setAuto("idle");
     const t1 = setTimeout(() => {
       setAuto("committing");
@@ -470,7 +467,11 @@ export function CommitTrail({
       clearTimeout(t2);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoPlay, incoming?.id, phaseProp, startDelay, commitDuration]);
+  }, [autoPlay, incoming?.id, phaseProp, startDelay, commitDuration, held]);
+  useEffect(() => setHeld(false), [incoming?.id]);
+  const hold = () => {
+    if (autoPlay && phaseProp === undefined && auto === "idle" && !held) setHeld(true);
+  };
 
   useEffect(() => {
     if (phase === "idle") setSettled(false);
@@ -557,7 +558,7 @@ export function CommitTrail({
             aria-expanded={merge ? open : interactive ? detailsOpen : undefined}
             style={rise}
             className={cn(
-              "group/row relative flex h-8 w-full animate-[ui-fade_0.52s_var(--ease-out-quint)_both] items-center gap-1 rounded-sm px-2 text-left text-[13px] leading-4 text-fg transition-[background-color]",
+              "group/row relative flex h-8 w-full animate-[ui-fade_0.52s_var(--ease-out-quint)_both] items-center gap-1 rounded-sm px-2 text-left text-[13px] leading-4 text-fg transition-[background-color] hover:bg-fill-soft",
               selected && "bg-fill-soft",
             )}
             render={(focused) => (
@@ -565,14 +566,14 @@ export function CommitTrail({
                 <span className="relative z-10 w-7 shrink-0">
                   <CheckNode delayed={!isIncoming} />
                 </span>
-                <span className={cn("min-w-0 flex-1 whitespace-nowrap", fade, dim(c.id), detailsOpen ? "text-fg" : "text-fg-soft")}>
+                <span className={cn("mr-auto min-w-0 whitespace-nowrap", fade, dim(c.id), detailsOpen ? "text-fg" : "text-fg-soft")}>
                   <Message segments={c.message} />
                   {merge && (
                     <span
                       aria-hidden
                       className={cn(
                         "relative top-px ml-[21px] inline-flex size-3 transition-opacity duration-[260ms] ease-[ease]",
-                        focused || detailsOpen ? "opacity-100" : openId !== null ? "opacity-40" : "opacity-0",
+                        focused || detailsOpen ? "opacity-100" : openId !== null ? "opacity-40" : "opacity-0 group-hover/row:opacity-100",
                       )}
                     >
                       <ChevronDown className={cn("size-3 text-faint transition-[rotate] duration-200 ease-out-quint", !open && "-rotate-90")} />
@@ -645,7 +646,7 @@ export function CommitTrail({
                         render={() => (
                           <>
                             <span aria-hidden className="absolute left-[26.5px] top-1/2 size-[5px] -translate-y-1/2 rounded-[50%] bg-[#4fb0fe]" />
-                            <span className={cn("ml-[19.5px] min-w-0 flex-1 whitespace-nowrap", fade, dim(b.id), bOpen ? "text-fg" : "")}>
+                            <span className={cn("ml-[19.5px] mr-auto min-w-0 whitespace-nowrap", fade, dim(b.id), bOpen ? "text-fg" : "")}>
                               <Message segments={b.message} small />
                             </span>
                             {b.author && (
@@ -686,6 +687,8 @@ export function CommitTrail({
   const card = (
     <section
       aria-label={labels.region?.(branch)}
+      onPointerDownCapture={hold}
+      onKeyDownCapture={(e) => (e.key === "Enter" || e.key === " ") && hold()}
       className={cn("w-[27.5rem] max-w-full rounded-xl bg-surface px-4 pb-2.5 pt-3 ring-card", className)}
     >
       <style href="ui-commit-trail-run" precedence="default">

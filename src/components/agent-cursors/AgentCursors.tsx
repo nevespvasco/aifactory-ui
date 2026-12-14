@@ -914,7 +914,7 @@ export function AgentCursors({
           </div>
 
           {/* Document */}
-          <Tabs.Content value="doc" forceMount role={undefined} tabIndex={-1} className="outline-none data-[state=inactive]:hidden">
+          <Tabs.Content value="doc" forceMount className="outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white/60 data-[state=inactive]:hidden">
             <div
               key={cycle}
               className={cn(
@@ -1130,7 +1130,7 @@ export function AgentCursors({
         </Tabs.Content>
 
         {table && (
-          <Tabs.Content value="table" forceMount role={undefined} tabIndex={-1} className="outline-none data-[state=inactive]:hidden">
+          <Tabs.Content value="table" forceMount className="outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white/60 data-[state=inactive]:hidden">
             <div className="px-11 pt-[34px] pb-11 animate-[ui-in_0.38s_cubic-bezier(0.32,0.72,0.24,1)_both] [--in-blur:2px] [--in-y:4px]">
               {table.title && <h3 className="text-[20px] leading-6 font-medium tracking-[-0.2px] text-white">{table.title}</h3>}
               <div className={cn("overflow-hidden rounded-[10px] ring-card", table.title && "mt-3.5")}>

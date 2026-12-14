@@ -188,13 +188,12 @@ export const Translated: Story = {
       count: (n) => `${n}×`,
       stateNames: { pending: "Em fila", running: "Em execução", done: "Concluída" },
       stageLabel: ({ name, step, total, state, model, text, time, tokens, tools }) =>
-        `${name}, passo ${step} de ${total}: ${state}${model ? `, ${model}` : ""}.` +
-        (text ? ` ${text}.` : "") +
-        (time && tokens ? ` ${time}, ${tokens}.` : "") +
+        `${name}${text ? `, ${text}` : ""}${tokens ? `, ${tokens}` : ""}. Passo ${step} de ${total}: ${state}${model ? `, ${model}` : ""}.` +
+        (time ? ` ${time}.` : "") +
         (tools.length ? ` Ferramentas: ${tools.join(", ")}` : ""),
       step: (step, total) => `Passo ${step} de ${total}`,
-      artifactLabel: (name, stage, ready) => `${name}, de ${stage}${ready ? "" : ", pendente"}`,
-      feedbackLabel: (label, from, to, n) => `${label}: ${from} volta a ${to}, ${n === 0 ? "nunca" : `${n} vezes`}`,
+      artifactLabel: (name, stage, ready, detail) => (detail ? `${name}, ${detail}` : `${name}, de ${stage}${ready ? "" : ", pendente"}`),
+      feedbackLabel: (label, from, to, n, countText) => `${label}, ${countText ?? `${n}×`}: ${from} volta a ${to}`,
       close: "Fechar",
       time: "Tempo",
       tokensTerm: "Tokens",

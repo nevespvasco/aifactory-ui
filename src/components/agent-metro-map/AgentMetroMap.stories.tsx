@@ -41,7 +41,7 @@ const meta = {
   title: "Agents/Agent Metro Map",
   component: AgentMetroMap,
   tags: ["autodocs"],
-  args: { title: "Ship v2.4", lines, stations, autoPlay: true, hopSeconds: 3.5, introSeconds: 1.8, travelSeconds: 1.3, defaultOpenLine: null, loop: false, onStationSelect: fn(), onFocusedLineChange: fn(), onLineSelect: fn() },
+  args: { title: "Ship v2.4", lines, stations, autoPlay: true, hopSeconds: 3.5, introSeconds: 1.8, travelSeconds: 1.3, launchLagSeconds: 0, defaultOpenLine: null, loop: false, onStationSelect: fn(), onFocusedLineChange: fn(), onLineSelect: fn() },
 } satisfies Meta<typeof AgentMetroMap>;
 
 export default meta;

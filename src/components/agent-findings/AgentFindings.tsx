@@ -1,7 +1,5 @@
-import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { EASE } from "@/lib/motion";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 export type FindingSeverity = "critical" | "warning" | "info";
@@ -126,7 +124,7 @@ const tone: Record<FindingSeverity, { text: string; cells: string }> = {
 
 /** 2x2 pixel glyph; `muted` renders it grey. */
 function SeverityGlyph({ severity, muted }: { severity: FindingSeverity; muted?: boolean }) {
-  const o = muted ? [1, 0.75, 0.75, 0.5] : [1, severity === "critical" ? 1 : 0.6, severity === "critical" ? 1 : 0.6, 0.5];
+  const o = [1, severity === "critical" ? 1 : 0.6, severity === "critical" ? 1 : 0.6, 0.5];
   const cells = [[0, 0], [5, 0], [0, 5], [5, 5]];
   return (
     <svg
@@ -134,7 +132,7 @@ function SeverityGlyph({ severity, muted }: { severity: FindingSeverity; muted?:
       height="10"
       viewBox="0 0 10 10"
       aria-hidden
-      className={cn("shrink-0 transition-colors duration-[20ms]", muted ? "text-white" : tone[severity].text)}
+      className={cn("shrink-0 transition-colors duration-[20ms]", muted ? "text-white/28" : tone[severity].text)}
     >
       {cells.map(([x, y], i) => (
         <rect key={i} x={x} y={y} width="5" height="5" rx="1" fill="currentColor" className="transition-colors duration-[20ms]" opacity={o[i]} />
@@ -174,6 +172,9 @@ const formatAge = (age: number, nowThreshold: number, t: AgentFindingsLabels) =>
   return `${Math.floor(age / 3600)}${t.ageUnits.hours}`;
 };
 
+const ROW_H = 40;
+const KEYFRAMES = "@keyframes ui-afc-in{from{opacity:0;transform:translateY(-10px);filter:blur(2px)}}";
+
 /** Number that rolls in whenever its value changes. */
 function Roll({ value, className }: { value: number; className?: string }) {
   return (
@@ -188,7 +189,7 @@ function Counter({ severity, count, label }: { severity: FindingSeverity; count:
   return (
     <span className={cn("inline-flex items-center gap-1.5 transition-colors duration-300", active ? tone[severity].text : "text-white/28")}>
       <Roll value={count} className="font-medium tabular-nums" />
-      <span>{label}</span>
+      {label}
     </span>
   );
 }
@@ -235,10 +236,13 @@ export function AgentFindings({
     }
     // Timers (not rAF) so playback also advances in background tabs and under virtual time.
     start.current = Date.now();
+    let ticks = 0;
     const id = window.setInterval(() => {
-      let e = Date.now() - (start.current ?? Date.now());
+      ticks += 1;
+      let e = Math.max(ticks * 50, Date.now() - (start.current ?? Date.now()));
       if (loopAfter > 0 && e > lastAt + loopAfter) {
         start.current = Date.now();
+        ticks = 0;
         e = 0;
       }
       setElapsed(e);
@@ -281,6 +285,7 @@ export function AgentFindings({
       style={{ boxShadow: "0 0 0 0.5px rgba(255,255,255,0.1), 0 1px 2px rgba(0,0,0,0.4)", ...props.style }}
       {...props}
     >
+      <style href="ui-agent-findings" precedence="default">{KEYFRAMES}</style>
       <div className="flex h-[49px] items-center gap-2.5 border-b border-line pl-[17px] pr-4 @max-[34rem]:h-auto @max-[34rem]:min-h-[49px] @max-[34rem]:flex-wrap @max-[34rem]:gap-y-1 @max-[34rem]:py-2">
         <span className="flex size-3.5 items-center justify-center [&_svg]:size-3.5">{icon ?? <Spark />}</span>
         <h3 className="ml-px text-[0.8125rem] font-medium text-white">{title}</h3>
@@ -331,16 +336,16 @@ export function AgentFindings({
                 {a.done}/{a.total}
               </span>
               <span
-                className={cn("ml-[1.125rem] flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums transition-opacity duration-[20ms]", a.critical ? tone.critical.text : "opacity-28 text-subtle")}
+                className={cn("ml-[1.125rem] flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums transition-opacity duration-[20ms]", !a.critical && "opacity-28")}
               >
                 <SeverityGlyph severity="critical" muted={!a.critical} />
-                <Roll value={a.critical} />
+                <Roll value={a.critical} className={a.critical ? tone.critical.text : "text-subtle"} />
               </span>
               <span
-                className={cn("ml-2.5 flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums transition-opacity duration-[20ms]", a.warnings ? tone.warning.text : "opacity-28 text-subtle")}
+                className={cn("ml-2.5 flex w-[1.375rem] shrink-0 items-center gap-1 font-medium tabular-nums transition-opacity duration-[20ms]", !a.warnings && "opacity-28")}
               >
                 <SeverityGlyph severity="warning" muted={!a.warnings} />
-                <Roll value={a.warnings} />
+                <Roll value={a.warnings} className={a.warnings ? tone.warning.text : "text-subtle"} />
               </span>
             </button>
           </li>
@@ -364,16 +369,24 @@ export function AgentFindings({
             </button>
           )}
         </div>
-        <ul aria-label={findingsLabel}>
+        <ul
+          aria-label={findingsLabel}
+          className={cn("relative", listed.length > 0 && "transition-[height] duration-[520ms] ease-out-quint")}
+          style={listed.length > 0 ? { height: listed.length * ROW_H } : undefined}
+        >
           {listed.length === 0 && (
-            <li className="flex h-10 items-center px-4 text-[0.8125rem] text-white/45">{t.nothingFound}</li>
+            <li className="flex h-10 items-center justify-center px-4 text-xs leading-[15px] text-white/45">{t.nothingFound}</li>
           )}
-          {listed.map((f) => {
+          {listed.map((f, i) => {
             const agent = state.rows.find((r) => r.id === f.agentId);
             const age = (elapsed - f.raisedAt) / 1000;
             return (
-              <motion.li key={f.id} layout="position" transition={{ duration: 0.52, ease: EASE.quint }}>
-                <span className={cn("block", autoPlay && "animate-[ui-in_0.56s_var(--ease-out-quint)_both] [--in-y:-10px] [--in-blur:2px]")}>
+              <li
+                key={f.id}
+                className="absolute inset-x-0 top-0 transition-transform duration-[520ms] ease-out-quint"
+                style={{ transform: `translateY(${i * ROW_H}px)` }}
+              >
+                <span className={cn("block", autoPlay && "animate-[ui-afc-in_0.56s_var(--ease-out-quint)_both]")}>
                 <button
                   type="button"
                   onClick={() => onFindingSelect?.(f)}
@@ -394,7 +407,7 @@ export function AgentFindings({
                   <span className="ml-auto shrink-0 pl-3 text-white/28 tabular-nums">{formatAge(age, nowThreshold, t)}</span>
                 </button>
                 </span>
-              </motion.li>
+              </li>
             );
           })}
         </ul>

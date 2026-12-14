@@ -28,12 +28,12 @@ const Knot = () => (
   </svg>
 );
 const GitHubIcon = () => (
-  <svg viewBox="0 0 16 16" aria-hidden fill="#ececee">
+  <svg viewBox="0 0 16 16" aria-hidden fill="#ececee" className="text-white">
     <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
   </svg>
 );
 const NotionIcon = () => (
-  <svg viewBox="0 0 16 16" aria-hidden fill="none" stroke="#ececee" strokeWidth="1.3" strokeLinejoin="round">
+  <svg viewBox="0 0 16 16" aria-hidden fill="none" stroke="#ececee" strokeWidth="1.3" strokeLinejoin="round" className="text-white">
     <path d="M3 3.2 10.6 2.5 13 4.2v9.2l-8 .6L3 12.4Z" fill="#1c1b1d" />
     <path d="M5.2 5.6v6.2M5.2 5.6l4.6 6.4V5.4M3 3.2 5.2 5.6 13 5" />
   </svg>
@@ -77,7 +77,7 @@ const steps: ReasoningStep[] = [
 ];
 
 const agents: ReasoningAgent[] = [
-  { id: "claude", name: "Claude Opus 5.5", icon: <Burst />, activity: "Researching", phases: ["search"], signal: 2, vendor: "Anthropic", tokens: "18.2k tokens", cost: "$0.12", reason: "Picked for reading long documentation" },
+  { id: "claude", name: "Claude Opus 5.5", icon: <Burst />, activity: "Researching", phases: ["search"], signal: 2, vendor: "Anthropic", tokens: "20.5k tokens", cost: "$0.06", reason: "Picked for long docs and issue threads" },
   { id: "grok", name: "Grok 5", icon: <Slash />, activity: "Analyzing", phases: ["analyze"], signal: 3, vendor: "xAI", tokens: "10.8k tokens", cost: "$0.03", reason: "Picked for comparing numbers across sources" },
   { id: "gpt", name: "GPT-5.5", icon: <Knot />, activity: "Solving", phases: ["code", "test"], signal: 4, vendor: "OpenAI", tokens: "28.0k tokens", cost: "$0.09", reason: "Picked for writing and running code" },
 ];
@@ -123,7 +123,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/reasoning-summary-dark.mp4`). */
 export const Overview: Story = {
-  args: { startAt: 1.85, pauseOnInteract: true },
+  args: { startAt: 1.85 },
   render: (args) => (
     <div className="flex w-full flex-1 items-start justify-center pt-[71px]">
       <ReasoningSummary {...args} />

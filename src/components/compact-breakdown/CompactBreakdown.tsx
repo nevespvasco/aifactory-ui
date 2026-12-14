@@ -322,6 +322,7 @@ export function CompactBreakdown({
             return (
               <li key={it.id} data-id={it.id}>
                 <div
+                  role="button"
                   tabIndex={0}
                   aria-current={on || undefined}
                   onMouseEnter={() => setActive(it.id)}
@@ -332,7 +333,10 @@ export function CompactBreakdown({
                   onKeyDown={(e: KeyboardEvent) => {
                     if (e.key !== "Enter" && e.key !== " ") return;
                     e.preventDefault();
-                    onItemClick?.(it.id, it);
+                    if (e.key === "Enter" && !e.repeat) onItemClick?.(it.id, it);
+                  }}
+                  onKeyUp={(e: KeyboardEvent) => {
+                    if (e.key === " ") onItemClick?.(it.id, it);
                   }}
                   className={cn(
                     "-mx-2 flex h-8 cursor-default items-center rounded-[6px] px-2 text-[0.8125rem] outline-none [transition:background-color_0.09s_ease-out,opacity_0.16s_ease] focus-visible:ring-1 focus-visible:ring-white/30",
@@ -341,8 +345,8 @@ export function CompactBreakdown({
                   )}
                 >
                   <i aria-hidden className={cn("mr-[0.625rem] size-2 rounded-[0.125rem]", it.lightColor && LIGHT_PAINT)} style={paint(it)} />
-                  <span className="flex-1 truncate leading-5 text-fg">{it.label}</span>
-                  <span className="font-medium leading-5 text-fg tabular-nums">{formatValue(v)}</span>
+                  <span className="flex-1 truncate leading-5 text-fg">{it.label}</span>{" "}
+                  <span className="font-medium leading-5 text-fg tabular-nums">{formatValue(v)}</span>{" "}
                   <span className="w-[2.75rem] text-right text-[0.75rem] text-muted tabular-nums">{share(it.id)}%</span>
                 </div>
               </li>

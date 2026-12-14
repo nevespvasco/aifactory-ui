@@ -7,7 +7,7 @@ const tools: ToolActivityTool[] = [
   { id: "search", label: "Web search", color: "#2f9bff" },
   { id: "browser", label: "Browser", color: "#f45cae" },
   { id: "code", label: "Code", color: "#b77cf5" },
-  { id: "files", label: "Files", color: "#14b3f0" },
+  { id: "email", label: "Email", color: "#14b3f0" },
   { id: "crm", label: "CRM", color: "#f28a2e" },
 ];
 

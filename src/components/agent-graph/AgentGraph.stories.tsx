@@ -5,18 +5,18 @@ import { AgentGraph, type AgentGraphEdge, type AgentGraphNode, type AgentGraphPu
 import { ClaudeGlyph, GeminiGlyph, GitHubGlyph, HubSpotGlyph, NotionGlyph, OpenAIGlyph, SlackGlyph, YouGlyph } from "./story-icons";
 
 const nodes: AgentGraphNode[] = [
-  { id: "orchestrator", kind: "orchestrator", label: "Orchestrator", sublabel: "Opus 5.5", icon: <ClaudeGlyph />, x: 378, y: 243, status: "working", activity: "Splitting the launch into four jobs" },
-  { id: "writer", kind: "agent", label: "Writer", sublabel: "Sonnet 5.5", icon: <ClaudeGlyph />, x: 282, y: 172 },
-  { id: "researcher", kind: "agent", label: "Researcher", sublabel: "Sonnet 5.5", icon: <ClaudeGlyph />, x: 474, y: 172, status: "working", activity: "Reading the pricing pages of five competitors" },
-  { id: "coder", kind: "agent", label: "Coder", sublabel: "GPT-6 Sol", icon: <OpenAIGlyph />, x: 282, y: 314 },
+  { id: "orchestrator", kind: "orchestrator", label: "Orchestrator", sublabel: "Opus 5.5", icon: <ClaudeGlyph />, x: 378, y: 243, status: "working", activity: "Splitting the launch into four jobs", cost: 0.02 },
+  { id: "researcher", kind: "agent", label: "Researcher", sublabel: "Sonnet 5.5", icon: <ClaudeGlyph />, x: 474, y: 172 },
   { id: "analyst", kind: "agent", label: "Analyst", sublabel: "Gemini 3.8 Pro", icon: <GeminiGlyph />, x: 474, y: 314 },
+  { id: "coder", kind: "agent", label: "Coder", sublabel: "GPT-6 Sol", icon: <OpenAIGlyph />, x: 282, y: 314 },
+  { id: "writer", kind: "agent", label: "Writer", sublabel: "Sonnet 5.5", icon: <ClaudeGlyph />, x: 282, y: 172 },
+  { id: "web", kind: "tool", label: "Web search", detail: "Search API", icon: <Search color="#4fb0fe" strokeWidth={1.75} />, x: 640, y: 172 },
+  { id: "notion", kind: "tool", label: "Notion", detail: "Launch workspace", icon: <NotionGlyph />, x: 474, y: 65.5, labelPosition: "top" },
+  { id: "hubspot", kind: "tool", label: "HubSpot", detail: "CRM", icon: <HubSpotGlyph />, x: 643, y: 314 },
+  { id: "database", kind: "tool", label: "Database", detail: "Postgres, read-only", icon: <Database color="#13b3a0" strokeWidth={1.75} />, x: 474, y: 419.5 },
+  { id: "github", kind: "tool", label: "GitHub", detail: "acme/web", icon: <GitHubGlyph />, x: 214, y: 396 },
+  { id: "slack", kind: "tool", label: "Slack", detail: "#pricing-launch", icon: <SlackGlyph />, x: 65, y: 172 },
   { id: "you", kind: "user", label: "You", icon: <YouGlyph />, activity: "Asked for the pricing launch", x: 210, y: 91, labelPosition: "top" },
-  { id: "notion", kind: "tool", label: "Notion", icon: <NotionGlyph />, x: 474, y: 65.5, labelPosition: "top" },
-  { id: "slack", kind: "tool", label: "Slack", icon: <SlackGlyph />, x: 65, y: 172 },
-  { id: "web", kind: "tool", label: "Web search", icon: <Search color="#4fb0fe" strokeWidth={1.75} />, x: 640, y: 172 },
-  { id: "hubspot", kind: "tool", label: "HubSpot", icon: <HubSpotGlyph />, x: 643, y: 314 },
-  { id: "github", kind: "tool", label: "GitHub", icon: <GitHubGlyph />, x: 214, y: 396 },
-  { id: "database", kind: "tool", label: "Database", icon: <Database color="#13b3a0" strokeWidth={1.75} />, x: 474, y: 419.5 },
 ];
 
 const edges: AgentGraphEdge[] = [
@@ -37,11 +37,11 @@ const edges: AgentGraphEdge[] = [
 ];
 
 const activity: AgentGraphPulse[] = [
-  { edge: "you-orch" },
-  { edge: "orch-researcher", delay: 400 },
-  { edge: "orch-coder", delay: 100 },
-  { edge: "orch-analyst", delay: 100 },
-  { edge: "researcher-web", delay: 100 },
+  { edge: "you-orch", label: "Ship the new pricing page" },
+  { edge: "orch-researcher", delay: 400, label: "Compare competitor pricing", starts: "Reading the pricing pages of five competitors" },
+  { edge: "orch-coder", delay: 100, label: "Build the page and checkout", starts: "Building the pricing page on a new branch", startsDelay: 125 },
+  { edge: "orch-analyst", delay: 100, label: "Pull plan usage numbers" },
+  { edge: "researcher-web", delay: 100, label: "pricing linear.app" },
   { edge: "orch-writer" },
   { edge: "coder-github" },
   { edge: "researcher-web", kind: "answer" },
@@ -72,11 +72,12 @@ const meta = {
     autoPlay: true,
     interval: 270,
     startDelay: 1700,
-    pulseDuration: 0.65,
+    pulseDuration: 0.25,
     initialCalls: 0,
     initialCost: 0.02,
     costPerCall: 0.01,
     onNodeSelect: fn(),
+    onSelectedChange: fn(),
     onPulse: fn(),
   },
   argTypes: {
