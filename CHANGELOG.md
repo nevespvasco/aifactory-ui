@@ -172,3 +172,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `TokenFlow`: `selected` / `defaultSelected` / `onSelectedChange`, `lastRunCost`, `TokenFlowNode.colorLight`,
   `TokenFlowLink.ease`, new labels; `DotsMark` takes `color`, `colorLight`, `alpha`, `pulse`. Cards are buttons that
   open a details panel.
+- `AgentOverlapMap`: `OverlapAgent.glyph` (`{ color, lightColor?, cells }`), `OverlapAgent.overlaps`,
+  `selectedOverlap` / `defaultSelectedOverlap` / `onSelectedOverlapChange`, labels `agent`, `card`, `overlapList`;
+  `labels.overlap` takes an optional third `detail` argument. Pills are buttons; one active model (hover, focus or
+  selection) dims unrelated items. `inSyncIcon` defaults to a dimmed full glyph.
