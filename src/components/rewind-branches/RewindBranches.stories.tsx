@@ -70,7 +70,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/rewind-branches-dark.mp4`). */
-export const Overview: Story = { args: { startAt: 0.47 } };
+export const Overview: Story = { args: { startAt: 0.437 } };
 
 /** Attempt 1 failed; the playhead has rewound to the "Migration written" checkpoint. */
 export const Rewinding: Story = { args: { autoPlay: false, startAt: 6.9 } };

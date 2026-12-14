@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Pause, Play, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play, Search } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { useControllableState } from "@/lib/use-controllable-state";
 
 export type RerankChunkTone = "blue" | "orange" | "purple" | "red";
 export type RerankChunkKind = "doc" | "changelog" | "chat";
@@ -28,6 +29,16 @@ export interface RerankChunk {
   relevance: number;
 }
 
+/** One query with its retrieved chunks; several make a pager under the list. */
+export interface RerankQuestion {
+  /** Stable id. */
+  id: string;
+  /** The query being reranked for. */
+  query: string;
+  /** Retrieved chunks, in first-stage order. */
+  chunks: RerankChunk[];
+}
+
 export interface RerankListLabels {
   /** Badge before reranking, e.g. `(n) => "6 found"`. */
   found?: (count: number) => string;
@@ -45,8 +56,16 @@ export interface RerankListLabels {
   cutoff?: string;
   /** Source names by chunk kind, used in the row's accessible name. */
   sources?: Record<RerankChunkKind, string>;
-  /** Accessible name of a chunk row, e.g. "API keys › Creating a key, Docs: relevance 0.31". */
-  row?: (chunk: { title: string; source: string; metric: string; value: string }) => string;
+  /** Accessible name of a chunk row, e.g. "API keys › Creating a key, Docs: relevance 0.31, rank 5". `rank` and `inPrompt` are set once ranked. */
+  row?: (chunk: { title: string; source: string; metric: string; value: string; rank?: number; inPrompt?: boolean }) => string;
+  /** Screen-reader announcement once ranked, with the titles that go into the prompt. */
+  summary?: (titles: string[]) => string;
+  /** Accessible label of the previous question button. */
+  previousQuestion?: string;
+  /** Accessible label of the next question button. */
+  nextQuestion?: string;
+  /** Position in the question pager, e.g. `(i, n) => "1/3"`. */
+  questionOf?: (index: number, count: number) => string;
   /** Accessible label of the pause button. */
   pause?: string;
   /** Accessible label of the play button. */
@@ -58,10 +77,18 @@ export interface RerankListProps {
   title: string;
   /** Model / method line under the title. */
   subtitle?: string;
-  /** The query being reranked for. */
-  query: string;
-  /** Retrieved chunks, in first-stage order. */
-  chunks: RerankChunk[];
+  /** The query being reranked for. Ignored when `questions` is set. */
+  query?: string;
+  /** Retrieved chunks, in first-stage order. Ignored when `questions` is set. */
+  chunks?: RerankChunk[];
+  /** Several queries with their chunks; adds a previous / next pager that opens under the list when paused or finished. */
+  questions?: RerankQuestion[];
+  /** Index of the shown question (controlled). */
+  question?: number;
+  /** Initial question index when uncontrolled. */
+  defaultQuestion?: number;
+  /** Fired when the pager changes the question. */
+  onQuestionChange?: (index: number) => void;
   /** How many chunks make it into the prompt. */
   topK?: number;
   /** Plays the whole pipeline (retrieve → rerank → cut-off) on mount. */
@@ -94,9 +121,14 @@ const defaultLabels: Required<RerankListLabels> = {
   relevance: "Relevance",
   cutoff: "Into the prompt",
   sources: { doc: "Docs", changelog: "Changelog", chat: "Support thread" },
-  row: ({ title, source, metric, value }) => `${title}, ${source}: ${metric} ${value}`,
+  row: ({ title, source, metric, value, rank, inPrompt }) =>
+    `${title}, ${source}: ${metric} ${value}${rank ? `, rank ${rank}` : ""}${inPrompt ? ", in the prompt" : ""}`,
+  summary: (titles) => `Into the prompt: ${titles.join(", ")}`,
   pause: "Pause",
   play: "Play",
+  previousQuestion: "Previous question",
+  nextQuestion: "Next question",
+  questionOf: (i, n) => `${i}/${n}`,
 };
 
 const toneBg: Record<RerankChunkTone, string> = {
@@ -131,7 +163,7 @@ function KindGlyph({ kind, tone }: { kind: RerankChunkKind; tone: RerankChunkTon
 }
 
 const ROW = 46;
-const GAP = 26;
+const GAP = 30;
 const LI_H = 44;
 const INTRO = 250;
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -142,18 +174,18 @@ function useClock(running: boolean, paused: boolean) {
   const acc = useRef(0);
   useEffect(() => {
     if (!running || paused) return;
-    let last = Date.now();
+    let last = performance.now();
     const id = window.setInterval(() => {
-      const now = Date.now();
+      const now = performance.now();
       acc.current += now - last;
       last = now;
       setT(acc.current);
     }, 16);
     return () => window.clearInterval(id);
   }, [running, paused]);
-  const reset = () => {
-    acc.current = 0;
-    setT(0);
+  const reset = (to = 0) => {
+    acc.current = to;
+    setT(to);
   };
   return [t, reset] as const;
 }
@@ -166,8 +198,12 @@ function fmt(v: number) {
 export function RerankList({
   title,
   subtitle,
-  query,
-  chunks,
+  query: queryProp = "",
+  chunks: chunksProp = [],
+  questions,
+  question: questionProp,
+  defaultQuestion = 0,
+  onQuestionChange,
   topK = 3,
   autoPlay = true,
   phase: phaseProp = "retrieved",
@@ -182,6 +218,16 @@ export function RerankList({
 }: RerankListProps) {
   const reduce = useReducedMotion();
   const labels = { ...defaultLabels, ...labelsProp };
+  const [questionValue, setQuestion] = useControllableState({
+    value: questionProp,
+    defaultValue: defaultQuestion,
+    onChange: onQuestionChange,
+  });
+  const qCount = questions?.length ?? 0;
+  const qIndex = qCount ? ((questionValue % qCount) + qCount) % qCount : 0;
+  const active = questions?.[qIndex];
+  const query = active ? active.query : queryProp;
+  const chunks = active ? active.chunks : chunksProp;
   const n = chunks.length;
   const [paused, setPaused] = useState(false);
   const endAt = startDelay + n * stepMs;
@@ -236,16 +282,7 @@ export function RerankList({
     if (!done) firedRef.current = false;
   }, [settled, done, rankedIds, onRanked]);
 
-  const [lit, setLit] = useState(-1);
-  useEffect(() => {
-    if (!autoPlay || phase !== "reranking" || scored < 1) {
-      setLit(-1);
-      return;
-    }
-    setLit(scored - 1);
-    const id = window.setTimeout(() => setLit(-1), 40);
-    return () => window.clearTimeout(id);
-  }, [autoPlay, phase, scored]);
+  const lit = (phase === "reranking" || (autoPlay && phase === "retrieved")) && scored < n ? scored : -1;
 
   const badge =
     phase === "retrieved"
@@ -267,10 +304,29 @@ export function RerankList({
   };
 
   const showPlay = autoPlay && (paused || finished);
-  const listH = n * ROW + GAP;
+  const pagerOpen = !autoPlay || !!reduce || paused || finished;
+  const goTo = (delta: number) => {
+    if (!qCount) return;
+    firedRef.current = false;
+    setQuestion((qIndex + delta + qCount) % qCount);
+    if (autoPlay && !reduce) {
+      resetClock(doneAt + 300);
+      if (paused) {
+        setPaused(false);
+        onPausedChange?.(false);
+      }
+    }
+  };
+  const promptTitles = done
+    ? chunks
+        .map((c, i) => ({ c, p: rankOf[i] }))
+        .filter((x) => x.p < topK)
+        .sort((a, b) => a.p - b.p)
+        .map((x) => x.c.title)
+    : [];
 
   return (
-    <div className={cn("w-[33rem] max-w-full rounded-xl bg-surface p-1.5 ring-card-soft", className)}>
+    <div className={cn("relative w-[33rem] max-w-full rounded-xl bg-surface p-1.5 ring-card-soft", className)}>
       <div className="flex h-11 items-center gap-2.5 px-1.5">
         <DotGrid active={autoPlay ? !paused && !finished && !done : phase === "reranking"} />
         <div className="min-w-0 flex-1">
@@ -292,7 +348,7 @@ export function RerankList({
             onClick={togglePause}
             aria-label={showPlay ? labels.play : labels.pause}
             aria-pressed={autoPlay ? paused : undefined}
-            className="grid size-6 place-items-center rounded-md text-muted transition-colors hover:bg-white/6 hover:text-fg disabled:opacity-45 [&_svg]:size-3"
+            className="grid size-6 place-items-center rounded-md text-muted transition-colors hover:bg-white/4 hover:text-fg disabled:opacity-45 [&_svg]:size-3"
           >
             {showPlay ? <Play fill="currentColor" strokeWidth={0} /> : <Pause fill="currentColor" strokeWidth={0} />}
           </button>
@@ -320,31 +376,20 @@ export function RerankList({
           </span>
         </div>
 
-        <ol className="relative" style={{ height: n * ROW + GAP + 4 }} aria-label={labels.chunks(n)}>
-          <motion.li
-            aria-hidden
-            className="pointer-events-none absolute inset-x-1 top-0 rounded-lg border border-line bg-surface"
-            initial={false}
-            animate={{ opacity: done ? 1 : 0, height: Math.min(topK, n) * ROW }}
-            transition={{ duration: reduce ? 0 : 0.35, ease: EASE }}
-          >
-            {Array.from({ length: Math.max(0, Math.min(topK, n) - 1) }, (_, k) => (
-              <span key={k} className="absolute inset-x-0 h-px bg-line" style={{ top: (k + 1) * ROW - 1 }} />
-            ))}
-          </motion.li>
+        <ol className="relative" style={{ height: n * ROW + GAP }} aria-label={labels.chunks(n)}>
           <motion.li
             aria-hidden
             className="pointer-events-none absolute inset-x-3 flex items-center gap-1.5"
-            style={{ top: Math.min(topK, n) * ROW + 3, height: 20 }}
+            style={{ top: Math.min(topK, n) * ROW + GAP / 2 - 11, height: 20 }}
             initial={false}
             animate={{ opacity: settled ? 1 : 0 }}
             transition={{ duration: reduce ? 0 : 0.3, ease: EASE }}
           >
-            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#2f4f6e]" />
-            <span className="size-[0.3125rem] rounded-[1px] border border-[#4d84bd]" />
-            <span className="px-2 text-[0.71875rem] text-info">{labels.cutoff}</span>
-            <span className="size-[0.3125rem] rounded-[1px] border border-[#4d84bd]" />
-            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#2f4f6e]" />
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#4fb0fe]/30" />
+            <i className="block size-[5px] rounded-[1px] bg-[#252527] [box-shadow:inset_0_0_0_1px_rgb(79_176_254/0.55)] light:bg-white" />
+            <span className="px-0.5 text-[11px] font-medium tabular-nums text-[#4fb0fe]">{labels.cutoff}</span>
+            <i className="block size-[5px] rounded-[1px] bg-[#252527] [box-shadow:inset_0_0_0_1px_rgb(79_176_254/0.55)] light:bg-white" />
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#4fb0fe]/30" />
           </motion.li>
 
           {chunks.map((c, i) => {
@@ -355,6 +400,7 @@ export function RerankList({
             const dim = done && !inTop;
             const value = isScored ? c.relevance : c.similarity;
             const delta = i - rankOf[i];
+            const up = delta > 0;
             const kind = c.kind ?? "doc";
             const tone = c.tone ?? "blue";
             const source = c.source ?? labels.sources[kind];
@@ -367,6 +413,8 @@ export function RerankList({
                   source,
                   metric: (isScored ? labels.relevance : labels.similarity).toLowerCase(),
                   value: fmt(value),
+                  rank: done ? p + 1 : undefined,
+                  inPrompt: inTop,
                 })}
                 onClick={() => onChunkSelect?.(c)}
                 onKeyDown={(e) => {
@@ -376,8 +424,9 @@ export function RerankList({
                   }
                 }}
                 className={cn(
-                  "absolute inset-x-0.5 top-0 flex items-center rounded-[8px] pl-[21px] pr-2.5 outline-none focus-visible:ring-1 focus-visible:ring-white/30",
-                  lit === i ? "bg-[#1c1c1e]/60 transition-none" : "bg-transparent [transition:background-color_0.32s_ease,opacity_0.32s_ease]",
+                  "absolute inset-x-0.5 top-0 flex items-center rounded-[6px] pl-[21px] pr-2.5 outline-none focus-visible:ring-1 focus-visible:ring-white/30",
+                  "[transition:background-color_0.32s_ease,opacity_0.32s_ease]",
+                  lit === i ? "bg-[#1c1c1e]/60" : inTop ? "bg-surface ring-card-soft" : "bg-transparent",
                 )}
                 style={{ height: LI_H }}
                 initial={false}
@@ -387,15 +436,14 @@ export function RerankList({
                 <span
                   className={cn(
                     "pointer-events-none relative min-w-[7px] text-[11px] tabular-nums transition-colors duration-300",
-                    inTop ? "font-semibold text-fg" : "text-faint",
+                    inTop ? "font-medium text-fg" : "text-faint",
                   )}
                 >
                   {p + 1}
                 </span>
                 <span
                   className={cn(
-                    "pointer-events-none relative ml-2.5 grid size-6 shrink-0 place-items-center rounded-[6px] bg-surface ring-card-soft transition-opacity duration-300",
-                    dim && "opacity-60",
+                    "pointer-events-none relative ml-2.5 grid size-6 shrink-0 place-items-center rounded-[6px] bg-surface ring-card-soft",
                   )}
                 >
                   {c.icon ? (
@@ -409,16 +457,14 @@ export function RerankList({
                 <span className="pointer-events-none relative ml-2.5 flex min-w-0 flex-1 flex-col">
                   <span
                     className={cn(
-                      "truncate text-[12px] font-medium leading-[15px] tabular-nums transition-colors duration-300",
-                      dim ? "text-muted" : "text-fg",
+                      "truncate text-[12px] font-medium leading-[15px] tabular-nums text-fg",
                     )}
                   >
                     {c.title}
                   </span>
                   <span
                     className={cn(
-                      "mt-0.5 truncate text-[11px] leading-[14px] tabular-nums transition-colors duration-300",
-                      dim ? "text-subtle" : "text-muted",
+                      "mt-0.5 truncate text-[11px] leading-[14px] tabular-nums text-muted",
                     )}
                   >
                     {c.snippet}
@@ -426,27 +472,30 @@ export function RerankList({
                 </span>
                 <span
                   className={cn(
-                    "pointer-events-none relative ml-[18px] w-7 shrink-0 text-[0.65625rem] tabular-nums transition-opacity duration-300",
+                    "pointer-events-none relative ml-[18px] flex w-7 shrink-0 items-center gap-0.5 pl-px text-[10.5px] leading-[13px] tabular-nums transition-opacity duration-300",
                     !settled && "opacity-0",
-                    delta > 0 ? (dim ? "text-subtle" : "text-muted") : "text-faint",
+                    up ? "text-white/62" : "text-white/30",
                   )}
                 >
                   {delta !== 0 && (
                     <>
-                      <span className="mr-0.5 text-[0.5625rem]">{delta > 0 ? "▲" : "▼"}</span>
-                      {Math.abs(delta)}
+                      <svg aria-hidden viewBox="0 0 8 8" className={cn("size-2 shrink-0", !up && "rotate-180")}>
+                        <path d="M4 7V1.5M1.75 3.5 4 1.25 6.25 3.5" fill="none" stroke="currentColor" strokeWidth={1.25} strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      <span>{Math.abs(delta)}</span>
                     </>
                   )}
                 </span>
-                <span className="pointer-events-none relative h-1.5 w-14 shrink-0 overflow-hidden rounded-[3px] bg-white/7">
+                <span className="pointer-events-none relative h-1.5 w-14 shrink-0 overflow-hidden rounded-[3px] bg-white/7 light:bg-black/4">
                   <span
                     className={cn(
                       "absolute inset-y-0 left-0 rounded-[3px] [transition:background-color_0.3s_ease,box-shadow_0.3s_ease,width_0.56s_cubic-bezier(0.32,0.72,0.24,1)]",
-                      isScored && !dim ? "bg-[#4fb0fe]/20" : "bg-white/8",
+                      isScored && !dim
+                        ? "bg-[#4fb0fe]/20 [box-shadow:inset_0_0_0_0.5px_rgb(79_176_254/0.5)] light:bg-[#0190fe]/12 light:[box-shadow:inset_0_0_0_0.5px_rgb(1_144_254/0.4)]"
+                        : "bg-white/8 [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.16)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.16)]",
                     )}
                     style={{
                       width: intro ? "0%" : `${Math.round(value * 100)}%`,
-                      boxShadow: `inset 0 0 0 0.5px ${isScored && !dim ? "rgb(79 176 254 / 0.5)" : "rgb(255 255 255 / 0.16)"}`,
                     }}
                   />
                 </span>
@@ -458,7 +507,10 @@ export function RerankList({
                 >
                   <span
                     key={fmt(value)}
-                    className="inline-block animate-[ui-in_0.32s_cubic-bezier(0.32,0.72,0.24,1)_both] [--in-y:6px] [--in-blur:6px]"
+                    className={cn(
+                      "inline-block animate-[ui-in_0.32s_cubic-bezier(0.32,0.72,0.24,1)_both] [--in-y:6px] [--in-blur:6px]",
+                      isScored ? "text-fg" : "text-muted",
+                    )}
                   >
                     {fmt(value)}
                   </span>
@@ -468,6 +520,51 @@ export function RerankList({
           })}
         </ol>
       </div>
+
+      {qCount > 1 && (
+        <div
+          className={cn(
+            "grid transition-[grid-template-rows] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0.24,1)]",
+            pagerOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr] has-[:focus-visible]:grid-rows-[1fr]",
+          )}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div
+              className={cn(
+                "flex h-[34px] items-start justify-center pt-1 transition-opacity duration-[260ms]",
+                pagerOpen ? "delay-[80ms]" : "opacity-0 has-[:focus-visible]:opacity-100",
+              )}
+            >
+              <button
+                type="button"
+                aria-label={labels.previousQuestion}
+                onClick={() => goTo(-1)}
+                className="grid size-6 place-items-center rounded-md text-muted transition-colors hover:bg-white/4 hover:text-fg [&_svg]:size-3.5"
+              >
+                <ChevronLeft aria-hidden strokeWidth={2} />
+              </button>
+              <span className="w-[42px] text-center text-[11px] leading-6 tabular-nums text-muted">
+                {labels.questionOf(qIndex + 1, qCount)}
+              </span>
+              <button
+                type="button"
+                aria-label={labels.nextQuestion}
+                onClick={() => goTo(1)}
+                className="grid size-6 place-items-center rounded-md text-muted transition-colors hover:bg-white/4 hover:text-fg [&_svg]:size-3.5"
+              >
+                <ChevronRight aria-hidden strokeWidth={2} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <p
+        aria-live="polite"
+        className="pointer-events-none absolute top-0.5 left-0 max-w-full truncate text-[13px] leading-4 tabular-nums text-fg-soft [clip-path:inset(50%)]"
+      >
+        {settled && promptTitles.length ? labels.summary(promptTitles) : ""}
+      </p>
     </div>
   );
 }
@@ -483,7 +580,7 @@ function DotGrid({ active }: { active: boolean }) {
           <i
             key={k}
             className={cn(
-              "absolute block size-[3px] rounded-[1px] bg-[#4d8dff]/85",
+              "absolute block size-[3px] rounded-[1px] bg-[#4d8dff]/85 light:bg-[#156de4]/85",
               active && "animate-[ui-pixel_1.2s_ease-in-out_both_infinite]",
             )}
             style={{ left: 8 + c * 4.5, top: 8 + r * 4.5, animationDelay: active ? `${(r + c) * 0.12}s` : undefined }}

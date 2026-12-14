@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { Dialog } from "radix-ui";
-import { CornerDownLeft, Search } from "lucide-react";
+import { Check, CornerDownLeft, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -103,6 +103,8 @@ export interface CommandMenuProps extends Omit<
   title?: string;
   /** Play a short fade-and-unblur when the panel mounts. */
   animateIn?: boolean;
+  /** After an item is chosen, pulse its row and show a check with its label in place of the footer hint (useful inline). */
+  runFeedback?: boolean;
 }
 
 export function CommandKbd({
@@ -142,6 +144,7 @@ function Panel({
   labels,
   shouldFilter = true,
   animateIn,
+  runFeedback,
   onDone,
   className,
   ...rest
@@ -160,6 +163,7 @@ function Panel({
   | "shouldFilter"
   | "className"
   | "animateIn"
+  | "runFeedback"
 > &
   Omit<
     HTMLAttributes<HTMLDivElement>,
@@ -205,6 +209,9 @@ function Panel({
   const active = flat.find((i) => i.id === activeId) ?? flat[0];
   const optId = (id: string) => `${uid}-${id}`;
   const [barTop, setBarTop] = useState<number | null>(null);
+  const [ran, setRan] = useState<{ item: CommandMenuItem; n: number } | null>(
+    null,
+  );
 
   useLayoutEffect(() => {
     const el = active ? document.getElementById(optId(active.id)) : null;
@@ -223,6 +230,7 @@ function Panel({
   const choose = (item: CommandMenuItem) => {
     item.onSelect?.(item);
     onSelect?.(item);
+    if (runFeedback) setRan((r) => ({ item, n: (r?.n ?? 0) + 1 }));
     onDone?.();
   };
 
@@ -256,12 +264,17 @@ function Panel({
     <div
       {...rest}
       className={cn(
-        "flex max-h-[28rem] w-[37.5rem] max-w-full flex-col overflow-hidden rounded-[12px] bg-surface ring-card",
+        "flex max-h-[28rem] w-[37.5rem] max-w-full flex-col overflow-hidden rounded-[12px] bg-surface ring-card light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08),0_12px_28px_-10px_rgb(0_0_0/0.16),0_1px_2px_0_rgb(0_0_0/0.05)]",
         animateIn &&
           "animate-[ui-in_0.32s_ease_backwards] [--in-blur:2px] [--in-y:0px]",
         className,
       )}
     >
+      <style href="ui-command-menu-keyframes" precedence="default">
+        {
+          "@keyframes ui-cmc-ran{0%,100%{transform:none}25%{transform:scale(0.985)}}@keyframes ui-cmc-ran-b{0%,100%{transform:none}25%{transform:scale(0.985)}}@keyframes ui-cmc-in{from{opacity:0;transform:translateY(3px)}}"
+        }
+      </style>
       <div className="flex h-12 shrink-0 items-center gap-3 pr-3 pl-3.5">
         <Search
           className="size-4 shrink-0 stroke-[1.5] text-white/90"
@@ -308,12 +321,13 @@ function Panel({
         {visible.map((g) => (
           <div key={g.id} role="group" aria-label={g.heading}>
             <div className="px-2 pt-3 pb-1.5">
-              <span className="block w-fit text-[10px] leading-3 font-medium tracking-[0.5px] text-white/46">
+              <span className="block w-fit text-[10px] leading-3 font-medium tracking-[0.5px] text-white/46 uppercase">
                 {g.heading}
               </span>
             </div>
             {g.items.map((item) => {
               const isActive = active?.id === item.id;
+              const isRan = ran?.item.id === item.id;
               return (
                 <button
                   type="button"
@@ -329,14 +343,23 @@ function Panel({
                   className={cn(
                     "group relative flex h-9 w-full cursor-default items-center gap-2.5 rounded-[6px] px-2 text-left text-[13px] leading-4",
                     item.disabled && "opacity-45",
+                    isRan &&
+                      (ran.n % 2
+                        ? "animate-[ui-cmc-ran_0.6s_cubic-bezier(0.22,1,0.36,1)]"
+                        : "animate-[ui-cmc-ran-b_0.6s_cubic-bezier(0.22,1,0.36,1)]"),
                   )}
                 >
                   {item.plainIcon ? (
-                    <span className="flex size-5 shrink-0 items-center justify-center text-white/50 [&_svg]:size-4">
+                    <span
+                      className={cn(
+                        "flex size-5 shrink-0 items-center justify-center text-white/50 transition-colors [&_svg]:size-4",
+                        isActive && "text-white/90",
+                      )}
+                    >
                       {item.icon}
                     </span>
                   ) : (
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-[#2a2a2d] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_1px_1px_-1px_rgb(0_0_0/0.1)] [&_svg]:size-3">
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-[#2a2a2d] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_1px_1px_-1px_rgb(0_0_0/0.1)] light:bg-[#fff] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.1),0_1px_1px_-1px_rgb(0_0_0/0.1)] [&_svg]:size-3">
                       {item.icon}
                     </span>
                   )}
@@ -370,13 +393,25 @@ function Panel({
 
       {footerHint !== null && (
         <div className="flex h-10 shrink-0 items-center justify-between border-t border-white/8 px-3 text-xs leading-[15px] text-white/46">
-          <span className="flex items-center gap-1.5">{footerHint}</span>
+          <span aria-live="polite" className="flex items-center gap-1.5">
+            {ran ? (
+              <span
+                key={ran.n}
+                className="flex items-center gap-1.5 text-white/62 animate-[ui-cmc-in_0.26s_cubic-bezier(0.22,1,0.36,1)]"
+              >
+                <Check className="size-4 shrink-0 stroke-[1.5]" aria-hidden />
+                <span>{ran.item.label}</span>
+              </span>
+            ) : (
+              footerHint
+            )}
+          </span>
           {footerShortcut && (
-            <span className="flex items-center gap-[3px]">
+            <span className="flex items-center gap-[1.5px]">
               {footerShortcut.keys.map((k) => (
                 <CommandKbd key={k}>{k}</CommandKbd>
               ))}
-              <span className="ml-[5px]">{footerShortcut.label}</span>
+              <span className="ml-[4.5px]">{footerShortcut.label}</span>
             </span>
           )}
         </div>

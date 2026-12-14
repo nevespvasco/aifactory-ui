@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { Check, History, Pause, Play, X } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -147,13 +147,15 @@ const R = 8;
 const BG = "#1c1c1e";
 const AMBER = "#e8b54a";
 const NOW = "#2f6db5";
-const NOW_TEXT = "#4fb0fe";
 
 const KEYFRAMES =
-  "@keyframes ui-rewind-branches-tray{from{clip-path:inset(0 -2px 100%)}to{clip-path:inset(0 -2px 0)}}@keyframes ui-rewind-branches-pop{from{opacity:0;transform:translate(-4.5px,-4.5px) scale(0.3)}to{opacity:1;transform:translate(-4.5px,-4.5px)}}";
+  "@keyframes ui-rewind-branches-tray{from{clip-path:inset(0 -2px 100%)}to{clip-path:inset(0 -2px 0)}}@keyframes ui-rewind-branches-pop{from{opacity:0;transform:translate(-4.5px,-4.5px) scale(0.3)}to{opacity:1;transform:translate(-4.5px,-4.5px)}}@keyframes ui-rewind-branches-spin{from{transform:rotate(-180deg)}}";
 
 const mix = (color: string, pct: number, base = BG) => `color-mix(in srgb, ${color} ${pct}%, ${base})`;
-const clockText = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
+const clockText = (s: number) => {
+  const r = Math.round(Math.max(0, s));
+  return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}`;
+};
 const k = (n: number) => `${Math.round(n / 1000)}k`;
 const easeOutCubic = (p: number) => 1 - (1 - p) ** 3;
 
@@ -424,25 +426,32 @@ export function RewindBranches({
       if (wpx < 1) return;
       const bad = failed && si === a.steps.length - 1;
       const dimX = x(dimFrom);
-      const tone = bad
+      type Tone = { bg: string; ring: string; fg: string; bgLight?: string; fgLight?: string };
+      const tone: Tone = bad
         ? { bg: "#3a2d31", ring: "#5c464c", fg: "#dcc5c9" }
         : {
-            bg: mix(color, active && playing ? 16 : 18, "transparent"),
-            ring: mix(color, active && playing ? 45 : 30, "transparent"),
+            bg: mix(color, active ? 16 : 18, "var(--color-surface)"),
+            bgLight: mix(color, active ? 16 : 11, "var(--color-surface)"),
+            ring: mix(color, active ? 45 : 30, "transparent"),
             fg: mix(color, 65, "#ffffff"),
+            fgLight: mix(color, 70, "#000000"),
           };
-      const dimTone = bad
+      const dimTone: Tone = bad
         ? { bg: "#2d292a", ring: "#4a4144", fg: "#9f9194" }
         : { bg: mix(color, 7, "#242427"), ring: mix(color, 16, "#343438"), fg: "#92989f" };
-      const body = (t: typeof tone, clip?: string) => (
+      const body = (t: Tone, clip?: string) => (
         <span
-          className="absolute inset-0 overflow-hidden rounded-[6px] px-[7px] transition-[background-color,box-shadow] duration-400"
-          style={{
-            background: t.bg,
-            boxShadow: `inset 0 0 0 0.5px ${t.ring}`,
-            color: t.fg,
-            clipPath: clip,
-          }}
+          className="absolute inset-0 overflow-hidden rounded-[6px] bg-(--pill-bg) px-[7px] text-(--pill-fg) transition-[background-color,box-shadow] duration-400 light:bg-(--pill-bg-light) light:text-(--pill-fg-light)"
+          style={
+            {
+              "--pill-bg": t.bg,
+              "--pill-bg-light": t.bgLight ?? t.bg,
+              "--pill-fg": t.fg,
+              "--pill-fg-light": t.fgLight ?? t.fg,
+              boxShadow: `inset 0 0 0 0.5px ${t.ring}`,
+              clipPath: clip,
+            } as CSSProperties
+          }
         >
           <span className="block whitespace-nowrap text-[11.5px] font-medium leading-[22px] tabular-nums">{st.label}</span>
         </span>
@@ -473,7 +482,7 @@ export function RewindBranches({
               left: x(st.start),
               top: cy,
               boxShadow: `inset 0 0 0 1.5px ${target ? mix(color, 85, "#ffffff") : mix(color, 70, "transparent")}`,
-              background: target ? `linear-gradient(135deg, ${mix(color, 70, "#ffffff")}, ${color})` : BG,
+              background: target ? `linear-gradient(135deg, ${mix(color, 70, "#ffffff")}, ${color})` : "var(--color-surface)",
             }}
           />,
         );
@@ -534,13 +543,13 @@ export function RewindBranches({
           top: laneTop + LABEL_TOP,
         }}
       >
-        <Glyph color={color} working={working} />
+        <Glyph color={color} working={working} full={running} />
         <span>{a.name}</span>
       </button>,
     );
   });
 
-  const headX = x(sim);
+  const headX = x(sim) + 2.5;
   const headColor = rewinding ? mix(AMBER, 55) : phase === "done" ? mix("#7fcf9b", 45) : NOW;
 
   const live = liveBarPercent;
@@ -589,20 +598,21 @@ export function RewindBranches({
         <header className="flex h-[3.125rem] items-center border-b border-line px-4 pr-3">
           <History aria-hidden className="size-4 shrink-0 text-muted" strokeWidth={1.75} />
           <h3 className="ml-2.5 text-[13px] font-medium tabular-nums text-white">{title}</h3>
-          <span className={cn("ml-2.5 inline-flex items-center gap-[5px]", !reduced && "animate-[ui-fade_0.26s_ease_both]")}>
+          <span
+            className={cn(
+              "ml-2.5 inline-flex items-center gap-[5px]",
+              !reduced && "animate-[ui-fade_0.26s_ease_both]",
+              !rewinding &&
+                phase !== "done" &&
+                "before:size-2.5 before:rounded-full before:bg-[conic-gradient(#4a94e8_0_25%,#2a3f5c_0)] before:[mask:radial-gradient(farthest-side,transparent_calc(100%-1.5px),#000_calc(100%-1.5px))] before:content-['']",
+              !rewinding && phase !== "done" && !reduced && "before:animate-[ui-rewind-branches-spin_0.26s_ease_both]",
+            )}
+          >
             {rewinding ? (
               <History aria-hidden className="size-[0.6875rem]" style={{ color: AMBER }} strokeWidth={2.25} />
             ) : phase === "done" ? (
               <Check aria-hidden className="size-[0.6875rem] text-success" strokeWidth={2.5} />
-            ) : (
-              <span
-                aria-hidden
-                className={cn(
-                  "size-2.5 rounded-full bg-[conic-gradient(#4a94e8_0_25%,#2a3f5c_0)] [mask:radial-gradient(farthest-side,transparent_calc(100%-1.5px),#000_calc(100%-1.5px))]",
-                  playing && "animate-spin",
-                )}
-              />
-            )}
+            ) : null}
             <span
               role="status"
               className={cn("text-[12px] tabular-nums", rewinding ? "" : phase === "done" ? "text-success" : "text-muted")}
@@ -647,7 +657,7 @@ export function RewindBranches({
             <span
               key={s}
               aria-hidden
-              className={cn("absolute top-[9px] text-[11px] leading-[14px] tabular-nums text-faint", s > 0 && "-translate-x-1/2")}
+              className={cn("absolute top-[9px] text-[11px] leading-[14px] tabular-nums text-white/30", s > 0 && "-translate-x-1/2")}
               style={{ left: x(s) }}
             >
               {clockText(s)}
@@ -711,8 +721,8 @@ export function RewindBranches({
           ) : (
             <span
               aria-hidden
-              className="absolute top-[0.5625rem] flex h-[0.8125rem] -translate-x-1/2 items-center rounded-[0.25rem] px-[0.3125rem] text-[10px] font-medium tabular-nums"
-              style={{ left: headX + 0.5, color: NOW_TEXT, background: mix(NOW_TEXT, 14, "transparent") }}
+              className="absolute top-[0.5625rem] flex h-[0.8125rem] -translate-x-1/2 items-center rounded-[0.25rem] bg-[color-mix(in_srgb,#4fb0fe_14%,transparent)] px-[0.3125rem] text-[10px] font-medium text-[#4fb0fe] tabular-nums light:bg-[#0190fe]/10 light:text-[#0070d6]"
+              style={{ left: headX + 0.5 }}
             >
               {nowLabel}
             </span>
@@ -724,7 +734,7 @@ export function RewindBranches({
         <section
           aria-label={contextLabel}
           className={cn(
-            "relative -mt-3.5 overflow-hidden rounded-xl border border-white/12 bg-[#252527] px-4 pb-3",
+            "relative -mt-3.5 overflow-hidden rounded-xl border border-white/12 bg-[#252527] px-4 pb-3 light:border-black/8 light:bg-[#f5f5f5]",
             !reduced && "animate-[ui-rewind-branches-tray_0.52s_cubic-bezier(0.32,0.72,0.24,1)_0.2s_backwards]",
           )}
           role="group"

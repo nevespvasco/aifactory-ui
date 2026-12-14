@@ -124,7 +124,7 @@ const meta = {
   args: {
     groups,
     inline: true,
-    animateIn: true,
+    runFeedback: true,
     onSelect: fn(),
     onOpenChange: fn(),
     onQueryChange: fn(),

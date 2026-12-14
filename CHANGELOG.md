@@ -349,3 +349,8 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   (a pager while paused), labels `previousDocument`, `nextDocument`, `documentPosition`.
 - `JudgeBracket`: `JudgeEntrant.fails`, `labels.fails`; the answer is focusable and scrolls past 72 px; hovering a match
   raises it and dims the others.
+- `CommandMenu`: `runFeedback` (opt-in: the chosen row pulses and the footer shows a check and its label).
+- `RerankList`: `questions` (`RerankQuestion`), `question` / `defaultQuestion` / `onQuestionChange` with a
+  Previous/Next pager; `query` and `chunks` are optional when `questions` is set; labels `summary`,
+  `previousQuestion`, `nextQuestion`, `questionOf`; `row` receives `rank` and `inPrompt`.
+- `RewindBranches`: **behaviour change:** the clock rounds to the nearest second.
