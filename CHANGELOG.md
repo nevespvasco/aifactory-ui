@@ -303,3 +303,5 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   argument and `calls` an optional `total`; an empty state. The table is a treegrid and the tabs a radiogroup; default
   labels follow the reference copy.
 - `TreeView`: `selectableFolders` (default false). `MemoryPanel`: label `usedInAnswers`.
+- `ResponseStream`: `labels.answerStopped` (announced with the partial sentence when stopped).
+- `Rating`: the star and thumbs pops are CSS (`ui-rating-pop`); the star uses the rounded shape.

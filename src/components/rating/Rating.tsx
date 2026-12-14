@@ -1,6 +1,5 @@
-import { useId, useRef, useState } from "react";
+import { useState } from "react";
 import { RadioGroup } from "radix-ui";
-import { motion } from "motion/react";
 import { cn } from "@/lib/cn";
 
 export interface RatingProps {
@@ -32,18 +31,19 @@ export interface RatingProps {
   className?: string;
 }
 
-const STAR = "M12 3.6l2.5 5.3 5.8.8-4.2 4 1 5.8L12 16.8l-5.1 2.7 1-5.8-4.2-4 5.8-.8z";
+const STAR =
+  "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z";
 
 function StarShape({ className, style }: { className?: string; style?: React.CSSProperties }) {
   return (
-    <svg aria-hidden viewBox="0 0 24 24" className={className} style={style} fill="currentColor" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round">
+    <svg aria-hidden viewBox="0 0 24 24" className={className} style={style} fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
       <path d={STAR} />
     </svg>
   );
 }
 
 const GOLD = "text-[#f0bd1a]";
-const POP_EASE = [0.22, 1, 0.36, 1] as const;
+const POP = "@keyframes ui-rating-pop{0%{transform:scale(.6)}60%{transform:scale(1.22)}to{transform:scale(1)}}";
 
 /** Star rating: a radio group, or a read-only fractional summary. */
 export function Rating({
@@ -66,9 +66,6 @@ export function Rating({
   const current = value ?? inner;
   const px = size === "sm" ? "size-3.5" : "size-[18px]";
   const stars = Array.from({ length: max }, (_, i) => i + 1);
-  const id = useId();
-  const mounted = useRef(false);
-  mounted.current = true;
 
   if (readOnly) {
     return (
@@ -97,6 +94,7 @@ export function Rating({
 
   return (
     <span className={cn("inline-flex items-center", className)}>
+      <style href="ui-rating-pop" precedence="default">{POP}</style>
       <RadioGroup.Root
         aria-label={props["aria-label"]}
         orientation="horizontal"
@@ -109,37 +107,34 @@ export function Rating({
         }}
         className={cn("inline-flex items-center gap-0.5", disabled && "opacity-45")}
       >
-        {stars.map((n) => (
-          <RadioGroup.Item
-            key={n}
-            value={String(n)}
-            aria-label={itemLabel(n, max)}
-            className={cn(
-              "group/star grid place-items-center rounded-md outline-none disabled:pointer-events-none focus-visible:ring-1 focus-visible:ring-white/30",
-              size === "sm" ? "size-4" : "size-6",
-            )}
-          >
-            <span
+        {stars.map((n) => {
+          const filled = n <= current;
+          const pop = filled && pops > 0;
+          return (
+            <RadioGroup.Item
+              key={n}
+              value={String(n)}
+              aria-label={itemLabel(n, max)}
               className={cn(
-                "relative transition-transform duration-[160ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/star:transform-[scale(1.12)] group-active/star:transform-[scale(0.95)]",
-                px,
+                "group/star grid place-items-center rounded-md outline-none disabled:pointer-events-none focus-visible:ring-1 focus-visible:ring-white/30",
+                size === "sm" ? "size-4" : "size-6",
               )}
             >
-              <StarShape className="block size-full text-white/14 transition-colors group-hover/star:text-white/22" />
-              {n <= current && (
-                <motion.span
-                  key={`${id}-${n}-${pops}`}
-                  className="absolute inset-0 block"
-                  initial={pops > 0 ? { transform: "scale(0.6)" } : false}
-                  animate={{ transform: "scale(1)" }}
-                  transition={{ duration: 0.42, ease: POP_EASE, delay: (n - 1) * 0.04 }}
-                >
-                  <StarShape className={cn("size-full", GOLD)} />
-                </motion.span>
-              )}
-            </span>
-          </RadioGroup.Item>
-        ))}
+              <span
+                key={filled ? `on-${pops}` : "off"}
+                style={pop ? { animationDelay: `${(n - 1) * 0.04}s` } : undefined}
+                className={cn(
+                  "relative transition-transform duration-[160ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/star:transform-[scale(1.12)] group-active/star:transform-[scale(0.95)]",
+                  pop && "animate-[ui-rating-pop_0.42s_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
+                  px,
+                )}
+              >
+                <StarShape className="block size-full text-white/14 transition-colors group-hover/star:text-white/22" />
+                {filled && <StarShape className={cn("absolute inset-0 size-full", GOLD)} />}
+              </span>
+            </RadioGroup.Item>
+          );
+        })}
       </RadioGroup.Root>
       {showLabel && (
         <span aria-hidden className="ml-auto min-w-16 pl-3 text-right text-xs text-muted">

@@ -36,8 +36,8 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording: streams, is stopped after "payment.", then continues. */
 export const Overview: Story = {
   args: {
-    startDelay: 300,
-    wordInterval: [300, 99, 83, 109, 74, 82, 77, 93, 93, 176, 128, 102, 102, 80, 92, 88, 118, 98, 120, 96, 115, 100, 95],
+    startDelay: 86,
+    wordInterval: [86, 99, 72, 80, 92, 96, 103, 83, 98, 104, 117, 70, 84, 85, 85, 106, 82, 101, 115, 85, 86, 90, 114, 114, 90],
     autoStopAt: 33,
     autoResumeMs: 1900,
   },

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type HTMLAttributes } from "react";
+import { useCallback, useEffect, useMemo, useRef, type HTMLAttributes } from "react";
 import { Play, Square, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -12,11 +12,13 @@ export interface ResponseStreamLabels {
   thinking: string;
   /** Announced to screen readers while the answer is being written. */
   writingAnswer: string;
+  /** Announced to screen readers once the answer was stopped. */
+  answerStopped: string;
   /** Stop button label. */
   stop: string;
   /** Key hint inside the stop button. */
   stopKey: string;
-  /** Divider label after the stream was stopped. */
+  /** Shown above the Continue / Dismiss buttons after the stream was stopped. */
   stopped: string;
   /** Resume button label. */
   continue: string;
@@ -28,6 +30,7 @@ const defaultLabels: ResponseStreamLabels = {
   writing: "Writing",
   thinking: "Thinking",
   writingAnswer: "Writing an answer",
+  answerStopped: "Answer stopped",
   stop: "Stop",
   stopKey: "Esc",
   stopped: "Stopped",
@@ -85,7 +88,7 @@ function AgentMark({ active }: { active: boolean }) {
             key={i}
             style={active ? { animationDelay: `${d * 0.12}s` } : undefined}
             className={cn(
-              "rounded-[1px] bg-[#4d8dff]/85",
+              "rounded-[1px] bg-[#4d8dff]/85 light:bg-[#0060e2]/78",
               active && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both] motion-reduce:animate-none",
             )}
           />
@@ -95,13 +98,25 @@ function AgentMark({ active }: { active: boolean }) {
   );
 }
 
+const KEYFRAMES =
+  "@keyframes ui-response-stream-word{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:blur(0)}}" +
+  "@keyframes ui-response-stream-breathe{50%{opacity:.5;box-shadow:0 0 6px 1px var(--rs-glow-dim)}}" +
+  "@keyframes ui-response-stream-shine{from{background-position:0 0}to{background-position:-200% 0}}";
+
 const ctrlBtn =
-  "inline-flex h-7 items-center gap-1.5 rounded-[6px] bg-hover px-2 text-[13px] text-fg ring-card " +
-  "transition-[background-color,transform] hover:bg-[#353538] active:scale-[0.97] " +
+  "inline-flex h-7 items-center gap-1.5 rounded-[6px] bg-hover px-2 light:bg-[#fff] text-[13px] text-fg ring-card " +
+  "[transition:box-shadow_0.16s_ease,transform_0.14s_ease] hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_rgb(0_0_0/0.4)] " +
+  "light:hover:[box-shadow:var(--ring-card-strong)] active:scale-[0.97] " +
   "disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[2]";
 
 const gapAt = (interval: number | number[], i: number) =>
   typeof interval === "number" ? interval : (interval[Math.min(i, interval.length - 1)] ?? 95);
+
+const trailing = (words: string[]) => {
+  let start = words.length;
+  while (start > 0 && !/[.!?]$/.test(words[start - 1]!)) start--;
+  return words.slice(start).join(" ");
+};
 
 const lastSentence = (words: string[]) => {
   let end = -1;
@@ -162,27 +177,18 @@ export function ResponseStream({
     onContinue?.();
   }, [onContinue, setStatus]);
 
-  // Reveal words while streaming.
-  const revealedNow = useRef(revealed);
-  revealedNow.current = revealed;
+  // Reveal words while streaming: the next word is timed from the render that showed the last one.
   useEffect(() => {
-    if (status !== "streaming") return;
-    let timer: ReturnType<typeof setTimeout>;
-    let count = revealedNow.current;
-    const next = (first: boolean) => {
-      timer = setTimeout(
-        () => {
-          started.current = true;
-          count += 1;
-          setRevealed((n) => Math.min(n + 1, words.length));
-          next(false);
-        },
-        first && !started.current ? startDelay : gapAt(wordInterval, count),
-      );
-    };
-    next(true);
-    return () => clearTimeout(timer);
-  }, [status, wordInterval, startDelay, words.length, setRevealed]);
+    if (status !== "streaming" || revealed >= words.length) return;
+    const t = setTimeout(
+      () => {
+        started.current = true;
+        setRevealed((n) => Math.min(n + 1, words.length));
+      },
+      started.current ? gapAt(wordInterval, revealed) : startDelay,
+    );
+    return () => clearTimeout(t);
+  }, [status, revealed, wordInterval, startDelay, words.length, setRevealed]);
 
   // Completion and demo auto-stop.
   useEffect(() => {
@@ -212,19 +218,16 @@ export function ResponseStream({
     return () => window.removeEventListener("keydown", onKey);
   }, [status, stop]);
 
-  const sentence = lastSentence(words.slice(0, revealed));
-  const [announced, setAnnounced] = useState(sentence);
-  useEffect(() => {
-    const t = setTimeout(() => setAnnounced(sentence), 90);
-    return () => clearTimeout(t);
-  }, [sentence]);
+  const shown = words.slice(0, revealed);
+  const announced = (status === "stopped" && trailing(shown)) || lastSentence(shown);
 
   const streaming = status === "streaming";
   const thinking = streaming && revealed === 0;
-  const fadeIn = "animate-[ui-in_0.2s_ease_both] [--in-y:0px] motion-reduce:animate-none";
+  const fadeIn = "animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:0px] motion-reduce:animate-none";
 
   return (
     <div className={cn("@container flex h-[20.625rem] w-full max-w-[32.375rem] flex-col @max-[30rem]:h-auto @max-[30rem]:min-h-[20.625rem]", className)} {...props}>
+      <style href="ui-response-stream" precedence="default">{KEYFRAMES}</style>
       {prompt && (
         <div className="self-end rounded-xl bg-surface py-2 pr-2.5 pl-3 ring-card text-[0.8125rem] leading-5 text-fg">
           {prompt}
@@ -235,9 +238,9 @@ export function ResponseStream({
         <span className="sr-only top-[3px] left-px text-[13px] leading-4 text-fg" aria-live="polite">
           {announced}
         </span>
-        {streaming && (
+        {(streaming || status === "stopped") && (
           <span role="status" className="sr-only top-[3px] left-px text-[13px] leading-4 text-fg">
-            {labels.writingAnswer}
+            {streaming ? labels.writingAnswer : labels.answerStopped}
           </span>
         )}
         <div className="flex h-5 items-center gap-2">
@@ -254,7 +257,7 @@ export function ResponseStream({
 
         <p className="mt-2 whitespace-pre-wrap pl-6 text-[13px] leading-5 text-fg" aria-hidden aria-busy={streaming}>
           {thinking && (
-            <span className="bg-[linear-gradient(90deg,rgb(255_255_255/0.4)_0%,white_50%,rgb(255_255_255/0.4)_100%)] bg-[length:200%_100%] bg-clip-text text-transparent animate-[ui-shine_1.8s_linear_infinite] motion-reduce:animate-none">
+            <span className="bg-[linear-gradient(90deg,rgb(255_255_255/0.4)_0%,white_50%,rgb(255_255_255/0.4)_100%)] bg-[length:200%_100%] bg-clip-text text-transparent animate-[ui-response-stream-shine_1.8s_linear_infinite] motion-reduce:animate-none">
               {labels.thinking}
             </span>
           )}
@@ -264,7 +267,7 @@ export function ResponseStream({
               className={
                 i < mountRevealed.current
                   ? undefined
-                  : "animate-[ui-in_0.18s_ease-out_both] [--in-blur:4px] [--in-y:0px] motion-reduce:animate-none"
+                  : "animate-[ui-response-stream-word_0.18s_ease-out_both] motion-reduce:animate-none"
               }
             >
               {`${w} `}
@@ -272,17 +275,18 @@ export function ResponseStream({
           ))}
           {streaming && (
             <span
+              key={thinking ? "thinking" : "writing"}
               aria-hidden
               className={cn(
-                "inline-block h-[15px] w-0.5 translate-y-[3px] rounded-[1px] bg-[#4d8dff]/90 align-top [box-shadow:0_0_6px_1px_rgb(77_141_255/0.4)]",
+                "inline-block h-[15px] w-0.5 translate-y-[3px] rounded-[1px] bg-[#4d8dff]/90 align-top [box-shadow:0_0_6px_1px_color-mix(in_oklab,#4d8dff_40.6%,transparent)] [--rs-glow-dim:color-mix(in_oklab,#4d8dff_20%,transparent)] light:bg-[#0060e2]/78 light:[box-shadow:0_0_6px_1px_color-mix(in_oklab,#0060e2_35.1%,transparent)] light:[--rs-glow-dim:color-mix(in_oklab,#0060e2_17%,transparent)]",
                 revealed > 0 ? "ml-[1.5px]" : "ml-0.5",
-                "animate-[ui-pulse_1.1s_ease-in-out_infinite] [--pulse-min:0.4] motion-reduce:animate-none",
+                "animate-[ui-response-stream-breathe_1.1s_ease-in-out_infinite] motion-reduce:animate-none",
               )}
             />
           )}
         </p>
 
-        <div className="mt-2.5 pl-6">
+        <div className={cn("pl-6", status === "stopped" ? "mt-2" : "mt-2.5")}>
           {streaming && (
             <button type="button" className={ctrlBtn} onClick={stop}>
               <Square />
@@ -294,10 +298,7 @@ export function ResponseStream({
           )}
           {status === "stopped" && (
             <div className={fadeIn}>
-              <div className="flex items-center gap-2">
-                <span className="text-[0.75rem] leading-4 text-subtle">{labels.stopped}</span>
-                <span className="h-px flex-1 bg-line" />
-              </div>
+              <span className="block text-[11px] leading-4 text-muted">{labels.stopped}</span>
               <div className="mt-2.5 flex gap-2">
                 <button type="button" className={ctrlBtn} onClick={resume}>
                   <Play />
