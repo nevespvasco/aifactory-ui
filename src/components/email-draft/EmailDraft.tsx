@@ -163,7 +163,7 @@ function Badge({ badge, className }: { badge: EmailDraftBadge; className?: strin
 }
 
 const chipClass =
-  "group/chip flex h-[30.5px] items-center gap-[7px] rounded-[6.5px] pl-[10.5px] pr-[5.5px] text-[14px] leading-[17px] ring-inset-soft transition-[background-color] duration-[160ms] hover:bg-white/4 data-[state=open]:bg-white/4";
+  "group/chip flex h-[30.5px] items-center gap-[7px] rounded-[6.5px] pl-[10.5px] pr-[6.5px] text-[14.08px] leading-[21.5px] ring-inset-soft transition-[background-color] duration-[160ms] hover:bg-white/4 data-[state=open]:bg-white/4";
 
 function RecipientLabel({ who, open }: { who: EmailDraftRecipient; open?: boolean }) {
   return (
@@ -172,8 +172,8 @@ function RecipientLabel({ who, open }: { who: EmailDraftRecipient; open?: boolea
       <span className="text-muted">{who.email}</span>
       <ChevronDown
         className={cn(
-          "ml-[1px] size-[17.5px] p-[2px] text-white/50 transition-transform duration-[220ms] ease-out-quint",
-          open && "group-data-[state=open]/chip:rotate-180",
+          "-ml-[0.5px] size-[17.5px] p-[2px] text-white/50 transition-[transform] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+          open && "group-data-[state=open]/chip:[transform:rotate(180deg)]",
         )}
         strokeWidth={1.5}
       />
@@ -247,6 +247,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
     onChange: onValueChange,
   });
   const [removed, setRemoved] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [pickedEmail, setPickedEmail] = useState<string | null>(null);
   const [state, setState] = useControllableState<EmailDraftState>({ value: stateProp, defaultValue: defaultState, onChange: onStateChange });
   const [sending, setSending] = useState(false);
@@ -268,6 +269,15 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
     onUndo?.();
   };
   const open = state === "draft";
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setSettled(false);
+      return;
+    }
+    const id = requestAnimationFrame(() => setSettled(true));
+    return () => cancelAnimationFrame(id);
+  }, [open]);
   const who = recipients?.find((r) => r.email === pickedEmail) ?? recipient;
   const segments = styles.find((s) => s.value === current)?.body ?? body;
 
@@ -284,22 +294,22 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
       }}
       {...props}
     >
-      <div className="flex items-start justify-between gap-4 px-[17.5px] pb-[14px] pt-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-[7.5px]">
-            <h3 className="text-[16.5px] font-medium leading-5 text-white">{title}</h3>
-            {badge && <Badge badge={badge} className="relative -top-px" />}
+      <div className="px-[17.5px] pb-[13.5px] pt-[13px]">
+        <div className="flex h-[26px] items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-[8.5px]">
+            <h3 className="text-[16.25px] font-medium leading-5 text-white">{title}</h3>
+            {badge && <Badge badge={badge} className="relative -top-[0.5px] pb-[1px]" />}
           </div>
-          {subtitle && <p className="mt-[3px] text-[13px] leading-4 text-fg-soft">{subtitle}</p>}
+          {amount && <span className="text-[16.25px] font-medium leading-5 tabular-nums text-white">{amount}</span>}
         </div>
-        {amount && <span className="text-[16.5px] font-medium leading-5 text-white">{amount}</span>}
+        {subtitle && <p className="text-[13px] leading-[17.5px] text-fg-soft">{subtitle}</p>}
       </div>
 
       <div className="grid [transition:grid-template-rows_360ms_cubic-bezier(0.22,1,0.36,1)] data-[open=false]:grid-rows-[0fr] data-[open=true]:grid-rows-[1fr]" data-open={open}>
       <div className="overflow-hidden" inert={!open}>
       <div className="animate-[ui-in_0.32s_cubic-bezier(0.22,1,0.36,1)_both]">
-        <div className="flex items-center gap-[8.5px] whitespace-nowrap px-[17.5px] pb-[11px] pt-[11.5px] relative before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-fill @max-[30rem]:flex-wrap @max-[30rem]:gap-y-1">
-          <span className="text-[14px] leading-[17px] text-muted">{t.to}</span>
+        <div className="flex items-center gap-[8.5px] whitespace-nowrap px-[17.5px] pb-[11px] pt-[11px] relative before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-fill @max-[30rem]:flex-wrap @max-[30rem]:gap-y-1">
+          <span className="text-[14.08px] leading-[21.5px] text-muted">{t.to}</span>
           {recipients ? (
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
@@ -313,7 +323,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
                   alignOffset={3}
                   sideOffset={6.5}
                   aria-label={t.recipient}
-                  className="z-50 flex w-[282px] flex-col gap-[2px] rounded-[11px] bg-surface p-[4.5px] text-[14px] animate-[ui-in_0.2s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:-4px] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)]"
+                  className="z-50 flex w-[282px] flex-col gap-[2px] rounded-[11px] bg-surface p-[4.5px] text-[14.08px] animate-[ui-in_0.2s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:-4px] [--in-scale:0.97] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)]"
                 >
                   {recipients.map((r) => (
                     <DropdownMenu.Item
@@ -324,11 +334,11 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
                       }}
                       className="flex h-[52px] cursor-default items-center gap-[13.5px] rounded-[9px] px-[10px] outline-none transition-[background-color] duration-[160ms] data-[highlighted]:bg-white/4"
                     >
-                      <span aria-hidden className="grid size-[26px] shrink-0 place-items-center rounded-[6.5px] bg-fill text-[11px] font-medium tracking-[0.5px] text-fg-soft">
+                      <span aria-hidden className="grid size-[26px] shrink-0 place-items-center rounded-[6.5px] bg-fill text-[10.83px] font-medium tracking-[0.542px] text-fg-soft">
                         {r.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()}
                       </span>
                       <span className="flex min-w-0 flex-col gap-[2px]">
-                        <span className="truncate text-[14px] leading-[17px] text-fg">{r.name}</span>
+                        <span className="truncate text-[14.08px] leading-[21.5px] text-fg">{r.name}</span>
                         <span className="truncate text-[13px] leading-4 text-muted">{r.email}</span>
                       </span>
                       {r.email === who.email && <Check aria-hidden className="ml-auto size-[17.5px] shrink-0 text-white/50" strokeWidth={1.5} />}
@@ -345,7 +355,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
           {attachment && !removed && (
             <div className="ml-auto flex items-center @max-[30rem]:ml-0">
               <Paperclip className="size-[17.5px] text-white/50" strokeWidth={1.5} />
-              <span className="ml-[6.5px] text-[14px] leading-[17px] text-fg-soft">{attachment.name}</span>
+              <span className="ml-[6.5px] text-[14.08px] leading-[21.5px] text-fg-soft">{attachment.name}</span>
               <button
                 type="button"
                 aria-label={t.removeAttachment}
@@ -367,20 +377,20 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
                 onRestoreAttachment?.();
               }}
               className={cn(
-                "ml-auto flex h-[30.5px] animate-[ui-fade_0.22s_ease_both] items-center gap-[6.5px] px-[11px] text-[14px] font-medium leading-[17px] text-fg-soft @max-[30rem]:ml-0",
+                "ml-auto flex h-[30.5px] animate-[ui-fade_0.22s_ease_both] items-center gap-[6.5px] px-[11px] text-[14.08px] font-medium leading-[21.5px] text-fg-soft @max-[30rem]:ml-0",
                 ghost,
               )}
             >
-              <Paperclip className="size-[17.5px]" strokeWidth={1.5} />
-              {`${t.attach ?? "Attach"} ${attachment.name}`}
+              <Paperclip className="size-[17.5px] text-white/50" strokeWidth={1.5} />
+              <span>{`${t.attach ?? "Attach"} ${attachment.name}`}</span>
             </button>
           )}
         </div>
 
-        <div className="pl-[11px] pr-[10.5px] pt-2.5 relative before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-fill">
+        <div className="pl-[11px] pr-[10.5px] pt-[11.5px] relative before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-fill">
           <p
             key={current}
-            className="animate-[ui-fade_0.28s_ease_both] rounded-[6.5px] p-[6.5px] text-[14px] leading-[21.5px] text-fg transition-[background-color] duration-[160ms] hover:bg-white/4"
+            className="animate-[ui-fade_0.28s_ease_both] rounded-[6.5px] px-[6.5px] py-[4.5px] text-[14.08px] leading-[21.5px] text-fg transition-[background-color] duration-[160ms] hover:bg-white/4"
           >
             {segments.map((seg, i) =>
               typeof seg === "string" ? (
@@ -394,12 +404,13 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
           </p>
         </div>
 
-        <div className="flex items-center px-[17.5px] pb-[15px] pt-[10.5px] @max-[30rem]:flex-wrap @max-[30rem]:gap-y-2">
+        <div className="flex items-center px-[17.5px] pb-[15px] pt-[13px] @max-[30rem]:flex-wrap @max-[30rem]:gap-y-2">
           <ToggleGroup.Root
             type="single"
-            value={current}
+            value={editing ? "" : current}
             onValueChange={(v) => {
               if (!v) return;
+              setEditing(false);
               setCurrent(v);
             }}
             aria-label={t.tone}
@@ -409,16 +420,19 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
               <ToggleGroup.Item
                 key={s.value}
                 value={s.value}
-                className="h-[30.5px] rounded-[6.5px] px-[11px] text-[14px] font-medium leading-[17px] text-fg-soft ring-inset-soft transition-[color,background-color] duration-[160ms] hover:bg-white/4 hover:text-fg data-[state=on]:bg-fill data-[state=on]:text-fg data-[state=on]:hover:bg-fill"
+                className="h-[30.5px] rounded-[6.5px] px-[10.92px] text-[14.08px] font-medium leading-[21.5px] text-fg-soft ring-inset-soft transition-[color,background-color] duration-[160ms] hover:bg-white/4 hover:text-fg data-[state=on]:bg-fill data-[state=on]:text-fg data-[state=on]:hover:bg-fill"
               >
                 {s.label}
               </ToggleGroup.Item>
             ))}
-            <button type="button" aria-label={t.edit} onClick={onEdit} className={cn("ml-[5px] grid size-[30.5px] place-items-center", ghost)}>
+            <button type="button" aria-label={t.edit} onClick={() => {
+              setEditing(true);
+              onEdit?.();
+            }} className={cn("ml-[5px] grid size-[30.5px] place-items-center", ghost)}>
               <Pencil className="size-[17.5px] p-[2px]" strokeWidth={1.5} />
             </button>
           </ToggleGroup.Root>
-          {hint && <span className="-mr-[4.5px] ml-auto text-[13px] leading-4 text-faint">{hint}</span>}
+          {hint && <span className="-mr-[4.5px] ml-auto text-[13px] leading-[17.5px] text-faint">{hint}</span>}
         </div>
       </div>
       </div>
@@ -430,13 +444,13 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
         className="grid [transition:grid-template-rows_360ms_cubic-bezier(0.22,1,0.36,1)] data-[open=false]:grid-rows-[1fr] data-[open=true]:grid-rows-[0fr]"
         data-open={open}
       >
-        <div className="overflow-hidden">
+        <div className={cn("overflow-hidden", sending && "opacity-60")}>
           {!open && (
-            <div role="status" className="flex h-[56.5px] animate-[ui-fade_0.26s_ease_both] items-center gap-[10.5px] px-[17.5px] text-[14px] leading-[17px] text-fg-soft">
+            <div role="status" className={cn("flex h-[56.5px] items-center gap-[10.5px] px-[17.5px] text-[14.08px] leading-[21.5px]", settled ? "text-fg-soft" : "text-fg")}>
               <span aria-hidden className={cn("grid size-[26px] shrink-0 place-items-center rounded-[6.5px]", state === "sent" ? "bg-[#7dcf9f]/14 text-[#5fc88a]" : "bg-fill text-fg-soft")}>
                 {state === "sent" ? <Check className="size-[15px]" strokeWidth={2} /> : <Trash2 className="size-[15px]" strokeWidth={1.5} />}
               </span>
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 text-fg-soft">
                 {state === "sent" ? (
                   <>
                     {t.sentTo} <strong className="font-medium text-white">{who.name}</strong>
@@ -456,9 +470,9 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
 
       <div className={cn("flex items-center justify-between border-t border-fill py-[10.75px] pl-[17.5px] pr-[10.5px] @max-[30rem]:flex-wrap @max-[30rem]:gap-y-2", !open && "min-h-[52px]")}>
         <div className="flex items-center gap-[8.5px]">
-          {agent && <span className="text-[14px] leading-[17px] text-fg">{agent}</span>}
+          {agent && <span className="text-[14.08px] leading-[21.5px] text-fg">{agent}</span>}
           {state === "draft" ? (
-            status && <Badge badge={status} className="animate-[ui-fade_0.26s_ease_both]" />
+            status && <Badge badge={status} className="pb-[1px] animate-[ui-fade_0.26s_ease_both]" />
           ) : (
             <Badge key={state} badge={{ label: state === "sent" ? t.sentStatus! : t.discardedStatus!, tone: state === "sent" ? "success" : "neutral" }} className="animate-[ui-fade_0.26s_ease_both]" />
           )}
@@ -472,7 +486,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
               setState("discarded");
               onDiscard?.();
             }}
-            className="h-[30.5px] disabled:pointer-events-none disabled:opacity-50 rounded-[6.5px] bg-surface px-[10.75px] text-[14px] font-medium leading-[17px] text-white ring-card transition-[background-color,box-shadow] duration-[160ms] hover:ring-card-strong"
+            className="h-[30.5px] disabled:pointer-events-none rounded-[6.5px] bg-surface px-[10.75px] text-[14.08px] font-medium leading-[21.5px] text-white ring-card"
           >
             {t.discard}
           </button>
@@ -480,7 +494,7 @@ export const EmailDraft = forwardRef<HTMLDivElement, EmailDraftProps>(function E
             type="button"
             disabled={sending}
             onClick={send}
-            className="flex h-[30.5px] items-center gap-[6.5px] rounded-[6.5px] bg-white/92 px-[11px] disabled:pointer-events-none disabled:opacity-50 text-[14px] font-medium leading-[17px] text-[#161618] transition-[background-color] duration-[160ms] hover:bg-white"
+            className="flex h-[30.5px] items-center gap-[6.5px] rounded-[6.5px] bg-white/92 px-[11px] disabled:pointer-events-none text-[14.08px] font-medium leading-[21.5px] text-[#161618] transition-[background-color] duration-[160ms] hover:bg-white"
           >
             {sending && <LoaderCircle aria-hidden className="size-3.5 animate-[spin_0.7s_linear_infinite]" strokeWidth={2} />}
             {t.send}
