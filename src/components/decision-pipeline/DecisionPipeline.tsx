@@ -144,6 +144,7 @@ const KEYFRAMES = `
 @keyframes ui-dppc-sheen{from{background-position:100% 0}to{background-position:-100% 0}}
 @keyframes ui-dppc-pass{0%{opacity:0;transform:translateX(-110%)}50%{opacity:.12}100%{opacity:0;transform:translateX(110%)}}
 @keyframes ui-dppc-drift{0%,100%{transform:translate(-28%,-18%) rotate(-12deg) scale(1)}50%{transform:translate(28%,18%) rotate(40deg) scale(1.1)}}
+[data-dppc-card]:hover:not(:has([data-dppc-pause]:hover)) [data-dppc-pager],[data-dppc-pager]:focus-within,[data-dppc-pager][data-open]{clip-path:inset(-4px)}
 `;
 
 function Status({ status, labels }: { status: PipelineStepStatus; labels: DecisionPipelineLabels }) {
@@ -233,6 +234,7 @@ function Card({ step, status, labels, edgeIn, placement, selected, paused, armed
   const handsOn = done ? (last ? rowText(step.rows?.[step.rows.length - 1]) : step.output) : undefined;
   return (
     <li
+      data-dppc-card
       className="group/card relative"
       onKeyDown={(e) => {
         if (e.key === "Escape" && selected) onSelect();
@@ -257,7 +259,7 @@ function Card({ step, status, labels, edgeIn, placement, selected, paused, armed
           !input && (placement === "top"
             ? "hover:shadow-[var(--ring-card-soft),0_-1px_3px_-1px_rgb(0_0_0/0.08)]"
             : "hover:shadow-[var(--ring-card-soft),0_1px_3px_-1px_rgb(0_0_0/0.1)]"),
-          selected &&
+          (selected || (input && paused)) &&
             (placement === "top"
               ? "shadow-[var(--ring-card-soft),0_-1px_3px_-1px_rgb(0_0_0/0.08)]"
               : "shadow-[var(--ring-card-soft),0_1px_3px_-1px_rgb(0_0_0/0.1)]"),
@@ -277,9 +279,7 @@ function Card({ step, status, labels, edgeIn, placement, selected, paused, armed
           aria-hidden
           className={cn(
             "pointer-events-none absolute inset-y-0 left-0 w-[285.5px] bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.5),transparent)] opacity-0",
-            armed
-              ? "animate-[ui-dppc-pass_1.05s_cubic-bezier(0.35,0.05,0.45,0.95)_both]"
-              : !input && "group-hover/card:animate-[ui-dppc-pass_1.05s_cubic-bezier(0.35,0.05,0.45,0.95)_both]",
+            armed && "animate-[ui-dppc-pass_1.05s_cubic-bezier(0.35,0.05,0.45,0.95)_both]",
           )}
         />
         <div className={cn("relative m-1.5 flex h-10 items-start gap-2.5 px-1.5 pt-2", paused && "transition-opacity duration-300", dim)}>
@@ -295,6 +295,7 @@ function Card({ step, status, labels, edgeIn, placement, selected, paused, armed
               type="button"
               aria-label={paused ? labels.resume : labels.pause}
               aria-pressed={paused}
+              data-dppc-pause
               onClick={onTogglePaused}
               className="relative z-10 mt-0.5 grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-muted transition-colors outline-none hover:bg-fill hover:text-fg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#4fb0fe]/50"
             >
@@ -493,7 +494,9 @@ function PipelineView({
   const [inner, setInner] = useState(defaultActiveIndex);
   const [travelling, setTravelling] = useState(false);
   const [switched, setSwitched] = useState(false);
+  const [armedIndex, setArmedIndex] = useState(-1);
   const firstRun = useRef(true);
+  const prevCursor = useRef<number | null>(null);
   useLayoutEffect(() => {
     if (firstRun.current) {
       firstRun.current = false;
@@ -506,6 +509,14 @@ function PipelineView({
   }, [runKey]);
   const controlled = activeIndex !== undefined;
   const cursor = controlled ? activeIndex : inner;
+
+  useEffect(() => {
+    const prev = prevCursor.current;
+    prevCursor.current = cursor;
+    if (prev !== null && cursor < prev) return;
+    const t = setTimeout(() => setArmedIndex(cursor + 1), 50);
+    return () => clearTimeout(t);
+  }, [cursor]);
 
   useEffect(() => {
     if (controlled || !autoPlay || paused || selected !== null) return;
@@ -559,7 +570,7 @@ function PipelineView({
             placement={Math.floor(i / columns) === 0 ? "top" : "bottom"}
             selected={selected === step.id}
             paused={paused}
-            armed={i === cursor + 1}
+            armed={i === armedIndex}
             onSelect={() => onSelect(selected === step.id ? null : step.id)}
             onTogglePaused={onTogglePaused}
             pager={i === 0 ? pager : undefined}
@@ -671,11 +682,9 @@ export function DecisionPipeline({
   const pager =
     total > 1 ? (
       <div
-        className={cn(
-          "absolute -top-6 inset-x-0 flex h-[38px] justify-center gap-0.5 rounded-xl bg-[#262628] pt-0.5 ring-inset",
-          "[clip-path:inset(100%_-4px_0)] transition-[clip-path] duration-[340ms] ease-grow",
-          "group-focus-within/card:[clip-path:inset(-4px)] group-hover/card:[clip-path:inset(-4px)]",
-        )}
+        data-dppc-pager
+        data-open={isPaused ? "" : undefined}
+        className="absolute -top-6 inset-x-0 flex h-[38px] justify-center gap-0.5 rounded-xl bg-[#262628] pt-0.5 ring-inset [clip-path:inset(100%_-4px_0)] transition-[clip-path] duration-[340ms] ease-grow"
       >
         <button
           type="button"

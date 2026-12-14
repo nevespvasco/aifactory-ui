@@ -150,7 +150,7 @@ const reviewRun: PipelineStep[] = [
     ...steps[0],
     message: {
       title: "Not sure the yearly plan is for me",
-      body: "I upgraded last week but I'm not using it much. Could I switch back or get something cheaper?",
+      body: "I upgraded last week but I'm not using it much. Could I switch back or get something back?",
     },
   },
   { ...steps[1], output: "amount: null" },

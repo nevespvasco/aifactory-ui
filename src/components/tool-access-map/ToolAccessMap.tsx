@@ -464,9 +464,11 @@ export function ToolAccessMap({
                 />
               ),
             )}
-            {used.map((t, i) => (
-              <path key={`${activeAgentId}-${t.id}`} d={elbow(CARD_W, yL(i), L_TRUNK, CODER_X, cy)} stroke={BLUE} strokeWidth={1.6} {...draw(i)} />
-            ))}
+            {used.map((t, i) =>
+              t.granted ? (
+                <path key={`${activeAgentId}-${t.id}`} d={elbow(CARD_W, yL(i), L_TRUNK, CODER_X, cy)} stroke={BLUE} strokeWidth={1.6} {...draw(i)} />
+              ) : null,
+            )}
             {rest.map((t, i) =>
               t.granted ? (
                 <path key={`${activeAgentId}-${t.id}`} d={elbow(coderRight, cy, R_TRUNK, RIGHT_X, yR(i))} stroke={BLUE} strokeWidth={1.6} {...draw(i)} />
@@ -558,8 +560,8 @@ function CallsView({
         <span className="ml-auto pr-0.5 text-[12px] leading-[15px] text-subtle tabular-nums">{text.callCount(tool.calls ?? history.length)}</span>
       </div>
       {call ? (
-        <>
-          <div className="absolute left-3.5 top-[42px] flex w-[286px] animate-[ui-fade_0.2s_ease_0.12s_both] flex-col gap-0.5">
+        <div className="absolute inset-x-3 bottom-3 top-10 animate-[ui-fade_0.22s_ease_0.12s_both]">
+          <div className="absolute left-0.5 top-0.5 flex w-[286px] flex-col gap-0.5">
             {history.map((c, i) => (
               <button
                 key={c.id}
@@ -574,7 +576,7 @@ function CallsView({
               </button>
             ))}
           </div>
-          <div className="absolute right-3 top-[44px] w-[354px] animate-[ui-fade_0.18s_ease_both]">
+          <div className="absolute right-0 top-1 w-[354px] animate-[ui-fade_0.18s_ease_both]">
             <div className="flex items-center justify-between">
               <span className={heading}>{text.input}</span>
               <span className={stamp}>{call.at}</span>
@@ -586,7 +588,7 @@ function CallsView({
             </div>
             <pre className={pre}>{jsonText(call.output)}</pre>
           </div>
-          <div className="absolute bottom-2.5 right-3 flex gap-[7px]">
+          <div className="absolute -bottom-0.5 right-0 flex gap-[7px]">
             <button type="button" onClick={() => onEditInput?.(tool.id, call)} className="h-8 rounded-[6px] bg-card px-2.5 text-[13px] font-medium leading-4 text-fg outline-none ring-card">
               {text.editInput}
             </button>
@@ -595,9 +597,9 @@ function CallsView({
               {text.replay}
             </button>
           </div>
-        </>
+        </div>
       ) : (
-        <p className="m-0 grid h-[250px] place-items-center text-[12px] text-subtle">{text.noCalls(agentName)}</p>
+        <p className="m-0 grid h-[250px] animate-[ui-fade_0.22s_ease_0.12s_both] place-items-center text-[12px] text-subtle">{text.noCalls(agentName)}</p>
       )}
     </section>
   );
