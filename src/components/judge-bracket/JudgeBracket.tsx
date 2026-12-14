@@ -18,6 +18,8 @@ export interface JudgeEntrant {
   summary?: string;
   /** Optional key line of the change, shown on its own line under the summary. */
   snippet?: string;
+  /** What the solution still gets wrong, shown on its own line after the snippet (see `labels.fails`). */
+  fails?: string;
 }
 
 /** The judge's verdict for one match: scores for the top and bottom entrant. */
@@ -50,6 +52,8 @@ export interface JudgeBracketLabels {
   panel: string;
   /** Accessible name of an entrant's answer in the panel. */
   answer: (name: string) => string;
+  /** Line naming what an entrant still gets wrong: "Fails: …". */
+  fails: (text: string) => string;
   /** Panel status of a decided match that is not the final; `scores` is e.g. "9.1 – 7.4". */
   advances: (winner: string, scores: string) => string;
   /** Panel status of the decided final. */
@@ -123,6 +127,7 @@ const defaultLabels: JudgeBracketLabels = {
   toBeDecided: "to be decided",
   panel: "Match",
   answer: (name) => `Answer of ${name}`,
+  fails: (t) => `Fails: ${t}`,
   progress: (round, decided, total) => (
     <>
       {round} · {decided}/{total}
@@ -171,6 +176,7 @@ const IconTile = ({ children, dim }: { children?: ReactNode; dim?: boolean }) =>
 );
 
 const shineKeyframes = "@keyframes ui-judge-bracket-shine{from{background-position:0% 0}to{background-position:120% 0}}";
+const spinKeyframes = "@keyframes ui-judge-bracket-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}";
 
 /**
  * Single-elimination bracket where a judge model compares 8 candidate solutions pair by pair. Winners
@@ -292,7 +298,10 @@ export function JudgeBracket({
   const cards: ReactNode[] = [];
   const paths: ReactNode[] = [];
   const counts = [8, 4, 2];
-  const raised = "[box-shadow:0_0_0_0.5px_rgba(255,255,255,0.16),0_2px_6px_-2px_rgba(0,0,0,0.5)]";
+  const raised =
+    "[box-shadow:0_0_0_0.5px_rgba(255,255,255,0.16),0_2px_6px_-2px_rgba(0,0,0,0.5)] light:[box-shadow:0_0_0_0.5px_rgba(0,0,0,0.1),0_2px_6px_-2px_rgba(0,0,0,0.12)]";
+  const hoverRaised =
+    "group-hover:[box-shadow:0_0_0_0.5px_rgba(255,255,255,0.16),0_2px_6px_-2px_rgba(0,0,0,0.5)] light:group-hover:[box-shadow:0_0_0_0.5px_rgba(0,0,0,0.1),0_2px_6px_-2px_rgba(0,0,0,0.12)]";
   for (let col = 0; col < 3; col++) {
     for (let i = 0; i < counts[col]; i++) {
       const s = slot(col, i);
@@ -330,7 +339,7 @@ export function JudgeBracket({
     const isDecided = m < decided;
     const win = bracket.winners[m];
     const note = m === activeMatch ? text.beingJudged : isDecided && win ? (m === TOTAL - 1 ? text.wins : text.advances)(win.name, results[m]?.scores.map(formatScore).join(" – ") ?? "") : undefined;
-    const marked = m === activeMatch || (shown === m && status !== "idle");
+    const marked = m === activeMatch || shown === m;
     cards.push(
       <button
         key={`m${m}`}
@@ -338,7 +347,7 @@ export function JudgeBracket({
         onClick={() => select(m)}
         aria-pressed={shown === m}
         aria-label={text.match(matchTitle(m), pa?.name, pb?.name, note)}
-        className={cn("absolute block text-left transition-opacity duration-200", selected !== null && selected !== m && "opacity-50")}
+        className={cn("group absolute block text-left transition-opacity duration-200", selected !== null && selected !== m && "opacity-45")}
         style={{ left: COL_X[col], top, width: CARD_W, height: gap + CARD_H }}
       >
         {[0, 1].map((side) => {
@@ -356,7 +365,7 @@ export function JudgeBracket({
               className={cn(
                 "absolute inset-x-0 flex items-center gap-[0.4375rem] rounded-[10px] bg-card pr-[9px] pl-2.5 text-[12.5px]",
                 "transition-shadow duration-300",
-                marked ? raised : "ring-card",
+                marked ? raised : cn("ring-card", hoverRaised),
                 col > 0 && animateIn && "animate-[ui-fade_0.45s_cubic-bezier(0.22,1,0.36,1)_0.05s_both]",
               )}
               style={style}
@@ -401,6 +410,7 @@ export function JudgeBracket({
   return (
     <section {...props} aria-label={text.bracket(title, task)} className={cn("@container flex w-[42.5rem] max-w-full flex-col text-[0.8125rem]", className)}>
       <style href="ui-judge-bracket-shine" precedence="default">{shineKeyframes}</style>
+      <style href="ui-judge-bracket-spin" precedence="default">{spinKeyframes}</style>
       <header className="flex h-5 items-center gap-2 px-0.5">
         <JudgeMark />
         <span className="text-[13px] leading-4 font-medium text-white">{title}</span>
@@ -409,13 +419,15 @@ export function JudgeBracket({
           className={cn(
             "mr-[1.4375rem] flex h-[18px] items-center gap-[3.5px] rounded-[4px] pr-1.5 pl-[3.5px] text-[11px] leading-[14px] font-medium transition-opacity duration-200",
             status === "idle" && "opacity-0",
-            status === "done" ? "bg-success-bg text-success" : "bg-[#0077ff]/23 text-[#70b8ff]",
+            status === "done" ? "bg-success-bg text-success" : "bg-[#0077ff]/23 text-[#70b8ff] light:bg-[#e2f0fa] light:text-[#0d74cd]",
           )}
         >
           {status !== "done" && (
-            <svg aria-hidden viewBox="0 0 11 11" fill="none" className="size-[11px] animate-[spin_0.9s_linear_infinite] motion-reduce:animate-none">
-              <circle cx="5.5" cy="5.5" r="4.25" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1.5" />
-              <path d="M9.75 5.5A4.25 4.25 0 0 0 5.5 1.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            <svg aria-hidden viewBox="0 0 11 11" fill="none" className="size-[11px]">
+              <g className="origin-center animate-[ui-judge-bracket-spin_0.9s_linear_infinite] [transform-box:fill-box] motion-reduce:animate-none">
+                <circle cx="5.5" cy="5.5" r="4.25" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1.5" />
+                <path d="M9.75 5.5A4.25 4.25 0 0 0 5.5 1.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </g>
             </svg>
           )}
           {status === "done" ? text.done : judgingLabel}
@@ -459,10 +471,26 @@ export function JudgeBracket({
                   )}
                 </div>
                 {e.meta && <p className="mt-[5px] truncate text-[11px] leading-3.5 text-white/28 tabular-nums">{e.meta}</p>}
-                {(e.summary || e.snippet) && (
-                  <p role="group" aria-label={text.answer(e.name)} className={cn("mt-[5px] text-[12px] leading-[1.45]", out ? "text-muted" : "text-fg-soft")}>
+                {(e.summary || e.snippet || e.fails) && (
+                  <p
+                    role="group"
+                    tabIndex={0}
+                    aria-label={text.answer(e.name)}
+                    className={cn("mt-[5px] max-h-[72px] overflow-y-auto rounded-[3px] text-[12px] leading-[18px] [scrollbar-width:none]", out ? "text-muted" : "text-fg-soft")}
+                  >
                     {e.summary}
-                    {e.snippet && <> {e.snippet}</>}
+                    {e.snippet && (
+                      <>
+                        {e.summary && <> <br /></>}
+                        {e.snippet}
+                      </>
+                    )}
+                    {e.fails && (
+                      <>
+                        {(e.summary || e.snippet) && <> <br /></>}
+                        {text.fails(e.fails)}
+                      </>
+                    )}
                   </p>
                 )}
               </div>

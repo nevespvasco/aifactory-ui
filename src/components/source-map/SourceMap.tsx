@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
-import { Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useFitScale } from "@/lib/use-fit-scale";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -40,9 +40,25 @@ export interface SourceMapField {
   tone?: SourceMapTone;
 }
 
+/** One input with its output schema: a page of the document pager. */
+export interface SourceMapInput {
+  /** Input source card header. */
+  source: SourceMapProps["source"];
+  /** The input document. */
+  document: SourceMapDocument;
+  /** Output schema, in extraction order. */
+  fields: SourceMapField[];
+}
+
 export interface SourceMapLabels {
   pause: string;
   resume: string;
+  /** Pager button that shows the previous input. */
+  previousDocument: string;
+  /** Pager button that shows the next input. */
+  nextDocument: string;
+  /** Pager position: "1 / 3". */
+  documentPosition: (index: number, total: number) => string;
   /** Accessible name of the output list. */
   fields: string;
   /** Accessible name of a field row: "vendor: Northwind Studio, from the input". */
@@ -62,6 +78,14 @@ export interface SourceMapProps {
   extractor: { /** "Field extractor". */ title: string; /** "Typed output". */ description: string };
   /** Output schema, in extraction order. */
   fields: SourceMapField[];
+  /** More inputs to page through while paused; the first page is `source`, `document` and `fields`. */
+  documents?: SourceMapInput[];
+  /** Controlled page of the document pager (0 = the input given by `source`, `document` and `fields`). */
+  documentIndex?: number;
+  /** Initial page when uncontrolled. */
+  defaultDocumentIndex?: number;
+  /** The pager moved to another input. */
+  onDocumentIndexChange?: (index: number) => void;
   /** Plays the extraction field by field on mount. */
   autoPlay?: boolean;
   /** Fields resolved when not auto-playing. Defaults to all. */
@@ -88,17 +112,20 @@ export interface SourceMapProps {
 }
 
 const tones: Record<SourceMapTone, { chip: string; mark: string; stroke: string }> = {
-  blue: { chip: "bg-[#173146] text-[#4db1fe]", mark: "bg-[#0190fe]/13", stroke: "#0190fe" },
-  purple: { chip: "bg-[#352644] text-[#c185f5]", mark: "bg-[#a651f0]/13", stroke: "#a651f0" },
-  teal: { chip: "bg-[#1a3735] text-[#5acabd]", mark: "bg-[#13b3a0]/13", stroke: "#13b3a0" },
-  orange: { chip: "bg-[#3d2c1a] text-[#f5b36b]", mark: "bg-[#f59f45]/13", stroke: "#f59f45" },
-  pink: { chip: "bg-[#41233a] text-[#f08cc0]", mark: "bg-[#ee5fa7]/13", stroke: "#ee5fa7" },
+  blue: { chip: "bg-[#173146] text-[#4db1fe] light:bg-[#e1f2ff] light:text-[#016cbf]", mark: "bg-[#0190fe]/13", stroke: "#0190fe" },
+  purple: { chip: "bg-[#352644] text-[#c185f5] light:bg-[#f4eafd] light:text-[#7c3db4]", mark: "bg-[#a651f0]/13", stroke: "#a651f0" },
+  teal: { chip: "bg-[#1a3735] text-[#5acabd] light:bg-[#e3f6f4] light:text-[#0e8678]", mark: "bg-[#13b3a0]/13", stroke: "#13b3a0" },
+  orange: { chip: "bg-[#3d2c1a] text-[#f5b36b] light:bg-[#fdf0e1] light:text-[#a35a0c]", mark: "bg-[#f59f45]/13", stroke: "#f59f45" },
+  pink: { chip: "bg-[#41233a] text-[#f08cc0] light:bg-[#fde8f2] light:text-[#b8346f]", mark: "bg-[#ee5fa7]/13", stroke: "#ee5fa7" },
 };
 const toneOrder: SourceMapTone[] = ["blue", "purple", "teal", "orange", "pink"];
 
 const defaultLabels: SourceMapLabels = {
   pause: "Pause",
   resume: "Play",
+  previousDocument: "Previous document",
+  nextDocument: "Next document",
+  documentPosition: (i, n) => `${i} / ${n}`,
   fields: "Fields",
   field: (f, resolved, source) =>
     !resolved
@@ -113,6 +140,7 @@ const defaultLabels: SourceMapLabels = {
 type Link = { id: string; x1: number; y1: number; x2: number; y2: number };
 
 const keyframes = "@keyframes ui-smpc-sheen{from{background-position:100% 0}to{background-position:-100% 0}}";
+const blurIn = "@keyframes ui-source-map-blur-in{from{opacity:0;transform:translateY(6px);filter:blur(6px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}";
 
 /** 3x3 dot matrix: flickers while reading, settles into a smile when done. */
 function ExtractorMark({ done }: { done: boolean }) {
@@ -123,7 +151,7 @@ function ExtractorMark({ done }: { done: boolean }) {
         <i
           key={i}
           className={cn(
-            "block size-[3px] rounded-[1px] bg-[#4d8dff]/85 transition-opacity duration-200",
+            "block size-[3px] rounded-[1px] bg-[#4d8dff]/85 transition-opacity duration-200 light:bg-[#3883e8]",
             done ? (smile.includes(i) ? "opacity-100" : "opacity-0") : "animate-[ui-pixel_1.2s_ease-in-out_infinite_both] motion-reduce:animate-none",
           )}
           style={done ? undefined : { animationDelay: `${((i % 3) + Math.floor(i / 3)) * 0.12}s` }}
@@ -133,14 +161,19 @@ function ExtractorMark({ done }: { done: boolean }) {
   );
 }
 
+const iconButton = "flex size-6 items-center justify-center rounded-md text-muted transition-colors hover:bg-white/4 hover:text-fg";
 const headerIcon = "flex size-7 shrink-0 items-center justify-center rounded-[8px] bg-surface ring-card-soft";
 
 /** Extraction map: an input document whose passages are linked to the typed output fields an extractor fills one by one, so each value shows where it was read from. */
 export function SourceMap({
-  source,
-  document: doc,
+  source: sourceProp,
+  document: docProp,
   extractor,
-  fields,
+  fields: fieldsProp,
+  documents,
+  documentIndex: documentIndexProp,
+  defaultDocumentIndex = 0,
+  onDocumentIndexChange,
   autoPlay = false,
   revealed: revealedProp,
   startDelayMs = 700,
@@ -157,7 +190,17 @@ export function SourceMap({
   const labels = { ...defaultLabels, ...labelsProp };
   const reduced = !!useReducedMotion();
   const [paused, setPaused] = useControllableState({ value: pausedProp, defaultValue: defaultPaused, onChange: onPausedChange });
+  const inputs: SourceMapInput[] = [{ source: sourceProp, document: docProp, fields: fieldsProp }, ...(documents ?? [])];
+  const [pageRaw, setPage] = useControllableState({ value: documentIndexProp, defaultValue: defaultDocumentIndex, onChange: onDocumentIndexChange });
+  const page = ((pageRaw % inputs.length) + inputs.length) % inputs.length;
+  const { source, document: doc, fields } = inputs[page];
   const [step, setStep] = useState(0);
+  const [shownPage, setShownPage] = useState(page);
+  if (shownPage !== page) {
+    setShownPage(page);
+    setStep(0);
+  }
+  const turn = (by: number) => setPage((page + by + inputs.length) % inputs.length);
 
   useEffect(() => {
     if (!autoPlay || paused || step >= fields.length) return;
@@ -167,6 +210,7 @@ export function SourceMap({
 
   const revealed = autoPlay ? step : Math.min(revealedProp ?? fields.length, fields.length);
   const done = revealed >= fields.length;
+  const [initialDone] = useState(done);
   const found = fields.filter((f) => f.origin === "input").length;
 
   const toneOf = (f: SourceMapField, i: number) =>
@@ -214,7 +258,8 @@ export function SourceMap({
     return () => ro.disconnect();
   }, [measure]);
 
-  const svgClass = "pointer-events-none absolute inset-0 overflow-visible transition-opacity duration-200";
+  const shown = links.filter((l) => (indexOf.get(l.id) ?? Infinity) < revealed);
+  const svgClass = "pointer-events-none absolute inset-0 overflow-visible";
   const svgStyle = { opacity: measured ? 1 : 0 };
 
   return (
@@ -224,27 +269,30 @@ export function SourceMap({
       style={fit.style}
     >
       <style href="ui-source-map-sheen" precedence="default">{keyframes}</style>
-      <svg aria-hidden className={svgClass} style={svgStyle} width={size.w} height={size.h}>
-        {links.map((l) => {
-          const i = indexOf.get(l.id) ?? 0;
-          if (i >= revealed) return null;
-          const dx = (l.x2 - l.x1) / 2;
-          const d = `M${l.x1} ${l.y1} C${l.x1 + dx} ${l.y1}, ${l.x2 - dx} ${l.y2}, ${l.x2} ${l.y2}`;
-          return (
-            <path
-              key={l.id}
-              d={d}
-              pathLength={1}
-              fill="none"
-              stroke={tones[toneOf(fields[i], i)].stroke}
-              strokeWidth={active === l.id ? 1.75 : 1.25}
-              strokeLinecap="round"
-              strokeDasharray={1}
-              className={reduced ? undefined : "animate-[ui-draw_0.62s_cubic-bezier(0.32,0.72,0.24,1)_both]"}
-            />
-          );
-        })}
-      </svg>
+      <style href="ui-source-map-blur-in" precedence="default">{blurIn}</style>
+      {shown.length > 0 && (
+        <svg aria-hidden className={svgClass} style={svgStyle} width={size.w} height={size.h}>
+          {shown.map((l) => {
+            const i = indexOf.get(l.id) ?? 0;
+            const dx = (l.x2 - l.x1) / 2;
+            const d = `M${l.x1} ${l.y1} C${l.x1 + dx} ${l.y1}, ${l.x2 - dx} ${l.y2}, ${l.x2} ${l.y2}`;
+            return (
+              <path
+                key={l.id}
+                d={d}
+                pathLength={1}
+                fill="none"
+                stroke={tones[toneOf(fields[i], i)].stroke}
+                strokeWidth={active === l.id ? 1.75 : 1.25}
+                strokeOpacity={active === l.id ? 1 : 0.45}
+                strokeLinecap="round"
+                strokeDasharray={1}
+                className={reduced ? undefined : "animate-[ui-draw_0.62s_cubic-bezier(0.32,0.72,0.24,1)_both]"}
+              />
+            );
+          })}
+        </svg>
+      )}
 
       {/* Source */}
       <div ref={leftCardRef} className="w-[23.40625rem] shrink-0 rounded-xl bg-surface p-1.5 ring-card-soft">
@@ -258,16 +306,21 @@ export function SourceMap({
             type="button"
             onClick={() => setPaused(!paused)}
             aria-label={paused ? labels.resume : labels.pause}
-            className="flex size-6 items-center justify-center rounded-md text-muted transition-colors hover:text-white/90"
+            className={iconButton}
           >
-            {paused ? (
-              <Play className="size-3 fill-current" strokeWidth={0} />
-            ) : (
-              <Pause className="size-3 fill-current" strokeWidth={0} />
-            )}
+            <svg viewBox="0 0 12 12" className="size-3 fill-current" aria-hidden>
+              {paused ? (
+                <path d="M4 2.5 10 6.25 4 10Z" />
+              ) : (
+                <>
+                  <rect x="3" y="2.5" width="2" height="7" rx="0.5" />
+                  <rect x="7" y="2.5" width="2" height="7" rx="0.5" />
+                </>
+              )}
+            </svg>
           </button>
         </header>
-        <div className="rounded-[8px] bg-white/4 px-3.5 pt-[13px] pb-3.5 ring-inset">
+        <div className="min-h-[230px] rounded-[8px] bg-white/4 px-3.5 pt-[13px] pb-3.5 ring-inset">
           <p className="text-[12px] leading-[15px] font-medium text-fg">{doc.subject}</p>
           {doc.meta && <p className="mt-[3px] text-[11px] leading-3.5 text-muted">{doc.meta}</p>}
           <div className="mt-[11px] space-y-5 text-[12px] leading-5 text-fg-soft">
@@ -298,6 +351,35 @@ export function SourceMap({
             ))}
           </div>
         </div>
+        {inputs.length > 1 && (
+          <div
+            inert={!paused}
+            className="grid transition-[grid-template-rows] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0.24,1)]"
+            style={{ gridTemplateRows: paused ? "1fr" : "0fr" }}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div
+                className={cn(
+                  "mt-1 flex h-[34px] items-center justify-center gap-2.5 transition-opacity duration-[260ms]",
+                  paused ? "opacity-100 delay-[80ms]" : "opacity-0",
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => turn(-1)}
+                  aria-label={labels.previousDocument}
+                  className={iconButton}
+                >
+                  <ChevronLeft className="size-3" strokeWidth={2} />
+                </button>
+                <span className="text-[11px] leading-[14px] text-muted">{labels.documentPosition(page + 1, inputs.length)}</span>
+                <button type="button" onClick={() => turn(1)} aria-label={labels.nextDocument} className={iconButton}>
+                  <ChevronRight className="size-3" strokeWidth={2} />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Extractor */}
@@ -315,7 +397,7 @@ export function SourceMap({
             key={done ? "done" : "reading"}
             className={cn(
               "mr-1 rounded-[5px] px-[2px] text-[11px] leading-[14px] font-medium whitespace-nowrap",
-              !reduced && "animate-[ui-fade_0.2s_ease_both]",
+              !reduced && done !== initialDone && "animate-[ui-fade_0.2s_ease_both]",
               done ? "bg-info-bg text-[#5faee9]" : "bg-white/7 text-fg-soft",
             )}
           >
@@ -346,7 +428,7 @@ export function SourceMap({
                   <code
                     className={cn(
                       "inline-flex h-5 items-center rounded-[5px] px-1.5 [font-family:ui-monospace,SFMono-Regular,Menlo,monospace] text-[11px] leading-[13px] transition-[background-color,color] duration-300",
-                      on && tone ? tone.chip : "bg-white/7 text-muted",
+                      on && tone ? tone.chip : "bg-white/7 text-muted light:bg-black/5",
                     )}
                   >
                     {f.name}
@@ -354,14 +436,15 @@ export function SourceMap({
                   <span className="ml-1.5 [font-family:ui-monospace,SFMono-Regular,Menlo,monospace] text-[10.5px] leading-3 text-faint">{f.type}</span>
                   <span className="ml-auto flex items-center gap-1.5">
                     {!on ? (
-                      <span aria-hidden className="flex w-[4.5rem] px-0.5">
+                      <span key="reading" aria-hidden className="flex w-[4.5rem] px-0.5">
                         <i className="block h-2 w-16 animate-[ui-smpc-sheen_1.4s_linear_infinite] rounded-[4px] bg-[linear-gradient(90deg,rgba(255,255,255,0.04)_0%,rgba(255,255,255,0.12)_50%,rgba(255,255,255,0.04)_100%)] bg-[length:200%_100%]" />
                       </span>
                     ) : (
                       <>
                         {f.value && (
                           <span
-                            className={cn("text-[12px] leading-[15px] font-medium text-fg", !reduced && "animate-[ui-in_0.42s_cubic-bezier(0.32,0.72,0.24,1)_both] [--in-blur:6px] [--in-y:6px]")}
+                            key="value"
+                            className={cn("text-[12px] leading-5 font-medium text-fg", !reduced && "animate-[ui-source-map-blur-in_0.42s_cubic-bezier(0.32,0.72,0.24,1)_both]")}
                           >
                             {f.value}
                           </span>
@@ -396,30 +479,32 @@ export function SourceMap({
         </ul>
       </div>
 
-      <svg aria-hidden className={svgClass} style={svgStyle} width={size.w} height={size.h}>
-        {links.map((l) => {
-          const i = indexOf.get(l.id) ?? 0;
-          if (i >= revealed) return null;
-          const stroke = tones[toneOf(fields[i], i)].stroke;
-          const dot = (cx: number, cy: number) => (
-            <circle
-              cx={cx}
-              cy={cy}
-              r={3}
-              fill="#1c1c1e"
-              stroke={stroke}
-              strokeWidth={1.25}
-              className={reduced ? undefined : "animate-[ui-fade_0.3s_ease_0.2s_both]"}
-            />
-          );
-          return (
-            <g key={l.id}>
-              {dot(l.x1 - 0.25, l.y1)}
-              {dot(l.x2 - 0.25, l.y2)}
-            </g>
-          );
-        })}
-      </svg>
+      {shown.length > 0 && (
+        <svg aria-hidden className={svgClass} style={svgStyle} width={size.w} height={size.h}>
+          {shown.map((l) => {
+            const i = indexOf.get(l.id) ?? 0;
+            const stroke = tones[toneOf(fields[i], i)].stroke;
+            const dot = (cx: number, cy: number) => (
+              <circle
+                cx={cx}
+                cy={cy}
+                r={3}
+                fill="#1c1c1e"
+                stroke={stroke}
+                strokeWidth={1.25}
+                strokeOpacity={active === l.id ? 1 : 0.45}
+                className={reduced ? undefined : "animate-[ui-fade_0.3s_ease_0.2s_both]"}
+              />
+            );
+            return (
+              <g key={l.id}>
+                {dot(l.x1 - 0.25, l.y1)}
+                {dot(l.x2 - 0.25, l.y2)}
+              </g>
+            );
+          })}
+        </svg>
+      )}
     </div>
   );
 }

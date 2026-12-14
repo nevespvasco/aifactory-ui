@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { SourceMap, type SourceMapDocument, type SourceMapField } from "./SourceMap";
+import { SourceMap, type SourceMapDocument, type SourceMapField, type SourceMapInput } from "./SourceMap";
 
 const GmailIcon = () => (
   <svg viewBox="52 42 88 66" aria-hidden>
@@ -17,6 +17,22 @@ const BooksIcon = () => (
     <rect width="12" height="12" rx="2.5" fill="#5fcf8f" />
     <rect x="3.5" y="2.75" width="5" height="6.5" rx="0.75" fill="none" stroke="#fff" strokeWidth="1" />
     <path d="M4.75 5h2.5M4.75 7h2.5" stroke="#fff" strokeWidth="0.9" />
+  </svg>
+);
+
+const PdfIcon = () => (
+  <svg viewBox="0 0 16 16" aria-hidden>
+    <rect width="16" height="16" rx="4" fill="#e5484d" />
+    <path d="M5.5 3.5h3.25L11 5.75v6.25a.5.5 0 0 1-.5.5h-5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5Z" fill="#fff" />
+    <path d="M6.75 8h2.5M6.75 10h2.5" stroke="#e5484d" strokeWidth="0.9" strokeLinecap="round" />
+  </svg>
+);
+
+const IntercomIcon = () => (
+  <svg viewBox="0 0 16 16" aria-hidden>
+    <rect width="16" height="16" rx="4" fill="#1f8ded" />
+    <path d="M5 5v4M6.67 4.5v5M8 4.25v5.5M9.33 4.5v5M11 5v4" stroke="#fff" strokeWidth="0.9" strokeLinecap="round" />
+    <path d="M4.75 10.75c2 1.33 4.5 1.33 6.5 0" fill="none" stroke="#fff" strokeWidth="0.9" strokeLinecap="round" />
   </svg>
 );
 
@@ -49,6 +65,68 @@ const fields: SourceMapField[] = [
   { id: "po_number", name: "po_number", type: "string", origin: "missing", originLabel: "Not in input" },
 ];
 
+const documents: SourceMapInput[] = [
+  {
+    source: { name: "Intercom", description: "Input", icon: <IntercomIcon /> },
+    document: {
+      subject: "My order arrived broken",
+      meta: "Sam Ortega · Order help · 2 min ago",
+      paragraphs: [
+        [
+          "Hey, my order ",
+          { text: "#48213", field: "order_id" },
+          " arrived today and the ",
+          { text: "glass lamp", field: "product" },
+          " is ",
+          { text: "cracked", field: "issue" },
+          " right down the middle. ",
+          { text: "I'd like my money back", field: "wants_refund" },
+          " please – I don't need a replacement.\n\nYou can reach me at ",
+          { text: "sam.ortega@example.com", field: "email" },
+          ".",
+        ],
+      ],
+    },
+    fields: [
+      { id: "order_id", name: "order_id", type: "string", value: "48213", origin: "input", tone: "blue" },
+      { id: "product", name: "product", type: "string", value: "Glass lamp", origin: "input", tone: "purple" },
+      { id: "issue", name: "issue", type: "enum", value: "damaged", origin: "input", tone: "teal" },
+      { id: "wants_refund", name: "wants_refund", type: "boolean", value: "true", origin: "input", tone: "orange" },
+      { id: "email", name: "email", type: "string", value: "sam.ortega@example.com", origin: "input", tone: "pink" },
+      { id: "order_total", name: "order_total", type: "number", value: "89.00", origin: "external", originLabel: "Books", originIcon: <BooksIcon /> },
+      { id: "photo_attached", name: "photo_attached", type: "boolean", origin: "missing", originLabel: "Not in input" },
+    ],
+  },
+  {
+    source: { name: "Acme_MSA_v3.pdf", description: "Input", icon: <PdfIcon /> },
+    document: {
+      subject: "Master services agreement – §4 Term and fees",
+      meta: "Page 2 of 14",
+      paragraphs: [
+        [
+          "4.1 This Agreement starts on ",
+          { text: "January 1, 2027", field: "start_date" },
+          " and runs for an initial term of ",
+          { text: "24 months", field: "term_months" },
+          ".\n4.2 Either party may end it with ",
+          { text: "60 days'", field: "notice_days" },
+          " written notice.\n4.3 Fees rise by no more than ",
+          { text: "5% per year", field: "fee_cap_pct" },
+          ", on each anniversary of the start date.",
+        ],
+      ],
+    },
+    fields: [
+      { id: "start_date", name: "start_date", type: "date", value: "2027-01-01", origin: "input", tone: "blue" },
+      { id: "term_months", name: "term_months", type: "number", value: "24", origin: "input", tone: "purple" },
+      { id: "notice_days", name: "notice_days", type: "number", value: "60", origin: "input", tone: "teal" },
+      { id: "fee_cap_pct", name: "fee_cap_pct", type: "number", value: "5", origin: "input", tone: "orange" },
+      { id: "account_id", name: "account_id", type: "string", value: "ACME-0042", origin: "external", originLabel: "Books", originIcon: <BooksIcon /> },
+      { id: "auto_renews", name: "auto_renews", type: "boolean", origin: "missing", originLabel: "Not in input" },
+    ],
+  },
+];
+
 const meta = {
   title: "AI/Source Map",
   component: SourceMap,
@@ -58,16 +136,19 @@ const meta = {
     document,
     extractor: { title: "Field extractor", description: "Typed output" },
     fields,
+    documents,
     autoPlay: true,
-    startDelayMs: 900,
-    stepMs: 600,
+    startDelayMs: 700,
+    stepMs: 650,
     onPausedChange: fn(),
+    onDocumentIndexChange: fn(),
   },
   argTypes: {
     revealed: { control: { type: "range", min: 0, max: fields.length, step: 1 } },
     source: { control: false },
     document: { control: false },
     fields: { control: false },
+    documents: { control: false },
     doneLabel: { control: false },
   },
 } satisfies Meta<typeof SourceMap>;

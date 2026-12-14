@@ -345,3 +345,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   The canvas itself is no longer a tab stop (its cards are).
 - `ContextMenu`, `DropdownMenu`: portalled content carries the trigger's `data-theme` / `data-style`; light values for
   the surface shadow and danger colour.
+- `SourceMap`: `documents` (`SourceMapInput[]`), `documentIndex` / `defaultDocumentIndex` / `onDocumentIndexChange`
+  (a pager while paused), labels `previousDocument`, `nextDocument`, `documentPosition`.
+- `JudgeBracket`: `JudgeEntrant.fails`, `labels.fails`; the answer is focusable and scrolls past 72 px; hovering a match
+  raises it and dims the others.

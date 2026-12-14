@@ -11,7 +11,8 @@ const entrants: JudgeEntrant[] = [
     icon: <ClaudeGlyph />,
     meta: "Sonnet · +18 −4 · 3 files · 42/42 tests",
     summary:
-      "Sends one idempotency key per checkout, so Stripe returns the first charge on a retry instead of making a second one.",
+      "Sends one idempotency key per checkout, so Stripe returns the first charge on a retry instead of making a second.",
+    snippet: "stripe.paymentIntents.create(params, { idempotencyKey: checkout.id })",
   },
   {
     id: "retry-guard",
@@ -19,7 +20,8 @@ const entrants: JudgeEntrant[] = [
     icon: <OpenAIGlyph />,
     meta: "GPT-5 · +9 −1 · 1 file · 41/42 tests",
     summary: "Skips the retry when the first request is still pending.",
-    snippet: "if (pending.has(checkout.id)) return",
+    snippet: "if (pending.has(checkout.id)) return pending.get(checkout.id)",
+    fails: "webhook arrives before the client retry",
   },
   {
     id: "row-lock",
@@ -27,6 +29,7 @@ const entrants: JudgeEntrant[] = [
     icon: <GeminiGlyph />,
     meta: "Gemini · +31 −6 · 4 files · 42/42 tests",
     summary: "Takes a row lock on the order before charging, so two requests can't charge the same order.",
+    snippet: "SELECT … FROM orders WHERE id = $1 FOR UPDATE",
   },
   {
     id: "no-retries",
@@ -35,6 +38,7 @@ const entrants: JudgeEntrant[] = [
     meta: "Grok · +2 −14 · 2 files · 39/42 tests",
     summary: "Turns off automatic retries for payment requests.",
     snippet: "maxNetworkRetries: 0",
+    fails: "3 tests for flaky networks",
   },
   {
     id: "webhook-dedupe",
@@ -43,27 +47,31 @@ const entrants: JudgeEntrant[] = [
     meta: "Sonnet · +24 −3 · 2 files · 42/42 tests",
     summary:
       "Stores every Stripe event id it has handled and ignores repeats, so a replayed webhook can't fulfil an order twice.",
+    snippet: "if (await seen(event.id)) return 200",
   },
   {
     id: "state-machine",
     name: "State machine",
     icon: <OpenAIGlyph />,
     meta: "GPT-5 · +112 −40 · 7 files · 42/42 tests",
-    summary: "Rewrites checkout as a state machine – pending, charged, fulfilled – and only charges from pending.",
+    summary:
+      "Rewrites checkout as a state machine – pending, charged, fulfilled – and only charges from pending. Thorough, but touches seven files and the order model.",
   },
   {
     id: "button-debounce",
     name: "Button debounce",
     icon: <GeminiGlyph />,
     meta: "Gemini · +6 −0 · 1 file · 40/42 tests",
-    summary: "Disables the pay button for two seconds after a click, so a double click sends one request.",
+    summary: "Disables the Pay button for 3 seconds after a click.",
+    fails: "server-side retries still charge twice",
   },
   {
     id: "refund-later",
     name: "Refund later",
     icon: <GrokGlyph />,
     meta: "Grok · +38 −0 · 2 files · 42/42 tests",
-    summary: "Lets duplicates through and refunds the second charge from a nightly job.",
+    summary: "A nightly job finds double charges and refunds the second one.",
+    snippet: "Customers still see two charges until the next morning.",
   },
 ];
 
@@ -89,7 +97,7 @@ const meta = {
     results,
     autoPlay: true,
     initialDecided: 0,
-    startDelay: 1600,
+    startDelay: 1800,
     matchDuration: 1820,
     onDecide: fn(),
     onSelectMatch: fn(),
