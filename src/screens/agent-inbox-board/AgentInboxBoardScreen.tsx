@@ -4,13 +4,12 @@
  * Reuses: screens/_shared/{agent-frame,agent-bits,use-sim-clock}, @/components/{button,icon-button,spinner}, agent-inbox types.
  */
 import { useState, type HTMLAttributes, type ReactNode } from "react";
-import { AlertTriangle, Check, CircleAlert, Columns3, Filter, Inbox, List, Plus, Search, Wrench } from "lucide-react";
+import { Columns3, Filter, Inbox, List, Search, SquareTerminal } from "lucide-react";
+import { Tabs as TabsPrimitive } from "radix-ui";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
-import { Button } from "@/components/button";
 import type { AgentInboxItem, AgentInboxLogEntry } from "@/components/agent-inbox";
 import { AgentFrame, DetailPanel, navSection, type AgentShell } from "../_shared/agent-frame";
-import { Caption, KeyValue, PillTabs, PixelGlyph } from "../_shared/agent-bits";
 import { useSimClock } from "../_shared/use-sim-clock";
 
 export interface BoardTask extends AgentInboxItem {
@@ -66,10 +65,14 @@ export interface AgentInboxBoardLabels {
   view: string;
   /** Shown instead of the board when there are no tasks. */
   empty: string;
+  /** Accessible name of the detail panel (task). */
+  task: string;
   /** Accessible name of the detail tab's close button. */
   closeTab: string;
   /** Accessible name of the detail panel toggle. */
   togglePanel: string;
+  /** Live summary read to screen readers: tasks that need the user, tasks running. */
+  summary: (needs: number, running: number) => string;
 }
 
 const defaultLabels: AgentInboxBoardLabels = {
@@ -90,10 +93,12 @@ const defaultLabels: AgentInboxBoardLabels = {
   failed: "Failed",
   inboxBadge: "",
   tasks: "Tasks",
+  task: "Task",
   view: "View",
   empty: "No tasks yet",
-  closeTab: "Close tab",
-  togglePanel: "Toggle panel",
+  closeTab: "Close {tab}",
+  togglePanel: "Close task",
+  summary: (needs, running) => `${needs} need you, ${running} running`,
 };
 
 /** Board (columns) or list (stacked) layout. */
@@ -148,16 +153,72 @@ export type AgentInboxBoardProps = Omit<AgentInboxBoardScreenProps, "shell">;
 
 const mmss = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}m ${String(Math.floor(s % 60)).padStart(2, "0")}s` : `${Math.floor(s)}s`);
 
-function Glyph({ task }: { task: BoardTask }) {
-  if (task.glyph && task.color) return <PixelGlyph pattern={task.glyph} color={task.color} size={14} />;
-  return <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-subtle" />;
+function Glyph({ task, animate, className }: { task: BoardTask; animate?: boolean; className?: string }) {
+  if (!task.glyph || !task.color) return <span aria-hidden className="size-[6px] shrink-0 rounded-full bg-subtle" />;
+  const rows = task.glyph;
+  return (
+    <span aria-hidden className={cn("grid size-[12.8px] shrink-0 grid-cols-[repeat(3,3.41px)] grid-rows-[repeat(3,3.41px)] gap-[1.28px]", className)}>
+      {animate && <style href="ui-aib-pixel" precedence="default">{"@keyframes ui-aib-pixel{0%,100%{opacity:1}50%{opacity:.25}}"}</style>}
+      {[0, 1, 2].flatMap((y) =>
+        [0, 1, 2].map((x) =>
+          rows[y]?.[x] === "1" ? (
+            <i
+              key={`${x}-${y}`}
+              className={cn("block rounded-[0.85px]", animate && "animate-[ui-aib-pixel_1.2s_ease-in-out_infinite_both]")}
+              style={{ background: task.color, animationDelay: animate ? `${(x + y) * 0.12}s` : undefined }}
+            />
+          ) : (
+            <span key={`${x}-${y}`} />
+          ),
+        ),
+      )}
+    </span>
+  );
 }
 
-function StatusIcon({ s }: { s: BoardTask["status"] }) {
-  if (s === "waiting") return <AlertTriangle className="size-3.5 text-warning" fill="currentColor" strokeWidth={1} />;
-  if (s === "failed") return <CircleAlert className="size-3.5 text-danger" fill="currentColor" strokeWidth={1} />;
-  if (s === "running") return <span className="size-3.5 animate-spin rounded-full border-2 border-info border-r-transparent" />;
-  return <span className="inline-flex size-3.5 items-center justify-center rounded-full border border-success"><span className="size-1.5 rounded-full bg-success" /></span>;
+const STATUS_COLOR = { waiting: "#e6c24d", failed: "#ff6b5f", running: "#4fb0fe", done: "#5fc88a" } as const;
+
+function StatusIcon({ s, className }: { s: BoardTask["status"]; className?: string }) {
+  const color = STATUS_COLOR[s];
+  const base = cn("shrink-0", s === "running" ? "size-[15.4px]" : "size-[13.65px]", className);
+  const tint = { color };
+  if (s === "waiting")
+    return (
+      <svg aria-hidden viewBox="0 0 16 16" className={base} style={tint} fill="currentColor">
+        <path fillRule="evenodd" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" d="M8 1.8 15 14H1Zm-.7 4.4v3.8h1.4V6.2Zm0 5v1.4h1.4v-1.4Z" />
+      </svg>
+    );
+  if (s === "failed")
+    return (
+      <svg aria-hidden viewBox="0 0 16 16" className={base} style={tint}>
+        <circle cx="8" cy="8" r="7" fill="currentColor" />
+        <path d="M8 4.5v4M8 11h.01" stroke="#1b1b1e" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+      </svg>
+    );
+  if (s === "running")
+    return (
+      <svg aria-hidden viewBox="0 0 16 16" className={cn(base, "animate-[spin_0.9s_linear_infinite]")} style={tint} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <circle cx="8" cy="8" r="6" opacity=".25" />
+        <path d="M14 8a6 6 0 0 0-6-6" />
+      </svg>
+    );
+  return (
+    <svg aria-hidden viewBox="0 0 16 16" className={base} style={tint}>
+      <circle cx="8" cy="8" r="7" fill="currentColor" />
+      <path d="m5 8.2 2 2 4-4.2" stroke="#1b1b1e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </svg>
+  );
+}
+
+const focusRing = "outline-none focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60";
+
+function DetailRow({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex h-[30.3px] items-center text-[13.77px]">
+      <dt className="w-[80.2px] shrink-0 text-subtle">{label}</dt>
+      <dd className="flex min-w-0 flex-1 items-center gap-[8.5px] text-fg [&_svg]:shrink-0">{children}</dd>
+    </div>
+  );
 }
 
 /** Agent inbox board screen. */
@@ -211,106 +272,132 @@ function useBoardParts({
 
   const panel = cur ? (
         <DetailPanel
+          name={labels.task}
           tab={cur.title}
           tabIcon={<Inbox />}
           onClose={onCloseDetail && (() => onCloseDetail(cur.id, cur))}
           onTogglePanel={onTogglePanel}
           labels={{ closeTab: labels.closeTab, togglePanel: labels.togglePanel }}
+          className="px-[8.53px]"
         >
-          <h2 className="text-[1.0625rem] font-medium leading-6 text-fg">{cur.title}</h2>
-          <p className="mt-1 text-[0.875rem] leading-6 text-muted">{cur.description}</p>
-          {onOpen && (
-            <div className="mt-3 flex gap-2">
-              <Button variant="secondary" size="sm" onClick={() => onOpen(cur.id, cur)}>{labels.open}</Button>
+          <h2 className="mt-[7.9px] text-[15.89px] font-medium leading-[22.2px] text-fg">{cur.title}</h2>
+          <p className="mt-[9.4px] text-[13.77px] leading-[21.3px] text-fg-soft">{cur.description}</p>
+          {(onOpen || (cur.status === "waiting" && cur.approval)) && (
+            <div className="mt-[14.2px] flex gap-[10.24px]">
+              {onOpen && (
+                <button type="button" onClick={() => onOpen(cur.id, cur)} className={cn("h-[29.9px] rounded-[8.5px] bg-surface px-[11.95px] text-[13.24px] font-medium text-fg ring-card transition-colors hover:bg-white/5", focusRing)}>{labels.open}</button>
+              )}
+              {cur.status === "waiting" && cur.approval && (
+                <>
+                  <button type="button" onClick={() => decide("running", onApprove)} className={cn("h-[29.9px] rounded-[8.5px] bg-fg px-[11.95px] text-[13.24px] font-medium text-surface transition-colors hover:bg-white", focusRing)}>{labels.approve}</button>
+                  <button type="button" onClick={() => decide("failed", onReject)} className={cn("h-[29.9px] rounded-[8.5px] bg-surface px-[11.95px] text-[13.24px] font-medium text-fg ring-card transition-colors hover:bg-white/5", focusRing)}>{labels.reject}</button>
+                </>
+              )}
             </div>
           )}
-          {cur.status === "waiting" && cur.approval && (
-            <div className="mt-3 flex gap-2">
-              <Button variant="secondary" size="sm" onClick={() => decide("running", onApprove)}>{labels.approve}</Button>
-              <Button variant="ghost" size="sm" onClick={() => decide("failed", onReject)}>{labels.reject}</Button>
-            </div>
-          )}
-          <div className="mt-4">
-            <KeyValue label={labels.status}>
-              <span className="inline-flex items-center gap-2"><StatusIcon s={cur.status} />{cur.statusText}<span className="text-[#909096]">{time(cur)}</span></span>
-            </KeyValue>
-            <KeyValue label={labels.agent}>
-              <span className="inline-flex items-center gap-2"><Glyph task={cur} />{cur.agent}</span>
-            </KeyValue>
-            <KeyValue label={labels.sources}>
-              <span className="inline-flex items-center gap-2"><Search className="size-3.5 text-muted" />{labels.read(cur.searches ?? 0)}</span>
-            </KeyValue>
-            <KeyValue label={labels.tools}>
-              <span className="inline-flex items-center gap-2"><Wrench className="size-3.5 text-muted" />{labels.calls(cur.toolCalls ?? 0)}</span>
-            </KeyValue>
-          </div>
+          <dl className="mt-[20.8px]">
+            <DetailRow label={labels.status}>
+              <StatusIcon s={cur.status} />
+              <span>{cur.statusText}</span>
+              <span className="tabular-nums text-faint">{time(cur)}</span>
+            </DetailRow>
+            <DetailRow label={labels.agent}>
+              <Glyph task={cur} className="ml-[1.7px] mr-[2.6px]" />
+              <span>{cur.agent}</span>
+            </DetailRow>
+            <DetailRow label={labels.sources}>
+              <Search className="size-[13.65px] stroke-[1.5] text-subtle" />
+              <span className="tabular-nums">{labels.read(cur.searches ?? 0)}</span>
+            </DetailRow>
+            <DetailRow label={labels.tools}>
+              <SquareTerminal className="size-[13.65px] stroke-[1.5] text-subtle" />
+              <span className="tabular-nums">{labels.calls(cur.toolCalls ?? 0)}</span>
+            </DetailRow>
+          </dl>
           {cur.log && (
             <>
-              <Caption className="mt-5" count={cur.log.length}>{labels.whatItDid}</Caption>
-              <ul className="mt-2 rounded-lg border border-line bg-sunken px-3 py-2">
-                {cur.log.map((l, i) => (
-                  <li key={l.id} className="flex items-start gap-2.5 py-1 text-[0.875rem] leading-5 text-fg">
-                    <span className={cn("mt-2 size-1 shrink-0 rounded-full", i === cur.log!.length - 1 ? "bg-fg" : "bg-subtle")} />
-                    <span className="flex-1">{l.text}</span>
-                    <span className="shrink-0 text-[0.8125rem] text-[#909096]">{l.time}</span>
+              <h3 className="mt-[20.3px] flex items-center gap-[6px] text-[12.71px] font-medium leading-[16px] text-subtle">
+                {labels.whatItDid}
+                <span className="font-normal tabular-nums text-faint">{cur.log.length}</span>
+              </h3>
+              <ol className="mt-[14.2px] flex flex-col gap-[10.24px] rounded-[10.24px] bg-white/3 pb-[13.4px] pl-[29px] pr-[15.4px] pt-[12.2px]">
+                {cur.log.map((l) => (
+                  <li key={l.id} className="flex items-start gap-[20.5px] text-[13.77px] leading-[21.3px]">
+                    <span className="min-w-0 flex-1 text-fg-soft">{l.text}</span>
+                    <time className="shrink-0 text-faint">{l.time}</time>
                   </li>
                 ))}
-              </ul>
+              </ol>
             </>
           )}
         </DetailPanel>
   ) : null;
 
+  const headBtn = cn("inline-flex h-[29.9px] items-center gap-[6px] rounded-[8.5px] text-[13.77px] transition-colors [&_svg]:size-[16.2px] [&_svg]:stroke-[1.5]", focusRing);
   const main = (
-      <div className="flex h-full flex-col">
-        <header className="flex h-[2.875rem] shrink-0 items-center gap-2 px-3 @max-[52rem]/main:h-auto @max-[52rem]/main:flex-wrap @max-[52rem]/main:py-1.5">
-          <PillTabs
-            value={filter}
-            onValueChange={setFilter}
-            aria-label={labels.tasks}
-            className="@max-[52rem]/main:flex-wrap"
-            tabs={tabs.map((x) => ({ id: x.id, label: x.label, count: x.count }))}
-          />
-          <div className="ml-auto flex items-center gap-1.5 @max-[52rem]/main:flex-wrap">
-            {onAgentsFilter && <button type="button" onClick={onAgentsFilter} className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[0.875rem] text-muted hover:bg-white/[0.05] hover:text-fg"><Filter className="size-4 stroke-[1.5]" />{labels.agents}</button>}
-            <div role="group" aria-label={labels.view} className="flex gap-0.5">
+      <div className="relative flex h-full flex-col">
+        <span role="status" className="sr-only">{labels.summary(items.filter((x) => x.status === "waiting" || x.status === "failed").length, items.filter((x) => x.status === "running").length)}</span>
+        <header className="flex h-[51.2px] shrink-0 items-center gap-[8.5px] px-[12.8px] @max-[52rem]/main:h-auto @max-[52rem]/main:flex-wrap @max-[52rem]/main:py-1.5">
+          <TabsPrimitive.Root value={filter} onValueChange={setFilter}>
+            <TabsPrimitive.List aria-label={labels.tasks} className="flex items-center @max-[52rem]/main:flex-wrap">
+              {tabs.map((x) => (
+                <TabsPrimitive.Trigger
+                  key={x.id}
+                  value={x.id}
+                  aria-controls={undefined}
+                  className={cn("inline-flex h-[34.1px] items-center gap-[6px] whitespace-nowrap rounded-[8.5px] px-[12.8px] text-[13.77px] text-subtle transition-colors hover:text-fg data-[state=active]:bg-white/6 data-[state=active]:font-medium data-[state=active]:text-fg", focusRing)}
+                >
+                  {x.label}
+                  <span className="text-[12.71px] font-normal tabular-nums text-faint">{x.count}</span>
+                </TabsPrimitive.Trigger>
+              ))}
+            </TabsPrimitive.List>
+          </TabsPrimitive.Root>
+          <div className="ml-auto flex items-center gap-[3.4px] @max-[52rem]/main:flex-wrap">
+            {onAgentsFilter && <button type="button" onClick={onAgentsFilter} className={cn(headBtn, "px-[11.1px] text-subtle hover:text-fg")}><Filter /><span>{labels.agents}</span></button>}
+            <div role="radiogroup" aria-label={labels.view} className="flex gap-[1.7px]">
               {([["board", Columns3, labels.board], ["list", List, labels.list]] as const).map(([id, Icon, label]) => (
-                <button key={id} type="button" aria-label={label} aria-pressed={view === id} onClick={() => setView(id)} className={cn("inline-flex size-7 items-center justify-center rounded-md text-muted hover:text-fg", view === id && "bg-raised text-fg")}>
-                  <Icon className="size-4 stroke-[1.5]" />
+                <button key={id} type="button" role="radio" aria-label={label} aria-checked={view === id} onClick={() => setView(id)} className={cn(headBtn, "w-[29.9px] justify-center rounded-[7.7px]", view === id ? "bg-white/6 text-fg" : "text-subtle hover:text-fg")}>
+                  <Icon />
                 </button>
               ))}
             </div>
-            {onNewTask && <Button variant="primary" size="sm" leadingIcon={<Plus />} onClick={onNewTask}>{labels.newTask}</Button>}
+            {onNewTask && <button type="button" onClick={onNewTask} className={cn(headBtn, "ml-[5.1px] bg-fg px-[12.8px] font-medium text-surface hover:bg-white [&_svg]:size-[14.5px] [&_svg]:stroke-[2]")}><svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M8 3v10M3 8h10" /></svg><span>{labels.newTask}</span></button>}
           </div>
         </header>
-        <div className={cn("flex min-h-0 flex-1 gap-3 overflow-y-auto px-3 pb-3 pt-1", view === "list" ? "flex-col" : "@max-[52rem]/main:flex-wrap @max-[52rem]/main:content-start")}>
+        <div className={cn("mt-[1.7px] flex min-h-0 flex-1 gap-[11.1px] overflow-y-auto px-[12.8px] pb-[12.8px]", view === "list" ? "flex-col" : "@max-[52rem]/main:flex-wrap @max-[52rem]/main:content-start")}>
           {tasks.length === 0 && <div className="w-full px-3 py-6 text-center text-[0.875rem] text-muted">{labels.empty}</div>}
           {cols.map((c) => {
             const list = items.filter((x) => c.statuses.includes(x.status));
+            const head = c.id === "needs" || c.id === "needs-you" ? "waiting" : c.id === "running" ? "running" : "done";
             return (
-              <section key={c.id} aria-label={c.label} className={cn("self-start rounded-xl border border-line bg-[#141416]", view === "board" ? "w-[16.5625rem] shrink-0 @max-[52rem]/main:max-w-full @max-[52rem]/main:grow" : "w-full")}>
-                <header className="flex h-9 items-center justify-between px-3 text-[0.75rem] tracking-wide text-muted">
-                  <span className="inline-flex w-4 justify-center">{(c.id === "needs" || c.id === "needs-you") ? <AlertTriangle className="size-3.5 text-warning" fill="currentColor" strokeWidth={1} /> : c.id === "running" ? <StatusIcon s="running" /> : <StatusIcon s="done" />}</span>
-                  <span className="uppercase">{c.label}</span>
-                  <span className="rounded-md bg-raised px-1.5 text-[0.75rem] leading-[1.125rem] text-muted">{list.length}</span>
+              <section key={c.id} aria-label={c.label} className={cn("self-start rounded-[14.5px] bg-white/3", view === "board" ? "w-[268.8px] shrink-0 @max-[52rem]/main:max-w-full @max-[52rem]/main:grow" : "w-full")}>
+                <header className="grid h-[42.7px] grid-cols-[1fr_auto_1fr] items-center px-[12.8px] pt-[5.1px]">
+                  <StatusIcon s={head} className="size-[13.65px] justify-self-start" />
+                  <span className="text-[11.66px] font-medium uppercase tracking-[0.93px] text-subtle">{c.label}</span>
+                  <span className="inline-flex h-[21px] items-center justify-center justify-self-end rounded-[6px] bg-white/6 px-[4.27px] text-[12.19px] tabular-nums text-subtle">{list.length}</span>
                 </header>
-                <ul className="flex flex-col gap-1.5 p-1.5 pt-0">
+                <ul className="flex flex-col gap-[6px] px-[4.27px] pb-[6px]">
                   {list.map((x) => (
-                    <li key={x.id}>
+                    <li key={x.id} className="relative h-[125.4px] rounded-[10.24px] bg-surface ring-card [--in-y:8px] animate-[ui-in_0.42s_cubic-bezier(0.22,1,0.36,1)_both]">
                       <button
                         type="button"
                         aria-pressed={x.id === sel}
+                        aria-label={`${x.title} – ${x.statusText ?? x.status}${x.agent ? `, ${x.agent}` : ""}`}
                         onClick={() => choose(x)}
-                        className={cn("w-full rounded-lg border bg-[#18181a] px-3 py-2.5 text-left transition-colors hover:bg-[#1d1d1f]", x.id === sel ? "border-line-strong" : "border-line")}
+                        className={cn("absolute inset-0 flex flex-col rounded-[10.24px] pl-[17px] pr-[14.5px] pt-[14.5px] text-left transition-colors hover:bg-white/3", focusRing, x.id === sel && "ring-1 ring-inset ring-white/14")}
                       >
-                        <div className="flex items-center gap-2 text-[0.875rem] font-medium text-fg"><Glyph task={x} />{x.title}</div>
-                        <p className="mt-1.5 line-clamp-2 text-[0.8125rem] leading-[1.1875rem] text-muted">{x.description}</p>
-                        <div className="mt-2 flex items-center gap-1.5 text-[0.8125rem] text-fg">
-                          <StatusIcon s={x.status} />
-                          {time(x)}
-                          <span className="ml-auto flex items-center gap-2 text-[#909096]">{x.searches !== undefined && <span className="inline-flex items-center gap-1"><Search className="size-3" />{x.searches}</span>}{x.searches !== undefined && x.toolCalls !== undefined && <span className="h-4 w-px bg-line" />}{x.toolCalls !== undefined && <span className="inline-flex items-center gap-1"><Wrench className="size-3" />{x.toolCalls}</span>}</span>
-                        </div>
+                        <span className="flex items-center gap-[10.24px] text-[13.77px] font-medium leading-[17px] text-fg"><Glyph task={x} animate={x.status === "running"} />{x.title}</span>
+                        <span className="mt-[8.9px] line-clamp-3 block pl-[23px] text-[13.24px] leading-[20px] text-subtle">{x.description}</span>
                       </button>
+                      <div className="pointer-events-none absolute left-[40.1px] right-[14.5px] top-[93px] flex h-[16.2px] items-center gap-[7.7px] text-[13.24px] text-fg-soft">
+                        <StatusIcon s={x.status} />
+                        <span className={cn(x.status !== "failed" && "tabular-nums")}>{time(x)}</span>
+                        <span className="ml-auto flex items-center gap-[8.5px] text-[12.71px] tabular-nums text-faint">
+                          {x.searches !== undefined && <span className="inline-flex items-center gap-[4.27px]"><Search className="size-[12.8px] stroke-[1.5]" />{x.searches}</span>}
+                          {x.toolCalls !== undefined && <span className="inline-flex items-center gap-[4.27px] pl-[8.5px] [box-shadow:-0.85px_0_0_0_rgb(255_255_255/0.14)]"><SquareTerminal className="size-[12.8px] stroke-[1.5]" />{x.toolCalls}</span>}
+                        </span>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -340,6 +427,7 @@ export function AgentInboxBoardScreen({ shell, live = true, ...props }: AgentInb
       ]}
       asideWidth={366}
       aside={panel}
+      asideName={labels.task}
     >
       {main}
     </AgentFrame>
@@ -360,5 +448,4 @@ export function AgentInboxBoard({ live = false, className, ...props }: AgentInbo
     </div>
   );
 }
-void Check;
 export type { ReactNode };

@@ -6,7 +6,7 @@ import { AgentInboxBoardScreen, type BoardTask, type InboxBoardView } from "./Ag
 const tasks: BoardTask[] = [
   {
     id: "migrate", title: "Migrate users table", description: "Split users into accounts and profiles on Postgres 17. The dry run on staging passed.", status: "waiting",
-    elapsedSeconds: 356, waitingSeconds: 372, searches: 9, toolCalls: 14, glyph: ["101", "000", "101"], color: "#3b82f6", agent: "Builder", statusText: "Waiting for you",
+    elapsedSeconds: 356, waitingSeconds: 372, searches: 9, toolCalls: 14, glyph: ["111", "010", "101"], color: "#0190fe", agent: "Builder", statusText: "Waiting for you",
     approval: { approveLabel: "Approve", rejectLabel: "Reject" },
     log: [
       { id: "l1", text: "Read the schema and 14 migrations", time: "6m ago" },
@@ -15,12 +15,12 @@ const tasks: BoardTask[] = [
       { id: "l4", text: "Wants to run it on production", time: "1m ago" },
     ],
   },
-  { id: "crm", title: "Clean up CRM contacts", description: "Matched 1,312 likely duplicates, then the merge hit the API rate limit.", status: "failed", searches: 2, toolCalls: 6, glyph: ["010", "111", "010"], color: "#2cb59a", agent: "Builder", statusText: "Failed" },
-  { id: "review", title: "Review PR #482", description: "Billing webhooks: reading the diff and the test run, writing review comments.", status: "running", elapsedSeconds: 220, searches: 12, toolCalls: 21, glyph: ["111", "111", "111"], color: "#8b5cf6", agent: "Builder", statusText: "Running" },
-  { id: "notes", title: "Release notes v2.4", description: "Grouping 23 merged pull requests into features and fixes.", status: "running", elapsedSeconds: 78, searches: 23, toolCalls: 5, glyph: ["111", "111", "111"], color: "#e0457b", agent: "Builder", statusText: "Running" },
-  { id: "deps", title: "Dependency audit", description: "Checking 214 packages for known vulnerabilities and outdated versions.", status: "running", elapsedSeconds: 42, searches: 3, toolCalls: 4, glyph: ["111", "111", "111"], color: "#2cb59a", agent: "Builder", statusText: "Running" },
-  { id: "digest", title: "Weekly metrics digest", description: "Pulled numbers from three dashboards and posted the summary.", status: "done", elapsedSeconds: 252, searches: 3, toolCalls: 8, glyph: ["101", "000", "101"], color: "#e0457b", agent: "Builder", statusText: "Done" },
-  { id: "onboarding", title: "Onboarding emails", description: "Rewrote the three welcome emails in the brand voice and queued them for review.", status: "done", elapsedSeconds: 423, searches: 5, toolCalls: 11, glyph: ["101", "000", "101"], color: "#e0457b", agent: "Builder", statusText: "Done" },
+  { id: "crm", title: "Clean up CRM contacts", description: "Matched 1,312 likely duplicates, then the merge hit the API rate limit.", status: "failed", searches: 2, toolCalls: 6, glyph: ["010", "111", "010"], color: "#13b3a0", agent: "Ops", statusText: "Failed" },
+  { id: "review", title: "Review PR #482", description: "Billing webhooks: reading the diff and the test run, writing comments.", status: "running", elapsedSeconds: 220, searches: 12, toolCalls: 21, glyph: ["111", "111", "111"], color: "#a651f0", agent: "Reviewer", statusText: "Running" },
+  { id: "notes", title: "Release notes v2.4", description: "Grouping 23 merged pull requests into features and fixes.", status: "running", elapsedSeconds: 78, searches: 23, toolCalls: 5, glyph: ["111", "111", "111"], color: "#ee3e9e", agent: "Writer", statusText: "Running" },
+  { id: "deps", title: "Dependency audit", description: "Checking 214 packages for known vulnerabilities and outdated majors.", status: "running", elapsedSeconds: 42, searches: 3, toolCalls: 4, glyph: ["111", "111", "111"], color: "#13b3a0", agent: "Ops", statusText: "Running" },
+  { id: "digest", title: "Weekly metrics digest", description: "Pulled numbers from three dashboards and posted the summary to #metrics.", status: "done", elapsedSeconds: 252, searches: 3, toolCalls: 8, glyph: ["111", "010", "101"], color: "#ee3e9e", agent: "Writer", statusText: "Done" },
+  { id: "onboarding", title: "Onboarding emails", description: "Rewrote the three welcome emails in the brand voice and scheduled them.", status: "done", elapsedSeconds: 423, searches: 5, toolCalls: 11, glyph: ["111", "010", "101"], color: "#ee3e9e", agent: "Writer", statusText: "Done" },
 ];
 
 const meta = {
@@ -129,6 +129,8 @@ export const Translated: Story = {
       failed: "Falhou",
       inboxBadge: "2",
       tasks: "Tarefas",
+      task: "Tarefa",
+      summary: (needs: number, running: number) => `${needs} precisam de si, ${running} em curso`,
       view: "Vista",
       empty: "Sem tarefas",
       closeTab: "Fechar separador",

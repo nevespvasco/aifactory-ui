@@ -75,6 +75,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 
 ### Changed defaults (labels, timing)
 
+- `AgentInboxBoardScreen`: new optional `labels.task` (name of the detail panel) and `labels.summary(needs, running)` (screen-reader summary); the defaults of `labels.closeTab` ("Close {tab}") and `labels.togglePanel` ("Close task") follow the reference; the board/list switch is a `radiogroup`; the layout uses the reference sizes, so the screen is slightly denser.
 - Agent screens (`AgentFrame`, `DetailPanel`): `resizable` is on by default (sidebar and aside resize separators); `labels.closeTab` is "Close {tab}"; the toggle label is "Close step" (activity) / "Close memory" (memory). New optional props: `asideName`/`name`, `PillTab.countLabel`, `MemoryGroup.accent`/`icon`, memory `onAppliesToPress`, activity `onOpenTask`, labels `show`, `savedCount`, `groupCount`, `groupCountOne`, `detail`, `openTask`.
 - `ApprovalGates`: `previousGate` / `nextGate` read "Previous request" / "Next request"; `added` / `removed` read "Added:" / "Removed:".
 - `RateLimitPlanner`: `startTime` label is the run name.
