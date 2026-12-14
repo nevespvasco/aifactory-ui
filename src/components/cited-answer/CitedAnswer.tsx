@@ -2,7 +2,6 @@ import { Fragment, useEffect, useRef, useState, type HTMLAttributes, type ReactN
 import { ArrowRight, ArrowUpRight, Check, Copy, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-const EASE_CSS = [0.25, 0.1, 0.25, 1] as const;
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -78,7 +77,7 @@ export interface CitedAnswerProps extends Omit<HTMLAttributes<HTMLElement>, "chi
   defaultSelected?: string | null;
   /** Fired when a source is opened or closed. */
   onSelectedChange?: (id: string | null) => void;
-  /** Plays the self-running demo of the recording: after 0.7 s the first citation is traced, as if hovered. */
+  /** Plays the self-running demo of the recording: after 0.7 s the first citation is traced, as if hovered; at 3.3 s it is let go and at 3.8 s the second source opens (uncontrolled only). */
   demo?: boolean;
   /** Label of the follow-up action. Hidden when omitted. */
   followUpLabel?: string;
@@ -101,7 +100,7 @@ const defaultLabels: CitedAnswerLabels = {
   openSource: "Open source",
   copyQuote: "Copy quote",
   copied: "Copied",
-  quoteFrom: "",
+  quoteFrom: "Quote from ",
   backed: (backed, total) => (
     <>
       {backed} of {total} sentences backed by a source
@@ -110,8 +109,8 @@ const defaultLabels: CitedAnswerLabels = {
 };
 
 const tileTones = {
-  neutral: "bg-fill text-fg-soft",
-  green: "bg-[#7dcf9f]/16 text-[#7dcf9f]",
+  neutral: "bg-fill text-fg-soft light:text-black/55",
+  green: "bg-[#7dcf9f]/16 text-[#7dcf9f] light:bg-[#1e8a4f]/6 light:text-[#1e8a4f]",
   blue: "bg-info-bg text-info",
   amber: "bg-warning-bg text-warning",
 };
@@ -133,8 +132,8 @@ function Favicon({ source, className }: { source: CitedSource; className?: strin
 
 const SWAP_IN = "animate-[ui-in_0.32s_ease_both] [--in-blur:2px] [--in-y:0px] motion-reduce:animate-none";
 const SWAP_OUT = "animate-[ui-out_0.22s_ease_both] [--out-blur:2px] motion-reduce:animate-none";
-const HL = "bg-[#4d8dff]/14 text-white";
-const PANEL_HL = "bg-[#4d8dff]/24 text-white/90";
+const HL = "bg-[#4d8dff]/14 text-white light:bg-[#3883e8]/9";
+const PANEL_HL = "bg-[#4d8dff]/24 text-white/90 light:bg-[#3883e8]/16";
 const ACTION = "flex h-7 items-center gap-1.5 rounded-[6px] pl-2 pr-[11px] text-[13px] font-medium transition-colors active:scale-[0.97]";
 
 /** Answer whose sentences link to numbered sources, with an inline quote panel. */
@@ -194,10 +193,19 @@ export function CitedAnswer({
     if (!demo) return;
     const first = paragraphs.flatMap((p, pi) => p.map((seg, si) => ({ seg, at: `${pi}.${si}` }))).find((x) => x.seg.sources?.length);
     if (!first) return;
-    const id = setTimeout(() => {
-      if (!touched.current) setHover({ id: first.seg.sources![0], at: first.at });
-    }, 700);
-    return () => clearTimeout(id);
+    const next = sources[1] ?? sources[0];
+    const steps = [
+      setTimeout(() => {
+        if (!touched.current) setHover({ id: first.seg.sources![0], at: first.at });
+      }, 700),
+      setTimeout(() => {
+        if (!touched.current) setHover(null);
+      }, 3300),
+      setTimeout(() => {
+        if (!touched.current && selected === undefined && next) setOpen(next.id);
+      }, 3800),
+    ];
+    return () => steps.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [demo]);
 
@@ -226,7 +234,7 @@ export function CitedAnswer({
     if (last.current.key !== footKey) {
       setGhost(last.current);
       clearTimeout(ghostTimer.current);
-      ghostTimer.current = setTimeout(() => setGhost(null), 220);
+      ghostTimer.current = setTimeout(() => setGhost(null), 260);
       last.current = { key: footKey, node: foot };
     } else last.current.node = foot;
   });
@@ -240,7 +248,7 @@ export function CitedAnswer({
         <header className="flex h-[15px] items-center">
           <span className="mr-[9px] ml-px flex">
             {sources.map((s, i) => (
-              <Favicon key={s.id} source={s} className={cn("[box-shadow:0_0_0_1.5px_#1c1c1e]", i > 0 && "-ml-0.5")} />
+              <Favicon key={s.id} source={s} className={cn("[box-shadow:0_0_0_1.5px_#1c1c1e] light:[box-shadow:0_0_0_1.5px_#fff]", i > 0 && "-ml-0.5")} />
             ))}
           </span>
           {summaryParts.map((part, i) => (
@@ -278,8 +286,8 @@ export function CitedAnswer({
                               {...hoverProps(id, at)}
                               className={cn(
                                 "ml-[3px] inline-flex size-4 items-center justify-center rounded-[4px] align-text-top tabular-nums text-[10px] font-medium leading-none ring-inset-soft [transition:opacity_0.2s_ease,color_0.16s_ease,background-color_0.16s_ease]",
-                                mine ? "bg-white/14 text-white/90" : "bg-fill text-fg-soft",
-                                active && !mine && "opacity-50",
+                                mine ? "bg-white/14 text-fg light:bg-black/10" : "bg-fill text-fg-soft",
+                                hover && !mine && "opacity-50",
                               )}
                             >
                               {num(id)}
@@ -309,8 +317,8 @@ export function CitedAnswer({
                   {...hoverProps(s.id, null)}
                   className={cn(
                     "flex h-7 items-center gap-[0.4375rem] rounded-[6px] pl-[0.4375rem] pr-2 text-[0.75rem] font-medium ring-inset-soft [transition:opacity_0.2s_ease,color_0.14s_ease,background-color_0.14s_ease] active:scale-[0.98]",
-                    mine ? cn(picked ? "bg-white/8" : "bg-white/4", "text-white/90") : "text-fg-soft",
-                    active && !mine && "opacity-50",
+                    mine ? cn(picked ? "bg-fill" : "bg-white/4", "text-fg") : "text-fg-soft",
+                    hover && !mine && "opacity-50",
                   )}
                 >
                   <Favicon source={s} />
@@ -328,10 +336,10 @@ export function CitedAnswer({
               key="panel"
               role="region"
               aria-label={t.sourcePanel(openSource.name, openSource.title, num(openSource.id))}
-              initial={reduce ? false : { height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1, transition: { height: { duration: 0.38, ease: [0.22, 1, 0.36, 1] }, opacity: { duration: 0.32, delay: 0.08, ease: EASE_CSS } } }}
+              initial={reduce ? false : { height: 0 }}
+              animate={{ height: "auto", transition: { height: { duration: 0.42, ease: [0.22, 1, 0.36, 1] } } }}
               exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } }}
-              className="overflow-clip [overflow-clip-margin:3px]"
+              className="overflow-clip [overflow-clip-margin:3px] [transition:opacity_0.32s_ease_0.08s] starting:opacity-0"
             >
               <div className="pt-3"><section key={openSource.id} className="animate-[ui-in_0.32s_ease_both] rounded-[8px] bg-surface p-3 normal-nums ring-card [--in-blur:2px] [--in-y:0px] motion-reduce:animate-none">
                 <div className="flex h-4 items-center gap-2">

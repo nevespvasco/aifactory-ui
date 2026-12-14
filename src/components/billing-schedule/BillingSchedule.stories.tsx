@@ -23,6 +23,13 @@ const timingOptions: BillingOption[] = [
 const products: BillingProduct[] = [
   { id: "setup", name: "Set-up fee", price: 4999, repeats: "once", timing: "advance" },
 ];
+const catalog: BillingProduct[] = [
+  { id: "setup", name: "Set-up fee", price: 4999, repeats: "once", timing: "advance" },
+  { id: "platform", name: "Platform licence", price: 1200, repeats: "monthly", timing: "advance" },
+  { id: "support", name: "Premium support", price: 350, repeats: "monthly", timing: "advance" },
+  { id: "seats", name: "Extra seats (10)", price: 240, repeats: "monthly", timing: "advance" },
+  { id: "workshop", name: "Onboarding workshop", price: 1500, repeats: "once", timing: "advance" },
+];
 
 const meta = {
   title: "Forms/Billing Schedule",
@@ -37,6 +44,9 @@ const meta = {
     repeatOptions,
     timingOptions,
     products,
+    catalog,
+    newDiscount: 10,
+    newMinimum: 10000,
     currency: "USD",
     disabled: false,
     onStartDateChange: fn(),
@@ -69,6 +79,10 @@ export const Overview: Story = {
         products={items}
         onStartDateChange={(d) => { setStartDate(d); args.onStartDateChange?.(d); }}
         onDurationChange={(d) => { setDuration(d); args.onDurationChange?.(d); }}
+        onAddProduct={(p) => {
+          if (p) setItems((list) => [...list, { ...p, id: `${p.id}-${Date.now().toString(36)}` }]);
+          args.onAddProduct?.(p);
+        }}
         onRemoveProduct={(id, p) => {
           setItems((list) => list.filter((x) => x.id !== id));
           args.onRemoveProduct?.(id, p);
@@ -142,6 +156,22 @@ export const Translated: Story = {
       addMinimum: "Adicionar mínimo",
       firstInvoice: "Primeira fatura",
       phaseTotal: "Total da fase",
+      chooseStartDate: "Escolher a data de início",
+      previousMonth: "Mês anterior",
+      nextMonth: "Mês seguinte",
+      weekdays: ["Se", "Te", "Qu", "Qu", "Se", "Sá", "Do"],
+      discount: "Desconto",
+      discountScope: "Toda a fase",
+      discountPercent: "Percentagem de desconto",
+      off: "de desconto",
+      removeDiscount: "Remover desconto",
+      minimum: "Compromisso mínimo",
+      minimumScope: "Por fase",
+      minimumAmount: "Valor mínimo",
+      minimumWord: "mínimo",
+      removeMinimum: "Remover mínimo",
+      minimumApplies: "Aplica-se o mínimo",
+      catalogDetail: (price, repeats) => `${price} · ${repeats}`,
     },
   },
 };

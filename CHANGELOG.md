@@ -315,3 +315,9 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `MeteringChart`: the section is named by its heading (`aria-labelledby`). `Pagination`: focus returns to the clicked
   page button after the re-render. `AutonomyDial`: rows move between groups with a CSS FLIP and keep the lock button's
   focus.
+- `BillingSchedule`: `catalog`, `onAddProduct(product?)`, `discount` / `defaultDiscount` / `onDiscountChange`,
+  `minimum` / `defaultMinimum` / `onMinimumChange` (opt-in via `newDiscount` / `newMinimum`); a calendar popover
+  replaces the native date input; new calendar, discount and minimum labels; `labels.to` is deprecated.
+- `Dialog`: `modal={false}` now renders (the scrim is the dialog element); scrim and panel motion are the dialog's own
+  keyframes, with light values.
+- `CitedAnswer`: other citations dim only while one is hovered; `labels.quoteFrom` defaults to "Quote from ".

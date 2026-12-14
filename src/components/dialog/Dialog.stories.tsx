@@ -17,7 +17,8 @@ type Story = StoryObj<typeof meta>;
 
 const field =
   "w-full rounded-[8px] bg-raised px-2.5 text-[13px] text-white/90 outline-none transition-shadow duration-[140ms] ease-[ease] placeholder:text-subtle " +
-  "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14)] focus-visible:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.3)]";
+  "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14)] focus-visible:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.3)] " +
+  "light:bg-surface light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.12),0_1px_2px_0_rgb(0_0_0/0.04)] light:focus-visible:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.3)]";
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   <label className="block [&+&]:mt-3.5">
@@ -34,20 +35,34 @@ const Glyph = ({ color, skip }: { color: string; skip?: number[] }) => (
   <span aria-hidden className="relative size-3 shrink-0">
     {cells.map(([x, y], i) =>
       skip?.includes(i) ? null : (
-        <i key={i} className="absolute size-[3px] rounded-[1px]" style={{ left: [0, 5, 9][x], top: [0, 5, 9][y], background: color }} />
+        <i key={i} className={`absolute size-[3px] rounded-[1px] ${color}`} style={{ left: [0, 5, 9][x], top: [0, 5, 9][y] }} />
       ),
     )}
   </span>
 );
 
 const agents = [
-  { name: "Release notes writer", detail: "Every Monday · posts to #eng-updates", color: "rgb(77 141 255 / 0.85)", skip: [] },
-  { name: "Inbox triage", detail: "On every new email · labels and drafts replies", color: "#b97cf5", skip: [5] },
+  { name: "Release notes writer", detail: "Every Monday · posts to #eng-updates", color: "bg-[rgb(77_141_255/0.85)] light:bg-[#3883e8]", skip: [] },
+  { name: "Inbox triage", detail: "On every new email · labels and drafts replies", color: "bg-[#b97cf5] light:bg-[#a651f0]", skip: [5] },
 ];
 
-function EditAgent({ container, defaultOpen, onOpenChange, children }: { container?: HTMLElement | null; defaultOpen?: boolean; onOpenChange?: (o: boolean) => void; children?: ReactNode }) {
+function EditAgent({
+  container,
+  modal,
+  open,
+  defaultOpen,
+  onOpenChange,
+  children,
+}: {
+  container?: HTMLElement | null;
+  modal?: boolean;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (o: boolean) => void;
+  children?: ReactNode;
+}) {
   return (
-    <Dialog defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+    <Dialog modal={modal} open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {children}
       <DialogContent
         container={container}
@@ -78,23 +93,31 @@ function EditAgent({ container, defaultOpen, onOpenChange, children }: { contain
   );
 }
 
-/** Mirrors the reference recording (`videos/components/dialog-dark.mp4`): the dialog is scoped to an app panel. */
+/**
+ * Mirrors the reference recording (`videos/components/dialog-dark.mp4`): the dialog is scoped to an app panel and, like the
+ * reference, is not modal to the page: its scrim covers the panel, whose list is inert while the dialog is open.
+ */
 export const Overview: Story = {
   render: (args) => {
     const [panel, setPanel] = useState<HTMLElement | null>(null);
+    const [open, setOpen] = useState(true);
+    const change = (o: boolean) => {
+      setOpen(o);
+      args.onOpenChange?.(o);
+    };
     return (
       <section
         ref={setPanel}
         aria-label="Agents"
-        className="ring-card relative h-[420px] w-[560px] max-w-full overflow-hidden rounded-xl bg-[#141416]"
+        className="ring-card relative h-[420px] w-[560px] max-w-full overflow-hidden rounded-xl bg-[#141416] light:bg-surface"
       >
         <header className="flex h-11 items-center gap-1.5 px-4 shadow-[inset_0_-0.5px_0_0_rgb(255_255_255/0.08)]">
           <span className="text-[10px] font-medium uppercase tracking-[0.5px] text-fg-soft">Agents</span>
           <span className="text-xs text-muted">{agents.length}</span>
         </header>
         {panel && (
-          <EditAgent container={panel} defaultOpen onOpenChange={args.onOpenChange}>
-            <ul className="list-none p-0 pt-1">
+          <EditAgent container={panel} modal={false} open={open} onOpenChange={change}>
+            <ul inert={open} className="list-none p-0 pt-1">
               {agents.map((a) => (
                 <li key={a.name} className="flex h-[60px] items-center gap-3.5 pr-3 pl-[18px] shadow-[inset_0_-0.5px_0_0_rgb(255_255_255/0.06)]">
                   <Glyph color={a.color} skip={a.skip} />
