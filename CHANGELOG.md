@@ -230,3 +230,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `DeepResearchProgress`: `deepSections` / `defaultDeepSections` / `onDeepSectionsChange`, `onDigDeeper(sectionId,
   section)`, `labels.digDeeper(section)`. A "Dig deeper" button shows on hover or focus of a section still being fed;
   clicking it restarts that section's pending step.
+- `RepoMap`: `selectedAgent` / `defaultSelectedAgent` / `onSelectedAgentChange` (legend buttons highlight an agent),
+  `RepoMapFile.path`, `labels.editingStatus`; the `changed`/`editing`/`conflictDescription` labels take a trailing
+  `lines` argument; `labels.fileMap` is deprecated. Tiles are focusable images with a tooltip; click or Enter fires
+  `onFileSelect`.

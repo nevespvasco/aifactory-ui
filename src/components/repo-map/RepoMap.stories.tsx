@@ -4,83 +4,83 @@ import { fn } from "storybook/test";
 import { RepoMap, type RepoMapAgent, type RepoMapDirectory, type RepoMapEvent } from "./RepoMap";
 
 const agents: RepoMapAgent[] = [
-  { id: "auth", name: "Auth agent", color: "#9b5de5", glyph: [0, 2, 4, 6, 8] },
-  { id: "ui", name: "UI agent", color: "#22a3db", glyph: [1, 3, 4, 5, 6, 8] },
-  { id: "test", name: "Test agent", color: "#5cc98b", glyph: [0, 2, 3, 4, 5, 7] },
+  { id: "auth", name: "Auth agent", color: "rgb(166 81 240 / 0.85)", glyph: [0, 2, 4, 6, 8] },
+  { id: "ui", name: "UI agent", color: "rgb(20 179 240 / 0.85)", glyph: [1, 3, 4, 5, 6, 8] },
+  { id: "test", name: "Test agent", color: "rgb(95 200 138 / 0.9)", glyph: [0, 2, 3, 4, 5, 7] },
 ];
 
 const directories: RepoMapDirectory[] = [
   {
     name: "src/app",
-    rect: [0, 0, 46.9, 50.3],
+    rect: [0, 0, 46.79, 50.89],
     files: [
-      { id: "app/layout", name: "layout.tsx", lines: 140, rect: [0, 0, 39.1, 38.9] },
-      { id: "app/page", name: "page.tsx", lines: 220, rect: [0, 38.9, 39.1, 61.1] },
-      { id: "app/login/page", name: "page.tsx", lines: 180, rect: [39.1, 0, 19.7, 100] },
-      { id: "app/settings/page", name: "page.tsx", lines: 260, rect: [58.8, 0, 41.2, 68] },
-      { id: "app/route", name: "route.ts", lines: 120, rect: [58.8, 68, 41.2, 32] },
+      { id: "app/layout", name: "layout.tsx", lines: 140, rect: [0, 0, 39.06, 38.7] },
+      { id: "app/page", name: "page.tsx", lines: 220, rect: [0, 38.7, 39.06, 60.96] },
+      { id: "app/login/page", name: "page.tsx", path: "src/app/login/page.tsx", lines: 180, rect: [39.06, 0, 19.6, 100] },
+      { id: "app/settings/page", name: "page.tsx", path: "src/app/settings/page.tsx", lines: 260, rect: [58.66, 0, 41.34, 68.15] },
+      { id: "app/route", name: "route.ts", path: "src/app/api/auth/route.ts", lines: 120, rect: [58.66, 68.15, 41.34, 31.51] },
     ],
   },
   {
     name: "src/components",
-    rect: [0, 50.3, 46.9, 49.7],
+    rect: [0, 50.89, 46.79, 49.11],
     files: [
-      { id: "c/login", name: "LoginForm.tsx", lines: 210, rect: [0, 0, 40.5, 58.3], changed: { agent: "ui", added: 36, removed: 14 } },
-      { id: "c/header", name: "Header.tsx", lines: 150, rect: [0, 58.3, 40.5, 41.7] },
-      { id: "c/sidebar", name: "Sidebar.tsx", lines: 190, rect: [40.5, 0, 21.3, 100] },
-      { id: "c/avatar", name: "Avatar.tsx", lines: 60, rect: [61.8, 0, 13.3, 76.2] },
-      { id: "c/dialog", name: "Dialog.tsx", lines: 170, rect: [75.1, 0, 24.9, 76.2] },
-      { id: "c/toast", name: "Toast.tsx", lines: 90, rect: [61.8, 76.2, 38.2, 23.8] },
+      { id: "c/login", name: "LoginForm.tsx", lines: 210, rect: [0, 0, 40.43, 58.57], changed: { agent: "ui", added: 36, removed: 14 } },
+      { id: "c/header", name: "Header.tsx", lines: 150, rect: [0, 58.21, 40.43, 41.79] },
+      { id: "c/sidebar", name: "Sidebar.tsx", lines: 190, rect: [40.43, 0, 21.28, 100] },
+      { id: "c/button", name: "Button.tsx", lines: 90, rect: [61.7, 0, 13.22, 76.43] },
+      { id: "c/dialog", name: "Dialog.tsx", lines: 170, rect: [74.92, 0, 24.92, 76.43] },
+      { id: "c/toast", name: "Toast.tsx", lines: 80, rect: [61.7, 76.43, 38.15, 23.57] },
     ],
   },
   {
     name: "src/lib",
-    rect: [46.9, 0, 28.4, 100],
+    rect: [46.79, 0, 28.7, 100],
     files: [
-      { id: "lib/auth", name: "auth.ts", lines: 320, rect: [0, 0, 57, 50.4] },
-      { id: "lib/session", name: "session.ts", lines: 240, rect: [57, 0, 43, 50.4] },
-      { id: "lib/api", name: "api.ts", lines: 280, rect: [0, 50.4, 50.6, 49.6] },
-      { id: "lib/db", name: "db.ts", lines: 160, rect: [50.6, 50.4, 49.4, 29.4] },
-      { id: "lib/utils", name: "utils.ts", lines: 110, rect: [50.6, 79.8, 49.4, 20.2] },
+      { id: "lib/auth", name: "auth.ts", lines: 320, rect: [0, 0, 57.14, 50.48] },
+      { id: "lib/session", name: "session.ts", lines: 240, rect: [57.14, 0, 42.86, 50.48] },
+      { id: "lib/api", name: "api.ts", lines: 280, rect: [0, 50.48, 50.88, 49.52] },
+      { id: "lib/db", name: "db.ts", lines: 160, rect: [50.88, 50.48, 49.12, 29.42] },
+      { id: "lib/utils", name: "utils.ts", lines: 110, rect: [50.88, 79.74, 49.12, 20.26] },
     ],
   },
   {
     name: "tests",
-    rect: [75.3, 0, 24.7, 57.6],
+    rect: [75.42, 0, 24.58, 57.89],
     files: [
-      { id: "t/auth", name: "auth.test.ts", lines: 230, rect: [0, 0, 69.4, 60.5] },
-      { id: "t/session", name: "session.test.ts", lines: 150, rect: [0, 60.5, 69.4, 39.5] },
-      { id: "t/api", name: "api.test.ts", lines: 90, rect: [69.4, 0, 30.6, 100] },
+      { id: "t/auth", name: "auth.test.ts", lines: 230, rect: [0, 0, 69.12, 60.47] },
+      { id: "t/session", name: "session.test.ts", lines: 150, rect: [0, 60.47, 69.12, 39.53] },
+      { id: "t/login", name: "login.spec.ts", lines: 170, rect: [69.12, 0, 30.88, 100] },
     ],
   },
   {
     name: "docs",
-    rect: [75.3, 57.6, 13.4, 42.4],
+    rect: [75.42, 57.89, 13.48, 42.11],
     files: [
-      { id: "d/auth", name: "auth.md", lines: 130, rect: [0, 0, 100, 59.5] },
-      { id: "d/setup", name: "setup.md", lines: 90, rect: [0, 59.5, 100, 40.5] },
+      { id: "d/auth", name: "auth.md", lines: 130, rect: [0, 0, 100, 59.23] },
+      { id: "d/setup", name: "setup.md", lines: 90, rect: [0, 59.23, 100, 40.77] },
     ],
   },
   {
     name: "/",
-    rect: [88.7, 57.6, 11.3, 42.4],
+    rect: [88.97, 57.89, 11.03, 42.11],
     files: [
-      { id: "r/package", name: "package.json", lines: 70, rect: [0, 0, 100, 38.6] },
-      { id: "r/readme", name: "README.md", lines: 110, rect: [0, 38.6, 100, 61.4] },
+      { id: "r/package", name: "package.json", lines: 70, rect: [0, 0, 100, 39.06] },
+      { id: "r/readme", name: "README.md", lines: 110, rect: [0, 39.06, 100, 60.94] },
     ],
   },
 ];
 
 const events: RepoMapEvent[] = [
-  { type: "edit", at: 0, agent: "auth", file: "lib/auth", duration: 1600, added: 64, removed: 12 },
-  { type: "edit", at: 0, agent: "ui", file: "app/login/page", duration: 1600, added: 19, removed: 7 },
+  { type: "edit", at: 0, agent: "auth", file: "lib/auth", duration: 1500, added: 64, removed: 12 },
+  { type: "edit", at: 0, agent: "ui", file: "app/login/page", duration: 1500, added: 19, removed: 7 },
   { type: "park", at: 0, agent: "test", file: "lib/auth" },
-  { type: "edit", at: 1600, assignedAt: 0, agent: "test", file: "t/auth", duration: 1600, added: 58, removed: 3 },
-  { type: "edit", at: 1600, agent: "auth", file: "lib/api", duration: 1500, added: 28, removed: 6 },
-  { type: "edit", at: 1600, agent: "ui", file: "c/toast", duration: 1400, added: 12, removed: 4 },
+  { type: "edit", at: 1500, agent: "auth", file: "lib/api", duration: 1500, added: 28, removed: 6 },
+  { type: "edit", at: 1500, agent: "ui", file: "c/toast", duration: 1500, added: 12, removed: 4 },
+  { type: "edit", at: 1500, assignedAt: 0, agent: "test", file: "t/auth", duration: 1500, added: 58, removed: 3 },
   {
     type: "conflict",
-    at: 3100,
+    at: 3000,
     agents: ["auth", "ui"],
     file: "lib/session",
     duration: 1500,
@@ -88,10 +88,10 @@ const events: RepoMapEvent[] = [
     added: 49,
     removed: 12,
   },
-  { type: "edit", at: 3200, agent: "test", file: "t/session", duration: 1400, added: 44, removed: 0 },
-  { type: "edit", at: 4600, agent: "auth", file: "app/route", duration: 2200, added: 21, removed: 5 },
-  { type: "edit", at: 4600, agent: "ui", file: "c/header", duration: 2200, added: 17, removed: 9 },
-  { type: "edit", at: 4600, agent: "test", file: "t/api", duration: 2200, added: 33, removed: 2 },
+  { type: "edit", at: 3000, agent: "test", file: "t/session", duration: 1400, added: 44, removed: 0 },
+  { type: "edit", at: 4500, agent: "auth", file: "app/route", duration: 2200, added: 21, removed: 5 },
+  { type: "edit", at: 4500, agent: "ui", file: "c/header", duration: 2200, added: 17, removed: 9 },
+  { type: "edit", at: 4500, agent: "test", file: "t/login", duration: 2200, added: 33, removed: 2 },
 ];
 
 const meta = {
@@ -108,6 +108,7 @@ const meta = {
     autoPlay: true,
     loop: false,
     onFileSelect: fn(),
+    onSelectedAgentChange: fn(),
   },
   argTypes: {
     agents: { control: false },
@@ -125,8 +126,11 @@ type Story = StoryObj<typeof meta>;
 /** Mirrors the reference recording (`videos/components/repo-map-dark.mp4`). */
 export const Overview: Story = {};
 
+/** Clicking a legend button highlights that agent's files and dims the rest. */
+export const AgentHighlighted: Story = { args: { defaultSelectedAgent: "ui" } };
+
 /** Timeline paused mid-conflict: two agents on `session.ts`. */
-export const Conflict: Story = { args: { autoPlay: false, time: 3800 } };
+export const Conflict: Story = { args: { autoPlay: false, time: 3700 } };
 
 /** Every edit landed. */
 export const Finished: Story = { args: { autoPlay: false, time: 7000 } };
@@ -141,7 +145,7 @@ export const Looping: Story = { args: { loop: true } };
 export const Controlled: Story = {
   args: { autoPlay: false },
   render: function ControlledStory(args) {
-    const [time, setTime] = useState(3800);
+    const [time, setTime] = useState(3700);
     return (
       <div className="flex flex-col gap-3">
         <RepoMap {...args} time={time} />
@@ -163,11 +167,12 @@ export const Translated: Story = {
     labels: {
       agents: "Agentes",
       fileMap: (repo) => `Mapa de ficheiros de ${repo}`,
-      lines: (n) => <>{n} linhas</>,
+      lines: (n) => `${n} linhas`,
       fileDescription: (file, lines) => `${file}, ${lines} linhas`,
-      changedDescription: (file, added, removed, agent) => `${file}, +${added} -${removed} por ${agent}`,
-      editingDescription: (file, agent) => `${file}, a ser editado por ${agent}`,
-      conflictDescription: (file, text) => `${file}, ${text}`,
+      changedDescription: (file, added, removed, agent, lines) => `${file}, ${lines} linhas, alterado por ${agent}, +${added} \u2212${removed}`,
+      editingDescription: (file, agent, lines) => `${file}, ${lines} linhas, ${agent} a editar`,
+      conflictDescription: (file, text, lines) => `${file}, ${lines} linhas, ${text}`,
+      editingStatus: (agent, file) => `${agent} está a editar ${file}`,
     },
   },
 };
