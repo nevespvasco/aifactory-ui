@@ -1,6 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { ChevronDown, Sparkle } from "lucide-react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { useReducedMotion } from "motion/react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -30,6 +38,14 @@ export interface TraceSpan {
   cost?: number;
   /** Own tokens. Model calls count 80% when they start (the prompt) and the rest as they stream; tool calls when they finish. */
   tokens?: number;
+  /** Own prompt tokens, shown in the details. Defaults to 80% of `tokens`. */
+  tokensIn?: number;
+  /** Own completion tokens, shown in the details. Defaults to 20% of `tokens`. */
+  tokensOut?: number;
+  /** Input shown in the span's details (the prompt, query or task). */
+  input?: ReactNode;
+  /** Output shown in the span's details. */
+  output?: ReactNode;
   /** Mark the span as failed: red bar, counted under Errors. */
   error?: boolean;
   /** Nested spans, drawn indented below. */
@@ -48,14 +64,60 @@ export interface TraceWaterfallLabels {
   spans: string;
   /** Accessible description of a span that is still running. */
   running: string;
+  /** Kind of a root agent span. */
+  agentRun: string;
+  /** Kind of a nested agent span. */
+  subAgent: string;
+  /** Kind of a model call. */
+  llmCall: string;
+  /** Kind of a tool call. */
+  toolCall: string;
+  /** Status of a span that is still running. */
+  statusRunning: string;
+  /** Status of a finished span. */
+  statusDone: string;
+  /** Status of a failed span. */
+  statusFailed: string;
+  /** Accessible name of the details popover, e.g. "Orchestrator details". */
+  detailsOf: (name: string) => string;
+  /** Accessible name of the details close button. */
+  closeDetails: string;
+  /** Detail fields, in order: duration, started, cost, tokens in, tokens out, spans. */
+  duration: string;
+  started: string;
+  cost: string;
+  tokensIn: string;
+  tokensOut: string;
+  spanCount: string;
+  /** Heading of the span's input in the details. */
+  input: string;
+  /** Heading of the span's output in the details. */
+  output: string;
 }
 
 const defaultLabels: TraceWaterfallLabels = {
   expand: (name) => `Expand ${name}`,
   collapse: (name) => `Collapse ${name}`,
-  spansOf: (title) => `${title} spans`,
+  spansOf: (title) => title,
   spans: "Spans",
   running: "running",
+  agentRun: "Agent run",
+  subAgent: "Sub-agent",
+  llmCall: "LLM call",
+  toolCall: "Tool call",
+  statusRunning: "Running",
+  statusDone: "Done",
+  statusFailed: "Failed",
+  detailsOf: (name) => `${name} details`,
+  closeDetails: "Close details",
+  duration: "Duration",
+  started: "Started",
+  cost: "Cost",
+  tokensIn: "Tokens in",
+  tokensOut: "Tokens out",
+  spanCount: "Spans",
+  input: "Input",
+  output: "Output",
 };
 
 export interface TraceWaterfallProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
@@ -101,6 +163,12 @@ export interface TraceWaterfallProps extends Omit<HTMLAttributes<HTMLDivElement>
   defaultCollapsed?: string[];
   /** Called with the new list of collapsed span ids. */
   onCollapsedChange?: (ids: string[]) => void;
+  /** Controlled id of the span whose details are open (`null` for none). */
+  selectedSpan?: string | null;
+  /** Span whose details start open (uncontrolled). */
+  defaultSelectedSpan?: string | null;
+  /** Called when a row is clicked (details open) or the details close (`null`). */
+  onSelectedSpanChange?: (id: string | null, span?: TraceSpan) => void;
   /** ISO 4217 code of the money. */
   currency?: string;
   /** BCP 47 locale of the default money formatter. Without it money renders as `en-US` (the original look). */
@@ -141,26 +209,40 @@ function flatten(spans: TraceSpan[], depth = 0, parent?: string, out: FlatSpan[]
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
-/** Own usage of a span at time `t`. */
-function ownUsage(s: TraceSpan, end: number, t: number) {
-  if (t < s.start) return { cost: 0, tokens: 0 };
-  const p = end > s.start ? clamp01((t - s.start) / (end - s.start)) : 1;
-  const cost = s.cost ?? 0;
-  const tokens = s.tokens ?? 0;
-  if (s.kind === "tool") return p >= 1 ? { cost, tokens } : { cost: 0, tokens: 0 };
-  if (s.kind === "llm")
-    return { cost: p >= 1 ? cost : cost * (0.25 + 0.7 * p), tokens: tokens * (0.8 + 0.2 * p) };
-  return { cost: cost * p, tokens: tokens * p };
+interface Usage {
+  cost: number;
+  tokensIn: number;
+  tokensOut: number;
 }
 
-function usage(s: TraceSpan, t: number): { cost: number; tokens: number } {
+/** Own usage of a span at time `t`. */
+function ownUsage(s: TraceSpan, end: number, t: number): Usage {
+  if (t < s.start) return { cost: 0, tokensIn: 0, tokensOut: 0 };
+  const p = end > s.start ? clamp01((t - s.start) / (end - s.start)) : 1;
+  const cost = s.cost ?? 0;
+  const total = s.tokens ?? (s.tokensIn ?? 0) + (s.tokensOut ?? 0);
+  const tin = s.tokensIn ?? total * 0.8;
+  const tout = s.tokensOut ?? total - tin;
+  if (s.kind === "tool") return p >= 1 ? { cost, tokensIn: tin, tokensOut: tout } : { cost: 0, tokensIn: 0, tokensOut: 0 };
+  if (s.kind === "llm") return { cost: p >= 1 ? cost : cost * (0.25 + 0.7 * p), tokensIn: tin, tokensOut: tout * p };
+  return { cost: cost * p, tokensIn: tin * p, tokensOut: tout * p };
+}
+
+function usage(s: TraceSpan, t: number): Usage {
   const own = ownUsage(s, endOf(s), t);
   for (const c of s.children ?? []) {
     const u = usage(c, t);
     own.cost += u.cost;
-    own.tokens += u.tokens;
+    own.tokensIn += u.tokensIn;
+    own.tokensOut += u.tokensOut;
   }
   return own;
+}
+
+function countStarted(s: TraceSpan, t: number): number {
+  let n = 0;
+  for (const c of s.children ?? []) if (c.start <= t) n += 1 + countStarted(c, t);
+  return n;
 }
 
 /* ------------------------------------------------------------- formatting */
@@ -180,47 +262,50 @@ function fmtTokens(n: number) {
   return `${(Math.round(n / 100) / 10).toFixed(1)}k`;
 }
 
-/** Text whose changed characters fade in, like a ticking counter (CSS @starting-style on remount). */
-function Ticker({ value, className }: { value: string; className?: string }) {
-  return (
-    <span className={cn("tabular-nums", className)} role="img" aria-label={value}>
-      {value.split("").map((ch, i) => (
-        <span
-          key={`${i}:${ch}`}
-          aria-hidden
-          className="transition-opacity duration-500 ease-out starting:opacity-30"
-        >
-          {ch}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 /* ----------------------------------------------------------------- styles */
 
 const SPAN_COL = 256;
+const EASE = "cubic-bezier(0.32,0.72,0.24,1)";
 
-const barStyle: Record<TraceSpanKind | "error", { fill: string; border: string; glow: string }> = {
-  agent: { fill: "#2a2a2c", border: "#363638", glow: "#3a3a3d" },
-  llm: { fill: "#352d42", border: "#45385a", glow: "#5e4a7e" },
-  tool: { fill: "#23323a", border: "#2f4550", glow: "#33687a" },
-  error: { fill: "#3d2a26", border: "#7a3f3a", glow: "#8a4540" },
+const KEYFRAMES =
+  "@keyframes ui-trace-waterfall-row{from{opacity:0;transform:translateY(-4px);height:0}}" +
+  "@keyframes ui-trace-waterfall-open{from{opacity:0;transform:translateY(-4px) scale(0.96)}}";
+
+const HOVER_RING =
+  "[box-shadow:inset_0_0_0_1px_color-mix(in_srgb,var(--color-white)_40%,transparent)] light:[box-shadow:inset_0_0_0_1px_color-mix(in_srgb,var(--color-white)_40%,transparent)]";
+
+const barTone: Record<TraceSpanKind | "error", string> = {
+  agent: "bg-white/7 light:bg-white/4 [box-shadow:var(--ring-inset)]",
+  llm: "bg-[#b98af0]/16 [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#b98af0_38%,transparent)] light:bg-[#a651f0]/10 light:[box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#a651f0_30%,transparent)]",
+  tool: "bg-[#5cc6ee]/13 [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#5cc6ee_34%,transparent)] light:bg-[#14b3f0]/9 light:[box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#14b3f0_28%,transparent)]",
+  error: "bg-[#ff6b5c]/16 [box-shadow:inset_0_0_0_0.5px_color-mix(in_srgb,#ff6b5c_40%,transparent)]",
 };
+
+/** Shimmer on live text: a lighter band sweeps across the glyphs. */
+const shine = (base: string) =>
+  cn(
+    "animate-[ui-shine_1.1s_linear_infinite] bg-[length:250%_100%] bg-clip-text [-webkit-text-fill-color:transparent]",
+    base,
+  );
+const shineFg =
+  "bg-[linear-gradient(90deg,rgb(255_255_255/0.9)_0%,rgb(255_255_255/0.9)_40%,white_50%,rgb(255_255_255/0.9)_60%,rgb(255_255_255/0.9)_100%)] light:bg-[linear-gradient(90deg,rgb(0_0_0/0.88)_0%,rgb(0_0_0/0.88)_40%,rgb(0_0_0/0.45)_50%,rgb(0_0_0/0.88)_60%,rgb(0_0_0/0.88)_100%)]";
+const shineSoft =
+  "bg-[linear-gradient(90deg,rgb(255_255_255/0.62)_0%,rgb(255_255_255/0.62)_40%,rgb(255_255_255/0.95)_50%,rgb(255_255_255/0.62)_60%,rgb(255_255_255/0.62)_100%)] light:bg-[linear-gradient(90deg,rgb(0_0_0/0.61)_0%,rgb(0_0_0/0.61)_40%,rgb(0_0_0/0.3)_50%,rgb(0_0_0/0.61)_60%,rgb(0_0_0/0.61)_100%)]";
 
 /** Range multipliers within a decade: 1, 1.5, 2, 3, 4.5, 6, 9, then x10. */
 const RANGE_LADDER = [1, 1.5, 2, 3, 4.5, 6, 9];
 
-/** Visible range for a playhead: steps up the ladder whenever the playhead passes 82.5% of it. */
+/** Visible range for a playhead: steps up the ladder whenever the playhead passes 78% of it. */
 function rangeFor(now: number, min: number) {
   for (let i = 0; ; i++) {
     const r = min * RANGE_LADDER[i % RANGE_LADDER.length] * 10 ** Math.floor(i / RANGE_LADDER.length);
-    if (now <= r * 0.825 || i > 60) return r;
+    if (now <= r * 0.78 || i > 60) return r;
   }
 }
 
 /** Slow start, slow finish: the rescale eases in before it settles. */
 const easeInOutCubic = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const RESCALE_MS = 820;
 
 /** Tick step: the smallest nice step giving at most ~5 ticks. */
 function tickStep(range: number) {
@@ -228,26 +313,59 @@ function tickStep(range: number) {
   return steps.find((s) => range / s <= 5.2) ?? 3600;
 }
 
-/** Eases the displayed range towards its target whenever it rescales. */
-function useAnimatedRange(target: number, animate: boolean) {
+/** Eases the displayed range towards its target whenever it rescales. `ticking` means something else re-renders often. */
+function useAnimatedRange(target: number, animate: boolean, ticking: boolean) {
   const ref = useRef({ from: target, to: target, t0: 0 });
   const [, force] = useState(0);
-  const now = Date.now();
+  const now = performance.now();
   const a = ref.current;
   if (a.to !== target) {
-    const p = Math.min(1, (now - a.t0) / 600);
+    const p = Math.min(1, (now - a.t0) / RESCALE_MS);
     const current = a.from + (a.to - a.from) * easeInOutCubic(p);
     ref.current = { from: animate ? current : target, to: target, t0: now };
   }
   const b = ref.current;
-  const p = Math.min(1, (now - b.t0) / 600);
+  const p = Math.min(1, (now - b.t0) / RESCALE_MS);
   const value = b.from + (b.to - b.from) * easeInOutCubic(p);
   useEffect(() => {
-    if (p >= 1) return;
-    const id = window.setTimeout(() => force((n) => n + 1), 16);
+    if (p >= 1 || ticking) return;
+    const id = window.setTimeout(() => force((n) => n + 1), 32);
     return () => window.clearTimeout(id);
   });
   return value;
+}
+
+/* ------------------------------------------------------------------ icons */
+
+function SparkMark() {
+  return (
+    <svg aria-hidden viewBox="0 0 14 14" className="size-3.5 shrink-0 text-[#4fb0fe] light:text-[#0060e2]/77" fill="currentColor">
+      <path d="M6 1.5c.35 2.3 1.7 3.65 4 4-2.3.35-3.65 1.7-4 4-.35-2.3-1.7-3.65-4-4 2.3-.35 3.65-1.7 4-4Z" />
+      <circle cx="11" cy="10.6" r="1.1" />
+    </svg>
+  );
+}
+
+function Spinner({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 12 12"
+      fill="none"
+      className={cn("size-3 shrink-0 animate-[spin_0.9s_linear_infinite] text-[#70b8ff] light:text-[#006dcb]/95", className)}
+    >
+      <circle cx="6" cy="6" r="4.75" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.5" />
+      <path d="M6 1.25a4.75 4.75 0 0 1 4.75 4.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CloseMark() {
+  return (
+    <svg aria-hidden viewBox="0 0 14 14" fill="none" className="size-3.5">
+      <path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 /* -------------------------------------------------------------- component */
@@ -275,6 +393,9 @@ export function TraceWaterfall({
   collapsed: collapsedProp,
   defaultCollapsed,
   onCollapsedChange,
+  selectedSpan,
+  defaultSelectedSpan = null,
+  onSelectedSpanChange,
   currency = "USD",
   locale,
   formatCost,
@@ -305,6 +426,10 @@ export function TraceWaterfall({
   const [playhead, setPlayhead] = useControllableState<number>({ value: time, defaultValue: initialTime, onChange: onTimeChange });
   const now = Math.min(playhead, total);
   const done = now >= total;
+  const playing = time == null && autoPlay && !done;
+
+  // Rows on screen at the first paint enter a beat later than rows that appear as the trace plays.
+  const firstRows = useRef<Set<string> | null>(null);
 
   const completeRef = useRef(onComplete);
   completeRef.current = onComplete;
@@ -316,27 +441,32 @@ export function TraceWaterfall({
     } else if (!done) firedRef.current = false;
   }, [done]);
 
+  // The clock starts at mount: the playhead is the time elapsed since then (times `speed`), read on a 64 ms tick.
+  const playheadRef = useRef(playhead);
+  playheadRef.current = playhead;
+  const mountAt = useRef<number | null>(null);
+  if (mountAt.current === null) mountAt.current = performance.now();
   useEffect(() => {
     if (time != null || !autoPlay) return;
-    let last = Date.now();
-    let restartAt = 0;
-    const id = window.setInterval(() => {
-      const ts = Date.now();
-      const dt = Math.min(0.5, (ts - last) / 1000);
-      last = ts;
-      setPlayhead((t) => {
-        if (t >= total) {
-          if (!loop) return t;
-          restartAt += dt;
-          if (restartAt > 2) {
-            restartAt = 0;
-            return initialTime;
-          }
-          return t;
+    let anchor = { at: mountAt.current !== null && mountAt.current >= 0 ? mountAt.current : performance.now(), from: playheadRef.current };
+    mountAt.current = -1;
+    let endedAt = 0;
+    const tick = () => {
+      const ts = performance.now();
+      if (playheadRef.current >= total) {
+        if (!loop) return;
+        if (!endedAt) endedAt = ts;
+        if (ts - endedAt > 2000) {
+          endedAt = 0;
+          anchor = { at: ts, from: initialTime };
+          setPlayhead(initialTime);
         }
-        return Math.min(total, t + dt * speed);
-      });
-    }, 1000 / 60);
+        return;
+      }
+      setPlayhead(Math.min(total, anchor.from + ((ts - anchor.at) / 1000) * speed));
+    };
+    tick();
+    const id = window.setInterval(tick, 64);
     return () => window.clearInterval(id);
   }, [time, autoPlay, speed, loop, total, initialTime]);
 
@@ -347,12 +477,19 @@ export function TraceWaterfall({
   });
   const collapsed = useMemo(() => new Set(collapsedList), [collapsedList]);
 
+  const byId = useMemo(() => new Map(flat.map((f) => [f.span.id, f])), [flat]);
+  const [selected, setSelected] = useControllableState<string | null>({
+    value: selectedSpan,
+    defaultValue: defaultSelectedSpan,
+    onChange: (id) => onSelectedSpanChange?.(id, id ? byId.get(id)?.span : undefined),
+  });
+
   // Counters.
   const started = flat.filter((f) => f.span.start <= now);
   const totals = spans.reduce(
     (acc, s) => {
       const u = usage(s, now);
-      return { cost: acc.cost + u.cost, tokens: acc.tokens + u.tokens };
+      return { cost: acc.cost + u.cost, tokens: acc.tokens + u.tokensIn + u.tokensOut };
     },
     { cost: 0, tokens: 0 },
   );
@@ -369,14 +506,13 @@ export function TraceWaterfall({
 
   // Time axis.
   const targetRange = rangeFor(now, minRange);
-  const range = useAnimatedRange(targetRange, !reduce);
+  const range = useAnimatedRange(targetRange, !reduce, playing);
   const step = tickStep(targetRange);
   const ticks: number[] = [];
   for (let v = 0; v < range * 0.93; v += step) ticks.push(v);
   const pct = (v: number) => `${(v / range) * 100}%`;
 
   // Visible rows: started, and no collapsed ancestor.
-  const byId = useMemo(() => new Map(flat.map((f) => [f.span.id, f])), [flat]);
   const hidden = (f: FlatSpan): boolean => {
     let p = f.parent;
     while (p) {
@@ -386,11 +522,20 @@ export function TraceWaterfall({
     return false;
   };
   const rows = started.filter((f) => !hidden(f));
-  const toggle = (id: string) => {
-    const expanded = collapsed.has(id);
-    setCollapsedList(expanded ? collapsedList.filter((c) => c !== id) : [...collapsedList, id]);
-    onToggleSpan?.(id, expanded, byId.get(id)?.span);
+  if (firstRows.current === null) firstRows.current = new Set(rows.map((f) => f.span.id));
+  const toggle = (id: string, expand?: boolean) => {
+    const isCollapsed = collapsed.has(id);
+    const next = expand ?? isCollapsed;
+    if (next !== isCollapsed) return;
+    setCollapsedList(next ? collapsedList.filter((c) => c !== id) : [...collapsedList, id]);
+    onToggleSpan?.(id, next, byId.get(id)?.span);
   };
+
+  const kindLabel = (f: FlatSpan) =>
+    f.span.kind === "llm" ? text.llmCall : f.span.kind === "tool" ? text.toolCall : f.depth === 0 ? text.agentRun : text.subAgent;
+  const statusOf = (f: FlatSpan) => (now < f.end ? "running" : f.span.error ? "failed" : "done");
+  const statusLabel = (st: string) =>
+    st === "running" ? text.statusRunning : st === "failed" ? text.statusFailed : text.statusDone;
 
   const stats: string[] = [
     formatDuration(now),
@@ -401,211 +546,354 @@ export function TraceWaterfall({
     String(errors),
   ];
 
+  const onRowKey = (e: KeyboardEvent<HTMLDivElement>, f: FlatSpan, kids: boolean) => {
+    const id = f.span.id;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setSelected(selected === id ? null : id);
+    } else if (e.key === "Escape" && selected) {
+      setSelected(null);
+    } else if (e.key === "ArrowRight" && kids) {
+      e.preventDefault();
+      toggle(id, true);
+    } else if (e.key === "ArrowLeft" && kids) {
+      e.preventDefault();
+      toggle(id, false);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const items = Array.from(e.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? []);
+      const i = items.indexOf(e.currentTarget);
+      items[i + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
+    }
+  };
+
+  const sel = selected ? rows.find((f) => f.span.id === selected) : undefined;
+  const selIndex = sel ? rows.indexOf(sel) : -1;
+
   return (
     <div
       className={cn(
-        "@container w-[47.25rem] max-w-full overflow-y-hidden overflow-x-auto rounded-2xl border border-line bg-surface text-fg shadow-card",
+        "@container w-[47.25rem] max-w-full overflow-y-hidden overflow-x-auto rounded-xl bg-card text-fg ring-card",
         className,
       )}
       {...props}
     >
-      {/* Header */}
-      <div className="flex h-11 items-center gap-2.5 border-b border-line pl-[1.125rem] pr-[0.875rem]">
-        <Sparkle aria-hidden className="size-3 shrink-0 fill-[#5aa7f5] text-[#5aa7f5]" strokeWidth={1.5} />
-        <p className="min-w-0 truncate text-[0.875rem] leading-5">
-          <span className="font-medium text-fg">{title}</span>
-          {subtitle && <span className="ml-2 text-muted">{subtitle}</span>}
-        </p>
-        <span
-          role="status"
-          className={cn(
-            "ml-auto inline-flex h-5 shrink-0 items-center gap-1.5 rounded-sm px-1.5 text-[0.8125rem] leading-5",
-            done ? "bg-success-bg text-success" : "bg-[#14304e] text-[#6aaef5]",
-          )}
-        >
+      <style href="ui-trace-waterfall" precedence="default">
+        {KEYFRAMES}
+      </style>
+      <div className="@max-[46rem]:min-w-[47.25rem]">
+        {/* Header */}
+        <div className="flex h-[45px] items-center border-b border-white/7 pl-[1.0625rem] pr-3.5">
+          <SparkMark />
+          <p className="ml-[0.5625rem] flex min-w-0 flex-1 text-[13px] leading-5">
+            <span className="shrink-0 font-medium text-white">{title}</span>
+            {subtitle && <span className="ml-2 min-w-0 flex-1 truncate text-white/45">{subtitle}</span>}
+          </p>
           <span
-            aria-hidden
+            role="status"
             className={cn(
-              "size-[0.3125rem] rounded-full",
-              done ? "bg-success" : "animate-pulse-soft bg-[#4a8ad8]",
+              "ml-2 inline-flex h-5 shrink-0 items-center gap-[5px] rounded-[5px] px-[7px] text-[12px] font-medium leading-5",
+              done ? "bg-success-bg text-success" : "bg-[#0077ff]/23 text-[#70b8ff] light:bg-[#008ff5]/10 light:text-[#006dcb]/95",
             )}
-          />
-          {done ? doneLabel : liveLabel}
-        </span>
-      </div>
-
-      {/* Counters */}
-      <dl className="grid grid-cols-6 border-b border-line">
-        {stats.map((v, i) => (
-          <div key={i} className={cn("relative pb-[0.5625rem] pl-[1.0625rem] pt-3", i === 0 && "pl-[1.375rem]")}>
-            {i > 0 && <span aria-hidden className="absolute bottom-[0.8125rem] left-0 top-[0.6875rem] w-px bg-line" />}
-            <dt className="text-[0.6875rem] font-medium uppercase leading-4 tracking-[0.06em] text-muted">
-              {statLabels[i]}
-            </dt>
-            <dd className="mt-1.5 text-[1rem] leading-6 text-fg">
-              <Ticker value={v} />
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      {/* Waterfall */}
-      <div className="relative @max-[46rem]:min-w-[47.25rem]" role="tree" aria-label={typeof title === "string" ? text.spansOf(title) : text.spans}>
-        {/* Grid lines, divider and playhead span header + body. */}
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0" style={{ left: SPAN_COL }}>
-          <span className="absolute inset-y-0 left-0 w-px bg-line-strong" />
-          {ticks.slice(1).map((v) => (
-            <span key={v} className="absolute inset-y-0 w-px bg-white/[0.035]" style={{ left: pct(v) }} />
-          ))}
-          <span
-            className="absolute inset-y-0 w-px bg-[#3f6e98]"
-            style={{ left: pct(now) }}
           >
-            {!done && (
-              <span className="absolute left-1/2 top-[1.875rem] size-[0.375rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#4eb3ff]" />
-            )}
+            <span
+              aria-hidden
+              className={cn(
+                "size-1.5 rounded-[50%]",
+                done ? "bg-success" : "animate-[ui-pulse_1.4s_ease-in-out_infinite] bg-[#70b8ff] light:bg-[#006dcb]/95",
+              )}
+            />
+            {done ? doneLabel : liveLabel}
           </span>
         </div>
 
-        {/* Axis header */}
-        <div className="flex h-[1.875rem] border-b border-line">
-          <div
-            className="flex shrink-0 items-center pl-4 text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-muted"
-            style={{ width: SPAN_COL }}
-          >
-            {spanLabel}
-          </div>
-          <div className="relative flex-1">
+        {/* Counters */}
+        <dl className="grid grid-cols-6 border-b border-white/7 py-3">
+          {stats.map((v, i) => (
+            <div
+              key={i}
+              className={cn("flex flex-col pb-[3px] pr-4", i === 0 ? "pl-[1.375rem]" : "border-l border-white/7 pl-4")}
+            >
+              <dt className="text-[10px] font-medium uppercase leading-4 tracking-[0.5px] text-white/45">{statLabels[i]}</dt>
+              <dd className="mt-1 leading-[19px]">
+                <span
+                  className={cn(
+                    "text-[15px] font-medium tabular-nums text-white/90",
+                    i < 3 && !done && shine(shineFg),
+                  )}
+                >
+                  {v}
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        {/* Waterfall */}
+        <div className="relative pb-[18px]">
+          {/* Grid lines (the first is the column divider) and the playhead. */}
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0" style={{ left: SPAN_COL }}>
             {ticks.map((v) => (
               <span
                 key={v}
-                className="absolute top-1/2 -translate-y-1/2 pl-[0.375rem] text-[0.8125rem] leading-5 text-muted tabular-nums"
+                className={cn(
+                  "absolute inset-y-0 w-[0.5px]",
+                  "animate-[ui-fade_0.42s_ease_both]", v === 0 ? "bg-white/12" : "bg-white/5",
+                )}
                 style={{ left: pct(v) }}
               >
-                {v}s
+                <span className="absolute left-1.5 top-[7px] whitespace-nowrap text-[12px] leading-[15px] text-white/45 tabular-nums">
+                  {v}s
+                </span>
               </span>
             ))}
+            <span
+              className={cn(
+                "absolute inset-y-0 w-px bg-[#4fb0fe]/55 light:bg-[#0060e2]/45",
+                !done &&
+                  "before:absolute before:left-1/2 before:top-[30px] before:size-[5px] before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:bg-[#4fb0fe] light:before:bg-[#0060e2]",
+              )}
+              style={{ left: pct(now) }}
+            />
           </div>
-        </div>
 
-        {/* Rows */}
-        <div className="relative py-1">
-          {rows.map((f) => {
+          {/* Axis header */}
+          <div className="flex h-[1.875rem] items-center border-b border-white/7 pl-4 text-[10px] font-medium uppercase leading-4 tracking-[0.5px] text-white/45">
+            {spanLabel}
+          </div>
+
+          {/* Rows */}
+          <div
+            role="tree"
+            aria-label={typeof title === "string" ? text.spansOf(title) : text.spans}
+            className="relative pt-1"
+          >
+            {rows.map((f, rowIndex) => {
               const s = f.span;
               const running = now < f.end;
               const elapsed = Math.min(now, f.end) - s.start;
               const u = usage(s, now);
+              const kids = !!s.children?.some((c) => c.start <= now);
               const isCollapsed = collapsed.has(s.id);
-              const style = barStyle[s.error && !running ? "error" : s.kind];
+              const isSelected = selected === s.id;
+              const tone = barTone[s.error && !running ? "error" : s.kind];
               const barEnd = Math.min(now, f.end);
-              const label =
-                formatDuration(elapsed) + (u.cost >= 0.0005 ? ` · ${fmtRowCost(u.cost)}` : "");
+              const label = formatDuration(elapsed) + (u.cost >= 0.0005 ? ` · ${fmtRowCost(u.cost)}` : "");
+              const st = statusOf(f);
+              const initial = firstRows.current?.has(s.id) ?? false;
+              const enter = initial ? "0.06s" : "0s";
+              const barDelay = initial ? "0.12s" : "0.06s";
               return (
                 <div
                   key={s.id}
                   role="treeitem"
                   aria-level={f.depth + 1}
-                  aria-expanded={f.hasChildren ? !isCollapsed : undefined}
+                  aria-expanded={kids ? !isCollapsed : undefined}
+                  aria-selected={isSelected}
+                  aria-label={`${s.name}, ${kindLabel(f)}, ${statusLabel(st)}, ${label}`}
                   aria-description={running ? text.running : undefined}
-                  // Rows grow in from zero height when they first appear (CSS @starting-style).
-                  className="relative flex h-[1.875rem] overflow-hidden transition-[height] duration-300 ease-out-quint starting:h-0"
+                  tabIndex={(selected ? isSelected : rowIndex === 0) ? 0 : -1}
+                  onClick={() => setSelected(isSelected ? null : s.id)}
+                  onKeyDown={(e) => onRowKey(e, f, kids)}
+                  className={cn(
+                    "group/row relative flex h-[1.875rem] cursor-pointer overflow-hidden outline-none transition-colors focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60",
+                    isSelected ? "bg-[#4fb0fe]/8" : "hover:bg-white/[0.025]",
+                  )}
+                  style={reduce ? undefined : { animation: `ui-trace-waterfall-row 0.42s ${EASE} ${enter} backwards` }}
                 >
                   {/* Span cell */}
-                  <div className="relative flex shrink-0 items-center pr-4" style={{ width: SPAN_COL }}>
-                    {Array.from({ length: f.depth }, (_, d) => (
-                      <span
-                        key={d}
-                        aria-hidden
-                        className="absolute inset-y-0 w-px bg-line"
-                        style={{ left: 18 + d * 14 }}
-                      />
-                    ))}
-                    <div className="flex shrink-0 items-center" style={{ paddingLeft: 12 + f.depth * 14 }}>
-                      {f.hasChildren ? (
-                        <button
-                          type="button"
-                          aria-label={isCollapsed ? text.expand(s.name) : text.collapse(s.name)}
-                          onClick={() => toggle(s.id)}
-                          className="flex size-3 items-center justify-center rounded-[0.1875rem] text-subtle transition-colors hover:text-fg"
-                        >
-                          <ChevronDown
-                            className={cn(
-                              "size-3 transition-transform duration-200 ease-out-quint",
-                              isCollapsed && "-rotate-90",
-                            )}
-                            strokeWidth={1.75}
-                          />
-                        </button>
-                      ) : (
-                        <span className="w-3" />
-                      )}
-                      <span className="ml-1.5 flex size-5 items-center justify-center rounded-[0.3125rem] border border-line bg-[#212123] [&_svg]:size-[0.8125rem]">
-                        {s.icon}
-                      </span>
-                    </div>
-                    <p className="ml-2 min-w-0 flex-1 truncate text-[0.8125rem] leading-5">
-                      <span className={cn("text-fg", f.hasChildren && "font-medium")}>{s.name}</span>
-                      {s.detail && <span className="ml-1.5 text-[0.78125rem] text-muted">{s.detail}</span>}
-                    </p>
-                    {running && !f.hasChildren && (
+                  <div className="flex shrink-0 items-center pl-2.5 pr-4" style={{ width: SPAN_COL }}>
+                    {f.depth > 0 && (
                       <span
                         aria-hidden
-                        className="ml-2 size-[0.625rem] shrink-0 animate-spin rounded-full border-[1.5px] border-[#5aa7f5]/30 border-r-[#5aa7f5]"
+                        className="h-full shrink-0 bg-[repeating-linear-gradient(90deg,transparent_0px,transparent_7.5px,rgb(255_255_255/0.1)_7.5px,rgb(255_255_255/0.1)_8px,transparent_8px,transparent_14px)]"
+                        style={{ width: f.depth * 14 }}
                       />
                     )}
+                    <span className="flex w-5 shrink-0 items-center">
+                      {kids && (
+                        <span
+                          aria-hidden
+                          title={isCollapsed ? text.expand(s.name) : text.collapse(s.name)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggle(s.id);
+                          }}
+                          className="ml-0.5 flex text-white/45 transition-colors hover:text-white/90"
+                        >
+                          <ChevronDown
+                            aria-hidden
+                            className={cn("size-3 transition-transform duration-200 ease-out-quint", isCollapsed && "-rotate-90")}
+                            strokeWidth={1.75}
+                          />
+                        </span>
+                      )}
+                    </span>
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-card text-white/62 ring-card [&_svg]:size-3">
+                      {s.icon}
+                    </span>
+                    <span className="ml-2 flex min-w-0 flex-1 items-baseline text-[13px] leading-5">
+                      <span className={cn("max-w-full shrink-0 truncate", kids ? "font-medium text-white" : "text-white/90")}>{s.name}</span>
+                      {s.detail && <span className="ml-1.5 min-w-0 truncate text-[12px] text-white/45">{s.detail}</span>}
+                    </span>
+                    {running && !kids && <Spinner className="ml-2" />}
                   </div>
 
                   {/* Track cell */}
                   <div className="relative min-w-0 flex-1">
-                    <div
-                      className="absolute top-1/2 h-[0.875rem] -translate-y-1/2 overflow-hidden rounded-[0.3125rem] border"
+                    <span
+                      className={cn(
+                        "absolute top-2 h-3.5 overflow-hidden rounded-[4px] transition-shadow duration-[160ms]",
+                        running && "after:absolute after:inset-y-0 after:right-0 after:w-6 after:bg-gradient-to-r after:from-transparent after:to-white/10",
+                        tone,
+                        isSelected && HOVER_RING,
+                        !isSelected && "group-hover/row:[box-shadow:inset_0_0_0_1px_color-mix(in_srgb,var(--color-white)_40%,transparent)]",
+                      )}
                       style={{
                         left: pct(s.start),
-                        width: `max(4px, ${((barEnd - s.start) / range) * 100}%)`,
-                        background: style.fill,
-                        borderColor: style.border,
+                        width: `max(3px, ${((barEnd - s.start) / range) * 100}%)`,
+                        animation: reduce ? undefined : `ui-grow-x 0.56s ${EASE} ${barDelay} backwards`,
                       }}
                     >
-                      {running && (
-                        <>
-                          <span
-                            className="absolute inset-0"
-                            style={{
-                              background: `linear-gradient(90deg, transparent 0, transparent 55%, ${style.glow} 100%)`,
-                            }}
-                          />
-                          <span
-                            className="absolute inset-0 animate-shimmer bg-[length:200%_100%]"
-                            style={{
-                              backgroundImage:
-                                "linear-gradient(90deg, transparent 0%, transparent 40%, rgb(0 0 0 / 0.28) 50%, transparent 60%, transparent 100%)",
-                            }}
-                          />
-                        </>
-                      )}
-                    </div>
+                    </span>
                     <span
-                      className="absolute top-1/2 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap pl-[0.375rem] text-[0.8125rem] leading-5 text-muted"
-                      style={{ left: pct(barEnd) }}
+                      className={cn(
+                        "absolute top-1.5 flex h-[18px] items-center gap-1.5 whitespace-nowrap rounded-[4px] px-1 text-[12px] leading-[15px] text-white/62 tabular-nums",
+                        isSelected ? "bg-transparent" : "bg-card",
+                      )}
+                      style={{ left: `calc(${pct(barEnd)} + 2px)` }}
                     >
-                      <Ticker value={label} />
+                      <span className={cn(running && shine(shineSoft))}>{label}</span>
                       {slowestId === s.id && (
-                        <motion.span
-                          initial={reduce ? false : { opacity: 0, scale: 0.9 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                          className="inline-flex h-[1.125rem] items-center rounded-[0.25rem] bg-[#3a2a1a] px-1.5 text-[0.6875rem] font-medium uppercase tracking-[0.04em] text-[#eaa25a]"
-                        >
+                        <span className="inline-flex h-4 items-center rounded-[4px] bg-[#fb6a00]/14 light:bg-[#ff9c00]/16 light:text-[#b25e00] px-[5px] text-[10px] font-medium uppercase leading-3 tracking-[0.3px] text-[#ffb35c] animate-[ui-pop_0.26s_cubic-bezier(0.32,0.72,0.24,1)_both] [--pop-from:0.9]">
                           {slowestLabel}
-                        </motion.span>
+                        </span>
                       )}
                     </span>
                   </div>
                 </div>
               );
             })}
+
+            {sel && (
+              <Details
+                f={sel}
+                top={4 + (selIndex + 1) * 30 + 6}
+                kind={kindLabel(sel)}
+                status={statusOf(sel)}
+                statusText={statusLabel(statusOf(sel))}
+                fields={(() => {
+                  const u = usage(sel.span, now);
+                  return [
+                    [text.duration, formatDuration(Math.min(now, sel.end) - sel.span.start)],
+                    [text.started, `+${formatDuration(sel.span.start)}`],
+                    [text.cost, fmtTotalCost(u.cost)],
+                    [text.tokensIn, formatTokens(u.tokensIn)],
+                    [text.tokensOut, formatTokens(u.tokensOut)],
+                    [text.spanCount, String(countStarted(sel.span, now))],
+                  ];
+                })()}
+                text={text}
+                reduce={!!reduce}
+                onClose={() => setSelected(null)}
+              />
+            )}
+          </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function Details({
+  f,
+  top,
+  kind,
+  status,
+  statusText,
+  fields,
+  text,
+  reduce,
+  onClose,
+}: {
+  f: FlatSpan;
+  top: number;
+  kind: string;
+  status: string;
+  statusText: string;
+  fields: string[][];
+  text: TraceWaterfallLabels;
+  reduce: boolean;
+  onClose: () => void;
+}) {
+  const s = f.span;
+  return (
+    <div
+      role="dialog"
+      aria-label={text.detailsOf(s.name)}
+      onKeyDown={(e) => e.key === "Escape" && onClose()}
+      className="absolute z-10 w-80 origin-top-left rounded-[10px] bg-card px-3 pb-3 pt-[13px] shadow-[0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)]"
+      style={{ left: SPAN_COL, top, animation: reduce ? undefined : `ui-trace-waterfall-open 0.22s ${EASE} both` }}
+    >
+      <div className="flex items-center gap-2.5">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-card text-white/62 ring-card [&_svg]:size-[15px]">
+          {s.icon}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-medium leading-4 text-white">{s.name}</p>
+          <p className="truncate text-[12px] leading-4 text-white/45">
+            {kind}
+            {s.detail && ` · ${s.detail}`}
+          </p>
+        </div>
+        <span
+          className={cn(
+            "inline-flex h-[18px] shrink-0 items-center rounded-[4px] px-1.5 text-[11px] font-medium leading-[14px]",
+            status === "running"
+              ? "bg-[#0077ff]/23 text-[#70b8ff] light:bg-[#008ff5]/10 light:text-[#006dcb]/95"
+              : status === "failed"
+                ? "bg-danger-bg text-danger"
+                : "bg-success-bg text-success",
+          )}
+        >
+          {statusText}
+        </span>
+        <button
+          type="button"
+          aria-label={text.closeDetails}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
+          className="-ml-1 flex size-7 shrink-0 items-center justify-center rounded-md text-white/45 transition-colors hover:bg-white/5 hover:text-white/90"
+        >
+          <CloseMark />
+        </button>
+      </div>
+      <dl className="mt-[11px] grid grid-cols-3 gap-x-2 gap-y-3 rounded-lg bg-white/3 p-2.5 ring-inset-soft">
+        {fields.map(([k, v]) => (
+          <div key={k} className="min-w-0">
+            <dt className="truncate text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/45">{k}</dt>
+            <dd className="mt-1 text-[13px] font-medium leading-4 text-white/90 tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {s.input != null && (
+        <>
+          <span className="mt-3 block text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/45">
+            {text.input}
+          </span>
+          <p className="mt-1 text-[12px] leading-4 text-white/62">{s.input}</p>
+        </>
+      )}
+      {s.output != null && (
+        <>
+          <span className="mt-3 block text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-white/45">
+            {text.output}
+          </span>
+          <p className="mt-1 text-[12px] leading-4 text-white/62">{s.output}</p>
+        </>
+      )}
     </div>
   );
 }

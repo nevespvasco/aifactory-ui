@@ -11,13 +11,16 @@ const Svg = ({ size = 14, children, ...p }: P & { children: ReactNode }) => (
   </svg>
 );
 
+const CLAUDE_RAYS = [0, 30, 60, 90, 120, 150]
+  .map((a) => {
+    const r = (a * Math.PI) / 180, dx = 6.4 * Math.sin(r), dy = 6.4 * Math.cos(r);
+    return `M${(8 + dx).toFixed(2)} ${(8 - dy).toFixed(2)}L${(8 - dx).toFixed(2)} ${(8 + dy).toFixed(2)}`;
+  })
+  .join("");
+
 export const ClaudeGlyph = (p: P) => (
   <Svg {...p}>
-    <g stroke="#d97757" strokeWidth="1.5" strokeLinecap="round">
-      {[0, 30, 60, 90, 120, 150].map((a) => (
-        <line key={a} x1="8" y1="1.6" x2="8" y2="14.4" transform={`rotate(${a} 8 8)`} />
-      ))}
-    </g>
+    <path d={CLAUDE_RAYS} stroke="#d97757" strokeWidth="1.5" strokeLinecap="round" />
   </Svg>
 );
 
@@ -64,3 +67,23 @@ export const GitHubGlyph = ({ color = "#ececee", ...p }: P & { color?: string })
   </Svg>
 );
 
+/** Notion mark drawn in the tile's text colour (one path). */
+export const NotionMark = (p: P) => (
+  <Svg {...p}>
+    <path
+      d="M3.5 2.5h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM5.8 11V5.4l4.4 5.6V5.4"
+      stroke="currentColor"
+      strokeWidth="1.3"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
+  </Svg>
+);
+
+/** Globe in the tile's text colour (two nodes). */
+export const GlobeMark = (p: P) => (
+  <Svg {...p}>
+    <circle cx="8" cy="8" r="6.2" stroke="currentColor" strokeWidth="1.3" />
+    <path d="M1.8 8h12.4M8 1.8c1.7 1.8 2.5 3.9 2.5 6.2S9.7 12.4 8 14.2C6.3 12.4 5.5 10.3 5.5 8S6.3 3.6 8 1.8Z" stroke="currentColor" strokeWidth="1.3" />
+  </Svg>
+);

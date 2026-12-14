@@ -1,11 +1,11 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { Database, Globe, Search } from "lucide-react";
+import { Database, Search } from "lucide-react";
 import { TraceWaterfall, type TraceSpan } from "./TraceWaterfall";
-import { ClaudeGlyph, FigmaGlyph, GeminiGlyph, GitHubGlyph, NotionGlyph, OpenAIGlyph } from "./story-icons";
+import { ClaudeGlyph, FigmaGlyph, GeminiGlyph, GitHubGlyph, GlobeMark, NotionMark, OpenAIGlyph } from "./story-icons";
 
-const search = <Search className="text-[#3fc1b0]" strokeWidth={2} />;
+const search = <Search className="text-[#13b3a0]" strokeWidth={2} />;
 
 /** The run from the reference recording (`videos/components/trace-waterfall-dark.mp4`). */
 const spans: TraceSpan[] = [
@@ -17,21 +17,22 @@ const spans: TraceSpan[] = [
     icon: <ClaudeGlyph />,
     start: 0,
     duration: 39.4,
+    input: "Launch the new pricing page by Friday",
     children: [
-      { id: "plan", name: "Plan the launch", detail: "Opus 5.5", kind: "llm", icon: <ClaudeGlyph />, start: 0.9, duration: 6.9, cost: 0.12, tokens: 4100 },
+      { id: "plan", name: "Plan the launch", detail: "Opus 5.5", kind: "llm", icon: <ClaudeGlyph />, start: 0.9, duration: 6.9, cost: 0.118, tokensIn: 3220, tokensOut: 880 },
       {
         id: "researcher",
         name: "Researcher",
         detail: "Sonnet 5.5",
         kind: "agent",
         icon: <ClaudeGlyph />,
-        start: 8.4,
-        duration: 30,
+        start: 8.1,
+        duration: 30.3,
         children: [
-          { id: "ws-linear", name: "web_search", detail: "Linear pricing", kind: "tool", icon: search, start: 9.3, duration: 5.4, cost: 0.005 },
-          { id: "ws-notion", name: "web_search", detail: "Notion pricing", kind: "tool", icon: search, start: 9.6, duration: 7.2, cost: 0.005 },
-          { id: "plan-usage", name: "Query plan usage", detail: "Postgres", kind: "tool", icon: <Database className="text-[#4a90e2]" strokeWidth={2} />, start: 10, duration: 3.5 },
-          { id: "g2", name: "Read G2 reviews", detail: "120 pages", kind: "tool", icon: <Globe className="text-[#5aa7f5]" strokeWidth={2} />, start: 15, duration: 13.2, cost: 0.02, tokens: 42000 },
+          { id: "ws-linear", name: "web_search", detail: "Linear pricing", kind: "tool", icon: search, start: 9, duration: 5.4, cost: 0.005 },
+          { id: "ws-notion", name: "web_search", detail: "Notion pricing", kind: "tool", icon: search, start: 9.3, duration: 7.2, cost: 0.005 },
+          { id: "plan-usage", name: "Query plan usage", detail: "Postgres", kind: "tool", icon: <Database className="text-[#0070d6]" strokeWidth={2} />, start: 9.7, duration: 3.5 },
+          { id: "g2", name: "Read G2 reviews", detail: "120 pages", kind: "tool", icon: <GlobeMark className="text-[#4fb0fe]" />, start: 15, duration: 13.2, cost: 0.02, tokens: 42000 },
           { id: "summarize", name: "Summarize findings", detail: "Gemini 3", kind: "llm", icon: <GeminiGlyph />, start: 28, duration: 10, cost: 0.022, tokens: 1500 },
         ],
       },
@@ -41,11 +42,11 @@ const spans: TraceSpan[] = [
         detail: "Sonnet 5.5",
         kind: "agent",
         icon: <ClaudeGlyph />,
-        start: 12,
-        duration: 25.8,
+        start: 11.4,
+        duration: 26.4,
         children: [
-          { id: "brand", name: "Read brand voice", detail: "Notion", kind: "tool", icon: <NotionGlyph />, start: 12.3, duration: 3.6 },
-          { id: "frames", name: "Read pricing frames", detail: "Figma", kind: "tool", icon: <FigmaGlyph />, start: 12.6, duration: 5.1 },
+          { id: "brand", name: "Read brand voice", detail: "Notion", kind: "tool", icon: <NotionMark className="text-white" />, start: 12, duration: 3.6 },
+          { id: "frames", name: "Read pricing frames", detail: "Figma", kind: "tool", icon: <FigmaGlyph />, start: 12.3, duration: 5.1 },
           { id: "draft", name: "Draft plan copy", detail: "Sonnet 5.5", kind: "llm", icon: <ClaudeGlyph />, start: 17.8, duration: 19.6, cost: 0.08, tokens: 30000 },
         ],
       },
@@ -76,7 +77,7 @@ const meta = {
     spans,
     autoPlay: true,
     speed: 6,
-    initialTime: 1.2,
+    initialTime: 0.018,
     loop: false,
     onComplete: fn(),
     onToggleSpan: fn(),
@@ -92,8 +93,16 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the recording: a live multi-agent run with the waterfall filling in and rescaling. */
-export const Overview: Story = {};
+/** Mirrors the recording: a live multi-agent run with the waterfall filling in and rescaling. Click a row for its details. */
+export const Overview: Story = {
+  decorators: [
+    (Story) => (
+      <div className="flex min-h-[29rem] w-full flex-col items-center">
+        <Story />
+      </div>
+    ),
+  ],
+};
 
 /** Frozen part-way through, with the slowest finished call marked. */
 export const Snapshot: Story = { args: { time: 20, autoPlay: false } };
@@ -154,6 +163,23 @@ export const Translated: Story = {
       spansOf: (title) => `Etapas de ${title}`,
       spans: "Etapas",
       running: "em curso",
+      agentRun: "Execução de agente",
+      subAgent: "Subagente",
+      llmCall: "Chamada LLM",
+      toolCall: "Chamada de ferramenta",
+      statusRunning: "Em curso",
+      statusDone: "Concluído",
+      statusFailed: "Falhou",
+      detailsOf: (name) => `Detalhes de ${name}`,
+      closeDetails: "Fechar detalhes",
+      duration: "Duração",
+      started: "Início",
+      cost: "Custo",
+      tokensIn: "Tokens de entrada",
+      tokensOut: "Tokens de saída",
+      spanCount: "Etapas",
+      input: "Entrada",
+      output: "Saída",
     },
   },
 };

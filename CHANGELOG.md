@@ -194,3 +194,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `AgentStateMachine`: `pixelIcon`, `onTransitionSelect(id, transition)`; labels `notReached`, `transition`,
   `waitingTag`, `errorTag`, `finalTag`, `runEnds`; reworded defaults for `stateMachine`, `entered`, `current`,
   `transitionList`. State nodes and transition pills are buttons; a node opens a details popover.
+- `TraceWaterfall`: `selectedSpan` / `defaultSelectedSpan` / `onSelectedSpanChange` (row click or Enter opens a details
+  popover); `TraceSpan.tokensIn`, `.tokensOut`, `.input`, `.output`; new labels; `spansOf` defaults to the title.
+  Keyboard: arrows move, Left/Right collapse and expand, Escape closes the details. The clock ticks every 64 ms.
