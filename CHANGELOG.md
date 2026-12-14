@@ -393,3 +393,9 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `labels.writing` "writing…", `labels.close` "Close preview"; message-body icon tiles inherit the text colour. The
   detail dialog follows the reference's layout; the composer shows a focus-visible outline.
 - `ExtractionReview`: rows render the skeleton and value as direct children (no empty first frame).
+- `AgentQueue`: jobs gain `id`, `app`, `attempt`, `maxAttempts`; `initialQueue` entries take `waited`; controllable
+  job details (`selectedJob` / `defaultSelectedJob` / `onSelectedJobChange`) with new labels. **Behaviour changes:**
+  removing a worker hands its job back to the queue; the waiting list shows 3 chips plus a tray; the worker stepper
+  uses `aria-disabled` at its limits.
+- `HandoffSwimlanes`: `SwimlaneStep.elapsed` and `formatElapsed` (elapsed chip on done tasks); edges draw in at mount;
+  the step panel's Running chip is blue.

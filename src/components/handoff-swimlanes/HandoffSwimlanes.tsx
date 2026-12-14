@@ -58,6 +58,8 @@ export interface SwimlaneStep {
   duration?: number;
   /** Gate only: wait for the user to approve instead of passing after `duration`. */
   requiresApproval?: boolean;
+  /** Task only: real time the step took (seconds), shown as a chip in its detail panel once done. */
+  elapsed?: number;
 }
 
 export interface SwimlaneEdge {
@@ -128,6 +130,8 @@ export interface HandoffSwimlanesProps extends Omit<HTMLAttributes<HTMLElement>,
   formatProgress?: (done: number, total: number) => string;
   /** Lane button copy for its task count ("1 task"). */
   formatTaskCount?: (count: number) => string;
+  /** Step panel copy for a done task's `elapsed` seconds ("14s"). */
+  formatElapsed?: (seconds: number) => string;
   /** Badge copy while steps are running. */
   runningLabel?: string;
   /** Badge copy while a gate waits for approval and nothing else runs. */
@@ -254,27 +258,26 @@ function Glyph({
   round?: string;
   className?: string;
 }) {
-  const cells = twinkle ? "111111111" : pattern;
+  const cells = pattern.padEnd(9, "0").slice(0, 9);
   return (
     <span
       aria-hidden
       className={cn("grid shrink-0", className)}
       style={{ gridTemplateColumns: `repeat(3, ${dot}px)`, gridAutoRows: `${dot}px`, gap }}
     >
-      {cells.split("").map((c, i) =>
-        c === "1" ? (
-          <i
-            key={i}
-            className={cn("block", round, twinkle && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]")}
-            style={{
-              gridColumn: (i % 3) + 1,
-              gridRow: Math.floor(i / 3) + 1,
-              backgroundColor: color,
-              animationDelay: twinkle ? `${((i % 3) + Math.floor(i / 3)) * 0.12}s` : undefined,
-            }}
-          />
-        ) : null,
-      )}
+      {cells.split("").map((c, i) => (
+        <i
+          key={i}
+          className={cn("block", round, twinkle && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]")}
+          style={{
+            gridColumn: (i % 3) + 1,
+            gridRow: Math.floor(i / 3) + 1,
+            backgroundColor: color,
+            opacity: twinkle || c === "1" ? undefined : 0,
+            animationDelay: twinkle ? `${((i % 3) + Math.floor(i / 3)) * 0.12}s` : undefined,
+          }}
+        />
+      ))}
     </span>
   );
 }
@@ -301,6 +304,7 @@ export function HandoffSwimlanes({
   speed = 1,
   formatProgress = (d, n) => `${d} of ${n}`,
   formatTaskCount = (n) => (n === 1 ? "1 task" : `${n} tasks`),
+  formatElapsed = (sec) => `${Math.round(sec)}s`,
   runningLabel = "Running",
   waitingLabel = "Waiting",
   doneLabel = "Done",
@@ -422,6 +426,10 @@ export function HandoffSwimlanes({
   };
   const outX = (s: SwimlaneStep) => s.x + width(s);
   const inX = (s: SwimlaneStep) => s.x;
+
+  const liveAtMount = useRef<Set<number> | null>(null);
+  if (liveAtMount.current === null)
+    liveAtMount.current = new Set(edges.flatMap((e, i) => (stateAt(timing[e.to], time) === "active" ? [i] : [])));
 
   const rank = useMemo(() => {
     const xs = [...new Set(steps.map((s) => s.x))].sort((a, b) => a - b);
@@ -597,7 +605,10 @@ export function HandoffSwimlanes({
         <div className="mt-3 flex flex-wrap gap-1">
           <span className={chip}>{k === "end" ? text.end : k === "start" ? text.start : text.task}</span>
           <span className={chip}>{a.name}</span>
-          <span className={chip}>{statusWord(s)}</span>
+          <span className={cn(chip, stateOf(s.id) === "active" && !s.requiresApproval && "bg-[#4d8dff]/14 text-[#7fb0ff] light:text-[#0d74ce]")}>
+            {statusWord(s)}
+          </span>
+          {k === "task" && s.elapsed != null && stateOf(s.id) === "done" && <span className={chip}>{formatElapsed(s.elapsed)}</span>}
         </div>
         {s.description && (
           <p className="m-0 mt-2.5 text-[0.75rem] leading-[1.3] tracking-[-0.15px] text-fg-soft">{s.description}</p>
@@ -638,8 +649,8 @@ export function HandoffSwimlanes({
           ? `[data-theme="light"] [data-hsc="${uid}"]{${agents.map((a, i) => (a.lightColor ? `--hsc-${i}:${a.lightColor};` : "")).join("")}}`
           : ""
       }`}</style>
-      <style href="ui-handoff-swimlanes-march" precedence="default">
-        {"@keyframes ui-handoff-swimlanes-march{from{stroke-dashoffset:7}to{stroke-dashoffset:0}}@keyframes ui-handoff-swimlanes-in{from{opacity:0;transform:translateY(-50%) scale(0.94)}}"}
+      <style href="ui-handoff-swimlanes-in" precedence="default">
+        {"@keyframes ui-handoff-swimlanes-in{from{opacity:0;transform:translateY(var(--hsc-ty,-50%)) scale(0.94)}}"}
       </style>
       <div className="overflow-x-auto">
         <header className="flex h-12 items-center justify-between pt-1 @max-[46rem]:min-w-[48rem]">
@@ -676,7 +687,7 @@ export function HandoffSwimlanes({
                   aria-label={`${a.name}${a.role ? `, ${a.role}` : ""} – ${formatTaskCount(n)}`}
                   aria-expanded={selected}
                   onClick={() => openAgent(a.id)}
-                  className="group flex h-[calc(100%-1px)] w-[6.90625rem] cursor-pointer items-start gap-[0.59375rem] rounded-md border-0 bg-[linear-gradient(to_right,var(--color-surface)_88%,transparent)] p-0 pl-1 text-left outline-none focus-visible:outline-2 focus-visible:outline-white/40"
+                  className="group flex h-[calc(100%-1px)] w-[6.90625rem] cursor-pointer items-start gap-[0.59375rem] rounded-md border-0 bg-[linear-gradient(to_right,var(--color-surface)_88%,transparent)] p-0 pl-1 pr-[5px] text-left outline-none focus-visible:outline-2 focus-visible:outline-white/40"
                 >
                   <span className="mt-[22.5px] flex w-3 shrink-0 justify-center text-white [&>svg]:shrink-0">
                     {a.icon ?? (
@@ -734,41 +745,32 @@ export function HandoffSwimlanes({
               const ts = stateOf(t.id);
               const tc = agentOf(t).color;
               const arrow = `M${tx} ${ty - 4}L${tx + ARROW_W} ${ty}L${tx} ${ty + 4}Z`;
-              const startAt = timing[t.id]?.start ?? 0;
-              const sibling = edges.slice(0, ei).filter((x) => (timing[x.to]?.start ?? 0) === startAt && x.from === e.from).length;
-              const march = Math.abs(ty - sy);
               const arrowAnim = ent(rank(s) + 0.44, "animate-[ui-fade_0.24s_ease_both]");
+              const draw = liveAtMount.current?.has(ei) ? ent(rank(s) + 0.04, "animate-[ui-draw_0.52s_var(--ease-grow)_backwards]") : null;
               return (
-                <g
-                  key={`${e.from}-${e.to}`}
-                  className={cn("transition-colors duration-300", ts === "pending" && "text-white/16", ts === "done" && "text-white/30")}
-                  style={ts !== "active" ? undefined : { color: mix(tc, 70) }}
-                >
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.25}
-                    strokeDasharray={ts === "pending" ? "4 3" : undefined}
-                    className={ts === "active" ? "opacity-50" : undefined}
-                  />
-                  {ts === "active" && (
+                <g key={`${e.from}-${e.to}`}>
+                  <g
+                    className={cn(
+                      "transition-colors duration-300",
+                      ts === "pending" ? "text-white/16" : ts === "done" ? "text-white/30" : "text-transparent",
+                    )}
+                  >
+                    <path d={d} fill="none" stroke="currentColor" strokeWidth={1.25} strokeDasharray={ts === "pending" ? "4 3" : undefined} />
+                    <path d={arrow} fill="currentColor" className={arrowAnim.className} style={arrowAnim.style} />
+                  </g>
+                  <g className="transition-colors duration-300" style={{ color: ts === "active" ? mix(tc, 70) : "transparent" }}>
                     <path
                       d={d}
                       fill="none"
                       stroke="currentColor"
                       strokeWidth={1.25}
-                      strokeDasharray="4 3"
-                      style={
-                        reduce
-                          ? undefined
-                          : {
-                              animation: `ui-handoff-swimlanes-march ${700 + Math.max(0, march - 59) * 2.23}ms cubic-bezier(0.45,0,0.3,1) ${startAt > 0 ? (sibling + 1) * 300 : 0}ms infinite`,
-                            }
-                      }
+                      pathLength={draw ? 1 : undefined}
+                      strokeDasharray={draw ? "1 1" : undefined}
+                      className={draw?.className}
+                      style={draw?.style}
                     />
-                  )}
-                  <path d={arrow} fill="currentColor" className={arrowAnim.className} style={arrowAnim.style} />
+                    <path d={arrow} fill="currentColor" className={arrowAnim.className} style={arrowAnim.style} />
+                  </g>
                 </g>
               );
             })}
@@ -822,7 +824,7 @@ export function HandoffSwimlanes({
                     focusRing,
                     enter.className,
                   )}
-                  style={{ left: s.x, top: y, transform: "translateY(-50%)", width: GATE, height: GATE, ...enter.style }}
+                  style={{ left: s.x, top: y + 0.25, transform: "translateY(-13px)", "--hsc-ty": "-13px", width: GATE, height: GATE, ...enter.style } as CSSProperties}
                 >
                   {s.label && (
                     <span
@@ -840,7 +842,7 @@ export function HandoffSwimlanes({
             }
             const active = st === "active";
             const done = st === "done";
-            const style: CSSProperties = { left: s.x, top: y, transform: "translateY(-50%)", width: NODE_W, height: NODE_H, ...enter.style };
+            const style = { left: s.x, top: y + 0.25, transform: "translateY(-20px)", "--hsc-ty": "-20px", width: NODE_W, height: NODE_H, ...enter.style } as CSSProperties;
             if (active) {
               style.boxShadow = `0 0 0 1px ${mix(a.color, 55)}, 0 2px 8px -2px ${mix(a.color, 35)}`;
               style.backgroundImage = `radial-gradient(90% 130% at 0% 0%, ${mix(a.color, 16)}, transparent)`;
@@ -857,14 +859,14 @@ export function HandoffSwimlanes({
                 onClick={() => openStep(s.id)}
                 className={cn(
                   "absolute cursor-pointer rounded-[8px] border-0 bg-hover light:bg-[#fff] py-[5px] pl-[9.5px] pr-[20px] text-left text-[11.85px] leading-[14.5px] tracking-[-0.148px] transition-[box-shadow] duration-200",
-                  !active && "ring-card-soft",
+                  !active && "ring-card-soft hover:ring-card-strong",
                   active ? "text-white" : done ? "text-white/62" : "text-white/46",
                   focusRing,
                   enter.className,
                 )}
                 style={style}
               >
-                <span className="line-clamp-2 block">
+                <span className="line-clamp-2">
                   {active && (
                     <Glyph
                       pattern="111111111"
@@ -872,7 +874,7 @@ export function HandoffSwimlanes({
                       twinkle={!reduce}
                       dot={2.5}
                       gap={1}
-                      className="ml-[1.5px] mr-[5.5px] mt-[3px] inline-grid align-top"
+                      className="ml-[1.5px] mr-[5.5px] mt-[2px] inline-grid align-top"
                     />
                   )}
                   {done && (

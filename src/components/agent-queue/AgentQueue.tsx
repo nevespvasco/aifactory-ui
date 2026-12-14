@@ -1,11 +1,19 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { ArrowUp, Check, Menu, Minus, Pause, Play, Plus, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
 export interface AgentQueueJob {
+  /** Stable id, used by `selectedJob`. Defaults to the title. */
+  id?: string;
   /** Job title. */
   title: string;
+  /** Integration the job runs against (e.g. "Slack"), shown in its details. */
+  app?: string;
+  /** Attempt number shown in its details. Defaults to 1. */
+  attempt?: number;
+  /** Attempts allowed before the job fails, shown in its details. Defaults to 3. */
+  maxAttempts?: number;
   /** Mark of the integration the job touches. Defaults to a sparkle. */
   icon?: ReactNode;
   /** Tint of the job chip: purple for model calls, blue for tool calls. */
@@ -40,7 +48,7 @@ export interface AgentQueueSnapshot {
   /** Jobs waiting, next to run first. */
   queue: { id: string | number; job: AgentQueueJob; /** Seconds already waited. */ waited: number }[];
   /** One entry per worker (same order as `workers`); `null` for an idle worker. */
-  running: ({ id: string | number; job: AgentQueueJob; /** Seconds spent so far. */ elapsed: number; /** Set for the moment a job has just ended. */ outcome?: "done" | "failed" } | null)[];
+  running: ({ id: string | number; job: AgentQueueJob; /** Seconds spent so far. */ elapsed: number; /** Seconds it waited before a worker took it. */ waited?: number; /** Set for the moment a job has just ended. */ outcome?: "done" | "failed" } | null)[];
   done: number;
   failed: number;
   /** Depth history, one sample per second, oldest first. */
@@ -104,6 +112,15 @@ export interface AgentQueueLabels {
   /** Accessible name of the waiting list. */
   waitingJobs: string;
   more: (count: number) => string;
+  /** Accessible name of a job's details. */
+  jobDetails: (title: string) => string;
+  /** Kind and integration line of a job's details. */
+  jobKind: (kind: string, app?: string) => string;
+  waited: string;
+  normal: string;
+  high: string;
+  attempt: string;
+  attemptOf: (attempt: number, max: number) => string;
   /** A duration, e.g. a job's elapsed or waiting time. */
   seconds: (value: number) => string;
   done: string;
@@ -124,8 +141,8 @@ export interface AgentQueueProps extends Omit<HTMLAttributes<HTMLElement>, "chil
   workers: AgentQueueWorker[];
   /** Jobs that keep arriving, in order, cycling. */
   jobs: AgentQueueJob[];
-  /** Jobs already waiting at mount. */
-  initialQueue?: AgentQueueJob[];
+  /** Jobs already waiting at mount (with seconds already waited). */
+  initialQueue?: (AgentQueueJob & { waited?: number })[];
   /** Jobs already running at mount, one per worker (with seconds already spent). */
   initialRunning?: (AgentQueueJob & { elapsed?: number })[];
   /** Depth history, one sample per second, oldest first. Its length is the chart window. */
@@ -145,6 +162,12 @@ export interface AgentQueueProps extends Omit<HTMLAttributes<HTMLElement>, "chil
   rateLimits?: { at: number; duration: number }[];
   /** Called when a job chip is pressed. */
   onJobClick?: (job: AgentQueueJob) => void;
+  /** Job whose details are open (controlled), by `id` (or title); `null` closes them. */
+  selectedJob?: string | null;
+  /** Job whose details start open when uncontrolled. */
+  defaultSelectedJob?: string | null;
+  /** Called when a job's details open or close. */
+  onSelectedJobChange?: (jobId: string | null) => void;
   /** Run the simulation. Ignored while `snapshot` is set. */
   autoPlay?: boolean;
   /** Drive the panel from live data instead of the simulation. */
@@ -170,7 +193,7 @@ export interface AgentQueueProps extends Omit<HTMLAttributes<HTMLElement>, "chil
 }
 
 interface Queued { key: number | string; job: AgentQueueJob; since: number }
-interface Run { key: number | string; job: AgentQueueJob; elapsed: number; finishedAt?: number }
+interface Run { key: number | string; job: AgentQueueJob; elapsed: number; waited?: number; finishedAt?: number }
 interface Sim {
   t: number;
   /** Finished jobs on their way to the counters. */
@@ -228,6 +251,13 @@ const defaultLabels: AgentQueueLabels = {
   nothingWaiting: "Nothing waiting",
   waitingJobs: "Waiting jobs",
   more: (n) => `+${n} more`,
+  jobDetails: (title) => `${title} details`,
+  jobKind: (kind, app) => (app ? `${kind} · ${app}` : kind),
+  waited: "Waited",
+  normal: "Normal",
+  high: "High",
+  attempt: "Attempt",
+  attemptOf: (n, max) => `${n} of ${max}`,
   seconds: (v) => `${v.toFixed(1)}s`,
   done: "Done",
   failed: "Failed",
@@ -248,7 +278,7 @@ function fromSnapshot(sn: AgentQueueSnapshot): Sim {
     ghosts: [],
     queue: sn.queue.map((q) => ({ key: q.id, job: q.job, since: -q.waited })),
     running: sn.running.map((r) =>
-      r ? { key: r.id, job: r.outcome ? { ...r.job, fails: r.outcome === "failed" } : r.job, elapsed: r.elapsed, finishedAt: r.outcome ? 0 : undefined } : null,
+      r ? { key: r.id, job: r.outcome ? { ...r.job, fails: r.outcome === "failed" } : r.job, elapsed: r.elapsed, waited: r.waited, finishedAt: r.outcome ? 0 : undefined } : null,
     ),
     done: sn.done,
     failed: sn.failed,
@@ -267,19 +297,29 @@ const EASE_GROW = "cubic-bezier(0.32,0.72,0.24,1)";
 
 const tones = {
   purple: {
-    tile: "bg-[#b98af0]/16 text-[#d1b3f5]",
-    fill: "bg-[#b98af0]/16 [box-shadow:inset_0_0_0_0.5px_color(srgb_0.72549_0.541176_0.941176/0.38)]",
-    time: "text-[#d1b3f5]",
+    tile: "bg-[#b98af0]/16 text-[#d1b3f5] light:bg-[#a651f0]/10 light:text-[#8a35d6]",
+    fill: "bg-[#b98af0]/16 [box-shadow:inset_0_0_0_0.5px_color(srgb_0.72549_0.541176_0.941176/0.38)] light:bg-[#a651f0]/10 light:[box-shadow:inset_0_0_0_0.5px_color(srgb_0.65098_0.317647_0.941176/0.3)]",
+    time: "text-[#d1b3f5] light:text-[#8a35d6]",
+    dot: "bg-[#b98af0]/34 [box-shadow:inset_0_0_0_0.5px_color(srgb_0.72549_0.541176_0.941176/0.38)] light:bg-[#a651f0]/25 light:[box-shadow:inset_0_0_0_0.5px_color(srgb_0.65098_0.317647_0.941176/0.3)]",
+    chip: "bg-[#b98af0]/16 text-[#d1b3f5] light:bg-[#a651f0]/10 light:text-[#8a35d6]",
   },
   blue: {
-    tile: "bg-[#5cc6ee]/13 text-[#5cc6ee]",
+    tile: "bg-card text-[#5cc6ee] ring-card",
     fill: "bg-[#5cc6ee]/13 [box-shadow:inset_0_0_0_0.5px_color(srgb_0.360784_0.776471_0.933333/0.34)]",
     time: "text-[#5cc6ee]",
+    dot: "bg-[#5cc6ee]/34 [box-shadow:inset_0_0_0_0.5px_color(srgb_0.360784_0.776471_0.933333/0.34)]",
+    chip: "bg-[#5cc6ee]/13 text-[#5cc6ee]",
   },
 };
 const outcomes = {
-  done: { fill: "bg-[#00f04a]/12 [box-shadow:inset_0_0_0_0.5px_color(srgb_0.490196_0.811765_0.623529/0.36)]", mark: "text-[#5fc88a]" },
-  failed: { fill: "bg-[#ff3523]/17 [box-shadow:inset_0_0_0_0.5px_rgb(255_138_122/0.36)]", mark: "text-[#ff8a7a]" },
+  done: {
+    fill: "bg-[#00f04a]/12 [box-shadow:inset_0_0_0_0.5px_color(srgb_0.490196_0.811765_0.623529/0.36)] light:bg-[#00a433]/10 light:[box-shadow:inset_0_0_0_0.5px_color(srgb_0.372549_0.784314_0.541176/0.3)]",
+    mark: "text-[#5fc88a] light:text-[#007d2e]/88",
+  },
+  failed: {
+    fill: "bg-[#ff3523]/17 [box-shadow:inset_0_0_0_0.5px_rgb(255_138_122/0.36)] light:bg-[#f52b00]/9",
+    mark: "text-[#ff8a7a] light:text-[#d72400]/86",
+  },
 };
 
 interface Chip {
@@ -294,6 +334,12 @@ interface Chip {
   w: number;
   /** Seconds since the job finished. */
   age: number;
+  /** Seconds it waited before a worker took it (waiting jobs: so far). */
+  waited: number;
+  /** Shown as a small square in the overflow tray of the waiting list. */
+  dot?: boolean;
+  /** Worker index of a running or finished job. */
+  lane?: number;
 }
 
 /** Layout of the jobs overlay, relative to the group: waiting list on the left, worker tracks in the middle. */
@@ -302,6 +348,11 @@ const QUEUE_W = 197;
 const TRACK_X = 392;
 const TRACK_W = 226;
 const SLOT_Y = 40;
+/** Waiting jobs shown as chips; the rest sit as squares in the tray under them. */
+const QUEUE_CHIPS = 3;
+const TRAY_Y = SLOT_Y + QUEUE_CHIPS * 32 + 2;
+const TRAY_PER_ROW = 11;
+const TRAY_MAX = TRAY_PER_ROW * 4;
 /** Where a finished job lands: the icon of the Done and Failed counters. */
 const DOT_X = 665;
 const DOT_Y_DONE = 57;
@@ -332,6 +383,9 @@ export function AgentQueue({
   defaultConcurrency,
   onConcurrencyChange,
   onJobClick,
+  selectedJob: selectedJobProp,
+  defaultSelectedJob = null,
+  onSelectedJobChange,
   maxDepth = 24,
   labels: labelOverrides,
   className,
@@ -352,6 +406,30 @@ export function AgentQueue({
     onChange: onConcurrencyChange,
   });
   const concurrency = Math.max(1, Math.min(concurrencyRaw, workers.length));
+  const [selJob, setSelJob] = useControllableState<string | null>({
+    value: selectedJobProp,
+    defaultValue: defaultSelectedJob,
+    onChange: onSelectedJobChange,
+  });
+  const jobId = (job: AgentQueueJob) => job.id ?? job.title;
+  const uid = useId().replace(/:/g, "");
+  const tipRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (selJob == null) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelJob(null);
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Element | null;
+      if (tipRef.current?.contains(el) || el?.closest?.(`[data-aq-job="${uid}"]`)) return;
+      setSelJob(null);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selJob, uid]);
   const live = useRef({ paused, concurrency });
   live.current = { paused, concurrency };
 
@@ -359,7 +437,7 @@ export function AgentQueue({
     () => ({
       t: 0,
       ghosts: [],
-      queue: initialQueue.map((job, i) => ({ key: -100 + i, job, since: -1.6 + i * 0.4 })),
+      queue: initialQueue.map((job, i) => ({ key: -100 + i, job, since: job.waited != null ? -job.waited : -1.6 + i * 0.4 })),
       running: workers.map((_, i) => (initialRunning[i] ? { key: -200 + i, job: initialRunning[i], elapsed: initialRunning[i].elapsed ?? 0 } : null)),
       done: initialDone,
       failed: initialFailed,
@@ -405,6 +483,12 @@ export function AgentQueue({
     const { paused: userPaused, concurrency: n } = live.current;
     if (limited) s.limitedSeconds += TICK;
     s.ghosts = prev.ghosts.filter((g) => s.t - g.run.finishedAt! < FLIGHT);
+    // A worker taken away hands its unfinished job back to the front of the queue.
+    const handBack = s.running.flatMap((r, i) => (r && i >= n && r.finishedAt === undefined ? [r] : []));
+    if (handBack.length) {
+      s.queue.unshift(...handBack.map((r) => ({ key: r.key, job: r.job, since: s.t - (r.waited ?? 0) })));
+      s.running = s.running.map((r, i) => (r && i >= n && r.finishedAt === undefined ? null : r));
+    }
     s.running = s.running.map((r, i) => {
       if (!r) return null;
       if (r.finishedAt !== undefined) {
@@ -424,7 +508,7 @@ export function AgentQueue({
       for (let i = 0; i < Math.min(n, s.running.length); i++) {
         if (!s.running[i] && s.queue.length) {
           const q = s.queue.shift()!;
-          s.running[i] = { key: q.key, job: q.job, elapsed: 0 };
+          s.running[i] = { key: q.key, job: q.job, elapsed: 0, waited: s.t - q.since };
         }
       }
     }
@@ -460,9 +544,15 @@ export function AgentQueue({
   const order = useRef(new Map<number | string, number>());
   const chips: Chip[] = [];
   const kindOf = (job: AgentQueueJob) => (job.kind ?? (job.tone === "blue" ? "tool" : "llm")) === "tool" ? t.toolCall : t.llmCall;
-  view.queue.slice(0, 5).forEach((q, i) =>
-    chips.push({ key: q.key, job: q.job, state: "waiting", seconds: Math.max(0, view.t - q.since), percent: 0, position: i + 1, x: QUEUE_X, y: SLOT_Y + i * 32, w: QUEUE_W, age: 0 }),
-  );
+  view.queue.slice(0, QUEUE_CHIPS + TRAY_MAX).forEach((q, i) => {
+    const waited = Math.max(0, view.t - q.since);
+    const base = { key: q.key, job: q.job, state: "waiting" as const, seconds: waited, percent: 0, position: i + 1, age: 0, waited };
+    if (i < QUEUE_CHIPS) chips.push({ ...base, x: QUEUE_X, y: SLOT_Y + i * 32, w: QUEUE_W });
+    else {
+      const d = i - QUEUE_CHIPS;
+      chips.push({ ...base, x: QUEUE_X + 10 + (d % TRAY_PER_ROW) * 16, y: TRAY_Y + 10 + Math.floor(d / TRAY_PER_ROW) * 16, w: 12, dot: true });
+    }
+  });
   view.running.forEach((r, i) => {
     if (!r || i >= concurrency) return;
     const finished = r.finishedAt !== undefined;
@@ -477,6 +567,8 @@ export function AgentQueue({
       y: SLOT_Y + 6 + i * 46,
       w: TRACK_W,
       age: finished ? view.t - r.finishedAt! : 0,
+      waited: r.waited ?? 0,
+      lane: i,
     });
   });
   view.ghosts.forEach(({ run: r, lane }) => {
@@ -491,12 +583,27 @@ export function AgentQueue({
       y: SLOT_Y + 6 + lane * 46,
       w: TRACK_W,
       age: view.t - r.finishedAt!,
+      waited: r.waited ?? 0,
     });
   });
   chips.forEach((c) => {
     if (!order.current.has(c.key)) order.current.set(c.key, order.current.size);
   });
   chips.sort((a, b) => order.current.get(a.key)! - order.current.get(b.key)!);
+
+  // The details follow the selected job; once it has left its worker, they move on to that worker's next job.
+  const shown = (x: Chip) => !x.dot && !((x.state === "done" || x.state === "failed") && x.age >= LINGER);
+  const selChip = selJob == null ? undefined : chips.find((x) => jobId(x.job) === selJob && shown(x));
+  const selLane = useRef<number | undefined>(undefined);
+  if (selJob == null) selLane.current = undefined;
+  else if (selChip) selLane.current = selChip.lane;
+  const tipChip =
+    selChip ?? (selJob != null && selLane.current !== undefined ? chips.find((x) => x.lane === selLane.current && x.state === "running") : undefined);
+  const tipId = tipChip ? jobId(tipChip.job) : null;
+  useEffect(() => {
+    if (selJob != null && tipId != null && tipId !== selJob) setSelJob(tipId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tipId]);
 
   // Chart geometry.
   const CW = 698;
@@ -551,17 +658,19 @@ export function AgentQueue({
       <div className="ui-agent-queue-lines relative min-w-[756px] pb-[13px]">
         <header className="flex h-10 items-end pl-4 pr-3">
           <div className="flex h-7 items-center gap-2">
-            <Menu className="size-4 text-[#4fb0fe]" strokeWidth={2} aria-hidden />
+            <Menu className="size-4 text-[#4fb0fe] light:text-[#0060e2]/77" strokeWidth={2} aria-hidden />
             <h3 className="text-[13px] font-medium text-white">{t.queue}</h3>
             <span className="text-[13px] text-subtle">{name}</span>
             <span
               role="status"
               className={cn(
                 "flex h-5 min-w-[56.5px] items-center gap-[5px] rounded-[5px] pl-[7px] pr-[7px] text-[12px] font-medium",
-                limited ? "bg-[#fb6a00]/14 text-[#ffb35c]" : paused ? "bg-white/8 text-fg-soft" : "bg-[#0077ff]/23 text-[#70b8ff]",
+                limited ? "bg-[#fb6a00]/14 text-[#ffb35c]" : paused ? "bg-white/8 text-fg-soft" : "bg-[#0077ff]/23 text-[#70b8ff] light:bg-[#008ff5]/10 light:text-[#006dcb]/95",
               )}
             >
-              <span className={cn("size-1.5 rounded-[50%] bg-current", !limited && !paused && "animate-[ui-agent-queue-pulse_1.4s_ease-in-out_infinite]")} />
+              {(limited || !paused) && (
+                <span className={cn("size-1.5 rounded-[50%] bg-current", !limited && "animate-[ui-agent-queue-pulse_1.4s_ease-in-out_infinite]")} />
+              )}
               {badgeHead}
               {badgeTail && <span className="tabular-nums">{badgeTail}</span>}
             </span>
@@ -584,9 +693,9 @@ export function AgentQueue({
               <button
                 type="button"
                 aria-label={t.fewerWorkers}
-                disabled={concurrency <= 1}
-                onClick={() => setConcurrency(concurrency - 1)}
-                className="flex size-6 shrink-0 items-center justify-center rounded-[4px] text-white/55 transition-colors hover:bg-white/8 hover:text-white/90 disabled:pointer-events-none disabled:opacity-40"
+                aria-disabled={concurrency <= 1 || undefined}
+                onClick={() => concurrency > 1 && setConcurrency(concurrency - 1)}
+                className="flex size-6 shrink-0 items-center justify-center rounded-[4px] text-white/55 transition-colors hover:bg-white/8 hover:text-white/90 focus-visible:outline-2 focus-visible:outline-white/40 aria-disabled:cursor-default"
               >
                 <Minus className="size-3.5" strokeWidth={1.75} aria-hidden />
               </button>
@@ -594,9 +703,9 @@ export function AgentQueue({
               <button
                 type="button"
                 aria-label={t.moreWorkers}
-                disabled={concurrency >= workers.length}
-                onClick={() => setConcurrency(concurrency + 1)}
-                className="flex size-6 shrink-0 items-center justify-center rounded-[4px] text-white/55 transition-colors hover:bg-white/8 hover:text-white/90 disabled:pointer-events-none disabled:opacity-40"
+                aria-disabled={concurrency >= workers.length || undefined}
+                onClick={() => concurrency < workers.length && setConcurrency(concurrency + 1)}
+                className="flex size-6 shrink-0 items-center justify-center rounded-[4px] text-white/55 transition-colors hover:bg-white/8 hover:text-white/90 focus-visible:outline-2 focus-visible:outline-white/40 aria-disabled:cursor-default"
               >
                 <Plus className="size-3.5" strokeWidth={1.75} aria-hidden />
               </button>
@@ -617,12 +726,8 @@ export function AgentQueue({
               {t.queue} <span className="text-[12px] normal-case leading-3 tracking-normal text-fg tabular-nums">{view.queue.length}</span>
             </p>
             <div className="relative mt-3 flex min-h-[178px] flex-1 flex-col">
-              {view.queue.length === 0 ? (
+              {view.queue.length === 0 && (
                 <p key="empty" className="flex flex-1 animate-[ui-fade_0.3s_cubic-bezier(0.32,0.72,0.24,1)_both] items-center justify-center text-[13px] text-white/28">{t.nothingWaiting}</p>
-              ) : (
-                view.queue.length > 5 && (
-                  <p className="absolute left-1 top-[160px] text-[11px] text-subtle">{t.more(view.queue.length - 5)}</p>
-                )
               )}
             </div>
           </div>
@@ -657,11 +762,11 @@ export function AgentQueue({
           <div className="mt-6 flex w-[92px] shrink-0 flex-col gap-2">
             {(
               [
-                [t.done, view.done, <Check key="i" className="size-3" strokeWidth={2.5} />, "bg-[#00f04a]/12 text-[#5fc88a]", "text-white"],
-                [t.failed, view.failed, <X key="i" className="size-3" strokeWidth={2.5} />, "bg-[#ff3523]/17 text-[#ff8a7a]", "text-[#ff8a7a]"],
+                [t.done, view.done, <Check key="i" className="size-3" strokeWidth={2.5} />, "bg-[#00f04a]/12 text-[#5fc88a] light:bg-[#00a433]/10 light:text-[#007d2e]/88", "text-white"],
+                [t.failed, view.failed, <X key="i" className="size-3" strokeWidth={2.5} />, "bg-[#ff3523]/17 text-[#ff8a7a] light:bg-[#f52b00]/9 light:text-[#d72400]/86", "text-[#ff8a7a] light:text-[#d72400]/86"],
               ] as const
             ).map(([k, v, ic, tile, num]) => (
-              <div key={k} className="flex-1 rounded-md bg-white/2 p-3 ring-inset-soft">
+              <div key={k} className="flex flex-1 flex-col justify-between rounded-md bg-white/2 p-3 ring-inset-soft">
                 <p className={cn(label, "flex items-center gap-2")}>
                   <span className={cn("relative flex size-5 items-center justify-center rounded-[5px]", tile)}>
                     {ic}
@@ -671,15 +776,24 @@ export function AgentQueue({
                   </span>
                   <span>{k}</span>
                 </p>
-                <p className={cn("mt-[17px] text-[20px] font-medium leading-6 tracking-[-0.2px] tabular-nums", num)} aria-live="polite">{v}</p>
+                <p className={cn("text-[20px] font-medium leading-6 tracking-[-0.2px] tabular-nums", num)} aria-live="polite">{v}</p>
               </div>
             ))}
           </div>
+
+          {view.queue.length > QUEUE_CHIPS && (
+            <span aria-hidden className="absolute h-20 animate-[ui-fade_0.3s_cubic-bezier(0.32,0.72,0.24,1)_both] rounded-sm bg-white/2 ring-inset-soft" style={{ left: QUEUE_X, top: TRAY_Y, width: QUEUE_W }}>
+              {view.queue.length > QUEUE_CHIPS + TRAY_MAX && (
+                <span className="absolute bottom-1.5 right-2 text-[11px] text-subtle">{t.more(view.queue.length - QUEUE_CHIPS - TRAY_MAX)}</span>
+              )}
+            </span>
+          )}
 
           {chips.map((c) => {
             const outcome = c.state === "done" || c.state === "failed" ? outcomes[c.state] : null;
             const tone = tones[c.job.tone ?? "purple"];
             const flying = outcome !== null && c.age >= LINGER;
+            const open = tipChip?.key === c.key;
             const pct = c.state === "waiting" ? 0 : c.state === "done" || c.state === "failed" ? 100 : c.percent;
             const timeText =
               c.state === "done" ? t.done : c.state === "failed" ? t.failed : c.state === "limited" ? t.paused : t.seconds(c.seconds);
@@ -699,23 +813,34 @@ export function AgentQueue({
                   total: view.queue.length,
                   priority: !!c.job.priority,
                 })}
-                onClick={() => onJobClick?.(c.job)}
+                aria-describedby={open ? `${uid}-job` : undefined}
+                data-aq-job={uid}
+                onClick={() => {
+                  setSelJob(open ? null : jobId(c.job));
+                  onJobClick?.(c.job);
+                }}
                 style={
                   {
                     translate: flying ? `${DOT_X}px ${c.state === "failed" ? DOT_Y_FAILED : DOT_Y_DONE}px` : `${c.x}px ${c.y}px`,
                     width: flying ? 10 : c.w,
-                    height: flying ? 10 : 28,
+                    height: flying ? 10 : c.dot ? 12 : 28,
                     opacity: flying ? 0 : 1,
-                    borderRadius: flying ? 5 : 6,
-                    transition: `translate 0.56s ${EASE_GROW}, width 0.56s ${EASE_GROW}, height 0.48s ${EASE_GROW}, border-radius 0.48s ease, background-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease 0.22s`,
+                    borderRadius: flying ? 5 : c.dot ? 3 : 6,
+                    transition: `translate 0.56s ${EASE_GROW}, width 0.56s ${EASE_GROW}, height 0.48s ${EASE_GROW}, border-radius 0.48s ease, background-color 0.2s ease, box-shadow 0.32s ease, opacity 0.2s ease 0.22s`,
                   } as CSSProperties
                 }
                 className={cn(
-                  "absolute left-0 top-0 flex animate-[ui-agent-queue-drop_0.52s_cubic-bezier(0.32,0.72,0.24,1)_backwards] items-center gap-1.5 rounded-sm bg-card pl-1.5 pr-2 text-left",
-                  flying && "pointer-events-none overflow-hidden",
-                  c.state === "waiting" ? "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_1px_2px_0_rgb(0_0_0/0.4),0_2px_6px_-3px_rgb(0_0_0/0.5)]" : "ring-card",
+                  "absolute left-0 top-0 flex animate-[ui-agent-queue-drop_0.52s_cubic-bezier(0.32,0.72,0.24,1)_backwards] items-center gap-1.5 rounded-sm pl-1.5 pr-2 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/40",
+                  (flying || c.dot) && "pointer-events-none overflow-hidden",
+                  c.dot
+                    ? tone.dot
+                    : c.state === "waiting"
+                      ? "bg-card [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_1px_2px_0_rgb(0_0_0/0.4),0_2px_6px_-3px_rgb(0_0_0/0.5)]"
+                      : "bg-card ring-card",
                 )}
               >
+                {!c.dot && (
+                  <>
                 {c.state !== "waiting" && (
                   <span
                     aria-hidden
@@ -738,9 +863,59 @@ export function AgentQueue({
                   </span>
                 )}
                 <span className={cn("relative text-[12px] tabular-nums", c.state === "running" ? tone.time : "text-subtle")}>{timeText}</span>
+                  </>
+                )}
               </button>
             );
           })}
+          {(() => {
+            const c = tipChip;
+            if (!c) return null;
+            const tone = tones[c.job.tone ?? "purple"];
+            const status =
+              c.state === "done"
+                ? [t.done, "bg-[#00f04a]/12 text-[#5fc88a] light:bg-[#00a433]/10 light:text-[#007d2e]/88"]
+                : c.state === "failed"
+                  ? [t.failed, "bg-[#ff3523]/17 text-[#ff8a7a] light:bg-[#f52b00]/9 light:text-[#d72400]/86"]
+                  : c.state === "running"
+                    ? [t.running, tone.chip]
+                    : [c.state === "limited" ? t.paused : t.waiting, "bg-white/8 text-fg-soft"];
+            return (
+              <div
+                ref={tipRef}
+                id={`${uid}-job`}
+                role="tooltip"
+                aria-label={t.jobDetails(c.job.title)}
+                className="absolute z-20 w-[280px] origin-top-left animate-[ui-pop_0.2s_cubic-bezier(0.32,0.72,0.24,1)_both] rounded-[10px] bg-card px-3 pb-3 pt-[13px] [--pop-from:0.97] [--pop-y:-4px] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)]"
+                style={{ left: Math.min(c.x, 756 - 16 - 280), top: c.y + 34 }}
+              >
+                <div className="flex items-center gap-2.5 pr-1.5">
+                  <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-[6px] bg-card ring-card [&>svg]:size-[15px]", tone.time)}>
+                    {c.job.icon ?? <Sparkles strokeWidth={2} aria-hidden />}
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-px">
+                    <span className="truncate text-[13px] font-medium leading-4 text-white">{c.job.title}</span>
+                    <span className="truncate text-[12px] leading-[15px] text-subtle">{t.jobKind(kindOf(c.job), c.job.app)}</span>
+                  </div>
+                  <span className={cn("shrink-0 rounded-[4px] px-[3px] text-[11px] font-medium leading-[14px]", status[1])}>{status[0]}</span>
+                </div>
+                <dl className="mt-[11px] grid grid-cols-[118px_1fr] gap-x-1.5 gap-y-3 rounded-lg bg-white/3 p-2.5 ring-inset-soft">
+                  {(
+                    [
+                      [t.waited, t.seconds(c.waited)],
+                      [t.priority, c.job.priority ? t.high : t.normal],
+                      [t.attempt, t.attemptOf(c.job.attempt ?? 1, c.job.maxAttempts ?? 3)],
+                    ] as const
+                  ).map(([k, v]) => (
+                    <div key={k} className="flex flex-col gap-1">
+                      <dt className={label}>{k}</dt>
+                      <dd className="text-[13px] font-medium leading-4 tabular-nums text-fg">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            );
+          })()}
         </div>
 
         <div className="px-4 pt-[15px]">
@@ -768,7 +943,7 @@ export function AgentQueue({
               <path d={line} fill="none" stroke="#b98af0" strokeWidth="1.25" strokeLinejoin="round" />
             </svg>
             <span
-              className="absolute size-1.5 rounded-[50%] bg-[#b98af0]/95 [box-shadow:0_0_0_3px_#1c1c1f]"
+              className="absolute size-1.5 rounded-[50%] bg-[#b98af0]/95 [box-shadow:0_0_0_3px_var(--color-card)] light:bg-[#a651f0]/90"
               style={{ left: CW - 3, top: py(lastDepth) - 3 }}
             />
           </div>

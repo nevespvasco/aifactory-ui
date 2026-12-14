@@ -55,9 +55,9 @@ const agents: SwimlaneAgent[] = [
 
 const steps: SwimlaneStep[] = [
   { id: "start", lane: "you", kind: "start", x: 118.5 },
-  { id: "split", lane: "planner", label: "Split into tasks", description: "Two tasks: fix the rounding in invoice totals, and a changelog entry for it.", x: 162.5, duration: 2.2 },
+  { id: "split", lane: "planner", label: "Split into tasks", description: "Two tasks: fix the rounding in invoice totals, and a changelog entry for it.", x: 162.5, duration: 2.2, elapsed: 14 },
   { id: "fix", lane: "coder", label: "Fix invoice rounding", description: "Rounds once per invoice instead of per line – PR #482, 3 files, tests added.", x: 285, duration: 4.4 },
-  { id: "changelog", lane: "writer", label: "Draft the changelog", description: "“Invoice totals now match your line items to the cent.”", x: 285, duration: 4 },
+  { id: "changelog", lane: "writer", label: "Draft the changelog", description: "“Invoice totals now match your line items to the cent.”", x: 285, duration: 2.23 },
   { id: "review", lane: "reviewer", label: "Review PR #482", x: 407, duration: 1.8 },
   { id: "approve", lane: "you", kind: "gate", label: "Approve deploy", x: 534, requiresApproval: true },
   { id: "deploy", lane: "vercel", label: "Deploy to production", x: 593, duration: 1.8 },
