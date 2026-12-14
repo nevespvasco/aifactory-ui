@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useReducedMotion } from "motion/react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -16,6 +16,8 @@ export interface DecisionColumn {
   label: string;
   /** Type caption under the heading. */
   type: string;
+  /** Column width in px; columns without one share the free space. */
+  width?: number;
 }
 
 export type DecisionTone = "success" | "warning" | "danger" | "neutral";
@@ -43,47 +45,64 @@ export interface DecisionCase {
   inputs: Record<string, { value: number | string; display: string }>;
 }
 
+export type DecisionRuleState = "pending" | "failed" | "matched";
+
 /** Every piece of UI text, so the table can be translated. Entries with numbers are functions. */
 export interface DecisionTableLabels {
   /** Hit policy shown when `hitPolicy` is not set. */
   first: string;
   /** Rule count in the header, e.g. "5 rules". */
   rules: (count: number) => string;
-  /** Tooltip of the hit-policy column header. */
+  /** Accessible name of the hit-policy column header. */
   hitPolicy: (policy: string) => string;
+  /** Accessible name of the whole component; `title` is the table title. */
+  region: (title: string) => string;
   /** Accessible name of the rules table; `title` is the table title. */
   rulesTable: (title: string) => string;
+  /** Accessible name of a rule row. */
+  ruleRow: (position: number, state: DecisionRuleState) => string;
   /** Heading of the decision column. */
   decision: string;
   /** Heading of the next-step column. */
   nextStep: string;
-  /** Screen-reader text of a passed cell. */
+  /** Accessible name of a passed cell's mark. */
   passes: string;
-  /** Screen-reader text of a failed cell. */
+  /** Accessible name of a failed cell's mark. */
   fails: string;
   /** Result line prefix, e.g. "Rule 2". */
   rule: (position: number) => string;
   /** Progress line while rules are checked. */
   checking: (position: number, total: number) => string;
+  /** Screen-reader status while rules are checked. */
+  checkingStatus: (position: number, total: number) => string;
+  /** Screen-reader status once a rule matched. */
+  ruleMatched: (position: number) => string;
   /** Result line when no rule matched. */
   noRuleMatched: string;
   /** Caption of the case picker. */
   recent: string;
+  /** Accessible name of a case in the picker. */
+  checkAgain: (name: string) => string;
 }
 
 const defaultLabels: DecisionTableLabels = {
   first: "First",
   rules: (n) => `${n} rules`,
-  hitPolicy: (policy) => `Hit policy: ${policy}`,
-  rulesTable: (title) => `${title} rules`,
+  hitPolicy: (policy) => `Hit policy ${policy}`,
+  region: (title) => `Decision table: ${title}`,
+  rulesTable: (title) => title,
+  ruleRow: (n, state) => (state === "matched" ? `Rule ${n}, matched` : state === "failed" ? `Rule ${n}, did not match` : `Rule ${n}`),
   decision: "Decision",
   nextStep: "Next step",
-  passes: "passes",
-  fails: "fails",
+  passes: "true",
+  fails: "false",
   rule: (n) => `Rule ${n}`,
   checking: (n, total) => `Checking rule ${n} of ${total}…`,
+  checkingStatus: (n, total) => `Checking rule ${n} of ${total}`,
+  ruleMatched: (n) => `Rule ${n} matched`,
   noRuleMatched: "No rule matched",
   recent: "Recent",
+  checkAgain: (name) => `Check ${name} again`,
 };
 
 const EMPTY_CASE: DecisionCase = { id: "", name: "", inputs: {} };
@@ -93,7 +112,7 @@ export interface DecisionTableProps extends Omit<HTMLAttributes<HTMLElement>, "t
   title: string;
   /** Version chip next to the title. */
   version?: string;
-  /** Glyph before the title. */
+  /** Glyph before the title; an animated pixel grid when omitted. */
   icon?: ReactNode;
   /** Hit policy label, e.g. "First" (default `labels.first`). Only first-hit evaluation is implemented. */
   hitPolicy?: string;
@@ -115,6 +134,12 @@ export interface DecisionTableProps extends Omit<HTMLAttributes<HTMLElement>, "t
   cellMs?: number;
   /** Time a result stays before auto-cycling, ms. */
   holdMs?: number;
+  /** Time from showing a case to checking its first rule, ms. */
+  startMs?: number;
+  /** Time from starting a rule that fails to checking the next rule, ms (at least one `cellMs` after the failed cell). */
+  ruleMs?: number;
+  /** Time from the last passed cell to showing the result, ms. */
+  resultMs?: number;
   /** Called when another case is picked (or auto-cycled to). */
   onCaseChange?: (id: string) => void;
   /** Called with the matched rule index (or -1) when evaluation finishes. */
@@ -140,62 +165,59 @@ function test(cond: DecisionCondition | undefined, v: number | string | undefine
   }
 }
 
-function ConditionText({ cond, skipped }: { cond: DecisionCondition | undefined; skipped?: boolean }) {
-  if (!cond) return <span className="opacity-50">–</span>;
+function ConditionText({ cond, failed }: { cond: DecisionCondition | undefined; failed?: boolean }) {
+  if (!cond) return <span className="text-[13px] text-faint">–</span>;
   if (cond.op === "in")
     return (
-      <span className="flex gap-1.5">
+      <span className={cn("flex gap-[3px]", failed && "opacity-50")}>
         {cond.value.map((v) => (
-          <span key={v} className={cn("rounded-xs px-[0.3125rem] text-[0.78125rem] leading-5 whitespace-nowrap", skipped ? "bg-white/[0.04]" : "bg-white/[0.08]")}>
+          <span key={v} className="rounded-[5px] bg-white/7 px-[5px] light:bg-white/4 text-[11.5px] leading-[18px] whitespace-nowrap text-fg">
             {v}
           </span>
         ))}
       </span>
     );
-  if (cond.op === "between") return <span>{`[${cond.value[0]}..${cond.value[1]}]`}</span>;
-  const sym = { ">": ">", ">=": "≥", "<": "<", "<=": "≤" }[cond.op];
-  return <span>{`${sym} ${cond.value}`}</span>;
+  const text = cond.op === "between" ? `[${cond.value[0]}..${cond.value[1]}]` : `${{ ">": ">", ">=": "≥", "<": "<", "<=": "≤" }[cond.op]} ${cond.value}`;
+  return <span className={cn("text-[13px] leading-5 whitespace-nowrap text-fg", failed && "opacity-50")}>{text}</span>;
 }
 
 const tones: Record<DecisionTone, string> = {
-  success: "bg-success-bg text-success",
-  warning: "bg-warning-bg text-warning",
-  danger: "bg-danger-bg text-danger",
-  neutral: "bg-raised text-fg-soft",
+  success: "bg-[#5fc88a]/18 text-[#72cf98] light:text-[#377450]",
+  warning: "bg-[#e8b000]/18 text-[#ebb91f] light:text-[#916e00]",
+  danger: "bg-[#e5484d]/18 text-[#ea6d71] light:text-[#bc3c3e]",
+  neutral: "bg-white/7 text-white/62",
 };
+
+const POP = "animate-[ui-pop_0.42s_var(--ease-grow)_0.16s_both] [--pop-from:0.6] motion-reduce:animate-none";
 
 function Mark({ ok, labels }: { ok: boolean; labels: DecisionTableLabels }) {
   return (
-    <motion.span
-      initial={{ scale: 0.3, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ type: "spring", stiffness: 500, damping: 24 }}
+    <span
+      role="img"
+      aria-label={ok ? labels.passes : labels.fails}
       className={cn(
-        "grid size-4 shrink-0 place-items-center rounded-full",
-        ok ? "bg-[#2a5240] text-success" : "bg-danger-bg text-danger-strong",
+        "grid size-4 shrink-0 animate-[ui-pop_0.26s_var(--ease-grow)_both] place-items-center rounded-[50%] [--pop-from:0.6] motion-reduce:animate-none",
+        ok ? "bg-[#5fc88a]/18 text-[#72cf98]" : "bg-[#e5484d]/18 text-[#ea6d71] light:bg-[#e5484d]/11",
       )}
     >
-      {ok ? <Check className="size-2.5" strokeWidth={3} /> : <X className="size-2.5" strokeWidth={3} />}
-      <span className="sr-only">{ok ? labels.passes : labels.fails}</span>
-    </motion.span>
+      {ok ? <Check className="size-2.5" strokeWidth={3} /> : <X className="size-[9px]" strokeWidth={3} />}
+    </span>
   );
 }
 
-function Outcome({ rule, skipped, className }: { rule: DecisionRule; skipped?: boolean; className?: string }) {
+function Outcome({ rule, pop }: { rule: DecisionRule; pop?: boolean }) {
   return (
-    <>
-      <span className={cn("rounded-sm px-2 text-[0.8125rem] leading-6 font-medium", skipped ? "bg-raised text-subtle" : tones[rule.decision.tone], className)}>
-        {rule.decision.label}
-      </span>
-    </>
+    <span className={cn("inline-flex h-6 items-center rounded-[6px] px-2 text-[12px] font-medium whitespace-nowrap", tones[rule.decision.tone], pop && POP)}>
+      <span>{rule.decision.label}</span>
+    </span>
   );
 }
 
-function NextStep({ rule, skipped }: { rule: DecisionRule; skipped?: boolean }) {
+function NextStep({ rule, pop }: { rule: DecisionRule; pop?: boolean }) {
   return (
-    <span className={cn("flex items-center gap-1.5 text-[0.8125rem]", skipped ? "text-subtle" : "text-fg")}>
+    <span className={cn("inline-flex h-6 items-center gap-1.5 pr-2 pl-[3px] text-[12px] whitespace-nowrap text-fg", pop && POP)}>
       {rule.next.icon && (
-        <span className={cn("grid size-5 place-items-center overflow-hidden rounded-[0.3125rem] bg-white [&_svg]:size-3.5", skipped && "opacity-35")}>
+        <span className="grid size-5 shrink-0 place-items-center overflow-hidden rounded-[6px] bg-[#fff] [box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_0_rgb(0_0_0/0.06)] [&_svg]:size-3">
           {rule.next.icon}
         </span>
       )}
@@ -212,22 +234,47 @@ function initials(name: string) {
     .join("");
 }
 
-function Avatar({ c, size }: { c: DecisionCase; size: number }) {
-  return c.avatarSrc ? (
-    <img src={c.avatarSrc} alt="" className="rounded-full object-cover" style={{ width: size, height: size }} />
-  ) : (
+function Avatar({ c, size, className }: { c: DecisionCase; size: number; className?: string }) {
+  return (
     <span
-      aria-hidden
-      className="grid place-items-center rounded-full bg-[#4a4f63] font-medium text-fg"
-      style={{ width: size, height: size, fontSize: size * 0.38 }}
+      className={cn("grid shrink-0 place-items-center overflow-hidden rounded-[50%] bg-white/7 [box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08)] light:bg-white/4", className)}
+      style={{ width: size, height: size }}
     >
-      {initials(c.name)}
+      {c.avatarSrc ? (
+        <img src={c.avatarSrc} alt="" className="size-full rounded-[50%] object-cover" />
+      ) : (
+        <span aria-hidden className="font-medium text-fg" style={{ fontSize: size * 0.38 }}>
+          {initials(c.name)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function PixelGlyph({ busy }: { busy: boolean }) {
+  return (
+    <span aria-hidden className="grid size-3 shrink-0 grid-cols-3 gap-[1.5px]">
+      {Array.from({ length: 9 }, (_, i) => (
+        <i
+          key={i}
+          className={cn(
+            "size-[3px] rounded-[1px] bg-[#4d8dff]/85 light:bg-[#156de4]/85",
+            busy && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both] motion-reduce:animate-none",
+            (i === 3 || i === 5) && "opacity-0",
+          )}
+          style={{ animationDelay: `${((i % 3) + Math.floor(i / 3)) * 0.12}s` }}
+        />
+      ))}
     </span>
   );
 }
 
 interface Frame {
+  /** Rule being checked or matched; -1 before the first, `rules.length` when none matched. */
   rule: number;
+  /** Column being checked (highlighted), -1 for none. */
+  checking: number;
+  /** Cells of `rule` that show their mark. */
   checked: number;
   matched: boolean;
   delay: number;
@@ -250,8 +297,11 @@ export function DecisionTable({
   labels: labelOverrides,
   animate = true,
   autoCycle = false,
-  cellMs = 200,
+  cellMs = 72,
   holdMs = 2800,
+  startMs = 260,
+  ruleMs = 352,
+  resultMs = 347,
   onCaseChange,
   onResult,
   className,
@@ -269,229 +319,228 @@ export function DecisionTable({
   const current = cases.find((c) => c.id === caseId) ?? cases[0] ?? EMPTY_CASE;
 
   const { frames, failAt, match } = useMemo(() => {
-    const frames: Frame[] = [];
+    const frames: Frame[] = [{ rule: -1, checking: -1, checked: 0, matched: false, delay: startMs }];
     const failAt: number[] = [];
     let match = -1;
     for (let r = 0; r < rules.length && match < 0; r++) {
-      frames.push({ rule: r, checked: 0, matched: false, delay: cellMs * 1.25 });
+      frames.push({ rule: r, checking: 0, checked: 0, matched: false, delay: cellMs });
       let fail = -1;
       for (let c = 0; c < columns.length; c++) {
-        const ok = test(rules[r].when[columns[c].key], current?.inputs[columns[c].key]?.value);
-        if (!ok) fail = c;
+        const ok = test(rules[r].when[columns[c].key], current.inputs[columns[c].key]?.value);
         const last = c === columns.length - 1;
-        if (!ok || !last) frames.push({ rule: r, checked: c + 1, matched: false, delay: ok ? cellMs : cellMs * 1.5 });
-        if (!ok) break;
+        if (!ok) {
+          fail = c;
+          frames.push({ rule: r, checking: -1, checked: c + 1, matched: false, delay: Math.max(ruleMs - (c + 1) * cellMs, cellMs) });
+          break;
+        }
+        frames.push({ rule: r, checking: last ? -1 : c + 1, checked: c + 1, matched: false, delay: last ? resultMs : cellMs });
       }
       failAt.push(fail);
       if (fail < 0) {
         match = r;
-        frames.push({ rule: r, checked: columns.length, matched: true, delay: holdMs });
+        frames.push({ rule: r, checking: -1, checked: columns.length, matched: true, delay: holdMs });
       }
     }
-    if (match < 0) frames.push({ rule: rules.length, checked: 0, matched: false, delay: holdMs });
+    if (match < 0) frames.push({ rule: rules.length, checking: -1, checked: 0, matched: false, delay: holdMs });
     return { frames, failAt, match };
-  }, [rules, columns, current, cellMs, holdMs]);
+  }, [rules, columns, current, cellMs, holdMs, startMs, ruleMs, resultMs]);
 
   const instant = !animate || !!reduce;
-  const [step, setStep] = useState(instant ? frames.length - 1 : 0);
-  useEffect(() => setStep(instant ? frames.length - 1 : 0), [caseId, frames, instant]);
+  const initial = instant ? frames.length - 1 : 0;
+  const [run, setRun] = useState({ frames, step: initial });
+  if (run.frames !== frames || (instant && run.step !== frames.length - 1)) setRun({ frames, step: initial });
+  const step = run.frames === frames ? run.step : initial;
+  const at = useMemo(() => frames.reduce<number[]>((a, f) => [...a, a[a.length - 1] + f.delay], [0]), [frames]);
+  const startedAt = useRef(0);
 
   const frame = frames[Math.min(step, frames.length - 1)];
   const finished = step >= frames.length - 1;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (finished) {
       onResult?.(match, current.id);
       if (!autoCycle || caseIdProp !== undefined || cases.length < 2) return;
-      const t = setTimeout(() => {
+      const timer = setTimeout(() => {
         const next = cases[(cases.findIndex((c) => c.id === current.id) + 1) % cases.length];
         setCaseId(next.id);
       }, frame.delay);
-      return () => clearTimeout(t);
+      return () => clearTimeout(timer);
     }
-    const t = setTimeout(() => setStep((s) => s + 1), frame.delay);
-    return () => clearTimeout(t);
+    if (step === 0) startedAt.current = performance.now();
+    const wait = Math.max(0, at[step + 1] - (performance.now() - startedAt.current));
+    const timer = setTimeout(() => setRun((r) => (r.frames === frames ? { frames, step: step + 1 } : r)), wait);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, finished, frames, autoCycle, caseIdProp]);
 
-  const cols = "44px 106px 148px 143px 70px 109px 1fr";
+  const cols = `34px ${columns.map((c) => (c.width ? `${c.width}px` : "minmax(80px,1fr)")).join(" ")} 98.5px minmax(118.5px,1fr)`;
+  const shownRule = Math.min(Math.max(frame.rule, 0), rules.length - 1) + 1;
+  const noMatch = frame.rule >= rules.length;
+  const status = frame.matched ? t.ruleMatched(frame.rule + 1) : noMatch ? t.noRuleMatched : t.checkingStatus(shownRule, rules.length);
+  const divider = "relative before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-white/8";
 
   return (
     <section
       {...rest}
-      aria-label={title}
-      className={cn("@container w-[47.25rem] max-w-full overflow-x-auto overflow-y-hidden rounded-2xl border border-line bg-surface shadow-card", className)}
+      aria-label={t.region(title)}
+      className={cn(
+        "@container w-[47.25rem] max-w-full overflow-x-auto overflow-y-hidden rounded-2xl bg-surface tabular-nums [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08),0_8px_24px_-8px_rgb(0_0_0/0.6)] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_2px_-1px_rgb(0_0_0/0.06),0_6px_20px_-6px_rgb(0_0_0/0.08)]",
+        className,
+      )}
     >
-      <header className="flex h-[3.0625rem] items-center gap-2.5 pt-0.5 pr-[0.9375rem] pl-5 @max-[47rem]:h-auto @max-[47rem]:flex-wrap @max-[47rem]:py-2">
-        {icon && <span className="grid size-3 place-items-center text-accent [&_svg]:size-3">{icon}</span>}
-        <h3 className="text-sm font-medium text-fg">{title}</h3>
-        {version && <span className="rounded-sm bg-raised px-1.5 text-xs leading-5 text-muted">{version}</span>}
-        <span className="ml-auto text-[0.8125rem] text-subtle">{t.rules(rules.length)}</span>
-        <span className="flex h-[1.375rem] items-center gap-1.5 rounded-md border border-line bg-sunken/50 pr-2 pl-0.5 text-[0.8125rem] text-muted">
-          <span className="grid size-[1.0625rem] place-items-center rounded-[0.3125rem] bg-white text-[0.6875rem] font-semibold text-black">
-            {hitPolicy[0]}
-          </span>
+      <header className="flex h-[50px] items-center gap-2.5 pt-0.5 pr-4 pl-5 @max-[47rem]:h-auto @max-[47rem]:flex-wrap @max-[47rem]:py-2">
+        {icon ? <span className="grid size-3 place-items-center text-[#4d8dff] [&_svg]:size-3">{icon}</span> : <PixelGlyph busy={!frame.matched && !noMatch} />}
+        <h3 className="text-[13px] font-medium text-white">{title}</h3>
+        {version && <span className="-ml-0.5 rounded-[5px] bg-white/7 px-1.5 text-[11.5px] leading-5 text-white/62">{version}</span>}
+        <span className="-mr-0.5 ml-auto text-[12px] text-muted">{t.rules(rules.length)}</span>
+        <span className="flex h-6 items-center gap-1.5 rounded-[7px] pr-2 pl-[3px] text-[12px] text-white/62 ring-card-soft">
+          <b className="grid size-[18px] place-items-center rounded-[5px] bg-white text-[11px] font-semibold text-surface">{hitPolicy[0]}</b>
           {hitPolicy}
         </span>
       </header>
 
-      <div className="mx-[0.8125rem] flex h-16 items-center gap-2.5 rounded-xl border border-line bg-white/[0.03] px-3 @max-[47rem]:h-auto @max-[47rem]:flex-wrap @max-[47rem]:py-3">
-        <motion.div
+      <div className="mx-3.5 flex h-16 items-center gap-4 rounded-xl bg-white/4 px-3 ring-inset-soft @max-[47rem]:h-auto @max-[47rem]:flex-wrap @max-[47rem]:py-3">
+        <div
           key={current.id}
-          className="flex min-w-0 flex-1 items-center gap-2.5 @max-[47rem]:min-w-[12rem]"
-          initial={reduce ? false : { opacity: 0, filter: "blur(4px)" }}
-          animate={{ opacity: 1, filter: "blur(0px)" }}
-          transition={{ duration: 0.5 }}
+          className="flex shrink-0 animate-[ui-in_0.36s_var(--ease-grow)_both] items-center gap-2.5 [--in-y:-4px] motion-reduce:animate-none"
         >
           <Avatar c={current} size={32} />
           <div className="min-w-0">
-            <p className="truncate text-sm leading-4 font-medium text-fg">{current.name}</p>
-            <p className="flex items-center gap-1 text-[0.8125rem] leading-4 text-subtle">
-              {current.source?.icon && <span className="grid size-3 place-items-center [&_svg]:size-3">{current.source.icon}</span>}
-              <span>{current.source?.label}</span>
-              {current.reference && <span className="ml-1">{current.reference}</span>}
-            </p>
+            <b className="block truncate text-[13px] leading-4 font-medium text-white">{current.name}</b>
+            <span className="flex h-4 items-center gap-[5px] text-[12px] text-muted">
+              {current.source?.icon && <span className="grid size-[13px] place-items-center [&_svg]:size-[13px]">{current.source.icon}</span>}
+              {current.source && <span>{current.source.label}</span>}
+              {current.reference && <span className="ml-[3px]">{current.reference}</span>}
+            </span>
           </div>
-        </motion.div>
-        <dl key={`${current.id}-inputs`} className="flex gap-1.5 @max-[47rem]:flex-wrap">
-          {columns.map((col, i) => (
-            <motion.div
+        </div>
+        <div
+          key={`${current.id}-inputs`}
+          className="flex min-w-0 flex-1 animate-[ui-in_0.36s_var(--ease-grow)_0.08s_both] justify-end gap-1.5 [--in-y:-4px] motion-reduce:animate-none @max-[47rem]:flex-wrap @max-[47rem]:justify-start"
+        >
+          {columns.map((col, c) => (
+            <span
               key={col.key}
-              className="flex h-[1.625rem] items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-[0.8125rem] shadow-card"
-              initial={reduce ? false : { opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.25 + i * 0.07 }}
+              className={cn(
+                "flex h-[26px] shrink-0 items-center gap-1.5 rounded-[7px] px-[9px] text-[12px] whitespace-nowrap transition-[background-color,box-shadow] duration-200",
+                frame.checking === c ? "bg-[#4d8dff]/12 [box-shadow:0_0_0_1px_rgb(77_141_255/0.4),0_0_0_0_transparent]" : "bg-surface ring-card-soft",
+              )}
             >
-              <dt className="text-subtle">{col.label}</dt>
-              <dd className="font-medium text-fg">{current.inputs[col.key]?.display}</dd>
-            </motion.div>
-          ))}
-        </dl>
-      </div>
-
-      <div role="table" aria-label={t.rulesTable(title)} className="mx-[0.8125rem] mt-3 overflow-hidden rounded-xl border border-line @max-[47rem]:overflow-x-auto">
-        <div role="row" className="grid h-[2.875rem] items-center border-b border-line @max-[47rem]:min-w-[45rem]" style={{ gridTemplateColumns: cols }}>
-          <span role="columnheader" className="pl-[0.8125rem] text-xs text-subtle" title={t.hitPolicy(hitPolicy)}>
-            {hitPolicy[0]}
-          </span>
-          {columns.map((col) => (
-            <span role="columnheader" key={col.key} className="text-[0.8125rem] leading-4">
-              <span className="block font-medium text-fg">{col.label}</span>
-              <span className="block text-xs text-subtle">{col.type}</span>
+              <span className="text-muted">{col.label}</span>
+              <b className="font-medium text-white">{current.inputs[col.key]?.display}</b>
             </span>
           ))}
-          <span role="columnheader" className="flex h-full items-center border-l border-line pl-2.5 text-[0.8125rem] font-medium text-fg">
-            {t.decision}
-          </span>
-          <span role="columnheader" className="text-[0.8125rem] font-medium text-fg">
-            {t.nextStep}
-          </span>
         </div>
-        {rules.map((rule, r) => {
-          const active = r === frame.rule && !frame.matched;
-          const matched = r === frame.rule && frame.matched;
-          const failed = r < frame.rule;
-          const skipped = frame.matched && r > frame.rule;
-          return (
-            <div
-              role="row"
-              key={r}
-              aria-selected={matched || undefined}
-              className={cn(
-                "relative grid h-11 items-center border-b border-line transition-[background-color] duration-300 last:border-b-0 @max-[47rem]:min-w-[45rem]",
-                active && "bg-[#1f2a42]",
-                matched && "bg-[#263a30]",
-              )}
-              style={{ gridTemplateColumns: cols }}
-            >
-              {(active || matched) && (
-                <span aria-hidden className={cn("absolute inset-y-0 left-0 w-0.5", matched ? "bg-success" : "bg-accent")} />
-              )}
-              <span
-                role="cell"
-                className={cn("pl-[0.8125rem] text-[0.8125rem] text-muted", skipped && "text-subtle", matched && "font-medium text-success", active && "text-fg-soft")}
-              >
-                {r + 1}
-              </span>
-              {columns.map((col, c) => {
-                const cond = rule.when[col.key];
-                const shown = failed ? (failAt[r] < 0 ? columns.length : failAt[r] + 1) : active || matched ? frame.checked : 0;
-                const mark = c < shown ? !(failAt[r] === c) : null;
-                return (
-                  <span
-                    role="cell"
-                    key={col.key}
-                    className={cn(
-                      "flex items-center gap-2 text-sm text-fg-soft transition-colors duration-300",
-                      failed && "text-muted",
-                      skipped && "text-subtle",
-                      (active || matched) && "text-fg",
-                    )}
-                  >
-                    <ConditionText cond={cond} skipped={skipped} />
-                    {mark !== null && (cond || !failed) && <Mark ok={mark} labels={t} />}
-                  </span>
-                );
-              })}
-              <span role="cell" className={cn("flex h-full items-center border-l border-line pl-2.5 transition-opacity duration-300", failed && "opacity-90")}>
-                <motion.span key={matched ? "m" : "i"} initial={matched && !reduce ? { opacity: 0 } : false} animate={{ opacity: 1 }} className="flex">
-                  <Outcome rule={rule} skipped={skipped} />
-                </motion.span>
-              </span>
-              <span role="cell" className={cn("transition-opacity duration-300", failed && "opacity-50")}>
-                <motion.span key={matched ? "m" : "i"} initial={matched && !reduce ? { opacity: 0 } : false} animate={{ opacity: 1 }} className="flex">
-                  <NextStep rule={rule} skipped={skipped} />
-                </motion.span>
-              </span>
-            </div>
-          );
-        })}
       </div>
 
-      <footer className="mt-3 flex h-14 items-center justify-between border-t border-line pr-[0.8125rem] pl-[1.125rem] @max-[47rem]:h-auto @max-[47rem]:flex-wrap @max-[47rem]:gap-y-2 @max-[47rem]:py-3">
-        <p aria-live="polite" className="flex items-center gap-2.5 text-[0.8125rem] text-subtle">
+      <div className="mx-3.5 mt-3 overflow-hidden rounded-xl bg-surface ring-card-soft @max-[47rem]:overflow-x-auto">
+        <div role="table" aria-label={t.rulesTable(title)}>
+          <div role="row" className="grid h-12 border-b border-white/8 bg-surface @max-[47rem]:min-w-[45.5rem]" style={{ gridTemplateColumns: cols }}>
+            <span role="columnheader" aria-label={t.hitPolicy(hitPolicy)} className="self-center text-center text-[11.5px] font-medium text-muted">
+              {hitPolicy[0]}
+            </span>
+            {columns.map((col, c) => (
+              <span role="columnheader" key={col.key} className="pt-[7.5px] pl-2.5">
+                <b className={cn("block text-[12.5px] leading-[15px] font-medium transition-colors duration-200", frame.checking === c ? "text-[#8ab4ff]" : "text-white")}>
+                  {col.label}
+                </b>
+                <span className="mt-0.5 block text-[11px] leading-[14px] text-muted">{col.type}</span>
+              </span>
+            ))}
+            <span role="columnheader" className={cn("flex items-center pl-[11px]", divider)}>
+              <b className="text-[12.5px] font-medium text-white">{t.decision}</b>
+            </span>
+            <span role="columnheader" className="flex items-center pl-2.5">
+              <b className="text-[12.5px] font-medium text-white">{t.nextStep}</b>
+            </span>
+          </div>
+          {rules.map((rule, r) => {
+            const active = r === frame.rule && !frame.matched;
+            const matched = r === frame.rule && frame.matched;
+            const failed = r < frame.rule;
+            const after = frame.matched && r > frame.rule;
+            const shown = failed ? (failAt[r] < 0 ? columns.length : failAt[r] + 1) : active || matched ? frame.checked : 0;
+            return (
+              <div
+                role="row"
+                key={r}
+                aria-label={t.ruleRow(r + 1, matched ? "matched" : failed ? "failed" : "pending")}
+                className={cn(
+                  "relative grid h-11 [transition:background-color_0.24s_ease,opacity_0.32s_ease] @max-[47rem]:min-w-[45.5rem]",
+                  r > 0 && "border-t border-white/8",
+                  active && "bg-[#4d8dff]/12",
+                  matched && "bg-[#5fc88a]/18 before:absolute before:top-1.5 before:bottom-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-[#5fc88a]",
+                  after && "opacity-40",
+                )}
+                style={{ gridTemplateColumns: cols }}
+              >
+                <span role="cell" className={cn("self-center text-center text-[12px] text-muted", matched && "font-semibold text-[#72cf98] light:text-[#377450]")}>
+                  {r + 1}
+                </span>
+                {columns.map((col, c) => {
+                  const cond = rule.when[col.key];
+                  const mark = c < shown ? failAt[r] !== c : null;
+                  return (
+                    <span role="cell" key={col.key} className={cn("flex items-center gap-2 pl-2.5", failed && "opacity-55")}>
+                      <ConditionText cond={cond} failed={mark === false} />
+                      {mark !== null && <Mark ok={mark} labels={t} />}
+                    </span>
+                  );
+                })}
+                <span role="cell" className={cn("flex items-center pl-[11px]", divider, failed && "opacity-55")}>
+                  <Outcome rule={rule} pop={matched} />
+                </span>
+                <span role="cell" className={cn("flex items-center pl-2.5", failed && "opacity-55")}>
+                  <NextStep rule={rule} pop={matched} />
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <footer className="mt-3 flex h-14 items-center justify-between gap-3 border-t border-white/8 pr-3.5 pl-[18px] @max-[47rem]:h-auto @max-[47rem]:flex-wrap @max-[47rem]:py-3">
+        <div className="relative flex min-w-0 items-center text-[13px] text-white/62">
           {frame.matched ? (
-            <motion.span
-              key="res"
-              className="flex items-center gap-2.5"
-              initial={reduce ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.4 }}
+            <span
+              key={`${current.id}-${frame.rule}`}
+              className="flex animate-[ui-in_0.36s_var(--ease-grow)_both] items-center gap-2 [--in-y:-4px] motion-reduce:animate-none"
             >
-              <span>{t.rule(frame.rule + 1)}</span>
+              <span className="text-[12.5px] text-muted">{t.rule(frame.rule + 1)}</span>
               <span aria-hidden className="text-faint">
                 →
               </span>
               <Outcome rule={rules[frame.rule]} />
               <NextStep rule={rules[frame.rule]} />
-            </motion.span>
-          ) : frame.rule >= rules.length ? (
-            <span>{t.noRuleMatched}</span>
+            </span>
           ) : (
-            <span>{t.checking(frame.rule + 1, rules.length)}</span>
+            <span className="text-[12.5px] text-muted">{noMatch ? t.noRuleMatched : t.checking(shownRule, rules.length)}</span>
           )}
-        </p>
-        <div className="flex items-center gap-2">
-          <span id={recentId} className="text-[0.8125rem] text-subtle">
+          <span aria-live="polite" className="sr-only m-0">
+            {status}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span id={recentId} className="text-[12.5px] text-muted">
             {t.recent}
           </span>
-          <div role="radiogroup" aria-labelledby={recentId} className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5">
             {cases.map((c) => {
               const on = c.id === current.id;
               return (
                 <button
                   key={c.id}
                   type="button"
-                  role="radio"
-                  aria-checked={on}
-                  aria-label={c.name}
+                  aria-label={t.checkAgain(c.name)}
+                  aria-pressed={on}
+                  aria-describedby={recentId}
                   onClick={() => setCaseId(c.id)}
                   className={cn(
-                    "rounded-full transition-[box-shadow,opacity,transform] duration-200 hover:opacity-100 active:scale-95",
-                    on ? "shadow-[0_0_0_1.5px_var(--color-surface),0_0_0_3px_var(--color-accent)]" : "opacity-80",
+                    "rounded-full transition-opacity duration-160 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4d8dff]",
+                    on ? "opacity-100" : "opacity-55",
                   )}
                 >
-                  <Avatar c={c} size={22} />
+                  <Avatar c={c} size={22} className={on ? "[box-shadow:0_0_0_1.5px_var(--color-surface),0_0_0_3px_rgb(77_141_255/0.85)] light:[box-shadow:0_0_0_1.5px_var(--color-surface),0_0_0_3px_rgb(0_96_226/0.78)]" : undefined} />
                 </button>
               );
             })}

@@ -271,3 +271,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `announce`. **Behaviour changes:** the "X asks →" row is gone, `onEscalationOpen` fires when an owner's card is
   activated while one of their agents is asking; the detail card has no × (closes on Esc, outside click or the card
   again), so `labels.close` is unused; the details open in a dialog inside the chart instead of a Radix popover.
+- `DecisionTable`: column `width`; timing props `startMs`, `ruleMs`, `resultMs`; labels `region`, `ruleRow`,
+  `checkingStatus`, `ruleMatched`, `checkAgain`; type `DecisionRuleState`; an animated pixel glyph when no `icon`.
+  The case picker is buttons ("Check X again", `aria-pressed`), rows are named by result, a live status announces it.
+  **Changed defaults:** `cellMs` 200 → 72; `labels.rulesTable` and `hitPolicy` follow the reference wording.
