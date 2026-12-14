@@ -41,7 +41,7 @@ const tokensWeek = [64, 59, 60, 51, 51, 62, 65];
 const latencyWeek = [60, 51, 34, 36, 49, 43, 53];
 const errorsWeek = [42, 31, 35, 46, 42, 47, 54];
 const spendMonth = wave(30, 40, 12, 0);
-const tokensMonth = wave(30, 44, 14, 1);
+const tokensMonth = [54, 49, 50, 42, 43, 52, 54, 59, 54, 49, 40, 45, 57, 57, 66, 67, 58, 42, 47, 61, 55, 62, 70, 65, 46, 52, 74, 64, 63, 71];
 const latencyMonth = wave(30, 40, 10, 2);
 const errorsMonth = wave(30, 36, 9, 3);
 
@@ -56,6 +56,7 @@ const week: StatGridProps["stats"] = [
     data: spendWeek,
     points: readings(spendWeek, (v) => `$${Math.round(v * 7.33)}`),
     chartLabel: "Spend per day",
+    color: "#0190fe",
   },
   {
     id: "tokens",
@@ -79,6 +80,7 @@ const week: StatGridProps["stats"] = [
     data: latencyWeek,
     points: readings(latencyWeek, (v) => `${(0.54 + v / 75).toFixed(2)}s`),
     chartLabel: "Latency per day",
+    color: "#0190fe",
   },
   {
     id: "errors",
@@ -90,6 +92,7 @@ const week: StatGridProps["stats"] = [
     data: errorsWeek,
     points: readings(errorsWeek, (v) => `${(v / 121).toFixed(2)}%`),
     chartLabel: "Errors per day",
+    color: "#0190fe",
   },
 ];
 

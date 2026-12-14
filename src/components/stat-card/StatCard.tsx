@@ -153,7 +153,18 @@ export function StatCard({
   ]
     .filter(Boolean)
     .join(", ");
-  const count = data?.length ?? 0;
+  const sig = `${chart}:${data?.join(",") ?? ""}`;
+  const [drawn, setDrawn] = useState({ sig, data, chart, points });
+  useEffect(() => {
+    if (drawn.sig === sig) return;
+    const swap = () => setDrawn({ sig, data, chart, points });
+    if (!play || !drawn.data || drawn.data.length < 2) return swap();
+    const id = window.setTimeout(swap, COUNT_STEPS * COUNT_TICK);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig, play]);
+  const live = !play || drawn.sig === sig ? { sig, data, chart, points } : drawn;
+  const count = live.data?.length ?? 0;
   const groupName = `${chartLabel ?? `${labelText ?? ""} ${t.perDay}`.trim()} \u2013 ${t.chartHint}`;
 
   const move = (to: number | null) => setActive(to === null ? null : Math.max(0, Math.min(count - 1, to)));
@@ -176,28 +187,28 @@ export function StatCard({
         <span className="block text-[13px] leading-4 tabular-nums text-fg-soft">{label}</span>
         <span className="mt-[5px] block text-[24px] font-medium leading-[29px] tracking-[-0.24px] text-white tabular-nums">
           <span aria-hidden>{format(shown)}</span>
-          <span className="sr-only">{format(value)}</span>
+          <span className="sr-only m-0!">{format(value)}</span>
         </span>
         {delta ? (
           <span className="mt-1.5 flex items-center gap-1.5 text-[12px] leading-[15px] tabular-nums text-muted">
             <span
               className={cn(
                 "inline-flex h-5 items-center gap-1 rounded-[5px] px-1.5 font-medium",
-                flat ? "bg-fill text-fg-soft" : tone === "bad" ? "bg-[#ff6b5f]/12 text-[#ff8a7a]" : "bg-[#7dcf9f]/12 text-[#5fc88a]",
+                flat ? "bg-fill text-fg-soft" : tone === "bad" ? "bg-[#ff6b5f]/12 text-[#ff8a7a] light:text-[#c4320a]" : "bg-[#7dcf9f]/12 text-[#5fc88a] light:text-[#1e8a4f]",
               )}
             >
-              <span className="sr-only">
-                {dirText}
-                {delta.direction === "flat" ? "" : ` ${delta.label}`}
-                {deltaCaption ? " " : ""}
-                {deltaCaption}
-              </span>
               {flat ? null : (
                 <svg aria-hidden viewBox="0 0 7 7" className={cn("size-[7px]", delta.direction === "down" && "rotate-180")}>
                   <path d="M3.5 1 6.5 6h-6Z" fill="currentColor" />
                 </svg>
               )}
               <span aria-hidden>{delta.label}</span>
+              <span className="sr-only m-0!">
+                {dirText}
+                {delta.direction === "flat" ? "" : ` ${delta.label}`}
+                {deltaCaption ? " " : ""}
+                {deltaCaption}
+              </span>
             </span>
             {deltaCaption ? <span aria-hidden>{deltaCaption}</span> : null}
           </span>
@@ -211,7 +222,7 @@ export function StatCard({
           onPointerMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
             const x = (e.clientX - r.left) / r.width;
-            move(chart === "bars" ? Math.floor(x * count) : Math.round(x * (count - 1)));
+            move(live.chart === "bars" ? Math.floor(x * count) : Math.round(x * (count - 1)));
           }}
           onPointerLeave={() => move(null)}
           onBlur={() => move(null)}
@@ -227,15 +238,15 @@ export function StatCard({
           className="group/chart relative z-10 mt-3 h-10 w-full outline-none"
         >
           <ChartView
-            key={`${chart}:${data!.join(",")}`}
-            data={data!}
-            chart={chart}
+            key={live.sig}
+            data={live.data!}
+            chart={live.chart}
             color={color}
             gid={gid}
             play={play}
             active={active}
           />
-          <Tooltip data={data} count={count} chart={chart} active={active} point={active === null ? undefined : points?.[active]} />
+          <Tooltip data={live.data} count={count} chart={live.chart} active={active} point={live.points?.[active ?? 0]} />
         </div>
       ) : null}
     </section>
@@ -251,19 +262,18 @@ function Tooltip({ data, count, chart, active, point }: { data?: number[]; count
   const x = active === null ? 0 : pointX(chart, active, count);
   const flip = x > 60;
   return (
-    <div
-      aria-hidden
-      className={cn("pointer-events-none absolute inset-0", chart === "line" ? "transition-opacity" : "", on || chart === "bars" ? "opacity-100" : "opacity-0")}
-    >
+    <div className={cn("pointer-events-none absolute inset-0", chart === "line" ? "transition-opacity" : "", on || chart === "bars" ? "opacity-100" : "opacity-0")}>
       {chart === "line" && active !== null && data ? (
         <span
-          className="absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0190fe]"
+          aria-hidden
+          className="absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-[#0190fe] shadow-[0_0_0_1.5px_var(--color-surface)]"
           style={{ left: `${x}%`, top: lineY(data, active) }}
         />
       ) : null}
       <div
+        role="status"
         className={cn(
-          "absolute flex h-5 items-center gap-1.5 whitespace-nowrap rounded-md bg-[#ededed] pl-[7px] pr-2 text-[11px] leading-4 text-[#111] shadow-[0_4px_12px_rgb(0_0_0/0.4)] transition-[opacity,transform] duration-[140ms,180ms] ease-[ease,cubic-bezier(0.22,1,0.36,1)]",
+          "absolute flex h-5 items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-[#ededed] px-[7px] text-[11px] leading-4 tabular-nums text-[#111] transition-[opacity,transform] duration-[140ms,180ms] ease-[ease,cubic-bezier(0.22,1,0.36,1)]",
           on ? "opacity-100" : "opacity-0",
         )}
         style={{
@@ -272,7 +282,7 @@ function Tooltip({ data, count, chart, active, point }: { data?: number[]; count
           transform: `translate(${flip ? "calc(-100% - 8px)" : "8px"}, -10px) scale(${on ? 1 : 0.96})`,
         }}
       >
-        <span className="font-medium">{point?.value}</span>
+        {on ? <b className="font-medium">{point?.value}</b> : null}
         <span className="opacity-65">{point?.label}</span>
       </div>
     </div>
@@ -326,17 +336,16 @@ function LineChart({ data, color, gid, play }: { data: number[]; color?: string;
       aria-hidden
       viewBox={`0 0 ${W} ${H}`}
       preserveAspectRatio="none"
-      className={cn("absolute inset-0 size-full overflow-visible", color ? undefined : "text-fg", play && "animate-[ui-stat-card-draw_1.1s_cubic-bezier(0.22,1,0.36,1)_both]")}
-      style={color ? { color } : undefined}
+      className={cn("absolute inset-0 size-full overflow-visible text-fg", play && "animate-[ui-stat-card-draw_1.1s_cubic-bezier(0.22,1,0.36,1)_both]")}
     >
       <defs>
         <linearGradient id={`${gid}-fill`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="currentColor" stopOpacity="0.16" />
-          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+          <stop offset="0" stopColor={color ?? "currentColor"} stopOpacity="0.16" />
+          <stop offset="1" stopColor={color ?? "currentColor"} stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={`${line}L${W} ${H}L0 ${H}Z`} fill={`url(#${gid}-fill)`} />
-      <path d={line} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d={line} fill="none" stroke={color ?? "currentColor"} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -425,7 +434,7 @@ export function StatGrid({ title, ranges, range: rangeProp, defaultRange, onRang
                   }}
                   className={cn(
                     "h-6 rounded-[6px] px-2 text-[12px] font-medium transition-colors duration-[16ms]",
-                    active ? "bg-white/10 text-fg" : "text-fg-soft hover:text-fg",
+                    active ? "bg-white/10 text-fg light:bg-white/8" : "text-fg-soft hover:text-fg",
                   )}
                 >
                   {r.label}

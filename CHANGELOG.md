@@ -331,3 +331,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `FilterMenu`: `role=group` sits on the collapsible wrapper.
 - `AwaySummary`: `collapsible` (default false) with `collapsed` / `defaultCollapsed` / `onCollapsedChange` and labels
   `collapsedSummary`, `collapsedNeedsYou` ("Got it" folds the card into a pill). `PromptHistory`: item `colorLight`.
+- `AgentSequence`: participant `workingPixels`, `lightColor`.
+- `AgentCursors`: `costTick`, `onAddRow`, `CursorTable.title`, `.agents`, rich cells (`CursorTableCell` with tone);
+  labels `absent`, `replyTo`, `addRow`, `unfollow`.

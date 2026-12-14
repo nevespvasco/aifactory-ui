@@ -10,8 +10,12 @@ export interface SequenceParticipant {
   icon?: ReactNode;
   /** Cells (column, row) of a 3×3 pixel grid drawn in the participant's colour; the pixels pulse while it is working. */
   pixels?: [number, number][];
+  /** Cells lit while it is working, in place of `pixels`. Default: `pixels`. */
+  workingPixels?: [number, number][];
   /** Accent used for this participant's messages and activation bar. Omit for neutral grey. */
   color?: string;
+  /** Accent in the light theme. Default: `color`. */
+  lightColor?: string;
   /** Who this is; picks the badge and the numbers in its detail card. Default `"agent"`. */
   kind?: "person" | "agent" | "tool";
   /** Model badge in the detail card, e.g. "Claude Opus". */
@@ -124,22 +128,26 @@ const NEUTRAL = "#8a8a90";
 const FULL: [number, number][] = [0, 1, 2].flatMap((y) => [0, 1, 2].map((x) => [x, y] as [number, number]));
 
 const mix = (c: string, pct: number, into = "transparent") => `color-mix(in srgb, ${c} ${pct}%, ${into})`;
+const ink = (pct: number) => mix("var(--color-white)", pct);
+const K = "var(--seq-k)";
+const ACCENT = "[--seq-k:var(--seq-c)] light:[--seq-k:var(--seq-cl)]";
+const accent = (c?: string, light?: string) => (c ? ({ "--seq-c": c, "--seq-cl": light ?? c }) as CSSProperties : undefined);
 
 
-function Pixels({ cells, color, active, size = 12 }: { cells: [number, number][]; color?: string; active: boolean; size?: number }) {
+function Pixels({ cells, workingCells, color, lightColor, active, size = 12 }: { cells: [number, number][]; workingCells?: [number, number][]; color?: string; lightColor?: string; active: boolean; size?: number }) {
+  const lit = active && workingCells ? workingCells : cells;
   return (
-    <span aria-hidden className="grid grid-cols-3 gap-[1.5px]" style={{ width: size, height: size }}>
-      {FULL.map(([cx, cy]) =>
-        cells.some(([x, y]) => x === cx && y === cy) ? (
+    <span aria-hidden className={cn("grid grid-cols-3 gap-[1.5px]", ACCENT)} style={{ width: size, height: size, ...accent(color, lightColor) }}>
+      {FULL.map(([cx, cy]) => {
+        const on = lit.some(([x, y]) => x === cx && y === cy);
+        return (
           <i
             key={`${cx}${cy}`}
-            className={cn("size-[3px] rounded-[1px]", active && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]")}
-            style={{ background: color ? mix(color, 85) : "rgb(255 255 255 / 0.9)", animationDelay: `${(cx + cy) * 0.12}s` }}
+            className={cn("size-[3px] rounded-[1px]", !on ? "opacity-0" : active && "animate-[ui-pixel_1.2s_ease-in-out_infinite_both]")}
+            style={{ background: color ? mix(K, 85) : ink(90), animationDelay: on && active ? `${(cx + cy) * 0.12}s` : undefined }}
           />
-        ) : (
-          <i key={`${cx}${cy}`} />
-        ),
-      )}
+        );
+      })}
     </span>
   );
 }
@@ -253,11 +261,16 @@ export function AgentSequence({
   const cardLeft = (x: number) => Math.max(0, Math.min(width - 248, x - 124));
 
   return (
-    <section aria-label={title} className={cn("max-w-full", className)} style={{ width: 760 }} onKeyDown={(e) => e.key === "Escape" && selected && setSelected(null)}>
+    <section
+      aria-label={title}
+      className={cn(
+        "max-w-full [--seq-hi:#fff] [--seq-pill-hover:#3d3d40] [--seq-pill:#333335] [--seq-ret-hover:#323235] [--seq-ret:#29292c] light:[--seq-hi:#000] light:[--seq-pill-hover:#dcdcdc] light:[--seq-pill:#e6e6e6] light:[--seq-ret-hover:#e6e6e6] light:[--seq-ret:#efefef]",
+        className,
+      )} style={{ width: 760 }} onKeyDown={(e) => e.key === "Escape" && selected && setSelected(null)}>
       <header className="flex h-5 items-center gap-2 text-[12px]">
         <p className="flex-1 text-[13px] font-medium text-white">{title}</p>
         <span className="flex gap-2.5">
-          {working.size > 0 && <span className="tabular-nums text-[#6cbcff]">{labels.working(working.size)}</span>}
+          {working.size > 0 && <span className="tabular-nums text-[#6cbcff] light:text-[#006dcb]/95">{labels.working(working.size)}</span>}
           <span className="tabular-nums text-muted">{labels.messages(count)}</span>
           {count > 0 && messages[count - 1].time && <span className="tabular-nums text-muted">{messages[count - 1].time}</span>}
         </span>
@@ -279,7 +292,7 @@ export function AgentSequence({
               className="absolute rounded-[8px] bg-surface ring-inset transition-[height,width] duration-300 ease-out-quint"
               style={{ left: x - 22, top: ys[f.a] - 42.5, width: Math.max(...xs) - x + 44, height: ys[last] - ys[f.a] + 56 }}
             >
-              <b className="absolute left-1.5 top-1 rounded-[4px] bg-surface px-[5.5px] py-px text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-muted [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14)]">
+              <b className="absolute left-1.5 top-1 rounded-[4px] bg-surface px-[5.5px] py-px text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-muted [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14)] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.12)]">
                 {f.label}
               </b>
             </span>
@@ -304,26 +317,27 @@ export function AgentSequence({
                 left: (lane.get(p.id) ?? 0) - 0.5,
                 top: a,
                 height: b - a,
-                backgroundImage: "repeating-linear-gradient(rgb(255 255 255 / 0.13) 0 3px, transparent 3px 6px)",
+                backgroundImage: `repeating-linear-gradient(${ink(13)} 0 3px, transparent 3px 6px)`,
               }}
             />
           ));
         })}
 
         {bars.map((b) => {
-          const c = person.get(b.id)?.color ?? NEUTRAL;
+          const who = person.get(b.id);
           const [y0, y1] = barSpan(b);
           return (
             <span
               key={`${b.id}-${b.from}`}
               aria-hidden
-              className="absolute w-1.5 origin-top animate-[ui-grow-y_0.42s_cubic-bezier(0.32,0.72,0.24,1)_0.38s_both] rounded-[3px] transition-[height] duration-[360ms] ease-grow"
+              className={cn("absolute w-1.5 origin-top animate-[ui-grow-y_0.42s_cubic-bezier(0.32,0.72,0.24,1)_0.38s_both] rounded-[3px] transition-[height] duration-[360ms] ease-grow", ACCENT)}
               style={{
                 left: (lane.get(b.id) ?? 0) - 3,
                 top: y0,
                 height: Math.max(4, y1 - y0),
-                background: mix(c, 12),
-                boxShadow: `inset 0 0 0 0.5px ${mix(c, 47)}`,
+                ...accent(who?.color ?? NEUTRAL, who?.color ? who.lightColor : undefined),
+                background: mix(K, 12),
+                boxShadow: `inset 0 0 0 0.5px ${mix(K, 47)}`,
               }}
             />
           );
@@ -344,7 +358,7 @@ export function AgentSequence({
             )}
             style={{ left: lane.get(p.id) }}
           >
-            {p.pixels ? <Pixels cells={p.pixels} color={p.color} active={working.has(p.id)} /> : p.icon && <span className="flex size-3.5 items-center justify-center">{p.icon}</span>}
+            {p.pixels ? <Pixels cells={p.pixels} workingCells={p.workingPixels} color={p.color} lightColor={p.lightColor} active={working.has(p.id)} /> : p.icon && <span className="flex size-3.5 items-center justify-center">{p.icon}</span>}
             <span>{p.name}</span>
           </button>
         ))}
@@ -358,7 +372,7 @@ export function AgentSequence({
         <ol>
           {messages.slice(0, count).map((m, i) => {
             const sender = person.get(m.from);
-            const c = sender?.color;
+            const c = sender?.color ? K : undefined;
             const x0 = lane.get(m.from) ?? 0;
             const x1 = lane.get(m.to) ?? 0;
             const self = m.from === m.to;
@@ -366,11 +380,11 @@ export function AgentSequence({
             const dx = Math.abs(x1 - x0);
             const mid = (x0 + x1) / 2;
             const isReturn = m.kind === "return";
-            const line = c ? mix(c, 72) : "rgb(255 255 255 / 0.77)";
-            const ring = c ?? "rgb(255 255 255 / 0.77)";
+            const line = c ? mix(c, 72) : ink(77);
+            const ring = c ?? ink(77);
             const pillStyle = (c
-              ? { "--pill": mix(c, 10, "#1c1c1e"), "--pill-hover": mix(c, 16, "#1c1c1e"), color: mix(mix(c, 70, "#fff"), 89) }
-              : { "--pill": isReturn ? "#29292c" : "#333335", "--pill-hover": isReturn ? "#323235" : "#3d3d40", color: isReturn ? "rgb(255 255 255 / 0.46)" : "rgb(255 255 255 / 0.93)" }) as CSSProperties;
+              ? { "--pill": mix(c, 10, "var(--color-surface)"), "--pill-hover": mix(c, 16, "var(--color-surface)"), color: mix(mix(c, 70, "var(--seq-hi)"), 89) }
+              : { "--pill": isReturn ? "var(--seq-ret)" : "var(--seq-pill)", "--pill-hover": isReturn ? "var(--seq-ret-hover)" : "var(--seq-pill-hover)", color: isReturn ? ink(46) : ink(93) }) as CSSProperties;
             const open = selected?.type === "message" && selected.id === m.id;
             const pill = (
               <span
@@ -396,8 +410,8 @@ export function AgentSequence({
                     }
                   }}
                   aria-label={labels.message(nameOf(m.from), nameOf(m.to), m.label, m.time)}
-                  className={cn("group absolute inset-x-0 h-9 cursor-pointer text-left transition-opacity duration-200", selected?.type === "message" && !open && "opacity-50")}
-                  style={{ top: ys[i] - 24.5 }}
+                  className={cn("group absolute inset-x-0 h-9 cursor-pointer text-left transition-opacity duration-200", ACCENT, selected?.type === "message" && !open && "opacity-50")}
+                  style={{ top: ys[i] - 24.5, ...accent(sender?.color, sender?.lightColor) }}
                 >
                   {m.time && <span className="absolute left-[5.5px] top-[18px] text-[11px] leading-[14px] tabular-nums text-white/[0.32]">{m.time}</span>}
                   {self ? (
@@ -428,7 +442,7 @@ export function AgentSequence({
                         />
                         <span
                           className="absolute top-[3px] h-1 w-[30px] animate-[ui-agent-sequence-pulse_0.58s_cubic-bezier(0.32,0.72,0.24,1)_both] rounded-full"
-                          style={{ backgroundImage: `linear-gradient(90deg, transparent, ${c ?? "#fff"})` }}
+                          style={{ backgroundImage: `linear-gradient(90deg, transparent, ${c ?? "var(--color-white)"})` }}
                         />
                       </span>
                       <span
@@ -488,7 +502,7 @@ export function AgentSequence({
             style={{ left: cardLeft(lane.get(chosen.id) ?? 0), top: 36 }}
           >
             <div className="flex h-5 items-center gap-2 pl-0.5">
-              {chosen.pixels ? <Pixels cells={chosen.pixels} color={chosen.color} active={working.has(chosen.id)} /> : chosen.icon && <span className="flex size-3 items-center justify-center">{chosen.icon}</span>}
+              {chosen.pixels ? <Pixels cells={chosen.pixels} workingCells={chosen.workingPixels} color={chosen.color} lightColor={chosen.lightColor} active={working.has(chosen.id)} /> : chosen.icon && <span className="flex size-3 items-center justify-center">{chosen.icon}</span>}
               <span className="flex-1 truncate text-[13px] font-medium leading-5 text-white">{chosen.name}</span>
             </div>
             <div className="mt-2 flex gap-1">

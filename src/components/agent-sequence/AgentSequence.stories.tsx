@@ -7,11 +7,11 @@ const all: [number, number][] = [0, 1, 2].flatMap((y) => [0, 1, 2].map((x) => [x
 
 const participants: SequenceParticipant[] = [
   { id: "you", name: "You", kind: "person", description: "Asked for the fix and merges it", pixels: all },
-  { id: "lead", name: "Lead", color: "#4d8dff", model: "Claude Opus", description: "Splits the fix into steps and hands them out", pixels: all },
+  { id: "lead", name: "Lead", color: "#4d8dff", lightColor: "#0060e2ea", model: "Claude Opus", description: "Splits the fix into steps and hands them out", pixels: [[0, 1], [1, 1], [2, 1], [0, 2], [2, 2]], workingPixels: all },
   { id: "researcher", name: "Researcher", color: "#a651f0", model: "Claude Sonnet", description: "Finds where and why empty carts crash the checkout", pixels: all },
   { id: "coder", name: "Coder", color: "#14b3f0", model: "Claude Sonnet", description: "Writes the patch, deploys a preview and opens the pull request", pixels: [[0, 0], [2, 0], [0, 1], [2, 1], [1, 2]] },
   { id: "github", name: "GitHub", kind: "tool", description: "MCP server – code search, branches and pull requests in shop/web", icon: <GitHubGlyph size={14} color="#fff" /> },
-  { id: "vercel", name: "Vercel", kind: "tool", description: "MCP server – preview deployments for shop/web", icon: <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden><path d="M8 2 15 14H1L8 2Z" fill="#fff" /></svg> },
+  { id: "vercel", name: "Vercel", kind: "tool", description: "MCP server – preview deployments", icon: <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden><path d="M8 2 15 14H1L8 2Z" fill="#fff" /></svg> },
 ];
 
 // The recording shows the first seven messages; the rest continue the same run.

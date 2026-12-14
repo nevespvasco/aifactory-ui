@@ -11,7 +11,7 @@ import {
 } from "react";
 import { Tabs } from "radix-ui";
 import { useReducedMotion } from "motion/react";
-import { Check, FileText } from "lucide-react";
+import { Check, FileText, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -98,7 +98,7 @@ export interface CursorAgent {
   tone?: "solid" | "muted";
   /** What the agent does and when. The first step is when it joins. */
   steps: CursorStep[];
-  /** Spend shown in the label: `base` when it joins plus `perSecond` for the time up to its latest step. */
+  /** Spend shown in the label: `base` when it joins plus `perSecond` for the time up to its latest step (or, with `costTick`, up to the latest tick). */
   cost?: { base: number; perSecond: number };
 }
 
@@ -121,11 +121,18 @@ export interface CursorComment {
   cost?: number;
 }
 
+/** A table cell: plain text, or text drawn as a status pill. */
+export type CursorTableCell = string | { text: string; tone?: "blue" | "neutral" | "orange" };
+
 export interface CursorTable {
   /** Column headers. */
   columns: string[];
-  /** Rows of cells, same order as `columns`. */
-  rows: string[][];
+  /** Rows of cells, same order as `columns`. Agents of the table point at a cell with the block id `cell:<row>:<column>`. */
+  rows: CursorTableCell[][];
+  /** Heading above the table. */
+  title?: string;
+  /** Agents working in the table view; the session restarts when the view changes. Default: the document's agents. */
+  agents?: CursorAgent[];
 }
 
 /** Every UI text of the document, so it can be translated. Entries with values are functions. */
@@ -158,6 +165,14 @@ export interface AgentCursorsLabels {
   sendReply: string;
   /** Accessible name of the thread button while the reply is empty. */
   resolve: string;
+  /** Accessible name of the avatar of the agent being followed. */
+  unfollow: (name: string, status: string) => string;
+  /** Accessible name of the avatar of an agent that is not in the document. */
+  absent: (name: string) => string;
+  /** Accessible name of the reply field of a thread. */
+  replyTo: (name: string) => string;
+  /** Label of the add-row button under the table (shown with `onAddRow`). */
+  addRow: string;
 }
 
 export interface AgentCursorsProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "defaultValue" | "dir"> {
@@ -187,6 +202,8 @@ export interface AgentCursorsProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   duration?: number;
   /** Position in the session when `autoPlay` is off, in ms. Defaults to the end. */
   time?: number;
+  /** Spend meter step in ms: when set, every agent's spend grows on this clock while it is present instead of only at its steps. */
+  costTick?: number;
   /** Currency prefix of the spend. */
   currency?: string;
   /** Locale of the spend number (two decimals). Without it the number is written with a `.` decimal point. */
@@ -203,6 +220,8 @@ export interface AgentCursorsProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   onAgentSelect?: (agent: CursorAgent | null) => void;
   /** Called when a reply is sent in a comment thread. */
   onReply?: (commentId: string, text: string) => void;
+  /** Called by the add-row button under the table; without it the row is a plain label. */
+  onAddRow?: () => void;
   /** Override any UI text. */
   labels?: Partial<AgentCursorsLabels>;
 }
@@ -224,6 +243,10 @@ const defaultLabels: AgentCursorsLabels = {
   reply: "Reply",
   sendReply: "Send reply",
   resolve: "Resolve",
+  unfollow: (name, status) => `Stop following ${name} \u2013 ${status}`,
+  absent: (name) => `Follow ${name} (not in the document)`,
+  replyTo: (name) => `Reply to ${name}`,
+  addRow: "Add row",
 };
 
 const TICK = 50;
@@ -248,7 +271,7 @@ interface FigureState {
   handles: boolean;
 }
 
-function derive(t: number, agents: CursorAgent[], blocks: CursorDocBlock[]) {
+function derive(t: number, agents: CursorAgent[], blocks: CursorDocBlock[], costTick?: number) {
   const marks = new Map<string, Mark>();
   const figures = new Map<string, FigureState>();
   const states = new Map<string, AgentState>();
@@ -268,8 +291,8 @@ function derive(t: number, agents: CursorAgent[], blocks: CursorDocBlock[]) {
     const present = t >= joinedAt && t < leftAt;
     const st: AgentState = { present, status: "", cost: 0, joinedAt };
     if (t >= joinedAt && a.cost) {
-      const lastAt = steps.reduce((m, s) => (s.at <= t ? Math.max(m, s.at) : m), joinedAt);
-      st.cost = a.cost.base + (a.cost.perSecond * (Math.min(lastAt, leftAt) - joinedAt)) / 1000;
+      const lastAt = costTick ? Math.floor(t / costTick) * costTick : steps.reduce((m, s) => (s.at <= t ? Math.max(m, s.at) : m), joinedAt);
+      st.cost = a.cost.base + (a.cost.perSecond * Math.max(0, Math.min(lastAt, leftAt) - joinedAt)) / 1000;
     }
     let sel: string | null = null;
     for (const s of steps) {
@@ -321,6 +344,14 @@ function derive(t: number, agents: CursorAgent[], blocks: CursorDocBlock[]) {
   return { marks, figures, states };
 }
 
+const NO_COMMENTS: CursorComment[] = [];
+const cellText = (c: CursorTableCell) => (typeof c === "string" ? c : c.text);
+const PILL = {
+  blue: "bg-[#162b3f] text-[#8bcbfe]",
+  neutral: "bg-white/8 text-[#a1a1a6]",
+  orange: "bg-[#3a2610] text-[#ffb35c]",
+} as const;
+
 /** End of the scripted session: the last thing that happens, plus a short hold. */
 function scriptEnd(agents: CursorAgent[], comments: CursorComment[]) {
   let end = 0;
@@ -351,6 +382,9 @@ function Keyframes() {
       <style href="ui-agent-cursors-blink" precedence="default">
         {"@keyframes ui-agent-cursors-blink{50%{opacity:0}}"}
       </style>
+      <style href="ui-agent-cursors-row" precedence="default">
+        {"@keyframes ui-agent-cursors-row{from{opacity:0;transform:translateY(-6px)}}"}
+      </style>
       <style href="ui-agent-cursors-shimmer" precedence="default">
         {"@keyframes ui-agent-cursors-shimmer{from{background-position:100% 0}to{background-position:0 0}}"}
       </style>
@@ -360,7 +394,7 @@ function Keyframes() {
 
 function CursorArrow() {
   return (
-    <svg aria-hidden width="17" height="21" viewBox="0 0 17 21" className="absolute top-[0.5px] left-0 text-white/70 drop-shadow-[0_1px_2px_rgb(0_0_0/0.45)]">
+    <svg aria-hidden width="17" height="21" viewBox="0 0 17 21" className="absolute top-0 left-0 text-white/70 drop-shadow-[0_1px_2px_rgb(0_0_0/0.45)]">
       <path d="M2.2 2.4v16.6l4.4-5.2 7.6-1.1Z" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
     </svg>
   );
@@ -372,6 +406,7 @@ function AgentAvatar({
   dimmed,
   pressed,
   labels: t,
+  legacyAway,
   onClick,
 }: {
   agent: CursorAgent;
@@ -379,38 +414,57 @@ function AgentAvatar({
   dimmed: boolean;
   pressed: boolean;
   labels: AgentCursorsLabels;
+  legacyAway: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       aria-pressed={pressed}
-      aria-label={t.agentStatus(agent.name, state.present ? state.status || t.here : t.away)}
+      aria-label={
+        state.present
+          ? pressed
+            ? t.unfollow(agent.name, state.status || t.here)
+            : t.agentStatus(agent.name, state.status || t.here)
+          : legacyAway
+            ? t.agentStatus(agent.name, t.away)
+            : t.absent(agent.name)
+      }
       title={t.agentTitle(agent.name, state.present && state.status ? state.status : null)}
-      disabled={!state.present}
       onClick={onClick}
       className={cn(
-        "relative grid size-6 shrink-0 place-items-center rounded-[50px] bg-card text-white/70 [box-shadow:0_0_0_1.5px_var(--color-card),inset_0_0_0_1px_rgb(255_255_255/0.08)] transition-[opacity,background-color] duration-[220ms]",
+        "relative grid size-6 shrink-0 place-items-center rounded-[50px] bg-card text-white/70 [box-shadow:0_0_0_1.5px_var(--color-card),inset_0_0_0_1px_rgb(255_255_255/0.08)] light:[box-shadow:0_0_0_1.5px_var(--color-card),inset_0_0_0_1px_rgb(0_0_0/0.06)] [transition:opacity_0.22s_ease,background-color_0.22s_ease,transform_0.22s_cubic-bezier(0.32,0.72,0.24,1)] hover:[transform:translateY(-1px)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60",
         state.present ? (dimmed ? "opacity-40" : "opacity-100") : "opacity-40",
-        pressed && "bg-white/20",
+        "group/av",
+        pressed && "bg-white/14",
       )}
     >
       <span className="grid size-3 place-items-center [&>svg]:size-full">{agent.icon}</span>
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute top-8 left-0 z-40 w-max rounded-[6px] bg-white/92 px-2 pt-1 pb-[5px] text-left text-[#141416] [transition:opacity_0.14s_ease,transform_0.14s_ease] light:text-[#fcfcfc]",
+          pressed ? "opacity-100" : "[transform:translateY(-2px)] opacity-0 group-hover/av:[transform:none] group-hover/av:opacity-100 group-focus-visible/av:[transform:none] group-focus-visible/av:opacity-100",
+        )}
+      >
+        <b className="block text-[12px] leading-[15px] font-medium">{agent.name}</b>
+        {state.present && state.status && <span className="mt-0.5 block text-[12px] leading-[15px]">{state.status}</span>}
+      </span>
     </button>
   );
 }
 
-function CursorLabel({ agent, state, money }: { agent: CursorAgent; state: AgentState; money: (amount: number) => string }) {
+function CursorLabel({ agent, state, money, quiet }: { agent: CursorAgent; state: AgentState; money: (amount: number) => string; quiet?: boolean }) {
   // Narrow cards: the label slides left so it never leaves the card (--cx is the cursor x, set by the caller).
   return (
-    <div className="absolute top-[19.5px] left-[15px] whitespace-nowrap rounded-[8px] bg-linear-to-b from-[#f4f4f5] to-[#f4f4f5] px-[9px] pt-[5px] pb-[7px] text-[#141416] [box-shadow:0_8px_18px_-8px_rgb(238_62_158/0.5),6px_8px_18px_-8px_rgb(1_144_254/0.5),0_2px_6px_rgb(0_0_0/0.3)] @max-[43.5rem]:[translate:min(0px,calc(100cqw-var(--cx,0px)-100%-1.5rem))_0]">
+    <div className="absolute top-[19px] left-[15px] whitespace-nowrap rounded-[8px] bg-linear-to-b from-[#f4f4f5] to-[#f4f4f5] px-[9px] pt-[5px] pb-[7px] text-[#141416] light:from-[#141416] light:to-[#141416] light:text-[#fff] [box-shadow:0_8px_18px_-8px_rgb(238_62_158/0.5),6px_8px_18px_-8px_rgb(1_144_254/0.5),0_2px_6px_rgb(0_0_0/0.3)] @max-[43.5rem]:[translate:min(0px,calc(100cqw-var(--cx,0px)-100%-1.5rem))_0]">
       <div className="flex h-4 items-center justify-between gap-3">
         <span className="text-[12px] leading-[15px] font-medium">{agent.name}</span>
         {agent.cost && (
-          <span className="rounded-[4px] bg-black/8 px-[5px] text-[10.5px] leading-4 font-medium tabular-nums">{money(state.cost)}</span>
+          <span className="rounded-[4px] bg-black/8 px-[5px] light:bg-[#fff]/14 text-[10.5px] leading-4 font-medium tabular-nums">{money(state.cost)}</span>
         )}
       </div>
-      {state.status && <div className="mt-0.5 text-[11.5px] leading-[14px]">{state.status}</div>}
+      {state.status && !quiet && <div className="mt-0.5 text-[11.5px] leading-[14px]">{state.status}</div>}
     </div>
   );
 }
@@ -455,8 +509,8 @@ function textRects(root: HTMLElement, at: number, len: number): DOMRect[] {
 export function AgentCursors({
   path,
   blocks,
-  agents,
-  comments = [],
+  agents: docAgents,
+  comments: docComments = NO_COMMENTS,
   table,
   view: viewProp,
   defaultView = "doc",
@@ -467,6 +521,7 @@ export function AgentCursors({
   duration,
   time,
   // api-audit-ignore format default of the explicit `currency` prop; apps override it with `currency`, `locale` or `formatCost`.
+  costTick,
   currency = "$",
   locale,
   formatCost,
@@ -475,12 +530,16 @@ export function AgentCursors({
   onAcceptAll,
   onAgentSelect,
   onReply,
+  onAddRow,
   labels: labelOverrides,
   className,
   ...props
 }: AgentCursorsProps) {
   const l = { ...defaultLabels, ...labelOverrides };
   const [view, setView] = useControllableState<"doc" | "table">({ value: viewProp, defaultValue: defaultView, onChange: onViewChange });
+  const activeView = table ? view : "doc";
+  const agents = activeView === "table" && table?.agents ? table.agents : docAgents;
+  const comments = activeView === "doc" ? docComments : NO_COMMENTS;
   const money = (amount: number) =>
     formatCost
       ? formatCost(amount)
@@ -498,6 +557,7 @@ export function AgentCursors({
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const [replies, setReplies] = useState<Record<string, string[]>>({});
   const [draft, setDraft] = useState("");
+  const [peek, setPeek] = useState<string | null>(null);
 
   const t = play ? tick * TICK : (time ?? end + 1000);
 
@@ -508,20 +568,14 @@ export function AgentCursors({
 
   useEffect(() => {
     if (!play) return;
-    let id = 0;
-    const start = setTimeout(() => {
-      id = window.setInterval(() => {
-        setTick((n) => {
-          if ((n + 1) * TICK < total) return n + 1;
-          if (!loop) return n;
-          return -1;
-        });
-      }, TICK);
-    }, TICK / 2);
-    return () => {
-      clearTimeout(start);
-      clearInterval(id);
-    };
+    const id = window.setInterval(() => {
+      setTick((n) => {
+        if ((n + 1) * TICK < total) return n + 1;
+        if (!loop) return n;
+        return -1;
+      });
+    }, TICK);
+    return () => clearInterval(id);
   }, [play, total, loop]);
 
   // A new cycle starts: forget what the viewer did in the previous one.
@@ -536,7 +590,7 @@ export function AgentCursors({
     setDraft("");
   }, [tick]);
 
-  const { marks, figures, states } = useMemo(() => derive(t, agents, blocks), [t, agents, blocks]);
+  const { marks, figures, states } = useMemo(() => derive(t, agents, blocks, costTick), [t, agents, blocks, costTick]);
 
   const contentIn = !play || (t >= 200 && t < total - 250);
   const presentCount = agents.filter((a) => states.get(a.id)?.present).length;
@@ -585,8 +639,9 @@ export function AgentCursors({
   const blockText = useMemo(() => {
     const m = new Map<string, string>();
     for (const b of blocks) m.set(b.id, b.type === "code" ? b.code : b.type === "list" ? b.items.join("") : b.type === "figure" ? (b.text ?? "") : b.text);
+    table?.rows.forEach((r, ri) => r.forEach((c, ci) => m.set(`cell:${ri}:${ci}`, cellText(c))));
     return m;
-  }, [blocks]);
+  }, [blocks, table]);
   const [pos, setPos] = useState<Record<string, Pt>>({});
   const [rects, setRects] = useState<Record<string, Rect>>({});
   const measure = useCallback(() => {
@@ -735,10 +790,69 @@ export function AgentCursors({
   const agentById = (id: string) => agents.find((a) => a.id === id);
   const ordered = [...agents].sort((p, q) => (states.get(p.id)?.joinedAt ?? 0) - (states.get(q.id)?.joinedAt ?? 0));
 
+  /* Selections and carets over text that keeps its single text node */
+  const presence = (
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      {agents.flatMap((a) => {
+        const st = states.get(a.id)!;
+        const tg = st.target;
+        if (!st.present || !tg?.match || tg.end) return [];
+        const k = key(tg.block, tg.match);
+        const r = rects[`a:${k}`];
+        if (!r || spanned.has(tg.block)) return [];
+        const sel = marks.get(k)?.selected;
+        return [
+          sel && (
+            <span
+              key={`s-${cycle}-${a.id}`}
+              className="absolute rounded-[3px] bg-[#e4e4e7]/16 light:bg-[#1f1f22]/16 animate-[ui-fade_0.22s_ease_both]"
+              style={{ left: r.x - 1, top: r.y, width: r.w + 2.5, height: r.h, opacity: focus && focus !== a.id ? 0.25 : undefined }}
+            />
+          ),
+          <span
+            key={`c-${cycle}-${a.id}`}
+            className="absolute w-[1.5px] rounded-[1px] bg-[#e4e4e7] light:bg-[#1f1f22] animate-[ui-agent-cursors-blink_1.1s_steps(1)_infinite]"
+            style={{ left: r.x - 0.5, top: r.y, height: r.h, opacity: focus && focus !== a.id ? 0.25 : undefined }}
+          />,
+        ];
+      })}
+    </div>
+  );
+
+  const cursors = (
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-20">
+      {ordered.map((a, i) => {
+        const st = states.get(a.id)!;
+        const p = pos[a.id];
+        if (!p || t < st.joinedAt) return null;
+        const shown = st.present && contentIn;
+        const fast = !!st.target && (st.target.end || figures.get(st.target.block)?.handles);
+        return (
+          <div
+            key={`${cycle}-${a.id}`}
+            className="absolute top-0 left-0"
+            style={{
+              zIndex: i + 1,
+              transform: `translate(${p.x}px, ${p.y}px)`,
+              ["--cx" as string]: `${p.x}px`,
+              opacity: shown ? (focus && focus !== a.id ? 0.25 : 1) : 0,
+              transition: play ? `transform ${fast ? 140 : 520}ms ${fast ? "linear" : "cubic-bezier(0.22, 1, 0.36, 1)"}, opacity 250ms` : undefined,
+            }}
+          >
+            <div className="animate-[ui-pop_0.3s_cubic-bezier(0.32,0.72,0.24,1)_both]">
+              <CursorArrow />
+              <CursorLabel agent={a} state={st} money={money} quiet={!!focus && focus !== a.id} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   const pad = "px-11";
 
   return (
-    <Tabs.Root {...props} value={table ? view : "doc"} onValueChange={(v) => setView(v as "doc" | "table")} className={cn("@container w-[43.75rem] max-w-full", className)}>
+    <Tabs.Root {...props} activationMode="manual" value={table ? view : "doc"} onValueChange={(v) => setView(v as "doc" | "table")} className={cn("@container w-[43.75rem] max-w-full", className)}>
       <Keyframes />
       {table && (
         <Tabs.List aria-label={l.view} className="mb-1.5 flex gap-1.5">
@@ -776,6 +890,7 @@ export function AgentCursors({
                   dimmed={!!focus && focus !== a.id}
                   pressed={focus === a.id}
                   labels={l}
+                  legacyAway={labelOverrides?.away !== undefined && labelOverrides.absent === undefined}
                   onClick={() => {
                     const next = focus === a.id ? null : a.id;
                     setFocus(next);
@@ -784,7 +899,7 @@ export function AgentCursors({
                 />
               ))}
             </div>
-            <span className="ml-2 shrink-0 text-[12px] leading-[15px] text-subtle tabular-nums">
+            <span className="relative -top-px ml-2 shrink-0 text-[12px] leading-[15px] text-subtle tabular-nums">
               {suggestions > 0 ? l.suggestions(suggestions) : l.present(presentCount)}
               {hasCost && spend > 0 && <b className="ml-2 font-medium text-white">{money(spend)}</b>}
             </span>
@@ -792,14 +907,14 @@ export function AgentCursors({
               type="button"
               disabled={!suggestions}
               onClick={acceptAll}
-              className="ml-2 h-7 shrink-0 rounded-[6px] bg-white/92 px-2.5 text-[13px] font-medium text-[#141416] transition-[background-color,transform] duration-200 ease-out-quint hover:bg-white active:scale-[0.97] disabled:bg-white/18 disabled:text-[#141416]/88"
+              className="ml-2 h-7 shrink-0 rounded-[6px] bg-white/92 px-2.5 text-[13px] font-medium text-[#141416] light:bg-white/88 light:text-[#fcfcfc] transition-[background-color,transform] duration-200 ease-out-quint hover:bg-white active:scale-[0.97] disabled:bg-white/18 disabled:text-[#141416]/88 light:disabled:text-[#fcfcfc]"
             >
               {acceptLabel}
             </button>
           </div>
 
           {/* Document */}
-          <Tabs.Content value="doc" className="outline-none">
+          <Tabs.Content value="doc" forceMount role={undefined} tabIndex={-1} className="outline-none data-[state=inactive]:hidden">
             <div
               key={cycle}
               className={cn(
@@ -914,169 +1029,167 @@ export function AgentCursors({
               })}
             </div>
 
-            {/* Selections and carets over text that keeps its single text node */}
-            <div aria-hidden className="pointer-events-none absolute inset-0">
-              {agents.flatMap((a) => {
-                const st = states.get(a.id)!;
-                const tg = st.target;
-                if (!st.present || !tg?.match || tg.end) return [];
-                const k = key(tg.block, tg.match);
-                const r = rects[`a:${k}`];
-                if (!r || spanned.has(tg.block)) return [];
-                const sel = marks.get(k)?.selected;
-                return [
-                  sel && (
-                    <span
-                      key={`s-${cycle}-${a.id}`}
-                      className="absolute rounded-[3px] bg-[#e4e4e7]/16 animate-[ui-fade_0.22s_ease_both]"
-                      style={{ left: r.x - 1, top: r.y, width: r.w + 2.5, height: r.h }}
-                    />
-                  ),
-                  <span
-                    key={`c-${cycle}-${a.id}`}
-                    className="absolute w-[1.5px] rounded-[1px] bg-[#e4e4e7] animate-[ui-agent-cursors-blink_1.1s_steps(1)_infinite]"
-                    style={{ left: r.x - 0.5, top: r.y, height: r.h }}
-                  />,
-                ];
-              })}
-            </div>
+            {activeView === "doc" && presence}
 
-          {/* Comment pins beside the page */}
+          {/* Comment threads beside the page: a pin that grows into the thread */}
           {posted.map((c) => {
             const p = pos[`c:${c.id}`];
             const a = agentById(c.agentId);
-            if (!p || !a || open?.id === c.id) return null;
+            if (!p || !a) return null;
+            const expanded = open?.id === c.id || peek === c.id;
+            const typing = c.at != null && play && open?.id === c.id;
             return (
               <div
-                key={c.id}
+                key={`${cycle}-${c.id}`}
+                data-open={expanded || undefined}
+                onPointerEnter={() => setPeek(c.id)}
+                onPointerLeave={() => setPeek((v) => (v === c.id ? null : v))}
+                onFocus={(e) => (e.target as HTMLElement).matches(":focus-visible") && setPeek(c.id)}
+                onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setPeek((v) => (v === c.id ? null : v))}
+                onKeyDown={(e) => e.key === "Escape" && closeThread(c)}
                 className={cn(
-                  "absolute left-[18px] grid size-7 place-items-center rounded-[14px] bg-[#f4f4f5] text-[#141416] [box-shadow:0_0_0_1px_rgb(0_0_0/0.08),0_8px_20px_-8px_rgb(0_0_0/0.45)]",
+                  "absolute left-[18px] z-30 overflow-hidden bg-[#f4f4f5] text-[#141416] light:bg-[#141416] light:text-[#fff] [interpolate-size:allow-keywords] [transition:width_0.34s_cubic-bezier(0.32,0.72,0.24,1),height_0.34s_cubic-bezier(0.32,0.72,0.24,1),border-radius_0.34s_cubic-bezier(0.32,0.72,0.24,1),box-shadow_0.34s_ease]",
+                  expanded
+                    ? "h-auto w-[248px] rounded-[10px] [box-shadow:0_0_0_1px_rgb(0_0_0/0.08),0_16px_32px_-14px_rgb(0_0_0/0.4)] light:[box-shadow:0_0_0_1px_rgb(255_255_255/0.14),0_16px_32px_-14px_rgb(0_0_0/0.4)]"
+                    : "size-7 rounded-[14px] [box-shadow:0_0_0_1px_rgb(0_0_0/0.08),0_8px_20px_-8px_rgb(0_0_0/0.45)] light:[box-shadow:0_0_0_1px_rgb(255_255_255/0.14),0_8px_20px_-8px_rgb(0_0_0/0.45)]",
                   !contentIn && "invisible",
                 )}
                 style={{ top: p.y - 16 }}
               >
-                <span className="grid size-3.5 place-items-center [&>svg]:size-full">{a.icon}</span>
+                <span
+                  className={cn(
+                    "absolute grid place-items-center [transition:top_0.34s_cubic-bezier(0.32,0.72,0.24,1),left_0.34s_cubic-bezier(0.32,0.72,0.24,1),width_0.34s_cubic-bezier(0.32,0.72,0.24,1),height_0.34s_cubic-bezier(0.32,0.72,0.24,1)] [&>svg]:size-full",
+                    expanded ? "top-2.5 left-[11px] size-3" : "top-[7px] left-[7px] size-3.5",
+                  )}
+                >
+                  {a.icon}
+                </span>
                 <button
                   type="button"
                   aria-label={l.commentBy(a.name, c.text)}
-                  aria-expanded={false}
-                  onClick={() => setOpenId(c.id)}
-                  className="absolute inset-0 rounded-[14px]"
+                  aria-expanded={expanded}
+                  onClick={() => (open?.id === c.id ? closeThread(c) : setOpenId(c.id))}
+                  className="absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-[#141416]/40"
                 />
+                <div
+                  role="group"
+                  aria-label={l.commentBy(a.name)}
+                  className={cn(
+                    "pointer-events-none relative w-[248px] origin-top-left px-[11px] pt-[9px] pb-[9px]",
+                    expanded
+                      ? "opacity-100 [transition:opacity_0.2s_ease_0.14s]"
+                      : "[transform:scale(0.1129)] opacity-0 [transition:opacity_0.2s_ease,transform_0s_0.2s]",
+                  )}
+                >
+                  <div className="flex h-[15px] items-center pl-[19px]">
+                    <b className="min-w-0 flex-1 truncate text-[12px] leading-[15px] font-medium">{a.name}</b>
+                    <span className="-mr-0.5 text-[12px] leading-[15px] text-[#141416]/50 light:text-[#fff]/50">{c.time ?? l.now}</span>
+                  </div>
+                  <p className="mt-[3px] min-h-5 text-[13px] leading-5 text-[#141416]/86 light:text-[#fff]/86">
+                    {typing ? c.text.slice(0, Math.max(0, Math.floor((t - c.at! - 200) / 28))) : c.text}
+                  </p>
+                  {(replies[c.id] ?? []).map((r, i) => (
+                    <p key={i} className="mt-1 border-t border-black/[0.07] pt-1 text-[13px] leading-5 text-[#141416]/86 light:border-[#fff]/10 light:text-[#fff]/86">
+                      <span className="font-medium text-[#141416] light:text-[#fff]">{l.you}</span> {r}
+                    </p>
+                  ))}
+                  <form
+                    className="mt-2 flex gap-1.5"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      sendReply(c);
+                    }}
+                  >
+                    <input
+                      aria-label={l.replyTo(a.name)}
+                      placeholder={l.reply}
+                      value={openId === c.id || peek === c.id ? draft : ""}
+                      onChange={(e) => setDraft(e.target.value)}
+                      className="pointer-events-auto h-7 min-w-0 flex-1 rounded-[6px] bg-black/8 px-2 text-[13px] text-[#141416] [box-shadow:inset_0_0_0_1px_rgb(0_0_0/0.08)] light:bg-[#fff]/8 light:text-[#fff] light:[box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.08)] light:placeholder:text-[#fff]/45 outline-none placeholder:text-[#141416]/45 focus-visible:[box-shadow:inset_0_0_0_1px_rgb(0_0_0/0.3)]"
+                    />
+                    <button
+                      type="submit"
+                      aria-label={draft.trim() ? l.sendReply : l.resolve}
+                      onClick={(e) => {
+                        if (!draft.trim()) {
+                          e.preventDefault();
+                          closeThread(c);
+                        }
+                      }}
+                      className="pointer-events-auto grid size-7 shrink-0 place-items-center rounded-[6px] bg-[#141416] text-[#f4f4f5] light:bg-[#f4f4f5] light:text-[#141416] outline-none focus-visible:ring-2 focus-visible:ring-[#141416]/40"
+                    >
+                      <Check aria-hidden className="size-3.5" strokeWidth={2.5} />
+                    </button>
+                  </form>
+                </div>
               </div>
             );
           })}
 
-          {/* Open thread */}
-          {open && pos[`c:${open.id}`] && agentById(open.agentId) && (
-              <div
-                key={`${cycle}-${open.id}`}
-                role="dialog"
-                aria-label={l.commentBy(agentById(open.agentId)!.name, open.text)}
-                onKeyDown={(e) => e.key === "Escape" && closeThread(open)}
-                className="absolute left-[1.125rem] z-30 w-[15.375rem] origin-top-left animate-pop-in rounded-[0.6875rem] bg-[#f8f8f9] p-[0.6875rem] pt-[0.5625rem] text-[#1b1b1d] shadow-[0_10px_30px_-6px_rgb(0_0_0/0.6),0_2px_6px_rgb(0_0_0/0.3)]"
-                style={{ top: pos[`c:${open.id}`].y - (open.match ? 20 : -18) }}
-              >
-                <div className="flex h-[1.125rem] items-center gap-2">
-                  <span className="grid size-3 shrink-0 place-items-center [&>svg]:size-full">{agentById(open.agentId)!.icon}</span>
-                  <span className="min-w-0 flex-1 truncate text-[0.78125rem] font-medium">{agentById(open.agentId)!.name}</span>
-                  <span className="text-[0.75rem] text-[#6b6b72]">{open.time ?? l.now}</span>
-                </div>
-                <p className="mt-1 min-h-[1.125rem] text-[0.78125rem] leading-[1.125rem] text-[#3a3a3f]">
-                  {open.at != null && play ? open.text.slice(0, Math.max(0, Math.floor((t - open.at - 200) / 28))) : open.text}
-                </p>
-                {(replies[open.id] ?? []).map((r, i) => (
-                  <p key={i} className="mt-1 border-t border-black/[0.07] pt-1 text-[0.78125rem] leading-[1.125rem] text-[#3a3a3f]">
-                    <span className="font-medium text-[#1b1b1d]">{l.you}</span> {r}
-                  </p>
-                ))}
-                <form
-                  className="mt-[0.5625rem] flex gap-1.5"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    sendReply(open);
-                  }}
-                >
-                  <input
-                    aria-label={l.reply}
-                    placeholder={l.reply}
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    className="h-7 min-w-0 flex-1 rounded-[0.4375rem] border border-[#cfcfd3] bg-[#e5e5e8] px-2 text-[0.8125rem] text-[#1b1b1d] outline-none placeholder:text-[#8e8e94] focus-visible:border-[#5b8def]"
-                  />
-                  <button
-                    type="submit"
-                    aria-label={draft.trim() ? l.sendReply : l.resolve}
-                    onClick={(e) => {
-                      if (!draft.trim()) {
-                        e.preventDefault();
-                        closeThread(open);
-                      }
-                    }}
-                    className="grid size-7 shrink-0 place-items-center rounded-[0.4375rem] bg-[#111113] text-white transition-[background-color,transform] hover:bg-[#2a2a2d] active:scale-95"
-                  >
-                    <Check aria-hidden className="size-[0.8125rem]" strokeWidth={2.5} />
-                  </button>
-                </form>
-              </div>
-            )}
-
-          {/* Cursors */}
-          <div aria-hidden className="pointer-events-none absolute inset-0 z-20">
-            {ordered.map((a, i) => {
-              const st = states.get(a.id)!;
-              const p = pos[a.id];
-              if (!p || t < st.joinedAt) return null;
-              const shown = st.present && contentIn;
-              const fast = !!st.target && (st.target.end || figures.get(st.target.block)?.handles);
-              return (
-                <div
-                  key={`${cycle}-${a.id}`}
-                  className="absolute top-0 left-0"
-                  style={{
-                    zIndex: i + 1,
-                    transform: `translate(${p.x}px, ${p.y}px)`,
-                    ["--cx" as string]: `${p.x}px`,
-                    opacity: shown ? (focus && focus !== a.id ? 0.25 : 1) : 0,
-                    transition: play
-                      ? `transform ${fast ? 140 : 520}ms ${fast ? "linear" : "cubic-bezier(0.22, 1, 0.36, 1)"}, opacity 250ms`
-                      : undefined,
-                  }}
-                >
-                  <div className="animate-[ui-pop_0.3s_cubic-bezier(0.32,0.72,0.24,1)_both]">
-                    <CursorArrow />
-                    <CursorLabel agent={a} state={st} money={money} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          {activeView === "doc" && cursors}
         </Tabs.Content>
 
         {table && (
-          <Tabs.Content value="table" className="px-11 pt-7 pb-7 outline-none">
-            <table className="w-full border-collapse text-left text-[0.8125rem]">
-              <thead>
-                <tr>
-                  {table.columns.map((c) => (
-                    <th key={c} scope="col" className="border-b border-line-strong px-3 py-2 text-[0.75rem] font-medium text-[#8a8a90] first:pl-0">
-                      {c}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {table.rows.map((r, i) => (
-                  <tr key={i} className="transition-colors hover:bg-white/[0.03]">
-                    {r.map((cell, j) => (
-                      <td key={j} className={cn("border-b border-line px-3 py-2 first:pl-0", j === 0 ? "font-medium text-fg" : "text-[#c2c2c7]")}>
-                        {cell}
-                      </td>
+          <Tabs.Content value="table" forceMount role={undefined} tabIndex={-1} className="outline-none data-[state=inactive]:hidden">
+            <div className="px-11 pt-[34px] pb-11 animate-[ui-in_0.38s_cubic-bezier(0.32,0.72,0.24,1)_both] [--in-blur:2px] [--in-y:4px]">
+              {table.title && <h3 className="text-[20px] leading-6 font-medium tracking-[-0.2px] text-white">{table.title}</h3>}
+              <div className={cn("overflow-hidden rounded-[10px] ring-card", table.title && "mt-3.5")}>
+                <table className="w-full table-fixed border-collapse [border-style:hidden] text-left">
+                  <colgroup>
+                    {table.columns.map((c, i) => (
+                      <col key={c} style={i === 0 ? { width: "38%" } : undefined} />
                     ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      {table.columns.map((c) => (
+                        <th key={c} scope="col" className="h-10 border border-white/8 px-3 align-middle text-[12px] leading-[15px] font-normal text-subtle">
+                          <span>{c}</span>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {table.rows.map((r, ri) => (
+                      <tr key={`${cycle}-${ri}`} className="animate-[ui-agent-cursors-row_0.42s_cubic-bezier(0.32,0.72,0.24,1)_both]">
+                        {r.map((cell, ci) => (
+                          <td key={ci} className="h-10 border border-white/8 px-3 align-middle text-[13px] leading-4 text-fg">
+                            {typeof cell === "string" ? (
+                              <span ref={setEl(`b:cell:${ri}:${ci}`)}>{cell}</span>
+                            ) : (
+                              <span className={cn("inline-flex h-5 items-center rounded-[5px] px-[7px] text-[11.5px] leading-[14px] font-medium", PILL[cell.tone ?? "neutral"])}>
+                                <span ref={setEl(`b:cell:${ri}:${ci}`)}>{cell.text}</span>
+                              </span>
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                    <tr>
+                      <td colSpan={table.columns.length} className="h-10 border border-white/8 p-0">
+                        {onAddRow ? (
+                          <button
+                            type="button"
+                            onClick={onAddRow}
+                            className="flex h-10 w-full items-center gap-2 px-3.5 text-[13px] leading-4 font-medium text-subtle transition-colors outline-none hover:text-fg focus-visible:bg-white/4"
+                          >
+                            <Plus aria-hidden className="size-3.5" strokeWidth={1.75} />
+                            {l.addRow}
+                          </button>
+                        ) : (
+                          <span className="flex h-10 items-center gap-2 px-3.5 text-[13px] leading-4 font-medium text-subtle">
+                            <Plus aria-hidden className="size-3.5" strokeWidth={1.75} />
+                            {l.addRow}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            {activeView === "table" && presence}
+            {activeView === "table" && cursors}
           </Tabs.Content>
         )}
         <span role="status" className="sr-only absolute top-full left-0 m-0" />

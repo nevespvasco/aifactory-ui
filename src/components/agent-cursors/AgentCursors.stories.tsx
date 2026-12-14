@@ -66,7 +66,7 @@ const agents: CursorAgent[] = [
     id: "researcher",
     name: "Researcher",
     icon: ClaudeMark,
-    cost: { base: 0.1, perSecond: 0.05 },
+    cost: { base: 0.0642, perSecond: 0.02 },
     steps: [
       { at: 400, type: "move", block: "intro", match: "about 40%", status: "Checking the numbers" },
       { at: 1600, type: "select", block: "intro", match: "about 40%" },
@@ -78,9 +78,9 @@ const agents: CursorAgent[] = [
     id: "designer",
     name: "Designer",
     icon: GeminiMark,
-    cost: { base: 0.2, perSecond: 0.03 },
+    cost: { base: 0.1432, perSecond: 0.02 },
     steps: [
-      { at: 650, type: "move", block: "hero", x: 0.545, y: 0.49, status: "Waiting for the render" },
+      { at: 650, type: "move", block: "hero", x: 0.545, y: 0.495, status: "Waiting for the render" },
       { at: 2800, type: "move", block: "hero", x: 1, y: 1, status: "Resizing the hero" },
       { at: 3400, type: "resize", block: "hero", width: 220, delay: 300, duration: 500 },
       { at: 4300, type: "move", block: "hero", x: 0.58, y: 0.56, status: "Looks right" },
@@ -91,7 +91,7 @@ const agents: CursorAgent[] = [
     id: "coder",
     name: "Coder",
     icon: MistralMark,
-    cost: { base: 0.03, perSecond: 0.045 },
+    cost: { base: 0.0882, perSecond: 0.02 },
     steps: [
       { at: 900, type: "move", block: "config", match: "second week of November", status: "Reading the config" },
       { at: 2000, type: "select", block: "config", match: "second week of November", status: "Fixing the date" },
@@ -102,7 +102,7 @@ const agents: CursorAgent[] = [
     id: "writer",
     name: "Writer",
     icon: OpenAIMark,
-    cost: { base: 0.05, perSecond: 0.03 },
+    cost: { base: 0.0832, perSecond: 0.02 },
     steps: [
       { at: 1150, type: "move", block: "title", match: "brief", status: "Reading the brief" },
       { at: 2400, type: "status", status: "Finding a sharper title" },
@@ -113,15 +113,45 @@ const agents: CursorAgent[] = [
   },
 ];
 
-// The recording ends as the Researcher's thread opens and never shows a comment body:
-// both comment texts below are placeholders written for the story.
+const tableAgents: CursorAgent[] = [
+  {
+    id: "planner",
+    name: "Planner",
+    icon: GeminiMark,
+    cost: { base: 0.118, perSecond: 0 },
+    steps: [{ at: 400, type: "move", block: "cell:2:2", match: "Nov 12", status: "Checking the dates" }],
+  },
+  {
+    id: "analyst",
+    name: "Analyst",
+    icon: ClaudeMark,
+    cost: { base: 0.126, perSecond: 0 },
+    steps: [{ at: 650, type: "move", block: "cell:3:1", match: "—", status: "Finding an owner" }],
+  },
+  {
+    id: "ops",
+    name: "Ops",
+    icon: MistralMark,
+    cost: { base: 0.126, perSecond: 0 },
+    steps: [{ at: 900, type: "move", block: "cell:1:3", match: "To do", status: "Updating the status" }],
+  },
+  {
+    id: "reviewer",
+    name: "Reviewer",
+    icon: OpenAIMark,
+    cost: { base: 0.05, perSecond: 0 },
+    steps: [{ at: 1150, type: "move", block: "cell:0:0", match: "the launch post", status: "Reading the tasks" }],
+  },
+];
+
+// The Researcher's comment below is a placeholder written for the story; the Coder's is the reference's.
 const comments: CursorComment[] = [
   {
     id: "c-config",
     agentId: "coder",
     block: "config",
-    text: "Should waitlist and everyone share one date format? I'd use the short form.",
-    time: "2 min",
+    text: 'Should waitlist and everyone share one date format? I\'d use "Nov 3" everywhere.',
+    time: "now",
   },
   {
     id: "c-number",
@@ -144,18 +174,21 @@ const meta = {
     blocks,
     agents,
     comments,
-    // The recording never opens the Table tab; these rows are placeholders for the story.
     table: {
-      columns: ["Step", "Owner", "Date"],
+      title: "Pulse 2.0 – launch tasks",
+      columns: ["Task", "Owner", "Due", "Status"],
       rows: [
-        ["Waitlist", "Coder", "Nov 3"],
-        ["Everyone", "Coder", "Second week of November"],
-        ["Launch post", "Writer", "Launch week"],
+        ["Write the launch post", "Writer", "Nov 3", { text: "Doing", tone: "blue" }],
+        ["Record the demo video", "Designer", "Nov 5", { text: "To do" }],
+        ["Email the waitlist", "Ops", "Nov 12", { text: "To do" }],
+        ["Live Q&A", "—", "Nov 14", { text: "Idea", tone: "orange" }],
       ],
+      agents: tableAgents,
     },
     autoPlay: true,
     loop: true,
     duration: 9000,
+    costTick: 500,
     onAcceptAll: fn(),
     onAgentSelect: fn(),
     onReply: fn(),
@@ -190,8 +223,8 @@ export const Suggesting: Story = { args: { autoPlay: false, time: 3750 } };
 /** End of the session: three suggestions ready to accept and a new comment thread. */
 export const Finished: Story = { args: { autoPlay: false } };
 
-/** The table tab (placeholder rows; the recording never opens it). */
-export const TableView: Story = { args: { autoPlay: false, defaultView: "table" } };
+/** The table tab: its own agents, a status column and an add-row button. */
+export const TableView: Story = { args: { autoPlay: false, defaultView: "table", onAddRow: fn() } };
 
 /** Document only: no table tab, no comments, no spend. */
 export const Minimal: Story = {
