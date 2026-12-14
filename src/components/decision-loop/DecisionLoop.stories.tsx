@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
+import { Braces, Tag, Timer } from "lucide-react";
 import { DecisionLoop, type LoopDestination } from "./DecisionLoop";
 
 /* Brand glyphs (story-supplied). */
@@ -43,9 +44,11 @@ const LinearGlyph = () => (
   </svg>
 );
 const GridGlyph = () => (
-  <svg viewBox="0 0 16 16" className="size-4" aria-hidden fill="#f2f2f2">
-    {[3, 8, 13].flatMap((y) => [3, 8, 13].map((x) => <rect key={`${x}${y}`} x={x - 1.4} y={y - 1.4} width="2.8" height="2.8" rx="0.7" />))}
-  </svg>
+  <span aria-hidden className="grid size-4 grid-cols-[repeat(3,3px)] place-content-center gap-[1.5px]">
+    {Array.from({ length: 9 }, (_, i) => (
+      <i key={i} className="block size-[3px] rounded-[1px] bg-white/90" />
+    ))}
+  </span>
 );
 
 const destinations: LoopDestination[] = [
@@ -79,11 +82,16 @@ const meta = {
       subtitle: "Claude Haiku 5.5",
       badge: "Typed output",
       choiceLabel: "Choice",
-      pendingLabel: "Deciding...",
+      pendingLabel: "Deciding…",
       options: [
-        { id: "refund", label: "Refund", score: 0.94 },
-        { id: "reply", label: "Reply", score: 0.04 },
         { id: "bug", label: "Bug report", score: 0.02 },
+        { id: "reply", label: "Reply", score: 0.04 },
+        { id: "refund", label: "Refund", score: 0.94 },
+      ],
+      details: [
+        { id: "output", label: "Output", value: "refund | reply | bug", icon: <Braces /> },
+        { id: "latency", label: "Latency", value: "380 ms", icon: <Timer /> },
+        { id: "version", label: "Version", value: "v14 · Nov 28", icon: <Tag /> },
       ],
     },
     rules: {
@@ -163,9 +171,9 @@ export const Translated: Story = {
   args: {
     autoPlay: false,
     learnLabel: "Aprender",
-    pauseLabel: "Pausar ciclo",
-    playLabel: "Iniciar ciclo",
-    classifier: { ...meta.args.classifier, title: "Triagem de pedidos", choiceLabel: "Escolha", pendingLabel: "A decidir..." },
+    pauseLabel: "Pausar",
+    playLabel: "Iniciar",
+    classifier: { ...meta.args.classifier, title: "Triagem de pedidos", choiceLabel: "Escolha", pendingLabel: "A decidir…" },
     labels: {
       if: "SE",
       and: "E",
@@ -173,8 +181,16 @@ export const Translated: Story = {
       else: "SENÃO",
       passed: "cumprida",
       failed: "falhada",
-      lowerThreshold: (field) => `Baixar o limiar de ${field}`,
-      raiseThreshold: (field) => `Subir o limiar de ${field}`,
+      threshold: "Age sozinho acima de",
+      lowerThreshold: () => "Baixar o limiar",
+      raiseThreshold: () => "Subir o limiar",
+      previousEvent: "Evento anterior",
+      nextEvent: "Evento seguinte",
+      details: (title) => `${title} – detalhes`,
+      detailsPanel: (title) => `Detalhes de ${title}`,
+      lastDecision: (title) => `${title} – última decisão`,
+      lastDecisionPanel: (title) => `${title}, última decisão`,
+      nothingYet: "Ainda nada aqui",
     },
   },
   parameters: { stage: false },

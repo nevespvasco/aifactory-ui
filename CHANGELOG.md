@@ -153,3 +153,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `HandoffRelay`: `RelayAgent.model`, `.lightColor`; `openAgent` / `defaultOpenAgent` / `onOpenAgentChange` (agent
   card); new labels. Default copy follows the reference. `HandoffEvent.icon` marks should use `currentColor`. The root
   has no default `aria-label`.
+- `DecisionLoop`: `classifier.details` (`LoopDetail[]`), `destination.lastDecision`, `openId` / `defaultOpenId` /
+  `onOpenIdChange`, new labels. Defaults: keyword labels "If"/"And"/"Then"/"Else" (uppercased by CSS),
+  `pauseLabel`/`playLabel` "Pause"/"Play", threshold buttons "Lower/Raise the threshold". The classifier lists options
+  in the given order until it decides, then by score.
