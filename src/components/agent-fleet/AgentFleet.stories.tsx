@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { AgentFleet, type FleetAgent, type FleetTool } from "./AgentFleet";
+import { AgentFleet, type FleetAgent, type FleetTask, type FleetTool } from "./AgentFleet";
 
 /* Simplified brand glyphs, story-only. */
 const Claude = (
@@ -84,6 +84,8 @@ const stripe = tool(
   </svg>,
 );
 
+const step = (id: string, label: string, status: FleetTask["status"], t?: FleetTool, seconds?: number): FleetTask => ({ id, label, status, tool: t, seconds });
+
 const agents: FleetAgent[] = [
   {
     id: "launch",
@@ -94,11 +96,43 @@ const agents: FleetAgent[] = [
     tools: [slack, notion, github],
     task: "Launch the new pricing page by Friday",
     cost: 1.62,
-    costPerSecond: 0.04,
+    costPerSecond: 0.045,
     elapsedSeconds: 840,
     subAgents: [
-      { id: "researcher", name: "Researcher", model: "Sonnet 5.5", icon: Claude, status: "done", tools: [notion, hubspot], task: "Compare the pricing of five competitors", cost: 0.31, elapsedSeconds: 420, tasks: 4 },
-      { id: "writer", name: "Writer", model: "Sonnet 5.5", icon: Claude, status: "needs-you", tools: [notion, figma], task: "Write the copy for the three plans", cost: 0.18, elapsedSeconds: 720, tasks: 3 },
+      {
+        id: "researcher",
+        name: "Researcher",
+        model: "Sonnet 5.5",
+        icon: Claude,
+        status: "done",
+        tools: [notion, hubspot],
+        task: "Compare the pricing of five competitors",
+        cost: 0.31,
+        elapsedSeconds: 420,
+        steps: [
+          step("r1", "Read the pricing pages of Linear and Notion", "done", notion, 84),
+          step("r2", "Pull win/loss notes on price from HubSpot", "done", hubspot, 112),
+          step("r3", "Compare seats, limits and annual discounts", "done", notion, 96),
+          step("r4", "Write the comparison table", "done", notion, 128),
+        ],
+      },
+      {
+        id: "writer",
+        name: "Writer",
+        model: "Sonnet 5.5",
+        icon: Claude,
+        status: "needs-you",
+        tools: [notion, figma],
+        task: "Write the copy for the three plans",
+        cost: 0.18,
+        elapsedSeconds: 720,
+        question: "Formal or friendly plan names? The friendly drafts are in Notion – approve to go with those.",
+        steps: [
+          step("w1", "Draft names and taglines for the plans", "done", notion, 142),
+          step("w2", "Fit the copy into the Figma layout", "done", figma, 205),
+          step("w3", "Ask: formal or friendly plan names?", "needs-you", slack),
+        ],
+      },
       {
         id: "coder",
         name: "Coder",
@@ -107,12 +141,33 @@ const agents: FleetAgent[] = [
         status: "running",
         tools: [github, stripe, figma],
         task: "Build the page and wire up checkout",
-        cost: 0.72,
-        costPerSecond: 0.02,
+        cost: 0.71,
+        costPerSecond: 0.0325,
         elapsedSeconds: 660,
-        tasks: 4,
+        steps: [
+          step("c1", "Build the page from the Figma frames", "done", figma, 248),
+          step("c2", "Create the three prices in Stripe", "done", stripe, 61),
+          step("c3", "Wire the checkout buttons", "done", github, 174),
+          step("c4", "Open a pull request", "running", github),
+        ],
         subAgents: [
-          { id: "tester", name: "Tester", model: "GPT-6 Mini", icon: OpenAI, status: "running", tools: [github, stripe], task: "Run the checkout tests", cost: 0.07, costPerSecond: 0.004, elapsedSeconds: 180, tasks: 3 },
+          {
+            id: "tester",
+            name: "Tester",
+            model: "GPT-6 Mini",
+            icon: OpenAI,
+            status: "running",
+            tools: [github, stripe],
+            task: "Run the checkout tests",
+            cost: 0.07,
+            costPerSecond: 0.0075,
+            elapsedSeconds: 180,
+            steps: [
+              step("t1", "Write 14 checkout tests", "done", github, 92),
+              step("t2", "Run them against Stripe test mode", "running", stripe),
+              step("t3", "Report the results on the pull request", "queued", github),
+            ],
+          },
         ],
       },
     ],
@@ -126,12 +181,12 @@ const agents: FleetAgent[] = [
     tools: [hubspot, slack],
     task: "Answer the 48 open tickets in the queue",
     cost: 0.76,
-    costPerSecond: 0.036,
+    costPerSecond: 0.04,
     elapsedSeconds: 1560,
     subAgents: [
       { id: "triage", name: "Triage", model: "Gemini 3.8 Flash", icon: Gemini, status: "done", tools: [hubspot], task: "Sort the tickets by product and urgency", cost: 0.04, elapsedSeconds: 300, tasks: 3 },
-      { id: "billing", name: "Billing", model: "Sonnet 5.5", icon: Claude, status: "running", tools: [stripe, hubspot], task: "Reply to 19 questions about invoices", cost: 0.44, costPerSecond: 0.007, elapsedSeconds: 1200, tasks: 4 },
-      { id: "bugs", name: "Bug reports", model: "GPT-6 Mini", icon: OpenAI, status: "running", tools: [github, hubspot], task: "Reproduce and file 11 bug reports", cost: 0.26, costPerSecond: 0.005, elapsedSeconds: 1080, tasks: 3 },
+      { id: "billing", name: "Billing", model: "Sonnet 5.5", icon: Claude, status: "running", tools: [stripe, hubspot], task: "Reply to 19 questions about invoices", cost: 0.38, costPerSecond: 0.019, elapsedSeconds: 1200, tasks: 4 },
+      { id: "bugs", name: "Bug reports", model: "GPT-6 Mini", icon: OpenAI, status: "running", tools: [github, hubspot], task: "Reproduce and file 11 bug reports", cost: 0.22, costPerSecond: 0.0115, elapsedSeconds: 1080, tasks: 3 },
       { id: "escalation", name: "Escalation", model: "Sonnet 5.5", icon: Claude, status: "queued", tools: [slack], task: "Hand upset customers to a human", cost: 0, tasks: 1 },
     ],
   },
@@ -144,13 +199,12 @@ const agents: FleetAgent[] = [
     tools: [github, slack],
     task: "Ship version 2.4 to the App Store",
     cost: 0.57,
-    costPerSecond: 0.005,
+    costPerSecond: 0.009,
     elapsedSeconds: 2280,
-    // The recording never opens this lead; its sub-agents are illustrative.
     subAgents: [
-      { id: "changelog", name: "Changelog", model: "Sonnet 5.5", icon: Claude, status: "done", tools: [github, notion], task: "Write the release notes for 2.4", cost: 0.09, elapsedSeconds: 240, tasks: 2 },
-      { id: "build", name: "Build", model: "GPT-6 Mini", icon: OpenAI, status: "failed", tools: [github], task: "Build and sign the release binary", cost: 0.21, elapsedSeconds: 900, tasks: 3 },
-      { id: "screens", name: "Screenshots", model: "Gemini 3.8 Flash", icon: Gemini, status: "done", tools: [figma], task: "Export the store screenshots", cost: 0.06, elapsedSeconds: 360, tasks: 2 },
+      { id: "changelog", name: "Changelog", model: "Sonnet 5.5", icon: Claude, status: "done", tools: [github, notion], task: "Write the release notes from 42 commits", cost: 0.09, elapsedSeconds: 240, tasks: 3 },
+      { id: "ios", name: "iOS build", model: "GPT-6 Mini", icon: OpenAI, status: "failed", tools: [github], task: "Sign and upload the iOS build", cost: 0.06, elapsedSeconds: 180, tasks: 3 },
+      { id: "screens", name: "Screenshots", model: "Gemini 3.8 Flash", icon: Gemini, status: "done", tools: [figma], task: "Render the store screenshots in 8 languages", cost: 0.15, elapsedSeconds: 480, tasks: 3 },
     ],
   },
   {
@@ -163,11 +217,10 @@ const agents: FleetAgent[] = [
     task: "Write the weekly competitor report",
     cost: 0.82,
     elapsedSeconds: 2520,
-    // The recording never opens this lead; its sub-agents are illustrative.
     subAgents: [
-      { id: "scout", name: "Scout", model: "Gemini 3.8 Flash", icon: Gemini, status: "done", tools: [notion], task: "Collect this week's competitor news", cost: 0.12, elapsedSeconds: 600, tasks: 5 },
-      { id: "numbers", name: "Numbers", model: "GPT-6 Mini", icon: OpenAI, status: "done", tools: [notion], task: "Update the pricing comparison table", cost: 0.19, elapsedSeconds: 780, tasks: 3 },
-      { id: "summary", name: "Summary", model: "Sonnet 5.5", icon: Claude, status: "done", tools: [notion, slack], task: "Summarise the findings for the team", cost: 0.27, elapsedSeconds: 540, tasks: 2 },
+      { id: "scraper", name: "Scraper", model: "Gemini 3.8 Flash", icon: Gemini, status: "done", tools: [notion], task: "Read the changelogs of 12 competitors", cost: 0.08, elapsedSeconds: 840, tasks: 2 },
+      { id: "analyst", name: "Analyst", model: "Sonnet 5.5", icon: Claude, status: "done", tools: [hubspot, notion], task: "Summarize 300 new reviews on G2", cost: 0.34, elapsedSeconds: 1380, tasks: 3 },
+      { id: "editor", name: "Editor", model: "Opus 5.5", icon: Claude, status: "done", tools: [notion, slack], task: "Turn the notes into a two-page brief", cost: 0.19, elapsedSeconds: 660, tasks: 2 },
     ],
   },
 ];
@@ -185,7 +238,12 @@ const meta = {
     answerLabel: "Answer",
     disabled: false,
     onSelectedChange: fn(),
+    onExpandedChange: fn(),
+    onOpenChange: fn(),
     onAnswer: fn(),
+    onApprove: fn(),
+    onReject: fn(),
+    onResolve: fn(),
   },
   argTypes: {
     cycleMs: { control: { type: "range", min: 1000, max: 10000, step: 100 } },
@@ -199,13 +257,13 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * Mirrors the reference recording (`videos/components/agent-fleet-dark.mp4`): the launch lead's team is shown,
- * costs and clocks tick, then the selection moves on to the support lead.
+ * costs and clocks tick, then the selection moves on to the support lead. Click a sub-agent for its tasks, or Answer.
  * The wrapper reproduces the recording's taller stage so positions line up.
  */
 export const Overview: Story = {
   args: { autoPlay: true },
   render: (args) => (
-    <div className="flex min-h-[626px] max-w-full items-center">
+    <div className="flex min-h-[568px] max-w-full items-start pt-[60px]">
       <AgentFleet {...args} />
     </div>
   ),
@@ -213,6 +271,9 @@ export const Overview: Story = {
 
 /** Second lead selected: four sub-agents, the last one still queued (grey branch). */
 export const SupportTeam: Story = { args: { defaultSelectedId: "support", live: false } };
+
+/** A sub-agent's question open: Approve / Reject above its task list. */
+export const Question: Story = { args: { defaultOpenId: "writer", live: false } };
 
 /** A lead with a failed sub-agent. */
 export const WithFailure: Story = { args: { defaultSelectedId: "release", live: false } };
@@ -256,6 +317,15 @@ export const Translated: Story = {
       totalSpend: (amount) => `Gasto total ${amount}`,
       tasks: (n) => `${n} ${n === 1 ? "tarefa" : "tarefas"}`,
       answer: "Responder",
+      resolve: "Resolver",
+      agentStatus: (name, status) => `${name}: ${status}`,
+      tasksOf: (name) => `Tarefas de ${name}`,
+      tasksTitle: "Tarefas",
+      tasksDone: (done, total) => `${done}/${total} concluídas`,
+      stepDone: "Concluída,",
+      needsAnswer: "Precisa da sua resposta",
+      approve: "Aprovar",
+      reject: "Rejeitar",
     },
   },
 };

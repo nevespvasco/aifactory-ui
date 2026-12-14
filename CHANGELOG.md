@@ -223,3 +223,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   scripted demo stops after a user edit.
 - `AgentBoard`: `stepMs`, `travelMs` (default 1900), `initialApplied`, `animateIn` (opt-in entrance),
   `labels.announce` (live region).
+- `AgentFleet`: types `FleetTask`, `FleetAgent.steps`, `.question`; `openId` / `defaultOpenId` / `onOpenChange` (task
+  popover with question, Approve/Reject, Resolve), `onApprove`, `onReject`, `onResolve`; `expanded` /
+  `defaultExpanded` / `onExpandedChange` (clicking the selected lead again hides its team); new labels; `subAgentsOf`
+  defaults to "Sub-agents of X". Tool tiles are `aria-hidden` with a `title`.
