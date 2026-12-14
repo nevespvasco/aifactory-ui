@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -109,8 +109,26 @@ const OPT_W = 216;
 const BODY_W = 608;
 const GAP_X = 3;
 const LINES_W = BODY_W - AGENT_W - OPT_W - GAP_X * 2;
-const RING = "0 0 0 0.5px rgba(255,255,255,0.1), 0 1px 2px rgba(0,0,0,0.4)";
-const EASE = [0.22, 1, 0.36, 1] as const;
+const RING_WON =
+  "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_1px_2px_rgb(0_0_0/0.4),0_12px_32px_-8px_rgb(0_0_0/0.6)] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-8px_rgb(0_0_0/0.12)]";
+const CARD = "var(--color-card)";
+const GREEN = "light:text-[#1e8a4f] text-[#4ade80]";
+const LINE_OPACITY = 0.9;
+const SPARK_SEGMENTS = 10;
+const KEYFRAMES =
+  "@keyframes ui-agent-consensus-back{from{stroke-dashoffset:0;opacity:0.9}to{stroke-dashoffset:1;opacity:0}}" +
+  Array.from({ length: SPARK_SEGMENTS }, (_, k) => {
+    const o = ((k + 1) * 0.04).toFixed(2);
+    return `@keyframes ui-agent-consensus-spark-${k}{from{stroke-dashoffset:${o}}to{stroke-dashoffset:${(+o - 1.4).toFixed(2)}}}`;
+  }).join("") +
+  "@keyframes ui-agent-consensus-dash{from{opacity:0.9}to{opacity:0.5}}";
+
+interface LineSlot {
+  optId: string | null;
+  d: string;
+  seq: number;
+  ghost: { d: string; n: number } | null;
+}
 
 /** 12px pixel-dot agent glyph. `pulse` twinkles the pixels while the agent is thinking. */
 export function AgentGlyph({ pattern, color, className, pulse }: { pattern: string[]; color: string; className?: string; pulse?: boolean }) {
@@ -162,7 +180,7 @@ function ProgressPie({ value }: { value: number }) {
 const defaultLabels: AgentConsensusLabels = {
   agents: "Agents",
   options: "Options",
-  dissentingAgents: "Dissenting agents",
+  dissentingAgents: "Dissent",
   agentVote: (name, option) => `${name}${option ? `, voted ${option}` : ", waiting"}`,
   agree: (c, n) => `${c}/${n} agree`,
   progress: (round, answered, n) => `Round ${round} · ${answered}/${n} answered`,
@@ -275,311 +293,350 @@ export function AgentConsensus({
   const bodyH = Math.max(agentsH, optsH);
   const agentY = (i: number) => (bodyH - agentsH) / 2 + i * (ROW_H + ROW_GAP) + ROW_H / 2;
   const optY = (j: number) => (bodyH - optsH) / 2 + j * (OPT_H + OPT_GAP) + OPT_H / 2;
-  const x1 = -GAP_X;
-  const x2 = LINES_W + GAP_X;
+  const x1 = 0;
+  const x2 = LINES_W;
 
   const lines = agents.flatMap((a, i) => {
     const optId = current.get(a.id);
     const j = options.findIndex((o) => o.id === optId);
     if (!optId || j < 0) return [];
-    // Fan the lines that land on one option, using the round the vote belongs to.
-    const r = i < phase.answered ? phase.round : phase.round - 1;
-    const group = agents.filter((b) => rounds[r]?.votes[b.id] === optId);
-    const k = group.findIndex((b) => b.id === a.id);
     const y1 = agentY(i);
-    const y2 = optY(j) + (k - (group.length - 1) / 2) * 5;
+    const y2 = optY(j);
     const mx = (x1 + x2) / 2;
-    const end = x2;
-    return [{ agent: a, optId, d: `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${end} ${y2}` }];
+    return [{ agent: a, optId, d: `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}` }];
   });
 
-  const lastLines = useRef(lines);
-  const prevCycle = useRef(cycle);
-  const [ghosts, setGhosts] = useState<typeof lines>([]);
+  // A line draws when its agent answers; a cleared line leaves a retracting copy until the agent answers again.
+  // Lines already on screen at mount appear without drawing.
+  const slotsRef = useRef(new Map<string, LineSlot>());
+  const mountedRef = useRef(false);
   useEffect(() => {
-    if (prevCycle.current === cycle) {
-      lastLines.current = lines;
-      return;
+    mountedRef.current = true;
+  }, []);
+  const slots = agents.map((a) => {
+    const line = lines.find((l) => l.agent.id === a.id);
+    let s = slotsRef.current.get(a.id);
+    if (!s) {
+      s = { optId: null, d: "", seq: 0, ghost: null };
+      slotsRef.current.set(a.id, s);
     }
-    prevCycle.current = cycle;
-    if (!lastLines.current.length) return;
-    setGhosts(lastLines.current);
-    lastLines.current = lines;
-  }, [cycle, lines]);
-  useEffect(() => {
-    if (!ghosts.length) return;
-    const t = setTimeout(() => setGhosts([]), 450);
-    return () => clearTimeout(t);
-  }, [ghosts]);
+    if (line && line.optId !== s.optId) {
+      s.optId = line.optId;
+      s.d = line.d;
+      s.seq = mountedRef.current ? s.seq + 1 : 0;
+      s.ghost = null;
+    } else if (line) s.d = line.d;
+    else if (s.optId) {
+      s.optId = null;
+      s.ghost = play ? { d: s.d, n: (s.ghost?.n ?? 0) + 1 } : null;
+    }
+    return { agent: a, line, slot: s };
+  });
 
   const isLit = (agentId: string, optId: string) =>
     !hover || (hover.kind === "agent" ? hover.id === agentId : hover.id === optId);
 
-  const answeredAll = phase.answered >= n;
-  let status: React.ReactNode;
+  let status: ReactNode;
   if (phase.resolved && winnerId) {
     const c = agents.filter((a) => rounds[phase.round]?.votes[a.id] === winnerId).length;
     status = (
-      <span className="inline-flex h-5 animate-[ui-fade_0.4s_ease_both] items-center gap-1 rounded-sm bg-success-bg px-1.5 text-[0.78125rem] font-medium text-[#4ade80]">
+      <span key="agree" className={`inline-flex h-5 animate-[ui-fade_0.4s_ease_both] items-center gap-1 rounded-sm bg-success-bg px-1.5 text-[0.78125rem] font-medium ${GREEN}`}>
         <Check aria-hidden className="size-3" strokeWidth={2.5} />
         {t.agree(c, n)}
       </span>
     );
   } else if (phase.resolved) {
     status = (
-      <span className="inline-flex h-5 items-center rounded-sm bg-warning-bg px-1.5 text-[0.75rem] font-medium text-[#f0b849]">
+      <span key="none" className="inline-flex h-5 items-center rounded-sm bg-warning-bg px-1.5 text-[0.75rem] font-medium text-[#f0b849] light:text-warning">
         {noConsensusLabel}
       </span>
     );
   } else {
-    status = (
-      <span className="inline-flex h-5 items-center text-xs text-white/45">
-        <span className="sr-only tabular-nums">{t.progressSpoken(phase.round + 1, phase.answered, n)}</span>
-        <span aria-hidden className="inline-flex items-center gap-1.5">
-          <ProgressPie value={n ? phase.answered / n : 0} />
-          <span className="tabular-nums">{t.progress(phase.round + 1, phase.answered, n)}</span>
-        </span>
-      </span>
-    );
+    status = [
+      <span key="spoken" className="sr-only mt-[2px] tabular-nums">{t.progressSpoken(phase.round + 1, phase.answered, n)}</span>,
+      <span key="progress" aria-hidden className="inline-flex items-center gap-1.5">
+        <ProgressPie value={n ? phase.answered / n : 0} />
+        <span className="tabular-nums">{t.progress(phase.round + 1, phase.answered, n)}</span>
+      </span>,
+    ];
   }
 
   const shownDissents = winnerId
     ? dissents.filter((d) => rounds[phase.round]?.votes[d.agentId] !== winnerId && agents.some((a) => a.id === d.agentId))
     : [];
+  const lastDissents = useRef<ConsensusDissent[]>([]);
+  if (shownDissents.length) lastDissents.current = shownDissents;
+  const [dropped, setDropped] = useState(true);
+  const holding = play && !shownDissents.length && lastDissents.current.length > 0 && !dropped;
+  const hasDissents = shownDissents.length > 0;
+  useEffect(() => {
+    if (hasDissents) {
+      setDropped(false);
+      return;
+    }
+    if (!holding) return;
+    const id = setTimeout(() => setDropped(true), 260);
+    return () => clearTimeout(id);
+  }, [hasDissents, holding]);
+  const dissentList = hasDissents ? shownDissents : holding ? lastDissents.current : [];
+
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [innerH, setInnerH] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (innerRef.current) setInnerH(innerRef.current.offsetHeight);
+  });
+  useLayoutEffect(() => {
+    const el = innerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setInnerH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const badgeRef = useRef<HTMLSpanElement>(null);
+  const [badgeW, setBadgeW] = useState(0);
+  useLayoutEffect(() => {
+    if (badgeRef.current) setBadgeW(badgeRef.current.offsetWidth);
+  }, [consensusLabel]);
 
   return (
     <div
       role="group"
       aria-label={title}
       {...props}
-      className={cn("@container w-[40rem] max-w-full rounded-xl bg-[#1c1c1f] px-4 pb-[18px] pt-4", className)}
-      style={{ boxShadow: RING, ...props.style }}
+      className={cn("@container w-[40rem] max-w-full rounded-xl bg-card pt-4 ring-card", className)}
     >
-      <div className="flex h-4 items-center gap-2">
+      <style href="ui-agent-consensus" precedence="default">
+        {KEYFRAMES}
+      </style>
+      <div className="flex h-4 items-center gap-2 px-4">
         <h3 className="text-[0.8125rem] font-medium leading-4 text-white">{title}</h3>
         <p className="min-w-0 flex-1 truncate text-[0.8125rem] leading-4 text-white/45">{question}</p>
-        <div role="status" aria-live="polite" className="shrink-0">
+        <span role="status" aria-live="polite" className="inline-flex h-5 shrink-0 items-center text-xs text-white/45">
           {status}
-        </div>
+        </span>
       </div>
 
-      <div className="relative mt-5" style={{ height: bodyH }}>
-        <ul aria-label={t.agents} className="absolute left-0 flex flex-col @max-[37rem]:w-[27.63%]!" style={{ top: (bodyH - agentsH) / 2, width: AGENT_W, gap: ROW_GAP }}>
-          {agents.map((a) => {
-            const vote = current.get(a.id);
-            const voted = !!vote;
-            const dissent = !!winnerId && vote !== winnerId;
-            const optLabel = options.find((o) => o.id === vote)?.label;
-            return (
-              <li key={a.id} className={cn(play && "animate-[ui-in_0.3s_var(--ease-grow)_both] [--in-y:3px] [--in-blur:4px]")}>
-                <button
-                  type="button"
-                  onClick={() => onAgentSelect?.(a)}
-                  onPointerEnter={() => setHover({ kind: "agent", id: a.id })}
-                  onPointerLeave={() => setHover(null)}
-                  onFocus={() => setHover({ kind: "agent", id: a.id })}
-                  onBlur={() => setHover(null)}
-                  className="flex w-full items-center gap-[9px] rounded-[10px] bg-white/5 px-3 text-left text-[0.8125rem] font-medium transition-colors hover:bg-hover"
-                  style={{ height: ROW_H }}
-                >
-                  <AgentGlyph pattern={a.pattern} color={a.color} pulse={play && !voted} />
-                  <span className={cn("truncate", voted && !dissent ? "text-fg" : "text-white/45")}>{a.name}</span>
-                  <span className="sr-only font-normal text-fg-soft">{t.agentAnswer(optLabel ?? null)}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+      <div
+        className="mt-1 overflow-hidden transition-[height] duration-[360ms] ease-grow"
+        style={{ height: innerH ?? undefined }}
+      >
+        <div ref={innerRef} className="px-4 pb-[18px] pt-4">
+          <div className="relative" style={{ height: bodyH }}>
+            <ul aria-label={t.agents} className="absolute left-0 flex flex-col @max-[37rem]:w-[27.63%]!" style={{ top: (bodyH - agentsH) / 2, width: AGENT_W, gap: ROW_GAP }}>
+              {slots.map(({ agent: a, line }) => {
+                const vote = current.get(a.id);
+                const voted = !!vote;
+                const dissent = !!winnerId && vote !== winnerId;
+                const optLabel = options.find((o) => o.id === vote)?.label;
+                const lit = !line || isLit(a.id, line.optId);
+                return (
+                  <li key={a.id} className={cn("relative", play && "animate-[ui-in_0.3s_var(--ease-grow)_both] [--in-y:3px] [--in-blur:4px]")}>
+                    <button
+                      type="button"
+                      onClick={() => onAgentSelect?.(a)}
+                      onPointerEnter={() => setHover({ kind: "agent", id: a.id })}
+                      onPointerLeave={() => setHover(null)}
+                      onFocus={() => setHover({ kind: "agent", id: a.id })}
+                      onBlur={() => setHover(null)}
+                      className="relative flex w-full items-center gap-[9px] rounded-[10px] bg-fill-soft px-3 text-left text-[0.8125rem] font-medium transition-colors hover:bg-hover"
+                      style={{ height: ROW_H }}
+                    >
+                      <AgentGlyph pattern={a.pattern} color={a.color} pulse={play && !voted} />
+                      <span className={cn("truncate", !voted ? "text-white/45" : dissent ? "text-fg-soft" : "text-fg")}>{a.name}</span>
+                      <span className="sr-only -ml-0.5 font-normal text-fg-soft">{t.agentAnswer(optLabel ?? null)}</span>
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "pointer-events-none absolute -right-[3px] top-1/2 -mt-[3px] size-1.5 transition-[transform,opacity] duration-300 [transition-timing-function:cubic-bezier(0.32,0.72,0.24,1),ease]",
+                          line ? "rounded-[50%]" : "rounded-[50px]",
+                        )}
+                        style={{
+                          background: a.color,
+                          boxShadow: `0 0 0 1.5px ${CARD}`,
+                          transform: line ? "none" : "scale(0.5)",
+                          opacity: !line ? 0.35 : lit ? 1 : 0.15,
+                        }}
+                      />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
 
-        <ul aria-label={t.options} className="absolute right-0 flex flex-col @max-[37rem]:w-[35.53%]!" style={{ top: (bodyH - optsH) / 2, width: OPT_W, gap: OPT_GAP }}>
-          {options.map((o) => {
-            const voters = agents.filter((a) => current.get(a.id) === o.id);
-            const won = winnerId === o.id;
-            const lost = !!winnerId && !won;
-            return (
-              <li key={o.id} className={cn(play && "animate-[ui-in_0.3s_var(--ease-grow)_both] [--in-y:3px] [--in-blur:4px]")}>
-                <button
-                  type="button"
-                  onClick={() => onOptionSelect?.(o)}
-                  onPointerEnter={() => setHover({ kind: "option", id: o.id })}
-                  onPointerLeave={() => setHover(null)}
-                  onFocus={() => setHover({ kind: "option", id: o.id })}
-                  onBlur={() => setHover(null)}
-                  className={cn(
-                    "@max-[37rem]:relative flex w-full flex-col justify-start transition-[background-color,box-shadow,opacity] rounded-xl pb-0 pl-3.5 pr-3 pt-2.5 text-left duration-300 hover:bg-hover",
-                    lost && "opacity-60",
-                    won ? "bg-[#1f1f21]" : "bg-[#1c1c1f]",
-                  )}
-                  style={{ height: OPT_H, boxShadow: won ? `${RING}, 0 12px 32px -8px rgba(0,0,0,0.6)` : RING }}
-                >
-                  <span className="flex h-4 w-full items-center gap-2">
-                    <span className={cn("min-w-0 flex-1 truncate text-[0.8125rem] font-medium leading-4", "text-fg")}>
-                      {o.label}
-                    </span>
-                    {won && (
-                      <motion.span
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.3, ease: EASE }}
-                        className="inline-flex h-5 items-center rounded-sm bg-success-bg px-1.5 text-[0.75rem] @max-[37rem]:absolute @max-[37rem]:-top-2.5 @max-[37rem]:right-2 font-medium text-[#4ade80]"
-                      >
-                        {consensusLabel}
-                      </motion.span>
-                    )}
-                  </span>
-                  <span className={cn("mt-1.5 flex h-[15px] w-full items-center justify-between gap-2 text-xs leading-[15px] @max-[37rem]:overflow-hidden @max-[37rem]:whitespace-nowrap", "text-white/45")}>
-                    <span className="flex shrink-0 items-center">
-                      {voters.length > 0 && (
-                        <span className="mr-1.5 flex items-center gap-[3px]">
-                          {voters.map((a) => (
-                            <span
-                              key={a.id}
-                              className="h-[11px] w-[3px] rounded-[1px]"
-                              style={{ background: a.color }}
-                            />
-                          ))}
-                        </span>
+            <ul aria-label={t.options} className="absolute right-0 flex flex-col @max-[37rem]:w-[35.53%]!" style={{ top: (bodyH - optsH) / 2, width: OPT_W, gap: OPT_GAP }}>
+              {options.map((o, j) => {
+                const voters = agents.filter((a) => current.get(a.id) === o.id);
+                const won = winnerId === o.id;
+                const lost = !!winnerId && !won;
+                return (
+                  <li
+                    key={o.id}
+                    className="relative transition-opacity duration-300"
+                    style={{ height: OPT_H, opacity: lost ? 0.6 : undefined }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onOptionSelect?.(o)}
+                      onPointerEnter={() => setHover({ kind: "option", id: o.id })}
+                      onPointerLeave={() => setHover(null)}
+                      onFocus={() => setHover({ kind: "option", id: o.id })}
+                      onBlur={() => setHover(null)}
+                      className={cn(
+                        "@max-[37rem]:relative flex size-full flex-col justify-start rounded-xl bg-card pb-0 pl-3.5 pr-3 pt-2.5 text-left transition-[background-color,box-shadow] duration-[140ms,300ms] hover:bg-hover",
+                        won ? RING_WON : "ring-card",
                       )}
-                      <span className="tabular-nums">{t.votes(voters.length)}</span>
-                    </span>
-                    {o.detail && (
-                      <span className="flex min-w-0 items-center gap-[5px]">
-                        {o.detailIcon && <span aria-hidden className="flex shrink-0 [&_svg]:size-3.5">{o.detailIcon}</span>}
-                        <span className="truncate tabular-nums">{o.detail}</span>
+                    >
+                      <span className="flex h-4 w-full items-center gap-2">
+                        <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium leading-4 text-fg">{o.label}</span>
+                        <span
+                          aria-hidden={!won || undefined}
+                          className="flex h-5 shrink-0 justify-end overflow-hidden transition-[width,opacity] duration-[320ms,220ms] [transition-timing-function:var(--ease-grow),ease] @max-[37rem]:absolute @max-[37rem]:-top-2.5 @max-[37rem]:right-2"
+                          style={{ width: won ? badgeW || "auto" : 0, opacity: won ? 1 : 0 }}
+                        >
+                          <span
+                            ref={j === 0 ? badgeRef : undefined}
+                            className={cn(
+                              "inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-sm bg-success-bg px-1.5 text-[0.75rem] font-medium",
+                              GREEN,
+                              play && "animate-[ui-in_0.3s_var(--ease-grow)_both] [--in-y:3px] [--in-blur:4px]",
+                            )}
+                          >
+                            {consensusLabel}
+                          </span>
+                        </span>
                       </span>
-                    )}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-
-        <svg
-          aria-hidden
-          className="pointer-events-none absolute top-0 overflow-visible @max-[37rem]:left-[calc(27.63%+3px)]! @max-[37rem]:w-[calc(36.84%-6px)]! @max-[37rem]:[&_*]:[vector-effect:non-scaling-stroke]"
-          style={{ left: AGENT_W + GAP_X, width: LINES_W }}
-          height={bodyH}
-          viewBox={`0 0 ${LINES_W} ${bodyH}`}
-          preserveAspectRatio="none"
-        >
-          <style href="ui-consensus-spark" precedence="default">
-            {"@keyframes ui-consensus-back{from{stroke-dashoffset:0;opacity:1}to{stroke-dashoffset:1;opacity:0}}@keyframes ui-consensus-spark{from{stroke-dashoffset:0.1;opacity:0.7}to{stroke-dashoffset:-1;opacity:0}}"}
-          </style>
-          {ghosts.map(({ agent, optId, d }) => (
-            <path
-              key={`ghost-${agent.id}-${optId}`}
-              d={d}
-              pathLength={1}
-              fill="none"
-              stroke={agent.color}
-              strokeWidth={1.25}
-              strokeLinecap="round"
-              strokeDasharray={1}
-              className="animate-[ui-consensus-back_0.42s_cubic-bezier(0.55,0,0.75,0.2)_both]"
-            />
-          ))}
-          {lines.map(({ agent, optId, d }) => {
-            const dissent = !!winnerId && optId !== winnerId;
-            const lit = isLit(agent.id, optId);
-            return (
-              <g key={`${cycle}-${agent.id}-${optId}`} style={{ opacity: lit ? (dissent ? 0.55 : 1) : 0.15, transition: "opacity 0.3s" }}>
-                {dissent ? (
-                  <path d={d} fill="none" stroke={agent.color} strokeWidth={1.25} strokeLinecap="round" strokeDasharray="3 2" />
-                ) : (
-                  <>
-                    <path
-                      d={d}
-                      pathLength={1}
-                      fill="none"
-                      stroke={agent.color}
-                      strokeWidth={1.25}
-                      strokeLinecap="round"
-                      strokeDasharray={1}
-                      className={cn(play && "animate-[ui-draw_0.62s_cubic-bezier(0.65,0,0.35,1)_both]")}
+                      <span className="mt-1.5 flex h-[15px] w-full items-center justify-between gap-2 text-xs leading-[15px] text-white/45 @max-[37rem]:overflow-hidden @max-[37rem]:whitespace-nowrap">
+                        <span className="flex shrink-0 items-center">
+                          {voters.length > 0 && (
+                            <span className="mr-1.5 flex items-center gap-[3px]">
+                              {voters.map((a) => (
+                                <i key={a.id} className="h-[11px] w-[3px] rounded-[1.5px]" style={{ background: a.color }} />
+                              ))}
+                            </span>
+                          )}
+                          <span className="tabular-nums">{t.votes(voters.length)}</span>
+                        </span>
+                        {o.detail && (
+                          <span className="flex min-w-0 items-center gap-[5px]">
+                            {o.detailIcon && <span aria-hidden className="flex shrink-0 [&_svg]:size-3.5">{o.detailIcon}</span>}
+                            <span className="truncate tabular-nums">{o.detail}</span>
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "pointer-events-none absolute -left-[3px] top-1/2 -mt-[3px] size-1.5 rounded-[50%] transition-[background-color] duration-300",
+                        won
+                          ? "bg-[#4ade80] [box-shadow:0_0_0_1.5px_var(--color-card)]"
+                          : "bg-card [box-shadow:inset_0_0_0_1.25px_rgb(255_255_255/0.28)] light:[box-shadow:inset_0_0_0_1.25px_rgb(0_0_0/0.27)]",
+                        play && won && "animate-[ui-pop_0.3s_var(--ease-grow)_both] [--pop-from:0.3]",
+                      )}
                     />
-                    {play && (
+                  </li>
+                );
+              })}
+            </ul>
+
+            <svg
+              aria-hidden
+              className="pointer-events-none absolute top-0 overflow-visible @max-[37rem]:left-[calc(27.63%+3px)]! @max-[37rem]:w-[calc(36.84%-6px)]! @max-[37rem]:[&_*]:[vector-effect:non-scaling-stroke]"
+              style={{ left: AGENT_W + GAP_X, width: LINES_W }}
+              height={bodyH}
+              viewBox={`0 0 ${LINES_W} ${bodyH}`}
+              preserveAspectRatio="none"
+            >
+              {slots.map(({ agent, line, slot }) => {
+                const dissent = !!line && !!winnerId && line.optId !== winnerId;
+                const lit = !line || isLit(agent.id, line.optId);
+                const drawing = play && !!line && !dissent && slot.seq > 0;
+                return (
+                  <g key={agent.id} style={{ opacity: lit ? 1 : 0.15, transition: "opacity 0.3s" }}>
+                    {slot.ghost && (
                       <path
-                        d={d}
+                        key={`ghost-${slot.ghost.n}`}
+                        d={slot.ghost.d}
                         pathLength={1}
                         fill="none"
-                        stroke="white"
+                        stroke={agent.color}
                         strokeWidth={1.25}
                         strokeLinecap="round"
-                        strokeDasharray="0.1 2"
-                        className="animate-[ui-consensus-spark_0.82s_cubic-bezier(0.65,0,0.35,1)_both]"
+                        strokeDasharray={1}
+                        className="animate-[ui-agent-consensus-back_0.42s_cubic-bezier(0.55,0,0.75,0.2)_both]"
                       />
                     )}
-                  </>
-                )}
-              </g>
-            );
-          })}
-        </svg>
+                    {line && dissent && (
+                      <path
+                        key={`dash-${slot.seq}`}
+                        d={line.d}
+                        fill="none"
+                        stroke={agent.color}
+                        strokeWidth={1.25}
+                        strokeLinecap="round"
+                        strokeDasharray="3 2"
+                        className={cn(play && "animate-[ui-agent-consensus-dash_0.4s_ease_both]")}
+                        style={{ opacity: 0.5 }}
+                      />
+                    )}
+                    {line && !dissent && (
+                      <path
+                        key={`line-${slot.seq}`}
+                        d={line.d}
+                        pathLength={1}
+                        fill="none"
+                        stroke={agent.color}
+                        strokeWidth={1.25}
+                        strokeLinecap="round"
+                        strokeDasharray={1}
+                        className={cn(drawing && "animate-[ui-draw_0.62s_cubic-bezier(0.65,0,0.35,1)_both]")}
+                        style={{ opacity: LINE_OPACITY }}
+                      />
+                    )}
+                    {drawing &&
+                      Array.from({ length: SPARK_SEGMENTS }, (_, k) => (
+                        <path
+                          key={`spark-${slot.seq}-${k}`}
+                          d={line.d}
+                          pathLength={1}
+                          fill="none"
+                          stroke="white"
+                          strokeWidth={1.25}
+                          strokeLinecap="round"
+                          strokeDasharray="0.04 2"
+                          style={{
+                            animation: `ui-agent-consensus-spark-${k} 0.82s cubic-bezier(0.65,0,0.35,1) both`,
+                            opacity: 0.8 * (1 - k / SPARK_SEGMENTS),
+                          }}
+                        />
+                      ))}
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
 
-        {agents.map((a, i) => {
-          const line = lines.find((l) => l.agent.id === a.id);
-          const dissent = !!line && !!winnerId && line.optId !== winnerId;
-          const lit = !line || isLit(a.id, line.optId);
-          return (
-            <span
-              key={`${a.id}-dot`}
-              aria-hidden
-              className={cn(
-                "pointer-events-none absolute -ml-[3px] -mt-[3px] size-1.5 transition-[transform,opacity] duration-300 [transition-timing-function:cubic-bezier(0.32,0.72,0.24,1),ease] @max-[37rem]:left-[27.63%]!",
-                line ? "rounded-[50%]" : "rounded-[50px]",
-              )}
-              style={{
-                left: AGENT_W,
-                top: agentY(i),
-                background: a.color,
-                boxShadow: "0 0 0 1.5px #1c1c1f",
-                transform: line ? "none" : "scale(0.5)",
-                opacity: !line ? 0.4 : lit ? (dissent ? 0.55 : 1) : 0.15,
-              }}
-            />
-          );
-        })}
-        {options.map((o, j) => {
-          const won = winnerId === o.id;
-          return (
-            <span
-              key={o.id}
-              aria-hidden
-              className={cn("pointer-events-none absolute size-1.5 rounded-[50%] transition-[background-color,box-shadow] duration-300 @max-[37rem]:right-[35.53%]!", play && "animate-[ui-pop_0.3s_var(--ease-grow)_both]")}
-              style={{
-                right: OPT_W,
-                top: optY(j),
-                transform: "translate(50%, -50%)",
-                background: won ? "#4ade80" : "#1c1c1f",
-                boxShadow: won ? undefined : "inset 0 0 0 1.25px rgb(255 255 255 / 0.28)",
-              }}
-            />
-          );
-        })}
+          {dissentList.length > 0 && (
+            <ul
+              aria-label={t.dissentingAgents}
+              className={cn("-mb-1 mt-3.5 flex flex-col gap-1.5", play && "animate-[ui-in_0.3s_var(--ease-grow)_both] [--in-y:3px] [--in-blur:4px]")}
+              style={holding ? { opacity: 0 } : undefined}
+            >
+              {dissentList.map((d) => {
+                const a = agents.find((x) => x.id === d.agentId)!;
+                return (
+                  <li key={d.agentId} className="flex h-9 items-center gap-2.5 rounded-lg bg-[#252527] px-3 light:bg-raised text-[0.8125rem]">
+                    <AgentGlyph pattern={a.pattern} color={a.color} />
+                    <span className="shrink-0 font-medium text-fg">{a.name}</span>
+                    <span className="-ml-1 truncate text-[#828284] light:text-muted">{d.note}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </div>
-
-      {shownDissents.length > 0 && (
-        <ul aria-label={t.dissentingAgents}>
-          {shownDissents.map((d, i) => {
-            const a = agents.find((x) => x.id === d.agentId)!;
-            return (
-              <li
-                key={`${cycle}-${d.agentId}`}
-                className={cn(
-                  "flex h-9 items-center gap-2.5 rounded-lg bg-[#252527] px-3 text-[0.8125rem]",
-                  play && "animate-[ui-in_0.3s_var(--ease-grow)_both] [--in-blur:4px]",
-                  i === 0 ? "mt-3.5" : "mt-1.5",
-                )}
-              >
-                <AgentGlyph pattern={a.pattern} color={a.color} />
-                <span className="shrink-0 font-medium text-fg">{a.name}</span>
-                <span className="-ml-1 truncate text-[#828284]">{d.note}</span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
     </div>
   );
 }

@@ -373,3 +373,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `SegmentedControl`: `autoAdvanceDelay`.
 - `FieldSelect`: **rendering change:** the chevron follows the reference (black at ~40 %), nearly invisible on dark
   fields (pending decision).
+- `AgentConsensus`: rebuilt to the reference (vote dots in rows, Consensus badge, retracting lines, dissent path).
+  **Changed default:** `labels.dissentingAgents` is "Dissent".
+- `ModelRouter`: pulses come from a fixed pool (no DOM added while the demo runs); strategy, fallback and deploy no
+  longer launch pulses; light values; a timer leak in the pulse loop is fixed.

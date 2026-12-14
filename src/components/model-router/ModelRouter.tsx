@@ -140,17 +140,36 @@ const SRC = { x: 4, y: 71 };
 const END_X = 258;
 const ROW_GAP = 30;
 const FIRST_Y = 26;
-const PULSE_MS = 2400;
-/** The demo's first pulses: ms after mount and route index. */
-const DEMO_PULSES: Array<[number, number]> = [
-  [716, 1],
-  [883, 2],
-  [1116, 0],
-  [1399, 1],
-  [1566, 3],
-  [1833, 2],
-  [1933, 1],
+const PULSE_POOL = 18;
+const PULSE_TAIL = 12;
+/** Gap between a pulse taking its route's colour and setting off, in ms. */
+const PULSE_LEAD = 100;
+/** Distance a pulse travels along its route, in px. */
+const PULSE_RUN = 390;
+/** The demo's first pulses: ms after mount when the pulse takes its colour, when it sets off, its route index,
+ * its cruising speed (px/ms) and when, after setting off, it reaches the start of the route. */
+const DEMO_PULSES: Array<[number, number, number, number, number]> = [
+  [616, 716, 1, 0.119, 191],
+  [799, 883, 2, 0.137, 155],
+  [1066, 1116, 0, 0.1153, 184],
+  [1283, 1399, 1, 0.141, 159],
+  [1449, 1566, 3, 0.1375, 172],
+  [1833, 1949, 2, 0.127, 185],
+  [1933, 2066, 1, 0.127, 185],
 ];
+const PULSE_KEYFRAMES =
+  `@keyframes ui-model-router-pulse-a{from{stroke-dashoffset:var(--o)}to{stroke-dashoffset:calc(var(--o) - ${PULSE_RUN}px)}}` +
+  `@keyframes ui-model-router-pulse-b{from{stroke-dashoffset:var(--o)}to{stroke-dashoffset:calc(var(--o) - ${PULSE_RUN}px)}}`;
+
+/** A pulse pulls back a little, then runs at `speed` px/ms as if it had left `reach` ms after setting off: its duration and `linear()` easing. */
+function pulseTiming(speed: number, reach: number) {
+  const dur = reach + PULSE_RUN / speed;
+  const at = (ms: number) => `${((ms / dur) * 100).toFixed(2)}%`;
+  return {
+    dur,
+    ease: `linear(0, ${(-1.7 / PULSE_RUN).toFixed(4)} ${at(150)}, ${((speed * 40) / PULSE_RUN).toFixed(4)} ${at(reach + 40)}, 1)`,
+  };
+}
 
 function routePath(y: number) {
   return `M${SRC.x} ${SRC.y} H74 C104 ${SRC.y} 100 ${y} 132 ${y} H${END_X}`;
@@ -165,26 +184,32 @@ const iconBox = "flex size-[14px] shrink-0 items-center justify-center [&_svg]:s
 
 /** Digits that roll out and in when the value changes. */
 function RollValue({ value, distance = 21 }: { value: string; distance?: number }) {
-  const [state, setState] = useState({ cur: value, prev: null as string | null, n: 0 });
-  if (state.cur !== value) setState({ cur: value, prev: state.cur, n: state.n + 1 });
+  const [state, setState] = useState({ cur: value, n: 0, prev: null as { v: string; n: number } | null });
+  if (state.cur !== value) setState({ cur: value, n: state.n + 1, prev: { v: state.cur, n: state.n } });
   useEffect(() => {
     if (state.prev === null) return;
-    const t = setTimeout(() => setState((s) => ({ ...s, prev: null })), 500);
+    const t = setTimeout(() => setState((s) => ({ ...s, prev: null })), 460);
     return () => clearTimeout(t);
   }, [state.n, state.prev]);
+  const items = [...(state.prev ? [{ ...state.prev, out: true }] : []), { v: state.cur, n: state.n, out: false }];
   return (
     <span className="relative inline-flex" style={{ ["--roll" as string]: `${distance}px` }}>
       <style href="ui-model-router-roll" precedence="default">
-        {"@keyframes ui-model-router-roll-in{from{opacity:0;transform:translateY(var(--roll,21px));filter:blur(2px)}to{opacity:1;transform:translateY(0);filter:blur(0px)}}@keyframes ui-model-router-roll-out{from{opacity:1;transform:none;filter:none}to{opacity:0;transform:translateY(calc(var(--roll,21px) * -1));filter:blur(2px)}}"}
+        {"@keyframes ui-model-router-roll-in{from{opacity:0;transform:translateY(var(--roll,21px));filter:blur(2px)}to{opacity:1;transform:translateY(0);filter:blur(0px)}}@keyframes ui-model-router-roll-out{to{opacity:0;transform:translateY(calc(var(--roll,21px) * -1));filter:blur(2px)}}"}
       </style>
-      <span key={state.n} className={cn(state.prev !== null && "animate-[ui-model-router-roll-in_0.46s_cubic-bezier(0.65,0,0.35,1)_both]")}>
-        {state.cur}
-      </span>
-      {state.prev !== null && (
-        <span aria-hidden className="pointer-events-none absolute right-0 top-0 animate-[ui-model-router-roll-out_0.46s_cubic-bezier(0.65,0,0.35,1)_both]">
-          {state.prev}
+      {items.map((it) => (
+        <span
+          key={it.n}
+          aria-hidden={it.out || undefined}
+          className={cn(
+            it.out
+              ? "pointer-events-none absolute right-0 top-0 animate-[ui-model-router-roll-out_0.5s_cubic-bezier(0.65,0,0.35,1)_both]"
+              : it.n > 0 && "animate-[ui-model-router-roll-in_0.46s_cubic-bezier(0.65,0,0.35,1)_both]",
+          )}
+        >
+          {it.v}
         </span>
-      )}
+      ))}
     </span>
   );
 }
@@ -252,9 +277,13 @@ function RouteMenu({
   );
 }
 
-interface Pulse {
-  id: number;
+interface PulseSlot {
   route: number;
+  colored: boolean;
+  active: boolean;
+  n: number;
+  speed: number;
+  reach: number;
 }
 
 /** Routing policy editor: live traffic split across models, per-route stats, fallback rule and deploy. */
@@ -314,43 +343,53 @@ export function ModelRouter({
   const gap = routes.length > 1 ? Math.min(ROW_GAP, (FLOW_H - 2 * FIRST_Y) / (routes.length - 1)) : 0;
   const y0 = SRC.y - (gap * (routes.length - 1)) / 2;
 
-  const [pulses, setPulses] = useState<Pulse[]>([]);
-  const pulseId = useRef(0);
+  const [slots, setSlots] = useState<PulseSlot[]>(() =>
+    Array.from({ length: PULSE_POOL }, () => ({ route: 0, colored: false, active: false, n: 0, speed: 0.127, reach: 185 })),
+  );
+  const nextSlot = useRef(0);
   const shares = useRef<number[]>([]);
   shares.current = routes.map((r) => strategy?.stats[r.id]?.share ?? 0);
   const seed = useRef(7);
-  const spawn = useRef<(route?: number) => void>(() => {});
-  spawn.current = (route?: number) => {
-    let idx = route;
-    if (idx === undefined) {
-      seed.current = (seed.current * 16807) % 2147483647;
-      const total = shares.current.reduce((a, b) => a + b, 0);
-      if (total <= 0) return;
-      let r = (seed.current / 2147483647) * total;
-      idx = shares.current.findIndex((sh) => (r -= sh) < 0);
-      if (idx < 0) return;
-    }
-    const id = ++pulseId.current;
-    setPulses((p) => [...p, { id, route: idx }]);
-    setTimeout(() => setPulses((p) => p.filter((x) => x.id !== id)), PULSE_MS + 100);
+  const pickRoute = () => {
+    seed.current = (seed.current * 16807) % 2147483647;
+    const total = shares.current.reduce((a, b) => a + b, 0);
+    if (total <= 0) return -1;
+    let r = (seed.current / 2147483647) * total;
+    return shares.current.findIndex((sh) => (r -= sh) < 0);
   };
   const flowOn = animated && !reduce;
   useEffect(() => {
     if (!flowOn) return;
-    const timers = DEMO_PULSES.map(([at, route]) => setTimeout(() => spawn.current(route % routes.length), at));
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const patch = (i: number, p: Partial<PulseSlot> | ((s: PulseSlot) => Partial<PulseSlot>)) =>
+      setSlots((all) => all.map((s, j) => (j === i ? { ...s, ...(typeof p === "function" ? p(s) : p) } : s)));
+    const launch = (route: number, lead: number, speed = 0.127, reach = 185, at = 0) => {
+      if (route < 0) return;
+      const i = nextSlot.current;
+      nextSlot.current = (i + 1) % PULSE_POOL;
+      const later = (fn: () => void, ms: number) => {
+        const id = setTimeout(() => {
+          timers.delete(id);
+          fn();
+        }, at ? at + ms : ms);
+        timers.add(id);
+      };
+      later(() => patch(i, { route, colored: true, active: false, speed, reach }), 0);
+      later(() => patch(i, (s) => ({ active: true, n: s.n + 1 })), lead);
+      later(() => patch(i, { active: false }), lead + pulseTiming(speed, reach).dur);
+    };
+    DEMO_PULSES.forEach(([colorAt, startAt, route, speed, reach]) => launch(route % routes.length, startAt - colorAt, speed, reach, colorAt));
     let loop: ReturnType<typeof setInterval> | undefined;
-    const start = setTimeout(() => {
-      loop = setInterval(() => spawn.current(), 900);
+    const begin = setTimeout(() => {
+      loop = setInterval(() => launch(pickRoute(), PULSE_LEAD), 900);
     }, 2066);
+    timers.add(begin);
     return () => {
       timers.forEach(clearTimeout);
-      clearTimeout(start);
       if (loop) clearInterval(loop);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flowOn, routes.length]);
-  const kick = (route?: number) => {
-    if (flowOn) spawn.current(route === undefined ? undefined : route % routes.length);
-  };
 
   const rowLabel = (i: number): CSSProperties => ({ top: y0 + i * gap });
 
@@ -374,7 +413,7 @@ export function ModelRouter({
             <span>{costCaption}</span>
             <span
               className={cn(
-                "ml-2 flex items-center transition-colors duration-[20ms]",
+                "ml-2 flex items-center",
                 delta
                   ? cn("h-5 gap-[3px] rounded-[5px] px-1.5 font-medium", delta.good ? "bg-[#5fc88a]/14 text-[#6fd49a]" : "bg-[#f04438]/16 text-[#ff8a80]")
                   : "before:mr-2 before:content-['·']",
@@ -382,7 +421,7 @@ export function ModelRouter({
             >
               {delta ? (
                 <>
-                  <span>{delta.text}</span>
+                  <span className={delta.good ? "text-[#6fd49a]" : "text-[#ff8a80]"}>{delta.text}</span>
                   {t.vsLive}
                 </>
               ) : dirty ? (
@@ -405,7 +444,6 @@ export function ModelRouter({
           onValueChange={(v) => {
             if (!v) return;
             setStrategyId(v);
-            kick();
           }}
           aria-label={t.routingStrategy}
           className="flex gap-0.5"
@@ -423,9 +461,9 @@ export function ModelRouter({
       </div>
 
       <div ref={fit.ref} className="relative mt-4 w-[444px]" style={{ height: FLOW_H, ...fit.style }}>
-        <svg aria-hidden width={FLOW_W} height={FLOW_H} viewBox={`0 0 ${FLOW_W} ${FLOW_H}`} className="absolute inset-0 overflow-visible">
+        <svg aria-hidden width={FLOW_W} height={FLOW_H} viewBox={`0 0 ${FLOW_W} ${FLOW_H}`} className="absolute inset-0 overflow-visible text-fg-soft">
           <style href="ui-model-router-pulse" precedence="default">
-            {"@keyframes ui-model-router-pulse{from{stroke-dashoffset:0}to{stroke-dashoffset:var(--end)}}@keyframes ui-model-router-tint{from{opacity:0;color:rgb(255 255 255/0.62);filter:drop-shadow(0 0 2.5px color-mix(in srgb,white 43.37%,transparent))}to{opacity:1;color:var(--c);filter:drop-shadow(0 0 2.5px color-mix(in srgb,var(--c) 70%,transparent))}}"}
+            {PULSE_KEYFRAMES}
           </style>
           {routes.map((r, i) => {
             const y = y0 + i * gap;
@@ -440,32 +478,43 @@ export function ModelRouter({
               </g>
             );
           })}
-          {pulses.map((p) => {
-            const r = routes[p.route];
-            if (!r) return null;
-            const share = strategy?.stats[r.id]?.share ?? 0;
-            const w = Math.max(1.75, (1.25 + (share / 100) * 7) * 0.5);
-            const d = routePath(y0 + p.route * gap);
-            return (
-              <g key={p.id} className="animate-[ui-model-router-tint_20ms_ease_both]" style={{ ["--c" as string]: r.color }}>
-                {Array.from({ length: 12 }, (_, k) => (
-                  <path
-                    key={k}
-                    d={d}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeOpacity={1 - k * 0.07}
-                    strokeWidth={w}
-                    strokeLinecap="round"
-                    strokeDasharray="1.5 900"
-                    className="animate-[ui-model-router-pulse_2.4s_cubic-bezier(0.42,0,1,1)_both]"
-                    style={{ ["--end" as string]: `${-(390 - 1.5 * k)}px` }}
-                  />
-                ))}
-              </g>
-            );
-          })}
-          <circle cx={SRC.x} cy={SRC.y} r={3.25} fill="var(--color-surface)" stroke="rgb(255 255 255 / 0.62)" strokeWidth={1.5} />
+          {flowOn &&
+            slots.map((p, i) => {
+              const r = routes[p.route] ?? routes[0];
+              if (!r) return null;
+              const share = strategy?.stats[r.id]?.share ?? 0;
+              const w = Math.max(1.75, (1.25 + (share / 100) * 7) * 0.5);
+              const d = p.colored ? routePath(y0 + Math.min(p.route, routes.length - 1) * gap) : undefined;
+              const timing = pulseTiming(p.speed, p.reach);
+              return (
+                <g
+                  key={i}
+                  stroke={p.colored ? r.color : undefined}
+                  style={{
+                    opacity: p.active ? 1 : 0,
+                    color: p.colored ? r.color : undefined,
+                    filter: "drop-shadow(0 0 2.5px color-mix(in srgb, currentColor 70%, transparent))",
+                  }}
+                >
+                  {Array.from({ length: PULSE_TAIL }, (_, k) => (
+                    <path
+                      key={k}
+                      d={d}
+                      fill="none"
+                      strokeOpacity={1 - k * 0.07}
+                      strokeWidth={w}
+                      strokeLinecap="round"
+                      strokeDasharray="1.5 900"
+                      style={{
+                        ["--o" as string]: `${1.5 * k}px`,
+                        animation: p.active ? `ui-model-router-pulse-${p.n % 2 ? "a" : "b"} ${Math.round(timing.dur)}ms ${timing.ease} both` : undefined,
+                      }}
+                    />
+                  ))}
+                </g>
+              );
+            })}
+          <circle cx={SRC.x} cy={SRC.y} r={3.25} fill="var(--color-surface)" stroke="currentColor" strokeWidth={1.5} />
         </svg>
         {routes.map((r, i) => (
           <span key={r.id} className="absolute left-[269px] flex -translate-y-1/2 items-center gap-[9px] text-xs text-fg" style={rowLabel(i)}>
@@ -497,7 +546,7 @@ export function ModelRouter({
                 </td>
                 <td>
                   <span className="flex items-center justify-end gap-2.5">
-                    <span className="h-1 w-7 relative top-px overflow-hidden rounded-[2px] bg-white/10" aria-hidden>
+                    <span className="h-1 w-7 relative top-px overflow-hidden rounded-[2px] bg-white/10 light:bg-black/[0.07]" aria-hidden>
                       <motion.span
                         className="block h-full rounded-[2px]"
                         style={{ background: r.color }}
@@ -524,11 +573,10 @@ export function ModelRouter({
             checked={fallback.enabled}
             onCheckedChange={(v) => {
               updateFallback({ enabled: v });
-              kick(1);
             }}
-            className="relative h-4 w-7 shrink-0 rounded-[999px] bg-white/18 transition-colors duration-200 data-[state=checked]:bg-[#4d8dff]"
+            className="relative h-4 w-7 shrink-0 rounded-[999px] bg-white/18 transition-colors duration-200 data-[state=checked]:bg-[#4d8dff] light:data-[state=checked]:bg-[#0060e2]"
           >
-            <Switch.Thumb style={{ boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.2)" }} className="absolute left-0.5 top-0.5 block size-3 rounded-[50%] bg-white transition-[transform] duration-[220ms] ease-grow [transform:none] data-[state=checked]:[transform:translateX(12px)]" />
+            <Switch.Thumb style={{ boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.2)" }} className="absolute left-0.5 top-0.5 block size-3 rounded-[50%] bg-white light:bg-[#fff] transition-[transform] duration-[220ms] ease-grow [transform:none] data-[state=checked]:[transform:translateX(12px)]" />
           </Switch.Root>
           <b className="font-medium">{t.fallback}</b>
         </div>
@@ -566,9 +614,8 @@ export function ModelRouter({
               const policy = { strategy: strategyId, fallback };
               setDeployed(policy);
               onDeploy?.(policy);
-              kick(0);
             }}
-            className="h-[30px] rounded-[8px] bg-white px-3 text-[13px] text-black transition-opacity duration-200 aria-disabled:opacity-35"
+            className="h-[30px] rounded-[8px] bg-white px-3 text-[13px] text-black light:text-[#fff] transition-opacity duration-200 aria-disabled:opacity-35"
           >
             {deployLabel}
           </button>

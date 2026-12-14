@@ -4,7 +4,7 @@ import { fn } from "storybook/test";
 import { AgentConsensus, type ConsensusAgent, type ConsensusOption, type ConsensusRound } from "./AgentConsensus";
 
 const agents: ConsensusAgent[] = [
-  { id: "architect", name: "Architect", color: "#0954ba", pattern: ["101", "101", "111"] },
+  { id: "architect", name: "Architect", color: "rgb(0 96 226 / 0.78)", pattern: ["101", "101", "111"] },
   { id: "cost", name: "Cost agent", color: "#8b5cf6", pattern: ["101", "111"] },
   { id: "security", name: "Security agent", color: "#e5488e", pattern: ["111", "101"] },
   { id: "data", name: "Data agent", color: "#f08c2e", pattern: ["101", "111"] },
