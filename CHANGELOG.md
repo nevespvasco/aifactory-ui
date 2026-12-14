@@ -240,3 +240,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   plus optional `agent` and `late`; `labels.roadmap` defaults to "" (no root aria-label); `weeks` is the timeline
   length; `at-risk` is orange; a full `AgentRoadmapLabels` object needs the two new status keys. The timeline scrolls
   sideways inside the card instead of scaling to fit.
+- `AgentBranches`: `onAgentSelect(id, agent)`, labels `agentState`, `contextWindows`, type `BranchAgentState`;
+  `tokensOf` defaults to "… tokens"; labels `elapsed`, `timeline`, `contextOf`, `notStarted` are kept but no longer
+  rendered. Agent labels are buttons; hover or focus highlights that agent's lane.

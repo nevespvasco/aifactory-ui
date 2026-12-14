@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
-import { Pause, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 import { useFitScale } from "@/lib/use-fit-scale";
@@ -12,7 +11,7 @@ export interface BranchAgent {
   name: string;
   /** Agent colour (any CSS colour): steps, wires, glyph and context bar. */
   color: string;
-  /** Pixel-dot avatar: rows of "1"/"0", up to 3x3. Defaults to a 3x2 block. */
+  /** Pixel-dot avatar: up to 3 rows of "1"/"0" (3 columns), top to bottom. Defaults to the two lower rows filled. */
   pattern?: string[];
   /**
    * Context usage over one run as `[second, tokens]` keyframes (linearly interpolated).
@@ -46,6 +45,9 @@ export interface BranchFork {
   lanes: BranchLane[];
 }
 
+/** State of an agent at the current second of the run. */
+export type BranchAgentState = "idle" | "working" | "done";
+
 /** Every UI text of the timeline, so it can be translated. Entries with values are functions. */
 export interface AgentBranchesLabels {
   /** Accessible name of the elapsed-time readout. */
@@ -64,13 +66,17 @@ export interface AgentBranchesLabels {
   tick: (secondsBefore: number) => string;
   /** Accessible description of the timeline. */
   timeline: (time: string, duration: string, status: string) => string;
+  /** Accessible name of an agent's label in the timeline, e.g. "Market research, done". */
+  agentState: (name: string, state: BranchAgentState, isLead: boolean) => string;
+  /** Accessible name of the context panel. */
+  contextWindows: string;
   /** Note of the context panel when `contextNote` is not set, e.g. "200k window each". */
   windowEach: (thousandTokens: number) => string;
   /** Accessible name of an agent's context bar. */
   contextOf: (name: string) => string;
   /** Value text of a context bar before the agent has any context. */
   notStarted: string;
-  /** Value text of a context bar, e.g. "84k of 200k". */
+  /** Accessible value of a context bar, e.g. "84k of 200k tokens". */
   tokensOf: (used: string, thousandTokens: number) => string;
 }
 
@@ -121,6 +127,8 @@ export interface AgentBranchesProps extends Omit<HTMLAttributes<HTMLDivElement>,
   formatStatus?: (working: number, lead: BranchAgent | undefined) => string;
   /** Called when a step is clicked. */
   onStepSelect?: (step: BranchStep, agent: BranchAgent) => void;
+  /** Called when an agent's label in the timeline is pressed. Hovering or focusing a label highlights that agent. */
+  onAgentSelect?: (id: string, agent: BranchAgent) => void;
   /** Called once each time a run reaches its end. */
   onComplete?: () => void;
   /** Override any UI text. */
@@ -128,18 +136,24 @@ export interface AgentBranchesProps extends Omit<HTMLAttributes<HTMLDivElement>,
 }
 
 const W = 772;
-const NOW_X = 751.5;
+/** Moving layer: inset 20px in the card, one 52px row for the lead and one per sub-agent lane. */
+const LAYER_X = 20;
+const LAYER_W = 732;
+const NOW_X = 731.5;
 const LANE_H = 52;
-const TRACK_Y = 64;
-const SEG_H = 22;
-const SEG_GAP = 2.5;
+const TRACK_Y = 34;
+const NODE_Y = 28;
+const STEP_TOP = 23;
+const STEP_GAP = 2;
 const SPREAD = 6;
 const R = 8;
-const BG = "#1c1c1e";
+const GREY = "#77777d";
+const SURFACE = "var(--color-surface)";
 
-const KEYFRAMES = `
-@keyframes agent-branches-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-`;
+const KEYFRAMES =
+  "@keyframes ui-agent-branches-fade{from{opacity:0;transform:translateX(-4px)}}" +
+  "@keyframes ui-agent-branches-pop{from{opacity:0;transform:translate(-50%,-50%) scale(.3)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}" +
+  "@keyframes ui-agent-branches-tray{from{clip-path:inset(0 -2px 100%)}}";
 
 const defaultLabels: AgentBranchesLabels = {
   elapsed: "Elapsed",
@@ -150,13 +164,17 @@ const defaultLabels: AgentBranchesLabels = {
   lead: "Lead",
   tick: (s) => `−${s}s`,
   timeline: (time, duration, status) => `Timeline at ${time} of ${duration}: ${status}`,
+  agentState: (name, state, isLead) =>
+    state === "working" ? `${name}, working` : state === "done" && !isLead ? `${name}, done` : name,
+  contextWindows: "Context windows",
   windowEach: (k) => `${k}k window each`,
   contextOf: (name) => `${name} context`,
   notStarted: "not started",
-  tokensOf: (used, k) => `${used} of ${k}k`,
+  tokensOf: (used, k) => `${used} of ${k}k tokens`,
 };
 
 const clockText = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const mix = (color: string, pct: number, base = "transparent") => `color-mix(in srgb, ${color} ${pct}%, ${base})`;
 
 function tokensAt(frames: [number, number][] | undefined, t: number): number | null {
   if (!frames?.length || t < frames[0][0]) return null;
@@ -168,33 +186,28 @@ function tokensAt(frames: [number, number][] | undefined, t: number): number | n
   return frames[frames.length - 1][1];
 }
 
-/** 12px pixel-dot avatar. */
-function Glyph({ agent, working, dim }: { agent: BranchAgent | undefined; working?: boolean; dim?: boolean }) {
-  const rows = agent?.pattern ?? ["111", "111"];
-  const top = (12 - (rows.length * 3 + (rows.length - 1) * 1.5)) / 2;
+/** 12px pixel-dot avatar: a 3x3 grid; every cell lights up and twinkles while the agent works. */
+function Glyph({ agent, working, paused }: { agent: BranchAgent | undefined; working: boolean; paused?: boolean }) {
+  const rows = agent?.pattern ?? ["000", "111", "111"];
   return (
-    <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0" style={{ opacity: dim ? 0.45 : 1 }}>
-      {rows.flatMap((row, r) =>
-        [...row].map((c, i) =>
-          c === "1" ? (
-            <rect
-              key={`${r}-${i}`}
-              x={i * 4.5}
-              y={top + r * 4.5}
-              width={3}
-              height={3}
-              rx={1.1}
-              fill={agent?.color ?? "#77777d"}
-              style={
-                working
-                  ? { animation: `agent-branches-twinkle 1.2s ease-in-out ${((r * 3 + i) * 0.17) % 1.2}s infinite` }
-                  : undefined
-              }
-            />
-          ) : null,
-        ),
+    <span aria-hidden className="relative block size-3 shrink-0">
+      {[0, 1, 2].flatMap((r) =>
+        [0, 1, 2].map((c) => (
+          <i
+            key={`${r}${c}`}
+            className="absolute size-[3px] rounded-[1px] transition-opacity duration-300"
+            style={{
+              left: c * 4.5,
+              top: r * 4.5,
+              background: agent?.color ?? GREY,
+              opacity: working || rows[r]?.[c] === "1" ? 1 : 0,
+              animation: working ? `ui-pixel 1.2s ease-in-out ${(r + c) * 0.12}s infinite both` : undefined,
+              animationPlayState: paused ? "paused" : undefined,
+            }}
+          />
+        )),
       )}
-    </svg>
+    </span>
   );
 }
 
@@ -226,6 +239,7 @@ export function AgentBranches({
   contextNote,
   formatStatus,
   onStepSelect,
+  onAgentSelect,
   onComplete,
   labels: labelOverrides,
   className,
@@ -237,8 +251,7 @@ export function AgentBranches({
   const [playingRaw, setPlaying] = useControllableState({ value: playingProp, defaultValue: autoPlay, onChange: onPlayingChange });
   const playing = playingRaw && !reduced;
   const [clock, setClock] = useControllableState({ value: timeProp, defaultValue: startAt, onChange: onTimeChange });
-  const mountedAt = useRef(0);
-  if (mountedAt.current === 0) mountedAt.current = performance.now();
+  const [highlight, setHighlight] = useState<string | null>(null);
   const clockRef = useRef(clock);
   if (timeProp !== undefined) clockRef.current = timeProp;
   const completeRef = useRef(onComplete);
@@ -286,341 +299,345 @@ export function AgentBranches({
 
   const agentById = useMemo(() => new Map(agents.map((a) => [a.id, a])), [agents]);
   const lead = agentById.get(leadId);
+  const leadColor = lead?.color ?? GREY;
   const laneCount = Math.max(0, ...forks.map((f) => f.lanes.length));
-  const height = TRACK_Y + laneCount * LANE_H + 34;
+  const layerH = (laneCount + 1) * LANE_H;
+  const bodyH = 30 + layerH + 16;
 
   const run = loop ? Math.floor(clock / duration) : 0;
   const t = loop ? clock - run * duration : Math.min(clock, duration);
   const copies = loop ? [run - 1, run] : [0];
   const x = (sec: number, copy: number) => NOW_X - (clock - (copy * duration + sec)) * pxPerSecond;
-  const minX = -80;
 
-  const working = forks.reduce(
-    (n, f) =>
-      n + f.lanes.filter((l) => l.steps.length && t >= l.steps[0].start && t < l.steps[l.steps.length - 1].end).length,
-    0,
-  );
+  const laneWorking = (lane: BranchLane) => lane.steps.length > 0 && t >= lane.steps[0].start && t < lane.steps[lane.steps.length - 1].end;
+  const working = forks.reduce((n, f) => n + f.lanes.filter(laneWorking).length, 0);
   const leadWorking =
     steps.some((s) => t >= s.start && t < s.end) || (working === 0 && !forks.some((f) => t >= f.at && t < f.mergeAt));
-  const isWorking = (id: string) =>
-    playing &&
-    (id === leadId
-      ? leadWorking
-      : forks.some((f) =>
-          f.lanes.some((l) => l.agentId === id && l.steps.length > 0 && t >= l.steps[0].start && t < l.steps[l.steps.length - 1].end),
-        ));
+  const isWorking = (id: string) => (id === leadId ? leadWorking : forks.some((f) => f.lanes.some((ln) => ln.agentId === id && laneWorking(ln))));
 
-  // Fade driven by the clock so it also runs where the document timeline is paused.
-  const fadeIn = (clockSec: number, sec: number) => (playing ? Math.min(1, Math.max(0, clockSec / (sec * speed))) : 1);
-  const mix = (color: string, pct: number, base = BG) => `color-mix(in srgb, ${color} ${pct}%, ${base})`;
+  const hlLead = highlight !== null;
+  const hover = (id: string) => ({
+    onPointerEnter: () => setHighlight(id),
+    onPointerLeave: () => setHighlight((h) => (h === id ? null : h)),
+    onFocus: () => setHighlight(id),
+    onBlur: () => setHighlight((h) => (h === id ? null : h)),
+  });
+  const strokeStyle = (color: string, pct: number, lit: boolean): CSSProperties => ({ stroke: lit ? color : mix(color, pct), transition: "stroke 0.2s ease" });
 
-  const segments: ReactNode[] = [];
   const wires: ReactNode[] = [];
   const marks: ReactNode[] = [];
-  const labels: ReactNode[] = [];
+  const rows: ReactNode[] = [];
 
-  const pushStep = (key: string, step: BranchStep, agent: BranchAgent | undefined, cy: number, copy: number) => {
+  const stepEl = (key: string, step: BranchStep, agent: BranchAgent | undefined, copy: number) => {
     const abs = copy * duration;
-    if (abs + step.start >= clock) return;
+    if (abs + step.start > clock) return null;
     const x1 = x(step.start, copy);
     const active = clock < abs + step.end;
-    const x2 = active ? NOW_X - 1.5 : x(step.end, copy) - SEG_GAP;
-    if (x2 < minX || x2 - x1 < 1) return;
-    const color = agent?.color ?? "#77777d";
-    segments.push(
-      <div
+    const x2 = active ? NOW_X - 1.5 : x(step.end, copy) - STEP_GAP;
+    if (x2 - x1 < 0.5) return null;
+    const color = agent?.color ?? GREY;
+    return (
+      <span
         key={key}
         title={step.label}
         onClick={agent && onStepSelect ? () => onStepSelect(step, agent) : undefined}
         className={cn(
-          "absolute box-border overflow-hidden text-ellipsis whitespace-nowrap rounded-[0.3125rem] border px-[0.375rem] text-xs font-medium leading-5 transition-[filter] hover:brightness-125",
+          "pointer-events-auto absolute flex h-[22px] items-center overflow-hidden rounded-[6px] px-[7px]",
+          active
+            ? "bg-[color-mix(in_srgb,var(--c)_16%,var(--color-surface))]"
+            : "bg-[color-mix(in_srgb,var(--c)_18%,var(--color-surface))] light:bg-[color-mix(in_srgb,var(--c)_11%,var(--color-surface))]",
           onStepSelect && "cursor-pointer",
         )}
         style={{
           left: x1,
-          top: cy - SEG_H / 2,
+          top: STEP_TOP,
           width: x2 - x1,
-          height: SEG_H,
-          paddingInline: x2 - x1 < 18 ? 0 : undefined,
-          color: x2 - x1 < 18 ? "transparent" : mix(color, 78, "#ffffff"),
-          background: mix(color, 24),
-          borderColor: mix(color, 46),
-          boxShadow: active ? `inset -2px 0 0 ${mix(color, 85, "#ffffff")}` : undefined,
-        }}
+          "--c": color,
+          boxShadow: active
+            ? `${mix(color, 45)} 0 0 0 0.5px inset, ${color} -2px 0 0 0 inset`
+            : `${mix(color, 30)} 0 0 0 0.5px inset`,
+        } as CSSProperties}
       >
-        {step.label}
-      </div>,
+        <span className="min-w-0 truncate text-[11.5px] font-medium leading-4 tabular-nums text-[color-mix(in_srgb,var(--c)_65%,#fff)] light:text-[color-mix(in_srgb,var(--c)_70%,#000)]">
+          {step.label}
+        </span>
+      </span>
     );
   };
 
   for (const copy of copies) {
     const abs = copy * duration;
     if (abs > clock) continue;
-    const leadColor = lead?.color ?? "#77777d";
 
-    // Lead lane: steps, fork nodes, merge badges and the line that ties them together.
-    type Item = { kind: "step" | "fork" | "merge"; from: number; to: number };
+    // Lead lane: the line that ties steps, fork nodes and merge badges together.
+    type Item = { kind: "step" | "fork" | "merge"; from: number; to: number; n: number };
     const items: Item[] = [
-      ...steps.map((s): Item => ({ kind: "step", from: s.start, to: s.end })),
+      ...steps.map((s): Item => ({ kind: "step", from: s.start, to: s.end, n: 0 })),
       ...forks.flatMap((f): Item[] => [
-        { kind: "fork", from: f.at, to: f.at },
-        { kind: "merge", from: f.mergeAt, to: f.mergeAt },
+        { kind: "fork", from: f.at, to: f.at, n: f.lanes.length },
+        { kind: "merge", from: f.mergeAt, to: f.mergeAt, n: f.lanes.length },
       ]),
     ].sort((a, b) => a.from - b.from);
     if (loop && items.length) items.push({ ...items[0], from: items[0].from + duration, to: items[0].to + duration });
+    const lead_: ReactNode[] = [];
     for (let i = 1; i < items.length; i++) {
       const a = items[i - 1];
       const b = items[i];
-      const xa = x(a.to, copy) + (a.kind === "fork" ? 4 : a.kind === "merge" ? 13 : -SEG_GAP);
-      const xb = x(b.from, copy) - (b.kind === "merge" ? 13 : 0);
-      if (xb < minX || xb <= xa) continue;
+      if (abs + a.to > clock) break;
+      const xa = x(a.to, copy) + (a.kind === "fork" ? SPREAD * (a.n - 1) : a.kind === "step" ? -STEP_GAP : 0);
+      const xb = x(b.from, copy);
+      if (xb <= xa) continue;
       const solid = (a.kind === "step" && b.kind === "fork") || (a.kind === "merge" && b.kind === "step");
-      wires.push(
-        <line
-          key={`lead-${copy}-${i}`}
-          x1={Math.max(xa, minX)}
-          x2={xb}
-          y1={TRACK_Y}
-          y2={TRACK_Y}
-          stroke={mix(leadColor, 62)}
-          strokeWidth={1.25}
+      lead_.push(
+        <path
+          key={i}
+          d={`M${xa} ${TRACK_Y}H${xb}`}
           strokeDasharray={solid ? undefined : "3 3"}
+          style={strokeStyle(leadColor, 45, hlLead)}
         />,
       );
     }
-    steps.forEach((s, i) => pushStep(`lead-${copy}-${i}`, s, lead, TRACK_Y, copy));
+    wires.push(<g key={`lead-${copy}`}>{lead_}</g>);
+
+    const leadSteps = steps.map((s, i) => stepEl(`lead-${copy}-${i}`, s, lead, copy));
+    rows.push(
+      <div key={`lead-${copy}`} className="pointer-events-none absolute inset-x-0 top-0" style={{ height: LANE_H }}>
+        {leadSteps}
+      </div>,
+    );
 
     forks.forEach((f, fi) => {
+      if (abs + f.at > clock) return;
       const fx = x(f.at, copy);
       const mx = x(f.mergeAt, copy);
       const n = f.lanes.length;
+      const done = f.lanes.filter((ln) => ln.steps.length > 0 && abs + ln.steps[ln.steps.length - 1].end <= clock).length;
+      const merged = abs + f.mergeAt <= clock;
+      marks.push(
+        <i
+          key={`f-${copy}-${fi}`}
+          aria-hidden
+          className="absolute size-[9px] rounded-[50%] animate-[ui-agent-branches-pop_0.26s_var(--ease-grow)_both]"
+          style={{
+            left: fx,
+            top: NODE_Y,
+            transform: "translate(-50%,-50%)",
+            background: SURFACE,
+            boxShadow: `${mix(leadColor, 70)} 0 0 0 1.5px inset`,
+          }}
+        />,
+        <span
+          key={`m-${copy}-${fi}`}
+          aria-hidden
+          className={cn(
+            "absolute flex h-4 w-[27.5px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[5px] text-[10.5px] font-medium tabular-nums transition-[color,background-color,box-shadow] duration-300",
+            merged ? "text-[color-mix(in_srgb,var(--c)_70%,#fff)] light:text-[color-mix(in_srgb,var(--c)_80%,#000)]" : "text-muted",
+          )}
+          style={{
+            left: mx,
+            top: NODE_Y,
+            "--c": leadColor,
+            background: merged ? mix(leadColor, 12, SURFACE) : SURFACE,
+            boxShadow: merged ? "none" : "var(--color-line-strong) 0 0 0 1px inset",
+          } as CSSProperties}
+        >
+          {done}/{n}
+        </span>,
+      );
+
       f.lanes.forEach((lane, li) => {
         if (!lane.steps.length) return;
         const agent = agentById.get(lane.agentId);
-        const color = agent?.color ?? "#77777d";
-        const cy = TRACK_Y + (li + 1) * LANE_H;
-        const sx = x(lane.steps[0].start, copy);
-        const ex = x(lane.steps[lane.steps.length - 1].end, copy) - SEG_GAP;
+        if (!agent) return;
+        const color = agent.color;
+        const cy = (li + 1) * LANE_H + TRACK_Y;
+        const first = lane.steps[0];
+        const last = lane.steps[lane.steps.length - 1];
+        const sx = x(first.start, copy);
+        const laneDone = abs + last.end <= clock;
+        const ex = laneDone ? x(last.end, copy) - STEP_GAP : NOW_X + R;
         const vx = fx + (n - 1 - li) * SPREAD;
         const wx = mx - (n - 1 - li) * SPREAD;
-        const stroke = mix(color, 70);
-        if (sx > minX)
-          wires.push(
-            <path
-              key={`out-${copy}-${fi}-${li}`}
-              d={`M${vx} ${TRACK_Y} V${cy - R} Q${vx} ${cy} ${vx + R} ${cy} H${sx}`}
-              fill="none"
-              stroke={stroke}
-              strokeWidth={1.25}
-            />,
-          );
-        if (wx > minX) {
-          const turn = Math.max(ex, wx - R);
-          wires.push(
-            <g key={`in-${copy}-${fi}-${li}`} fill="none" stroke={stroke} strokeWidth={1.25}>
-              {turn > ex && <line x1={Math.max(ex, minX)} x2={turn} y1={cy} y2={cy} strokeDasharray="3 3" />}
-              <path d={`M${turn} ${cy} Q${wx} ${cy} ${wx} ${cy - R} V${TRACK_Y}`} />
-            </g>,
-          );
-        }
-        lane.steps.forEach((s, si) => pushStep(`s-${copy}-${fi}-${li}-${si}`, s, agent, cy, copy));
-        if (sx > minX && abs + lane.steps[0].start - 1.5 < clock)
-          labels.push(
-            <div
-              key={`l-${copy}-${fi}-${li}`}
-              className="absolute flex h-4 items-center gap-[0.4375rem] whitespace-nowrap text-xs font-medium text-fg"
-              style={{ left: sx + 21, top: cy - 23.5 - 8, opacity: fadeIn(clock - (abs + lane.steps[0].start - 1.5), 0.5) }}
-            >
-              <Glyph agent={agent} working={playing && clock < abs + lane.steps[lane.steps.length - 1].end} />
-              {agent?.name}
-            </div>,
-          );
-      });
-      if (fx > minX)
-        marks.push(
-          <circle key={`f-${copy}-${fi}`} cx={fx} cy={TRACK_Y - 6} r={3.5} fill={BG} stroke={mix(leadColor, 85)} strokeWidth={1.5} />,
+        const lit = highlight === leadId || highlight === lane.agentId;
+        const dim = highlight !== null && !lit;
+        wires.push(
+          <g key={`ln-${copy}-${fi}-${li}`} className="transition-opacity duration-200" style={{ opacity: dim ? 0.25 : 1 }}>
+            <path d={`M${vx} ${TRACK_Y}V${cy - R}Q${vx} ${cy} ${vx + R} ${cy}H${Math.max(sx, vx + R)}`} style={strokeStyle(color, 55, lit)} />
+            {abs + first.start <= clock && <path d={`M${sx} ${cy}H${ex}`} style={strokeStyle(color, 45, lit)} />}
+            {laneDone && wx - R > ex && <path d={`M${ex} ${cy}H${wx - R}`} strokeDasharray="3 3" style={strokeStyle(color, 45, lit)} />}
+            {laneDone && <path d={`M${wx - R} ${cy}Q${wx} ${cy} ${wx} ${cy - R}V${TRACK_Y}`} style={strokeStyle(color, 55, lit)} />}
+          </g>,
         );
-      if (mx > minX && abs + f.mergeAt <= clock)
-        labels.push(
+        const state: BranchAgentState = laneDone ? "done" : "working";
+        rows.push(
           <div
-            key={`m-${copy}-${fi}`}
-            className="absolute flex h-3.5 w-[1.6875rem] items-center justify-center rounded-[0.25rem] text-[0.6875rem] font-medium tabular-nums"
-            style={{
-              left: mx - 13.5,
-              top: TRACK_Y - 13.5,
-              background: mix(leadColor, 19),
-              color: mix(leadColor, 78, "#ffffff"),
-              opacity: fadeIn(clock - (abs + f.mergeAt), 0.25),
-            }}
+            key={`ln-${copy}-${fi}-${li}`}
+            className="pointer-events-none absolute inset-x-0 transition-opacity duration-200"
+            style={{ top: (li + 1) * LANE_H, height: LANE_H, opacity: dim ? 0.35 : 1 }}
           >
-            {n}/{n}
+            <button
+              type="button"
+              aria-label={l.agentState(agent.name, state, false)}
+              onClick={onAgentSelect ? () => onAgentSelect(agent.id, agent) : undefined}
+              {...hover(agent.id)}
+              className="pointer-events-auto absolute top-0.5 flex h-[18px] items-center gap-[7px] rounded-[5px] pl-[3px] pr-1 outline-none animate-[ui-agent-branches-fade_0.3s_ease_both] focus-visible:outline-1 focus-visible:outline-white/40"
+              style={{ left: fx + SPREAD * n + 24 }}
+            >
+              <Glyph agent={agent} working={state === "working"} paused={!playing} />
+              <span className="whitespace-nowrap text-xs font-medium leading-[18px] tabular-nums text-fg">{agent.name}</span>
+            </button>
+            {lane.steps.map((s, si) => stepEl(`s-${si}`, s, agent, copy))}
           </div>,
         );
+      });
     });
   }
 
-  const rows = Math.ceil(agents.length / 2);
-  const trayH = 45 + rows * 22;
-  // Opens with the clock (not a CSS animation) so it also runs where the document timeline is paused.
-  const trayP = playing ? Math.min(1, Math.max(0, (performance.now() - mountedAt.current - 300) / 450)) : 1;
-  const trayOpen = 1 - Math.pow(1 - trayP, 3);
   const toggle = () => setPlaying(!playingRaw);
-  const status = (formatStatus ?? ((n: number, ld: BranchAgent | undefined) => (n > 0 ? l.subAgentsAtWork(n) : l.leadAtWork(ld?.name ?? l.lead))))(working, lead);
+  const status = (formatStatus ?? ((nw: number, ld: BranchAgent | undefined) => (nw > 0 ? l.subAgentsAtWork(nw) : l.leadAtWork(ld?.name ?? l.lead))))(working, lead);
+  const nowCardX = LAYER_X + NOW_X;
 
   return (
     <div {...props} ref={fit.ref} className={cn("relative", className)} style={{ width: W, ...props.style, ...fit.style }}>
-      <style>{KEYFRAMES}</style>
-      <section
-        aria-label={typeof title === "string" ? title : undefined}
-        className="relative z-10 overflow-hidden rounded-[0.875rem] border border-white/[0.05] bg-[#1c1c1e] shadow-card"
-      >
-        <header className="flex h-[3.125rem] items-center border-b border-line pl-[1.0625rem] pr-[0.8125rem]">
-          <svg aria-hidden viewBox="0 0 24 24" className="size-3.5 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <style href="ui-agent-branches" precedence="default">
+        {KEYFRAMES}
+      </style>
+      <div className="relative z-10 rounded-xl bg-surface ring-card-soft">
+        <header className="flex h-[51px] items-center border-b border-line pl-4 pr-3">
+          <svg aria-hidden viewBox="0 0 24 24" className="size-4 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
             <line x1="6" x2="6" y1="3" y2="15" />
             <circle cx="18" cy="6" r="3" />
             <circle cx="6" cy="18" r="3" />
             <path d="M18 9a9 9 0 0 1-9 9" />
           </svg>
-          <h3 className="ml-2.5 text-[0.8125rem] font-medium text-fg">{title}</h3>
+          <h3 className="ml-2.5 text-[13px] font-medium leading-5 tabular-nums text-white">{title}</h3>
           <span
-            aria-hidden
-            className={cn("ml-2.5 size-[0.5625rem] rounded-full border-[1.5px] border-[#2a3f5c] border-t-[#4a94e8]", playing && "animate-spin")}
-          />
-          <span role="status" className="ml-[0.4375rem] text-[0.78125rem] text-muted">
+            role="status"
+            className={cn(
+              "ml-2.5 flex items-center gap-1.5 text-xs leading-4 tabular-nums text-muted",
+              "before:block before:size-[9px] before:shrink-0 before:rounded-full before:border-[1.5px] before:border-[#0190fe]/30 before:border-t-[#0190fe] before:content-['']",
+              playing && "before:animate-spin",
+            )}
+          >
             {status}
           </span>
-          <span
-            role="timer"
-            aria-label={l.elapsed}
-            className="ml-auto rounded-md bg-[#2a2a2d] px-[0.4375rem] text-xs leading-[1.125rem] tabular-nums text-fg-soft"
-          >
+          <span className="ml-auto rounded-[6px] bg-white/6 px-[7px] light:bg-black/4 text-xs font-medium leading-[18px] tabular-nums text-fg-soft">
             {clockText(t)} / {clockText(duration)}
           </span>
           <button
             type="button"
             aria-label={playing ? l.pause : l.play}
-            aria-pressed={!playing}
             onClick={toggle}
-            className="ml-2.5 flex size-6 items-center justify-center rounded-md text-muted transition-colors duration-150 ease-out-quint hover:bg-hover hover:text-fg"
+            className="ml-2.5 flex size-[26px] items-center justify-center rounded-[7px] text-muted outline-none transition-colors hover:bg-white/6 hover:text-fg focus-visible:outline-1 focus-visible:outline-white/40"
           >
-            {playing ? (
-              <Pause aria-hidden className="size-2.5" fill="currentColor" strokeWidth={0} />
-            ) : (
-              <Play aria-hidden className="size-2.5" fill="currentColor" strokeWidth={0} />
-            )}
+            <svg aria-hidden viewBox="0 0 12 12" className="size-3" fill="currentColor">
+              {playing ? (
+                <>
+                  <rect x="3" y="2.5" width="2" height="7" rx="0.5" />
+                  <rect x="7" y="2.5" width="2" height="7" rx="0.5" />
+                </>
+              ) : (
+                <path d="M4 3.1v5.8a.6.6 0 0 0 .9.5l4.6-2.9a.6.6 0 0 0 0-1L4.9 2.6a.6.6 0 0 0-.9.5Z" />
+              )}
+            </svg>
           </button>
         </header>
 
         <div
-          role="img"
-          aria-label={l.timeline(clockText(t), clockText(duration), status)}
-          className="relative"
-          style={{ height }}
+          className="relative before:absolute before:inset-x-0 before:top-[82px] before:h-(--lanes-h) before:bg-[repeating-linear-gradient(to_bottom,var(--color-line)_0_1px,transparent_1px_52px)]"
+          style={{ height: bodyH, "--lanes-h": `${Math.max(0, (laneCount - 1) * LANE_H + 1)}px`, "--rule-h": `${layerH + 7.5}px` } as CSSProperties}
         >
-          {/* Axis */}
-          {ticks.map((s) => {
-            const tx = NOW_X - s * pxPerSecond;
-            return (
-              <div key={s} aria-hidden>
-                <span className="absolute top-[0.4375rem] -translate-x-1/2 text-[0.6875rem] leading-4 tabular-nums text-subtle" style={{ left: tx }}>
-                  {l.tick(s)}
-                </span>
-                <span
-                  className="absolute w-px bg-[repeating-linear-gradient(to_bottom,rgb(255_255_255/0.09)_0_1px,transparent_1px_3px)]"
-                  style={{ left: tx, top: 30, bottom: 16 }}
-                />
-              </div>
-            );
-          })}
-          {Array.from({ length: laneCount }, (_, i) => (
-            <span key={i} aria-hidden className="absolute inset-x-0 h-px bg-line" style={{ top: TRACK_Y + 17.5 + i * LANE_H }} />
+          {ticks.map((s) => (
+            <span
+              key={s}
+              aria-hidden
+              className="absolute top-2 -translate-x-1/2 text-[11px] leading-[14px] tabular-nums text-faint light:text-black/30 after:absolute after:left-1/2 after:top-[14.5px] after:w-px after:bg-[repeating-linear-gradient(to_bottom,rgb(255_255_255/0.09)_0_1px,transparent_1px_3px)] after:h-(--rule-h)"
+              style={{ left: nowCardX - s * pxPerSecond }}
+            >
+              {l.tick(s)}
+            </span>
           ))}
-
-          {/* Moving layer: clipped at the now line, fading out on the left */}
           <div
-            aria-hidden={false}
-            className="absolute inset-y-0 left-0 overflow-hidden"
+            className="absolute overflow-clip"
             style={{
-              width: NOW_X + 0.5,
-              maskImage: "linear-gradient(to right, transparent 18px, #000 66px)",
-              WebkitMaskImage: "linear-gradient(to right, transparent 18px, #000 66px)",
+              left: LAYER_X,
+              top: 30,
+              width: LAYER_W,
+              height: layerH,
+              maskImage: "linear-gradient(to right, transparent, #000 46px)",
+              WebkitMaskImage: "linear-gradient(to right, transparent, #000 46px)",
             }}
           >
-            <svg aria-hidden width={NOW_X + 1} height={height} className="absolute left-0 top-0">
+            <svg aria-hidden width={LAYER_W} height={layerH} fill="none" strokeWidth={1.5} className="absolute left-0 top-0 text-fg-soft">
               {wires}
             </svg>
-            {segments}
-            <svg aria-hidden width={NOW_X + 1} height={height} className="pointer-events-none absolute left-0 top-0">
-              {marks}
-            </svg>
-            {labels}
+            {marks}
+            {rows}
           </div>
 
-          {/* Lead label stays put */}
-          <div
-            className="absolute left-[1.375rem] flex h-4 items-center gap-[0.4375rem] text-xs font-medium text-fg"
-            style={{ top: TRACK_Y - 23.5 - 8, opacity: playing ? Math.min(1, (performance.now() - mountedAt.current) / 500) : 1 }}
+          <button
+            type="button"
+            aria-label={l.agentState(lead?.name ?? l.lead, leadWorking ? "working" : "idle", true)}
+            onClick={lead && onAgentSelect ? () => onAgentSelect(lead.id, lead) : undefined}
+            {...hover(leadId)}
+            className="absolute flex h-[18px] items-center gap-[7px] rounded-[5px] bg-surface pl-[3px] pr-1.5 outline-none animate-[ui-agent-branches-fade_0.3s_ease_both] focus-visible:outline-1 focus-visible:outline-white/40"
+            style={{ left: LAYER_X, top: 32 }}
           >
-            <Glyph agent={lead} working={isWorking(leadId)} />
-            {lead?.name}
-          </div>
+            <Glyph agent={lead} working={leadWorking} paused={!playing} />
+            <span className="whitespace-nowrap text-xs font-medium leading-[18px] tabular-nums text-fg">{lead?.name ?? l.lead}</span>
+          </button>
 
-          {/* Now marker */}
-          <span aria-hidden className="absolute w-px bg-[#2f6db5]" style={{ left: NOW_X, top: 22, bottom: 16 }} />
           <span
             aria-hidden
-            className="absolute top-2 flex h-[0.8125rem] -translate-x-1/2 items-center rounded-[0.25rem] bg-[#1c3350] px-[0.3125rem] text-[0.6875rem] font-medium text-[#6ab0f7]"
-            style={{ left: NOW_X }}
+            className="absolute top-2 flex h-3.5 -translate-x-1/2 items-center rounded-[4px] bg-[#4fb0fe]/14 light:bg-[#0190fe]/10 px-[5px] text-[10px] font-medium leading-3 tabular-nums text-[#4fb0fe] light:text-[#0070d6] after:absolute after:left-[calc(50%-0.5px)] after:top-[14.5px] after:w-px after:bg-[#4fb0fe]/50 after:h-(--rule-h)"
+            style={{ left: nowCardX + 0.5 }}
           >
             {nowLabel}
           </span>
         </div>
-      </section>
+      </div>
 
       {showContext && (
-        <section
-          aria-label={contextLabel}
-          className="relative -mt-3.5 overflow-hidden rounded-b-[0.875rem] border border-white/[0.12] bg-[#242426]"
-          style={{ height: (trayH + 14) * trayOpen + 2 * (1 - trayOpen) }}
+        <div
+          role="group"
+          aria-label={l.contextWindows}
+          className="relative -mt-3.5 h-[126px] rounded-xl border border-white/12 bg-[#242426] light:border-black/8 light:bg-[#f6f6f6] px-4 pt-6 animate-[ui-agent-branches-tray_0.52s_var(--ease-grow)_0.2s_backwards]"
         >
-          <div className="absolute inset-x-0 bottom-0 px-4 pt-0.5" style={{ height: trayH }}>
-            <div className="flex h-[1.9375rem] items-center justify-between pt-1 text-[0.6875rem]">
-              <span className="text-muted">{contextLabel}</span>
-              <span className="text-subtle">{contextNote ?? l.windowEach(Math.round(contextWindow / 1000))}</span>
-            </div>
-            <ul className="grid grid-cols-2 gap-x-6">
-              {agents.map((a) => {
-                const tokens = tokensAt(a.context, t);
-                const idle = tokens === null;
-                const text = idle ? "–" : `${Math.round(tokens / 1000)}k`;
-                return (
-                  <li key={a.id} className="flex h-[1.375rem] items-center text-[0.71875rem]">
-                    <Glyph agent={a} working={isWorking(a.id)} dim={idle} />
-                    <span className={cn("ml-2.5 w-[6.875rem] shrink-0 truncate transition-colors duration-300", idle ? "text-subtle" : "text-muted")}>{a.name}</span>
-                    <span
-                      role="meter"
-                      aria-label={l.contextOf(a.name)}
-                      aria-valuemin={0}
-                      aria-valuemax={contextWindow}
-                      aria-valuenow={Math.round(tokens ?? 0)}
-                      aria-valuetext={idle ? l.notStarted : l.tokensOf(text, Math.round(contextWindow / 1000))}
-                      className={cn("h-[0.3125rem] min-w-0 flex-1 overflow-hidden rounded-full bg-[#2e2e31] transition-opacity duration-300", idle && "opacity-45")}
-                    >
-                      <span
-                        className="block h-full rounded-full"
-                        style={{
-                          width: idle ? 0 : `max(4px, ${Math.min(100, ((tokens ?? 0) / contextWindow) * 100)}%)`,
-                          background: mix(a.color, 82),
-                        }}
-                      />
-                    </span>
-                    <span className={cn("w-[2.375rem] shrink-0 text-right font-medium tabular-nums transition-colors duration-300", idle ? "text-subtle" : "text-fg")}>{text}</span>
-                  </li>
-                );
-              })}
-            </ul>
+          <div className="flex h-4 items-center justify-between text-[11px] leading-4 tabular-nums">
+            <span className="font-medium text-fg-soft">{contextLabel}</span>
+            <span className="text-muted">{contextNote ?? l.windowEach(Math.round(contextWindow / 1000))}</span>
           </div>
-        </section>
+          <ul className="mt-1.5 grid grid-cols-2 gap-x-6">
+            {agents.map((a) => {
+              const tokens = tokensAt(a.context, t);
+              const idle = tokens === null;
+              const text = idle ? "–" : `${Math.round(tokens / 1000)}k`;
+              const k = Math.round(contextWindow / 1000);
+              return (
+                <li
+                  key={a.id}
+                  className="flex h-[22px] items-center pl-px transition-opacity duration-200"
+                  style={{ opacity: idle || (highlight !== null && highlight !== a.id) ? 0.45 : 1 }}
+                >
+                  <Glyph agent={a} working={isWorking(a.id)} paused={!playing} />
+                  <span className="ml-[9px] w-[104px] shrink-0 truncate text-[11.5px] leading-5 tabular-nums text-fg-soft">{a.name}</span>
+                  <span aria-hidden className="ml-2 h-[5px] min-w-0 flex-1 overflow-hidden rounded-[3px] bg-white/6">
+                    <i
+                      className="block h-full rounded-[3px] transition-[width] duration-240 ease-linear"
+                      style={{ width: `${idle ? 0 : Math.min(100, ((tokens ?? 0) / contextWindow) * 100)}%`, background: mix(a.color, 70) }}
+                    />
+                  </span>
+                  <span
+                    aria-label={l.tokensOf(idle ? "0" : text, k)}
+                    className="ml-2 w-[30px] shrink-0 text-right text-[11px] font-medium leading-5 tabular-nums text-fg"
+                  >
+                    {text}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </div>
   );

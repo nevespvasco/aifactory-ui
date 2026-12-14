@@ -7,33 +7,33 @@ const agents: BranchAgent[] = [
   {
     id: "lead",
     name: "Report lead",
-    color: "#2f86e0",
-    pattern: ["111", "101"],
+    color: "#0190fe",
+    pattern: ["000", "111", "101"],
     context: [[0.5, 2000], [6.5, 7000], [33.1, 7000], [35, 14000], [38, 18000], [41, 22000], [44, 25000], [53.75, 25000], [56, 31000], [62, 36000]],
   },
   {
     id: "market",
     name: "Market research",
-    color: "#9a5ce0",
-    pattern: ["111", "111"],
+    color: "#a651f0",
+    pattern: ["000", "111", "111"],
     context: [[8.5, 0], [14.5, 62000], [22, 112000], [25.5, 119000]],
   },
   {
     id: "competitors",
     name: "Competitors",
-    color: "#2bb5a0",
-    pattern: ["111", "111"],
+    color: "#13b3a0",
+    pattern: ["000", "111", "111"],
     context: [[8.5, 0], [18.5, 52000], [22, 64000], [26, 73000], [29, 78000], [32.6, 81000]],
   },
   {
     id: "voice",
     name: "Customer voice",
-    color: "#e08a3c",
-    pattern: ["111", "101"],
+    color: "#f28a2e",
+    pattern: ["000", "111", "101"],
     context: [[8.5, 0], [13.5, 22000], [22, 49000], [23.5, 55000]],
   },
-  { id: "facts", name: "Fact check", color: "#d94a9a", pattern: ["111", "101"], context: [[46, 0], [53, 38000]] },
-  { id: "style", name: "Style edit", color: "#5cb87a", pattern: ["101", "000", "111"], context: [[46, 0], [50, 21000]] },
+  { id: "facts", name: "Fact check", color: "#ee3e9e", pattern: ["111", "101", "000"], context: [[46, 0], [53, 38000]] },
+  { id: "style", name: "Style edit", color: "#5fc88a", pattern: ["101", "000", "111"], context: [[46, 0], [50, 21000]] },
 ];
 
 const steps: BranchStep[] = [
@@ -93,7 +93,7 @@ const meta = {
     steps,
     forks,
     duration: 64,
-    startAt: 19.2,
+    startAt: 20.1,
     autoPlay: true,
     speed: 4,
     loop: true,
@@ -114,7 +114,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="h-[464px] max-w-full pt-[22px]">
+      <div className="h-[464px] max-w-full pt-[22.5px]">
         <Story />
       </div>
     ),
