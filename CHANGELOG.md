@@ -284,3 +284,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `FallbackChain`: `requestDetails`, `responseDetails`, target `providerIcon`, `region`, `price`, `tickMs` (default 50),
   `openNode` / `defaultOpenNode` / `onOpenNodeChange` (popovers on the request node, cards and response node), new
   labels.
+- `ContextWindow`: `busy` / `defaultBusy` / `onBusyChange` (an action with `busyLabel` turns busy when pressed),
+  `animateIn`, `onAction` also receives the category; labels `action`, `share`, `busy`, `summary`. Row hover/focus
+  highlights its cells; Files expands in place. The cell grid is `aria-hidden` and a screen-reader summary replaces its
+  `role="img"` label.

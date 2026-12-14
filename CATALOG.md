@@ -235,7 +235,7 @@ The story id works in `http://localhost:6006/?path=/story/<id>` and in `scripts/
 - **Self Review Loop** (Agents) · `src/components/self-review-loop` · exports: SelfReviewLoop · story: `agents-self-review-loop--overview` · Writer/critic loop drawn as laps around a dial: each lap adds a ring, a critique and a score until the draft passes.
 - **Stage Strip** (Agents) · `src/components/stage-strip` · exports: StageStrip · story: `agents-stage-strip--overview` · The run as a row of small stage cards, left to right: where it is and what comes next at a glance.
 - **Tool Access Map** (Agents) · `src/components/tool-access-map` · exports: ToolAccessMap, ClaudeGlyph, OpenAIGlyph, GeminiGlyph, GitHubGlyph, TerminalGlyph, StripeGlyph, FigmaGlyph, DatabaseGlyph, SearchGlyph, NotionGlyph, SlackGlyph, HubSpotGlyph · story: `agents-tool-access-map--overview` · Tool access map: which tools an agent can reach, which it has called, and which are off-limits. Used tools sit left of the agent node, unused and blocked tools on the right.
-- **Tool Calls Network** (Agents) · `src/components/tool-calls-network` · exports: ToolCallsNetwork · story: `agents-tool-calls-network--overview` · Session timeline of tool calls across agents: an overview strip with a brush, a waterfall of calls with filter tabs, search and sort, and a session clock that can play live.
+- **Tool Calls Network** (Agents) · `src/components/tool-calls-network` · exports: ToolCallsNetwork, ClaudeMark, NotionMark, GitHubMark, GeminiMark, GlobeMark, OpenAIMark, ShellMark · story: `agents-tool-calls-network--overview` · Session timeline of tool calls across agents: an overview strip with a brush, a waterfall of calls with filter tabs, search and sort, and a session clock that can play live.
 
 ## Motion
 
