@@ -354,3 +354,11 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   Previous/Next pager; `query` and `chunks` are optional when `questions` is set; labels `summary`,
   `previousQuestion`, `nextQuestion`, `questionOf`; `row` receives `rank` and `inPrompt`.
 - `RewindBranches`: **behaviour change:** the clock rounds to the nearest second.
+- `ChatComposer`: `size="small"` (82 %); `addMenu` + `onAddSelect`; `approvalOptions`, `approvalMode` /
+  `defaultApprovalMode` / `onApprovalModeChange`, `onLearnMore`; `ComposerMode.icon`; `folders`, `folder` /
+  `defaultFolder` / `onFolderChange`; `appsMenu` + `onAppSelect`; dictation bar (`recordable`, `recording` /
+  `defaultRecording` / `onRecordingChange`, `transcript`, `levels`, `onRecordingUse`, `onRecordingDiscard`); types
+  `ComposerMenuItem`, `ComposerApprovalOption`; new labels. `minHeight` is in rendered px. **Rendering changes in every
+  user:** the surface and disabled send use theme tokens (light theme now applies); without a footer the section takes
+  the surface colour and loses its inner ring; focus is a 2 px outline; the mode menu opens above its trigger,
+  non-modal; sub-pixel shifts in tool labels and the right-hand group.

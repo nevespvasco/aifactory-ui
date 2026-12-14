@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { fn } from "storybook/test";
-import { ChatComposer } from "./ChatComposer";
+import { CircleCheck, CircleDot, FolderClosed, Hand, ListTodo, Paperclip, PenLine, Blocks, Puzzle, ShieldAlert, Target } from "lucide-react";
+import { ChatComposer, type ChatComposerProps } from "./ChatComposer";
 
 /** Simplified third-party glyphs (brand marks are passed in as `icon`). */
 const FolderGlyph = () => (
@@ -32,6 +33,115 @@ const TasksGlyph = () => (
   </svg>
 );
 
+const ClaudeGlyph = () => (
+  <svg viewBox="0 0 16 16" aria-hidden>
+    <path
+      d="M8 1.2v13.6M1.2 8h13.6M3.200 3.200l9.600 9.600M12.800 3.200l-9.600 9.600M5.400 1.700l5.200 12.600M10.600 1.700L5.400 14.300M1.700 5.400l12.600 5.200M1.700 10.600l12.600-5.200"
+      stroke="#d97757"
+      strokeWidth="1.300"
+      strokeLinecap="round"
+      fill="none"
+    />
+  </svg>
+);
+const OpenAiGlyph = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.100" aria-hidden>
+    <path d="M6.300 2.300a3 3 0 015 2.200 3 3 0 011.900 4.700 3 3 0 01-3 4.400 3 3 0 01-5-2.200 3 3 0 01-1.900-4.700 3 3 0 013-4.400zM6.300 2.300v6.400l3.400 2M11.300 4.500L5.700 7.700v3.900M13.200 9.200L7.600 6V3.700M9.700 13.600V7.300L6.300 5.300M4.700 11.500l5.600-3.200v-4M2.800 6.800l5.600 3.200v2.300" />
+  </svg>
+);
+const AutoGlyph = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.200" strokeLinejoin="round" aria-hidden>
+    <path d="M9.500 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" />
+    <path d="M4.500 9l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" />
+  </svg>
+);
+
+/** Every texture of the reference's demo: models, approval levels, "+" items, folders and the dictation bar. */
+const referenceArgs = {
+  modes: [
+    { value: "auto", label: "Auto", icon: <AutoGlyph /> },
+    { value: "fable-5.1", label: "Claude Fable 5.1", icon: <ClaudeGlyph /> },
+    { value: "opus-5.5", label: "Claude Opus 5.5", icon: <ClaudeGlyph /> },
+    { value: "sonnet-5.5", label: "Claude Sonnet 5.5", icon: <ClaudeGlyph /> },
+    { value: "haiku-5.5", label: "Claude Haiku 5.5", icon: <ClaudeGlyph /> },
+    { value: "gpt-5", label: "GPT-5", icon: <OpenAiGlyph /> },
+    { value: "gpt-5-mini", label: "GPT-5 mini", icon: <OpenAiGlyph /> },
+  ],
+  approvalOptions: [
+    { value: "ask", label: "Request approval", description: "Always ask before editing outside files or using the internet", icon: <Hand /> },
+    { value: "auto", label: "Approve for me", description: "Only ask for potentially unsafe actions", icon: <CircleCheck /> },
+    { value: "full", label: "Full access", description: "Unrestricted access to the internet and all files on your computer", icon: <ShieldAlert />, tone: "danger" },
+  ],
+  addMenu: [
+    { id: "files", label: "Files and folders", icon: <Paperclip /> },
+    { id: "claude", label: "Attach Claude", icon: <ClaudeGlyph /> },
+    { id: "folder", label: "Work in a folder", description: "Choose a folder for this chat", icon: <FolderClosed /> },
+    { id: "goal", label: "Goal", description: "Set a goal to keep working toward", icon: <Target /> },
+    { id: "plan", label: "Plan mode", description: "Turn on plan mode", icon: <ListTodo /> },
+    { id: "skill", label: "Record a skill", icon: <CircleDot /> },
+    { id: "draw", label: "Draw", icon: <PenLine /> },
+    { id: "apps", label: "Connect apps", description: "1 connected", icon: <Blocks />, group: "Plugins" },
+    { id: "plugins", label: "Browse plugins", icon: <Puzzle />, group: "Plugins" },
+  ],
+  folders: [
+    { id: "q3", label: "Q3 Campaign", icon: <FolderClosed /> },
+    { id: "brand", label: "Brand assets", icon: <FolderClosed /> },
+    { id: "hiring", label: "Hiring", icon: <FolderClosed /> },
+    { id: "research", label: "Research", icon: <FolderClosed /> },
+  ],
+  appsMenu: true,
+  recordable: true,
+  onAddSelect: fn(),
+  onApprovalModeChange: fn(),
+  onLearnMore: fn(),
+  onFolderChange: fn(),
+  onAppSelect: fn(),
+  onRecordingUse: fn(),
+  onRecordingDiscard: fn(),
+} satisfies Partial<ChatComposerProps>;
+
+const WORDS = ["Draft", "a", "short", "update"];
+const WORD_AT = [314, 744, 968, 1300];
+const LEVELS = [0.89, 0.34, 0.38, 0.65, 0.27, 0.65, 0.62, 0.24, 0.99, 0.38, 0.55, 0.3, 0.8, 0.45];
+
+/** Feeds the composer a simulated transcript and input levels while it records (an app feeds its speech-to-text). */
+function DictationDemo(args: ChatComposerProps) {
+  const [recording, setRecording] = useState(false);
+  const [levels, setLevels] = useState<number[]>([]);
+  const [transcript, setTranscript] = useState("");
+  useEffect(() => {
+    setLevels([]);
+    setTranscript("");
+    if (!recording) return;
+    let n = 0;
+    let tick = 0;
+    const push = () => setLevels((l) => [...l.slice(-15), LEVELS[n++ % LEVELS.length]]);
+    const timers = WORDS.map((_, i) => window.setTimeout(() => setTranscript(WORDS.slice(0, i + 1).join(" ")), WORD_AT[i]));
+    timers.push(
+      window.setTimeout(() => {
+        push();
+        tick = window.setInterval(push, 120);
+      }, 265),
+    );
+    return () => {
+      timers.forEach(clearTimeout);
+      clearInterval(tick);
+    };
+  }, [recording]);
+  return (
+    <ChatComposer
+      {...args}
+      recording={recording}
+      onRecordingChange={(r) => {
+        setRecording(r);
+        args.onRecordingChange?.(r);
+      }}
+      transcript={transcript}
+      levels={levels}
+    />
+  );
+}
+
 const meta = {
   title: "AI/Chat Composer",
   component: ChatComposer,
@@ -49,9 +159,9 @@ const meta = {
     workspaceIcon: <FolderGlyph />,
     connectLabel: "Connect apps",
     apps: [
-      { id: "mail", label: "Mail", icon: <MailGlyph /> },
-      { id: "chat", label: "Chat", icon: <ChatGlyph /> },
-      { id: "tasks", label: "Tasks", icon: <TasksGlyph /> },
+      { id: "gmail", label: "Gmail", icon: <MailGlyph /> },
+      { id: "slack", label: "Slack", icon: <ChatGlyph /> },
+      { id: "clickup", label: "ClickUp", icon: <TasksGlyph /> },
     ],
     onValueChange: fn(),
     onSubmit: fn(),
@@ -68,8 +178,21 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the reference recording (`videos/components/chat-composer-dark.mp4`). */
-export const Overview: Story = {};
+/** Mirrors the reference: every control opens what it opens there (models, approval levels, "+" menu, folders, apps, dictation). */
+export const Overview: Story = {
+  args: { ...referenceArgs, onAttach: undefined, onWorkspace: undefined, onRecordingChange: fn() },
+  render: (args) => <DictationDemo {...args} />,
+};
+
+/** `size="small"`: the whole composer at 82% (13px text, 28px buttons), for cards and narrow panels. */
+export const Small: Story = {
+  args: { size: "small", workspaceLabel: undefined, connectLabel: undefined, apps: [], placeholder: "Ask for anything..." },
+  render: (args) => (
+    <div className="w-[600px] max-w-full">
+      <ChatComposer {...args} />
+    </div>
+  ),
+};
 
 export const WithText: Story = { args: { defaultValue: "Summarise yesterday's support tickets", defaultApproval: true } };
 export const Sending: Story = { args: { defaultValue: "Summarise yesterday's support tickets", sending: true } };
