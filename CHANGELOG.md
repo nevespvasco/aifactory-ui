@@ -120,3 +120,4 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `AgentQueue`: `arrivalTimes`, `onJobClick`, `AgentQueueJob.kind`, labels. Workers beyond `concurrency` are no longer
   drawn (no dimmed "Off" row).
 - `AgentTree`: label `tree`; default `toggle` and `card` copy.
+- `ConflictRadar`: `tableLabel`, `fileLabel`, `workingLabel`, `onStatusClick`; the status chip is a button.

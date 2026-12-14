@@ -60,6 +60,14 @@ export interface ConflictRadarProps {
   idleMessage?: string;
   /** Heading of the resolution panel. */
   pickLabel?: string;
+  /** Accessible name of the matrix. */
+  tableLabel?: string;
+  /** Screen-reader name of the file column. */
+  fileLabel?: string;
+  /** Screen-reader suffix after the name of an agent that has changes. */
+  workingLabel?: string;
+  /** Called when the status chip is pressed. */
+  onStatusClick?: () => void;
   /** Legend labels. */
   legend?: { changed: string; conflict: string; kept: string };
   className?: string;
@@ -67,35 +75,63 @@ export interface ConflictRadarProps {
 
 type CellState = "empty" | "changed" | "conflict" | "kept" | "dropped";
 
-const pillTone: Record<Exclude<CellState, "empty" | "dropped">, string> = {
-  changed: "bg-[#253a4d] border-[#35506b]",
-  conflict: "bg-[#483529] border-[#996842]",
-  kept: "bg-[#27382f] border-[#3f6a52]",
-};
+const tone = {
+  changed: {
+    ring: "[box-shadow:inset_0_0_0_0.5px_color(srgb_0.309804_0.690196_0.996078/0.5)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_96_226/0.32)]",
+    fill: "bg-[linear-gradient(rgb(79_176_254/0.2),rgb(79_176_254/0.08))]",
+  },
+  conflict: {
+    ring: "[box-shadow:inset_0_0_0_0.5px_color(srgb_0.94902_0.631373_0.360784/0.55)] light:[box-shadow:inset_0_0_0_0.5px_color(srgb_0.94902_0.541176_0.180392/0.6)]",
+    fill: "bg-[linear-gradient(rgb(242_161_92/0.2),rgb(242_161_92/0.08))]",
+  },
+  kept: {
+    ring: "[box-shadow:inset_0_0_0_0.5px_color(srgb_0.490196_0.811765_0.623529/0.5)] light:[box-shadow:inset_0_0_0_0.5px_color(srgb_0.372549_0.784314_0.541176/0.4)]",
+    fill: "bg-[linear-gradient(rgb(125_207_159/0.18),rgb(125_207_159/0.07))]",
+  },
+} as const;
 
-function Pill({ state, small, delay = 0 }: { state: "changed" | "conflict" | "kept"; small?: boolean; delay?: number }) {
+const dot =
+  "bg-[linear-gradient(rgb(255_255_255/0.1),rgb(255_255_255/0.04))] [box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0)]";
+
+function Mark({ state, small }: { state: CellState; small?: boolean }) {
+  const live = state === "empty" || state === "dropped" ? null : state;
+  const [armed, setArmed] = useState(!!small || !!live);
+  useEffect(() => {
+    if (small) return;
+    if (!live) {
+      setArmed(false);
+      return;
+    }
+    const id = setTimeout(() => setArmed(true), 180);
+    return () => clearTimeout(id);
+  }, [live, small]);
+  const t = live && armed ? tone[live] : live ? tone.changed : null;
+  const grown = !!live && armed;
   return (
     <span
+      aria-hidden
       className={cn(
-        "relative block overflow-hidden rounded-full border transition-colors duration-300",
-        small ? "h-[0.3125rem] w-3" : "h-[0.5rem] w-8",
-        pillTone[state],
+        "relative block overflow-hidden bg-card [transition:width_0.3s_var(--ease-out-quint),height_0.3s_var(--ease-out-quint),box-shadow_0.3s_ease]",
+        small ? "h-1.5 w-3 rounded-[3px]" : grown ? "h-2 w-8 rounded-[4px]" : "size-1 rounded-[50%]",
+        grown || small ? [t!.fill, t!.ring] : dot,
+        grown &&
+          !small &&
+          "animate-[ui-crc-grow_0.52s_cubic-bezier(0.22,1,0.36,1)_both] after:absolute after:inset-0 after:animate-[ui-crc-sheen_0.52s_cubic-bezier(0.22,1,0.36,1)_both] after:bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.22),transparent)]",
       )}
     >
-      {!small && state !== "kept" && (
-        <span
-          aria-hidden
-          className="absolute inset-0 animate-shimmer bg-[linear-gradient(90deg,transparent_38%,rgb(255_255_255/0.28)_50%,transparent_62%)] bg-[length:300%_100%]"
-          style={{ animationDuration: "2.6s", animationDelay: `${delay}s` }}
-        />
-      )}
     </span>
   );
 }
 
-function AgentTile({ icon }: { icon?: ReactNode }) {
+function AgentTile({ icon, breathe }: { icon?: ReactNode; breathe?: boolean }) {
   return (
-    <span aria-hidden className="grid size-[1.125rem] shrink-0 place-items-center rounded-[0.3125rem] border border-line bg-[#19191b] [&_svg]:size-3">
+    <span
+      aria-hidden
+      className={cn(
+        "grid size-[1.125rem] shrink-0 place-items-center rounded-[5px] bg-card ring-card [&_svg]:size-[0.6875rem]",
+        breathe && "animate-[ui-crc-breathe_1.4s_ease-in-out_infinite]",
+      )}
+    >
       {icon}
     </span>
   );
@@ -115,6 +151,10 @@ export function ConflictRadar({
   waitingLabel,
   idleMessage,
   pickLabel = "Pick a way",
+  tableLabel = "Files by agent",
+  fileLabel = "File",
+  workingLabel = ", working",
+  onStatusClick,
   legend = { changed: "Changed", conflict: "Conflict", kept: "Kept" },
   className,
 }: ConflictRadarProps) {
@@ -155,31 +195,42 @@ export function ConflictRadar({
   const cols = `248px repeat(${agents.length}, minmax(0, 1fr))`;
   const fileName = (p: string) => p.slice(p.lastIndexOf("/") + 1);
 
+  const working = new Set(visible.map((c) => c.agent));
+
   return (
-    <section className={cn("w-[35rem] max-w-full overflow-hidden rounded-xl border border-line bg-[#1c1c1e]", className)}>
-      <header className="flex h-[3.25rem] items-center gap-2.5 pl-4 pr-3">
-        <span aria-hidden className="text-[#4c9fe8] [&_svg]:size-4">{icon ?? <Radar />}</span>
-        <h3 className="m-0 flex-1 text-[0.828125rem] font-medium text-fg">{title}</h3>
-        <span role="status" className="inline-flex h-6 items-center rounded-md border border-line px-2 text-[0.75rem] text-muted">
-          {status}
-        </span>
+    <section className={cn("w-[35rem] max-w-full overflow-hidden rounded-[10px] bg-card ring-card", className)}>
+      <header className="mb-px flex h-[3.1875rem] items-center gap-2.5 pl-4 pr-3">
+        <span aria-hidden className="text-[#4fb0fe] [&_svg]:size-4">{icon ?? <Radar />}</span>
+        <h3 className="m-0 flex-1 text-[13px] font-medium text-white">{title}</h3>
+        <button
+          type="button"
+          aria-live="polite"
+          onClick={onStatusClick}
+          className="inline-flex h-6 cursor-default items-center rounded-[6px] bg-card px-2 text-[12px] font-medium text-white/45 ring-card outline-none focus-visible:ring-2 focus-visible:ring-[#4fb0fe]/60"
+        >
+          <span key={status} className="animate-[ui-crc-swap_0.32s_cubic-bezier(0.22,1,0.36,1)]">
+            {status}
+          </span>
+        </button>
       </header>
 
-      <div role="table" aria-label={title} className="border-t border-line">
-        <div role="row" className="grid h-8 border-b border-line" style={{ gridTemplateColumns: cols }}>
-          <div role="columnheader" className="flex items-center gap-3 pl-4 text-[0.6875rem] text-subtle">
+      <div role="table" aria-label={tableLabel}>
+        <div role="row" className="grid h-8" style={{ gridTemplateColumns: cols }}>
+          <span role="columnheader" className="flex items-center gap-3 pl-4 text-[11px] text-white/45">
+            <span className="sr-only text-[13px] text-white/62">{fileLabel}</span>
             {(["changed", "conflict", "kept"] as const).map((k) => (
-              <span key={k} className="inline-flex items-center gap-[0.3125rem]">
-                <Pill state={k} small />
+              <span key={k} className="inline-flex items-center gap-[5px]">
+                <Mark state={k} small />
                 {legend[k]}
               </span>
             ))}
-          </div>
+          </span>
           {agents.map((a) => (
-            <div key={a.id} role="columnheader" className="flex items-center justify-center gap-1.5 border-l border-line text-[0.75rem] text-muted">
-              <AgentTile icon={a.icon} />
-              {a.name}
-            </div>
+            <span key={a.id} role="columnheader" className="flex items-center justify-center gap-1.5 pl-px text-[12px] text-white/45">
+              <AgentTile icon={a.icon} breathe />
+              <span>{a.name}</span>
+              {working.has(a.id) && <span className="sr-only text-[13px] text-white/62">{workingLabel}</span>}
+            </span>
           ))}
         </div>
 
@@ -192,39 +243,34 @@ export function ConflictRadar({
             <div
               key={f.id}
               role="row"
-              className={cn("relative grid h-9 border-b border-line transition-colors duration-300", conflicted && "bg-[#27221f]")}
+              className={cn(
+                "relative grid h-9 border-t border-white/8 transition-colors duration-300",
+                row % 2 === 1 && "bg-white/[0.016]",
+                conflicted && "bg-[#27221f]",
+              )}
               style={{ gridTemplateColumns: cols }}
             >
-              <div role="rowheader" className="flex min-w-0 items-center pl-[1.0625rem] text-[0.8125rem] font-normal">
+              <span role="cell" className="flex min-w-0 items-center pl-4 text-[13px] font-normal">
                 <span
                   aria-hidden
-                  className={cn("mr-[0.6875rem] size-[0.3125rem] shrink-0 rounded-full transition-colors duration-300", conflicted ? "bg-[#ffb15f]" : "bg-[#343436]")}
+                  className={cn("mr-2.5 size-1.5 shrink-0 rounded-[50%] transition-colors duration-300", conflicted ? "bg-[#ffb15f]" : "bg-white/10 light:bg-black/6")}
                 />
                 <span className="truncate">
-                  <span className="text-subtle">{f.path.slice(0, slash)}</span>
-                  <span className={conflicted ? "text-fg" : "text-[#b4b4b8]"}>{f.path.slice(slash)}</span>
+                  <span className="text-white/28">{f.path.slice(0, slash)}</span>
+                  <span className="text-white/62">{f.path.slice(slash)}</span>
                 </span>
-              </div>
-              {agents.map((a, col) => {
+              </span>
+              {agents.map((a) => {
                 const s = cell(f.id, a.id);
                 return (
-                  <div key={a.id} role="cell" className="grid place-items-center border-l border-line">
-                    {s === "empty" || s === "dropped" ? (
-                      <span className="size-[0.1875rem] rounded-full bg-[#343436]">
-                        <span className="sr-only">{s === "dropped" ? "Dropped" : "No change"}</span>
-                      </span>
-                    ) : (
-                      <motion.span
-                        initial={reduce ? false : { opacity: 0, scaleX: 0.4 }}
-                        animate={{ opacity: 1, scaleX: 1 }}
-                        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                        className="relative z-10"
-                      >
-                        <Pill state={s} delay={-((row * 3 + col) % 5) * 0.52} />
-                        <span className="sr-only">{legend[s]}</span>
-                      </motion.span>
-                    )}
-                  </div>
+                  <span
+                    key={a.id}
+                    role="cell"
+                    aria-description={s === "empty" ? "No change" : s === "dropped" ? "Dropped" : legend[s]}
+                    className="grid place-items-center pl-px"
+                  >
+                    <Mark state={s} />
+                  </span>
                 );
               })}
               {conflicted && idx.length > 1 && (
@@ -245,7 +291,10 @@ export function ConflictRadar({
         })}
       </div>
 
-      <div className="relative h-[10.25rem]">
+      <div className="relative h-[10.25rem] border-t border-white/8">
+        <style href="ui-conflict-radar-kf" precedence="default">
+          {"@keyframes ui-crc-swap{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}@keyframes ui-crc-grow{from{clip-path:inset(0 100% 0 0 round 4px)}to{clip-path:inset(0 0% 0 0 round 4px)}}@keyframes ui-crc-sheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}@keyframes ui-crc-breathe{0%,100%{opacity:.5}50%{opacity:1}}"}
+        </style>
         <AnimatePresence mode="wait" initial={false}>
           {active ? (
             <motion.div
@@ -288,9 +337,9 @@ export function ConflictRadar({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="absolute inset-0 m-0 grid place-items-center text-[0.75rem] text-subtle"
+              className="absolute inset-0 m-0 grid place-items-center text-[12px] text-white/45"
             >
-              {idleMessage ?? `Watching ${agents.length} agents for overlaps`}
+              <span className="animate-[ui-crc-swap_0.32s_cubic-bezier(0.22,1,0.36,1)]">{idleMessage ?? `Watching ${agents.length} agents for overlaps`}</span>
             </motion.p>
           )}
         </AnimatePresence>
