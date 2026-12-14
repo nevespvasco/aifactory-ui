@@ -211,3 +211,9 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `RunControls`: `steps?: RunStreamStep[]` (`{ at, chars }`) plays back a recorded stream, then continues at
   `charsPerSecond` and `pauses`. Defaults: `stoppedAt(0)` "Stopped before it answered", `hintIdle` "Enter sends, Shift
   Enter adds a line". The stopped notice counts only completed blocks.
+- `Calendar`: `date` / `defaultDate` / `onDateChange`, `today`, `locale` (default "en"), `scrollToHour`,
+  `selectedEventId` / `defaultSelectedEventId` / `onSelectedEventIdChange`, `CalendarEvent.joinProvider`, new labels.
+  `title` and `days` are optional: without `days` the calendar is date-driven (Day with mini month and event details,
+  Week, Month, Year; arrows and Today move by view; events placed by ISO `dayId`). `labels.calendarView` defaults to
+  "View"; the root is an unlabelled `div` (was a labelled `section`); week events render a select button only with
+  `onEventSelect`; narrow containers stack the view switcher and the Day panel.
