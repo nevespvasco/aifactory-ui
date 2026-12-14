@@ -150,3 +150,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `stage`, `gapMs`, `budget`; `latencyBar` gets a third argument. **`budgetMs` is now a controlled prop**: pass
   `defaultBudgetMs` for the old uncontrolled behaviour. The waveform draws on a canvas; default status labels are
   capitalised; the settings button shows when `onSettings` or `menu` is given.
+- `HandoffRelay`: `RelayAgent.model`, `.lightColor`; `openAgent` / `defaultOpenAgent` / `onOpenAgentChange` (agent
+  card); new labels. Default copy follows the reference. `HandoffEvent.icon` marks should use `currentColor`. The root
+  has no default `aria-label`.
