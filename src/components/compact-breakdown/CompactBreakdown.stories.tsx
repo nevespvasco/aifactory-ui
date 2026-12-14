@@ -4,11 +4,11 @@ import { fn } from "storybook/test";
 import { CompactBreakdown, type BreakdownItem, type BreakdownRange } from "./CompactBreakdown";
 
 const items: BreakdownItem[] = [
-  { id: "direct", label: "Direct", color: "#4fb0fe" },
-  { id: "organic", label: "Organic search", color: "rgb(77 141 255 / 0.62)" },
-  { id: "referrals", label: "Referrals", color: "rgb(77 141 255 / 0.4)" },
-  { id: "social", label: "Social", color: "rgb(77 141 255 / 0.22)" },
-  { id: "email", label: "Email", color: "rgb(255 255 255 / 0.16)" },
+  { id: "direct", label: "Direct", color: "#4fb0fe", lightColor: "#3c85e9" },
+  { id: "organic", label: "Organic search", color: "rgb(77 141 255 / 0.62)", lightColor: "rgb(50 128 232 / 0.62)" },
+  { id: "referrals", label: "Referrals", color: "rgb(77 141 255 / 0.4)", lightColor: "rgb(50 128 232 / 0.4)" },
+  { id: "social", label: "Social", color: "rgb(77 141 255 / 0.22)", lightColor: "rgb(50 128 232 / 0.22)" },
+  { id: "email", label: "Email", color: "rgb(255 255 255 / 0.16)", lightColor: "rgb(0 0 0 / 0.14)" },
 ];
 
 const ranges: BreakdownRange[] = [
@@ -29,7 +29,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/compact-breakdown-dark.mp4`). */
-export const Overview: Story = {};
+export const Overview: Story = { args: { autoPlay: true, duration: 850 } };
 export const ThirtyDays: Story = { args: { defaultValue: "30d" } };
 export const NegativeDelta: Story = { args: { defaultValue: "90d" } };
 export const Disabled: Story = { args: { disabled: true } };

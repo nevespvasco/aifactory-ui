@@ -2,6 +2,8 @@ import {
   forwardRef,
   useCallback,
   useEffect,
+  useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ButtonHTMLAttributes,
@@ -167,7 +169,28 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
   ref,
 ) {
   const t = { ...defaultLabels, ...labels };
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const setTriggerRef = useCallback(
+    (node: HTMLButtonElement | null) => {
+      triggerRef.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
+  // The popover is portalled out of the themed stage: it carries the trigger's theme and style along.
+  const [scope, setScope] = useState<{ theme?: string; style?: string }>({});
+  const readScope = useCallback(() => {
+    const el = triggerRef.current;
+    setScope({
+      theme: el?.closest("[data-theme]")?.getAttribute("data-theme") ?? undefined,
+      style: el?.closest("[data-style]")?.getAttribute("data-style") ?? undefined,
+    });
+  }, []);
+  useLayoutEffect(readScope, [readScope, open]);
   const ariaLabel = ariaLabelProp ?? t.chooseColour;
+  const nameId = useId();
+  const hexId = useId();
   const [hex, setHex] = useControllableState<string>({
     value: value === undefined ? undefined : (normalizeHex(value) ?? "#000000"),
     defaultValue: normalizeHex(defaultValue) ?? "#000000",
@@ -224,24 +247,34 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
   const pure = hsvToHex({ h: hsv.h, s: 1, v: 1 });
 
   return (
-    <Popover.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+    <Popover.Root
+      open={open}
+      defaultOpen={defaultOpen}
+      onOpenChange={(next) => {
+        if (next) readScope();
+        onOpenChange?.(next);
+      }}
+    >
       <Popover.Trigger asChild>
         <button
           {...rest}
-          ref={ref}
+          ref={setTriggerRef}
           type="button"
           disabled={disabled}
-          aria-label={trigger ? ariaLabel : `${ariaLabel}: ${hex}`}
+          aria-label={trigger ? ariaLabel : undefined}
+          aria-labelledby={trigger ? undefined : `${nameId} ${hexId}`}
           className={cn(
             "inline-flex h-7 items-center gap-1.5 rounded-[6px] bg-canvas pl-1.5 pr-2.5 font-[ui-monospace,SFMono-Regular,Menlo,monospace] text-xs font-medium text-white",
             "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.24),0_1px_2px_0_rgb(0_0_0/0.4)] disabled:pointer-events-none disabled:opacity-45",
+            "light:bg-[#fff] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.14),0_1px_1px_-1px_rgb(0_0_0/0.12),0_1px_2px_0_rgb(0_0_0/0.06)]",
             className,
           )}
         >
           {trigger ?? (
             <>
               <span aria-hidden className="size-4 rounded-[4px] ring-inset" style={{ backgroundImage: solid(hex) }} />
-              <span className="leading-[14px]">{hex}</span>
+              <span id={nameId} hidden>{`${ariaLabel}:`}</span>
+              <span id={hexId} className="leading-[14px]">{hex}</span>
             </>
           )}
         </button>
@@ -252,8 +285,10 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
           sideOffset={6}
           collisionPadding={8}
           aria-label={ariaLabel}
+          data-theme={scope.theme}
+          data-style={scope.style}
           onOpenAutoFocus={(e) => e.preventDefault()}
-          className="z-50 flex w-[16rem] flex-col gap-3 rounded-xl bg-[#1b1b1e] p-3 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_12px_32px_-8px_rgb(0_0_0/0.6)] outline-none data-[state=open]:animate-[ui-pop_0.22s_cubic-bezier(0.22,1,0.36,1)_both] [--pop-from:0.96] [--pop-y:-3.84px]"
+          className="z-50 flex w-[16rem] flex-col gap-3 rounded-xl bg-[#1b1b1e] p-3 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.14),0_12px_32px_-8px_rgb(0_0_0/0.6)] light:bg-[#fff] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.1),0_12px_32px_-8px_rgb(0_0_0/0.16)] [--cp-gap:#1b1b1e] [--cp-ring:rgb(255_255_255/0.14)] light:[--cp-gap:#fff] light:[--cp-ring:rgb(0_0_0/0.1)] outline-none data-[state=open]:animate-[ui-pop_0.22s_cubic-bezier(0.22,1,0.36,1)_both] [--pop-from:0.96] [--pop-y:-3.84px]"
         >
           <div
             role="slider"
@@ -330,8 +365,8 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
                     style={{
                       backgroundImage: solid(p),
                       boxShadow: selected
-                        ? `inset 0 0 0 0.5px rgb(255 255 255 / 0.14), 0 0 0 2px #1b1b1e, 0 0 0 3.5px ${p}`
-                        : "inset 0 0 0 0.5px rgb(255 255 255 / 0.14), 0 0 0 0 #1b1b1e, 0 0 0 0 transparent",
+                        ? `inset 0 0 0 0.5px var(--cp-ring), 0 0 0 2px var(--cp-gap), 0 0 0 3.5px ${p}`
+                        : "inset 0 0 0 0.5px var(--cp-ring), 0 0 0 0 var(--cp-gap), 0 0 0 0 transparent",
                     }}
                   />
                 );

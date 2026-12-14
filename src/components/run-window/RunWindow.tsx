@@ -73,6 +73,8 @@ export interface RunWindowProps {
   clockStepSeconds?: number;
   /** Translatable texts. */
   labels?: Partial<RunWindowLabels>;
+  /** Fades the status line in on mount (it always fades in when the run starts or finishes). */
+  entrance?: boolean;
   className?: string;
 }
 
@@ -84,8 +86,8 @@ const fmtTime = (sec: number) => {
   const m = Math.round(sec / 60);
   return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 };
-const fmtDur = (sec: number) => {
-  const m = Math.round(sec / 60);
+const fmtDur = (sec: number, round: (n: number) => number = Math.round) => {
+  const m = round(sec / 60);
   return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m` : `${m}m`;
 };
 
@@ -95,7 +97,7 @@ function PixelGrid({ live }: { live?: boolean }) {
       {Array.from({ length: 9 }, (_, i) => (
         <span
           key={i}
-          className={cn("size-[2.5px] rounded-[0.5px] bg-white", live && "animate-pulse-soft")}
+          className={cn("size-[2.5px] rounded-[0.5px] bg-white light:bg-[#fff]", live && "animate-pulse-soft")}
           style={live ? { animationDelay: `${-((i * 7) % 9) * 0.18}s`, animationDuration: "1.1s" } : undefined}
         />
       ))}
@@ -122,6 +124,7 @@ export function RunWindow({
   snapMinutes = 5,
   clockStepSeconds = 0,
   labels: labelsProp,
+  entrance = false,
   className,
 }: RunWindowProps) {
   const labels = { ...DEFAULT_LABELS, ...labelsProp };
@@ -202,13 +205,13 @@ export function RunWindow({
 
   const status =
     state === "upcoming"
-      ? labels.startsIn(fmtDur(w0 - cur))
+      ? labels.startsIn(fmtDur(w0 - cur, Math.ceil))
       : state === "running"
-        ? labels.running(fmtDur(w1 - cur))
+        ? labels.running(fmtDur(w1 - cur, Math.ceil))
         : labels.finished;
 
-  const firstStatus = useRef(status);
-  const statusChanged = firstStatus.current !== status;
+  const firstState = useRef(state);
+  const animateStatus = entrance || firstState.current !== state;
 
   return (
     <section className={cn("@container w-[31.25rem] max-w-full rounded-xl bg-white/2 p-0.5 ring-inset-soft", className)}>
@@ -234,10 +237,11 @@ export function RunWindow({
             <span
               key={`${l.t}-${l.align}`}
               className={cn(
-                "absolute top-0",
-                l.strong ? "font-medium text-fg" : "text-subtle",
-                l.align === "center" && "-translate-x-1/2",
-                l.align === "right" && "-translate-x-full",
+                "absolute top-0 after:absolute after:top-[calc(100%+3px)] after:h-[5px] after:w-px after:content-['']",
+                l.strong ? "font-medium text-fg after:bg-white/90" : "text-subtle after:bg-white/28",
+                l.align === "left" && "after:left-0",
+                l.align === "center" && "-translate-x-1/2 after:left-1/2",
+                l.align === "right" && "-translate-x-full after:right-0",
               )}
               style={{ left: `${pct(l.t)}%` }}
             >
@@ -245,12 +249,15 @@ export function RunWindow({
             </span>
           ))}
         </div>
-        <div ref={rulerRef} className="relative mt-5 h-[34px]">
+        <div
+          ref={rulerRef}
+          className="relative mt-5 h-[34px] before:absolute before:inset-x-0 before:-inset-y-0.5 before:bg-white/4 before:content-[''] before:[mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]"
+        >
           {ticks.map((t) => (
             <span
               key={t}
               aria-hidden
-              className={cn("absolute top-1/2 w-px -translate-y-1/2 bg-white/14", t % 3600 === 0 ? "h-[18px]" : "h-3")}
+              className={cn("absolute top-1/2 w-px -translate-y-1/2 bg-white/14 light:bg-[rgb(0_0_0/0.1)]", t % 3600 === 0 ? "h-[18px]" : "h-3")}
               style={{ left: `${pct(t)}%` }}
             />
           ))}
@@ -275,7 +282,7 @@ export function RunWindow({
               style={{ background: "linear-gradient(90deg,#e2449c 0%,#ec5670 55%,#f2614a 100%)" }}
             >
               {slot.icon ?? <PixelGrid live={state === "running"} />}
-              <span className="flex-1 truncate text-[12px]/[15px] font-medium text-white">{slot.label}</span>
+              <span className="flex-1 truncate text-[12px]/[15px] font-medium text-white light:text-[#fff]">{slot.label}</span>
             </span>
             <span
               role="slider"
@@ -305,7 +312,7 @@ export function RunWindow({
               onPointerUp={onUp}
               onPointerCancel={onUp}
               onKeyDown={onKey("end")}
-              className="absolute inset-y-1 right-0.5 w-3.5 cursor-ew-resize touch-none rounded-md outline-none focus-visible:outline-2 focus-visible:outline-white/60"
+              className="absolute inset-y-1 right-0.5 w-3.5 cursor-ew-resize touch-none rounded-md outline-none after:absolute after:left-1/2 after:top-1/2 after:h-4 after:w-[3px] after:-translate-x-1/2 after:-translate-y-1/2 after:rounded-full after:bg-white after:shadow-[0_0_0_0.5px_rgb(0_0_0/0.12)] after:content-[''] light:after:bg-[#fff] focus-visible:outline-2 focus-visible:outline-white/60"
             />
           </div>
           <span
@@ -321,9 +328,9 @@ export function RunWindow({
             <span className="text-subtle tabular-nums">{fmtDur(w1 - w0)}</span>
           </p>
           <p
-            key={status}
+            key={state}
             aria-live="off"
-            className={cn("m-0 text-[12px]/4 text-subtle [--in-y:2px]", statusChanged && "animate-[ui-in_0.22s_cubic-bezier(0.32,0.72,0.24,1)_both]")}
+            className={cn("m-0 text-[12px]/4 text-subtle tabular-nums [--in-y:2px]", animateStatus && "animate-[ui-in_0.22s_cubic-bezier(0.32,0.72,0.24,1)_both]")}
           >
             {status}
           </p>

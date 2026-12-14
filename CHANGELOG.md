@@ -292,3 +292,8 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `onFilterChange` ("Show only" buttons), `selectedTask` / `defaultSelectedTask` / `onSelectedTaskChange`, `labels`;
   the root takes HTML attributes. The progress bar is replaced by a focusable task grid (arrow keys move a cursor,
   Enter or click pins a task, a live region announces it) described by an "N of M done." line.
+- `CompactBreakdown`: `autoPlay`, `autoPlayInterval`, `onItemClick(id, item)`, `BreakdownItem.lightColor`,
+  `labels.share`; rows highlight on hover/focus and reorder with a 560 ms move.
+- `RunWindow`: `entrance` (opt-in fade-in of the status line). **Behaviour change:** the countdown rounds up, and the
+  status fades only when the run starts or finishes.
+- `ColorPicker`: the trigger is named through `aria-labelledby` (same accessible name).

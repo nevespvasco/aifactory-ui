@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent } from "react";
+import { useReducedMotion } from "motion/react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { ToggleGroup } from "radix-ui";
 import { cn } from "@/lib/cn";
@@ -12,6 +12,8 @@ export interface BreakdownItem {
   label: string;
   /** Colour of the bar segment and the row swatch. */
   color: string;
+  /** Colour in the light theme; defaults to `color`. */
+  lightColor?: string;
 }
 
 export interface BreakdownRange {
@@ -41,6 +43,8 @@ export interface CompactBreakdownLabels {
   summary: string;
   /** Screen-reader summary when the range has no delta. Placeholders: `{label}`, `{total}`. */
   summaryPlain: string;
+  /** Share of the highlighted row, shown after its label under the total. */
+  share: (percent: number) => string;
 }
 
 const defaultLabels: CompactBreakdownLabels = {
@@ -51,6 +55,7 @@ const defaultLabels: CompactBreakdownLabels = {
   largest: "Largest",
   summary: "{label}: {total}, {direction} {delta}% against the previous period",
   summaryPlain: "{label}: {total}",
+  share: (percent) => `· ${percent}%`,
 };
 
 export interface CompactBreakdownProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -82,9 +87,18 @@ export interface CompactBreakdownProps extends Omit<HTMLAttributes<HTMLElement>,
   duration?: number;
   /** Disables the range control. */
   disabled?: boolean;
+  /** Self-playing demo: steps through the ranges until the user picks one. Only when `value` is not set. */
+  autoPlay?: boolean;
+  /** Milliseconds each range stays selected while auto-playing. */
+  autoPlayInterval?: number;
+  /** Called when a row is clicked or activated with Enter / Space. */
+  onItemClick?: (id: string, item: BreakdownItem) => void;
 }
 
 const EMPTY_RANGE: BreakdownRange = { id: "", label: "", values: {} };
+const paint = (it: BreakdownItem): CSSProperties =>
+  ({ background: it.color, ...(it.lightColor ? { "--cb-light": it.lightColor } : {}) }) as CSSProperties;
+const LIGHT_PAINT = "light:bg-(--cb-light)!";
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 /** Tweens a record of numbers towards `target` whenever it changes. */
@@ -142,6 +156,9 @@ export function CompactBreakdown({
   footerLabel,
   duration = 880,
   disabled,
+  autoPlay = false,
+  autoPlayInterval = 2800,
+  onItemClick,
   className,
   ...rest
 }: CompactBreakdownProps) {
@@ -154,10 +171,51 @@ export function CompactBreakdown({
     onChange: (id) => id !== undefined && onValueChange?.(id),
   });
   const range = ranges.find((r) => r.id === selected) ?? ranges[0] ?? EMPTY_RANGE;
+  const [active, setActive] = useState<string | null>(null);
+  const picked = useRef(false);
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const rangesRef = useRef(ranges);
+  rangesRef.current = ranges;
+  useEffect(() => {
+    if (!autoPlay || value !== undefined || reduce || ranges.length < 2) return;
+    const timer = setInterval(() => {
+      if (picked.current || activeRef.current !== null) return;
+      setSelected((cur) => {
+        const list = rangesRef.current;
+        const i = list.findIndex((r) => r.id === cur);
+        return list[(i + 1) % list.length]?.id ?? cur;
+      });
+    }, autoPlayInterval);
+    return () => clearInterval(timer);
+  }, [autoPlay, autoPlayInterval, value, reduce, ranges.length, setSelected]);
   const values = useTweenedValues(range.values, duration, !reduce);
 
   const total = items.reduce((s, it) => s + (values[it.id] ?? 0), 0);
   const sorted = [...items].sort((a, b) => (range.values[b.id] ?? 0) - (range.values[a.id] ?? 0));
+  const activeItem = active === null ? undefined : items.find((it) => it.id === active);
+  const share = (id: string) => (total ? Math.round(((values[id] ?? 0) / total) * 100) : 0);
+
+  const listRef = useRef<HTMLUListElement>(null);
+  const tops = useRef(new Map<string, number>());
+  const order = sorted.map((it) => it.id).join("|");
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const next = new Map<string, number>();
+    for (const li of Array.from(list.children) as HTMLElement[]) {
+      const id = li.dataset.id ?? "";
+      next.set(id, li.offsetTop);
+      const prev = tops.current.get(id);
+      if (!reduce && prev !== undefined && prev !== li.offsetTop && li.animate) {
+        li.animate([{ transform: `translateY(${prev - li.offsetTop}px)` }, { transform: "none" }], {
+          duration: 560,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        });
+      }
+    }
+    tops.current = next;
+  }, [order, reduce]);
   const down = (range.delta ?? 0) < 0;
   const { rootRef, box } = useIndicator(range.id, ranges.length);
   const totalText = formatValue(items.reduce((s, it) => s + (range.values[it.id] ?? 0), 0));
@@ -180,6 +238,7 @@ export function CompactBreakdown({
             aria-label={t.range}
             onValueChange={(v) => {
               if (!v) return;
+              picked.current = true;
               setSelected(v);
             }}
             className="relative flex gap-1"
@@ -208,14 +267,16 @@ export function CompactBreakdown({
         </header>
 
         <div className="mt-[0.9375rem] flex items-center gap-2">
-          <span className="text-[1.5rem] font-medium leading-[29px] tracking-[-0.5px] text-white tabular-nums">{totalText}</span>
-          {range.delta !== undefined && (
+          <p className="m-0 text-[1.5rem] font-medium leading-[29px] tracking-[-0.48px] text-white tabular-nums">
+            {activeItem ? formatValue(values[activeItem.id] ?? 0) : totalText}
+          </p>
+          {range.delta !== undefined && !activeItem && (
             <span
               key={range.id}
               aria-hidden
               className={cn(
                 "inline-flex h-5 animate-[ui-pop_0.38s_cubic-bezier(0.22,1,0.36,1)_both] items-center gap-0.5 rounded-[5px] pl-1 pr-1.5 text-[0.75rem] font-medium tabular-nums [--pop-from:0.85]",
-                down ? "bg-[#ff6b5f]/14 text-[#ff6b5f]" : "bg-[#7dcf9f]/14 text-[#5fc88a]",
+                down ? "bg-[#ff6b5f]/14 text-[#ff6b5f]" : "bg-[#7dcf9f]/14 text-[#5fc88a] light:text-[#1e8a4f]",
               )}
             >
               {down ? <ArrowDown className="size-3" strokeWidth={2} /> : <ArrowUp className="size-3" strokeWidth={2} />}
@@ -223,36 +284,68 @@ export function CompactBreakdown({
             </span>
           )}
         </div>
-        <p className="m-0 mt-0.5 animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] text-[0.75rem] leading-4 text-muted [--in-blur:2px]">
-          {totalLabel ?? t.total}
-        </p>
-        <p className="sr-only text-[13px]">{summary}</p>
+        <span
+          key={activeItem?.id ?? ""}
+          className="mt-0.5 flex w-fit animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] items-center gap-1.5 text-[0.75rem] leading-4 text-muted tabular-nums [--in-blur:2px]"
+        >
+          {activeItem ? (
+            <>
+              <i aria-hidden className={cn("size-2 rounded-[2px]", activeItem.lightColor && LIGHT_PAINT)} style={paint(activeItem)} />
+              <span>{activeItem.label}</span>
+              <span>{t.share(share(activeItem.id))}</span>
+            </>
+          ) : (
+            (totalLabel ?? t.total)
+          )}
+        </span>
+        <p className="absolute m-0 size-px overflow-hidden whitespace-nowrap text-[13px] text-fg [clip:rect(0,0,0,0)]">{summary}</p>
 
         <div aria-hidden className="mt-4 flex h-[0.375rem] gap-[0.125rem]">
           {items.map((it, i) => (
             <span
               key={it.id}
-              className={cn("h-full min-w-[0.125rem]", i === 0 ? "rounded-[3px]" : "rounded-[1.5px]")}
-              style={{ background: it.color, flexGrow: Math.max(values[it.id] ?? 0, 0.0001), flexBasis: 0 }}
+              className={cn(
+                "h-full min-w-[0.125rem] [transition:opacity_0.16s_ease,transform_0.2s_cubic-bezier(0.22,1,0.36,1)]",
+                i === 0 ? "rounded-[3px]" : "rounded-[1.5px]",
+                activeItem && (active === it.id ? "[transform:scaleY(1.5)]" : "opacity-30"),
+                it.lightColor && LIGHT_PAINT,
+              )}
+              style={{ ...paint(it), flexGrow: Math.max(values[it.id] ?? 0, 0.0001), flexBasis: 0 }}
             />
           ))}
         </div>
 
-        <ul className="m-0 mt-[0.625rem] list-none p-0">
+        <ul ref={listRef} className="m-0 mt-[0.625rem] list-none p-0">
           {sorted.map((it) => {
             const v = values[it.id] ?? 0;
+            const on = active === it.id;
             return (
-              <motion.li
-                key={it.id}
-                layout={reduce ? false : "position"}
-                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                className="flex h-8 items-center text-[0.8125rem]"
-              >
-                <span aria-hidden className="mr-[0.625rem] size-2 rounded-[0.125rem]" style={{ background: it.color }} />
-                <span className="flex-1 truncate text-fg">{it.label}</span>
-                <span className="font-medium text-fg tabular-nums">{formatValue(v)}</span>
-                <span className="w-[2.75rem] text-right text-[0.75rem] text-muted tabular-nums">{total ? Math.round((v / total) * 100) : 0}%</span>
-              </motion.li>
+              <li key={it.id} data-id={it.id}>
+                <div
+                  tabIndex={0}
+                  aria-current={on || undefined}
+                  onMouseEnter={() => setActive(it.id)}
+                  onMouseLeave={() => setActive((cur) => (cur === it.id ? null : cur))}
+                  onFocus={() => setActive(it.id)}
+                  onBlur={() => setActive((cur) => (cur === it.id ? null : cur))}
+                  onClick={() => onItemClick?.(it.id, it)}
+                  onKeyDown={(e: KeyboardEvent) => {
+                    if (e.key !== "Enter" && e.key !== " ") return;
+                    e.preventDefault();
+                    onItemClick?.(it.id, it);
+                  }}
+                  className={cn(
+                    "-mx-2 flex h-8 cursor-default items-center rounded-[6px] px-2 text-[0.8125rem] outline-none [transition:background-color_0.09s_ease-out,opacity_0.16s_ease] focus-visible:ring-1 focus-visible:ring-white/30",
+                    on && "bg-white/4",
+                    activeItem && !on && "opacity-45",
+                  )}
+                >
+                  <i aria-hidden className={cn("mr-[0.625rem] size-2 rounded-[0.125rem]", it.lightColor && LIGHT_PAINT)} style={paint(it)} />
+                  <span className="flex-1 truncate leading-5 text-fg">{it.label}</span>
+                  <span className="font-medium leading-5 text-fg tabular-nums">{formatValue(v)}</span>
+                  <span className="w-[2.75rem] text-right text-[0.75rem] text-muted tabular-nums">{share(it.id)}%</span>
+                </div>
+              </li>
             );
           })}
         </ul>

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { fn } from "storybook/test";
 import { ColorPicker, type ColorPreset } from "./ColorPicker";
 
@@ -25,12 +25,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const DOT_AT = ["left-0.5 top-0.5", "left-[6.5px] top-0.5", "left-[11px] top-0.5", "left-[6.5px] top-[6.5px]", "left-0.5 top-[11px]", "left-[11px] top-[11px]"];
+const DOT_X = ["left-0.5", "left-[6.5px]", "left-[11px]"];
+const DOT_Y = ["top-0.5", "top-[6.5px]", "top-[11px]"];
+const DOT_OFF = new Set([3, 5, 7]);
 
 const Dots = ({ color }: { color: string }) => (
   <span aria-hidden className="relative block size-4">
-    {DOT_AT.map((at) => (
-      <i key={at} className={`absolute size-[3px] rounded-[1px] transition-colors duration-200 ${at}`} style={{ background: color }} />
+    {Array.from({ length: 9 }, (_, i) => (
+      <i
+        key={i}
+        className={`absolute size-[3px] rounded-[1px] transition-colors duration-200 ${DOT_X[i % 3]} ${DOT_Y[Math.floor(i / 3)]} ${DOT_OFF.has(i) ? "opacity-0" : ""}`}
+        style={{ background: color }}
+      />
     ))}
   </span>
 );
@@ -43,12 +49,12 @@ export const Overview: Story = {
     return (
       <section
         aria-label="Research agent"
-        className="mb-[218px] w-[420px] max-w-full rounded-[10px] bg-[#141416] ring-card"
+        className="mb-[218px] w-[420px] max-w-full rounded-[10px] bg-[#141416] ring-card light:bg-[#fff]"
       >
         <div className="flex h-16 items-center gap-3 pl-4 pr-3.5">
           <span
-            className="grid size-7 shrink-0 place-items-center rounded-[7px] transition-colors duration-200"
-            style={{ background: `color-mix(in srgb, ${color} 16%, transparent)` }}
+            className="grid size-7 shrink-0 place-items-center rounded-[7px] bg-[color-mix(in_srgb,var(--agent)_16%,transparent)] transition-colors duration-200 light:bg-[color-mix(in_srgb,var(--agent)_10%,transparent)]"
+            style={{ "--agent": color } as CSSProperties}
           >
             <Dots color={color} />
           </span>
@@ -63,7 +69,7 @@ export const Overview: Story = {
           <span>
             <b className="font-medium transition-colors duration-200" style={{ color }}>Research agent</b> finished “Competitor pricing”
           </span>
-          <span className="ml-auto text-faint">2m</span>
+          <span className="ml-auto text-faint light:text-[rgb(0_0_0/0.3)]">2m</span>
         </div>
       </section>
     );
