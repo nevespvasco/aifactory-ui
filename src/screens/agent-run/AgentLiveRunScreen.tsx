@@ -1,18 +1,16 @@
 /**
  * Screen: a live agent run: plan with step states, activity feed and a "needs your input" panel with a tracked-changes draft.
  * Reuses: screens/_layouts AppShell (via _shared/agent-app), screens/app-shell (ShellPromoCard, ShellProgressCard),
- * @/components/{button,spinner}, lucide-react. The timeline plays when `autoPlay` is set.
+ * @/components/spinner, lucide-react. The timeline plays when `autoPlay` is set.
  */
 import type { HTMLAttributes, ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
-import { Bell, Check, ChevronDown, ChevronRight, Ellipsis, Plus, Square } from "lucide-react";
+import { Bell, Check, ChevronDown, ChevronRight, Clock, Ellipsis, FileSpreadsheet, FileText, Image as ImageIcon, Play, Plus, Square } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { Button } from "@/components/button";
 import { Spinner } from "@/components/spinner";
 import { ShellProgressCard, ShellPromoCard, type ShellProgress, type ShellPromo } from "../app-shell/AppShellScreen";
 import { shellProgressProps, shellPromoProps, type ScreenShell } from "../_layouts";
-import { AgentApp, SectionLabel, useRunClock, type AgentNavGroup } from "../_shared/agent-app";
-import { PanelRight, X } from "lucide-react";
+import { AgentApp, AsidePanel, useRunClock, type AgentNavGroup } from "../_shared/agent-app";
 
 export interface RunStep {
   id: string;
@@ -24,8 +22,10 @@ export interface RunStep {
   seconds: number;
   /** Activity: marks of the tools used. */
   used: ReactNode[];
-  /** Activity: the live call shown while the step runs. */
-  call?: { name: string; query: string; ms: string };
+  /** Activity: seconds the tools took, shown after "Used n tools" (defaults to `seconds`). */
+  toolSeconds?: number;
+  /** Activity: the live call shown while the step runs (`ms` replaces the running timer). */
+  call?: { name: string; query: string; ms?: string };
 }
 export interface DraftPart {
   text: string;
@@ -45,10 +45,25 @@ export interface AgentLiveRunLabels {
   newTab: string;
   /** Accessible name of the panel toggle. */
   togglePanel: string;
-  /** Accessible name of the panel tab's "x". */
+  /** Accessible name of the panel tab's "x"; `{tab}` is replaced by the tab label. */
   closeTab: string;
+  /** Accessible name of the run-details panel and its resize handle. */
+  runDetails: string;
+  /** Accessible name of one tracked change: `removed` / `added` are the texts (either may be empty). */
+  suggestion: (index: number, total: number, removed: string, added: string) => string;
 }
-const defaultLabels: AgentLiveRunLabels = { done: "Done", of: "of", seconds: "s", more: "More", newTab: "New tab", togglePanel: "Toggle panel", closeTab: "Close tab" };
+const defaultLabels: AgentLiveRunLabels = {
+  done: "Done",
+  of: "of",
+  seconds: "s",
+  more: "Run options",
+  newTab: "New tab",
+  togglePanel: "Close run details",
+  closeTab: "Close {tab}",
+  runDetails: "Run details",
+  suggestion: (i, n, removed, added) =>
+    `Suggestion ${i} of ${n}: ${removed && added ? `replace “${removed}” with “${added}”` : removed ? `remove “${removed}”` : `add “${added}”`}. Press Y to accept, N to reject`,
+};
 
 export interface AgentLiveRunScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** App wiring of the sidebar: navigation (ids are the English nav labels), search, user, translated labels, `fluid`. */
@@ -102,6 +117,8 @@ export interface AgentLiveRunScreenProps extends Omit<HTMLAttributes<HTMLDivElem
   onMore?: () => void;
   /** Called by the "+" button of the panel. */
   onNewTab?: () => void;
+  /** Called with the change index and the choice when Y (accept) or N (reject) is pressed on a tracked change. */
+  onSuggestion?: (index: number, action: "accept" | "reject") => void;
   /** Called by the panel toggle (top right of the panel). */
   onTogglePanel?: () => void;
   /** Called when the panel tab's "x" is pressed; without it the "x" stays a plain glyph. */
@@ -110,23 +127,59 @@ export interface AgentLiveRunScreenProps extends Omit<HTMLAttributes<HTMLDivElem
   labels?: Partial<AgentLiveRunLabels>;
 }
 
-const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const LEAD = 0.46;
 
 /** Agent run screen. */
 export function AgentLiveRunScreen({
-  shell, className, workspace, nav, activeNav, promo, progress, crumbs, stopRun, source, title, uses, usesLabel, statLabels, cost, calls, planTitle, stepsWord, steps, running, activityTitle, usedTools, usingTools, aside, autoPlay, time, onStop, onAcceptAll, onRejectAll, onCrumbSelect, onMore, onNewTab, onTogglePanel, onCloseTab, labels, ...rest
+  shell, className, workspace, nav, activeNav, promo, progress, crumbs, stopRun, source, title, uses, usesLabel, statLabels, cost, calls, planTitle, stepsWord, steps, running, activityTitle, usedTools, usingTools, aside, autoPlay, time, onStop, onAcceptAll, onRejectAll, onSuggestion, onCrumbSelect, onMore, onNewTab, onTogglePanel, onCloseTab, labels, ...rest
 }: AgentLiveRunScreenProps) {
   const l = { ...defaultLabels, ...labels };
   const reduced = useReducedMotion();
   const t = useRunClock((autoPlay ?? true) && !reduced, time ?? 0);
-  const starts = steps.reduce<number[]>((acc, s, i) => [...acc, (acc[i] ?? 0) + (i ? steps[i - 1]!.seconds : 0)], []);
+  const starts = steps.reduce<number[]>((acc, _s, i) => [...acc, i ? acc[i - 1]! + steps[i - 1]!.seconds : LEAD], []);
   const state = (i: number) => (t >= starts[i]! + steps[i]!.seconds ? "done" : t >= starts[i]! ? "run" : "todo");
   const done = steps.filter((_, i) => state(i) === "done").length;
   const current = steps.findIndex((_, i) => state(i) === "run");
   const finished = done === steps.length;
   const shown = Math.min(done + 1, steps.length);
   const a = aside;
-  const stat = "flex flex-col gap-0.5";
+  const groups: { id: number; keep?: string; del?: string; ins?: string }[] = [];
+  a.draft.forEach((d, i) => {
+    const last = groups[groups.length - 1];
+    if (d.kind === "keep") groups.push({ id: i, keep: d.text });
+    else if (d.kind === "ins" && last && last.del !== undefined && last.ins === undefined) last.ins = d.text;
+    else groups.push({ id: i, [d.kind]: d.text });
+  });
+  const total = groups.filter((g) => g.keep === undefined).length;
+  let n = 0;
+  const chip = "inline-flex size-[21.3px] shrink-0 items-center justify-center rounded-[6px] bg-white [box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.12),0_1px_1.5px_rgb(0_0_0/0.08)] [&_svg]:size-[12.8px]";
+  const marks = (list: ReactNode[]) => <span className="flex">{list.map((u, k) => <span key={k} className={cn(chip, k > 0 && "-ml-[3.4px]")}>{u}</span>)}</span>;
+  const head = "flex h-[50px] items-center justify-between px-[16.2px] text-[13.77px]";
+  const cardPad = "-mx-[4.3px] rounded-[14.5px] bg-white/3";
+  const circle = "inline-flex size-[17px] shrink-0 items-center justify-center rounded-[53px]";
+  const focus = "outline-none focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:outline-[#4fb0fe]/60";
+  const fileIcon = (f: string) => (f.endsWith(".md") ? <FileText className="text-[#4fb0fe]" /> : f.endsWith(".csv") ? <FileSpreadsheet className="text-[#7dcf9f]" /> : <ImageIcon className="text-[#f06db5]" />);
+  const suggest = (g: { id: number; del?: string; ins?: string }) => {
+    const idx = ++n;
+    return (
+      <span
+        key={g.id}
+        role="button"
+        tabIndex={0}
+        aria-label={l.suggestion(idx, total, g.del ?? "", g.ins ?? "")}
+        onKeyDown={(e) => {
+          const k = e.key.toLowerCase();
+          if (k === "y") onSuggestion?.(idx - 1, "accept");
+          else if (k === "n") onSuggestion?.(idx - 1, "reject");
+        }}
+        className={cn("rounded-[4.3px]", focus)}
+      >
+        {g.del !== undefined && <del className="rounded-[4.3px] bg-[#ff6b5f]/14 px-[2.5px] text-white/46 decoration-[#ff6b5f]/60 [box-decoration-break:clone]">{g.del}</del>}
+        {g.ins !== undefined && <ins className={cn("rounded-[4.3px] bg-[#7dcf9f]/14 px-[2.5px] text-fg no-underline [box-decoration-break:clone]", g.del !== undefined && "ml-[1.7px]")}>{g.ins}</ins>}
+      </span>
+    );
+  };
   return (
     <AgentApp
       {...rest}
@@ -136,131 +189,142 @@ export function AgentLiveRunScreen({
       nav={nav}
       activeId={activeNav}
       asideWidth={368}
+      asideName={l.runDetails}
       sidebarFooter={<><ShellPromoCard promo={promo} {...shellPromoProps(shell)} /><ShellProgressCard p={progress} {...shellProgressProps(shell)} /></>}
-      header={
-        <div className="flex items-center gap-1.5 text-[0.875rem]">
-          {onCrumbSelect ? (
-            <button type="button" onClick={() => onCrumbSelect?.("runs")} className="text-muted transition-colors hover:text-fg">{crumbs.runs}</button>
-          ) : (
-            <span className="text-muted">{crumbs.runs}</span>
-          )}<span className="text-[#909096]">/</span>
-          <span className="font-medium text-fg">{crumbs.title}</span>
-          <span className="ml-1 inline-flex h-5 items-center rounded-md bg-info-bg px-1.5 text-[0.75rem] text-info">{finished ? l.done : crumbs.status}</span>
-        </div>
-      }
-      headerActions={
-        <>
-          <Button size="sm" variant="secondary" disabled={finished} leadingIcon={<Square className="!size-3 fill-current" />} onClick={onStop}>{stopRun}</Button>
-          <button type="button" aria-label={l.more} onClick={onMore} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><Ellipsis className="size-4" /></button>
-        </>
+      bar={
+        <header className="flex h-[51.2px] shrink-0 items-center justify-between gap-x-[8.5px] pl-[22.2px] pr-[13.65px] @max-[44rem]/main:h-auto @max-[44rem]/main:flex-wrap @max-[44rem]/main:gap-y-1.5 @max-[44rem]/main:py-1.5">
+          <div className="flex items-center gap-[8.5px] text-[13.77px]">
+            {onCrumbSelect ? (
+              <button type="button" onClick={() => onCrumbSelect?.("runs")} className={cn("inline-flex items-center gap-[7.7px] text-subtle transition-colors hover:text-fg", focus)}><Play className="size-[16.2px] stroke-[1.5]" />{crumbs.runs}</button>
+            ) : (
+              <span className="inline-flex items-center gap-[7.7px] text-subtle"><Play className="size-[16.2px] stroke-[1.5]" />{crumbs.runs}</span>
+            )}
+            <i className="not-italic text-faint">/</i>
+            <b className="font-medium text-fg">{crumbs.title}</b>
+            <span className="ml-[6px] inline-flex h-[18.8px] items-center gap-[6.8px] rounded-[1058px] bg-[#4fb0fe]/16 px-[6px] text-[12.71px] font-medium text-[#4fb0fe]"><span aria-hidden className="size-[6px] rounded-[53px] bg-[#4fb0fe]" />{finished ? l.done : crumbs.status}</span>
+          </div>
+          <div className="flex items-center gap-[6.8px]">
+            <button type="button" disabled={finished} onClick={onStop} className={cn("inline-flex h-[25.6px] items-center gap-[4.3px] rounded-[6px] bg-card pl-[6.8px] pr-[8.5px] text-[12.71px] font-medium text-fg ring-card transition-colors hover:bg-white/5 disabled:opacity-50", focus)}><Square className="size-[14.5px] fill-current text-white/50" /><span>{stopRun}</span></button>
+            <button type="button" aria-label={l.more} onClick={onMore} className={cn("inline-flex size-[29.9px] items-center justify-center rounded-md text-subtle transition-colors hover:bg-white/5 hover:text-fg", focus)}><Ellipsis className="size-[16.2px] stroke-[1.5]" /></button>
+          </div>
+        </header>
       }
       contentClassName="flex flex-col overflow-hidden"
       aside={
-        <div className="flex h-full flex-col">
-          <div className="flex h-10 shrink-0 items-center justify-between px-3">
-            <div className="flex items-center gap-1">
-              <span className="inline-flex h-[1.625rem] items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2 text-[0.875rem] text-fg">{a.tab}{onCloseTab ? <button type="button" aria-label={l.closeTab} onClick={onCloseTab} className="inline-flex"><X className="ml-1 size-3 text-[#909096]" /></button> : <X className="ml-1 size-3 text-[#909096]" />}</span>
-              <button type="button" aria-label={l.newTab} onClick={onNewTab} className="inline-flex size-6 items-center justify-center rounded text-muted hover:text-fg"><Plus className="size-4" /></button>
-            </div>
-            <button type="button" aria-label={l.togglePanel} onClick={onTogglePanel} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg"><PanelRight className="size-[1.125rem] stroke-[1.5]" /></button>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-[1.1875rem] pb-4">
-            <div className="flex flex-col items-center pb-2 pt-[2.125rem] text-center">
-              <span className="inline-flex size-[2.625rem] items-center justify-center rounded-xl bg-surface text-muted"><Bell className="size-5 stroke-[1.5]" /></span>
-              <div className="mt-4 text-[0.875rem] font-medium text-fg">{a.emptyTitle}</div>
-              <p className="mt-1 max-w-[13.125rem] text-[0.8125rem] leading-[1.1875rem] text-muted">{a.emptyText}</p>
-            </div>
-            <SectionLabel className="mt-[1.875rem]">{a.draftTitle}</SectionLabel>
-            <div className="mt-2 rounded-xl border border-line/60 bg-surface/60 p-3.5">
-              <div className="flex items-center gap-1.5 text-[0.78125rem] text-muted"><span className="inline-block size-3 rounded-[0.1875rem] bg-raised" />{a.draftMeta}</div>
-              <p className="mt-2 text-[0.875rem] leading-[1.375rem] text-fg">
-                {a.draft.map((d, i) => (
-                  <span key={i} className={cn(d.kind === "del" && "mx-[0.1875rem] rounded-[0.1875rem] bg-danger-bg/70 text-danger line-through decoration-danger/60", d.kind === "ins" && "mx-[0.1875rem] rounded-[0.1875rem] bg-success-bg text-success")}>{d.text}</span>
-                ))}
+        <AsidePanel
+          tab={a.tab}
+          tabIcon={<Bell />}
+          name={l.runDetails}
+          onClose={onCloseTab}
+          onTogglePanel={onTogglePanel}
+          labels={{ closeTab: l.closeTab, togglePanel: l.togglePanel }}
+          extra={<button type="button" aria-label={l.newTab} onClick={onNewTab} className={cn("ml-[1.7px] inline-flex size-[29.9px] items-center justify-center rounded-md text-subtle transition-colors hover:bg-white/5 hover:text-fg", focus)}><Plus className="size-[14.5px] stroke-[1.5]" /></button>}
+          className="px-[2.1px]"
+        >
+          <div className="mx-auto mt-[31.6px] flex size-[44.4px] items-center justify-center rounded-[12px] bg-white/6 text-subtle"><Bell className="size-[18.8px] stroke-[1.5]" /></div>
+          <p className="mt-[18.8px] text-center text-[13.77px] font-medium leading-[17px] text-white">{a.emptyTitle}</p>
+          <p className="mx-auto mt-[8.5px] max-w-[180px] text-center text-[13.77px] leading-[19.2px] text-subtle">{a.emptyText}</p>
+          <div className="mt-[54.6px] text-[12.71px] font-medium leading-[16.2px] text-subtle">{a.draftTitle}</div>
+          <div className="mt-[11.9px] rounded-[12.8px] bg-card ring-card">
+            <div className="px-[14.5px] pt-[14.5px]">
+              <div className="flex h-[17px] items-center gap-[6.8px] text-[12.71px] text-fg-soft"><FileText className="size-[17px] shrink-0 stroke-[1.5]" />{a.draftMeta}</div>
+              <p className="-mr-[8.5px] mt-[9px] mb-[16.6px] text-[13.24px] leading-[22.2px] text-fg">
+                {groups.map((g) => (g.keep !== undefined ? <span key={g.id}>{g.keep}</span> : suggest(g)))}
               </p>
-              <div className="mt-3 flex items-center justify-end gap-2">
-                <span className="mr-auto inline-flex h-5 min-w-5 items-center justify-center rounded bg-raised px-1 text-[0.75rem] text-muted">{a.changes}</span>
-                <Button size="sm" variant="ghost" onClick={onRejectAll}>{a.rejectAll}</Button>
-                <Button size="sm" variant="primary" onClick={onAcceptAll}>{a.acceptAll}</Button>
-              </div>
             </div>
-            <SectionLabel className="mt-5">{a.filesTitle}</SectionLabel>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {a.files.map((f) => <span key={f} className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-surface px-2 text-[0.8125rem] text-fg"><span className={cn("size-2.5 rounded-[0.125rem]", f.endsWith(".md") ? "bg-[#4c7be0]" : f.endsWith(".csv") ? "bg-[#3fa56b]" : "bg-[#c8458a]")} />{f}</span>)}
+            <div className="flex h-[47px] items-center gap-[8.5px] border-t-[0.5px] border-white/8 pl-[14.5px] pr-[8.5px]">
+              <span className="mr-auto inline-flex h-[21px] min-w-[20.5px] items-center justify-center rounded-[5px] bg-white/8 px-[7px] text-[12.71px] font-medium tabular-nums text-fg">{a.changes}</span>
+              <button type="button" onClick={onRejectAll} className={cn("h-[28.4px] rounded-[6px] bg-card px-[10.2px] text-[13.24px] font-medium text-white ring-card transition-colors hover:bg-white/5", focus)}>{a.rejectAll}</button>
+              <button type="button" onClick={onAcceptAll} className={cn("h-[28.4px] rounded-[6px] bg-white/90 px-[10.2px] text-[13.24px] font-medium text-card transition-colors hover:bg-white", focus)}>{a.acceptAll}</button>
             </div>
           </div>
-        </div>
+          <div className="mt-[22.9px] text-[12.71px] font-medium leading-[16.2px] text-subtle">{a.filesTitle}</div>
+          <div className="mt-[11px] flex flex-wrap gap-[6.8px]">
+            {a.files.map((f) => <button key={f} type="button" className={cn("inline-flex h-[27.3px] items-center gap-[6px] rounded-[6px] bg-white/6 pl-[7.7px] pr-[9.4px] text-[12.71px] text-fg [&_svg]:size-[12.8px] [&_svg]:stroke-[1.5]", focus)}>{fileIcon(f)}<span>{f}</span></button>)}
+          </div>
+        </AsidePanel>
       }
     >
       <div tabIndex={0} role="region" aria-label={title} className="min-h-0 flex-1 overflow-y-auto pb-8 outline-offset-[-0.125rem]">
-      <div className="mx-auto w-full max-w-[47.75rem] pt-5">
-        <div className="flex items-center gap-2 text-[0.84375rem] text-muted"><span className="inline-flex items-center gap-1.5 text-fg"><span className="size-3 rounded-full border border-line-strong" />{source.agent}</span>· {source.startedBy}</div>
-        <h1 className="mt-4 text-[1.625rem] font-medium leading-8 text-fg">{title}</h1>
-        <div className="mt-3 h-[0.125rem] w-full bg-line"><div className="h-full bg-info transition-[width] duration-500" style={{ width: `${(finished ? 1 : (done + 0.5) / steps.length) * 100}%`, minWidth: 148 }} /></div>
-        <div className="mt-4 flex items-center gap-2 text-[0.8125rem] text-muted">{usesLabel}<span className="ml-1 flex gap-1">{uses.map((u, i) => <span key={i} className="inline-flex size-[1.375rem] items-center justify-center rounded-md bg-surface [&_svg]:size-3.5">{u}</span>)}</span></div>
-        <div className="mt-5 grid grid-cols-4 gap-0">
-          <div className={stat}><span className="text-[0.8125rem] text-muted">{statLabels.steps}</span><span className="text-[0.9375rem] text-fg">{done} / {steps.length}</span></div>
-          <div className={stat}><span className="text-[0.8125rem] text-muted">{statLabels.calls}</span><span className="text-[0.9375rem] text-fg">{calls ?? 8}</span></div>
-          <div className={stat}><span className="text-[0.8125rem] text-muted">{statLabels.time}</span><span className="text-[0.9375rem] tabular-nums text-fg">{fmt(t)}</span></div>
-          <div className={stat}><span className="text-[0.8125rem] text-muted">{statLabels.cost}</span><span className="text-[0.9375rem] text-fg">{cost}</span></div>
-        </div>
-
-        <section className="mt-6 rounded-xl border border-line bg-surface" aria-label={planTitle}>
-          <div className="flex h-[2.8125rem] items-center justify-between px-4 text-[0.875rem]"><span className="flex items-center gap-2 text-fg"><ChevronDown className="size-3.5 text-[#909096]" />{planTitle}</span><span className="text-[0.8125rem] text-muted">{steps.length} {stepsWord}</span></div>
-          <ol className="px-4 pb-1 pt-1">
-            {steps.map((s, i) => {
-              const st = state(i);
-              const elapsed = st === "done" ? s.seconds : st === "run" ? t - starts[i]! : 0;
-              return (
-                <li key={s.id} className="flex items-start gap-3 py-[0.4375rem]">
-                  <span className="mt-1 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[0.6875rem] text-[#909096]">
-                    {st === "done" ? <Check className="size-3.5 rounded-full bg-info p-0.5 text-white" strokeWidth={3} /> : st === "run" ? <Spinner size={14} label="" className="text-info" /> : i + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className={cn("text-[0.9375rem] leading-5", st === "todo" ? "text-fg" : "text-fg")}>{s.title}</div>
-                    <div className="flex items-center gap-2 text-[0.8125rem] leading-[1.375rem] text-muted">{s.hint}<code className="rounded-[0.25rem] bg-raised px-1 font-mono text-[0.71875rem] leading-4 text-muted">{s.tool}</code></div>
-                  </div>
-                  {st !== "todo" && <span className="mt-0.5 text-[0.8125rem] tabular-nums text-muted">{elapsed.toFixed(1)}{l.seconds}</span>}
-                </li>
-              );
-            })}
-          </ol>
-          <div className="mx-4 flex h-10 items-center justify-between border-t border-line text-[0.8125rem] text-muted">
-            <span className="flex items-center gap-2">{finished ? <Check className="size-3.5" /> : <Spinner size={13} label="" className="text-info" />}<span className="text-fg">{running}</span> · {Math.min(shown, steps.length)}{` ${l.of} `}{steps.length}</span>
-            <span className="tabular-nums">{Math.floor(t)}{l.seconds}</span>
+        <div className="mx-auto w-full max-w-[864px] px-[50.3px] pt-[26.4px]">
+          <div className="flex items-center gap-[9.4px] text-[13.24px] text-subtle">
+            <span className="inline-flex size-[23px] items-center justify-center rounded-[7.7px] bg-white/6 text-fg"><FileText className="size-[14.5px] stroke-[1.5]" /></span>
+            <span className="inline-flex items-center gap-[8.5px]">{source.agent}<i className="not-italic text-faint">·</i>{source.startedBy}</span>
           </div>
-        </section>
+          <h1 className="mt-[12.8px] text-[23.3px] font-medium leading-[27.3px] tracking-[-0.466px] text-white">{title}</h1>
+          <div className="mt-[18.8px] h-[4.27px] w-full rounded-[1.7px] bg-white/6"><div className="h-full rounded-[1.7px] bg-[#4fb0fe] transition-[width] duration-[350ms]" style={{ width: `${((finished ? steps.length : done) / steps.length) * 100}%` }} /></div>
+          <div className="mt-[10.3px] flex items-center text-[12.71px] text-subtle"><span>{usesLabel}</span><span className="ml-[10.2px] flex gap-[6px]">{uses.map((u, i) => <span key={i} className={chip}>{u}</span>)}</span></div>
+          <dl className="mt-[18.7px] grid grid-cols-4 gap-x-[13.65px]">
+            {([[statLabels.steps, `${done} / ${steps.length}`], [statLabels.calls, String(calls ?? 8)], [statLabels.time, fmt(Math.round(t))], [statLabels.cost, cost]] as const).map(([k, v]) => (
+              <div key={k} className="flex flex-col gap-[3.4px]"><dt className="text-[12.71px] leading-[16.2px] text-subtle">{k}</dt><dd className="text-[15.89px] font-medium leading-[20.5px] tabular-nums text-fg">{v}</dd></div>
+            ))}
+          </dl>
 
-        <section className="mt-5 rounded-xl border border-line bg-surface pb-3" aria-label={activityTitle}>
-          <div className="flex h-10 items-center justify-between px-4 text-[0.875rem]"><span className="flex items-center gap-2 text-fg"><ChevronDown className="size-3.5 text-[#909096]" />{activityTitle}</span><span className="text-[0.8125rem] text-muted">{done}{` ${l.of} `}{steps.length}</span></div>
-          <ol className="flex flex-col gap-3 px-4">
-            {steps.map((s, i) => {
-              const st = state(i);
-              if (st === "todo") return null;
-              return (
-                <li key={s.id} className="flex gap-3">
-                  <span className="mt-1 inline-flex size-4 shrink-0 items-center justify-center">{st === "done" ? <Check className="size-3.5 text-muted" /> : <Spinner size={13} label="" className="text-info" />}</span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[0.875rem] leading-5 text-fg">{s.title}</div>
-                    {st === "done" && (
-                      <div className="mt-1.5 flex items-center gap-2 text-[0.8125rem] text-muted">
-                        <span className="flex">{s.used.map((u, k) => <span key={k} className="-ml-0.5 inline-flex size-5 items-center justify-center rounded-md bg-raised ring-2 ring-surface first:ml-0 [&_svg]:size-3">{u}</span>)}</span>
-                        {usedTools.replace("{n}", String(s.used.length))} · {s.seconds.toFixed(1)}{l.seconds} <ChevronRight className="size-3" />
-                      </div>
-                    )}
-                    {st === "run" && current === i && s.call && (
-                      <>
-                        <div className="mt-1.5 flex items-center gap-2 text-[0.8125rem] text-muted"><span className="flex">{s.used.map((u, k) => <span key={k} className="-ml-0.5 inline-flex size-5 items-center justify-center rounded-md bg-raised ring-2 ring-surface first:ml-0 [&_svg]:size-3">{u}</span>)}</span>{usingTools} · {(t - starts[i]!).toFixed(1)}{l.seconds} <ChevronDown className="size-3" /></div>
-                        <div className="mt-2 flex h-8 items-center gap-2 rounded-lg border border-line bg-[#161618] px-2.5 text-[0.8125rem]"><span className="inline-flex size-4 items-center justify-center rounded bg-info/30"><span className="size-1.5 rounded-full bg-info" /></span><span className="font-mono text-muted">{s.call.name}</span><span className="flex-1 text-fg">{s.call.query}</span><span className="tabular-nums text-muted">{s.call.ms}</span><span className="size-2 rounded-full bg-info" /></div>
-                      </>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      </div>
+          <section className={cn("mt-[31.6px]", cardPad)} aria-label={planTitle}>
+            <div className={head}><span className="flex items-center gap-[8.5px] font-medium text-fg"><ChevronDown className="size-[16.2px] stroke-[1.5] text-subtle" />{planTitle}</span><span className="text-[12.71px] tabular-nums text-subtle">{steps.length} {stepsWord}</span></div>
+            <ol className="mt-[6.3px] px-[16.2px]">
+              {steps.map((s, i) => {
+                const st = state(i);
+                const elapsed = st === "done" ? s.seconds : st === "run" ? t - starts[i]! : 0;
+                return (
+                  <li key={s.id} className="relative flex h-[55px] gap-[11.1px]">
+                    <span className={cn(circle, st === "done" ? "bg-[#4fb0fe] text-white" : "bg-surface", st === "todo" && "ring-inset")}>
+                      {st === "done" ? <Check className="size-[9.4px]" strokeWidth={3} /> : st === "run" ? <Spinner size={13} label="" className="text-[#4fb0fe]" /> : <span className="text-[10.07px] font-medium tabular-nums text-muted">{i + 1}</span>}
+                    </span>
+                    {i < steps.length - 1 && <span aria-hidden className="absolute left-[8.3px] top-[19.6px] h-[35.8px] w-[0.85px] bg-white/10" />}
+                    <div className="min-w-0 flex-1">
+                      <div className={cn("text-[13.77px] font-medium leading-[17px]", st === "todo" ? "text-fg-soft" : "text-fg")}>{s.title}</div>
+                      <div className="mt-[4.3px] flex items-center gap-[9.4px] text-[12.71px] leading-[16.2px] text-muted">{s.hint}<code className="rounded-[5px] bg-white/7 px-[3.4px] font-mono text-[11.66px] leading-[13.6px] text-fg-soft">{s.tool}</code></div>
+                    </div>
+                    {st !== "todo" && <span className={cn("self-start text-[12.71px] leading-[16.2px] tabular-nums", st === "run" ? "text-fg" : "text-muted")}>{elapsed.toFixed(1)}{l.seconds}</span>}
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="mx-[16.2px] flex h-[35px] items-end justify-between border-t-[0.5px] border-white/8 pb-[2.6px] text-[13.77px] text-muted">
+              <span className="flex items-center gap-[8.5px] tabular-nums">{finished ? <Check className="size-[14.5px] stroke-[1.5]" /> : <Spinner size={14} label="" className="text-[#4fb0fe]" />}<span>{running} · {shown} {l.of} {steps.length}</span></span>
+              <span className="text-[12.71px] tabular-nums text-faint">{Math.round(t)}{l.seconds}</span>
+            </div>
+            <div className="h-[16.2px]" />
+          </section>
+
+          <section className={cn("mt-[13.65px] pb-[16.2px]", cardPad)} aria-label={activityTitle}>
+            <div className={cn(head, "h-[47.8px]")}><span className="flex items-center gap-[8.5px] font-medium text-fg"><ChevronDown className="size-[16.2px] stroke-[1.5] text-subtle" />{activityTitle}</span><span className="text-[12.71px] tabular-nums text-subtle">{shown} {l.of} {steps.length}</span></div>
+            <ol className="-mt-[1.7px] flex flex-col px-[16.2px]">
+              {steps.map((s, i) => {
+                const st = state(i);
+                if (st === "todo") return null;
+                const secs = st === "done" ? (s.toolSeconds ?? s.seconds) : Math.max(0, t - starts[i]! - 0.2);
+                return (
+                  <li key={s.id} className="flex min-h-[85.3px] gap-[11.9px]">
+                    <span className={cn("inline-flex size-[17.9px] shrink-0 items-center justify-center rounded-[53px]", st === "done" ? "bg-white/8 text-fg" : "bg-surface ring-inset")}>
+                      {st === "done" ? <Check className="size-[11.9px] stroke-[1.5]" /> : <span className="text-[10.6px] font-medium tabular-nums text-subtle">{i + 1}</span>}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13.77px] font-medium leading-[17px] text-fg">{s.title}</div>
+                      <button type="button" className={cn("-ml-[6px] mt-[10.2px] flex h-[34px] items-center gap-[10.2px] rounded-[6px] pl-[7.7px] pr-[11px] text-[13.77px]", focus)}>
+                        {marks(st === "done" ? s.used : s.used.slice(0, 1))}
+                        <span className={cn("font-medium", st === "done" ? "text-fg" : "text-muted")}>{st === "done" ? usedTools.replace("{n}", String(s.used.length)) : usingTools}</span>
+                        <span className="-ml-[3.4px] tabular-nums text-faint">· {secs.toFixed(1)}{l.seconds}</span>
+                        {st === "done" ? <ChevronRight className="size-[12.8px] stroke-[1.5] text-fg" /> : <ChevronDown className="size-[12.8px] stroke-[1.5] text-fg" />}
+                      </button>
+                      {st === "run" && current === i && s.call && (
+                        <div className="mt-[6px] h-[46.9px] rounded-[10.2px] bg-card ring-card"><button type="button" className={cn("flex size-full items-center gap-[6.8px] rounded-[10.2px] pl-[14.5px] pr-[15.4px] pt-[2px] text-left text-[13.77px]", focus)}>
+                          {marks(s.used.slice(0, 1))}
+                          <code className="font-mono text-[12.71px] font-medium text-white">{s.call.name}</code>
+                          <span className="min-w-0 flex-1 truncate text-fg-soft">{s.call.query}</span>
+                          <Clock className="size-[17px] stroke-[1.5] text-muted" />
+                          <span className="ml-[-1.7px] text-[12.71px] tabular-nums text-muted">{s.call.ms ?? `${secs.toFixed(1)}${l.seconds}`}</span>
+                          <ChevronDown className="ml-[4.3px] size-[12.8px] stroke-[1.5] text-fg" />
+                        </button></div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        </div>
       </div>
     </AgentApp>
   );
