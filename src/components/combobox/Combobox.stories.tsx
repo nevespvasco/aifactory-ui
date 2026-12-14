@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Combobox, type ComboboxOption } from "./Combobox";
 
 const reviewers: ComboboxOption[] = [
@@ -41,7 +41,20 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/combobox-dark.mp4`). */
 export const Overview: Story = {
-  args: { defaultOpen: true },
+  render: (args) => {
+    const [open, setOpen] = useState(false);
+    useEffect(() => setOpen(true), []);
+    return (
+      <Combobox
+        {...args}
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          args.onOpenChange?.(next);
+        }}
+      />
+    );
+  },
   decorators: [(Story: () => ReactNode) => <div className="fixed inset-x-0 top-[56px] flex justify-center"><Story /></div>],
 };
 export const Closed: Story = {};

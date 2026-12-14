@@ -58,6 +58,7 @@ const templates: PromptLibraryTemplate[] = [
 ];
 
 const demo: PromptLibraryDemoStep[] = [
+  { at: 700, type: "select", id: "release" },
   { at: 4600, type: "fill", field: "product", text: "Relay", interval: 110 },
   { at: 5500, type: "fill", field: "version", text: "2.4", interval: 180 },
   {
@@ -97,7 +98,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/prompt-library-dark.mp4`): selects a template and types into its fields. */
-export const Overview: Story = { args: { demo, defaultSelectedId: "release" } };
+export const Overview: Story = { args: { demo, defaultSelectedId: "meeting" } };
 
 export const Default: Story = {};
 

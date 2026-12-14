@@ -10,8 +10,12 @@ export interface TokenBudgetModel {
   label: string;
   /** Legend swatch colour. */
   color: string;
+  /** Swatch colour in the light theme (defaults to `color`). */
+  lightColor?: string;
   /** Bar colour (defaults to `color` at reduced opacity). */
   barColor?: string;
+  /** Bar colour in the light theme (defaults to `lightColor` at reduced opacity, else `barColor`). */
+  lightBarColor?: string;
 }
 
 export interface TokenBudgetRun {
@@ -97,7 +101,7 @@ const HEAD = 10; // px above the limit line for over-budget bars
 const PLOT_LEFT = 32;
 const PLOT_W = 428;
 const DESIGN_W = 460;
-const PINK = "#f45cae";
+const PINK = "var(--tb-pink)";
 
 /** Per-run token chart against a budget line; new runs slide in from the right while `live`. Focus the chart (or click a bar) and use the arrow keys to see each run. */
 export function TokenBudget({
@@ -129,6 +133,7 @@ export function TokenBudget({
     setActiveIdState(id);
   };
   const tick = useRef(0);
+  const follow = useRef<number | null>(null);
   const [waited, setWaited] = useState(false);
   const ready = startDelay <= 0 || waited;
 
@@ -150,7 +155,12 @@ export function TokenBudget({
     const t = window.setInterval(() => {
       const i = tick.current++;
       const src = incoming[i % incoming.length];
-      setExtra((prev) => [...prev, { ...src, id: `${src.id}:${i}` }].slice(-(maxBars + 1)));
+      const id = `${src.id}:${i}`;
+      setExtra((prev) => [...prev, { ...src, id }].slice(-(maxBars + 1)));
+      if (follow.current !== null) {
+        setActiveIdState(id);
+        setPointerX(follow.current);
+      }
     }, interval);
     return () => window.clearInterval(t);
   }, [ready, live, incoming, interval, maxBars]);
@@ -169,16 +179,24 @@ export function TokenBudget({
   const activeModel = activeRun ? byId.get(activeRun.model) : undefined;
   const tipId = `${uid}-tip`;
 
-  const barFill = (m: TokenBudgetModel | undefined) => {
-    const c = m?.barColor ?? (m ? `color-mix(in srgb, ${m.color} 70%, transparent)` : "var(--color-muted)");
-    return c;
-  };
+  const barFill = (m: TokenBudgetModel | undefined) =>
+    m?.barColor ?? (m ? `color-mix(in srgb, ${m.color} 70%, transparent)` : "var(--color-muted)");
+  const barFillLight = (m: TokenBudgetModel | undefined) =>
+    m?.lightBarColor ?? (m?.lightColor ? `color-mix(in srgb, ${m.lightColor} 70%, transparent)` : barFill(m));
+
+  const streaming =
+    ready && live && !!incoming?.length && !(typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 
   const onPlotClick = (e: MouseEvent<HTMLDivElement>) => {
     if (!visible.length || activeId) return;
     const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / fit.scale + 1.5;
+    if (streaming) {
+      follow.current = x;
+      return;
+    }
     setActiveIdState(visible[visible.length - 1]!.id);
-    setPointerX((e.clientX - rect.left) / fit.scale + 1.5);
+    setPointerX(x);
   };
 
   const onPlotKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -191,17 +209,25 @@ export function TokenBudget({
     else if (e.key === "End") next = visible.length - 1;
     else if (e.key === "Escape") {
       if (activeId) e.stopPropagation();
+      follow.current = null;
       setActiveId(null);
       return;
     } else return;
     e.preventDefault();
+    follow.current = null;
     setActiveId(visible[next]!.id);
   };
 
   const tipX = pointerX ?? (activeIndex >= 0 ? PLOT_LEFT + BAR_W + activeIndex * STEP - 4 : 0);
 
   return (
-    <section {...rest} className={cn("@container w-full max-w-[31.25rem] rounded-[12px] bg-white/2 p-0.5 ring-inset-soft", className)}>
+    <section {...rest} className={cn(
+        "@container w-full max-w-[31.25rem] rounded-[12px] bg-white/2 p-0.5 ring-inset-soft [--tb-pink:#f45cae] light:[--tb-pink:#ee3e9e]",
+        className,
+      )}>
+      <style href="ui-token-budget-grow" precedence="default">
+        {"@keyframes ui-token-budget-grow{from{opacity:0;transform:scaleY(0.1)}}"}
+      </style>
       <header className="flex h-12 items-center gap-2.5 pl-3 pr-2.5">
         {icon != null && (
           <span aria-hidden className="flex size-7 items-center justify-center rounded-[8px] bg-card text-[#6fd398] ring-card [&_svg]:size-4 [&_svg]:stroke-2">
@@ -259,7 +285,10 @@ export function TokenBudget({
           aria-describedby={activeRun ? tipId : undefined}
           onClick={onPlotClick}
           onKeyDown={onPlotKey}
-          onBlur={() => setActiveId(null)}
+          onBlur={() => {
+            follow.current = null;
+            setActiveId(null);
+          }}
           className="relative mt-2 cursor-default outline-none"
           style={{ height: PLOT_H + HEAD, ...fit.style }}
         >
@@ -269,25 +298,35 @@ export function TokenBudget({
           <span className="absolute left-0 text-[10px] leading-3 tabular-nums text-white/28" style={{ top: HEAD + PLOT_H - 6 }}>
             0
           </span>
-          <div className="absolute top-0 overflow-hidden" style={{ left: PLOT_LEFT, width: PLOT_W, height: PLOT_H + HEAD }}>
-            <span className="absolute inset-x-0 h-px bg-[#f45cae]/55" style={{ top: HEAD }} />
+          <div
+            className="absolute top-0 overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_24px)]"
+            style={{ left: PLOT_LEFT, width: PLOT_W, height: PLOT_H + HEAD }}
+          >
+            <span className="absolute inset-x-0 h-px bg-[color-mix(in_srgb,var(--tb-pink)_55%,transparent)] light:bg-[color-mix(in_srgb,var(--tb-pink)_50%,transparent)]" style={{ top: HEAD }} />
             {shown.map((run, i) => {
               const slot = i - offset;
               const m = byId.get(run.model);
               const h = Math.max(2, Math.min((run.tokens / limit) * BAR_SCALE, PLOT_H + HEAD));
               const overH = run.tokens > limit ? Math.min(h - PLOT_H, h) : 0;
-              const fill = barFill(m);
+              const fill = "var(--tb-bar)";
               const dim = activeRun && run.id !== activeRun.id;
               return (
                 <span
                   key={run.id}
-                  onClick={() => slot >= 0 && setActiveId(run.id)}
-                  className="absolute bottom-0 origin-bottom animate-[ui-fade_0.52s_var(--ease-grow)_both,ui-grow-y_0.52s_var(--ease-grow)_both] rounded-[2.5px] transition-[left,opacity] duration-[620ms] ease-grow"
+                  onClick={(e) => {
+                    if (slot < 0) return;
+                    e.stopPropagation();
+                    follow.current = null;
+                    setActiveId(run.id);
+                  }}
+                  className="absolute bottom-0 origin-bottom animate-[ui-token-budget-grow_0.52s_var(--ease-grow)_both] rounded-[2.5px] transition-[left] duration-[620ms] ease-grow [--tb-bar:var(--tb-fill)] light:[--tb-bar:var(--tb-fill-light)]"
                   style={{
+                    ["--tb-fill" as string]: barFill(m),
+                    ["--tb-fill-light" as string]: barFillLight(m),
                     left: 5.5 + slot * STEP,
                     width: BAR_W,
                     height: h,
-                    opacity: slot < 0 ? 0 : dim ? 0.3 : slot === 0 && visible.length >= maxBars ? 0.45 : 1,
+                    opacity: dim ? 0.3 : 1,
                     animationDelay: extra.length ? "0ms" : `${Math.max(0, i - 2) * 22}ms`,
                     backgroundImage: overH
                       ? `repeating-linear-gradient(-30deg, ${PINK} 0 3px, transparent 3px 4.5px), linear-gradient(to top, ${fill}, ${fill})`
@@ -308,7 +347,7 @@ export function TokenBudget({
               style={{ left: Math.min(Math.max(tipX, 0), DESIGN_W - 154), top: -9 }}
             >
               <span className="flex items-center gap-1.5">
-                <i aria-hidden className="size-[7px] rounded-full not-italic" style={{ background: activeModel?.color }} />
+                <i aria-hidden className="size-[7px] rounded-[50%] bg-[var(--tb-swatch)] not-italic light:bg-[var(--tb-swatch-light)]" style={{ ["--tb-swatch" as string]: activeModel?.color, ["--tb-swatch-light" as string]: activeModel?.lightColor ?? activeModel?.color }} />
                 <span className="font-medium text-fg">{activeRun.label ?? text.run(activeIndex + 1)}</span>
                 {activeModel && <span className="text-subtle">· {activeModel.label}</span>}
               </span>
@@ -323,7 +362,11 @@ export function TokenBudget({
         <ul className="ml-8 mt-4 flex flex-wrap gap-x-4 gap-y-1">
           {models.map((m) => (
             <li key={m.id} className="flex items-center gap-1.5 text-xs leading-4 text-subtle">
-              <i aria-hidden className="size-2 rounded-[2px]" style={{ background: m.color }} />
+              <i
+                aria-hidden
+                className="size-2 rounded-[2px] bg-[var(--tb-swatch)] light:bg-[var(--tb-swatch-light)]"
+                style={{ ["--tb-swatch" as string]: m.color, ["--tb-swatch-light" as string]: m.lightColor ?? m.color }}
+              />
               {m.label}
             </li>
           ))}

@@ -321,3 +321,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `Dialog`: `modal={false}` now renders (the scrim is the dialog element); scrim and panel motion are the dialog's own
   keyframes, with light values.
 - `CitedAnswer`: other citations dim only while one is hovered; `labels.quoteFrom` defaults to "Quote from ".
+- `TokenBudget`: `TokenBudgetModel.lightColor`, `.lightBarColor`. While live, a click on the chart shows the next run's
+  tooltip at the pointer; the faded first bar is a left-edge mask.
+- `Combobox`: the portalled list carries the field's `data-theme` / `data-style`.

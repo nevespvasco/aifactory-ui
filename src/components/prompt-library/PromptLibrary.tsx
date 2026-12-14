@@ -113,10 +113,10 @@ export interface PromptLibraryProps extends Omit<HTMLAttributes<HTMLElement>, "o
 }
 
 const tagTones: Record<PromptLibraryTone, string> = {
-  blue: "bg-[#4d8dff]/14 text-[#90cdfe]",
-  purple: "bg-[#b98af0]/15 text-[#b98af0]",
-  yellow: "bg-[#e6c24d]/14 text-[#e6c24d]",
-  green: "bg-[#7dcf9f]/16 text-[#7dcf9f]",
+  blue: "bg-[#4d8dff]/14 text-[#90cdfe] light:bg-[#4d8dff]/10 light:text-[#0070d6]",
+  purple: "bg-[#b98af0]/15 text-[#b98af0] light:text-[#8a35d6]",
+  yellow: "bg-[#e6c24d]/14 text-[#e6c24d] light:text-[#8f6c00]",
+  green: "bg-[#7dcf9f]/16 text-[#7dcf9f] light:bg-[#7dcf9f]/10 light:text-[#1e8a4f]",
   neutral: "bg-fill text-muted",
 };
 
@@ -359,8 +359,8 @@ export function PromptLibrary({
             active === key
               ? "bg-surface [box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.12)]"
               : value
-                ? "bg-[#4d8dff]/14 [box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0)]"
-                : "bg-white/4 [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.12)] hover:bg-fill",
+                ? "bg-[#4d8dff]/14 [box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0)] light:bg-[#4d8dff]/7"
+                : "bg-white/4 [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.12)] hover:bg-fill light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.1)]",
           )}
           onMouseEnter={() => {
             window.clearTimeout(hoverTimer.current);
@@ -372,7 +372,7 @@ export function PromptLibrary({
           }}
         >
           <span className="inline-grid h-[22px]">
-            <span aria-hidden className={cn("invisible col-start-1 row-start-1 whitespace-pre pr-[1.5px]", value && "font-medium")}>
+            <span aria-hidden className={cn("invisible col-start-1 row-start-1 whitespace-pre", value ? "pr-px font-medium" : "pr-[2px]")}>
               {value || placeholder}
             </span>
             <input
@@ -480,7 +480,7 @@ export function PromptLibrary({
                         key={key}
                         className={cn(
                           "size-1.5 rounded-[1.5px] transition-colors duration-300",
-                          valueOf(key).trim() ? "bg-[#4fb0fe]" : "bg-fill",
+                          valueOf(key).trim() ? "bg-[#4fb0fe] light:bg-[#3c85e9]" : "bg-fill",
                         )}
                       />
                     ))}
@@ -496,7 +496,7 @@ export function PromptLibrary({
                 <div
                   role="region"
                   aria-label={previewLabel}
-                  className="mt-1 min-h-[4.75rem] rounded-[8px] bg-fill-faint px-3 py-2 text-[13px] leading-5 text-fg-soft ring-inset-soft"
+                  className="mt-1 min-h-[4.75rem] rounded-[8px] bg-fill-faint px-3 py-2 text-[13px] leading-5 whitespace-pre-wrap text-fg-soft ring-inset-soft"
                 >
                   {chunks.map((c, i) => ("text" in c ? <Fragment key={i}>{c.text}</Fragment> : renderField(c.key, "preview", c.tail)))}
                 </div>

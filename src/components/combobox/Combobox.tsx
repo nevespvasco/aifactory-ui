@@ -125,8 +125,11 @@ const Kbd = ({ children }: { children: ReactNode }) => (
   </kbd>
 );
 
-/** Spacer after the chips; its "+" fades out as soon as it appears. */
-function AddHint() {
+const KEYFRAMES =
+  "@keyframes ui-combobox-roll{from{opacity:0;transform:translateY(11.2px)}}@keyframes ui-combobox-chip{from{opacity:0;transform:scale(0.6)}20%{opacity:1}}";
+
+/** Spacer after the chips; its "+" (and the number just added) fades out as soon as it appears. */
+function AddHint({ count }: { count: number | null }) {
   const [faded, setFaded] = useState(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => setFaded(true));
@@ -135,9 +138,15 @@ function AddHint() {
   return (
     <li
       aria-hidden
-      className={cn("flex w-4 shrink-0 items-center justify-center text-muted transition-opacity duration-200 ease-[ease]", faded && "opacity-0")}
+      className={cn(
+        "relative flex h-6 w-4 shrink-0 items-center justify-center text-[13px] leading-4 text-muted transition-opacity duration-200 ease-[ease]",
+        faded && "opacity-0",
+      )}
     >
       +
+      {count !== null && (
+        <span className="absolute top-1 left-full h-4 animate-[ui-combobox-roll_0.3s_var(--ease-out-quint)_both] tabular-nums">{count}</span>
+      )}
     </li>
   );
 }
@@ -178,6 +187,15 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   const [listEl, setListEl] = useState<HTMLDivElement | null>(null);
   const [highlightTop, setHighlightTop] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [added, setAdded] = useState<{ key: number; count: number } | null>(null);
+  const [fieldEl, setFieldEl] = useState<HTMLDivElement | null>(null);
+  const [scope, setScope] = useState<{ theme?: string; style?: string }>({});
+  useLayoutEffect(() => {
+    setScope({
+      theme: fieldEl?.closest("[data-theme]")?.getAttribute("data-theme") ?? undefined,
+      style: fieldEl?.closest("[data-style]")?.getAttribute("data-style") ?? undefined,
+    });
+  }, [fieldEl, open]);
 
   const visible = useMemo(() => (query ? options.filter((o) => filter(o, query)) : options), [options, query, filter]);
   const enabled = visible.filter((o) => !o.disabled);
@@ -212,6 +230,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       const next = on ? value.filter((x) => x !== o.value) : [...value, o.value];
       setValue(next);
       announce(o, next, on);
+      if (!on) setAdded((prev) => ({ key: (prev?.key ?? 0) + 1, count: 1 }));
     } else {
       setValue(on ? [] : [o.value]);
       setQuery("");
@@ -283,6 +302,9 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   return (
     <Popover.Root open={open && !disabled} onOpenChange={setOpen}>
+      <style href="ui-combobox" precedence="default">
+        {KEYFRAMES}
+      </style>
       <div className={cn("relative flex w-[26.25rem] flex-col gap-1.5", className)} {...rest}>
         {label != null && (
           <label htmlFor={`${uid}-input`} className="ml-0.5 text-xs leading-4 font-medium text-fg-soft">
@@ -291,6 +313,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
         )}
         <Popover.Anchor asChild>
           <div
+            ref={setFieldEl}
             data-combobox-field={uid}
             data-open={open || undefined}
             data-disabled={disabled || undefined}
@@ -316,13 +339,11 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
                     transition={{ duration: 0.26, ease: EASE.quint }}
                     className="grid min-w-0"
                   >
-                    <span
-                      className="flex h-6 min-w-0 items-center gap-1.5 animate-[ui-pop_0.34s_var(--ease-out-quint)_both] overflow-hidden rounded-[6px] bg-fill pr-0.5 pl-1 whitespace-nowrap [--pop-from:0.6]"
-                    >
+                    <span className="flex h-6 min-w-0 animate-[ui-combobox-chip_0.34s_var(--ease-out-quint)_both] items-center gap-1.5 overflow-hidden rounded-[6px] bg-fill pr-0.5 pl-1 whitespace-nowrap">
                       {o.avatar !== null && (
                         <span
                           aria-hidden
-                          className="flex size-4 shrink-0 items-center justify-center rounded-[50%] bg-surface text-[7px] font-medium text-fg-soft [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08)]"
+                          className="flex size-4 shrink-0 items-center justify-center rounded-[50%] bg-surface text-[7px] font-medium tracking-[0.14px] text-fg-soft [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08)]"
                         >
                           {o.avatar ?? initials(o.label)}
                         </span>
@@ -341,7 +362,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
                   </motion.li>
                 ))}
               </AnimatePresence>
-              {selected.length > 0 && <AddHint />}
+              {selected.length > 0 && <AddHint key={added?.key ?? 0} count={added?.count ?? null} />}
             </ul>
             <input
               ref={ref}
@@ -388,12 +409,14 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
         <Popover.Content
           sideOffset={6}
           align="start"
+          data-theme={scope.theme}
+          data-style={scope.style}
           onOpenAutoFocus={(e) => e.preventDefault()}
           onCloseAutoFocus={(e) => e.preventDefault()}
           onInteractOutside={(e) => {
             if ((e.target as HTMLElement).closest(`[data-combobox-field="${CSS.escape(uid)}"]`)) e.preventDefault();
           }}
-          className="z-50 flex w-[var(--radix-popover-trigger-width)] flex-col overflow-hidden rounded-[10px] bg-surface [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)] outline-none data-[state=open]:animate-[ui-in_0.24s_var(--ease-out-quint)_both] data-[state=open]:[--in-scale:0.98] data-[state=open]:[--in-y:-4px]"
+          className="z-50 flex w-[var(--radix-popover-trigger-width)] flex-col overflow-hidden rounded-[10px] bg-surface [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.12),0_12px_28px_-10px_rgb(0_0_0/0.6)] light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.08),0_12px_28px_-10px_rgb(0_0_0/0.16),0_1px_2px_0_rgb(0_0_0/0.05)] outline-none data-[state=open]:animate-[ui-in_0.24s_var(--ease-out-quint)_both] data-[state=open]:[--in-scale:0.98] data-[state=open]:[--in-y:-4px]"
         >
           <div
             ref={setListEl}
@@ -471,7 +494,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           {!hideFooter && (
             <div className="flex h-8 shrink-0 items-center justify-between border-t border-white/8 px-3 text-xs text-muted">
               <span aria-live="polite" className="tabular-nums">
-                <span key={value.length} className="inline-block animate-[ui-in_0.3s_var(--ease-out-quint)_both] [--in-y:11.2px]">
+                <span key={value.length} className="inline-block animate-[ui-combobox-roll_0.3s_var(--ease-out-quint)_both]">
                   {value.length}
                 </span>
                 {` ${selectedLabel ?? t.selected}`}

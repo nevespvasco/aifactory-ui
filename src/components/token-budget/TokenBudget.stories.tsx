@@ -4,15 +4,15 @@ import { Database } from "lucide-react";
 import { TokenBudget, type TokenBudgetModel, type TokenBudgetRun } from "./TokenBudget";
 
 const models: TokenBudgetModel[] = [
-  { id: "opus", label: "Opus 5.5", color: "#6fd398" },
-  { id: "gpt", label: "GPT-5", color: "#3cc2f4" },
-  { id: "gemini", label: "Gemini Pro", color: "#b77cf5" },
-  { id: "haiku", label: "Haiku 5.5", color: "#f0c23a" },
+  { id: "opus", label: "Opus 5.5", color: "#6fd398", lightColor: "#5fc88a" },
+  { id: "gpt", label: "GPT-5", color: "#3cc2f4", lightColor: "#14b3f0" },
+  { id: "gemini", label: "Gemini Pro", color: "#b77cf5", lightColor: "#a651f0" },
+  { id: "haiku", label: "Haiku 5.5", color: "#f0c23a", lightColor: "#e8b000" },
 ];
 
 const seq: [string, number][] = [
   ["gemini", 160], ["opus", 153], ["opus", 172], ["opus", 150], ["gpt", 186], ["haiku", 64], ["haiku", 94], ["opus", 181],
-  ["opus", 144], ["haiku", 58], ["haiku", 114], ["opus", 211], ["opus", 217], ["opus", 308], ["gpt", 164], ["opus", 200],
+  ["opus", 144], ["haiku", 58], ["haiku", 114], ["opus", 211], ["opus", 217], ["opus", 308], ["gpt", 168], ["opus", 200],
   ["haiku", 131], ["gpt", 161], ["gpt", 136], ["gpt", 119], ["opus", 197], ["opus", 158], ["opus", 153], ["haiku", 100],
   ["opus", 211], ["opus", 164],
 ];
@@ -34,7 +34,6 @@ const meta = {
     incoming,
     live: true,
     interval: 2200,
-    startDelay: 300,
     maxBars: 26,
     actionLabel: "Open",
     onAction: fn(),
