@@ -5,37 +5,58 @@ import { AiAnswer, type AnswerBlock, type AnswerSource } from "./AiAnswer";
 import { AirbnbIcon, FlightsIcon, NotionIcon, SlackIcon, WikipediaIcon } from "../autonomy-dial/brandIcons";
 
 const sources: AnswerSource[] = [
-  { id: "notion", name: "Notion", icon: <NotionIcon />, title: "Offsite plan – shortlist and budget" },
-  { id: "slack", name: "Slack", icon: <SlackIcon />, title: "#team-offsite – who can make which dates" },
-  { id: "wikipedia", name: "Wikipedia", icon: <WikipediaIcon />, title: "Alfama – the oldest district of Lisbon" },
-  { id: "airbnb", name: "Airbnb", icon: <AirbnbIcon />, title: "Two linked houses in Alfama" },
-  { id: "flights", name: "Google Flights", icon: <FlightsIcon />, title: "Berlin and Munich to Lisbon, 14 May" },
-  { id: "notion-2", name: "Notion", icon: <NotionIcon />, title: "Offsite 2025 retro" },
+  {
+    id: "notion",
+    name: "Notion",
+    icon: <NotionIcon />,
+    title: "Offsite plan – shortlist and budget",
+    snippet: "Alfama and Baixa shortlisted; budget capped at €4,000 for the house.",
+  },
+  {
+    id: "slack",
+    name: "Slack",
+    icon: <SlackIcon />,
+    title: "#team-offsite – who can make which dates",
+  },
+  {
+    id: "wikipedia",
+    name: "Wikipedia",
+    icon: <WikipediaIcon />,
+    title: "Alfama – the oldest district of Lisbon",
+    snippet: "A walkable hillside district of narrow streets, miradouros and fado houses.",
+  },
+  {
+    id: "airbnb",
+    name: "Airbnb",
+    icon: <AirbnbIcon />,
+    title: "Two linked houses in Alfama, sleeps 14",
+    snippet: "Two adjacent houses with a shared terrace, €960 per night.",
+  },
+  {
+    id: "booking",
+    name: "Booking",
+    title: "Hotels in Baixa for 12 guests",
+    snippet: "Twelve rooms from €1,140 per night, breakfast included.",
+  },
+  {
+    id: "flights",
+    name: "Google Flights",
+    icon: <FlightsIcon />,
+    title: "BER and MUC → LIS, Thursday 14 May",
+  },
 ];
 
 const blocks: AnswerBlock[] = [
   {
     type: "paragraph",
-    content: [
-      "**Alfama** is the best fit for the 12-person offsite: walkable, quiet in the mornings and inside the budget you set ",
-      { cite: "Notion +1", sourceIds: ["notion", "notion-2"] },
-      ".",
-    ],
+    content: ["**Alfama** is the best fit for the 12-person offsite: walkable, quiet in the mornings and inside the budget you set ", { cite: "Notion +1", sourceIds: ["notion", "wikipedia"] }, "."],
   },
   {
     type: "list",
     items: [
       ["**Dates:** 14–16 May works for everyone, Jonas joins on day two ", { cite: "Slack", sourceIds: ["slack"] }, "."],
-      [
-        "**Stay:** two linked houses in Alfama come to €2,880 for three nights, about 20% less than the hotel ",
-        { cite: "Airbnb +1", sourceIds: ["airbnb", "notion"] },
-        ".",
-      ],
-      [
-        "**Flights:** direct flights from Berlin and Munich land before 10:30, so day one can start after lunch ",
-        { cite: "Google Flights", sourceIds: ["flights"] },
-        ".",
-      ],
+      ["**Stay:** two linked houses in Alfama come to €2,880 for three nights, about 20% less than the hotel ", { cite: "Airbnb +1", sourceIds: ["airbnb", "booking"] }, "."],
+      ["**Flights:** direct flights from Berlin and Munich land before 10:30, so day one can start after lunch ", { cite: "Google Flights", sourceIds: ["flights"] }, "."],
     ],
   },
   {
@@ -63,10 +84,15 @@ const meta = {
     onFeedback: fn(),
     onCitationClick: fn(),
     onSourceClick: fn(),
-    onShowAllSources: fn(),
     onRelatedSelect: fn(),
+    onFeedbackReason: fn(),
   },
-  argTypes: { status: { control: "inline-radio", options: ["reading", "writing", "done"] } },
+  argTypes: {
+    status: {
+      control: "inline-radio",
+      options: ["reading", "writing", "done"],
+    },
+  },
 } satisfies Meta<typeof AiAnswer>;
 
 export default meta;
@@ -121,6 +147,8 @@ export const Translated: Story = {
       copied: "Copiado",
       regenerate: "Gerar de novo",
       goodAnswer: "Boa resposta",
+      citation: (titles) => `Fonte: ${titles}`,
+      feedbackReasons: ["Pouco rigorosa", "Fonte errada", "Demasiado longa", "Desatualizada"],
       badAnswer: "Má resposta",
       stopped: "Interrompido",
     },

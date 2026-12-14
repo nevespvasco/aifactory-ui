@@ -139,3 +139,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `defaultSelectedAgent` / `onSelectedAgentChange`, `selectedStep` / `defaultSelectedStep` / `onSelectedStepChange`,
   `formatTaskCount`, `entrance`, new labels (`stepDone` kept, unused). Lanes and steps are buttons that open a detail
   panel.
+- `AiAnswer`: `AnswerSource.snippet`, `onFeedbackReason`, `labels.citation(titles)`, `labels.feedbackReasons`.
+  Thumbs-down shows reason chips; source cards are links; the "+N more" card is a button only with
+  `onShowAllSources`. Hovering a source lights its citing chips; hovering a chip opens a popover.
