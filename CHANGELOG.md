@@ -1,0 +1,109 @@
+# Changelog
+
+## Unreleased (0.7.0): pixel mirror of the reference
+
+Items are being rebuilt to match the reference at rest, in motion and on hover, focus and click (branch `mirror`).
+New props are optional and nothing was renamed or removed unless a line below says so. This list collects what changes
+for an app: new API, changed defaults, and behaviour that is different from 0.6.
+
+### Changed behaviour (check these when upgrading)
+
+- `Card`: no border any more; it is drawn with the `ring-card` hairline (box-shadow). Content inside moves up 1px.
+- `Kbd`: default key cap restyled.
+- `DropdownMenu`: default `sideOffset` is 6; new surface and enter/exit keyframes for every menu built on it.
+- `Dialog`: rebuilt to the reference's structure; props unchanged.
+- `Toaster`: default `duration` is 9000; no 300 ms announce delay; new toasts reflow the stack two frames after mount.
+- `OtpInput`: one text field drawn as cells (was one input per cell).
+- `TreeView`: default height 334.
+- `StepperForm`: only finished steps are buttons.
+- `ApprovalCard`: default `ctrlKey` label is "⌘".
+- `PromptLibrary`: a listbox, not a Radix ToggleGroup.
+- `Rating`: no hover preview.
+- `HoverCard`: the trigger is an `<a>`.
+- `ToggleGroup`: single-select items are `role=button` with `aria-pressed`.
+- `Tooltip`: opens on focus only after a keyboard press (programmatic focus no longer opens it). Hover unchanged.
+- `Popover`: the option list is native radios inside labels (was Radix RadioGroup); `onValueChange` timing unchanged.
+- `DecisionInbox`: `onDecide` fires at the click; `onDecisionsChange` now fires when the answered row has left
+  (`answeredDelay` + 460 ms). Uses its own buttons, not `Button`. Heading reads "1 needs your input" for one.
+- `NotificationStack`: cards move with CSS transitions (was motion layout animation).
+- `AgentRecap`: an approved or merged item stays in its column with a badge and Undo (was: moves to Done). Retry shows a
+  spinner and "Retrying…", then resolves after `retryMs`.
+- `DecisionTree`: pager dots are plain spans (no longer tab buttons); `labels.decision` / `decisionN` are unused.
+- `AgentTimeSplit`: the tick bar is `aria-hidden` (was `role="img"`); the per-stat labels carry the same information.
+- `DelegateBoard`: agent rows are no longer buttons (`labels.assignTo` unused); no hover preview of the suggested agent;
+  the demo pauses on focus inside the board (except on the Auto switch); `now` defaults to the clock at mount;
+  `formatTime` is `HH:MM`.
+- `AgentMetroMap`: chip names include the train's position; hovering or focusing a chip dims the other lines.
+- `IntegrationPicker`: `labels.statusNotConnected` is unused (no chip when not connected).
+- `JudgeBracket`: each match is one button; `labels.entrant` is unused. Default `startDelay` 1800.
+- `CostWaterfall`: rows are `treeitem`s; the metric switch is two buttons (was Radix ToggleGroup).
+- `ToolAccessMap`: tabs are plain buttons (was Radix ToggleGroup); cards are always buttons.
+- `EmailDraft`: Edit clears the tone selection (`onEdit` unchanged).
+- `ProgressTracker`: the story's auto-play stops at the first user click.
+- `ProfileMenu`: no grow-on-mount animation of the bar.
+- `PlanVsActual`: the run clock ticks in whole simulated seconds; `plannedDetail` / `tookDetail` / `runningDetail`
+  gained a trailing argument; a row's name includes its cost.
+- `AgentGraph`: a node's accessible name is a sentence ("Researcher, agent, working: …").
+
+### Changed defaults (labels, timing)
+
+- `ApprovalGates`: `previousGate` / `nextGate` read "Previous request" / "Next request"; `added` / `removed` read "Added:" / "Removed:".
+- `RateLimitPlanner`: `startTime` label is the run name.
+- `AgentFinder`: `agentsOf` is the title; `details` "Preview"; `thisAgent` "Information".
+- `CommandMenu`: footer shortcut `⌘ K`.
+- `ModelRouter`: `routingStrategy` "Strategy"; `fallBackFrom` / `fallBackTo` "If this model fails" / "Retry on"; `costCaption` "Blended cost".
+- `ModelUsage`: `usage` label "Model usage, This week".
+- `ReasoningSummary`: `signal` is the effort text; `timeline` takes `(title, phases)`.
+- `RewindBranches`: `liveBarPercent` unset by default; `contextValue` / `notStarted` copy.
+- `RerankList`: `stepMs` 300.
+- `SourceMap`: start / step 700 / 650 ms.
+- `RootCauseTree`: width 680, `startDelay` 1800.
+- `AgentWorkbench`: `activity` label "What it does".
+- `AgentInbox`: view labels "Board" / "List"; switch named "Layout"; durations "45s" under a minute.
+- `CostWaterfall`: `metric` "Measure by"; modes "Cost" / "Tokens"; `top` "Top".
+- `InlineDiff`: `labels.resolved` ends "N suggestions left."
+- `Breadcrumb`: `menuLabel` "More crumbs".
+
+### New API (all optional)
+
+- `ApprovalGates`: `ApprovalGate.steps`, `onApproveWithChanges(gate, note)`, labels for the note form and stopped run.
+- `AgentFinder`: `startDelayMs`; agent `summary`, `caption`, `subagents`, `model`, `modelIcon`, `tokens`; stat `dot`, `icon`.
+- `CommandMenu`: `animateIn`, item `plainIcon`, labels `command` / `commands`.
+- `AgentSequence`: `selected` / `defaultSelected` / `onSelectedChange`, `onParticipantSelect`, participant fields, message `at`, `labels`.
+- `PromptHistory`: `activeVersion` pair, `pendingDuration`, item `pixels` / `color` / `pending`, attachment `files`.
+- `RewindBranches`: `onAttemptSelect`, labels `laneRunning` / `laneDone`.
+- `RerankList`: `onChunkSelect`, `RerankChunk.source`, labels `sources` / `row`.
+- `ModelRouter`: `ModelRouterStrategy.vsLive`, `unsavedStatus`, `onRevert`.
+- `AgentConsensus`: `startAtResult`, `firstHoldMs`.
+- `ReasoningSummary`: `pauseOnInteract`, `openAgent` pair, `panel` pair, `sourcesMore`, `onPhaseClick`, step and agent fields.
+- `ModelUsage`: `vendor` pair, series `breakdown`, task `shares` / `values`.
+- `AgentFindings`: labels `showAll`, `nothingFound`.
+- `AgentMetroMap`: labels `line`, `panel`.
+- `SourceMap`: `defaultPaused`, `labels`.
+- `JudgeBracket`: labels for groups, matches and the panel.
+- `AgentTiming`: `labels`, `TimingLane.glyphOpacity`, `TimingHandoff.task`; hand-offs open a tooltip.
+- `AgentWorkbench`: `startDelayMs`, `open` / `onOpenChange`, `details` rows.
+- `RootCauseTree`: labels `treeLabel`, `evidence`, `itemLabel`, `failureLabel`.
+- `DelegateBoard`: `DelegateAgent.busyFor`, `onQueueItemClick`, labels `autoHint`, `assigned`.
+- `IntegrationPicker`: `Integration.tile`, `appTile`, label `disconnect`.
+- `MemoryGraph`: `onAssistantSelect`, labels `hub`, `memory`, `summary`.
+- `DecisionInbox`: `answeredDelay`.
+- `DecisionTree`: option `descriptionNote`, labels for picks and states.
+- `AgentActivityLog`: `firstDelay`, `ActivityTarget.href` / `onClick`, `ActivityEvent.kind`.
+- `AgentTimeSplit`: `highlightedSegmentId` pair, `statLabel`.
+- `CommitTrail`: branch menu (`branches`, `onBranchChange`, `menuOpen` pair), `openId` / `collapsedIds` pairs, commit
+  detail fields, `onCommitClick`, `onCopyHash`, `minHeight`, `labels`.
+- `GuardrailFunnel`: `tickSchedule`, `allowedIds` pair, stage `rangeValues` / `description`, labels.
+- `CostWaterfall`: step `prompt` / `response` / `gap`, `selectedId` pair, labels.
+- `ToolAccessMap`: agent `focus` / `tools`, tool `side` / `subtitle` / `history`, `entrance`, `openToolId` pair,
+  `onEditInput`, `onReplay`, labels.
+- `DecisionPipeline`: `runs` with `run` pair, `paused` pair, `selectedStep` pair, `startDelayMs`, `labels`; `steps` optional.
+- `AgentRecap`: `retryMs`, item `resolvedLabel`, labels `retrying` / `button` / `announce`.
+- `AgentGraph`: node `status` / `activity`, pulse `delay`, `startDelay`, labels.
+- `AgentInbox`: `onRetry`, `intro`, `autoPlayApprove`, item `retry`, `approval.startSeconds`, labels.
+- `MessageActions`: `copiedDuration`, `regenerateDuration`, `version` pair with `versionCount`, `noteReason`,
+  `onFeedback(reasons, note?)`, labels.
+- `InlineDiff`: `autoPlayDelay` takes one delay per step; `labels.resolvedAll`.
+- `IntegrationSettings`: `resultDelay`.
+- `Popover`: `closeOnFocusOutside`, `closeOnTriggerClick` (both default true).
+- `Breadcrumb`: `menuLabel`, `BreadcrumbExplorerLabels.menu`.
