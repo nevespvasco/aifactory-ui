@@ -36,7 +36,7 @@ import {
   Layers,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { AppShell, shellProgressProps, shellPromoProps, shellProps, translateNav, type AppNavSection, type ScreenShell } from "../_layouts";
+import { AppShell, shellProgressProps, shellPromoProps, shellProps, translateNav, useScreenLayout, type AppNavSection, type ScreenShell } from "../_layouts";
 import { ShellProgressCard, ShellPromoCard, type ShellProgress, type ShellPromo } from "../app-shell/AppShellScreen";
 
 const ic = "size-[1.125rem] stroke-[1.5]";
@@ -103,7 +103,7 @@ export interface AgentFrameProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
   asideWidth?: number;
   /** Accessible name of the aside ("Step"); its resize handle is "Resize step". `shell.labels` overrides both. */
   asideName?: string;
-  /** Drag handles on the sidebar and aside edges. Default true. */
+  /** Drag handles on the sidebar and aside edges. Default: off, or `ScreenLayoutProvider resizable`. */
   resizable?: boolean;
   /** Main card content. */
   children?: ReactNode;
@@ -112,7 +112,8 @@ export interface AgentFrameProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
 }
 
 /** Sidebar + main card (+ detail panel) used by every agent screen. */
-export function AgentFrame({ shell, brand, nav, activeId, footer, aside, asideWidth = 410, asideName, resizable = true, children, contentClassName, ...rest }: AgentFrameProps) {
+export function AgentFrame({ shell, brand, nav, activeId, footer, aside, asideWidth = 410, asideName, resizable, children, contentClassName, ...rest }: AgentFrameProps) {
+  const layout = useScreenLayout();
   return (
     <AppShell
       {...rest}
@@ -128,7 +129,7 @@ export function AgentFrame({ shell, brand, nav, activeId, footer, aside, asideWi
         )
       }
       labels={{ ...(asideName ? { details: asideName, resizeAside: `Resize ${asideName.toLowerCase()}` } : {}), ...shell?.labels }}
-      resizable={resizable}
+      resizable={resizable ?? layout.resizable ?? false}
       aside={aside}
       asideWidth={asideWidth}
       asideClassName="[background-image:linear-gradient(rgb(0_0_0/0.12),rgb(0_0_0/0.12))]"

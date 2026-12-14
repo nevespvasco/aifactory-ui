@@ -11,7 +11,7 @@ import {
   Search, Layers, Zap, ListTree, CalendarClock, ClipboardList, Cog, ListChecks, MessageCircle,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { AppShell, shellProps, translateNav, type AppNavSection, type AppShellProps, type ScreenShell } from "../_layouts";
+import { AppShell, shellProps, translateNav, useScreenLayout, type AppNavSection, type AppShellProps, type ScreenShell } from "../_layouts";
 
 const ic = "size-[1.125rem] stroke-[1.5]";
 const ICONS: Record<string, ReactNode> = {
@@ -78,8 +78,9 @@ export interface AgentAppProps extends Omit<AppShellProps, "brand" | "nav" | "us
 
 /** AppShell with the agent app's sidebar chrome and, optionally, a page header (`header` / `headerActions` inside a 56px bar, or a ready-made `bar`). */
 export function AgentApp({
-  shell, workspace, nav, userName = "Alex Morgan", mark, search = "Search…", header, headerActions, bar, asideName, resizable = true, labels, contentClassName, children, ...rest
+  shell, workspace, nav, userName = "Alex Morgan", mark, search = "Search…", header, headerActions, bar, asideName, resizable, labels, contentClassName, children, ...rest
 }: AgentAppProps) {
+  const layout = useScreenLayout();
   const top = header || headerActions;
   return (
     <AppShell
@@ -96,7 +97,7 @@ export function AgentApp({
       nav={translateNav(buildAgentNav(nav), shell)}
       searchPlaceholder={shell?.searchPlaceholder ?? search}
       labels={{ ...(asideName ? { details: asideName, resizeAside: `Resize ${asideName.toLowerCase()}` } : {}), ...shell?.labels, ...labels }}
-      resizable={resizable}
+      resizable={resizable ?? layout.resizable ?? false}
       asideClassName="[background-image:linear-gradient(rgb(0_0_0/0.12),rgb(0_0_0/0.12))]"
       contentClassName="overflow-hidden"
       {...rest}

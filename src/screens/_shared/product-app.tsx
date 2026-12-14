@@ -4,7 +4,7 @@
  * Reuses: screens/_layouts AppShell, screens/app-shell (ShellPromoCard, ShellProgressCard), lucide-react.
  */
 import type { ComponentType, ReactNode } from "react";
-import { AppShell, shellProgressProps, shellPromoProps, shellProps, translateNav, type AppNavSection, type AppShellProps, type ScreenShell } from "../_layouts";
+import { AppShell, shellProgressProps, shellPromoProps, shellProps, translateNav, useScreenLayout, type AppNavSection, type AppShellProps, type ScreenShell } from "../_layouts";
 import { ShellProgressCard, ShellPromoCard, type ShellProgress, type ShellPromo } from "../app-shell/AppShellScreen";
 
 export interface ProductNavItem {
@@ -58,6 +58,7 @@ export interface ProductAppProps extends Omit<AppShellProps, "brand" | "nav" | "
 
 /** AppShell preconfigured for the product screens. */
 export function ProductApp({ shell, workspace, nav, active, footer, userName = "Alex Morgan", children, ...rest }: ProductAppProps) {
+  const layout = useScreenLayout();
   return (
     <AppShell
       {...shellProps(
@@ -75,7 +76,7 @@ export function ProductApp({ shell, workspace, nav, active, footer, userName = "
           </>
         )
       }
-      resizable
+      resizable={layout.resizable}
       {...rest}
     >
       {children}

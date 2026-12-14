@@ -40,7 +40,7 @@ const preview: Preview = {
     },
     (Story, ctx) =>
       ctx.parameters.stage === "screen" && ctx.globals.fluid ? (
-        <ScreenLayoutProvider fluid>
+        <ScreenLayoutProvider fluid resizable>
           <div style={{ height: "100vh" }} data-theme={ctx.globals.theme} data-style={ctx.globals.style}>
             <Story />
           </div>
@@ -51,7 +51,13 @@ const preview: Preview = {
         </div>
       ) : (
         <div className={ctx.parameters.stage === "screen" ? "ui-stage ui-stage--screen" : "ui-stage"} data-theme={ctx.globals.theme} data-style={ctx.globals.style}>
-          <Story />
+          {ctx.parameters.stage === "screen" ? (
+            <ScreenLayoutProvider resizable>
+              <Story />
+            </ScreenLayoutProvider>
+          ) : (
+            <Story />
+          )}
         </div>
       ),
   ],
