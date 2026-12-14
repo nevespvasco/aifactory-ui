@@ -24,7 +24,8 @@ const variants: Record<IconButtonVariant, string> = {
     "bg-[#1b1b1e] text-white/45 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)] " +
     "hover:text-white/90 hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)] " +
     "aria-pressed:bg-white/9 aria-pressed:text-white/90 aria-pressed:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)] " +
-    "light:bg-surface light:text-fg-soft light:shadow-[0_0_0_1px_rgb(255_255_255/0.07),0_1px_2px_rgb(0_0_0/0.3)] light:hover:shadow-[0_0_0_1px_rgb(255_255_255/0.07),0_1px_2px_rgb(0_0_0/0.3)] light:hover:bg-raised light:hover:text-fg light:aria-pressed:bg-raised light:aria-pressed:text-fg light:aria-pressed:shadow-[0_0_0_1px_rgb(255_255_255/0.07),0_1px_2px_rgb(0_0_0/0.3)]",
+    "light:bg-surface light:text-muted light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_1px_-1px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.05)] light:hover:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_1px_-1px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.05)] " +
+    "light:hover:bg-raised light:hover:text-fg light:aria-pressed:bg-raised light:aria-pressed:text-fg light:aria-pressed:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_1px_-1px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.05)]",
   ghost:
     "text-white/45 hover:bg-white/6 hover:text-white/90 aria-pressed:bg-white/9 aria-pressed:text-white/90 aria-pressed:hover:bg-white/6 " +
     "light:text-muted light:hover:bg-raised light:hover:text-fg light:aria-pressed:bg-raised light:aria-pressed:text-fg light:aria-pressed:hover:bg-raised",
@@ -63,7 +64,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       )}
       {...props}
     >
-      <span data-slot="icon" className="inline-flex items-center justify-center transition-colors">
+      <span data-slot="icon" className="inline-flex items-center justify-center">
         {loading ? (
           <span aria-hidden className="size-3 animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />
         ) : (

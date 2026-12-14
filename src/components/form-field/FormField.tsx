@@ -86,33 +86,33 @@ export function FormField({
 
   return (
     <div className={cn("flex flex-col", disabled && "opacity-50", className)} data-invalid={error ? "" : undefined}>
-      <label htmlFor={id} className="mb-2 flex items-baseline gap-1.5 text-[13px] leading-4 font-medium text-[#ececec]">
+      <label htmlFor={id} className="mb-2 flex items-baseline gap-1.5 text-[13px] leading-4 font-medium text-white/92 light:text-fg">
         <span>
           {label}
           {required && (
-            <span aria-hidden className="ml-0.5 font-normal text-[#808081]">
+            <span aria-hidden className="ml-0.5 font-normal text-muted">
               *
             </span>
           )}
         </span>
-        {optionalLabel && <span className="text-xs font-normal leading-[15px] text-[#808081]">{optionalLabel}</span>}
+        {optionalLabel && <span className="text-xs font-normal leading-[15px] text-muted">{optionalLabel}</span>}
       </label>
       {control}
       {(hasMsg || hasCount) && (
         <div className="mt-1.5 flex items-start gap-3 text-xs leading-[15px]">
           {error ? (
-            <p key="error" id={msgId} role="alert" className={cn("text-[#ff8a7a]", play && msg)}>
+            <p key="error" id={msgId} role="alert" className={cn("text-[#ff8a7a] light:text-danger", play && msg)}>
               {error}
             </p>
           ) : hint ? (
-            <p key="hint" id={msgId} className={cn("text-[#808081]", play && msg)}>
+            <p key="hint" id={msgId} className={cn("text-muted", play && msg)}>
               {hint}
             </p>
           ) : (
             <p aria-hidden className={cn("flex-1", play && msg)} />
           )}
           {hasCount && (
-            <span aria-live="polite" className={cn("ml-auto tabular-nums", over ? "text-[#ff8a7a]" : "text-[#5b5b5c]")}>
+            <span aria-live="polite" className={cn("ml-auto tabular-nums", over ? "text-[#ff8a7a] light:text-danger" : "text-white/30")}>
               {count}
               {maxCount !== undefined && `/${maxCount}`}
             </span>
@@ -124,10 +124,13 @@ export function FormField({
 }
 
 const control =
-  "w-full rounded-[7px] bg-[#1c1c1e] px-[9px] text-[13px] text-[#e8e8e9] placeholder:text-subtle outline-none " +
-  "[box-shadow:0_0_0_var(--rw,0.5px)_var(--rc,rgb(255_255_255/0.14)),0_1px_2px_rgb(0_0_0/0.4)] [transition:box-shadow_0.14s_ease] " +
+  "w-full rounded-[7px] bg-[#1c1c1e] px-[10px] text-[13px] text-fg placeholder:text-subtle outline-none " +
+  "[box-shadow:0_0_0_var(--rw,0.5px)_var(--rc,rgb(255_255_255/0.14)),var(--drop,0_1px_2px_rgb(0_0_0/0.4))] [transition:box-shadow_0.14s_ease] " +
   "hover:[--rc:rgb(255_255_255/0.2)] focus-visible:[--rc:rgb(255_255_255/0.3)] focus-visible:[--rw:1px] " +
   "aria-[invalid=true]:[--rc:rgb(255_107_95/0.5)] aria-[invalid=true]:[--rw:1px] " +
+  "light:bg-surface light:[--rc:rgb(0_0_0/0.08)] light:[--drop:0_1px_1px_-1px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.05)] " +
+  "light:hover:[--rc:rgb(0_0_0/0.14)] light:focus-visible:[--rc:rgb(0_0_0/0.3)] " +
+  "light:aria-[invalid=true]:[--rc:rgb(240_68_56/0.55)] light:aria-[invalid=true]:[--drop:0_1px_2px_rgb(0_0_0/0.05)] " +
   "disabled:cursor-not-allowed";
 
 /** Single-line text control styled for `FormField`. */
@@ -151,7 +154,7 @@ export interface FieldSelectProps extends SelectHTMLAttributes<HTMLSelectElement
 }
 
 const chevron =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8e8f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")";
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-opacity='0.4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")";
 
 /** Native select styled for `FormField`. */
 export const FieldSelect = forwardRef<HTMLSelectElement, FieldSelectProps>(function FieldSelect(
@@ -162,7 +165,7 @@ export const FieldSelect = forwardRef<HTMLSelectElement, FieldSelectProps>(funct
     <div className={wrapperClassName}>
       <select
         ref={ref}
-        style={{ backgroundImage: chevron, backgroundRepeat: "no-repeat", backgroundPosition: "right 11px center", backgroundSize: "12px", ...style }}
+        style={{ backgroundImage: chevron, backgroundRepeat: "no-repeat", backgroundPosition: "right 10px center", backgroundSize: "12px", ...style }}
         className={cn(control, "h-8 cursor-pointer appearance-none pr-8", className)}
         {...props}
       >
@@ -180,7 +183,7 @@ export interface FormCardProps {
 /** Sunken card that stacks fields with the recording's spacing. */
 export function FormCard({ children, className }: FormCardProps) {
   return (
-    <div className={cn("flex w-[360px] flex-col gap-[19px] rounded-[10px] bg-[#141416] px-5 pb-[21px] pt-[22px] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)]", className)}>
+    <div className={cn("flex w-[360px] flex-col gap-[19px] rounded-[10px] bg-[#141416] px-5 pb-[21px] pt-[22px] ring-card light:bg-surface", className)}>
       {children}
     </div>
   );

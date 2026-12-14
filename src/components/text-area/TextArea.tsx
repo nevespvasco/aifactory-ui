@@ -139,19 +139,21 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
     <div className={cn("flex w-full flex-col", className)}>
       <label
         htmlFor={areaId}
-        className={cn(hideLabel ? "sr-only" : "mb-2 flex items-baseline gap-1.5 text-[13px] font-medium leading-4 text-[#ececec]")}
+        className={cn(hideLabel ? "sr-only" : "mb-2 flex items-baseline gap-1.5 text-[13px] font-medium leading-4 text-white/92 light:text-fg")}
       >
         {label}
         {optional ? (
-          <span className="text-xs font-normal leading-[15px] text-[#808081]">{typeof optional === "string" ? optional : text.optional}</span>
+          <span className="text-xs font-normal leading-[15px] text-muted">{typeof optional === "string" ? optional : text.optional}</span>
         ) : null}
       </label>
       <div
         className={cn(
-          "relative rounded-[8px] bg-[#1c1c1e] [box-shadow:0_0_0_var(--rw)_var(--rc),0_1px_2px_rgb(0_0_0/0.4)] [--rw:0.5px] [transition:box-shadow_0.14s_ease]",
+          "relative rounded-[8px] bg-[#1c1c1e] [box-shadow:0_0_0_var(--rw)_var(--rc),var(--drop)] [--rw:0.5px] [--drop:0_1px_2px_rgb(0_0_0/0.4)] [transition:box-shadow_0.14s_ease]",
+          "light:bg-surface light:[--drop:0_1px_1px_-1px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.05)]",
           error
             ? "[--rc:var(--color-danger-line)] focus-within:[--rc:var(--color-danger-strong)] focus-within:[--rw:1px]"
-            : "[--rc:rgb(255_255_255/0.14)] hover:[--rc:rgb(255_255_255/0.2)] focus-within:[--rc:rgb(255_255_255/0.3)] focus-within:[--rw:1px]",
+            : "[--rc:rgb(255_255_255/0.14)] hover:[--rc:rgb(255_255_255/0.2)] focus-within:[--rc:rgb(255_255_255/0.3)] focus-within:[--rw:1px] " +
+              "light:[--rc:rgb(0_0_0/0.08)] light:hover:[--rc:rgb(0_0_0/0.14)] light:focus-within:[--rc:rgb(0_0_0/0.3)]",
           disabled && "opacity-50",
         )}
       >
@@ -179,7 +181,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
             }
           }}
           className={cn(
-            "block w-full resize-none rounded-[8px] bg-transparent px-2.5 py-[7px] text-[13px] leading-5 text-[#e8e8e9] outline-none",
+            "block w-full resize-none rounded-[8px] bg-transparent px-2.5 py-[7px] text-[13px] leading-5 text-fg outline-none",
             "[transition:height_0.3s_var(--ease-out-quint)] placeholder:text-faint",
             expandable && "pr-9",
           )}
@@ -214,14 +216,14 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
               {error}
             </p>
           ) : hint ? (
-            <p id={`${areaId}-hint`} className={cn("text-[#808081]", play && msg)}>
+            <p id={`${areaId}-hint`} className={cn("text-muted", play && msg)}>
               {hint}
             </p>
           ) : (
             <span />
           )}
           {showCount && maxLength ? (
-            <span className={cn("shrink-0 tabular-nums", over ? "text-[#e5776e]" : "text-[#5b5b5c]")} aria-live="polite">
+            <span className={cn("shrink-0 tabular-nums", over ? "text-[#e5776e]" : "text-white/30")} aria-live="polite">
               {count(current.length)}/{count(maxLength)}
             </span>
           ) : null}

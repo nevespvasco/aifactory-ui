@@ -18,6 +18,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   iconOnly?: boolean;
   /** Shows a spinner in place of the leading icon, dims the label and ignores clicks. The button stays focusable (`aria-disabled`, not `disabled`), so keyboard focus survives the wait. */
   loading?: boolean;
+  /** Text announced to screen readers while `loading` (a polite live region inside the button); the visible label stays. */
+  loadingLabel?: ReactNode;
   /** Render as the child element (e.g. a link) instead of a `<button>`. */
   asChild?: boolean;
   /**
@@ -41,17 +43,18 @@ const variants: Record<ButtonVariant, string> = {
     "light:bg-solid light:text-solid-fg light:hover:bg-solid-hover",
   secondary:
     "bg-[#1c1c1e] text-white/90 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)] hover:[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.4)] [--btn-icon:rgb(255_255_255/0.5)] " +
-    "light:bg-surface light:text-fg light:shadow-button light:hover:shadow-button light:hover:bg-raised light:[--btn-icon:var(--color-fg-soft)]",
+    "light:bg-surface light:text-black light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_1px_-1px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.05)] " +
+    "light:hover:bg-raised light:hover:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_1px_-1px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.05)] light:[--btn-icon:rgb(0_0_0/0.45)]",
   ghost:
     "text-white/62 hover:bg-white/6 hover:text-white/90 [--btn-icon:rgb(255_255_255/0.5)] hover:[--btn-icon:rgb(255_255_255/0.9)] " +
-    "light:text-muted light:hover:bg-raised light:hover:text-fg light:[--btn-icon:currentColor] light:hover:[--btn-icon:currentColor]",
-  danger: "bg-[#3e2a2a] text-[#ff8a7a] hover:bg-[#4a3030] light:bg-danger-bg light:text-danger light:hover:bg-danger-bg-hover",
+    "light:text-fg-soft light:hover:bg-raised light:hover:text-fg light:[--btn-icon:rgb(0_0_0/0.45)] light:hover:[--btn-icon:currentColor]",
+  danger: "bg-[#3e2a2a] text-[#ff8a7a] hover:bg-[#4a3030] light:bg-[rgb(240_68_56/0.08)] light:text-danger light:hover:bg-danger-bg-hover",
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-7 gap-[5px] px-[9px] text-sm [&_svg]:size-4 [--btn-icon-edge:-2.5px] [--in-y:4px]",
-  md: "h-8 gap-[6.5px] px-[11.5px] text-[0.9375rem] [&_svg]:size-[18.5px] [--btn-icon-edge:-2px] [--in-y:5px]",
-  lg: "h-[37px] gap-[7px] px-[13.75px] text-[0.9375rem] [&_svg]:size-[18.5px] [--btn-icon-edge:-2px] [--in-y:5px]",
+  sm: "h-[27.5px] gap-[5px] px-[9px] text-[13.8px] [&_svg]:size-4 [--btn-icon-edge:-2.5px] [--in-y:4px]",
+  md: "h-8 gap-[6.5px] px-[11.5px] text-[14.95px] [&_svg]:size-[18.5px] [--btn-icon-edge:-2px] [--in-y:5px]",
+  lg: "h-[37px] gap-[7px] px-[13.75px] text-[14.95px] [&_svg]:size-[18.5px] [--btn-icon-edge:-2px] [--in-y:5px]",
 };
 
 const labelLeading: Record<ButtonSize, string> = { sm: "leading-[18.5px]", md: "leading-[23px]", lg: "leading-[23px]" };
@@ -59,6 +62,11 @@ const labelLeading: Record<ButtonSize, string> = { sm: "leading-[18.5px]", md: "
 const iconSizes: Record<ButtonSize, string> = { sm: "size-7 px-0", md: "size-8 px-0", lg: "size-[37px] px-0" };
 
 const LABEL_IN = "animate-[ui-in_0.48s_cubic-bezier(0.25,1,0.5,1)_both] [--in-blur:3px]";
+const LABEL_BUSY =
+  "relative overflow-hidden text-[color-mix(in_srgb,currentColor_50%,transparent)] " +
+  "after:pointer-events-none after:absolute after:inset-0 after:bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.18),transparent)] " +
+  "after:animate-[ui-button-sweep_0.48s_cubic-bezier(0.25,1,0.5,1)_both] light:after:bg-[linear-gradient(90deg,transparent,rgb(0_0_0/0.08),transparent)]";
+const SWEEP_KEYFRAMES = "@keyframes ui-button-sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}";
 const ICON_IN = "animate-[ui-in_0.52s_cubic-bezier(0.25,1,0.5,1)_both] [--in-y:0px] [--in-scale:0.7] [--in-blur:2px]";
 
 function contentKey(node: ReactNode): string {
@@ -95,6 +103,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     trailingIcon,
     iconOnly,
     loading,
+    loadingLabel,
     asChild,
     animateOnMount = false,
     className,
@@ -108,7 +117,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 ) {
   const Comp = asChild ? Slot.Root : "button";
   const spinner = (
-    <span aria-hidden className="size-3.5 animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden className="animate-[spin_0.9s_linear_infinite]">
+      <circle cx="12" cy="12" r="9" strokeOpacity={0.25} />
+      <path d="M12 21a9 9 0 0 1-9-9" />
+    </svg>
   );
   const lead = loading ? spinner : leadingIcon;
   const leadKey = loading ? "<spinner>" : contentKey(leadingIcon);
@@ -145,7 +157,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
           <span
             key={labelKey}
             data-slot="label"
-            className={cn(labelLeading[size], "transition-opacity", loading && "opacity-50", labelIn && LABEL_IN)}
+            className={cn(labelLeading[size], loading && LABEL_BUSY, labelIn && LABEL_IN)}
           >
             {children}
           </span>
@@ -153,6 +165,16 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
           children
         )}
         {icon(trailingIcon, trailKey, trailIn, "end")}
+        {loading && isText(children) && (
+          <style href="ui-button-sweep" precedence="default">
+            {SWEEP_KEYFRAMES}
+          </style>
+        )}
+        {loadingLabel != null && (
+          <span aria-live="polite" className="sr-only">
+            {loading ? loadingLabel : null}
+          </span>
+        )}
       </>
     );
 

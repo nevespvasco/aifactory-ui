@@ -26,7 +26,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="w-[400px] max-w-full rounded-[10px] bg-[#141416] px-5 pb-[21px] pt-[22px] [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)]">
+      <div className="w-[400px] max-w-full rounded-[10px] bg-[#141416] px-5 pb-[21px] pt-[22px] ring-card light:bg-surface">
         <Story />
       </div>
     ),

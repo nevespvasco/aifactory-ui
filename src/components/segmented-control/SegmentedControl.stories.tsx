@@ -49,12 +49,12 @@ const Label = ({ children, id }: { children: string; id?: string }) => (
 
 /**
  * Mirrors the reference recording (`videos/components/segmented-control-dark.mp4`): the Dashboard group starts on
- * Overview and moves to Analytics once, 1 s after mount; its count badge rises in.
+ * Overview and moves one option on at 1 s, 2.4 s, 3.8 s and 5.2 s after mount; its count badge rises in.
  */
 export const Overview: Story = {
-  args: { autoAdvance: 1000, autoAdvanceSteps: 1, animateIn: true, defaultValue: "overview" },
+  args: { autoAdvance: 1400, autoAdvanceDelay: 1000, autoAdvanceSteps: 4, animateIn: true, defaultValue: "overview" },
   render: (args) => (
-      <div className="@container w-[440px] max-w-full rounded-[10px] bg-[#1c1c1e] px-5 pb-1 pt-5 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)] light:bg-surface">
+      <div className="@container w-[440px] max-w-full rounded-[10px] bg-[#1c1c1e] px-5 pb-1 pt-5 ring-card light:bg-surface">
         <div className="pb-4">
           <Label id="seg-dashboard">Dashboard</Label>
           <SegmentedControl {...args} options={dashboard} variant="pills" aria-label={undefined} aria-labelledby="seg-dashboard" className="mt-2" />

@@ -42,6 +42,8 @@ export interface SegmentedControlProps {
   autoAdvance?: number;
   /** With `autoAdvance`: stop after this many automatic moves (default: keep cycling). */
   autoAdvanceSteps?: number;
+  /** With `autoAdvance`: milliseconds before the first automatic move (default: `autoAdvance`). */
+  autoAdvanceDelay?: number;
   /** Plays the entrance on mount: count badges rise in. */
   animateIn?: boolean;
   /** Disables the whole control. */
@@ -74,13 +76,13 @@ const sizeCls: Record<SegmentedControlVariant, Record<SegmentedControlSize, { ro
 const indicatorCls: Record<SegmentedControlVariant, string> = {
   pills: "inset-y-0 bg-white/8 light:bg-raised",
   track:
-    "inset-y-0.5 bg-hover [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)] light:bg-surface light:shadow-button",
+    "inset-y-0.5 bg-hover [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.1),0_1px_2px_rgb(0_0_0/0.4)] light:bg-surface light:[box-shadow:0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_1px_-1px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.05)]",
   underline: "bottom-0 h-[1.5px] rounded-[1.5px] bg-white/90 light:bg-fg",
 };
 
 const SLIDE = "cubic-bezier(0.25, 0.9, 0.3, 1)";
 
-const tone = { on: "text-white/90 light:text-fg", off: "text-white/62 light:text-muted" };
+const tone = { on: "text-white/90 light:text-fg", off: "text-white/62 light:text-fg-soft" };
 
 /** Indicator edges in px from the group's padding box; `dir` is the direction of the last move (0: placed, no animation). */
 type Edges = { left: number; right: number; dir: number };
@@ -95,6 +97,7 @@ export function SegmentedControl({
   onValueChange,
   autoAdvance,
   autoAdvanceSteps,
+  autoAdvanceDelay,
   animateIn,
   disabled,
   className,
@@ -114,16 +117,18 @@ export function SegmentedControl({
   useEffect(() => {
     if (!autoAdvance || touched || disabled) return;
     let n = 0;
-    const t = setInterval(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const step = () => {
       setValue((cur) => {
         const enabled = options.filter((o) => !o.disabled);
         const i = enabled.findIndex((o) => o.value === cur);
         return enabled[(i + 1) % enabled.length]?.value ?? cur;
       });
-      if (autoAdvanceSteps && ++n >= autoAdvanceSteps) clearInterval(t);
-    }, autoAdvance);
-    return () => clearInterval(t);
-  }, [autoAdvance, autoAdvanceSteps, touched, disabled, options, setValue]);
+      if (!autoAdvanceSteps || ++n < autoAdvanceSteps) t = setTimeout(step, autoAdvance);
+    };
+    t = setTimeout(step, autoAdvanceDelay ?? autoAdvance);
+    return () => clearTimeout(t);
+  }, [autoAdvance, autoAdvanceSteps, autoAdvanceDelay, touched, disabled, options, setValue]);
 
   useLayoutEffect(() => {
     const g = groupRef.current;
@@ -184,7 +189,7 @@ export function SegmentedControl({
       data-variant={variant}
       className={cn(
         "relative inline-flex items-center @max-[24rem]:max-w-full @max-[24rem]:overflow-x-auto",
-        variant === "track" && "bg-white/5 light:bg-overlay",
+        variant === "track" && "bg-white/5 light:bg-black/[0.04]",
         sz.root,
         variant !== "underline" && disabled && "opacity-45",
         variant !== "underline" && className,
@@ -209,7 +214,7 @@ export function SegmentedControl({
               "transition-[color,background-color] duration-[90ms] ease-std disabled:pointer-events-none disabled:opacity-45",
               "[&_svg]:shrink-0 [&_svg]:stroke-[1.5]",
               selected ? tone.on : tone.off,
-              variant === "pills" && "[box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.08)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.1)]",
+              variant === "pills" && "[box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.08)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.06)]",
               variant !== "underline" && !selected && "hover:bg-white/4",
               variant === "underline" && !selected && "hover:text-white/80 light:hover:text-fg-soft",
               sz.item,
@@ -235,12 +240,12 @@ export function SegmentedControl({
               {o.badge != null && (
                 <span
                   className={cn(
-                    "relative inline-flex items-center rounded-[0.3125rem] text-[0.6875rem] font-medium tabular-nums",
+                    "relative inline-flex items-center rounded-[0.3125rem] text-[0.6875rem] font-medium",
                     o.badgeTone === "info"
-                      ? "h-[1.125rem] bg-[#232c3e] px-1.5 text-[#4fb0fe] light:bg-info-bg light:text-info"
+                      ? "h-[1.125rem] bg-[#232c3e] px-1.5 text-[#4fb0fe] light:bg-[rgb(0_96_226/0.08)] light:text-[rgb(0_96_226/0.765)]"
                       : selected
-                        ? "h-4 min-w-4 justify-center bg-white/12 px-1 text-white/90 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08)] light:bg-black/[0.08] light:text-fg"
-                        : "h-4 min-w-4 justify-center bg-white/8 px-1 text-white/62 light:bg-black/[0.06] light:text-muted",
+                        ? "h-4 min-w-4 justify-center bg-hover px-1 tabular-nums text-white/90 [box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08)] light:bg-black/[0.08] light:text-fg"
+                        : "h-4 min-w-4 justify-center bg-white/8 px-1 tabular-nums text-white/62 light:bg-black/[0.06] light:text-fg-soft",
                     animateIn &&
                       o.badgeTone !== "info" &&
                       "animate-[ui-in_0.2s_cubic-bezier(0.25,0.9,0.3,1)_both] [--in-blur:2px] [--in-y:2px]",
@@ -260,7 +265,7 @@ export function SegmentedControl({
   return (
     <div
       className={cn(
-        "inline-flex max-w-full [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.08)] light:[box-shadow:inset_0_-0.5px_0_0_rgb(0_0_0/0.1)]",
+        "inline-flex max-w-full [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.08)] light:[box-shadow:inset_0_-0.5px_0_0_rgb(0_0_0/0.06)]",
         disabled && "opacity-45",
         className,
       )}

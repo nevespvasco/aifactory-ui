@@ -21,7 +21,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const Title = ({ children }: { children: string }) => (
-  <h4 className="mt-[22px] mb-[9px] text-center text-[13px] leading-[19px] font-normal text-[#8f8f8f] first:mt-0">{children}</h4>
+  <h4 className="mt-[22px] mb-[10px] text-center text-[13px] leading-[1.42] font-normal text-[#8f8f8f] light:text-[#737373] first:mt-0">{children}</h4>
 );
 const Row = ({ children }: { children: React.ReactNode }) => (
   <div className="flex flex-wrap items-center justify-center gap-[10px]">{children}</div>
@@ -70,8 +70,8 @@ function Showcase({ animateOnMount = true }: { animateOnMount?: boolean }) {
         <Button {...a} iconOnly aria-label={iconCopied ? "Copied" : "Copy"} onClick={iconCopy}>
           {iconCopied ? <Check /> : <Copy />}
         </Button>
-        <Button {...a} leadingIcon={<Upload />} loading={uploading} onClick={upload}>
-          {uploading ? "Uploading…" : "Upload file"}
+        <Button {...a} leadingIcon={<Upload />} loading={uploading} loadingLabel="Uploading…" onClick={upload}>
+          Upload file
         </Button>
         <Button {...a} disabled>Disabled</Button>
       </Row>

@@ -367,3 +367,9 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `AgentFinder`: `FinderStat.format`; list view is a treegrid. **Behaviour change:** focusing a card or row selects it.
 - `RateLimitPlanner`: `onRemoveRun`, `onEditRun` (row buttons on hover and focus), labels `removeRun`, `editRun`.
   **Behaviour change:** Spread out is always enabled and spreads every movable run.
+- `Button`: `loadingLabel` (announced while loading). **Rendering changes:** `sm` is 27.5 px tall with 13.8 px text;
+  `md` / `lg` text is 14.95 px; loading shows a turning SVG spinner and keeps the label in place at half colour with a
+  sweep. Light-theme colours fixed in Button, IconButton, TextArea, FormField and SegmentedControl.
+- `SegmentedControl`: `autoAdvanceDelay`.
+- `FieldSelect`: **rendering change:** the chevron follows the reference (black at ~40 %), nearly invisible on dark
+  fields (pending decision).
