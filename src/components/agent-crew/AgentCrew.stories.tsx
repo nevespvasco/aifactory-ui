@@ -1,10 +1,10 @@
 import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { AgentCrew, type CrewAgent, type CrewStep, type CrewTool } from "./AgentCrew";
+import { AgentCrew, type CrewAgent, type CrewProject, type CrewStep, type CrewTool } from "./AgentCrew";
 
 const Linear = () => (
-  <svg viewBox="0 0 12 12" aria-hidden>
+  <svg viewBox="0 0 12 12" aria-hidden className="text-white/62">
     <defs>
       <clipPath id="crew-linear"><circle cx="6" cy="6" r="5" /></clipPath>
     </defs>
@@ -42,10 +42,10 @@ const github: CrewTool = { id: "github", label: "GitHub", icon: <GitHub /> };
 const notion: CrewTool = { id: "notion", label: "Notion", icon: <Notion /> };
 const vercel: CrewTool = { id: "vercel", label: "Vercel", icon: <Vercel /> };
 
-const BLUE = "#5b8def";
-const PURPLE = "#a25ee0";
-const CYAN = "#22a5dc";
-const GREEN = "#5fc783";
+const BLUE = "#4d8dff";
+const PURPLE = "#a651f0";
+const CYAN = "#14b3f0";
+const GREEN = "#5fc88a";
 
 const lead: CrewAgent = {
   id: "lead",
@@ -53,11 +53,12 @@ const lead: CrewAgent = {
   model: "Claude Opus",
   modelIcon: <Claude />,
   color: BLUE,
+  colorLight: "#156de4",
   status: "working",
   task: "Planning the fix",
-  brief: "Coordinate the crew and ship the checkout fix",
-  cost: 0.22,
-  elapsed: 8,
+  brief: "Fix the checkout crash on empty carts, get it reviewed and merged",
+  cost: 0.66,
+  elapsed: 6,
   used: 36_000,
   limit: 200_000,
   tools: [linear, github],
@@ -88,7 +89,7 @@ const lead: CrewAgent = {
           brief: "Look for known issues with empty payment sessions",
           cost: 0.01,
           elapsed: 1,
-          used: 1_000,
+          used: 1_200,
           limit: 64_000,
         },
       ],
@@ -133,7 +134,7 @@ const lead: CrewAgent = {
           brief: "Run the checkout test suite",
           cost: 0.02,
           elapsed: 2,
-          used: 3_000,
+          used: 3_200,
           limit: 64_000,
         },
       ],
@@ -144,6 +145,7 @@ const lead: CrewAgent = {
       model: "Claude Opus",
       modelIcon: <Claude />,
       color: GREEN,
+      colorAlpha: 0.9,
       glyph: ".x./xxx/x.x",
       task: "Waiting for work",
       brief: "Review the patch before it merges",
@@ -159,12 +161,13 @@ const lead: CrewAgent = {
           model: "Claude Haiku",
           modelIcon: <Claude />,
           color: GREEN,
+          colorAlpha: 0.9,
           glyph: "xxx/.x./xxx",
           task: "Idle",
           brief: "Document the cart guard",
           cost: 0.03,
           elapsed: 2,
-          used: 6_000,
+          used: 6_400,
           limit: 128_000,
         },
       ],
@@ -235,6 +238,12 @@ const laterSteps: CrewStep[] = [
 ];
 const allSteps = [...steps, ...laterSteps];
 
+const projects: CrewProject[] = [
+  { id: "checkout", title: "Fix the checkout crash", working: 2 },
+  { id: "launch", title: "Write the launch post", working: 1 },
+  { id: "postgres", title: "Migrate to Postgres 17", working: 2 },
+];
+
 const meta = {
   title: "Agents/Agent Crew",
   component: AgentCrew,
@@ -243,11 +252,15 @@ const meta = {
     title: "Fix the checkout crash",
     lead,
     steps,
+    projects,
+    defaultProject: "checkout",
     autoPlay: true,
     defaultStep: 0,
     loop: false,
     onStepChange: fn(),
     onTitleClick: fn(),
+    onProjectChange: fn(),
+    onProjectsOpenChange: fn(),
     onAgentSelect: fn(),
     onOpenAgentChange: fn(),
     onAgentMessage: fn(),
@@ -257,6 +270,7 @@ const meta = {
   argTypes: {
     lead: { control: false },
     steps: { control: false },
+    projects: { control: false },
     defaultStep: { control: { type: "number", min: 0, max: steps.length } },
   },
   decorators: [
@@ -285,6 +299,9 @@ export const DetailOpenSubAgent: Story = {
   args: { autoPlay: false, steps: allSteps, defaultStep: 6, defaultOpenAgent: "web-search" },
   argTypes: { defaultStep: { control: { type: "number", min: 0, max: allSteps.length } } },
 };
+
+/** The title opens the project menu. */
+export const ProjectMenu: Story = { args: { autoPlay: false, defaultStep: 1, defaultProjectsOpen: true } };
 
 /** Initial state: only the lead is working. */
 export const Planning: Story = { args: { autoPlay: false } };
@@ -358,6 +375,9 @@ export const Translated: Story = {
       statusWorking: "A trabalhar",
       statusDone: "Concluído",
       statusIdle: "Inativo",
+      agent: ({ name, status, task, percent }) => `${name}: ${status}, ${task ? `${task}, ` : ""}contexto ${percent}%`,
+      handedOff: (from, to, text) => `${from} passou a ${to}${text ? `: ${text}` : ""}`,
+      projects: "Projetos",
       details: (name) => `Detalhes de ${name}`,
       close: "Fechar",
       running: "A correr",

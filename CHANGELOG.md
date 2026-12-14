@@ -263,3 +263,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   (`ReviewFact`, optional quote); diff line kind `hunk` with `number`; code tone `string`; labels `mediumRisk`, `row`,
   `unsureMark`; `filter` defaults to "Filter the queue"; `labels.reviewed` is deprecated (unused). `autoPlay` stops
   when the user picks a row or a filter.
+- `AgentCrew`: `projects`, `project` / `defaultProject` / `onProjectChange`, `projectsOpen` / `defaultProjectsOpen` /
+  `onProjectsOpenChange` (the title opens a Projects list), `CrewAgent.colorAlpha`, `.colorLight`; labels `agent`,
+  `handedOff`, `projects`. `details` defaults to "X – details"; `contextUsed` is unused (context goes into each card's
+  name); the detail panel opens below the card.
