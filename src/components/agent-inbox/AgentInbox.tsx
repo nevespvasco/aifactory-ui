@@ -10,7 +10,7 @@ import {
 } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ToggleGroup } from "radix-ui";
-import { Menu, Search, Wrench } from "lucide-react";
+import { Search, Wrench } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 
@@ -35,6 +35,17 @@ export interface AgentInboxApproval {
   approvedText?: string;
   /** Log line appended when the user rejects. */
   rejectedText?: string;
+  /** Run time in seconds shown once the run starts after approval (default: the item's `elapsedSeconds`). */
+  startSeconds?: number;
+}
+
+export interface AgentInboxRetry {
+  /** Label of the retry button shown on a failed run. */
+  label?: string;
+  /** Log line appended when the user retries. */
+  text?: string;
+  /** Run time in seconds shown once the retry starts. Default 0. */
+  startSeconds?: number;
 }
 
 export interface AgentInboxItem {
@@ -60,6 +71,8 @@ export interface AgentInboxItem {
   log?: AgentInboxLogEntry[];
   /** Present when the agent needs a decision; renders Reject / Approve while `waiting`. */
   approval?: AgentInboxApproval;
+  /** Present on a failed run to offer a retry; the run then turns `running`. */
+  retry?: AgentInboxRetry;
 }
 
 export interface AgentInboxColumn {
@@ -115,6 +128,12 @@ export interface AgentInboxLabels {
   open: string;
   /** Time shown on the log line added by a decision. */
   now: string;
+  /** Default text of the retry button (when the item has no `retry.label`). */
+  retry: string;
+  /** Status line of a finished run in the list view; the time follows. */
+  doneIn: string;
+  /** Live summary: runs that need the user and runs in progress. */
+  summary: (needsYou: number, running: number) => string;
 }
 
 export interface AgentInboxProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
@@ -149,6 +168,8 @@ export interface AgentInboxProps extends Omit<HTMLAttributes<HTMLDivElement>, "t
   autoPlay?: boolean;
   /** Delay before auto-play opens the card, in ms. */
   autoPlayOpenMs?: number;
+  /** Whether auto-play approves the card after opening it. Default true. */
+  autoPlayApprove?: boolean;
   /** Delay between opening and approving during auto-play, in ms. */
   autoPlayApproveMs?: number;
   /** Time an approved / rejected card stays in place before it moves to its new column, in ms. */
@@ -165,6 +186,10 @@ export interface AgentInboxProps extends Omit<HTMLAttributes<HTMLDivElement>, "t
   onReject?: (item: AgentInboxItem) => void;
   /** Called when "Open" is pressed. */
   onOpen?: (item: AgentInboxItem) => void;
+  /** Called when the user retries a failed run. */
+  onRetry?: (item: AgentInboxItem) => void;
+  /** Plays the entrance (fade and blur in, status glyphs pop). Default off. */
+  intro?: boolean;
   /** Disables every control. */
   disabled?: boolean;
   /** Formats every run / waiting time given in seconds. Defaults to "3m 05s". */
@@ -177,8 +202,8 @@ const defaultLabels: AgentInboxLabels = {
   section: "Agents",
   title: "Agent inbox",
   breadcrumb: "Breadcrumb",
-  view: "View",
-  views: { board: "board", list: "list" },
+  view: "Layout",
+  views: { board: "Board", list: "List" },
   columns: { needsYou: "Needs you", running: "Running", done: "Done" },
   runs: (count) => `${count} runs`,
   details: (title) => `${title} details`,
@@ -195,68 +220,80 @@ const defaultLabels: AgentInboxLabels = {
   approve: "Approve",
   open: "Open",
   now: "now",
+  retry: "Retry",
+  doneIn: "Done in",
+  summary: (needsYou, running) => `${needsYou} ${needsYou === 1 ? "needs" : "need"} you, ${running} running`,
 };
 
 const STATUS_COLOR: Record<AgentInboxStatus, string> = {
-  waiting: "#e9c046",
-  running: "#4aa8f7",
-  done: "#52cf90",
-  failed: "#f2645c",
+  waiting: "#e6c24d",
+  running: "#4fb0fe",
+  done: "#5fc88a",
+  failed: "#ff6b5f",
 };
 
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const EASE = "cubic-bezier(0.32, 0.72, 0.24, 1)";
 
-/** Passing `onUpdate` keeps motion on the main thread, so opacity / blur stay in step with the height animations. */
-const MAIN_THREAD = () => {};
+const STYLES = `
+.ui-agent-inbox-card { box-shadow: 0 0 0 1px #2c2c31, 0 1px 2px color(srgb 0.65098 0.317647 0.941176 / 0.04); transition: box-shadow 0.2s ease; }
+.ui-agent-inbox-card:hover, .ui-agent-inbox-card[data-open] { box-shadow: 0 0 0 1px #3a3a40, 0 6px 18px -8px rgb(0 0 0 / 0.6); }
+`;
 
 function defaultFormatDuration(total: number) {
   const s = Math.max(Math.floor(total), 0);
   const m = Math.floor(s / 60);
-  return `${m}m ${String(s % 60).padStart(2, "0")}s`;
+  return m === 0 ? `${s}s` : `${m}m ${String(s % 60).padStart(2, "0")}s`;
 }
 
 /** Four-point agent sparkle with its trailing dot. */
 function Sparkle({ color, className }: { color: string; className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 14 14" className={cn("size-3.5 shrink-0", className)} fill={color}>
+    <svg aria-hidden viewBox="0 0 14 14" className={cn("size-3.5 shrink-0", className)} fill="currentColor" style={{ color }}>
       <path d="M5.6 0.8c0.35 2.6 1.6 3.85 4.2 4.2v0.6c-2.6 0.35-3.85 1.6-4.2 4.2h-0.6c-0.35-2.6-1.6-3.85-4.2-4.2v-0.6c2.6-0.35 3.85-1.6 4.2-4.2z" />
       <circle cx="11.2" cy="10.9" r="1.1" />
     </svg>
   );
 }
 
-function StatusIcon({ status }: { status: AgentInboxStatus }) {
-  if (status === "waiting")
-    return (
-      <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0">
-        <path d="M6 1.6c0.35 0 0.65 0.18 0.83 0.5l4 7.1c0.36 0.64-0.1 1.4-0.83 1.4H2c-0.73 0-1.19-0.76-0.83-1.4l4-7.1c0.18-0.32 0.48-0.5 0.83-0.5z" fill={STATUS_COLOR.waiting} />
+function StatusIcon({ status, intro }: { status: AgentInboxStatus; intro?: boolean }) {
+  const icon =
+    status === "waiting" ? (
+      <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0" style={{ color: STATUS_COLOR[status] }}>
+        <path d="M6 1.6c0.35 0 0.65 0.18 0.83 0.5l4 7.1c0.36 0.64-0.1 1.4-0.83 1.4H2c-0.73 0-1.19-0.76-0.83-1.4l4-7.1c0.18-0.32 0.48-0.5 0.83-0.5z" fill="currentColor" />
       </svg>
-    );
-  if (status === "running")
-    return (
-      <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0 animate-spin-slow" fill="none">
+    ) : status === "running" ? (
+      <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0 animate-[spin_0.9s_linear_infinite]" fill="none" style={{ color: STATUS_COLOR.running }}>
         <circle cx="6" cy="6" r="4.4" stroke="#27405c" strokeWidth="1.7" />
-        <path d="M6 1.6a4.4 4.4 0 0 1 4.4 4.4" stroke={STATUS_COLOR.running} strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M6 1.6a4.4 4.4 0 0 1 4.4 4.4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
       </svg>
-    );
-  if (status === "done")
-    return (
-      <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0">
-        <circle cx="6" cy="6" r="3.2" fill={STATUS_COLOR.done} />
+    ) : status === "done" ? (
+      <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0" style={{ color: STATUS_COLOR[status] }}>
+        <circle cx="6" cy="6" r="3.2" fill="currentColor" />
+      </svg>
+    ) : (
+      <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0" style={{ color: STATUS_COLOR[status] }}>
+        <circle cx="6" cy="6" r="5" fill="currentColor" />
+        <path d="M6 3.4v3M6 8.4v0.1" stroke="#1e1e21" strokeWidth="1.4" strokeLinecap="round" />
       </svg>
     );
   return (
-    <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0">
-      <circle cx="6" cy="6" r="5" fill={STATUS_COLOR.failed} />
-      <rect x="5.3" y="3" width="1.4" height="3.6" rx="0.7" fill="#1f1f21" />
-      <circle cx="6" cy="8.4" r="0.85" fill="#1f1f21" />
+    <span className={cn("flex size-3 shrink-0", intro && "animate-[ui-pop_0.36s_cubic-bezier(0.32,0.72,0.24,1)_both] [--pop-from:0.6]")}>
+      {icon}
+    </span>
+  );
+}
+
+function ListIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 13 13" className="size-[13px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+      <path d="M2 3.5h9M2 6.5h9M2 9.5h9" />
     </svg>
   );
 }
 
 function BoardIcon() {
   return (
-    <svg aria-hidden viewBox="0 0 14 14" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.4">
+    <svg aria-hidden viewBox="0 0 14 14" className="size-[13px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.4">
       <rect x="2.2" y="2.2" width="3.4" height="9.6" rx="1.1" />
       <rect x="8.4" y="2.2" width="3.4" height="5.6" rx="1.1" />
     </svg>
@@ -288,7 +325,8 @@ export function AgentInbox({
   onExpandedIdChange,
   live = true,
   autoPlay = false,
-  autoPlayOpenMs = 400,
+  autoPlayOpenMs = 690,
+  autoPlayApprove = true,
   autoPlayApproveMs = 2500,
   moveDelayMs = 1000,
   maxLogEntries = 4,
@@ -297,6 +335,8 @@ export function AgentInbox({
   onApprove,
   onReject,
   onOpen,
+  onRetry,
+  intro = false,
   disabled = false,
   formatDuration = defaultFormatDuration,
   labels: labelOverrides,
@@ -370,8 +410,16 @@ export function AgentInbox({
       if (!current || current.status !== "waiting") return;
       const status: AgentInboxStatus = approved ? "running" : "failed";
       const text = approved ? current.approval?.approvedText : current.approval?.rejectedText;
+      const start = approved ? (current.approval?.startSeconds ?? current.elapsedSeconds) : current.elapsedSeconds;
       const apply = <T extends AgentInboxItem>(it: T): T =>
-        it.id === id ? { ...it, status, log: text ? [...(it.log ?? []), { id: `${id}-decision`, text, time: nowLabel }] : it.log } : it;
+        it.id === id
+          ? {
+              ...it,
+              status,
+              elapsedSeconds: approved && start !== undefined ? start - (itemsControlled ? 0 : tick) : it.elapsedSeconds,
+              log: text ? [...(it.log ?? []), { id: `${id}-decision`, text, time: nowLabel }] : it.log,
+            }
+          : it;
       if (itemsControlled) onItemsChange?.(items.map(apply));
       else setState((prev) => prev.map(apply));
       // The demo only reports state; it never calls the action callbacks.
@@ -399,8 +447,26 @@ export function AgentInbox({
       }, moveDelayMs);
       moveTimers.current.add(timer);
     },
-    [state, items, itemsControlled, onItemsChange, columnOf, moveDelayMs, onApprove, onReject, reduced, nowLabel, setExpandedId],
+    [state, items, itemsControlled, onItemsChange, columnOf, moveDelayMs, onApprove, onReject, reduced, nowLabel, setExpandedId, tick],
   );
+
+  const retry = (id: string) => {
+    const current = state.find((it) => it.id === id);
+    if (!current || current.status !== "failed") return;
+    const text = current.retry?.text;
+    const apply = <T extends AgentInboxItem>(it: T): T =>
+      it.id === id
+        ? {
+            ...it,
+            status: "running",
+            elapsedSeconds: (current.retry?.startSeconds ?? 0) - (itemsControlled ? 0 : tick),
+            log: text ? [...(it.log ?? []), { id: `${id}-retry`, text, time: nowLabel }] : it.log,
+          }
+        : it;
+    if (itemsControlled) onItemsChange?.(items.map(apply));
+    else setState((prev) => prev.map(apply));
+    onRetry?.(current);
+  };
 
   // Auto-play: open the first run awaiting approval, then approve it.
   const [demoStep, setDemoStep] = useState(0);
@@ -408,7 +474,7 @@ export function AgentInbox({
   decideRef.current = decide;
   const demoTarget = useRef<string | null>(null);
   useEffect(() => {
-    if (!autoPlay || disabled || demoStep > 1 || itemsControlled || expandedIdProp !== undefined) return;
+    if (!autoPlay || disabled || demoStep > (autoPlayApprove ? 1 : 0) || itemsControlled || expandedIdProp !== undefined) return;
     const timer = setTimeout(
       () => {
         if (demoStep === 0) {
@@ -424,7 +490,7 @@ export function AgentInbox({
     );
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoPlay, disabled, demoStep, autoPlayOpenMs, autoPlayApproveMs, itemsControlled, expandedIdProp]);
+  }, [autoPlay, disabled, demoStep, autoPlayApprove, autoPlayOpenMs, autoPlayApproveMs, itemsControlled, expandedIdProp]);
 
   // FLIP: cards glide from their previous spot whenever the arrangement changes.
   const cardEls = useRef(new Map<string, HTMLElement>());
@@ -446,7 +512,7 @@ export function AgentInbox({
         if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
         // No z-index: later cards paint over a card flying in above them, as in the reference.
         el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], {
-          duration: Math.abs(dx) > 1 ? 520 : 420,
+          duration: 560,
           easing: EASE,
         });
       });
@@ -462,42 +528,43 @@ export function AgentInbox({
 
   const counts = (it: InternalItem) =>
     it.searches === undefined && it.toolCalls === undefined ? null : (
-      <span className="flex shrink-0 items-center pl-2.5 text-[0.78125rem] text-subtle tabular-nums">
+      <span className="flex shrink-0 items-center gap-[19px] pl-2.5 text-[12px] leading-[21.5px] text-[#85858d] tabular-nums">
         {it.searches !== undefined && (
-          <span className="flex items-center gap-1.5" title={t.searches(it.searches)}>
-            <Search aria-hidden className="size-[0.6875rem]" strokeWidth={2.25} />
-            <span className="sr-only">{t.searchesPrefix}</span>
+          <span role="group" aria-label={t.searches(it.searches)} className="flex items-center gap-[5px]" title={t.searches(it.searches)}>
+            <Search aria-hidden className="size-3" strokeWidth={2.25} />
             {it.searches}
           </span>
         )}
-        {it.searches !== undefined && it.toolCalls !== undefined && <span aria-hidden className="mx-2.5 h-[1.125rem] w-px bg-line" />}
         {it.toolCalls !== undefined && (
-          <span className="flex items-center gap-1.5" title={t.toolCalls(it.toolCalls)}>
-            <Wrench aria-hidden className="size-[0.6875rem]" strokeWidth={2.25} />
-            <span className="sr-only">{t.toolCallsPrefix}</span>
+          <span role="group" aria-label={t.toolCalls(it.toolCalls)} className="flex items-center gap-[5px]" title={t.toolCalls(it.toolCalls)}>
+            <Wrench aria-hidden className="size-3" strokeWidth={2.25} />
             {it.toolCalls}
           </span>
         )}
       </span>
     );
 
-  const statusLabel = (it: InternalItem) => {
-    if (it.status === "failed") return t.failed;
+  /** The status line as one or two spans: a lead-in (when there is one) and the time. */
+  const statusParts = (it: InternalItem): [string | null, string | null] => {
+    const time =
+      it.elapsedSeconds === undefined ? null : formatDuration(it.elapsedSeconds + (it.status === "running" ? tick : 0));
+    if (it.status === "failed") return [t.failed, null];
     if (it.status === "waiting")
-      return `${t.waitingForYou}${it.waitingSeconds === undefined ? "" : ` · ${formatDuration(it.waitingSeconds + tick)}`}`;
-    if (it.elapsedSeconds === undefined) return it.status === "done" ? t.done : t.running;
-    return formatDuration(it.elapsedSeconds + (it.status === "running" ? tick : 0));
+      return [`${t.waitingForYou}${it.waitingSeconds === undefined ? "" : " ·"}`, it.waitingSeconds === undefined ? null : formatDuration(it.waitingSeconds + tick)];
+    if (time === null) return [it.status === "done" ? t.done : t.running, null];
+    if (view === "list") return [it.status === "done" ? t.doneIn : `${t.running} ·`, time];
+    return [null, time];
   };
 
   const btn =
-    "inline-flex h-7 items-center rounded-md px-3 text-[0.8125rem] font-medium transition-[background-color,transform,opacity] duration-150 ease-out-quint " +
-    "active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45";
+    "inline-flex h-7 items-center rounded-[8px] px-3 text-[12.5px] font-medium transition-[background-color,opacity] duration-[160ms] ease-[ease] disabled:pointer-events-none disabled:opacity-45";
 
   const renderCard = (it: InternalItem) => {
     const expanded = expandedId === it.id;
     const log = (it.log ?? []).slice(-maxLogEntries);
-    const hasDetails = !!it.model || log.length > 0 || !!it.approval;
+    const hasDetails = !!it.model || log.length > 0 || !!it.approval || !!it.retry;
     const panelId = `${uid}-${it.id}-details`;
+    const [lead, time] = statusParts(it);
     return (
       <li
         key={it.id}
@@ -505,10 +572,8 @@ export function AgentInbox({
           if (el) cardEls.current.set(it.id, el);
           else cardEls.current.delete(it.id);
         }}
-        className={cn(
-          "relative rounded-xl border bg-[#1f1f21] shadow-card transition-[border-color] duration-200",
-          expanded ? "border-line-strong" : "border-line hover:border-line-strong",
-        )}
+        data-open={expanded ? "" : undefined}
+        className="ui-agent-inbox-card relative rounded-[10px] bg-[#1e1e21]"
       >
         <button
           type="button"
@@ -516,128 +581,126 @@ export function AgentInbox({
           aria-expanded={expanded}
           aria-controls={hasDetails ? panelId : undefined}
           onClick={() => toggle(it)}
-          className="block w-full rounded-xl pt-[0.71875rem] pr-3.5 pb-[0.71875rem] pl-3 text-left disabled:pointer-events-none"
+          className="block w-full rounded-[10px] pt-[0.71875rem] pr-3.5 pb-[0.71875rem] pl-3 text-left disabled:pointer-events-none"
         >
           <span className="flex h-5 items-center">
-            <Sparkle color={STATUS_COLOR[it.status]} className="ml-[0.1875rem]" />
-            <span className="ml-2 min-w-0 truncate text-[0.875rem] font-medium tracking-[-0.005em] text-white">{it.title}</span>
+            <Sparkle color={STATUS_COLOR[it.status]} className="ml-[0.0625rem]" />
+            <span className="ml-[11px] min-w-0 truncate text-[14px] font-medium text-[#ededed]">{it.title}</span>
           </span>
-          <span className={cn("mt-1.5 block text-[0.8125rem] leading-[1.1875rem] text-[#a3a3a8]", !expanded && "line-clamp-2")}>
-            {it.description}
-          </span>
-          <span className="mt-[0.53125rem] flex flex-wrap items-center gap-y-0 text-[0.78125rem] leading-[1.34375rem]">
-            <span className="mr-auto flex items-center gap-2 text-[#c9c9cd] tabular-nums">
-              <StatusIcon status={it.status} />
-              {statusLabel(it)}
+          <span className={cn("mt-1.5 block text-[13px] leading-[19px] text-[#b6b6bd]", !expanded && "line-clamp-2", view === "list" && "ml-[26px]")}>{it.description}</span>
+          <span className={cn("mt-2.5 flex flex-wrap items-center gap-y-0 text-[12.5px] leading-[21.5px]", view === "list" && "ml-[26px]")}>
+            <span className="mr-auto flex items-center gap-2 text-[#b6b6bd] tabular-nums">
+              <StatusIcon status={it.status} intro={intro} />
+              <span className="flex gap-[3.5px]">
+                {lead && <span>{lead}</span>}
+                {time && <span>{time}</span>}
+              </span>
             </span>
             {counts(it)}
           </span>
         </button>
 
         {hasDetails && (
-          <motion.div
+          <div
             id={panelId}
-            role="region"
-            aria-label={t.details(it.title)}
-            aria-hidden={!expanded}
-            inert={!expanded}
-            className="overflow-hidden"
-            initial={false}
-            animate={{ height: expanded ? "auto" : 0 }}
-            transition={reduced ? { duration: 0 } : { duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+            className="grid"
+            style={{
+              gridTemplateRows: expanded ? "1fr" : "0fr",
+              opacity: expanded ? 1 : 0,
+              transition: reduced ? "none" : `grid-template-rows 0.46s ${EASE}, opacity ${expanded ? "0.32s ease 0.1s" : "0.24s ease"}`
+            }}
           >
-            <motion.div
-              initial={false}
-              animate={{ opacity: expanded ? 1 : 0 }}
-              transition={reduced ? { duration: 0 } : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              onUpdate={MAIN_THREAD}
-            >
-              {
-                <div className="pr-3.5 pb-3 pl-3">
-                  <div className="h-px bg-line" />
-                  {it.model && <p className="mt-3 text-[0.78125rem] leading-[1.125rem] text-subtle">{it.model}</p>}
-                  {log.length > 0 && (
-                    <ol aria-label={t.activity} className="mt-2">
-                      {log.map((entry, i) => {
-                        const latest = i === log.length - 1;
-                        return (
-                          <motion.li
-                            key={entry.id}
-                            className="relative flex items-start gap-3 pb-[0.3125rem] pl-3 text-[0.78125rem] leading-[1.125rem]"
-                            initial={false}
-                            onUpdate={MAIN_THREAD}
-                            animate={
-                              expanded || reduced
-                                ? { opacity: 1, filter: "blur(0px)", y: 0 }
-                                : { opacity: 0, filter: "blur(3px)", y: 4 }
-                            }
-                            transition={
-                              reduced
-                                ? { duration: 0 }
-                                : { duration: 0.35, ease: [0.22, 1, 0.36, 1], delay: expanded ? 0.08 + i * 0.06 : 0 }
-                            }
-                          >
-                            <span
-                              aria-hidden
-                              className={cn("absolute top-[0.4375rem] left-0 size-1 rounded-full", latest ? "bg-white" : "bg-[#5d5d62]")}
-                            />
-                            {!latest && <span aria-hidden className="absolute top-[0.875rem] bottom-[-0.25rem] left-[1.5px] w-px bg-line" />}
-                            <span className={cn("min-w-0 flex-1", latest ? "text-[#b9b9be]" : "text-[#a3a3a8]")}>{entry.text}</span>
-                            <span className="shrink-0 text-[0.78125rem] text-subtle">{entry.time}</span>
-                          </motion.li>
-                        );
-                      })}
-                    </ol>
-                  )}
-                  <div className="mt-2 flex justify-end gap-[0.4375rem] @max-[44rem]:flex-wrap">
-                    {it.status === "waiting" && it.approval ? (
-                      <>
-                        <button
-                          type="button"
-                          disabled={disabled}
-                          onClick={() => decide(it.id, false)}
-                          className={cn(btn, "border border-line bg-[#1b1b1d] text-fg hover:bg-raised")}
-                        >
-                          {it.approval.rejectLabel ?? t.reject}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={disabled}
-                          onClick={() => decide(it.id, true)}
-                          className={cn(btn, "bg-[#f4f4f5] text-[#1f1f21] hover:bg-white")}
-                        >
-                          {it.approval.approveLabel ?? t.approve}
-                        </button>
-                      </>
-                    ) : (
+            <div className="min-h-0 overflow-hidden">
+              <div className="mr-3.5 ml-3 border-t border-[#2c2c31] pt-3 pb-3">
+                {it.model && <div className="text-[12px] leading-[15px] text-[#85858d]">{it.model}</div>}
+                {log.length > 0 && (
+                  <ol aria-label={t.activity} className="mt-[9px]">
+                    {log.map((entry, i) => {
+                      const latest = i === log.length - 1;
+                      return (
+                        <li key={entry.id} className={cn(
+                            "relative flex items-start gap-3 pb-[5px] pl-3 text-[12.5px] leading-[18px] before:absolute before:top-[0.4375rem] before:left-0 before:size-1 before:rounded-full",
+                            latest ? "before:bg-white" : "before:bg-[#5d5d62] after:absolute after:top-[0.875rem] after:bottom-[-0.25rem] after:left-[1.5px] after:w-px after:bg-[#2c2c31]",
+                          )}>
+                          <span className="min-w-0 flex-1 text-[#b6b6bd]">{entry.text}</span>
+                          <time className="shrink-0 text-[#85858d]">{entry.time}</time>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+                <div className="mt-[5.5px] flex justify-end gap-1.5 @max-[44rem]:flex-wrap">
+                  {it.status === "waiting" && it.approval ? (
+                    <>
                       <button
                         type="button"
                         disabled={disabled}
-                        onClick={() => onOpen?.(it)}
-                        className={cn(btn, "border border-line bg-[#1b1b1d] text-fg hover:bg-raised")}
+                        tabIndex={expanded ? undefined : -1}
+                        onClick={() => decide(it.id, false)}
+                        className={cn(btn, "bg-[#1e1e21] text-[#ededed] hover:bg-[#262629]")}
+                        style={{ boxShadow: "inset 0 0 0 1px #2c2c31" }}
                       >
-                        {openLabel}
+                        {it.approval.rejectLabel ?? t.reject}
                       </button>
-                    )}
-                  </div>
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        tabIndex={expanded ? undefined : -1}
+                        onClick={() => decide(it.id, true)}
+                        className={cn(btn, "bg-[#ededed] text-[#1e1e21] hover:bg-[#d6d6da]")}
+                      >
+                        {it.approval.approveLabel ?? t.approve}
+                      </button>
+                    </>
+                  ) : it.status === "failed" ? (
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      tabIndex={expanded ? undefined : -1}
+                      onClick={() => retry(it.id)}
+                      className={cn(btn, "bg-[#ededed] text-[#1e1e21] hover:bg-[#d6d6da]")}
+                    >
+                      {it.retry?.label ?? t.retry}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      tabIndex={expanded ? undefined : -1}
+                      onClick={() => onOpen?.(it)}
+                      className={cn(btn, "bg-[#1e1e21] text-[#ededed] hover:bg-[#262629]")}
+                      style={{ boxShadow: "inset 0 0 0 1px #2c2c31" }}
+                    >
+                      {openLabel}
+                    </button>
+                  )}
                 </div>
-              }
-            </motion.div>
-          </motion.div>
+              </div>
+            </div>
+          </div>
         )}
       </li>
     );
   };
 
+  const needsCount = state.filter((it) => it.status === "waiting" || it.status === "failed").length;
+  const runningCount = state.filter((it) => it.status === "running").length;
+
   return (
-    <div {...props} className={cn("@container w-[44.75rem] max-w-full", disabled && "opacity-60", className)}>
+    <div
+      {...props}
+      className={cn("@container w-[44.75rem] max-w-full", intro && "animate-[ui-in_0.32s_ease_backwards] [--in-blur:2px] [--in-y:0px]", disabled && "opacity-60", className)}
+    >
+      <style href="ui-agent-inbox" precedence="default">
+        {STYLES}
+      </style>
       <div className="flex h-8 items-center justify-between">
-        <nav aria-label={t.breadcrumb} className="flex items-center pl-px text-[0.875rem]">
-          <span className="text-subtle">{section}</span>
-          <span aria-hidden className="mx-[0.6875rem] text-[#55555a]">
+        <nav aria-label={t.breadcrumb} className="flex items-center pl-px text-[14px]">
+          <span className="text-[#85858d]">{section}</span>
+          <span aria-hidden className="mx-2.5 font-medium text-[#5c5c63]">
             /
           </span>
-          <h2 aria-current="page" className="font-medium text-fg">
+          <h2 aria-current="page" className="font-medium text-[#ededed]">
             {title}
           </h2>
         </nav>
@@ -649,38 +712,38 @@ export function AgentInbox({
           }}
           disabled={disabled}
           aria-label={t.view}
-          className="flex h-8 items-center rounded-[0.625rem] bg-[#18181a] p-[0.1875rem]"
+          className="flex h-8 items-center gap-0.5 rounded-[10px] bg-[#161618] p-[3px]"
         >
           {(["board", "list"] as const).map((v) => (
             <ToggleGroup.Item
               key={v}
               value={v}
+              style={{ boxShadow: view === v ? "0 1px 2px color(srgb 0.65098 0.317647 0.941176 / 0.08), 0 0 0 1px color(srgb 0.65098 0.317647 0.941176 / 0.04)" : "none" }}
               className={cn(
-                "flex h-[1.625rem] items-center gap-1.5 rounded-[0.4375rem] px-2.5 text-[0.8125rem] font-medium capitalize transition-colors duration-150 ease-out-quint",
-                "text-[#85858b] hover:text-fg data-[state=on]:bg-[#232325] data-[state=on]:text-fg disabled:pointer-events-none",
+                "flex h-[26px] items-center gap-1.5 rounded-[7px] px-2.5 text-[12.5px] font-medium transition-[color,background-color,box-shadow] duration-[180ms] ease-[ease]",
+                "text-[#85858d] hover:text-[#ededed] data-[state=on]:bg-[#1e1e21] data-[state=on]:text-[#ededed] disabled:pointer-events-none",
               )}
             >
-              {v === "board" ? <BoardIcon /> : <Menu aria-hidden className="size-3.5" strokeWidth={1.75} />}
+              {v === "board" ? <BoardIcon /> : <ListIcon />}
               {t.views[v]}
             </ToggleGroup.Item>
           ))}
         </ToggleGroup.Root>
       </div>
 
-      <div className={cn("-mx-px mt-3 grid items-start gap-[0.5625rem]", view === "board" ? "grid-cols-3 @max-[34rem]:grid-cols-1" : "grid-cols-1")}>
+      <div className={cn("-mx-px mt-3 grid items-start gap-2", view === "board" ? "grid-cols-3 @max-[34rem]:grid-cols-1" : "grid-cols-1", intro && "animate-[ui-fade_0.32s_ease_both]")}>
         {columns.map((col) => {
           const list = state.filter((it) => it.columnId === col.id);
-          const headingId = `${uid}-${col.id}`;
-          return (
-            <section key={col.id} aria-labelledby={headingId} className="min-w-0 rounded-[0.875rem] bg-[#18181a] p-[0.1875rem]">
-              <header className="relative flex h-[2.125rem] items-center justify-center">
-                <Sparkle color="#3f83d6" className="absolute top-[0.8125rem] left-[0.8125rem] size-3" />
-                <h3 id={headingId} className="text-[0.6875rem] font-medium tracking-[0.09em] text-subtle uppercase">
+                  return (
+            <section key={col.id} aria-label={col.label} className="min-w-0 rounded-[14px] bg-[#161618] p-1">
+              <header className={cn("relative flex h-[2.125rem] items-center", view === "list" ? "gap-2.5 pl-2.5" : "justify-center")}>
+                <Sparkle color="#4fb0fe" className={view === "list" ? undefined : "absolute top-[0.625rem] left-[0.625rem]"} />
+                <h3 className={cn("text-[11px] leading-5 font-medium tracking-[0.88px] text-[#85858d] uppercase", view !== "list" && "mr-[28px] ml-[30px] flex-1 text-center")}>
                   {col.label}
                 </h3>
                 <span
-                  aria-label={t.runs(list.length)}
-                  className="absolute top-[0.5625rem] right-2 grid h-[1.125rem] min-w-5 place-items-center rounded-[0.3125rem] bg-[#252527] px-1 text-[0.71875rem] text-[#a3a3a8] tabular-nums"
+                  title={t.runs(list.length)}
+                  className={cn("grid h-[18px] min-w-5 place-items-center rounded-[6px] bg-white/[0.07] px-1 text-[11px] font-medium text-[#b6b6bd] tabular-nums", view !== "list" && "absolute top-[0.5rem] right-2")}
                 >
                   {list.length}
                 </span>
@@ -690,6 +753,9 @@ export function AgentInbox({
           );
         })}
       </div>
+      <p className="sr-only text-[13px] text-[#b6b6bd]" aria-live="polite">
+        {t.summary(needsCount, runningCount)}
+      </p>
     </div>
   );
 }

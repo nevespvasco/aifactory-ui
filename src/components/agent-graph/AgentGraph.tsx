@@ -24,6 +24,10 @@ export interface AgentGraphNode {
   y: number;
   /** Where the label sits relative to the tile. Default `bottom`. */
   labelPosition?: "top" | "bottom";
+  /** Whether an agent is busy (it gets a pulsing ring). Default `idle` for agents, none for tools and the user. */
+  status?: "working" | "idle";
+  /** What the node is doing, read out in its accessible name. Idle agents default to `labels.idleActivity`. */
+  activity?: string;
 }
 
 export interface AgentGraphEdge {
@@ -52,6 +56,8 @@ export interface AgentGraphPulse {
   reverse?: boolean;
   /** Cost added to the running total when this pulse fires. Defaults to `costPerCall`. */
   cost?: number;
+  /** Milliseconds to wait before this pulse fires (the first one counts from mount). Defaults to `interval` (`startDelay` for the first). */
+  delay?: number;
 }
 
 export interface AgentGraphLegendItem {
@@ -75,6 +81,18 @@ export interface AgentGraphLabels {
   cost: string;
   /** Default legend text per signal (when `legend` is not set). */
   legend: Record<AgentGraphSignal, string>;
+  /** Role word in a node's accessible name. */
+  kind: Record<AgentGraphNodeKind, string>;
+  /** Status word in an agent's accessible name. */
+  status: Record<"working" | "idle", string>;
+  /** Activity of an idle agent without its own `activity`. */
+  idleActivity: string;
+  /** Call count in a node's accessible name. */
+  calls: (count: number) => string;
+  /** Accessible name of the graph. */
+  group: (title: string, agents: number, tools: number) => string;
+  /** Text of the live region: the busiest node, the calls of the others and the cost. */
+  live: (subject: string, others: string, cost: string) => string;
 }
 
 export interface AgentGraphProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -92,6 +110,8 @@ export interface AgentGraphProps extends Omit<HTMLAttributes<HTMLElement>, "titl
   autoPlay?: boolean;
   /** Milliseconds between two pulses. Default 270. */
   interval?: number;
+  /** Milliseconds before the first pulse. Default 1000. */
+  startDelay?: number;
   /** Seconds a pulse needs to cross an edge. Default 0.65. */
   pulseDuration?: number;
   /** Calls per minute shown before any pulse fired. */
@@ -136,23 +156,31 @@ const defaultLabels: AgentGraphLabels = {
   callsPerMinute: "calls/min",
   cost: "Cost",
   legend: { call: "Call", answer: "Answer", "needs-you": "Needs you", failed: "Failed" },
+  kind: { orchestrator: "agent", agent: "agent", tool: "tool", user: "you" },
+  status: { working: "working", idle: "idle" },
+  idleActivity: "Waiting for a job",
+  calls: (n) => `${n} ${n === 1 ? "call" : "calls"} in the last minute`,
+  group: (title, agents, tools) => `${title}: ${agents} agents and ${tools} tools`,
+  live: (subject, others, cost) => `${subject}. Calls in the last minute: ${others}. Cost ${cost}.`,
 };
 
-const TILE: Record<AgentGraphNodeKind, { size: number; radius: number; icon: number }> = {
-  orchestrator: { size: 56, radius: 15, icon: 27 },
-  agent: { size: 46, radius: 13, icon: 21 },
-  tool: { size: 34, radius: 9, icon: 17 },
-  user: { size: 34, radius: 9, icon: 17 },
+const TILE: Record<AgentGraphNodeKind, { size: number; radius: number; icon: number; gap: number }> = {
+  orchestrator: { size: 56, radius: 15, icon: 24.5, gap: 6 },
+  agent: { size: 46, radius: 12.5, icon: 20, gap: 6 },
+  tool: { size: 34, radius: 9, icon: 15.5, gap: 5 },
+  user: { size: 34, radius: 9, icon: 13, gap: 5 },
 };
 
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-/* Keyframes live with the component: CSS animations keep running when the tab is throttled. */
+const EASE = "cubic-bezier(0.32, 0.72, 0.24, 1)";
 const KEYFRAMES = `
-@keyframes ag-node-in { from { opacity: 0; scale: 0.3; } to { opacity: 1; scale: 1; } }
-@keyframes ag-glow-in { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }
-@keyframes ag-edge-in { from { stroke-dashoffset: 1; opacity: 0; } to { stroke-dashoffset: 0; opacity: 1; } }
-@keyframes ag-pulse { from { stroke-dashoffset: var(--ag-from); } to { stroke-dashoffset: var(--ag-to); } }
-@keyframes ag-halo { 0% { opacity: 0; scale: 0.9; } 30%, 65% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }
+@property --ui-agent-graph-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes ui-agent-graph-pop { from { opacity: 0; scale: 0.3; } to { opacity: 1; scale: 1; } }
+@keyframes ui-agent-graph-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ui-agent-graph-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ui-agent-graph-pulse { from { stroke-dashoffset: var(--ag-from); } to { stroke-dashoffset: var(--ag-to); } }
+@keyframes ui-agent-graph-breathe { 0%, 100% { box-shadow: 0 0 0 5px rgb(79 176 254 / 0.16); } 50% { box-shadow: 0 0 0 6px rgb(79 176 254 / 0.1); } }
+@keyframes ui-agent-graph-halo { from { opacity: 0.9; } to { opacity: 0; } }
+@keyframes ui-agent-graph-turn { to { --ui-agent-graph-a: 360deg; } }
 `;
 const R = 8;
 
@@ -206,6 +234,7 @@ export function AgentGraph({
   activity = [],
   autoPlay = true,
   interval = 270,
+  startDelay = 1000,
   pulseDuration = 0.65,
   initialCalls = 0,
   initialCost = 0,
@@ -223,7 +252,13 @@ export function AgentGraph({
   className,
   ...rest
 }: AgentGraphProps) {
-  const txt: AgentGraphLabels = { ...defaultLabels, ...labelOverrides };
+  const txt: AgentGraphLabels = {
+    ...defaultLabels,
+    ...labelOverrides,
+    legend: { ...defaultLabels.legend, ...labelOverrides?.legend },
+    kind: { ...defaultLabels.kind, ...labelOverrides?.kind },
+    status: { ...defaultLabels.status, ...labelOverrides?.status },
+  };
   const title = titleProp ?? txt.title;
   const legend: AgentGraphLegendItem[] = legendProp ?? (["call", "answer", "needs-you", "failed"] as const).map((kind) => ({ kind, label: txt.legend[kind] }));
   // api-audit-ignore format "en-US" is the fallback locale used when `locale` is not passed (keeps the original output);
@@ -254,32 +289,53 @@ export function AgentGraph({
   );
   const routeById = useMemo(() => new Map(routes.map((r) => [r.edge.id, r])), [routes]);
 
+  /* Intro: agents draw clockwise from the top, then tools and the user; a node pops in as its wire ends. */
+  const drawAt = useMemo(() => {
+    const at = new Map<string, number>();
+    if (!hub) return at;
+    const turn = (n: AgentGraphNode) => (Math.atan2(n.x - hub.x, hub.y - n.y) + 2 * Math.PI) % (2 * Math.PI);
+    const others = nodes.filter((n) => n !== hub).sort((a, b) => turn(a) - turn(b));
+    const agentNodes = others.filter((n) => n.kind === "agent");
+    const rest = others.filter((n) => n.kind !== "agent");
+    agentNodes.forEach((n, i) => at.set(n.id, 0.14 + 0.09 * i));
+    rest.forEach((n, i) => at.set(n.id, 0.14 + 0.09 * agentNodes.length + 0.12 + 0.07 * i));
+    return at;
+  }, [nodes, hub]);
+
   const [pulses, setPulses] = useState<LivePulse[]>([]);
   const [flash, setFlash] = useState<Record<string, { key: number; kind: AgentGraphSignal }>>({});
   const [stats, setStats] = useState({ calls: initialCalls, cost: initialCost });
+  const [nodeCalls, setNodeCalls] = useState<Record<string, number>>({});
+  const [hover, setHover] = useState<string | null>(null);
   const step = useRef(0);
   const timers = useRef<number[]>([]);
 
-  useEffect(() => setStats({ calls: initialCalls, cost: initialCost }), [initialCalls, initialCost]);
+  useEffect(() => {
+    setStats({ calls: initialCalls, cost: initialCost });
+    setNodeCalls({});
+  }, [initialCalls, initialCost]);
 
   useEffect(() => {
     if (!animate || disabled || activity.length === 0) return;
     let id = 0;
-    const start = window.setTimeout(() => {
-      const fire = () => {
-        const p = activity[step.current % activity.length];
-        const key = step.current++;
-        setPulses((list) => [...list, { ...p, key }]);
-        setStats((s) => ({ calls: s.calls + 1, cost: s.cost + (p.cost ?? costPerCall) }));
-      };
-      fire();
-      id = window.setInterval(fire, interval);
-    }, 1000);
-    return () => {
-      window.clearTimeout(start);
-      window.clearInterval(id);
+    const fire = () => {
+      const p = activity[step.current % activity.length];
+      const key = step.current++;
+      setPulses((list) => [...list, { ...p, key }]);
+      setStats((s) => ({ calls: s.calls + 1, cost: s.cost + (p.cost ?? costPerCall) }));
+      const e = routeById.get(p.edge)?.edge;
+      if (e) setNodeCalls((c) => ({ ...c, [e.from]: (c[e.from] ?? 0) + 1, [e.to]: (c[e.to] ?? 0) + 1 }));
     };
-  }, [animate, disabled, activity, interval, costPerCall]);
+    const next = () => {
+      const p = activity[step.current % activity.length];
+      id = window.setTimeout(() => {
+        fire();
+        next();
+      }, p.delay ?? (step.current === 0 ? startDelay : interval));
+    };
+    next();
+    return () => window.clearTimeout(id);
+  }, [animate, disabled, activity, interval, startDelay, costPerCall, routeById]);
 
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
@@ -309,190 +365,238 @@ export function AgentGraph({
   const fit = useFitScale<HTMLElement>(width);
   const agents = nodes.filter((n) => n.kind === "agent" || n.kind === "orchestrator").length;
   const tools = nodes.filter((n) => n.kind === "tool").length;
-  const maxDist = hub ? Math.max(1, ...nodes.map((n) => Math.hypot(n.x - hub.x, n.y - hub.y))) : 1;
-  const delayOf = (n: AgentGraphNode) => (hub ? (Math.hypot(n.x - hub.x, n.y - hub.y) / maxDist) * 0.55 : 0);
+  const legendH = legend.length > 0 ? 26 : 0;
+  const statusOf = (n: AgentGraphNode) => n.status ?? (n.kind === "agent" || n.kind === "orchestrator" ? "idle" : undefined);
+  const activityOf = (n: AgentGraphNode) => n.activity ?? (statusOf(n) === "idle" ? txt.idleActivity : undefined);
+  const describe = (n: AgentGraphNode) => {
+    const st = statusOf(n);
+    return `${n.label} (${txt.kind[n.kind]}${st ? `, ${txt.status[st]}` : ""})${activityOf(n) ? `: ${activityOf(n)}` : ""}`;
+  };
+  const subject = nodes.find((n) => n.status === "working" && n.kind === "orchestrator") ?? nodes.find((n) => n.status === "working") ?? hub;
+  const others = nodes
+    .filter((n) => n !== subject && (nodeCalls[n.id] ?? 0) > 0 && n.kind === "agent")
+    .map((n) => `${n.label} ${nodeCalls[n.id]}`)
+    .join(", ");
 
   return (
-    <section {...rest} ref={fit.ref} className={cn("flex flex-col gap-4", className)} style={{ width, ...rest.style, ...fit.style }} aria-label={title}>
-      <style>{KEYFRAMES}</style>
-      <header className="flex h-5 items-center gap-2.5">
+    <section {...rest} ref={fit.ref} className={cn("flex flex-col gap-[18px]", className)} style={{ width, ...rest.style, ...fit.style }} aria-label={title}>
+      <style href="ui-agent-graph" precedence="default">
+        {KEYFRAMES}
+      </style>
+      <header className="flex h-4 items-center gap-2">
         <span className="flex size-4 shrink-0 items-center justify-center">{icon ?? <GraphIcon />}</span>
-        <h3 className="text-[0.8125rem] font-medium text-fg">{title}</h3>
-        <dl className="ml-auto flex items-center gap-3 text-[0.75rem] tabular-nums text-subtle" aria-live="off">
+        <h3 className="text-[13px] font-medium leading-4 text-white">{title}</h3>
+        <div className="ml-auto flex items-center gap-3 text-[12px] leading-[15px] tabular-nums text-subtle" aria-live="off">
           <Stat value={agents} unit={txt.agents} />
           <Stat value={tools} unit={txt.tools} />
           <Stat value={stats.calls} unit={txt.callsPerMinute} />
-          <div className="ml-1.5 font-medium text-fg-soft">
-            <dt className="sr-only">{txt.cost}</dt>
-            <dd>{formatCost(stats.cost)}</dd>
-          </div>
-        </dl>
+          <span role="group" aria-label={txt.cost} className="ml-1.5 font-medium text-fg">
+            {formatCost(stats.cost)}
+          </span>
+        </div>
       </header>
 
-      <div
-        className="relative overflow-hidden rounded-xl border border-line bg-[#1d1d1f]"
-        style={{ width, height }}
-        aria-disabled={disabled || undefined}
-      >
-        {/* Orchestrator glow */}
-        {hub && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute size-[18.75rem] -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{
-              left: hub.x,
-              top: hub.y,
-              background: "radial-gradient(closest-side, rgb(56 120 190 / 0.2), rgb(56 120 190 / 0.07) 55%, transparent)",
-              animation: animate ? `ag-glow-in 0.8s ${EASE} both` : undefined,
-            }}
-          />
-        )}
+      <div className="relative overflow-hidden rounded-[10px] bg-card ring-card" style={{ width, height }} aria-disabled={disabled || undefined}>
+        <div role="group" aria-label={txt.group(title, agents, tools)} className="relative" style={{ width, height: height - legendH }}>
+          <svg className="absolute inset-0 text-white/62" width={width} height={height - legendH} fill="none" aria-hidden>
+            <defs>
+              <filter id={`${uid}-glow`} x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="2.200" />
+              </filter>
+              <radialGradient id={`${uid}-hub`}>
+                <stop offset="0" stopColor="rgb(56 120 190)" stopOpacity="0.2" />
+                <stop offset="0.55" stopColor="rgb(56 120 190)" stopOpacity="0.07" />
+                <stop offset="1" stopColor="rgb(56 120 190)" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            {hub && (
+              <ellipse
+                cx={hub.x}
+                cy={hub.y}
+                rx={140.75}
+                ry={81}
+                fill={`url(#${uid}-hub)`}
+                style={animate ? { animation: "ui-agent-graph-fade 1.2s ease both" } : undefined}
+              />
+            )}
+            {routes.map((r) => {
+              const dim = hover !== null && r.edge.from !== hover && r.edge.to !== hover;
+              const delay = Math.max(drawAt.get(r.edge.from) ?? 0, drawAt.get(r.edge.to) ?? 0);
+              return (
+                <path
+                  key={r.edge.id}
+                  d={r.d}
+                  pathLength={1}
+                  stroke="rgb(255 255 255 / 0.105)"
+                  strokeWidth={1}
+                  strokeDasharray={animate ? 1 : undefined}
+                  className="transition-opacity duration-[320ms]"
+                  style={{
+                    opacity: dim ? 0.1 : 1,
+                    animation: animate ? `ui-agent-graph-draw 0.56s ${EASE} ${delay.toFixed(2)}s backwards` : undefined,
+                  }}
+                />
+              );
+            })}
+            {nodes.map((n) => {
+              const lit = flash[n.id];
+              if (!lit) return null;
+              const t = TILE[n.kind];
+              return (
+                <rect
+                  key={lit.key}
+                  x={n.x - t.size / 2 - 2}
+                  y={n.y - t.size / 2 - 2}
+                  width={t.size + 4}
+                  height={t.size + 4}
+                  rx={t.radius + 2}
+                  stroke={SIGNAL[lit.kind]}
+                  strokeWidth={1.5}
+                  style={{ animation: "ui-agent-graph-halo 0.4s ease both" }}
+                />
+              );
+            })}
+            {pulses.map((p) => {
+              const r = routeById.get(p.edge);
+              if (!r) return null;
+              const kind = p.kind ?? "call";
+              const reverse = p.reverse ?? kind === "answer";
+              const seg = Math.min(30, r.length * 0.4);
+              const from = reverse ? -r.length : seg;
+              const to = reverse ? seg : -r.length;
+              const common = {
+                d: r.d,
+                stroke: SIGNAL[kind],
+                strokeLinecap: "round" as const,
+                strokeDasharray: `${seg} ${r.length + seg}`,
+                style: {
+                  "--ag-from": `${from}px`,
+                  "--ag-to": `${to}px`,
+                  animation: `ui-agent-graph-pulse ${pulseDuration}s linear both`,
+                } as CSSProperties,
+              };
+              return (
+                <g key={p.key}>
+                  <path {...common} strokeWidth={4} opacity={0.35} filter={`url(#${uid}-glow)`} />
+                  <path {...common} strokeWidth={1.5} onAnimationEnd={() => arrive(p)} />
+                </g>
+              );
+            })}
+          </svg>
 
-        <svg className="absolute inset-0" width={width} height={height} fill="none" aria-hidden>
-          <defs>
-            <filter id={`${uid}-glow`} x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="2.200" />
-            </filter>
-          </defs>
-          {routes.map((r) => (
-            <path
-              key={r.edge.id}
-              d={r.d}
-              pathLength={1}
-              stroke="rgb(255 255 255 / 0.105)"
-              strokeWidth={1}
-              strokeDasharray={animate ? 1 : undefined}
-              style={animate ? { animation: `ag-edge-in 0.8s ${EASE} 0.1s both` } : undefined}
-            />
-          ))}
-          {pulses.map((p) => {
-            const r = routeById.get(p.edge);
-            if (!r) return null;
-            const kind = p.kind ?? "call";
-            const reverse = p.reverse ?? kind === "answer";
-            const seg = Math.min(30, r.length * 0.4);
-            const from = reverse ? -r.length : seg;
-            const to = reverse ? seg : -r.length;
-            const common = {
-              d: r.d,
-              stroke: SIGNAL[kind],
-              strokeLinecap: "round" as const,
-              strokeDasharray: `${seg} ${r.length + seg}`,
-              style: {
-                "--ag-from": `${from}px`,
-                "--ag-to": `${to}px`,
-                animation: `ag-pulse ${pulseDuration}s linear both`,
-              } as CSSProperties,
-            };
-            return (
-              <g key={p.key}>
-                <path {...common} strokeWidth={4} opacity={0.35} filter={`url(#${uid}-glow)`} />
-                <path {...common} strokeWidth={1.5} onAnimationEnd={() => arrive(p)} />
-              </g>
-            );
-          })}
-        </svg>
-
-        <ul className="contents">
           {nodes.map((n) => {
             const t = TILE[n.kind];
             const lit = flash[n.id];
+            const st = statusOf(n);
+            const working = st === "working";
             const top = n.labelPosition === "top";
+            const calls = nodeCalls[n.id] ?? 0;
+            const act = activityOf(n);
+            const name = `${n.label}, ${txt.kind[n.kind]}${st ? `, ${txt.status[st]}` : ""}${act ? `: ${act}` : ""}. ${txt.calls(calls)}`;
+            const box = { width: t.size, height: t.size, borderRadius: t.radius } as const;
             return (
-              <li
+              <div
                 key={n.id}
-                className="absolute"
+                className="absolute size-0"
                 style={{
                   left: n.x,
                   top: n.y,
-                  animation: animate ? `ag-node-in 0.55s ${EASE} ${delayOf(n).toFixed(2)}s both` : undefined,
+                  animation: animate ? `ui-agent-graph-pop 0.56s ${EASE} ${((drawAt.get(n.id) ?? -0.26) + 0.26).toFixed(2)}s both` : undefined,
                 }}
               >
+                {working && (
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2"
+                    style={{ ...box, animation: "ui-agent-graph-breathe 2.6s ease-in-out infinite" }}
+                  />
+                )}
                 <button
                   type="button"
                   disabled={disabled}
                   onClick={() => onNodeSelect?.(n.id)}
-                  aria-label={n.sublabel ? `${n.label}, ${n.sublabel}` : n.label}
+                  onPointerEnter={() => setHover(n.id)}
+                  onPointerLeave={() => setHover(null)}
+                  onFocus={() => setHover(n.id)}
+                  onBlur={() => setHover(null)}
+                  aria-label={name}
                   data-kind={n.kind}
-                  data-active={lit ? "" : undefined}
                   className={cn(
-                    "group absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center border outline-offset-4",
-                    "transition-[background-color,border-color,transform] duration-150 ease-out-quint active:scale-[0.96]",
+                    "absolute left-0 top-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center outline-offset-4",
                     "disabled:pointer-events-none disabled:opacity-50",
-                    n.kind === "user"
-                      ? "border-transparent bg-[#f1f1f1] shadow-button hover:bg-white"
-                      : "border-white/[0.06] bg-[#252527] shadow-[0_1px_2px_rgb(0_0_0/0.35)] hover:border-white/15 hover:bg-hover",
+                    n.kind === "user" ? "bg-white/[0.92]" : "bg-[#232326]",
                   )}
-                  style={{ width: t.size, height: t.size, borderRadius: t.radius }}
+                  style={{
+                    ...box,
+                    boxShadow:
+                      n.kind === "user"
+                        ? "0 1px 2px rgb(0 0 0 / 0.16)"
+                        : n.kind === "tool"
+                          ? "inset 0 0 0 999px rgb(0 0 0 / 0), 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.4)"
+                          : "inset 0 0 0 999px rgb(0 0 0 / 0), 0 0 0 0.5px rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px -4px rgb(0 0 0 / 0.5)",
+                  }}
                 >
-                  {lit && (
-                      <span
-                        key={lit.key}
-                        aria-hidden
-                        className="pointer-events-none absolute border"
-                        style={{
-                          inset: n.kind === "tool" || n.kind === "user" ? -6 : -8,
-                          borderRadius: t.radius + 7,
-                          borderColor: `${SIGNAL[lit.kind]}73`,
-                          background: `${SIGNAL[lit.kind]}1f`,
-                          animation: `ag-halo 0.75s ease-out both`,
-                        }}
-                      />
-                  )}
-                  <span
-                    className="relative flex items-center justify-center [&>svg]:size-full"
-                    style={{ width: t.icon, height: t.icon }}
-                  >
+                  <span className="flex items-center justify-center [&>svg]:size-full" style={{ width: t.icon, height: t.icon }}>
                     {n.icon}
                   </span>
                 </button>
                 <span
                   aria-hidden
-                  className={cn(
-                    "pointer-events-none absolute left-0 flex -translate-x-1/2 flex-col items-center whitespace-nowrap rounded-sm bg-[#1d1d1f]/90 px-1 text-center",
-                    top && "-translate-y-full",
-                  )}
-                  style={{ top: top ? -(t.size / 2 + 5) : t.size / 2 + 5 }}
-                >
-                  <span
-                    className={cn(
-                      "text-[0.8125rem] leading-4",
-                      n.kind === "tool" || n.kind === "user" ? "text-muted" : "font-medium text-fg",
-                    )}
-                  >
-                    {n.label}
-                  </span>
-                  {n.sublabel && <span className="text-[0.75rem] leading-[0.9375rem] text-subtle">{n.sublabel}</span>}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-
-        {legend.length > 0 && (
-          <ul className="absolute inset-x-0 bottom-[0.625rem] flex items-center justify-center gap-[1.125rem] text-[0.71875rem] leading-4 text-subtle">
-            {legend.map((l) => (
-              <li key={l.kind} className="flex items-center gap-2">
+                  className="pointer-events-none absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 p-px"
+                  style={{
+                    ...box,
+                    background: `conic-gradient(from var(--ui-agent-graph-a), transparent 0deg, ${working ? "rgb(79 176 254 / 0.9)" : "rgb(255 255 255 / 0.06)"} 90deg, transparent 180deg)`,
+                    mask: "linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)",
+                    WebkitMask: "linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)",
+                    animation: "ui-agent-graph-turn 1.2s linear infinite",
+                  }}
+                />
                 <span
                   aria-hidden
-                  className="h-[1.5px] w-4 rounded-full"
-                  style={{ background: `linear-gradient(90deg, ${SIGNAL[l.kind]}, ${SIGNAL[l.kind]}99)` }}
-                />
+                  className={cn(
+                    "pointer-events-none absolute left-0 flex -translate-x-1/2 flex-col items-center whitespace-nowrap rounded-[5px] bg-card px-[5px] text-center",
+                    top && "-translate-y-full",
+                  )}
+                  style={{ top: top ? -(t.size / 2 + t.gap) : t.size / 2 + t.gap, boxShadow: "0 0 6px 2px var(--color-card)" }}
+                >
+                  <span className={cn("text-[12px] leading-4", n.kind === "tool" || n.kind === "user" ? "text-fg-soft" : "font-medium text-white")}>{n.label}</span>
+                  {n.sublabel && <span className="text-[11px] leading-[14px] text-subtle">{n.sublabel}</span>}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {legend.length > 0 && (
+          <ul className="flex items-start justify-center gap-3.5 text-[11px] leading-[14px] text-subtle" style={{ height: legendH }}>
+            {legend.map((l) => (
+              <li key={l.kind} className="flex h-4 items-center gap-1.5">
+                <svg width="20" height="8" viewBox="0 0 20 8" fill="none" aria-hidden>
+                  <defs>
+                    <linearGradient id={`${uid}-leg-${l.kind}`}>
+                      <stop offset="0" stopColor={SIGNAL[l.kind]} />
+                      <stop offset="1" stopColor={SIGNAL[l.kind]} stopOpacity="0.6" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M0 4H20" stroke={`url(#${uid}-leg-${l.kind})`} strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
                 {l.label}
               </li>
             ))}
           </ul>
         )}
       </div>
+      <ul className="sr-only text-[13px] text-fg-soft" aria-live="polite">
+        <li>{txt.live(subject ? describe(subject) : "", others, formatCost(stats.cost))}</li>
+      </ul>
     </section>
   );
 }
 
 function Stat({ value, unit }: { value: number; unit: string }) {
   return (
-    <div className="flex items-baseline gap-1">
-      <dd className="font-medium text-fg-soft">{value}</dd>
-      <dt>{unit}</dt>
-    </div>
+    <span>
+      <b className="font-medium text-fg">{value}</b> {unit}
+    </span>
   );
 }

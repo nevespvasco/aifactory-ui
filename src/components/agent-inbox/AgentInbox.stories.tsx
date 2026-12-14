@@ -24,7 +24,8 @@ const items: AgentInboxItem[] = [
       approveLabel: "Approve",
       rejectLabel: "Reject",
       approvedText: "Approved by you – running on production",
-      rejectedText: "Rejected by you – run stopped",
+      rejectedText: "Rejected by you",
+      startSeconds: 360,
     },
   },
   {
@@ -34,15 +35,27 @@ const items: AgentInboxItem[] = [
     status: "failed",
     searches: 2,
     toolCalls: 6,
+    model: "Opus 5.5",
+    log: [
+      { id: "c1", text: "Matched 1,312 likely duplicates", time: "5m ago" },
+      { id: "c2", text: "Started merging the contacts", time: "3m ago" },
+      { id: "c3", text: "Hit the API rate limit", time: "1m ago" },
+    ],
+    retry: { label: "Retry", text: "Retrying with a slower pace", startSeconds: 0 },
   },
   {
     id: "review",
     title: "Review PR #482",
-    description: "Billing webhooks: reading the diff and the test run, writing review comments.",
+    description: "Billing webhooks: reading the diff and the test run, writing comments.",
     status: "running",
     elapsedSeconds: 220,
     searches: 12,
     toolCalls: 21,
+    model: "Sonnet 5.5",
+    log: [
+      { id: "r1", text: "Read the diff of 14 files", time: "3m ago" },
+      { id: "r2", text: "Ran the test suite", time: "1m ago" },
+    ],
   },
   {
     id: "notes",
@@ -52,15 +65,19 @@ const items: AgentInboxItem[] = [
     elapsedSeconds: 78,
     searches: 23,
     toolCalls: 5,
+    model: "Sonnet 5.5",
+    log: [{ id: "n1", text: "Collected 23 merged pull requests", time: "1m ago" }],
   },
   {
     id: "digest",
     title: "Weekly metrics digest",
-    description: "Pulled numbers from three dashboards and posted the summary.",
+    description: "Pulled numbers from three dashboards and posted the summary to #metrics.",
     status: "done",
     elapsedSeconds: 252,
     searches: 3,
     toolCalls: 8,
+    model: "Haiku 5",
+    log: [{ id: "d1", text: "Posted the summary to #metrics", time: "2m ago" }],
   },
 ];
 
@@ -79,6 +96,7 @@ const meta = {
     onApprove: fn(),
     onReject: fn(),
     onOpen: fn(),
+    onRetry: fn(),
     onExpandedIdChange: fn(),
   },
   argTypes: {
@@ -88,7 +106,7 @@ const meta = {
   // The recording's board is top-anchored and grows downwards past the stage.
   decorators: [
     (Story) => (
-      <div className="flex h-[424px] w-full flex-col items-center pt-[30px]">
+      <div className="flex h-[720px] w-full flex-col items-center pt-[30px]">
         <Story />
       </div>
     ),
@@ -98,8 +116,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mirrors the reference recording (`videos/components/agent-inbox-dark.mp4`): the card opens, is approved, then moves to Running. */
-export const Overview: Story = { args: { autoPlay: true } };
+/** Mirrors the reference recording (`videos/components/agent-inbox-dark.mp4`): the first card opens and waits for a decision. */
+export const Overview: Story = { args: { autoPlay: true, autoPlayApprove: false, intro: true } };
 
 /** Resting board, nothing expanded. */
 export const Board: Story = {};
@@ -134,7 +152,7 @@ export const Translated: Story = {
       title: "Caixa de entrada de agentes",
       breadcrumb: "Navegação",
       view: "Vista",
-      views: { board: "quadro", list: "lista" },
+      views: { board: "Quadro", list: "Lista" },
       columns: { needsYou: "Precisa de si", running: "Em curso", done: "Concluído" },
       runs: (count) => `${count} execuções`,
       details: (title) => `Detalhes de ${title}`,
@@ -151,6 +169,9 @@ export const Translated: Story = {
       approve: "Aprovar",
       open: "Abrir",
       now: "agora",
+      retry: "Tentar de novo",
+      doneIn: "Concluído em",
+      summary: (needsYou, running) => `${needsYou} precisam de si, ${running} em curso`,
     },
   },
 };

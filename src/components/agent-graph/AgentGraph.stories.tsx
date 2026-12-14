@@ -5,18 +5,18 @@ import { AgentGraph, type AgentGraphEdge, type AgentGraphNode, type AgentGraphPu
 import { ClaudeGlyph, GeminiGlyph, GitHubGlyph, HubSpotGlyph, NotionGlyph, OpenAIGlyph, SlackGlyph, YouGlyph } from "./story-icons";
 
 const nodes: AgentGraphNode[] = [
-  { id: "orchestrator", kind: "orchestrator", label: "Orchestrator", sublabel: "Opus 5.5", icon: <ClaudeGlyph />, x: 378, y: 243 },
+  { id: "orchestrator", kind: "orchestrator", label: "Orchestrator", sublabel: "Opus 5.5", icon: <ClaudeGlyph />, x: 378, y: 243, status: "working", activity: "Splitting the launch into four jobs" },
   { id: "writer", kind: "agent", label: "Writer", sublabel: "Sonnet 5.5", icon: <ClaudeGlyph />, x: 282, y: 172 },
-  { id: "researcher", kind: "agent", label: "Researcher", sublabel: "Sonnet 5.5", icon: <ClaudeGlyph />, x: 474, y: 172 },
+  { id: "researcher", kind: "agent", label: "Researcher", sublabel: "Sonnet 5.5", icon: <ClaudeGlyph />, x: 474, y: 172, status: "working", activity: "Reading the pricing pages of five competitors" },
   { id: "coder", kind: "agent", label: "Coder", sublabel: "GPT-6 Sol", icon: <OpenAIGlyph />, x: 282, y: 314 },
   { id: "analyst", kind: "agent", label: "Analyst", sublabel: "Gemini 3.8 Pro", icon: <GeminiGlyph />, x: 474, y: 314 },
-  { id: "you", kind: "user", label: "You", icon: <YouGlyph />, x: 210, y: 91, labelPosition: "top" },
+  { id: "you", kind: "user", label: "You", icon: <YouGlyph />, activity: "Asked for the pricing launch", x: 210, y: 91, labelPosition: "top" },
   { id: "notion", kind: "tool", label: "Notion", icon: <NotionGlyph />, x: 474, y: 65.5, labelPosition: "top" },
   { id: "slack", kind: "tool", label: "Slack", icon: <SlackGlyph />, x: 65, y: 172 },
-  { id: "web", kind: "tool", label: "Web search", icon: <Search color="#4c9eeb" strokeWidth={1.75} />, x: 640, y: 172 },
+  { id: "web", kind: "tool", label: "Web search", icon: <Search color="#4fb0fe" strokeWidth={1.75} />, x: 640, y: 172 },
   { id: "hubspot", kind: "tool", label: "HubSpot", icon: <HubSpotGlyph />, x: 643, y: 314 },
   { id: "github", kind: "tool", label: "GitHub", icon: <GitHubGlyph />, x: 214, y: 396 },
-  { id: "database", kind: "tool", label: "Database", icon: <Database color="#2fb89a" strokeWidth={1.75} />, x: 474, y: 419.5 },
+  { id: "database", kind: "tool", label: "Database", icon: <Database color="#13b3a0" strokeWidth={1.75} />, x: 474, y: 419.5 },
 ];
 
 const edges: AgentGraphEdge[] = [
@@ -37,12 +37,13 @@ const edges: AgentGraphEdge[] = [
 ];
 
 const activity: AgentGraphPulse[] = [
-  { edge: "orch-researcher" },
-  { edge: "orch-coder" },
-  { edge: "researcher-web" },
+  { edge: "you-orch" },
+  { edge: "orch-researcher", delay: 400 },
+  { edge: "orch-coder", delay: 100 },
+  { edge: "orch-analyst", delay: 100 },
+  { edge: "researcher-web", delay: 100 },
   { edge: "orch-writer" },
   { edge: "coder-github" },
-  { edge: "orch-analyst" },
   { edge: "researcher-web", kind: "answer" },
   { edge: "writer-notion" },
   { edge: "orch-coder", kind: "answer" },
@@ -70,9 +71,10 @@ const meta = {
     activity,
     autoPlay: true,
     interval: 270,
+    startDelay: 1700,
     pulseDuration: 0.65,
-    initialCalls: 1,
-    initialCost: 0,
+    initialCalls: 0,
+    initialCost: 0.02,
     costPerCall: 0.01,
     onNodeSelect: fn(),
     onPulse: fn(),
