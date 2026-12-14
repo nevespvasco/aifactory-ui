@@ -142,7 +142,7 @@ export interface ReviewCenterLabels {
   unsure: string;
   /** Accessible name of the queue list. */
   queue: string;
-  /** Accessible name of a queue row. */
+  /** Accessible name of a queue row; starts with what the row shows (title, waiting time, kind) so the name contains the visible text. */
   row: (item: ReviewItem, age: string) => string;
   /** Accessible name of a highlighted run. */
   unsureMark: (text: string) => string;
@@ -235,10 +235,9 @@ const defaultLabels: ReviewCenterLabels = {
   queue: "Queue",
   row: (item, age) =>
     [
-      `${item.title}. ${item.kind}`,
+      `${item.title} ${age} ${item.kind}`,
       item.risk && `${riskWord[item.risk]} risk`,
       item.confidence != null && `${item.confidence}% confidence`,
-      `waiting ${age}`,
     ]
       .filter(Boolean)
       .join(", "),
@@ -966,13 +965,13 @@ export function ReviewCenter({
                     <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-card ring-card [&_svg]:size-[13px]">{it.icon}</span>
                     <span className="min-w-0 flex-1">
                       <span className="flex gap-2">
-                        <span className="min-w-0 flex-1 truncate text-[13px] leading-[18px] font-medium text-white/90">{it.title}</span>
+                        <span className="min-w-0 flex-1 truncate text-[13px] leading-[18px] font-medium text-white/90">{it.title}</span>{" "}
                         {isLeaving ? (
                           <X className="size-3.5 shrink-0 self-center text-danger" strokeWidth={2} />
                         ) : (
                           <span className={cn("shrink-0 text-[12px] leading-[18px] tabular-nums", it.id === oldest?.id ? "text-[#ffb35c] light:text-[#b25e00]" : "text-white/50")}>{age}</span>
                         )}
-                      </span>
+                      </span>{" "}
                       <span className="mt-px block truncate text-[12px] leading-[18px] text-white/50">{it.kind}</span>
                     </span>
                   </button>

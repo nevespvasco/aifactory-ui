@@ -143,7 +143,7 @@ export const Translated: Story = {
       tokens: "tokens",
       tokensCount: (count) => `${count} tokens`,
       lastRun: "Última execução",
-      cardSummary: (name, tokens, cost) => `${name}: ${tokens} tokens, ${cost}`,
+      cardSummary: (name, tokens, cost, _share, _suffix, shown) => (shown ? `${name} ${shown.join(" ")}` : `${name}: ${tokens} tokens, ${cost}`),
       shareOfAll: (percent) => `${percent} do total`,
       pricePer1K: (price) => `${price} / 1K`,
     },

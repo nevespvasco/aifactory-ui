@@ -46,7 +46,7 @@ function TopBar({ children }: { children: React.ReactNode }) {
     <div className="-mt-[330px] flex h-12 w-[720px] max-w-full items-center justify-between rounded-[10px] bg-[#19191b] light:bg-[#ffffff] pl-3.5 pr-2.5 ring-card">
       <div className="flex items-center gap-2 text-[13px]">
         <Logo />
-        <span className="text-[#7c7c82] light:text-[#8a8a8a]">
+        <span className="text-[#828288] light:text-[#8a8a8a]">
           {"Acme "}
           <span className="mr-1 text-[#4a4a50] light:text-[#c8c8c8]">/</span>
           <span className="font-medium text-[#ededed] light:text-[#171717]">Agents</span>

@@ -65,10 +65,14 @@ export interface AgentBoardLabels {
   idle: string;
   /** Accessible name of an agent tile, e.g. "Claude Code: idle, 2 updates". */
   agentTile: (name: string, active: boolean, updates: string) => string;
-  /** Accessible name of a project card, e.g. "Support inbox, last update: Answered 14 tickets". */
-  projectCard: (name: string, latest?: string) => string;
-  /** Accessible name of an output tile, e.g. "Replies: 1, latest #4812". */
-  outputTile: (name: string, count: number, latest?: string) => string;
+  /**
+   * Accessible name of a project card, e.g. "Support inbox, Intercom, Claude Code: Answered 14 tickets, 3 updates".
+   * Keep the visible words in the order shown (name, source, author, latest text, update count) so the name contains
+   * the card's visible text (WCAG 2.5.3).
+   */
+  projectCard: (name: string, latest?: string, meta?: { source?: string; author?: string; updates: string }) => string;
+  /** Accessible name of an output tile, e.g. "Replies: 1 today, #4812" (`countLabel` is the visible word after the count). */
+  outputTile: (name: string, count: number, latest?: string, countLabel?: string) => string;
   /** Count of updates, e.g. "1 update" / "3 updates". */
   updates: (count: number) => string;
   /** Announcement of the latest update, e.g. "Keith: Rewrote the welcome checklist in Onboarding". */
@@ -174,9 +178,10 @@ const defaultLabels: AgentBoardLabels = {
   outputs: "Outputs",
   active: "Active",
   idle: "Idle",
-  agentTile: (name, active, updates) => `${name}: ${active ? "working" : "idle"}, ${updates}`,
-  projectCard: (name, latest) => `${name}${latest ? `, last update: ${latest}` : ""}`,
-  outputTile: (name, count, latest) => `${name}: ${count}${latest ? `, latest ${latest}` : ""}`,
+  agentTile: (name, active, updates) => `${name}: ${updates}, ${active ? "working" : "idle"}`,
+  projectCard: (name, latest, meta) =>
+    [name, meta?.source, latest ? `${meta?.author ? `${meta.author}: ` : ""}${latest}` : undefined, meta?.updates].filter(Boolean).join(", "),
+  outputTile: (name, count, latest, countLabel) => `${name}: ${count}${countLabel ? ` ${countLabel}` : ""}${latest ? `, ${latest}` : ""}`,
   updates: (n) => `${n} ${n === 1 ? "update" : "updates"}`,
   announce: (agent, text, project) => `${agent}: ${text} in ${project}`,
 };
@@ -571,7 +576,7 @@ export function AgentBoard({
               >
                 <span className="flex size-5 shrink-0 items-center justify-center text-white [&>svg]:size-5">{a.icon}</span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <b className="truncate text-[13px] leading-4 font-medium text-white">{a.name}</b>
+                  <b className="truncate text-[13px] leading-4 font-medium text-white">{a.name}</b>{" "}
                   <span className="truncate text-xs leading-4 text-muted">
                     <Swap value={t.updates(count)} />
                   </span>
@@ -603,7 +608,7 @@ export function AgentBoard({
               <div
                 tabIndex={0}
                 role="button"
-                aria-label={t.projectCard(p.name, latest?.text)}
+                aria-label={t.projectCard(p.name, latest?.text, { source: p.source, author: author?.name, updates: t.updates(mine.length) })}
                 onClick={() => onProjectSelect?.(p)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -616,10 +621,10 @@ export function AgentBoard({
                 <div className="flex shrink-0 items-center gap-2 pt-3 pl-3">
                   <span className="flex size-5 shrink-0 items-center justify-center text-white [&>svg]:size-5">{p.icon}</span>
                   <span className="flex min-w-0 flex-col">
-                    <b className="truncate text-[13px] leading-4 font-medium text-white">{p.name}</b>
+                    <b className="truncate text-[13px] leading-4 font-medium text-white">{p.name}</b>{" "}
                     <span className="truncate text-xs leading-4 text-muted">{p.source}</span>
                   </span>
-                </div>
+                </div>{" "}
 
                 <div className="mx-1.5 mt-2.5 h-[74px] shrink-0 overflow-hidden rounded-md bg-white/4 px-2.5 ring-inset">
                   {latest && (
@@ -629,11 +634,11 @@ export function AgentBoard({
                         style={{ "--author": author?.color ?? "currentColor" } as CSSProperties}
                       >
                         {author?.name}
-                      </span>
+                      </span>{" "}
                       <span className="mt-px line-clamp-2 block text-xs leading-[18px] text-fg">{latest.text}</span>
                     </Swap>
                   )}
-                </div>
+                </div>{" "}
 
                 <div aria-hidden className="mt-2.5 flex h-4 shrink-0 justify-between pr-[11.5px] pl-3">
                   {Array.from({ length: slots - recent.length }, (_, s) => (
@@ -687,10 +692,10 @@ export function AgentBoard({
           const label = `${mine.length} ${countLabel}${ref ? ` · ${ref}` : ""}`;
           return (
             <li key={o.id}>
-              <button type="button" aria-label={t.outputTile(o.name, mine.length, ref)} className={tile} onClick={() => onOutputSelect?.(o)}>
+              <button type="button" aria-label={t.outputTile(o.name, mine.length, ref, countLabel)} className={tile} onClick={() => onOutputSelect?.(o)}>
                 <span className="flex size-5 shrink-0 items-center justify-center [&>svg]:size-5">{o.icon ?? <FolderIcon />}</span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <b className="truncate text-[13px] leading-4 font-medium text-white">{o.name}</b>
+                  <b className="truncate text-[13px] leading-4 font-medium text-white">{o.name}</b>{" "}
                   <span className="truncate text-xs leading-4 text-muted">
                     <Swap value={label}>
                       {mine.length} {countLabel}

@@ -143,12 +143,19 @@ export interface AgentRouterLabels {
   noScore: string;
   /** Accessible name of a candidate row of a request still in the inbox, which sends it there. */
   sendTo: (name: string) => string;
-  /** Accessible name of the incoming-request card. */
-  requestCard: (title: string, from: string, status: string, confidence?: number) => string;
+  /**
+   * Accessible name of the incoming-request card, e.g. "Refund for order #4821, maria@northwind.io, New, I was charged twice, In the queue".
+   * Keep the visible words in the order shown (title, from, status, body, note) so the name contains the card's visible
+   * text (WCAG 2.5.3); `confidence` is only known while the request is being routed.
+   */
+  requestCard: (title: string, from: string, status: string, confidence?: number, details?: { body?: string; note?: string }) => string;
   /** Accessible name of the router card and of a specialist card. */
   agentCard: (name: string, model: string, status: string, line: string) => string;
-  /** Accessible name of a task card in a queue. */
-  taskCard: (title: string, from: string, agentName: string, confidence: number) => string;
+  /**
+   * Accessible name of a task card in a queue, e.g. "Invoice address change, Kai · Chat, 96%, Invoice, in Billing's inbox".
+   * Keep the visible words in the order shown (title, from, confidence, tags) so the name contains the card's visible text.
+   */
+  taskCard: (title: string, from: string, agentName: string, confidence: number, tags?: string[]) => string;
 }
 
 export interface AgentRouterProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -229,9 +236,10 @@ const defaultLabels: AgentRouterLabels = {
   agents: "Agents",
   noScore: "—",
   sendTo: (name) => `Send to ${name}`,
-  requestCard: (title, from, status, c) => `${title}, from ${from}: ${status}${c === undefined ? "" : `, ${c}% sure`}`,
+  requestCard: (title, from, status, c, d) =>
+    [title, from, status, d?.body, d?.note].filter(Boolean).join(", ") + (c === undefined ? "" : `, ${c}% sure`),
   agentCard: (name, model, status, line) => `${name}, ${model}: ${status}, ${line}`,
-  taskCard: (title, from, agent, c) => `${title}, from ${from}, in ${agent}'s inbox, ${c}% sure`,
+  taskCard: (title, from, agent, c, tags) => `${[title, from, `${c}%`, ...(tags ?? [])].join(", ")}, in ${agent}'s inbox`,
 };
 
 const W = 760;
@@ -312,7 +320,7 @@ const Tags = ({ tags }: { tags?: RouterTag[] }) =>
             t.tone === "danger" ? "bg-[#ff6b61]/12 text-[#ff6b61] light:bg-[#e5484d]/12 light:text-[#e5484d]" : t.tone === "warning" ? "bg-[#f0a955]/12 text-[#f0a955]" : "bg-white/7 text-fg-soft",
           )}
         >
-          {t.label}
+          {t.label}{" "}
         </span>
       ))}
     </span>
@@ -382,18 +390,18 @@ function TaskItem({ task: t, agent: a, open, text, anchor, onActivate }: TaskIte
       <button
         ref={anchor}
         type="button"
-        aria-label={text.taskCard(t.title, t.from, a.name, t.confidence)}
+        aria-label={text.taskCard(t.title, t.from, a.name, t.confidence, t.tags?.map((g) => g.label))}
         aria-haspopup={details ? "dialog" : undefined}
         aria-expanded={details ? open : undefined}
         onClick={onActivate}
         className="block w-full rounded-[10px] bg-surface px-[10px] pb-2 pt-2 text-left align-top [box-shadow:0_0_0_1px_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.04)] transition-colors light:[box-shadow:0_0_0_1px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.04)] light:hover:bg-[#f7f7f7] hover:bg-[#202022]"
       >
-        <span className="block truncate text-[12px] font-[450] leading-[15px] text-fg">{t.title}</span>
+        <span className="block truncate text-[12px] font-[450] leading-[15px] text-fg">{t.title}</span>{" "}
         <span className="mt-1 flex items-center gap-[5px] text-[11px] leading-[14px] text-muted">
           {t.icon && <span className="flex size-3 shrink-0 items-center justify-center [&>svg]:size-full">{t.icon}</span>}
-          <span className="truncate">{t.from}</span>
+          <span className="truncate">{t.from}</span>{" "}
           <b className="ml-auto font-medium tabular-nums text-fg-soft">{t.confidence}%</b>
-        </span>
+        </span>{" "}
         <Tags tags={t.tags} />
       </button>
     </li>
@@ -669,7 +677,10 @@ export function AgentRouter({
               key={request.id}
               ref={anchorFor(request.id)}
               type="button"
-              aria-label={text.requestCard(request.title, request.from, routing ? text.chips.routing : text.chips.new, routing ? request.confidence : undefined)}
+              aria-label={text.requestCard(request.title, request.from, routing ? text.chips.routing : text.chips.new, routing ? request.confidence : undefined, {
+                body: request.body,
+                note: routing ? text.matching : text.inQueue,
+              })}
               aria-haspopup="dialog"
               aria-expanded={detail?.id === request.id}
               onClick={() => toggle(request.id)}
@@ -682,12 +693,12 @@ export function AgentRouter({
               <span className="flex items-center gap-2 px-[10px] pt-[10px]">
                 <Tile>{request.icon}</Tile>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium leading-4 text-white">{request.title}</span>
+                  <span className="block truncate text-[13px] font-medium leading-4 text-white">{request.title}</span>{" "}
                   <span className="block truncate text-[11px] leading-[14px] text-muted">{request.from}</span>
-                </span>
+                </span>{" "}
                 <Chip kind={routing ? "routing" : "new"} label={routing ? text.chips.routing : text.chips.new} />
-              </span>
-              <span className={cn("mt-[6px] block truncate px-[10px] text-[12px] leading-[15px] text-fg-soft", routing && SHINE)}>{request.body}</span>
+              </span>{" "}
+              <span className={cn("mt-[6px] block truncate px-[10px] text-[12px] leading-[15px] text-fg-soft", routing && SHINE)}>{request.body}</span>{" "}
               <span className="mt-[10px] block px-[10px] text-[11px] leading-[14px] text-muted">{routing ? text.matching : text.inQueue}</span>
             </button>
           ) : (

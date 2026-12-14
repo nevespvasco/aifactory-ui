@@ -59,7 +59,7 @@ export interface DecisionTreeLabels {
   decisionN: (position: number) => string;
   /** Tag on the branch or option the agent recommends. */
   agentPick: string;
-  /** Accessible name of a recommended branch or option. */
+  /** @deprecated No longer used: a branch or option is named by its visible content (title, tag, description). */
   agentPickName: (title: string) => string;
   /** Accessible name of the free-text instruction field. */
   otherInstruction: (agent: string) => string;
@@ -460,7 +460,6 @@ export function DecisionTree({
                   type="button"
                   data-node={`b:${b.id}`}
                   aria-pressed={picked === b.id}
-                  aria-label={b.agentPick ? text.agentPickName(b.title) : b.title}
                   onClick={() => pickBranch(b)}
                   className={cn(
                     "w-[184px] shrink-0 rounded-[8px] bg-card px-3 py-[9px] text-left [transition:box-shadow_0.2s_ease,transform_0.14s_ease] active:scale-[0.985]",
@@ -468,10 +467,10 @@ export function DecisionTree({
                   )}
                 >
                   <span className="flex items-center gap-2">
-                    <Kbd className="mr-px ml-px">{n + 1}</Kbd>
+                    <Kbd className="mr-px ml-px">{n + 1}</Kbd>{" "}
                     {b.icon && <Tile className="text-white">{b.icon}</Tile>}
                     <span className="-ml-px text-[13px] leading-4 font-medium whitespace-nowrap text-fg">{b.title}</span>
-                  </span>
+                  </span>{" "}
                   {b.agentPick && <span className="mt-0.5 block pl-6 text-[11.5px] leading-[14px] text-[#4fb0fe]">{text.agentPick}</span>}
                 </button>
 
@@ -496,7 +495,6 @@ export function DecisionTree({
                             type="button"
                             data-node={`o:${b.id}:${o.id}`}
                             tabIndex={active ? 0 : -1}
-                            aria-label={o.agentPick ? text.agentPickName(o.title) : o.title}
                             onClick={() => (active ? pickOption(b, o) : pickBranch(b))}
                             onMouseEnter={() => setHotOpt(o.id)}
                             onMouseLeave={() => setHotOpt(null)}
@@ -510,11 +508,11 @@ export function DecisionTree({
                             )}
                           >
                             <span className="flex h-[18px] items-center gap-[7px]">
-                              {active && <Kbd className="mr-[3px]">{k + 1}</Kbd>}
+                              {active && <Kbd className="mr-[3px]">{k + 1}</Kbd>}{" "}
                               {o.icon && <Tile>{o.icon}</Tile>}
-                              <span className="text-[12.5px] leading-[15px] font-medium whitespace-nowrap text-fg">{o.title}</span>
+                              <span className="text-[12.5px] leading-[15px] font-medium whitespace-nowrap text-fg">{o.title}</span>{" "}
                               {o.agentPick && <span className="ml-px text-[11.5px] whitespace-nowrap text-[#4fb0fe]">{text.agentPick}</span>}
-                            </span>
+                            </span>{" "}
                             <span className="mt-0.5 flex h-5 items-center gap-2.5">
                               {o.descriptionTone === "warning" ? (
                                 <mark
@@ -527,7 +525,7 @@ export function DecisionTree({
                                 </mark>
                               ) : (
                                 <span className="text-xs leading-[15px] whitespace-nowrap text-fg-soft">{o.description}</span>
-                              )}
+                              )}{" "}
                               <Tools tools={o.tools} />
                             </span>
                           </button>

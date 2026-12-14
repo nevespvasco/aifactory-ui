@@ -160,7 +160,7 @@ export function SwitchList({ items, values, onCheckedChange, compact, className,
                 {item.label}
               </label>
               {item.description && !compact ? (
-                <p id={`${id}-d`} className="text-xs leading-4 text-fg/50 light:text-subtle">
+                <p id={`${id}-d`} className="text-xs leading-4 text-subtle">
                   {item.description}
                 </p>
               ) : null}

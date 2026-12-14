@@ -559,7 +559,7 @@ export function HandoffRelay({
                   style={shining ? shineStyle : undefined}
                 >
                   {a.name}
-                </span>
+                </span>{" "}
                 <span className="mt-px text-[12px] leading-[15px] text-subtle">{a.role}</span>
               </button>
             );

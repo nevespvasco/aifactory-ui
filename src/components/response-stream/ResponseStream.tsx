@@ -291,7 +291,7 @@ export function ResponseStream({
             <button type="button" className={ctrlBtn} onClick={stop}>
               <Square />
               {labels.stop}
-              <kbd className="ml-1 inline-flex h-3.5 items-center rounded-[4px] bg-white/5 px-px font-sans text-[11px] text-muted ring-inset-soft">
+              <kbd className="ml-1 inline-flex h-3.5 items-center rounded-[4px] bg-white/5 px-px font-sans text-[11px] text-fg-soft ring-inset-soft">
                 {labels.stopKey}
               </kbd>
             </button>

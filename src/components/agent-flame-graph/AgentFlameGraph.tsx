@@ -737,13 +737,13 @@ export function AgentFlameGraph({
                 {chipValue !== undefined && (
                   <span
                     aria-hidden
+                    // Generated content: the value repeats the accessible name, so it is not part of the visible label text.
+                    data-value={formatValue(chipValue, metric)}
                     className={cn(
-                      "absolute right-0.5 top-0.5 h-4 whitespace-nowrap rounded-[2px] bg-card px-1 text-xs leading-4 text-white/62 tabular-nums",
+                      "absolute right-0.5 top-0.5 h-4 whitespace-nowrap rounded-[2px] bg-card px-1 text-xs leading-4 text-white/62 tabular-nums after:content-[attr(data-value)]",
                       !showChip && "hidden",
                     )}
-                  >
-                    {formatValue(chipValue, metric)}
-                  </span>
+                  />
                 )}
               </div>
             );

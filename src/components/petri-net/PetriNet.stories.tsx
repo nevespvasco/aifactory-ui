@@ -144,7 +144,8 @@ export const Translated: Story = {
       play: "Reproduzir",
       pause: "Pausar",
       reset: "Repor",
-      step: (label, agent, status) => `${label}, ${agent}${status ? ` – ${status}` : ""}`,
+      step: (label, agent, status, shown) =>
+        shown ? `${agent} ${label} ${shown.have}/${shown.need} ${shown.noun}${shown.phase ? ` ${shown.phase}` : ""}${status ? `, ${status}` : ""}` : `${label}, ${agent}${status ? ` – ${status}` : ""}`,
       states: { idle: "precisa de entradas", ready: "pode disparar", working: "a trabalhar", firing: "a disparar", done: "disparada" },
       net: (title) => `Rede de Petri: ${title}`,
       needs: "Precisa",

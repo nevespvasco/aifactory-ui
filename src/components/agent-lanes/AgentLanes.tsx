@@ -423,7 +423,7 @@ export function AgentLanes({
                               {ic}
                             </span>
                           ))}
-                          <span className="relative ml-[2.5px] min-w-0 flex-1 truncate [text-overflow:clip]">{t.label}</span>
+                          <span className="relative ml-[2.5px] min-w-0 flex-1 truncate [text-overflow:clip]">{t.label}</span>{" "}
                           {t.status === "waiting" && open && (
                             <span className="relative flex h-[19px] shrink-0 animate-[ui-pulse_1.6s_ease-in-out_infinite] items-center gap-1 rounded-[4px] bg-card px-[6.5px] text-[11.55px] leading-[14px] font-medium text-[#ffb35c] ring-card [--pulse-min:0.55] light:text-[#b25e00]">
                               <TriangleAlert className="size-[12.5px] fill-current" strokeWidth={0} aria-hidden />

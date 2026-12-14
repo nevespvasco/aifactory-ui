@@ -114,7 +114,7 @@ export function PickSelect({
       <SelectPrimitive.Trigger
         aria-label={label}
         className={cn(
-          "flex h-[34.1px] items-center gap-[7.7px] rounded-[7.7px] bg-surface pl-[11px] pr-[9.4px] text-[13.77px] text-white/90 outline-none ring-card-strong transition-colors focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:outline-[#4fb0fe]/60 data-[placeholder]:text-white/30 [&_svg]:shrink-0",
+          "flex h-[34.1px] items-center gap-[7.7px] rounded-[7.7px] bg-surface pl-[11px] pr-[9.4px] text-[13.77px] text-white/90 outline-none ring-card-strong transition-colors focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:outline-[#4fb0fe]/60 data-[placeholder]:text-white/50 [&_svg]:shrink-0",
           className,
         )}
       >

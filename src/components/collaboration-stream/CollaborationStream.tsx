@@ -395,7 +395,7 @@ function TargetChip({
   if (!target.quote)
     return (
       <span className="mt-[7px] inline-flex h-6 w-fit items-center rounded-[8px] bg-white/5 pr-2.5 pl-2 text-[11.5px]">
-        {target.to && <span className="mr-[12.5px] text-white/50">{toLabel}</span>}
+        {target.to && <span className="mr-[12.5px] text-white/56">{toLabel}</span>}
         <CollabAgentGlyph key={beat} agent={agent} size={10} className="mr-2" />
         <span className="font-medium text-white/62">{agent.name}</span>
       </span>
@@ -411,10 +411,11 @@ function TargetChip({
       className="mt-[7px] flex w-full flex-col rounded-[8px] bg-white/5 pr-2.5 pl-2 pt-1.5 pb-[7px] text-left transition-colors outline-offset-1 hover:bg-white/7 focus-visible:outline focus-visible:outline-white/40"
     >
       <span className="flex h-3.5 items-center text-[11.5px]">
-        {target.to && <span className="mr-[4.5px] text-white/50">{toLabel}</span>}
+        {target.to && <span className="mr-[4.5px] text-white/56">{toLabel}</span>}
+        {target.to && " "}
         <CollabAgentGlyph key={beat} agent={agent} size={10} className="mr-2" />
         <span className="font-medium text-white/62">{agent.name}</span>
-      </span>
+      </span>{" "}
       <span className="mt-[3px] block text-[12px] leading-[15px] text-white/50">{target.quote}</span>
     </button>
   );

@@ -57,9 +57,9 @@ export interface InlineDiffLabels {
   allReviewed: string;
   /** Footer button that restores every suggestion once all are decided. */
   undo: string;
-  /** Accessible name of the toolbar's accept button. */
+  /** Description of the toolbar accept button (its name is its visible text, "Accept Y"). */
   acceptSuggestion: string;
-  /** Accessible name of the toolbar's reject button. */
+  /** Description of the toolbar reject button (its name is its visible text, "Reject N"). */
   rejectSuggestion: string;
   /** Announcement after a suggestion is resolved. */
   resolved: (
@@ -123,7 +123,7 @@ const defaultLabels: InlineDiffLabels = {
   rejectAll: "Reject all",
   acceptAll: "Accept all",
   suggestionLabel: (index, total, del, ins) =>
-    `Suggestion ${index} of ${total}: ${del && ins ? `replace “${del}” with “${ins}”` : del ? `remove “${del}”` : `insert “${ins}”`}. Press Y to accept, N to reject.`,
+    `${del && ins ? `${del} ${ins}, replacement` : del ? `${del}, removal` : `${ins}, insertion`} suggestion ${index} of ${total}. Press Y to accept, N to reject.`,
   allReviewed: "All changes reviewed",
   undo: "Undo",
   acceptSuggestion: "Accept suggestion",
@@ -150,7 +150,7 @@ const delClass = (state: "pending" | "keep" | "drop") =>
     "box-decoration-clone rounded-[4.5px] line-through",
     morph,
     state === "pending" &&
-      "bg-[#ff6b5f]/14 px-[2.3px] py-[1.1px] text-muted decoration-white/46 group-hover:bg-[#ff6b5f]/22 group-data-active:bg-[#ff6b5f]/22",
+      "bg-[#ff6b5f]/14 px-[2.3px] py-[1.1px] text-muted decoration-white/46 group-hover:bg-[#ff6b5f]/22 group-hover:text-fg-soft group-data-active:bg-[#ff6b5f]/22 group-data-active:text-fg-soft",
     state === "keep" && "bg-transparent p-0 text-fg decoration-transparent",
     state === "drop" &&
       cn("bg-[#ff6b5f]/14 text-muted decoration-white/46", gone),
@@ -455,6 +455,7 @@ export function InlineDiff({
               const parts = (
                 <>
                   {s.del && <del className={delClass(delState)}>{s.del}</del>}
+                  {s.del && s.ins && <span className="text-[0px]"> </span>}
                   {s.ins && (
                     <ins className={insClass(insState, !!s.del)}>{s.ins}</ins>
                   )}
@@ -522,7 +523,8 @@ export function InlineDiff({
             <button
               type="button"
               tabIndex={-1}
-              aria-label={t.acceptSuggestion}
+              aria-keyshortcuts="Y"
+              aria-description={t.acceptSuggestion}
               onClick={() => active && resolve(active, "accept")}
               className="flex h-8 items-center gap-[7px] rounded-[7px] bg-white/90 pr-[7px] pl-[9px] text-[14.95px] font-medium text-surface transition-opacity hover:opacity-90"
             >
@@ -533,7 +535,8 @@ export function InlineDiff({
             <button
               type="button"
               tabIndex={-1}
-              aria-label={t.rejectSuggestion}
+              aria-keyshortcuts="N"
+              aria-description={t.rejectSuggestion}
               onClick={() => active && resolve(active, "reject")}
               className="flex h-8 items-center gap-[7px] rounded-[7px] bg-[#232326] pr-[7px] pl-[9px] text-[14.95px] font-medium text-white ring-card transition-colors hover:bg-[#2c2c2f]"
             >

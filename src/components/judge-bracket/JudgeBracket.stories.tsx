@@ -162,7 +162,7 @@ export const Translated: Story = {
       wins: (winner, scores) => `${winner} vence · ${scores}`,
       comparing: (judge) => `${judge} está a comparar…`,
       group: (count, judge) => `${count} tentativas, avaliadas por ${judge}`,
-      match: (title, top, bottom, note) => `${title}: ${top ?? "por decidir"} contra ${bottom ?? "por decidir"}${note ? `, ${note}` : ""}`,
+      match: (title, top, bottom, note) => `${title}: ${top ?? "por decidir"}, ${bottom ?? "por decidir"}${note ? `, ${note}` : ""}`,
       beingJudged: "a ser avaliada",
       toBeDecided: "por decidir",
       panel: "Jogo",

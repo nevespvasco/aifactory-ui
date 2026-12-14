@@ -66,8 +66,11 @@ export interface TokenFlowLabels {
   lastRun: string;
   /** Accessible name of the diagram. */
   diagram: (title: string) => string;
-  /** Accessible name of a card. Numbers arrive formatted; `suffix` already carries its own punctuation. */
-  cardSummary: (name: string, tokens: string, cost: string, share?: string, suffix?: string) => string;
+  /**
+   * Accessible name of a card. Numbers arrive formatted; `suffix` already carries its own punctuation. `shown` is the text
+   * the card displays under its name, in order: the name must contain it contiguously after the card name.
+   */
+  cardSummary: (name: string, tokens: string, cost: string, share?: string, suffix?: string, shown?: string[]) => string;
   /** Share of a card in the whole run, e.g. "35% of all". The percentage arrives formatted. */
   shareOfAll: (percent: string) => string;
   /** Price of a model, e.g. "$0.0060 / 1K". The price arrives formatted. */
@@ -95,7 +98,8 @@ const defaultLabels: TokenFlowLabels = {
   tokensCount: (count) => `${count} tokens`,
   lastRun: "Last run",
   diagram: (title) => `${title}: sources, models and outcomes`,
-  cardSummary: (name, tokens, cost, share, suffix) => `${name}, ${tokens} tokens, ${cost}${share ? `, ${share}` : ""}${suffix ?? ""}`,
+  cardSummary: (name, tokens, cost, share, suffix, shown) =>
+    shown ? `${name} ${shown.join(" ")}${suffix ?? ""}` : `${name}, ${tokens} tokens, ${cost}${share ? `, ${share}` : ""}${suffix ?? ""}`,
   shareOfAll: (percent) => `${percent} of all`,
   pricePer1K: (price) => `${price} / 1K`,
   pricePerThousand: (price) => `${price} per 1K tokens`,
@@ -252,7 +256,11 @@ function ribbon(x0: number, y0: number, x1: number, y1: number) {
   return `M${x0} ${y0}C${x0 + dx} ${y0} ${x1 - dx} ${y1} ${x1} ${y1}`;
 }
 
-const Sep = () => <i aria-hidden className="mx-1.5 inline-block h-2.5 w-px bg-white/20 align-[-1px]" />;
+const Sep = () => (
+  <i aria-hidden className="mx-1.5 inline-block h-2.5 w-px bg-white/20 align-[-1px]">
+    {" "}
+  </i>
+);
 
 const RING_ACTIVE =
   "[box-shadow:0_0_0_0.5px_color-mix(in_srgb,var(--color-white)_14%,transparent),0_2px_6px_-2px_rgb(0_0_0/0.5)]";
@@ -467,6 +475,14 @@ export function TokenFlow({
       .filter((l) => l.from === node.id && l.now > 0)
       .map((l) => `${nameOf(nodeById.get(l.to)?.node ?? node)} ${fmtTokens(l.now)}`)
       .join(", ");
+    const shownParts = [
+      ...(node.badges?.length
+        ? [fmtTokens(tk), node.moreBadges ? `+${node.moreBadges}` : ""]
+        : unit === "cost"
+          ? [fmtCost(cost), text.tokensCount(fmtTokens(tk))]
+          : [fmtTokens(tk), fmtCost(cost)]),
+      model ? text.pricePer1K(fmtPrice(model.pricePer1K)) : text.shareOfAll(fmtPct(share(node.id, shown))),
+    ].filter(Boolean);
     const suffix = model ? `, ${text.pricePerThousand(fmtPrice(model.pricePer1K))}` : flows ? ` – ${text.flowTo(flows)}` : "";
     return (
       <button
@@ -479,6 +495,7 @@ export function TokenFlow({
           fmtHeadCost(live.costOf.get(node.id) ?? 0),
           text.shareOfAll(fmtPct(share(node.id, live))),
           suffix,
+          shownParts,
         )}
         onPointerEnter={() => setHover(node.id)}
         onPointerLeave={() => setHover(null)}
@@ -518,11 +535,11 @@ export function TokenFlow({
             </span>
           )}
           <span className={cn("absolute inset-y-0 right-0 flex flex-col pt-[0.5px]", model ? "left-8" : "left-[26px]")}>
-            <span className={cn("block h-4 truncate text-[13px] leading-4 text-white/90 light:text-[#1f1f1f]", model && "font-medium")}>{node.label}</span>
+            <span className={cn("block h-4 truncate text-[13px] leading-4 text-white/90 light:text-[#1f1f1f]", model && "font-medium")}>{node.label}</span>{" "}
             <span className="mt-0.5 flex h-3.5 items-center text-[11px] leading-[14px] text-white/50 light:text-[#8c8c8c] tabular-nums">
               {node.badges?.length ? (
                 <>
-                  <span>{fmtTokens(tk)}</span>
+                  <span>{fmtTokens(tk)}</span>{" "}
                   <span className="ml-auto flex items-center">
                     {node.badges.map((b, i) => (
                       <span
@@ -545,7 +562,7 @@ export function TokenFlow({
                   {unit === "cost" ? text.tokensCount(fmtTokens(tk)) : fmtCost(cost)}
                 </span>
               )}
-            </span>
+            </span>{" "}
             <span className="mt-[7px] flex h-3.5 items-center gap-2 text-[11px] leading-[14px] text-white/50 light:text-[#8c8c8c] tabular-nums">
               <span className="relative h-1 flex-1 overflow-hidden rounded-[2px] bg-fill">
                 {fill > 0 ? (

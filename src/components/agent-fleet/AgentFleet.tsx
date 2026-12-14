@@ -1,6 +1,7 @@
 import {
   useEffect,
   useMemo,
+  useId,
   useRef,
   useState,
   type CSSProperties,
@@ -77,7 +78,7 @@ export interface AgentFleetLabels {
   subAgentsOf: (leadName: string) => string;
   /** Status badge text. */
   status: Record<FleetStatus, string>;
-  /** Accessible name of a sub-agent ("Writer: Needs you"). */
+  /** Accessible name of an agent's details dialog ("Writer: Needs you"); the sub-agent cards are named by their visible text. */
   agentStatus: (name: string, status: string) => string;
   /** Lead summary when it has no sub-agents. */
   noSubAgents: string;
@@ -347,13 +348,13 @@ function CardHead({ agent, statusLabel, compact }: { agent: FleetAgent; statusLa
           {agent.icon}
         </span>
         <span className={cn("min-w-0 flex-1", compact && "pt-[1px]")}>
-          <span className={cn("block truncate font-medium text-white", compact ? "text-[0.63125rem] leading-[0.8125rem]" : "text-[13px] leading-4")}>{agent.name}</span>
+          <span className={cn("block truncate font-medium text-white", compact ? "text-[0.63125rem] leading-[0.8125rem]" : "text-[13px] leading-4")}>{agent.name}</span>{" "}
           <span className={cn("block truncate text-white/50", compact ? "text-[0.525rem] leading-[0.6875rem]" : "text-[11px] leading-[14px]")}>{agent.model}</span>
-        </span>
+        </span>{" "}
         <span className={compact ? "-mt-[1px]" : "self-start"}>
           <StatusBadge status={agent.status} label={statusLabel} compact={compact} />
         </span>
-      </span>
+      </span>{" "}
       <span className={cn("flex items-center", compact ? "mt-[0.21875rem] h-[0.875rem]" : "mt-1.5 h-4")}>
         {agent.tools && agent.tools.length > 0 && (
           <span className={cn("flex shrink-0 items-center", compact ? "mr-[0.3125rem]" : "mr-1.5")}>
@@ -667,6 +668,7 @@ export function AgentFleet({
   const lastOut = (i: number) => `${((subs.length - 1 - i) * STAGGER_MS) / 1000}s`;
   const cardIn = "animate-[ui-agent-fleet-rise_0.36s_var(--ease-grow)_both] motion-reduce:animate-none";
 
+  const groupPrefix = useId();
   const renderItems = (startDepth: number, parent: number): ReactNode =>
     subs.map((s, i) => {
       if (s.depth !== startDepth || s.parent !== parent) return null;
@@ -677,16 +679,12 @@ export function AgentFleet({
       const count = a.steps?.length ?? a.tasks;
       const action = a.status === "needs-you" ? "answer" : a.status === "failed" ? "resolve" : null;
       return (
-        <div
-          key={a.id}
-          role="treeitem"
-          aria-label={l.agentStatus(a.name, statusLabel)}
-          aria-selected={isOpen}
-          aria-expanded={kids ? true : undefined}
-          className={cn("relative flex flex-col items-start", isOpen && "z-10")}
-          style={{ gap: SUB_GAP }}
-        >
+        <div key={a.id} role="none" className={cn("relative flex flex-col items-start", isOpen && "z-10")} style={{ gap: SUB_GAP }}>
           <div
+            role="treeitem"
+            aria-selected={isOpen}
+            aria-expanded={kids ? true : undefined}
+            aria-owns={kids ? `${groupPrefix}-${a.id}` : undefined}
             ref={(el) => {
               if (el) itemRefs.current.set(a.id, el);
               else itemRefs.current.delete(a.id);
@@ -707,7 +705,7 @@ export function AgentFleet({
             )}
             style={{ width: SUB_W, height: CARD_H, animationDelay: leave ? lastOut(i) : `${0.09 + i * 0.05}s` }}
           >
-            <CardHead agent={a} statusLabel={statusLabel} compact={compact} />
+            <CardHead agent={a} statusLabel={statusLabel} compact={compact} />{" "}
             <span className={cn("flex items-center justify-between gap-2", compact ? "mt-[0.375rem] h-3" : "mt-2 h-4")}>
               <Spend agent={a} t={t} money={money} clock={formatClock} compact={compact} />
               {action ? (
@@ -755,7 +753,7 @@ export function AgentFleet({
             )}
           </div>
           {kids && (
-            <div role="group" className="flex flex-col items-start" style={{ gap: SUB_GAP, paddingLeft: INDENT }}>
+            <div id={`${groupPrefix}-${a.id}`} role="group" className="flex flex-col items-start" style={{ gap: SUB_GAP, paddingLeft: INDENT }}>
               {renderItems(startDepth + 1, i)}
             </div>
           )}

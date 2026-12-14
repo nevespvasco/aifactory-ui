@@ -359,7 +359,7 @@ export function AiAnswer({
             <span className={enter ? "animate-[ui-in_0.42s_var(--ease-out-quint)_both] [--in-blur:3px] [--in-y:0px]" : undefined}>
               <button
                 type="button"
-                aria-label={titles.length ? t.citation(titles.join(", ")) : undefined}
+                aria-label={titles.length ? `${tok.citation.cite}, ${t.citation(titles.join(", "))}` : undefined}
                 onClick={() => {
                   closePop();
                   onCitationClick?.(tok.citation);
@@ -373,8 +373,8 @@ export function AiAnswer({
               >
                 {m ? (
                   <>
-                    <span>{m[1]}</span>
-                    <span className="opacity-70">{m[2]}</span>
+                    <span>{m[1]}</span>{" "}
+                    <span className="opacity-80">{m[2]}</span>
                   </>
                 ) : (
                   <span>{tok.citation.cite}</span>

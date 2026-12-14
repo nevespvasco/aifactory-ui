@@ -55,9 +55,9 @@ export interface MemoryGraphLabels {
   tools: (count: number) => ReactNode;
   /** Accessible name of the tool tile list inside the centre node. */
   toolsList: string;
-  /** Accessible name of the centre node: assistant, idle line, current status. */
+  /** Accessible name of the centre node; starts with what the node shows (assistant, then the status or, when idle, the idle line). */
   hub: (assistant: string, idle: string, status?: string) => string;
-  /** Accessible name of a memory card. */
+  /** @deprecated No longer used: a memory card is named by its visible content (title, origin, source); `aria-pressed` says whether it is recalled. */
   memory: (title: string, source: string, active: boolean) => string;
   /** Live summary of the current activity, e.g. "Assistant is using Linear". */
   summary: (assistant: string, status: string) => string;
@@ -98,7 +98,7 @@ const defaultLabels: MemoryGraphLabels = {
   memories: (n) => <>{n} memories</>,
   tools: (n) => <>{n} tools</>,
   toolsList: "Tools",
-  hub: (a, idle, status) => `${a}, ${idle}${status ? ` \u2013 ${status}` : ""}. Add files or tools`,
+  hub: (a, idle, status) => `${a}, ${status ?? idle}. Add files or tools`,
   memory: (title, source, active) => `${title}, from ${source}${active ? ", recalled now" : ""}`,
   summary: (a, status) => `${a} is ${status.charAt(0).toLowerCase()}${status.slice(1)}`,
 };
@@ -346,12 +346,11 @@ export function MemoryGraph({
               initial={pendingIds.has(m.id) && !reduce ? { opacity: 0, scale: 0.96 } : false}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              aria-label={l.memory(m.title, m.source, active)}
               className={cn(cardBase, "pt-[8.5px]", active ? cardActive : cardIdle)}
               style={{ left: p.x, top: p.y - 24, width: CARD_W, height: CARD_H }}
             >
-              <span className="relative truncate text-[13px] leading-4 font-medium text-white">{m.title}</span>
-              <span className="relative mt-[3px] truncate text-xs leading-[15px] text-muted">{m.origin}</span>
+              <span className="relative truncate text-[13px] leading-4 font-medium text-white">{m.title}</span>{" "}
+              <span className="relative mt-[3px] truncate text-xs leading-[15px] text-muted">{m.origin}</span>{" "}
               <span className="relative mt-[7px] flex items-center gap-1.5 text-xs leading-[15px] text-fg-soft">
                 {m.sourceIcon && <span className="flex size-4 shrink-0 items-center justify-center [&_svg]:size-4">{m.sourceIcon}</span>}
                 <span className="truncate">{m.source}</span>
@@ -369,17 +368,16 @@ export function MemoryGraph({
               type="button"
               aria-pressed={active}
               onClick={() => onSelect?.("tool", t.id)}
-              aria-label={`${t.name}, ${t.scope.replace(" · ", ", ")}${active ? `, ${inUseLabel.toLowerCase()}` : ""}`}
               className={cn(cardBase, "pt-[11px]", active ? cardActive : cardIdle)}
               style={{ left: p.x, top: p.y - 24, width: CARD_W, height: CARD_H }}
             >
               <AnimatePresence>{active && !reduce && <Sheen key="sheen" />}</AnimatePresence>
               <span className="relative flex h-4 items-center gap-1.5">
                 {t.icon && <span className={cn("flex size-3.5 shrink-0 items-center justify-center [&_svg]:size-3.5", active ? "text-white/90" : "text-white")}>{t.icon}</span>}
-                <span className="truncate text-[13px] leading-4 font-medium text-white">{t.name}</span>
+                <span className="truncate text-[13px] leading-4 font-medium text-white">{t.name}</span>{" "}
                 <span className="ml-auto shrink-0 text-[11px] leading-[14px] tabular-nums text-muted">{active ? inUseLabel : t.lastUsed}</span>
-              </span>
-              <span className="relative mt-[3px] truncate text-xs leading-[15px] text-fg-soft">{t.scope}</span>
+              </span>{" "}
+              <span className="relative mt-[3px] truncate text-xs leading-[15px] text-fg-soft">{t.scope}</span>{" "}
               <span className="relative mt-[3px] truncate text-xs leading-[15px] text-muted">{t.lastAction}</span>
             </button>
           );
@@ -396,7 +394,7 @@ export function MemoryGraph({
             {assistantIcon ?? <DotMatrix active={busy} />}
           </span>
           <span className="absolute top-[17px] left-[54px] right-[15px] block min-w-0">
-            <span className="block truncate text-[13px] leading-4 font-medium text-white">{assistantName}</span>
+            <span className="block truncate text-[13px] leading-4 font-medium text-white">{assistantName}</span>{" "}
             <span className="mt-px block truncate text-xs leading-[15px] text-muted">{current?.label ?? idleLabel}</span>
           </span>
           <span className="absolute top-[62px] left-4 flex gap-[5px]" aria-label={l.toolsList}>

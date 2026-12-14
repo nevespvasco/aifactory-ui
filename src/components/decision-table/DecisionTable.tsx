@@ -169,7 +169,7 @@ function ConditionText({ cond, failed }: { cond: DecisionCondition | undefined; 
   if (!cond) return <span className="text-[13px] text-subtle">–</span>;
   if (cond.op === "in")
     return (
-      <span className={cn("flex gap-[3px]", failed && "opacity-50")}>
+      <span className={"flex gap-[3px]"}>
         {cond.value.map((v) => (
           <span key={v} className="rounded-[5px] bg-white/7 px-[5px] light:bg-white/4 text-[11.5px] leading-[18px] whitespace-nowrap text-fg">
             {v}
@@ -178,7 +178,7 @@ function ConditionText({ cond, failed }: { cond: DecisionCondition | undefined; 
       </span>
     );
   const text = cond.op === "between" ? `[${cond.value[0]}..${cond.value[1]}]` : `${{ ">": ">", ">=": "≥", "<": "<", "<=": "≤" }[cond.op]} ${cond.value}`;
-  return <span className={cn("text-[13px] leading-5 whitespace-nowrap text-fg", failed && "opacity-50")}>{text}</span>;
+  return <span className={"text-[13px] leading-5 whitespace-nowrap text-fg"}>{text}</span>;
 }
 
 const tones: Record<DecisionTone, string> = {

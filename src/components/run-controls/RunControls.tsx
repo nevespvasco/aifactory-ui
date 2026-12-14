@@ -520,6 +520,7 @@ export function RunControls({
           ref={viewport}
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 2)}
           aria-busy={active}
+          tabIndex={0}
           className="h-[228px] animate-[ui-in_0.42s_var(--ease-out-quint)_both] overflow-y-auto pb-[37px] [--in-blur:2px] [--in-y:6px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={
             scrolled

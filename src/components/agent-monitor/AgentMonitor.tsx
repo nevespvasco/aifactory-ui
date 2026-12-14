@@ -455,12 +455,12 @@ export function AgentMonitor({
                     <li key={s.id} className="animate-[ui-agmc-in_0.46s_var(--ease-grow)_backwards] rounded-[7px] transition-colors hover:bg-[#161618] light:hover:bg-[#f4f4f5] [--in-blur:2px] [--in-y:-6px]">
                       <button
                         type="button"
-                        aria-label={t.stepDetails(text)}
+                        aria-label={t.stepDetails(`${text} ${t.stepDuration(duration)}`)}
                         onClick={() => onStepClick?.(s)}
                         className="flex h-[26px] w-full items-center gap-2 rounded-[7px] px-2 text-left"
                       >
                         <span className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-card text-subtle ring-card [&_svg]:size-[11px]">{s.icon}</span>
-                        <span className="min-w-0 flex-1 truncate text-[12px] leading-[15px] text-fg-soft">{text}</span>
+                        <span className="min-w-0 flex-1 truncate text-[12px] leading-[15px] text-fg-soft">{text}</span>{" "}
                         <span className="text-[12px] leading-[15px] tabular-nums text-subtle">{t.stepDuration(duration)}</span>
                       </button>
                     </li>

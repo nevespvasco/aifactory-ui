@@ -55,8 +55,11 @@ export interface AgentOverlapMapLabels {
   inSync: (names: string[]) => string;
   /** Accessible name of an overlap pill. `detail` is the overlap's detail when it is a string. */
   overlap: (label: string, names: string[], detail?: string) => string;
-  /** Accessible name of an agent node, e.g. "Lena Vogel’s Codex, 2 overlaps". */
-  agent: (name: string, tool: string | undefined, overlaps: number) => string;
+  /**
+   * Accessible name of an agent node, e.g. "Lena Codex (Lena Vogel), 2 overlaps". `name` and `tool` are the visible words
+   * and must come first and in this order (WCAG 2.5.3); `fullName` is the agent's `fullName` when it differs.
+   */
+  agent: (name: string, tool: string | undefined, overlaps: number, fullName?: string) => string;
   /** Accessible name of an agent's detail card, e.g. "Lena Vogel’s Codex". */
   card: (name: string, tool: string | undefined) => string;
   /** Accessible name of the list of overlaps in a detail card. */
@@ -101,7 +104,8 @@ const defaultLabels: AgentOverlapMapLabels = {
   severities: { decision: "Needs a decision", "heads-up": "Heads-up", minor: "Minor" },
   inSync: (names) => (names.length === 1 ? `${names[0]} is in sync` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} are in sync`),
   overlap: (label, names, detail) => (detail ? `${label} – ${detail}` : `${label}: ${names.join(", ")}`),
-  agent: (name, tool, n) => `${tool ? `${name}’s ${tool}` : name}, ${n} ${n === 1 ? "overlap" : "overlaps"}`,
+  agent: (name, tool, n, fullName) =>
+    `${name}${tool ? ` ${tool}` : ""}${fullName && fullName !== name ? ` (${fullName})` : ""}, ${n} ${n === 1 ? "overlap" : "overlaps"}`,
   card: (name, tool) => (tool ? `${name}’s ${tool}` : name),
   overlapList: "Overlaps",
   close: "Close",
@@ -258,7 +262,7 @@ export function AgentOverlapMap({
         key={a.id}
         type="button"
         data-overlap-agent={a.id}
-        aria-label={text.agent(a.fullName ?? a.name, a.tool, count)}
+        aria-label={text.agent(a.name, a.tool, count, a.fullName)}
         aria-expanded={isSelected}
         aria-controls={isSelected ? cardId : undefined}
         onClick={() => {
@@ -280,7 +284,7 @@ export function AgentOverlapMap({
         style={{ left: nodeX(a), top: nodeY(a) - NODE_H / 2, width: NODE_W, height: NODE_H, ...fx.style }}
       >
         {a.glyph ? <Glyph glyph={a.glyph} active={litAgents.has(a.id)} /> : a.icon && <span aria-hidden className="flex size-4 shrink-0 items-center justify-center">{a.icon}</span>}
-        <span className="font-medium text-fg">{a.name}</span>
+        <span className="font-medium text-fg">{a.name}</span>{" "}
         {(a.toolIcon || a.tool) && (
           <span className="flex min-w-0 items-center gap-[5px]">
             {a.toolIcon && <span aria-hidden className="flex size-3.5 shrink-0 items-center justify-center">{a.toolIcon}</span>}

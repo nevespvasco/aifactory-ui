@@ -133,7 +133,7 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
         </label>
       )}
       {description && (
-        <span id={`${id}-d`} className={cn("block text-[0.75rem] leading-4 text-fg/50 light:text-subtle", disabled && "opacity-45")}>
+        <span id={`${id}-d`} className={cn("block text-[0.75rem] leading-4 text-subtle", disabled && "opacity-45")}>
           {description}
         </span>
       )}

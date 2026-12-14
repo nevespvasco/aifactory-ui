@@ -39,8 +39,12 @@ export type AgentTreeEvent =
 export interface AgentTreeLabels {
   /** Status badge words. */
   status: Record<AgentTreeStatus, string>;
-  /** Accessible name of an agent card; `status` is already translated. */
-  card: (name: string, status: string) => string;
+  /**
+   * Accessible name of an agent card, e.g. "Orchestrator, Opus 5.5, Running, Launch the pricing page, $1.20 · 14s"; `status` is
+   * already translated. Keep the visible words in the order shown (name, model, status, task, cost and time) so the name contains
+   * the card's visible text (WCAG 2.5.3); `details` holds the other visible texts.
+   */
+  card: (name: string, status: string, details?: { model?: string; task?: string; cost?: string; time?: string }) => string;
   /** Header agent count, e.g. "3 agents". */
   agents: (count: number) => string;
   /** Header count of running agents, e.g. "2 running". */
@@ -90,13 +94,13 @@ export interface AgentTreeProps extends Omit<HTMLAttributes<HTMLElement>, "title
 
 const defaultLabels: AgentTreeLabels = {
   status: { running: "Running", done: "Done", "needs-you": "Needs you", failed: "Failed", queued: "Queued" },
-  card: (name, status) => `${name}: ${status}`,
+  card: (name, status, d) => (d ? [name, d.model, status, d.task, [d.cost, d.time].filter(Boolean).join(" · ")].filter(Boolean).join(", ") : `${name}: ${status}`),
   agents: (n) => `${n} ${n === 1 ? "agent" : "agents"}`,
   running: (n) => `${n} running`,
   needYou: (n) => `${n} ${n === 1 ? "needs" : "need"} you`,
   seconds: (s) => `${s}s`,
   lessThan: (formatted) => `<${formatted}`,
-  toggle: (open, count, name) => (open ? `Fold the sub-agents of ${name}` : `Show ${count} sub-agents of ${name}`),
+  toggle: (open, count, name) => (open ? `Fold ${count} sub-agents of ${name}` : `Show ${count} sub-agents of ${name}`),
   };
 
 interface Flat extends Omit<AgentTreeNode, "children"> {
@@ -236,6 +240,14 @@ export function AgentTree({
   const rootNode = nodes[root.id]!;
   const toggle = (id: string) => setCollapsed((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
 
+  const cardName = (n: Flat) =>
+    text.card(n.name, text.status[n.status], {
+      model: n.model,
+      task: n.task,
+      cost: money(totals[n.id] ?? 0),
+      time: text.seconds(n.seconds ?? 0),
+    });
+
   const card = (n: Flat) => {
     const open = !collapsed.includes(n.id);
     const descendants = (id: string): number => nodes[id]!.childIds.reduce((a, c) => a + 1 + descendants(c), 0);
@@ -248,11 +260,11 @@ export function AgentTree({
             {n.icon}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-medium leading-4 text-white">{n.name}</p>
+            <p className="truncate text-[13px] font-medium leading-4 text-white">{n.name}</p>{" "}
             <p className="truncate text-[11px] leading-[14px] text-subtle">{n.model}</p>
-          </div>
+          </div>{" "}
           <StatusBadge status={n.status} label={text.status[n.status]} />
-        </div>
+        </div>{" "}
         <p className="mt-1.5 line-clamp-2 text-[12px] leading-[15.6px] text-fg-soft">
           {n.tools && n.tools.length > 0 && (
             <span aria-hidden className="mr-1.5 inline-flex -space-x-1 align-top">
@@ -262,7 +274,7 @@ export function AgentTree({
             </span>
           )}
           {n.task}
-        </p>
+        </p>{" "}
         <div className="absolute inset-x-2.5 bottom-2 flex h-5 items-center justify-between text-[11px] tabular-nums">
           <p className="text-subtle">
             <span className={cn("font-medium text-fg", shine, n.status === "running" && shineOn)}>{money(totals[n.id] ?? 0)}</span>
@@ -277,7 +289,8 @@ export function AgentTree({
               onClick={() => toggle(n.id)}
               className={cn("inline-flex h-5 items-center gap-0.5 rounded-[5px] pl-1.5 pr-1 font-medium transition-colors duration-[160ms] hover:bg-white/8 hover:text-fg", open ? "text-subtle" : "bg-white/8 text-fg")}
             >
-              {open ? n.childIds.length : `+${descendants(n.id)}`}
+              {/* Generated content: the count is in the button's name and not part of the card's visible text. */}
+              <span aria-hidden data-count={open ? n.childIds.length : `+${descendants(n.id)}`} className="after:content-[attr(data-count)]" />
               <ChevronDown className={cn("size-3 transition-transform duration-[220ms] ease-grow", !open && "-rotate-90")} strokeWidth={1.75} aria-hidden />
             </button>
           )}
@@ -298,13 +311,18 @@ export function AgentTree({
             <li key={cid} role="none" className="relative">
               <span aria-hidden className="absolute -left-[0.734375rem] -top-3 h-8 w-[0.734375rem] rounded-bl-[0.5rem] border-b-[1.5px] border-l-[1.5px]" style={{ borderColor: BLUE }} />
               {!last && <span aria-hidden className="absolute -bottom-3 -left-[0.734375rem] top-3 w-[1.5px]" style={{ background: BLUE }} />}
-              <div role="treeitem" aria-label={text.card(c.name, text.status[c.status])} aria-expanded={c.childIds.length ? !collapsed.includes(c.id) : undefined}>
+              <div
+                role="treeitem"
+                aria-label={cardName(c)}
+                aria-expanded={c.childIds.length ? !collapsed.includes(c.id) : undefined}
+                aria-owns={c.childIds.length && !collapsed.includes(c.id) ? `${uid}-${c.id}` : undefined}
+              >
                 <div className="relative w-fit animate-[ui-agent-tree-rise_0.36s_cubic-bezier(0.32,0.72,0.24,1)_0.16s_both]">
                   {card(c)}
                   {c.childIds.length > 0 && !collapsed.includes(c.id) && <Port className="-bottom-[0.21875rem] left-[1.09375rem]" />}
                 </div>
-                {branch(c)}
               </div>
+              {branch(c)}
             </li>
           );
         })}
@@ -354,7 +372,7 @@ export function AgentTree({
         </style>
         <div
           role="treeitem"
-          aria-label={text.card(rootNode.name, text.status[rootNode.status])}
+          aria-label={cardName(rootNode)}
           aria-expanded={kids.length ? true : undefined}
           className="relative self-start animate-[ui-agent-tree-rise_0.36s_cubic-bezier(0.32,0.72,0.24,1)_both] transition-[margin-left] duration-[350ms] ease-out-quint"
           style={{ marginLeft: `calc(50% - ${rowW / 2}px + ${mid - CARD_W / 2}px)` }}
@@ -388,13 +406,18 @@ export function AgentTree({
                 const c = nodes[cid]!;
                 return (
                   <li key={cid} role="none" className="w-[248px] shrink-0">
-                    <div role="treeitem" aria-label={text.card(c.name, text.status[c.status])} aria-expanded={c.childIds.length ? !collapsed.includes(c.id) : undefined}>
+                    <div
+                      role="treeitem"
+                      aria-label={cardName(c)}
+                      aria-expanded={c.childIds.length ? !collapsed.includes(c.id) : undefined}
+                      aria-owns={c.childIds.length && !collapsed.includes(c.id) ? `${uid}-${c.id}` : undefined}
+                    >
                       <div className="relative w-fit animate-[ui-agent-tree-rise_0.36s_cubic-bezier(0.32,0.72,0.24,1)_0.16s_both]">
                         {card(c)}
                         {c.childIds.length > 0 && !collapsed.includes(c.id) && <Port className="-bottom-[0.21875rem] left-[1.09375rem]" />}
                       </div>
-                      {branch(c)}
                     </div>
+                    {branch(c)}
                   </li>
                 );
               })}

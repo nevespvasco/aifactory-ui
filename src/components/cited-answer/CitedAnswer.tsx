@@ -94,7 +94,7 @@ export interface CitedAnswerProps extends Omit<HTMLAttributes<HTMLElement>, "chi
 const defaultLabels: CitedAnswerLabels = {
   answer: "Answer with sources",
   sources: "Sources",
-  source: (position, name, title) => `Source ${position}: ${name} – ${title}`,
+  source: (position, name, title) => `${name} ${position}: ${title}`,
   sourcePanel: (name, title, position) => `Source ${position}: ${name}`,
   closeSource: "Close source",
   openSource: "Open source",
@@ -119,13 +119,14 @@ function Favicon({ source, className }: { source: CitedSource; className?: strin
   return (
     <span
       aria-hidden
+      data-letter={source.icon ? undefined : source.name.charAt(0).toUpperCase()}
       className={cn(
-        "grid size-[0.875rem] shrink-0 place-items-center overflow-hidden rounded-[4px] text-[9.5px] font-medium leading-none [&_svg]:size-full",
+        "grid size-[0.875rem] shrink-0 place-items-center overflow-hidden rounded-[4px] text-[9.5px] font-medium leading-none before:content-[attr(data-letter)] [&_svg]:size-full",
         tileTones[source.tone ?? "neutral"],
         className,
       )}
     >
-      {source.icon ?? source.name.charAt(0).toUpperCase()}
+      {source.icon}
     </span>
   );
 }
@@ -243,7 +244,7 @@ export function CitedAnswer({
   const summaryParts = summary ? summary.split(" · ") : [];
 
   return (
-    <article role="group" aria-label={t.answer} {...rest} className={cn("w-full tabular-nums max-w-[27.5rem] rounded-[10px] bg-surface text-fg ring-card", className)}>
+    <div role="group" aria-label={t.answer} {...rest} className={cn("w-full tabular-nums max-w-[27.5rem] rounded-[10px] bg-surface text-fg ring-card", className)}>
       <div className="px-5 pb-4 pt-4">
         <header className="flex h-[15px] items-center">
           <span className="mr-[9px] ml-px flex">
@@ -322,7 +323,7 @@ export function CitedAnswer({
                   )}
                 >
                   <Favicon source={s} />
-                  <span>{s.name}</span>
+                  <span>{s.name}</span>{" "}
                   <span className="-ml-0.5 text-[11px] font-normal text-subtle">{num(s.id)}</span>
                 </button>
               </span>
@@ -429,6 +430,6 @@ export function CitedAnswer({
           </button>
         )}
       </footer>
-    </article>
+    </div>
   );
 }

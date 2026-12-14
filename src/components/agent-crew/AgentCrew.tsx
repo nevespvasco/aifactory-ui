@@ -104,6 +104,16 @@ export interface CrewAgentLabelInfo {
   task?: string;
   /** Context used, 0-100, rounded. */
   percent: number;
+  /** Model line shown under the name (full cards only). */
+  model?: string;
+  /** Visible token usage, e.g. "44k / 200k". */
+  usage: string;
+  /** Name of the agent that handed work over, shown in the footer (full cards only). */
+  from?: string;
+  /** Hand-off text shown in the footer (full cards only). */
+  handoff?: string;
+  /** Compact (nested) cards show no model, status text or footer. */
+  compact: boolean;
 }
 
 /** Every UI text of the crew, so it can be translated. Entries with values are functions. */
@@ -120,7 +130,11 @@ export interface AgentCrewLabels {
   statusDone: string;
   /** Status pill text while an agent is idle. */
   statusIdle: string;
-  /** Accessible name of an agent card, e.g. "Lead: Working, Delegating, context 22%". */
+  /**
+   * Accessible name of an agent card, e.g. "Lead, Claude Opus, Working, Delegating, 44k / 200k, context 22%".
+   * Keep the visible words in the order shown (name, model, status, task, usage, hand-off) so the name contains the
+   * card's visible text (WCAG 2.5.3).
+   */
   agent: (info: CrewAgentLabelInfo) => string;
   /** Announcement once a hand-off reaches its agent, e.g. "Lead handed to Researcher: Find where empty carts crash". */
   handedOff: (from: string, to: string, text?: string) => string;
@@ -270,7 +284,10 @@ const defaultLabels: AgentCrewLabels = {
   statusWorking: "Working",
   statusDone: "Done",
   statusIdle: "Idle",
-  agent: ({ name, status, task, percent }) => `${name}: ${status}, ${task ? `${task}, ` : ""}context ${percent}%`,
+  agent: ({ name, model, status, task, usage, from, handoff, percent, compact }) =>
+    [name, model, compact ? undefined : status, task, usage, from, handoff, compact ? status : undefined, `context ${percent}%`]
+      .filter(Boolean)
+      .join(", "),
   handedOff: (from, to, text) => `${from} handed to ${to}${text ? `: ${text}` : ""}`,
   projects: "Projects",
   details: (name) => `${name} – details`,
@@ -466,6 +483,8 @@ export function AgentCrew({
   const hasProjects = !!projects?.length;
   const panelId = useId();
   const groupId = useId();
+  const cardPrefix = useId();
+  const cardId = (agentId: string) => `${cardPrefix}-${agentId}`;
   const anchorRef = useRef<HTMLElement | null>(null);
   const outsideRef = useRef(false);
   const titleRef = useRef<HTMLButtonElement>(null);
@@ -607,6 +626,7 @@ export function AgentCrew({
       <>
         {glow && <GlowField key={glow.key} glow={glow} />}
         <AgentCard
+          id={cardId(p.agent.id)}
           agent={p.agent}
           state={st}
           handoff={shown}
@@ -766,7 +786,7 @@ export function AgentCrew({
 
         <div
           role="treeitem"
-          aria-label={lead.name}
+          aria-labelledby={cardId(lead.id)}
           aria-selected={false}
           aria-expanded={members.length ? true : undefined}
           aria-owns={members.length ? groupId : undefined}
@@ -781,23 +801,28 @@ export function AgentCrew({
             {members.map((m) => (
               <div
                 key={m.id}
-                role="treeitem"
-                aria-label={m.name}
-                aria-selected={false}
-                aria-expanded={m.children?.length ? true : undefined}
+                role="none"
                 className="relative flex flex-col items-start"
                 style={{ width: W + (nested ? INDENT : 0), zIndex: panelOpen && openId === m.id ? 20 : undefined }}
               >
-                <div className="relative shrink-0" style={{ width: W, height: H_FULL }}>
+                <div
+                  role="treeitem"
+                  aria-labelledby={cardId(m.id)}
+                  aria-selected={false}
+                  aria-expanded={m.children?.length ? true : undefined}
+                  aria-owns={m.children?.length ? `${cardPrefix}-group-${m.id}` : undefined}
+                  className="relative shrink-0"
+                  style={{ width: W, height: H_FULL }}
+                >
                   {renderCard(byId[m.id]!)}
                 </div>
                 {!!m.children?.length && (
-                  <div role="group" className="flex w-full flex-col" style={{ marginTop: STACK_GAP, gap: STACK_GAP, paddingLeft: INDENT }}>
+                  <div id={`${cardPrefix}-group-${m.id}`} role="group" className="flex w-full flex-col" style={{ marginTop: STACK_GAP, gap: STACK_GAP, paddingLeft: INDENT }}>
                     {m.children.map((c) => (
                       <div
                         key={c.id}
                         role="treeitem"
-                        aria-label={c.name}
+                        aria-labelledby={cardId(c.id)}
                         aria-selected={false}
                         className="relative"
                         style={{ width: W, height: H_COMPACT, zIndex: panelOpen && openId === c.id ? 20 : undefined }}
@@ -928,6 +953,7 @@ function GlowField({ glow }: { glow: Glow }) {
 }
 
 function AgentCard({
+  id,
   agent,
   state,
   handoff,
@@ -945,6 +971,8 @@ function AgentCard({
   onToggle,
   anchorRef,
 }: {
+  /** DOM id of the card button (its tree item points at it with `aria-labelledby`). */
+  id: string;
   agent: CrewAgent;
   state: CrewAgentState;
   /** Hand-off shown in the footer (held back while its pulse travels). */
@@ -984,7 +1012,18 @@ function AgentCard({
       data-crew-card=""
       data-open={open ? "" : undefined}
       disabled={disabled}
-      aria-label={t.agent({ name: agent.name, status: statusText, task: state.task, percent: Math.round(pct) })}
+      id={id}
+      aria-label={t.agent({
+        name: agent.name,
+        model: compact ? undefined : agent.model,
+        status: statusText,
+        task: state.task,
+        usage,
+        from: !compact && handoff?.text ? fromName : undefined,
+        handoff: !compact ? handoff?.text : undefined,
+        percent: Math.round(pct),
+        compact,
+      })}
       onClick={() => {
         if (detail) onToggle();
         onSelect?.(agent.id);
@@ -1006,11 +1045,12 @@ function AgentCard({
           <CrewGlyph pattern={agent.glyph} color="var(--crew-accent)" alpha={alpha} active={status === "working"} />
         </span>
         <span className={cn("flex min-w-0 flex-1 flex-col", compact && "justify-center")}>
-          <span className="truncate text-[13px] leading-4 font-medium text-white">{agent.name}</span>
+          <span className="truncate text-[13px] leading-4 font-medium text-white">{agent.name}</span>{" "}
           {!compact && agent.model && <span className="truncate text-[11px] leading-[14px] text-muted">{agent.model}</span>}
         </span>
+        {" "}
         <StatusPill status={status} compact={compact} text={statusText} />
-      </span>
+      </span>{" "}
 
       <span
         className={cn(
@@ -1020,7 +1060,7 @@ function AgentCard({
         )}
       >
         {state.task}
-      </span>
+      </span>{" "}
 
       <span className="relative mt-1.5 flex h-3.5 items-center gap-2">
         <span className="relative h-[3px] flex-1 rounded-[2px] bg-white/7"
@@ -1033,7 +1073,7 @@ function AgentCard({
         <span className={cn("shrink-0 text-[11px] leading-[14px] tabular-nums", !warn && "text-muted")} style={warn ? { color: WARN_TEXT } : undefined}>
           {usage}
         </span>
-      </span>
+      </span>{" "}
 
       {!compact && (
         <span className="relative mt-2 flex h-4 items-center gap-2">
@@ -1055,7 +1095,11 @@ function AgentCard({
           {handoff?.text && (
             <span className="min-w-0 flex-1 truncate text-[11px] leading-4 text-muted">
               <CornerDownRight aria-hidden className="mr-1 inline-block size-[11px] align-[-1.5px]" strokeWidth={1.75} />
-              {fromName && <b className="mr-1 font-medium text-fg-soft">{fromName}</b>}
+              {fromName && (
+                <>
+                  <b className="mr-px font-medium text-fg-soft">{fromName}</b>{" "}
+                </>
+              )}
               <span>{handoff.text}</span>
             </span>
           )}

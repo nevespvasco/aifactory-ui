@@ -104,7 +104,7 @@ export const Overview: Story = {
           <button
             type="button"
             onClick={() => setStatus("pending")}
-            className="-mt-0.5 h-7 self-center rounded-md px-2 text-[12.5px] text-[#7c7c7c] transition-colors hover:text-[#ededed]"
+            className="-mt-0.5 h-7 self-center rounded-md px-2 text-[12.5px] text-subtle transition-colors hover:text-[#ededed]"
           >
             Replay
           </button>

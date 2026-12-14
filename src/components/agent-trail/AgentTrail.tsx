@@ -138,7 +138,8 @@ function Timer({ seconds, tick }: { seconds: number; tick: boolean }) {
     const t = setInterval(() => setExtra((e) => e + 1), 1000);
     return () => clearInterval(t);
   }, [seconds, tick]);
-  return <span className="w-[26px] text-right text-xs tabular-nums text-subtle">{seconds + extra}s</span>;
+  // Generated content: the ticking count is not part of the button's accessible name.
+  return <span aria-hidden data-time={`${seconds + extra}s`} className="w-[26px] text-right text-xs tabular-nums text-subtle after:content-[attr(data-time)]" />;
 }
 
 /** Vertical trail of an agent's steps with live sub-progress under the running one. */
@@ -195,7 +196,7 @@ export function AgentTrail({
                   ? (step.badge ?? t.approval)
                   : t.upNext;
           const detail = step.status === "done" ? step.duration : undefined;
-          const name = `${step.label}${step.tool ? ` (${step.tool})` : ""} – ${status}${detail ? `, ${detail}` : ""}`;
+          const name = `${step.label} – ${status}${step.tool ? ` (${step.tool})` : ""}${detail ? `, ${detail}` : ""}`;
           const tile = step.icon && (
             <span
               aria-hidden
@@ -226,7 +227,7 @@ export function AgentTrail({
                 >
                   {nodeSlot}
                   {tile}
-                  <span className={labelCls}>{step.label}</span>
+                  <span className={labelCls}>{step.label}</span>{" "}
                   {hasSubs && (
                     <ChevronDown
                       aria-hidden

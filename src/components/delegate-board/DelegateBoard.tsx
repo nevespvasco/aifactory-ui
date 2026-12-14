@@ -352,7 +352,7 @@ export function DelegateBoard({
             onCheckedChange={setAuto}
             className="group ml-auto flex h-[29.5px] items-center gap-[8.5px] rounded-[7px] pr-0.5 pl-1.5 outline-none"
           >
-            <span className="text-[12.6px] leading-[15px] font-medium text-white opacity-45 transition-opacity duration-200 ease-[ease] group-data-[state=checked]:opacity-100">
+            <span className="text-[12.6px] leading-[15px] font-medium text-white opacity-[0.47] transition-opacity duration-200 ease-[ease] group-data-[state=checked]:opacity-100">
               {text.auto}
             </span>
             <span className="flex h-[17px] w-[29.5px] shrink-0 items-center rounded-[1049px] bg-white/16 px-0.5 transition-colors duration-[0.22s] ease-[ease] group-data-[state=checked]:bg-[#4fb0fe]">

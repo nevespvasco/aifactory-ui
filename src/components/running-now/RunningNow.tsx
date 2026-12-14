@@ -329,7 +329,9 @@ export function RunningNow({
                 !t.detail.startsWith(text.paused)
                   ? `${text.paused} · ${t.detail}`
                   : t.detail;
-              const rowName = `${label} – ${word}${typeof t.detail === "string" ? `. ${t.detail}` : ""}. ${t.step} of ${t.total} steps`;
+              // Starts with the row's visible text, in order (name, detail, badge), so the name contains it.
+              const badgeText = waitingOnYou ? String(needsYouLabel) : `${t.step}/${t.total}`;
+              const rowName = `${[label, typeof detailText === "string" ? detailText : null, badgeText].filter(Boolean).join(" ")}${waitingOnYou ? `. ${t.step} of ${t.total} steps` : ` – ${word}`}`;
               return (
                 <li
                   key={t.id}
@@ -344,11 +346,11 @@ export function RunningNow({
                     <ProgressPie
                       value={t.total ? t.step / t.total : 0}
                       className={tone}
-                    />
+                    />{" "}
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="truncate text-[13px] font-medium leading-4 text-fg">
                         {t.name}
-                      </span>
+                      </span>{" "}
                       {detailText != null && (
                         <Swap
                           value={
@@ -359,7 +361,7 @@ export function RunningNow({
                           {detailText}
                         </Swap>
                       )}
-                    </span>
+                    </span>{" "}
                     <span
                       className={cn(
                         "shrink-0",
@@ -368,7 +370,7 @@ export function RunningNow({
                           : "text-[12px] tabular-nums text-muted",
                       )}
                     >
-                      {waitingOnYou ? needsYouLabel : `${t.step}/${t.total}`}
+                      {waitingOnYou ? needsYouLabel : badgeText}
                     </span>
                   </button>
                   {waitingOnYou ? (

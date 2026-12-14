@@ -77,6 +77,8 @@ export interface ModelPickerLabels {
     model: string,
     description: string,
     scores: { metric: string; score: number }[],
+    /** The visible text shown instead of the meters (`variesLabel`) when there are no scores. */
+    varies?: string,
   ) => string;
   /** Spoken summary of the shown model; `latency` and `price` are already formatted. */
   summary: (model: string, latency?: string, price?: string) => string;
@@ -88,10 +90,10 @@ const defaultLabels: ModelPickerLabels = {
   perMillionTokens: "/ M tokens",
   meter: (metric, score) => `${metric} ${score} of 5`,
   dialog: "Model settings",
-  option: (model, description, scores) =>
+  option: (model, description, scores, varies) =>
     scores.length
       ? `${model}, ${description}. ${scores.map((s, i) => `${i === 0 ? s.metric : s.metric.toLowerCase()} ${s.score}`).join(", ")} of 5`
-      : `${model}, ${description}`,
+      : `${model}, ${description}${varies ? ` ${varies}` : ""}`,
   trigger: (model, options) =>
     [`Model: ${model}`, ...options.map((o) => o.toLowerCase())].join(", "),
   summary: (model, latency, price) =>
@@ -220,13 +222,14 @@ function Meter({
 const Tile = ({ children, className }: { children: ReactNode; className?: string }) => (
   <span
     aria-hidden
+    data-letter={typeof children === "string" ? children : undefined}
     className={cn(
-      "flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-[#2a2a2d] text-[10px] font-medium leading-3 text-white light:bg-surface [&_svg]:size-3",
+      "flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-[#2a2a2d] text-[10px] font-medium leading-3 text-white before:content-[attr(data-letter)] light:bg-surface [&_svg]:size-3",
       RING_SOFT,
       className,
     )}
   >
-    {children}
+    {typeof children === "string" ? null : children}
   </span>
 );
 
@@ -568,6 +571,7 @@ export function ModelPicker({
                                 score: m.scores?.[x.id] ?? 0,
                               }))
                             : [],
+                          variesLabel,
                         )}
                         onMouseEnter={() => setHighlight(m.id)}
                         onClick={() => choose(m.id)}
@@ -589,11 +593,11 @@ export function ModelPicker({
                                 strokeWidth={2}
                               />
                             )}
-                          </span>
+                          </span>{" "}
                           <span className="block truncate text-xs leading-[15px] text-white/62">
                             {m.description}
                           </span>
-                        </span>
+                        </span>{" "}
                         {m.scores ? (
                           <span className="flex gap-[7.5px]">
                             {metrics.map((metric, col) => (

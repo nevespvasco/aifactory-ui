@@ -53,7 +53,8 @@ export const PdfMark = (p: P) => (
   <svg {...base({ viewBox: "0 0 16 20", style: { width: 16, height: 20 }, ...p })}>
     <path d="M3 1.5h6.500L13 5v13a.8.8 0 0 1-.8.8H3.800A.8.8 0 0 1 3 18z" fill="#4a4a4d" />
     <path d="M9.500 1.500V5H13" fill="#5c5c60" />
-    <text x="8" y="14.300" textAnchor="middle" fontSize="3.600" fontWeight="700" fontFamily="Inter, sans-serif" fill="#e5534b">PDF</text>
+    {/* "PDF" drawn as strokes: SVG <text> would count as visible text of the control that holds the icon. */}
+    <path d="M4.700 14.300v-2.600h.9a.8.8 0 0 1 0 1.600h-.9M7.300 11.700v2.600h.6a1.300 1.300 0 0 0 0-2.600zM10.200 14.300v-2.600h1.700M10.200 12.900h1.300" fill="none" stroke="#e5534b" strokeWidth=".6" strokeLinejoin="round" />
   </svg>
 );
 

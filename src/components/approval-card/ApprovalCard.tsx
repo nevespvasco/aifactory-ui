@@ -370,7 +370,7 @@ export function ApprovalCard({
                   {recipients.map((r) => r.name).join(", ")}
                 </span>
                 {moreRecipients > 0 && (
-                  <span className="ml-1.5 shrink-0 text-[0.8125rem] text-[#7c7c7c]">
+                  <span className="ml-1.5 shrink-0 text-[0.8125rem] text-[#858585]">
                     {t.moreRecipients(moreRecipients)}
                   </span>
                 )}
@@ -444,7 +444,7 @@ export function ApprovalCard({
             >
               {t.deny}
               {shortcuts && (
-                <kbd className={cn(kbd, "bg-white/7 text-[#8b8b92]")}>
+                <kbd className={cn(kbd, "bg-white/7 text-[#93939a]")}>
                   {t.escKey}
                 </kbd>
               )}

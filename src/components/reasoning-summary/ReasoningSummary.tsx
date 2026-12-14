@@ -457,13 +457,13 @@ export function ReasoningSummary({
                 className="flex h-8 w-full items-center px-2 text-left"
               >
                 <Tile className="mr-2 size-[22px] rounded-[6px] bg-surface ring-card-soft [&_svg]:size-[13px]">{a.icon}</Tile>
-                <span className="truncate font-medium text-white">{a.name}</span>
+                <span className="truncate font-medium text-white">{a.name}</span>{" "}
                 <span className="ml-2.5">
                   <Signal level={a.signal} tone={tones[firstTone].bar} queued={!startedAgent} />
-                </span>
+                </span>{" "}
                 <span className={cn("ml-auto truncate", live ? cn("text-white/62", SHINE) : "text-white/62")}>
                   {a.activity}
-                </span>
+                </span>{" "}
                 <span className="ml-1.5 font-medium text-white">{fmt(time)}</span>
               </button>
               <Collapse open={open}>

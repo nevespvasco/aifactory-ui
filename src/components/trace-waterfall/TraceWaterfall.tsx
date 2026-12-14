@@ -690,7 +690,7 @@ export function TraceWaterfall({
                   aria-level={f.depth + 1}
                   aria-expanded={kids ? !isCollapsed : undefined}
                   aria-selected={isSelected}
-                  aria-label={`${s.name}, ${kindLabel(f)}, ${statusLabel(st)}, ${label}`}
+                  aria-label={`${[s.name, s.detail, label, slowestId === s.id ? slowestLabel : null].filter(Boolean).join(" ")}, ${kindLabel(f)}, ${statusLabel(st)}`}
                   aria-description={running ? text.running : undefined}
                   tabIndex={(selected ? isSelected : rowIndex === 0) ? 0 : -1}
                   onClick={() => setSelected(isSelected ? null : s.id)}
@@ -733,11 +733,11 @@ export function TraceWaterfall({
                       {s.icon}
                     </span>
                     <span className="ml-2 flex min-w-0 flex-1 items-baseline text-[13px] leading-5">
-                      <span className={cn("max-w-full shrink-0 truncate", kids ? "font-medium text-white" : "text-white/90")}>{s.name}</span>
+                      <span className={cn("max-w-full shrink-0 truncate", kids ? "font-medium text-white" : "text-white/90")}>{s.name}</span>{" "}
                       {s.detail && <span className="ml-1.5 min-w-0 truncate text-[12px] text-white/50">{s.detail}</span>}
                     </span>
                     {running && !kids && <Spinner className="ml-2" />}
-                  </div>
+                  </div>{" "}
 
                   {/* Track cell */}
                   <div className="relative min-w-0 flex-1">
@@ -763,7 +763,7 @@ export function TraceWaterfall({
                       )}
                       style={{ left: `calc(${pct(barEnd)} + 2px)` }}
                     >
-                      <span className={cn(running && shine(shineSoft))}>{label}</span>
+                      <span className={cn(running && shine(shineSoft))}>{label}</span>{" "}
                       {slowestId === s.id && (
                         <span className="inline-flex h-4 items-center rounded-[4px] bg-[#fb6a00]/14 light:bg-[#ff9c00]/16 light:text-[#b25e00] px-[5px] text-[10px] font-medium uppercase leading-3 tracking-[0.3px] text-[#ffb35c] animate-[ui-pop_0.26s_cubic-bezier(0.32,0.72,0.24,1)_both] [--pop-from:0.9]">
                           {slowestLabel}

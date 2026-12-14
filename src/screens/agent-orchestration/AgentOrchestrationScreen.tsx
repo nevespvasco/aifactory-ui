@@ -337,7 +337,7 @@ export function AgentOrchestration({
         {...gestures.handlers}
         onClick={(e) => {
           if (gestures.consumeDragClick()) return;
-          if (selectedId && !(e.target as HTMLElement).closest("article, button, [data-no-pan]")) close();
+          if (selectedId && !(e.target as HTMLElement).closest("[data-node-card], button, [data-no-pan]")) close();
         }}
         className={cn(
           "relative shrink-0 overflow-hidden bg-[radial-gradient(circle,rgba(255,255,255,0.07)_1px,transparent_1.2px)] [background-size:24px_24px] transition-[height] duration-300 ease-out-quint",
@@ -392,25 +392,27 @@ export function AgentOrchestration({
             return (
               <div key={n.id} data-node-id={n.id} className={cn("absolute transition-opacity duration-200", faded ? "opacity-35" : n.status === "queued" && "opacity-60")} style={{ left: n.x, top: n.y }}>
                 <span className={cn("absolute -top-[1.3125rem] left-0 rounded-[0.25rem] bg-raised px-1.5 text-[0.5625rem] leading-4 tracking-wide", n.status === "queued" ? "text-[#d4d4d7]" : "text-muted")}>{n.tag}</span>
-                <article
+                <div
+                  role="group"
+                  data-node-card
                   className={cn("origin-top-left scale-[0.7] rounded-lg border bg-[#1a1a1c] px-3 pt-2 transition-colors", isSel ? "border-[#6a6a72] ring-1 ring-white/20" : "border-line", selectable && "cursor-pointer hover:border-line-strong focus-visible:outline-2")}
                   style={{ width: CARD_W / 0.7, height: CARD_H / 0.7 }}
-                  aria-label={n.name}
+                  aria-label={[n.name, statusLabels[n.status], n.task, n.model, costText, timeText].filter(Boolean).join(" ")}
                   {...(selectable ? { role: "button", tabIndex: 0, "aria-pressed": isSel, onClick: () => select(n.id), onKeyDown: (e: ReactKeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(n.id); } } } : {})}
                 >
                   <div className="flex h-6 items-center gap-2">
                     <span className="inline-flex size-6 items-center justify-center rounded-md bg-sunken [&_svg]:size-4">{n.icon}</span>
-                    <span className="min-w-0 flex-1 truncate text-[0.875rem] font-medium text-fg">{n.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-[0.875rem] font-medium text-fg">{n.name}</span>{" "}
                     <StatusPill s={n.status} label={statusLabels[n.status]} dim={n.status === "queued"} />
-                  </div>
-                  <p className={cn("mt-[0.6875rem] truncate text-[0.8125rem] leading-4", n.status === "queued" ? "text-[#cdcdd0]" : "text-muted")}>{n.task}</p>
+                  </div>{" "}
+                  <p className={cn("mt-[0.6875rem] truncate text-[0.8125rem] leading-4", n.status === "queued" ? "text-[#cdcdd0]" : "text-muted")}>{n.task}</p>{" "}
                   <div className={cn("mt-4 flex h-6 items-center gap-2 rounded-md bg-sunken px-2 text-[0.8125rem]", n.status === "queued" ? "text-[#cdcdd0]" : "text-[#909096]")}>
-                    <span className="flex items-center gap-1 text-muted [&_svg]:size-3.5">{n.tools}</span>
-                    <span className="min-w-0 flex-1 truncate">{n.model}</span>
-                    <span className="text-fg">{costText}</span>
+                    <span className="flex items-center gap-1 text-muted [&_svg]:size-3.5">{n.tools}</span>{" "}
+                    <span className="min-w-0 flex-1 truncate">{n.model}</span>{" "}
+                    <span className="text-fg">{costText}</span>{" "}
                     {timeText && <span className={n.status === "queued" ? "text-[#cdcdd0]" : "text-muted"}>· {timeText}</span>}
                   </div>
-                </article>
+                </div>
               </div>
             );
           })}

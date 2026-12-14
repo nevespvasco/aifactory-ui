@@ -127,7 +127,7 @@ export function Tooltip({
         >
           <span>{content}</span>
           {shortcut != null && (
-            <kbd className={cn("font-sans text-xs font-medium tracking-[0.24px]", variant === "raised" ? "text-muted" : "text-black/50")}>{shortcut}</kbd>
+            <kbd className={cn("font-sans text-xs font-medium tracking-[0.24px]", variant === "raised" ? "text-muted" : "text-black/60")}>{shortcut}</kbd>
           )}
         </TooltipPrimitive.Content>
       </PortalIf>

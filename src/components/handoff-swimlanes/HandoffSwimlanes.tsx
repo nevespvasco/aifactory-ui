@@ -702,7 +702,7 @@ export function HandoffSwimlanes({
                       )}
                     >
                       {a.name}
-                    </span>
+                    </span>{" "}
                     {a.role && (
                       <span className="truncate text-[11.85px] leading-[0.875rem] tracking-[-0.148px] text-muted">{a.role}</span>
                     )}

@@ -421,7 +421,7 @@ export function ContextMap({
                 {it.label}
               </span>
               <span
-                className={cn("mt-px block whitespace-nowrap text-[0.71875rem] leading-[14px] tabular-nums opacity-70 transition-opacity duration-[220ms]", tone.sub, (h < 46 || w < 44) && "opacity-0")}
+                className={cn("mt-px block whitespace-nowrap text-[0.71875rem] leading-[14px] tabular-nums opacity-80 transition-opacity duration-[220ms]", tone.sub, (h < 46 || w < 44) && "opacity-0")}
                 style={fade}
               >
                 {fmt(sizes.now[it.id] ?? it.tokens)}

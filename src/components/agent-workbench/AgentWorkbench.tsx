@@ -458,20 +458,21 @@ export function AgentWorkbench({
                 <li key={f.id} data-workbench-open="" className="relative">
                   <button
                     type="button"
-                    aria-label={name}
+                    aria-label={text.details(f.meta ? `${f.name} ${f.meta}` : f.name)}
                     aria-haspopup="dialog"
                     aria-expanded={opened}
                     aria-current={hot || undefined}
                     onClick={() => toggle({ kind: "file", id: f.id })}
                     className={cn(
-                      "flex h-7 w-full items-center gap-[8.5px] rounded-[6px] px-[4.5px] text-left outline-none transition-colors duration-[240ms] ease-[ease] focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-[#4d8dff]/60",
+                      "flex h-7 w-full items-center gap-[8.5px] rounded-[6px] pl-[28px] pr-[4.5px] text-left outline-none transition-colors duration-[240ms] ease-[ease] focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-[#4d8dff]/60",
                       opened ? "bg-white/4" : hot ? "bg-[#4d8dff]/12" : "hover:bg-white/4",
                     )}
                   >
-                    <span className="flex shrink-0 text-white/62 [&_svg]:size-[15px]" aria-hidden>{f.icon}</span>
-                    <span className="min-w-0 flex-1 truncate text-[13px] text-white/90">{f.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] text-white/90">{f.name}</span>{" "}
                     {f.meta && <span className="shrink-0 text-[12px] text-white/50">{f.meta}</span>}
                   </button>
+                  {/* Outside the button: brand icons may carry letters, which would count as visible text of the control. */}
+                  <span className="pointer-events-none absolute left-[4.5px] top-0 flex h-7 shrink-0 items-center text-white/62 [&_svg]:size-[15px]" aria-hidden>{f.icon}</span>
                   {opened && (
                     <div role="dialog" aria-label={name} className={cn(popover, "left-[-10px] top-[34px] w-[227px]")}>
                       <div className="px-[14px]">

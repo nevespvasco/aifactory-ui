@@ -62,13 +62,13 @@ export interface AgentStateMachineLabels {
   entered: (seconds: number, visits: number) => string;
   /** Accessible description of a state the run has not entered. */
   notReached: string;
-  /** Added after the name of the current state in its accessible name, e.g. " – current state". */
+  /** Added before the entered / not-reached description of the current state (its accessible description), e.g. "current state". */
   current: string;
   /** Time and visits on a state's node, e.g. "6s · 2×". */
   visits: (seconds: number, visits: number) => string;
   /** Count on an edge, e.g. "3×". */
   count: (count: number) => ReactNode;
-  /** Accessible name of an edge's counter, e.g. "recall: Planning to Recalling memory, 1 time". */
+  /** Accessible name of an edge's counter, e.g. "1×, recall: Planning to Recalling memory". Start with the visible count (WCAG 2.5.3). */
   transition: (trigger: string, from: string, to: string, count: number) => string;
   /** Tag at the top of the detail panel. */
   stateTag: string;
@@ -149,10 +149,10 @@ const defaultLabels: AgentStateMachineLabels = {
   none: "–",
   entered: (seconds, visits) => `entered ${visits} ${visits === 1 ? "time" : "times"}, ${seconds}s`,
   notReached: "not reached yet",
-  current: " – current state",
+  current: "current state",
   visits: (seconds, visits) => `${seconds}s · ${visits}×`,
   count: (n) => <>{n}×</>,
-  transition: (trigger, from, to, n) => `${trigger}: ${from} to ${to}, ${n === 0 ? "never" : n === 1 ? "1 time" : `${n} times`}`,
+  transition: (trigger, from, to, n) => `${n}×, ${trigger}: ${from} to ${to}`,
   stateTag: "State",
   nowTag: "Now",
   waitingTag: "Waits for a person",
@@ -428,7 +428,8 @@ export function AgentStateMachine({
             aria-haspopup={selectable ? "dialog" : undefined}
             aria-expanded={selectable ? picked : undefined}
             aria-controls={picked ? panelId : undefined}
-            aria-label={`${s.label}${active ? text.current : ""}, ${st.visits ? text.entered(st.seconds, st.visits) : text.notReached}`}
+            aria-label={`${s.label}, ${st.visits ? text.visits(st.seconds, st.visits) : idleLabel}`}
+            aria-description={`${active ? `${text.current.replace(/^[\s–-]+/, "")}, ` : ""}${st.visits ? text.entered(st.seconds, st.visits) : text.notReached}`}
             className={cn(
               "absolute flex flex-col rounded-[9px] bg-[#2c2c2f] light:bg-[#fff] pl-[11px] pr-[10px] pt-[9px] text-left outline-none [transition:box-shadow_0.2s_ease,opacity_0.28s_ease] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4d8dff]",
               active ? "text-white" : st.visits ? "text-white/90" : "text-white/62",
@@ -454,7 +455,7 @@ export function AgentStateMachine({
                 <Marker s={s} />
               )}
               <span className="truncate text-[13px] font-medium leading-[18px] tracking-[-0.15px]">{s.label}</span>
-            </span>
+            </span>{" "}
             <span className="mt-1 flex h-[18px] w-full items-center justify-between gap-[5px] overflow-x-clip">
               <span className={cn("shrink-0 whitespace-nowrap pl-[18px] text-[11px] leading-[14px] tracking-[-0.15px] tabular-nums", active ? "text-[#7fb0ff] light:text-[#0d74ce]" : "text-white/50")}>
                 {st.visits ? text.visits(st.seconds, st.visits) : idleLabel}

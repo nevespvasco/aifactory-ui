@@ -69,7 +69,7 @@ export const Overview: Story = {
           <span>
             <b className="font-medium transition-colors duration-200" style={{ color }}>Research agent</b> finished “Competitor pricing”
           </span>
-          <span className="ml-auto text-faint light:text-[rgb(0_0_0/0.3)]">2m</span>
+          <span className="ml-auto text-subtle">2m</span>
         </div>
       </section>
     );

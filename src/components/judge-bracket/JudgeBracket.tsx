@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type HTMLAttributes, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
@@ -42,7 +42,7 @@ export interface JudgeBracketLabels {
   entrant: (name: string, score: string | undefined, match: string) => string;
   /** Accessible name of the bracket group: "8 attempts, judged by Claude Opus". */
   group: (count: number, judge: string) => string;
-  /** Accessible name of a match button; `top` / `bottom` are the entrant names once known, `note` says what the judge is doing or decided. */
+  /** Accessible name of a match button; `top` / `bottom` are the entrant names once known (each followed by its score once decided), in the order the card shows them, so the name contains the visible text; `note` says what the judge is doing or decided. */
   match: (title: string, top: string | undefined, bottom: string | undefined, note: string | undefined) => string;
   /** Note of the match being judged, appended to its button name. */
   beingJudged: string;
@@ -122,7 +122,7 @@ const defaultLabels: JudgeBracketLabels = {
   wins: (winner, scores) => `${winner} wins · ${scores}`,
   comparing: (judge) => `${judge} is comparing…`,
   group: (count, judge) => `${count} attempts, judged by ${judge}`,
-  match: (title, top, bottom, note) => `${title}: ${top ?? "to be decided"} against ${bottom ?? "to be decided"}${note ? `, ${note}` : ""}`,
+  match: (title, top, bottom, note) => `${title}: ${top ?? "to be decided"}, ${bottom ?? "to be decided"}${note ? `, ${note}` : ""}`,
   beingJudged: "being judged",
   toBeDecided: "to be decided",
   panel: "Match",
@@ -340,13 +340,17 @@ export function JudgeBracket({
     const win = bracket.winners[m];
     const note = m === activeMatch ? text.beingJudged : isDecided && win ? (m === TOTAL - 1 ? text.wins : text.advances)(win.name, results[m]?.scores.map(formatScore).join(" – ") ?? "") : undefined;
     const marked = m === activeMatch || shown === m;
+    const withScore = (name: string | undefined, side: 0 | 1) => {
+      const score = isDecided ? results[m]?.scores[side] : undefined;
+      return name !== undefined && score !== undefined ? `${name} ${formatScore(score)}` : name;
+    };
     cards.push(
       <button
         key={`m${m}`}
         type="button"
         onClick={() => select(m)}
         aria-pressed={shown === m}
-        aria-label={text.match(matchTitle(m), pa?.name, pb?.name, note)}
+        aria-label={text.match(matchTitle(m), withScore(pa?.name, 0), withScore(pb?.name, 1), note)}
         className={cn("group absolute block text-left transition-opacity duration-200", selected !== null && selected !== m && "opacity-45")}
         style={{ left: COL_X[col], top, width: CARD_W, height: gap + CARD_H }}
       >
@@ -358,38 +362,40 @@ export function JudgeBracket({
               <span key={side} className="absolute inset-x-0 rounded-[10px] border border-white/14 bg-white/2" style={style} />
             );
           }
+          // A space node between the two slots keeps their texts apart for the accessible-name check.
           const lost = s.won === false;
           return (
-            <span
-              key={`${side}-${s.entrant.id}`}
-              className={cn(
-                "absolute inset-x-0 flex items-center gap-[0.4375rem] rounded-[10px] bg-card pr-[9px] pl-2.5 text-[12.5px]",
-                "transition-shadow duration-300",
-                marked ? raised : cn("ring-card", hoverRaised),
-                col > 0 && animateIn && "animate-[ui-fade_0.45s_cubic-bezier(0.22,1,0.36,1)_0.05s_both]",
-              )}
-              style={style}
-            >
-              <IconTile dim={lost}>{s.entrant.icon}</IconTile>
+            <Fragment key={`${side}-${s.entrant.id}`}>
               <span
                 className={cn(
-                  "min-w-0 flex-1 truncate bg-clip-text text-[12.5px] leading-[18px] font-medium transition-colors duration-300",
-                  s.active && !reduce
-                    ? "animate-[ui-judge-bracket-shine_0.9s_linear_infinite] bg-[linear-gradient(90deg,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0.95)_50%,rgba(255,255,255,0.45)_100%)] bg-[length:200%_100%] text-transparent"
-                    : lost
-                      ? "text-muted"
-                      : "text-fg",
+                  "absolute inset-x-0 flex items-center gap-[0.4375rem] rounded-[10px] bg-card pr-[9px] pl-2.5 text-[12.5px]",
+                  "transition-shadow duration-300",
+                  marked ? raised : cn("ring-card", hoverRaised),
+                  col > 0 && animateIn && "animate-[ui-fade_0.45s_cubic-bezier(0.22,1,0.36,1)_0.05s_both]",
                 )}
+                style={style}
               >
-                {s.entrant.name}
-              </span>
-              {s.score !== undefined && (
-                <>
-                  {" "}
-                  <span className={cn("shrink-0 text-[12.5px] tabular-nums", lost ? "text-subtle" : "text-fg")}>{formatScore(s.score)}</span>
-                </>
-              )}
-            </span>
+                <IconTile dim={lost}>{s.entrant.icon}</IconTile>{" "}
+                <span
+                  className={cn(
+                    "min-w-0 flex-1 truncate bg-clip-text text-[12.5px] leading-[18px] font-medium transition-colors duration-300",
+                    s.active && !reduce
+                      ? "animate-[ui-judge-bracket-shine_0.9s_linear_infinite] bg-[linear-gradient(90deg,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0.95)_50%,rgba(255,255,255,0.45)_100%)] bg-[length:200%_100%] text-transparent"
+                      : lost
+                        ? "text-muted"
+                        : "text-fg",
+                  )}
+                >
+                  {s.entrant.name}
+                </span>
+                {s.score !== undefined && (
+                  <>
+                    {" "}
+                    <span className={cn("shrink-0 text-[12.5px] tabular-nums", lost ? "text-subtle" : "text-fg")}>{formatScore(s.score)}</span>
+                  </>
+                )}
+              </span>{" "}
+            </Fragment>
           );
         })}
       </button>,

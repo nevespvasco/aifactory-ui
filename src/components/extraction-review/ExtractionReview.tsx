@@ -120,7 +120,7 @@ export interface ExtractionReviewLabels {
   fieldDetail: string;
   /** Accessible name of the output list. */
   fields: string;
-  /** Accessible name of a field row ("order_id: 48213, from the input"). */
+  /** Accessible name of a field row; keep the visible order name, type, value, origin ("order_id string 48213 Input"). */
   field: (field: ExtractionField, resolved: boolean) => string;
   /** Detail card text when no field is picked. */
   pickField: string;
@@ -408,11 +408,7 @@ export function ExtractionReview({
     fieldDetail: "Field detail",
     fields: "Fields",
     field: (f, resolved) =>
-      !resolved
-        ? `${f.name}: reading`
-        : f.origin === "input"
-          ? `${f.name}: ${f.value}, from the input`
-          : `${f.name}: ${f.value}, from ${f.sourceLabel}`,
+      !resolved ? `${f.name} ${f.type}: reading` : `${f.name} ${f.type} ${f.value} ${f.sourceLabel}`,
     pickField: "Pick a field to see where it came from",
     changedFrom: "changed from",
     changedTo: "to",
@@ -888,7 +884,7 @@ export function ExtractionReview({
                           )}
                         >
                           {f.name}
-                        </code>
+                        </code>{" "}
                         <span
                           className={cn(
                             "ml-1.5 text-[10.5px] leading-5 text-white/50",
@@ -896,7 +892,7 @@ export function ExtractionReview({
                           )}
                         >
                           {f.type}
-                        </span>
+                        </span>{" "}
                         {!on ? (
                           <i
                             aria-hidden
@@ -913,7 +909,7 @@ export function ExtractionReview({
                               )}
                             >
                               {f.value}
-                            </span>
+                            </span>{" "}
                             <span
                               className={cn(
                                 "ml-1.5 inline-flex h-5 w-[4.5rem] shrink-0 items-center gap-1 rounded-[5px] px-1 text-[11px] leading-[14px] text-muted",

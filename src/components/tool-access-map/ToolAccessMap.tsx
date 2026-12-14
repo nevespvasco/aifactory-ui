@@ -109,7 +109,7 @@ export interface ToolAccessMapLabels {
   replay: string;
   /** Message of a tool without calls. */
   noCalls: (agentName: string) => string;
-  /** Accessible name of a tool card. `state` tells why the card looks the way it does. */
+  /** @deprecated No longer used: a tool card is named by its visible content (name, call count, status line). */
   tool: (name: string, state: "blocked" | "running" | "failed" | "used" | "idle", calls: number) => string;
   /** Header badge while calls run, e.g. "2 running". */
   running: (count: number) => ReactNode;
@@ -630,7 +630,6 @@ function ToolCard({
     <button
       type="button"
       onClick={() => onSelect?.(tool.id)}
-      aria-label={text.tool(tool.name, state, calls)}
       aria-description={tool.granted ? undefined : text.noAccessDescription}
       className={cn(
         "absolute flex flex-col pl-2 pr-2.5 pt-1.5 text-left outline-none",
@@ -645,9 +644,9 @@ function ToolCard({
     >
       <span className={cn("flex items-center gap-1.5 [transition:opacity_0.32s_ease]", !tool.granted && "opacity-45")}>
         <Tile className={cn("[transition:filter_0.32s_ease]", !tool.granted && "grayscale")}>{tool.icon}</Tile>
-        <span className="text-[12px] font-medium leading-[15px] text-fg">{tool.name}</span>
+        <span className="text-[12px] font-medium leading-[15px] text-fg">{tool.name}</span>{" "}
         {calls > 0 && <span className="ml-auto relative top-px text-[11px] font-normal leading-[14px] text-subtle tabular-nums">{text.toolCalls(calls)}</span>}
-      </span>
+      </span>{" "}
       <span className={cn("mt-1 block whitespace-nowrap pl-[22px] [transition:opacity_0.32s_ease] text-[11px] leading-[14px] text-subtle tabular-nums", !tool.granted && "opacity-45")}>
         {tool.status === "running" ? (
           <span className={cn("relative -top-[1.5px] inline-flex h-[13px] items-center rounded-[4px] px-[5px] text-[10.5px] font-medium leading-[13px]", tones.info)}>{text.statusRunning}</span>

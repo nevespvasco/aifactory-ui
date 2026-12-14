@@ -696,7 +696,7 @@ export function AgentInbox({
       </style>
       <div className="flex h-8 items-center justify-between">
         <nav aria-label={t.breadcrumb} className="flex items-center pl-px text-[14px]">
-          <span className="text-[#85858d]">{section}</span>
+          <span className="text-[#86868e]">{section}</span>
           <span aria-hidden className="mx-2.5 font-medium text-[#5c5c63]">
             /
           </span>

@@ -785,7 +785,7 @@ export function DeepResearchProgress({
                   >
                     <SiteTile source={s} />
                     <span className="min-w-0 flex-1">
-                      <span className={cn("block truncate text-[13px] leading-[15px] text-white/90", st === "reading" && SHINE)}>{s.title}</span>
+                      <span className={cn("block truncate text-[13px] leading-[15px] text-white/90", st === "reading" && SHINE)}>{s.title}</span>{" "}
                       <span className="block truncate text-[11.5px] leading-[15px] text-white/50">{s.domain}</span>
                     </span>
                     <span className="grid size-3.5 shrink-0 place-items-center">

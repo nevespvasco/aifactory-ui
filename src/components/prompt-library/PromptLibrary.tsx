@@ -114,7 +114,7 @@ export interface PromptLibraryProps extends Omit<HTMLAttributes<HTMLElement>, "o
 
 const tagTones: Record<PromptLibraryTone, string> = {
   blue: "bg-[#4d8dff]/14 text-[#90cdfe] light:bg-[#4d8dff]/10 light:text-[#0070d6]",
-  purple: "bg-[#b98af0]/15 text-[#b98af0] light:text-[#8a35d6]",
+  purple: "bg-[#b98af0]/15 text-[#c79af4] light:text-[#8a35d6]",
   yellow: "bg-[#e6c24d]/14 text-[#e6c24d] light:text-[#8f6c00]",
   green: "bg-[#7dcf9f]/16 text-[#7dcf9f] light:bg-[#7dcf9f]/10 light:text-[#1e8a4f]",
   neutral: "bg-fill text-muted",

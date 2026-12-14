@@ -96,6 +96,10 @@ The reference for every item is the live page, captured in `.refs/mirror/ref/<it
   dark surface including hover fills. `text-faint` (0.3) and `white/<=42` are for icons, dividers, placeholders and disabled
   states only: any text a user must read uses `muted` or above. The light theme still sits at 0.45 black (about 3.4:1): open.
 - A control's accessible name starts with its visible text (WCAG 2.5.3): `aria-label` templates begin with the visible words.
+  axe (`label-content-name-mismatch`) tokenises the visible text, ignores punctuation and joins adjacent elements WITHOUT a space,
+  so put a `{" "}` text node between sibling spans (it renders nothing), keep the visible words contiguous and in order in the label,
+  and keep letters drawn as SVG `<text>` inside decorative icons out of the control (`aria-hidden` sibling, or draw them as paths).
+  Prefer no `aria-label` at all when the content already is the name. Check with `--settle=4000`: demos show later states.
 - No `aria-expanded` / `aria-valuetext` on roles that do not allow them; no interactive roles nested in `role=button|slider`;
   `<header>` inside a card gets `role="none"` so it is not a page banner; every progressbar and dialog has a name.
 - Check with `node scripts/a11y.mjs [filter] [--details=path]` (axe over every Overview story, plus a focus-style pass).

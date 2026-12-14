@@ -103,6 +103,16 @@ export interface HandoffRun {
   backlogDelta?: number;
 }
 
+/** The visible texts of an agent card besides its name, status and task, for its accessible name. */
+export interface HandoffAgentLabelDetails {
+  model?: string;
+  /** Formatted cost, as shown. */
+  cost?: string;
+  description?: string;
+  /** Text of the card's footer strip, as shown ("Up next Reply to churned team +2"). */
+  footer?: string;
+}
+
 /** Every UI text of the handoff board, so it can be translated. */
 export interface AgentHandoffLabels {
   /** Status badge texts. */
@@ -111,8 +121,13 @@ export interface AgentHandoffLabels {
   upNext: string;
   /** Default footer text of an agent with nothing queued (when `readyLabel` is not set). */
   ready: string;
-  /** Accessible name of an agent card ("Researcher – Reply to churned team"); `status` is the translated status, `task` the running task. */
-  agent: (name: string, status: string, task?: string) => string;
+  /**
+   * Accessible name of an agent card, e.g. "Researcher, Claude Opus, $0.57, Idle, Turns the brief into a draft, Up next, Reply to churned team".
+   * `status` is the translated status, `task` the running or next task, `details` the other visible texts of the card.
+   * Keep the visible words in the order shown (name, model, cost, status, description, footer) so the name contains the
+   * card's visible text (WCAG 2.5.3).
+   */
+  agent: (name: string, status: string, task?: string, details?: HandoffAgentLabelDetails) => string;
   /** Accessible name of the panel's close button. */
   close: string;
   /** Heading of the tool list in the agent panel. */
@@ -203,7 +218,8 @@ const defaultLabels: AgentHandoffLabels = {
   status: { idle: "Idle", working: "Working" },
   upNext: "Up next",
   ready: "Ready for a task",
-  agent: (name, _status, task) => (task ? `${name} – ${task}` : name),
+  agent: (name, status, task, d) =>
+    d ? [name, d.model, d.cost, status, d.description, d.footer].filter(Boolean).join(", ") : task ? `${name} – ${task}` : name,
   close: "Close",
   tools: "Tools",
   moreQueued: (count) => `${count} more queued`,
@@ -493,7 +509,17 @@ export function AgentHandoff({
           role="button"
           tabIndex={0}
           aria-expanded={canPanel ? panelOpen : undefined}
-          aria-label={t.agent(agent.name, statusText[status], working ? run?.task.title : agent.upNext?.title)}
+          aria-label={t.agent(agent.name, statusText[status], working ? run?.task.title : agent.upNext?.title, {
+            model: agent.model,
+            cost: cost === undefined ? undefined : formatCost(cost),
+            description: agent.description,
+            footer:
+              working && run
+                ? [run.task.title, run.activity].filter(Boolean).join(" ")
+                : agent.upNext
+                  ? [upNextLabel, agent.upNext.title, more > 0 ? `+${more}` : undefined].filter(Boolean).join(" ")
+                  : readyLabel,
+          })}
           onClick={toggle}
           onKeyDown={(e) => {
             if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
@@ -506,12 +532,12 @@ export function AgentHandoff({
           <header role="none" className="flex h-[26px] items-center @max-[40rem]:h-auto @max-[40rem]:flex-col @max-[40rem]:items-start @max-[40rem]:gap-1 @max-[40rem]:[&>*]:ml-0 @max-[40rem]:[&>*]:mr-0 @max-[40rem]:[&>div]:w-full">
             {agent.icon && <Tile className="mr-2 size-[26px] rounded-[7px] [&_svg]:size-3.5">{agent.icon}</Tile>}
             <div className="min-w-0 flex-1">
-              <h3 className="truncate text-[13px] leading-4 font-medium text-white">{agent.name}</h3>
+              <h3 className="truncate text-[13px] leading-4 font-medium text-white">{agent.name}</h3>{" "}
               {agent.model && <p className="truncate text-[11px] leading-3.5 text-subtle">{agent.model}</p>}
-            </div>
+            </div>{" "}
             {cost !== undefined && (
               <span className={cn("ml-2 text-[11px] leading-3.5 tabular-nums", working ? shine : "text-subtle")}>{formatCost(cost)}</span>
-            )}
+            )}{" "}
             <span
               className={cn(
                 "relative ml-2 flex h-[18px] items-center rounded-[4px] text-[11px] leading-none font-medium [transition:background-color_0.3s_ease,color_0.3s_ease]",
@@ -527,25 +553,25 @@ export function AgentHandoff({
                 <span>{statusText[status]}</span>
               </Swap>
             </span>
-          </header>
+          </header>{" "}
           {agent.description && (
             <p className="mt-3 line-clamp-2 min-h-[33px] text-[12.5px] leading-[17px] text-fg-soft">{agent.description}</p>
-          )}
+          )}{" "}
           <div className="relative mt-3 h-8 overflow-hidden rounded-[8px] bg-[#161618]">
             <Swap id={footerKey} className="absolute inset-0 flex items-center px-[9px] text-[12px]" outClassName="inset-0 flex items-center px-[9px] text-[12px]">
                 {working && run ? (
                   <>
                     {run.task.icon && <Tile className="mr-1.5 size-4 rounded-[4px] [&_svg]:size-2.5">{run.task.icon}</Tile>}
-                    <span className="max-w-[119.5px] shrink-0 truncate font-medium text-fg">{run.task.title}</span>
+                    <span className="max-w-[119.5px] shrink-0 truncate font-medium text-fg">{run.task.title}</span>{" "}
                     {run.activity && <span className={cn("min-w-0 truncate", shine)}>{run.activity}</span>}
                   </>
                 ) : agent.upNext ? (
                   <>
-                    <span className="mr-1.5 shrink-0 text-subtle">{upNextLabel}</span>
+                    <span className="mr-1.5 shrink-0 text-subtle">{upNextLabel}</span>{" "}
                     {agent.upNext.icon && (
                       <Tile className="mr-1.5 size-4 rounded-[4px] [&_svg]:size-2.5">{agent.upNext.icon}</Tile>
                     )}
-                    <span className="min-w-0 truncate font-medium text-fg">{agent.upNext.title}</span>
+                    <span className="min-w-0 truncate font-medium text-fg">{agent.upNext.title}</span>{" "}
                     {more > 0 && (
                       <span className="ml-[7px] shrink-0 text-muted tabular-nums" aria-label={t.moreQueued(more)}>
                         +{more}

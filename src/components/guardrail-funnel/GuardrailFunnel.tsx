@@ -74,6 +74,8 @@ export interface GuardrailEvent {
 export interface GuardrailStageSummary {
   label: string;
   description?: string;
+  /** The visible second line of the row ("1,604 blocked", "Came in"). */
+  caption?: string;
   /** Formatted requests that got through. */
   through: string;
   /** Formatted requests stopped here, with their label (e.g. "1,604 blocked"). */
@@ -92,7 +94,7 @@ export interface GuardrailFunnelLabels {
   timeRange: string;
   /** Name of the stage list. */
   stages: string;
-  /** Accessible name of a stage row. */
+  /** Accessible name of a stage row. Keep the visible words together and in order (label, caption, through, share) before any extra detail. */
   stage: (summary: GuardrailStageSummary) => string;
   /** Accessible name of the detail panel. */
   caughtAt: (stage: string) => string;
@@ -160,7 +162,7 @@ const defaultLabels: GuardrailFunnelLabels = {
   timeRange: "Time range",
   stages: "Guardrail stages",
   stage: (m) =>
-    `${m.label}${m.description ? `, ${m.description}` : ""}: ${m.through} through${m.stopped ? `, ${m.stopped}${m.stoppedShare ? ` (${m.stoppedShare})` : ""}` : ""}${m.side ? `, ${m.side}` : ""}, ${m.share} of all requests`,
+    `${[m.label, m.caption, m.through, m.share].filter(Boolean).join(" ")}: ${m.description ? `${m.description}. ` : ""}${m.through} through, ${m.share} of all requests${m.stoppedShare ? `, ${m.stoppedShare} of the previous stage stopped here` : ""}`,
   caughtAt: (stage) => `Caught at ${stage}`,
   allowed: "Allowed by you",
 };
@@ -350,6 +352,7 @@ export function GuardrailFunnel({
     return {
       label: s.label,
       description: s.description,
+      caption: caption(s, i),
       through: formatValue(values[i]),
       stopped: stopped !== undefined ? `${formatValue(stopped)} ${s.dropLabel}` : undefined,
       stoppedShare: stopped !== undefined && values[i - 1] ? `${((stopped / values[i - 1]) * 100).toFixed(1)}%` : undefined,
@@ -470,13 +473,13 @@ export function GuardrailFunnel({
                     {s.icon}
                   </span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-[12px] leading-[15px] text-fg">{s.label}</span>
-                    <span className="mt-px truncate text-[11px] leading-[14px] tabular-nums text-muted">{caption(s, i)}</span>
+                    <span className="truncate text-[12px] leading-[15px] text-fg">{s.label}</span>{" "}
+                    <span className="mt-px truncate text-[11px] leading-[14px] tabular-nums text-muted">{caption(s, i)}</span>{" "}
                   </span>
-                </span>
+                </span>{" "}
                 <span aria-hidden />
                 <span className="flex flex-col items-end">
-                  <span className="text-[12px] font-medium leading-[15px] tabular-nums text-fg">{formatValue(values[i])}</span>
+                  <span className="text-[12px] font-medium leading-[15px] tabular-nums text-fg">{formatValue(values[i])}</span>{" "}
                   <span className="mt-px text-[11px] leading-[14px] tabular-nums text-muted">{pct(values[i])}</span>
                 </span>
               </li>

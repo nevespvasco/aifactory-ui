@@ -61,7 +61,7 @@ export interface SourceMapLabels {
   documentPosition: (index: number, total: number) => string;
   /** Accessible name of the output list. */
   fields: string;
-  /** Accessible name of a field row: "vendor: Northwind Studio, from the input". */
+  /** Accessible name of a field row; keep the visible order name, type, value, origin: "vendor string Northwind Studio Input". */
   field: (field: SourceMapField, resolved: boolean, source: string) => string;
 }
 
@@ -129,12 +129,8 @@ const defaultLabels: SourceMapLabels = {
   fields: "Fields",
   field: (f, resolved, source) =>
     !resolved
-      ? `${f.name}: reading`
-      : f.origin === "input"
-        ? `${f.name}: ${f.value}, from the ${source.toLowerCase()}`
-        : f.origin === "external"
-          ? `${f.name}: ${f.value}, from ${f.originLabel}`
-          : `${f.name}: ${f.originLabel ?? "not found"}`,
+      ? `${f.name} ${f.type}: reading`
+      : [f.name, f.type, f.value, f.origin === "input" ? source : (f.originLabel ?? "Not found")].filter(Boolean).join(" "),
 };
 
 type Link = { id: string; x1: number; y1: number; x2: number; y2: number };
@@ -432,8 +428,8 @@ export function SourceMap({
                     )}
                   >
                     {f.name}
-                  </code>
-                  <span className="ml-1.5 [font-family:ui-monospace,SFMono-Regular,Menlo,monospace] text-[10.5px] leading-3 text-subtle">{f.type}</span>
+                  </code>{" "}
+                  <span className="ml-1.5 [font-family:ui-monospace,SFMono-Regular,Menlo,monospace] text-[10.5px] leading-3 text-subtle">{f.type}</span>{" "}
                   <span className="ml-auto flex items-center gap-1.5">
                     {!on ? (
                       <span key="reading" aria-hidden className="flex w-[4.5rem] px-0.5">
@@ -448,7 +444,7 @@ export function SourceMap({
                           >
                             {f.value}
                           </span>
-                        )}
+                        )}{" "}
                         {f.origin === "missing" ? (
                           <span className={cn("inline-flex h-5 items-center rounded-[5px] px-1.5 text-[11px] text-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]", anim)}>
                             {f.originLabel ?? "Not found"}

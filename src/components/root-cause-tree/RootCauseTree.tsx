@@ -61,9 +61,9 @@ export interface RootCauseTreeLabels {
   treeLabel: (title: string) => string;
   /** Name of the evidence panel (screen readers). */
   evidence: string;
-  /** Name of a hypothesis card (screen readers). */
+  /** Description of a hypothesis card (screen readers); the card is named by its visible content. Return "" for none. Default: the gate ("all of 3 below"). */
   itemLabel: (o: { title: string; status: HypothesisStatus; gate?: RootCauseGate; below: number }) => string;
-  /** Name of the failure card (screen readers). */
+  /** @deprecated No longer used: the failure card is named by its visible content. */
   failureLabel: (o: { title: string; state: "idle" | "investigating" | "found" }) => string;
   /** Header summary. */
   summary: (total: number, ruledOut: number) => string;
@@ -83,8 +83,7 @@ const defaultLabels: RootCauseTreeLabels = {
   confirmed: "Confirmed",
   treeLabel: (t) => `Why ${t}`,
   evidence: "Evidence",
-  itemLabel: ({ title, status, gate, below }) =>
-    `${title}, ${status === "ruled-out" ? "ruled out" : status === "unchecked" ? "not checked" : status}${below > 1 ? `, ${gate === "and" ? "all" : "any"} of ${below} below` : ""}`,
+  itemLabel: ({ below, gate }) => (below > 1 ? `${gate === "and" ? "all" : "any"} of ${below} below` : ""),
   failureLabel: ({ title, state }) => `${title}, failed${state === "idle" ? "" : state === "found" ? ", cause found" : ", investigating"}`,
   summary: (n, r) => `${n} hypotheses · ${r} ruled out`,
   failureBody: (n) => `${n} hypotheses to check.`,
@@ -470,7 +469,6 @@ export function RootCauseTree({
                 role="treeitem"
                 tabIndex={0}
                 aria-selected={selected === ROOT_ID}
-                aria-label={labels.failureLabel({ title: failure.title, state: found ? "found" : active ? "investigating" : "idle" })}
                 onClick={() => select(ROOT_ID)}
                 onKeyDown={keyDown(ROOT_ID)}
                 className={cn(cardBase, "cursor-pointer", panelId === ROOT_ID && !found ? SHADOW_ON : found ? "[box-shadow:0_0_0_0.5px_#7a3f3a,0_1px_2px_rgba(0,0,0,0.4)]" : "ring-card")}
@@ -479,16 +477,16 @@ export function RootCauseTree({
                 <span className="flex h-[18px] w-full items-center gap-[7px]">
                   <IconTile>{failure.icon}</IconTile>
                   <span className="truncate text-[13px] leading-4 font-medium text-white">{failure.title}</span>
-                </span>
+                </span>{" "}
                 {failure.files?.[0] && (
                   <span className="mt-1.5 flex items-center gap-1">
-                    <FileChip path={failure.files[0]} />
+                    <FileChip path={failure.files[0]} />{" "}
                     {failure.files.length > 1 && <span className="text-[11px] leading-[14px] tabular-nums text-subtle">+{failure.files.length - 1}</span>}
                   </span>
-                )}
+                )}{" "}
                 <span className="mt-1.5 flex h-[18px] w-full items-center">
                   <TriangleAlert aria-hidden className="mr-1 size-3 text-[#ff8a7a]" strokeWidth={2} />
-                  <span className="rounded-[4px] bg-[#ff3523]/17 px-1 text-[10.5px] leading-[18px] font-medium text-[#ff8a7a]">{labels.failed}</span>
+                  <span className="rounded-[4px] bg-[#ff3523]/17 px-1 text-[10.5px] leading-[18px] font-medium text-[#ff8a7a]">{labels.failed}</span>{" "}
                   {failure.summary && <span className="ml-1.5 text-[11px] leading-[14px] text-subtle">{failure.summary}</span>}
                   {(active || found) && (
                     <span className={cn("ml-auto text-[11px] leading-[14px] tabular-nums", found ? "text-danger" : "text-subtle")}>
@@ -512,7 +510,7 @@ export function RootCauseTree({
                   role="treeitem"
                   tabIndex={0}
                   aria-selected={isSel}
-                  aria-label={labels.itemLabel({ title: n.title, status: s, gate: n.gate, below: n.children?.length ?? 0 })}
+                  aria-description={labels.itemLabel({ title: n.title, status: s, gate: n.gate, below: n.children?.length ?? 0 }) || undefined}
                   onClick={() => select(n.id)}
                   onKeyDown={keyDown(n.id)}
                   className={cn(
@@ -542,13 +540,13 @@ export function RootCauseTree({
                     >
                       {n.title}
                     </span>
-                  </span>
+                  </span>{" "}
                   {n.files?.[0] && (
                     <span className="mt-1.5 flex max-w-full items-center gap-1">
-                      <FileChip path={n.files[0]} />
+                      <FileChip path={n.files[0]} />{" "}
                       {n.files.length > 1 && <span className="text-[11px] leading-[14px] tabular-nums text-subtle">+{n.files.length - 1}</span>}
                     </span>
-                  )}
+                  )}{" "}
                   <span className="mt-1.5 flex h-[18px] items-center text-[11px] leading-[14px] tabular-nums">
                     <StatusLine status={s} time={timeOf(n.id)} labels={labels} />
                   </span>

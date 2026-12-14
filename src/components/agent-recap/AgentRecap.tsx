@@ -413,7 +413,7 @@ export function AgentRecap({
                             <span
                               className={cn(
                                 "mr-auto rounded-[5px] px-1.5 text-[11.5px] leading-5 font-medium",
-                                gone ? "bg-fill text-subtle" : "bg-[#7dcf9f]/16 text-[#2fb26a]",
+                                gone ? "bg-fill text-subtle" : "bg-[#7dcf9f]/16 text-[#32b66d]",
                               )}
                             >
                               {gone ? text.undone : ok ? labelOf(it) : text.statuses.done}

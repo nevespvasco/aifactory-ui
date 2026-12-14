@@ -301,7 +301,7 @@ export function FeedbackMemory({
                     </span>
                     <span className="mt-1.5 flex h-[18px] items-center text-[12px] leading-[15px] tabular-nums animate-[ui-in_0.3s_var(--ease-grow)_both] [--in-y:4px] [--in-blur:4px] motion-reduce:animate-none">
                       {rule.tag && (
-                        <span className="flex h-[18px] shrink-0 items-center rounded-[5px] bg-(--rule)/14 px-1.5 text-[11.5px] font-medium text-[color-mix(in_srgb,var(--rule)_80%,white)] light:text-[color-mix(in_srgb,var(--rule)_80%,black)]">
+                        <span className="flex h-[18px] shrink-0 items-center rounded-[5px] bg-(--rule)/14 px-1.5 text-[11.5px] font-medium text-[color-mix(in_srgb,var(--rule)_74%,white)] light:text-[color-mix(in_srgb,var(--rule)_80%,black)]">
                           {rule.tag}
                         </span>
                       )}

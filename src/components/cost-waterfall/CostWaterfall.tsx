@@ -361,13 +361,24 @@ export function CostWaterfall({
     const hasCost = l.cost >= 0.005;
     const tokensTotal = (l.tin ?? 0) + (l.tout ?? 0);
     const delay = lead ? 0.036 : 0;
+    // The visible row text comes first and in reading order (name, detail, badge, columns) so the
+    // accessible name contains it (WCAG 2.5.3); the kind, state and totals follow.
     const label = [
-      step.name,
+      [
+        step.name,
+        step.detail,
+        isCollapsed && `+${l.node.children.length}`,
+        isTop && text.top,
+        l.tin === null ? text.none : fmtTok(l.tin),
+        l.tout === null ? text.none : fmtTok(l.tout),
+        hasCost ? fmtCost(l.cost) : text.none,
+        formatDuration(l.elapsed),
+      ]
+        .filter(Boolean)
+        .join(" "),
       text.kinds[step.kind],
       l.running ? text.running : text.done,
-      hasCost && fmtCost(l.cost),
       tokensTotal > 0 && `${fmtTok(tokensTotal)} ${text.tokensWord}`,
-      formatDuration(l.elapsed),
       isTop && text.mostExpensiveRow,
     ]
       .filter(Boolean)
@@ -415,11 +426,11 @@ export function CostWaterfall({
           <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-[5px] bg-card text-fg-soft ring-card [&_svg]:size-3">
             {step.icon ?? (step.kind === "tool" ? <Search className="text-[#4dc4b0]" /> : <Sparkle />)}
           </span>
-          <span className={cn("ml-2 shrink-0 text-[13px] leading-4", group ? "font-medium text-white" : "text-fg")}>{step.name}</span>
-          {step.detail && <span className="ml-1.5 min-w-0 truncate text-[12px] leading-[15px] text-subtle">{step.detail}</span>}
+          <span className={cn("ml-2 shrink-0 text-[13px] leading-4", group ? "font-medium text-white" : "text-fg")}>{step.name}</span>{" "}
+          {step.detail && <span className="ml-1.5 min-w-0 truncate text-[12px] leading-[15px] text-subtle">{step.detail}</span>}{" "}
           {isCollapsed && (
             <span className="ml-1.5 rounded-[4px] bg-white/8 px-1.5 text-[10px] font-medium leading-4 text-fg-soft">+{l.node.children.length}</span>
-          )}
+          )}{" "}
           {isTop && (
             <span
               className={cn(
@@ -431,7 +442,7 @@ export function CostWaterfall({
             </span>
           )}
           {l.running && !group && <Spinner label={text.running} />}
-        </div>
+        </div>{" "}
         <div className="relative h-full shrink-0" style={{ width: CHART }}>
           <span
             data-selected={isSelected}
@@ -444,10 +455,10 @@ export function CostWaterfall({
           >
             {outPx > 0 && <span className="absolute inset-y-0 right-0 bg-[#b98af0]/22" style={{ width: outPx }} />}
           </span>
-        </div>
-        <span className={cn("w-[45px] shrink-0 text-right tabular-nums text-fg-soft", l.tin !== null && liveShine)}>{l.tin === null ? text.none : fmtTok(l.tin)}</span>
-        <span className={cn("w-14 shrink-0 text-right tabular-nums text-fg-soft", l.tout !== null && liveShine)}>{l.tout === null ? text.none : fmtTok(l.tout)}</span>
-        <span className={cn("w-16 shrink-0 text-right tabular-nums text-fg", group && "font-medium", hasCost && liveShine)}>{hasCost ? fmtCost(l.cost) : text.none}</span>
+        </div>{" "}
+        <span className={cn("w-[45px] shrink-0 text-right tabular-nums text-fg-soft", l.tin !== null && liveShine)}>{l.tin === null ? text.none : fmtTok(l.tin)}</span>{" "}
+        <span className={cn("w-14 shrink-0 text-right tabular-nums text-fg-soft", l.tout !== null && liveShine)}>{l.tout === null ? text.none : fmtTok(l.tout)}</span>{" "}
+        <span className={cn("w-16 shrink-0 text-right tabular-nums text-fg", group && "font-medium", hasCost && liveShine)}>{hasCost ? fmtCost(l.cost) : text.none}</span>{" "}
         <span className={cn("flex-1 text-right tabular-nums text-fg-soft", liveShine)}>{formatDuration(l.elapsed)}</span>
       </div>,
       isSelected && hasDetails && (

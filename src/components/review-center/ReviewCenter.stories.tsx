@@ -376,7 +376,7 @@ export const Translated: Story = {
       mediumRisk: "Risco médio",
       unsure: "Incerto",
       queue: "Fila",
-      row: (item, age) => `${item.title}. ${item.kind}, à espera há ${age}`,
+      row: (item, age) => `${item.title} ${age} ${item.kind}`,
       unsureMark: (text) => `${text} – o agente não tem a certeza`,
       why: "Porquê",
       agentsNote: "Nota do agente",

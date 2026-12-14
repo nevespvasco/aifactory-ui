@@ -429,7 +429,7 @@ export function AgentSteering({
                   {label}
                 </span>
                 {state !== "pending" && (
-                  <span className="text-[13.2px] leading-4 tabular-nums text-white/[0.28]">
+                  <span className="text-[13.2px] leading-4 tabular-nums text-subtle">
                     {text.stepTime(state === "done" ? (sim.spent[s.id] ?? s.duration) : sim.stepElapsed)}
                   </span>
                 )}

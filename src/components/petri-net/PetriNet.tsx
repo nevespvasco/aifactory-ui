@@ -87,8 +87,11 @@ export interface PetriNetLabels {
   pause: string;
   /** Accessible name of the reset button. */
   reset: string;
-  /** Accessible name of a transition card; `status` is the announced state word (see `states`). */
-  step: (label: string, agent: string, status?: string) => string;
+  /**
+   * Accessible name of a transition card; `status` is the announced state word (see `states`). `shown` is what the card
+   * displays (agent name, step label, "have/need input", status word): the name must contain it in that order.
+   */
+  step: (label: string, agent: string, status?: string, shown?: { have: number; need: number; noun: string; phase?: string }) => string;
   /** Announced and dialog-badge words for each state. */
   states: Record<PetriState, string>;
   /** Accessible name of the whole net. */
@@ -146,7 +149,10 @@ const defaultLabels: PetriNetLabels = {
   play: "Play",
   pause: "Pause",
   reset: "Reset",
-  step: (label, agent, status) => `${label}, ${agent}${status ? ` – ${status}` : ""}`,
+  step: (label, agent, status, shown) =>
+    shown
+      ? `${agent} ${label} ${shown.have}/${shown.need} ${shown.noun}${shown.phase ? ` ${shown.phase}` : ""}${status ? `, ${status}` : ""}`
+      : `${label}, ${agent}${status ? ` – ${status}` : ""}`,
   states: { idle: "needs inputs", ready: "can fire", working: "working", firing: "firing", done: "fired" },
   net: (title) => `Petri net: ${title}`,
   needs: "Needs",
@@ -720,7 +726,7 @@ export function PetriNet({
               key={tr.id}
               type="button"
               data-petri-card
-              aria-label={t.step(tr.label, tr.agent.name, t.states[PHASE_STATE[phase]])}
+              aria-label={t.step(tr.label, tr.agent.name, t.states[PHASE_STATE[phase]], { have, need, noun: need === 1 ? inputNoun[0] : inputNoun[1], phase: label ?? undefined })}
               aria-haspopup="dialog"
               aria-expanded={isOpen}
               onClick={() => setSelected(isOpen ? null : tr.id)}
@@ -733,7 +739,7 @@ export function PetriNet({
               <span className="flex h-[18.5px] items-center gap-[7px]">
                 <AgentTile agent={tr.agent} active={working || phase === "finishing"} working={working} paused={!playing} />
                 <span className="relative -top-[0.5px] truncate text-[10.19px] leading-3 font-medium text-muted">{tr.agent.name}</span>
-              </span>
+              </span>{" "}
               <span
                 className={cn(
                   "mt-[5.5px] block h-[17px] w-full truncate pb-0.5 text-[11.89px] leading-[15px] font-medium text-white",
@@ -743,12 +749,12 @@ export function PetriNet({
                 style={working && !playing ? { animationPlayState: "paused" } : undefined}
               >
                 {tr.label}
-              </span>
+              </span>{" "}
               <span className="mt-[5px] flex h-3 items-center gap-[5px] text-[10.19px] leading-3 text-muted">
                 <span className="relative top-[0.5px] flex"><InputRing have={have} need={need} /></span>
                 <span>
                   {have}/{need} {need === 1 ? inputNoun[0] : inputNoun[1]}
-                </span>
+                </span>{" "}
                 {label && (
                   <span className={cn("ml-auto flex items-center gap-[3.5px]", phase === "done" ? "text-[#72cf98]" : "text-[#8ab4ff] light:text-[#0060e2]")}>
                     {phase === "done" && <Check className="size-[7.5px]" strokeWidth={3} />}

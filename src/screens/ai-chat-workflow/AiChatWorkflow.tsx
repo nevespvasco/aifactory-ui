@@ -195,7 +195,7 @@ export function AiChatWorkflow({
             ))}
           </div>
         )}
-        <div ref={fit.ref} className="absolute inset-0 transition-transform duration-500 ease-out-quint" style={{ ...fit.style, transform: `translateX(${pan(t)}px)` }}>
+        <div ref={fit.ref} role="list" className="absolute inset-0 transition-transform duration-500 ease-out-quint" style={{ ...fit.style, transform: `translateX(${pan(t)}px)` }}>
         <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" aria-hidden>
           {p.edges.filter((e) => t >= (e.at ?? 0)).map((e) => (
             <g key={e.id} className={anim ? "animate-[ui-fade_0.36s_ease_both]" : undefined} stroke="rgb(255 255 255 / 0.22)" strokeWidth="1.2">
