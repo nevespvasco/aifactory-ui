@@ -95,6 +95,9 @@ export function SettingsLayout({
           {backLabel}
         </button>
       }
+      searchGap={23.85}
+      navGap={11.95}
+      navLabelGap={2.8}
       nav={translateNav(groups, shell)}
       activeId={activeKey}
       onNavigate={navigate}

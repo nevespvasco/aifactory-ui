@@ -95,6 +95,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 
 ### New API (all optional)
 
+- App shell: `AppShell` gets `searchGap` (space between the search button and the nav, default 12.75 px) and `navLabelGap` (space under a nav section label, default 4.5 px); nav and user labels sit about 2.5 px lower and the shortcut `kbd` is slightly taller, so every screen that uses the shell shifts by a pixel or two.
 - Settings screens: `SettingsLayout` gets `backHint`, `resizable`, `onSidebarResize`; `SettingsRow` gets `as="label"`; `SettingsCard` renders a named `section` when given `aria-label`; new `SettingsInput`; `PickSelect` gets `placeholder`; `SettingsGeneral` gets `cardLabel`. Settings text uses the reference sizes (13.77 / 12.71 / 25.43 px with tracking), so settings pages are a little denser.
 - `ApprovalGates`: `ApprovalGate.steps`, `onApproveWithChanges(gate, note)`, labels for the note form and stopped run.
 - `AgentFinder`: `startDelayMs`; agent `summary`, `caption`, `subagents`, `model`, `modelIcon`, `tokens`; stat `dot`, `icon`.

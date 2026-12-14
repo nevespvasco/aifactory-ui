@@ -148,7 +148,7 @@ function UserMark({ initials }: { initials: string }) {
   return (
     <span
       aria-hidden
-      className="inline-flex size-[22.25px] shrink-0 items-center justify-center rounded-[53px] bg-[#4fb0fe]/16 text-[10.07px] font-medium leading-none text-[#4fb0fe] light:bg-[#0060e2]/8 light:text-[#0070d6]"
+      className="inline-flex size-[22.25px] shrink-0 items-center justify-center rounded-[53px] bg-[#4fb0fe]/16 pt-[1.5px] text-[10.07px] font-medium leading-none text-[#4fb0fe] light:bg-[#0060e2]/8 light:text-[#0070d6]"
     >
       {initials}
     </span>
@@ -205,6 +205,10 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
   sidebarPadding?: CSSProperties["padding"];
   /** Gap in native px between the navigation sections in the sidebar. Defaults to 10.25 (4 when `collapsed`). */
   navGap?: number;
+  /** Gap in native px between the search field and the navigation. Defaults to 12.75. */
+  searchGap?: number;
+  /** Space in native px between a navigation section label and its first item. Defaults to 4.5. */
+  navLabelGap?: number;
   /** Height in native px of the top bar shown when `header` / `headerActions` are given. Defaults to 40. */
   headerHeight?: number;
   /** Extra classes for the root (overrides the native size if needed). */
@@ -315,6 +319,7 @@ export function AppNav({
   onNavigate,
   collapsed,
   gap,
+  labelGap,
 }: {
   /** Accessible name of the navigation. */
   label?: string;
@@ -324,13 +329,20 @@ export function AppNav({
   collapsed?: boolean;
   /** Gap in px between sections (default 10.25; ignored when collapsed). */
   gap?: number;
+  /** Space in px under a section label (default 4.5). */
+  labelGap?: number;
 }) {
   return (
     <nav aria-label={label} className={cn("flex flex-col", collapsed ? "items-center gap-1" : "gap-[10.25px]")} style={!collapsed && gap !== undefined ? { gap } : undefined}>
       {sections.map((s) => (
         <div key={s.id} className={cn("flex flex-col", collapsed && "items-center gap-1")}>
           {s.label && !collapsed && (
-            <div className="px-[6.75px] pb-[4.5px] pt-[6.75px] text-[13.24px] leading-[17px] text-white/45">{s.label}</div>
+            <div
+              className="px-[6.75px] pb-[4.5px] pt-[6.75px] text-[13.24px] leading-[17px] text-white/45"
+              style={labelGap === undefined ? undefined : { paddingBottom: labelGap }}
+            >
+              {s.label}
+            </div>
           )}
           {s.items.map((it) => (
             <button
@@ -344,7 +356,7 @@ export function AppNav({
               className={cn(row, collapsed && "size-7 justify-center px-0")}
             >
               {it.icon}
-              {!collapsed && <span className="min-w-0 flex-1 truncate">{it.label}</span>}
+              {!collapsed && <span className="mt-[2.5px] min-w-0 flex-1 truncate">{it.label}</span>}
               {!collapsed && it.trailing}
             </button>
           ))}
@@ -379,6 +391,8 @@ export function AppShell({
   asideWidth = 300,
   sidebarPadding,
   navGap,
+  searchGap,
+  navLabelGap,
   headerHeight,
   children,
   className,
@@ -483,20 +497,21 @@ export function AppShell({
               "hover:[box-shadow:0_0_0_0.5px_rgba(255,255,255,0.16),0_1px_2px_0_rgba(0,0,0,0.4)] focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-[#4fb0fe]/60",
               rail ? "mb-3 size-8 justify-center" : "mb-[12.75px] h-[31.5px] w-full gap-[8.5px] pl-[8.5px] pr-[6px]",
             )}
+            style={!rail && searchGap !== undefined ? { marginBottom: searchGap } : undefined}
           >
             <SearchGlyph />
             {!rail && (
               <>
                 <span className="flex-1 truncate text-left">{searchPlaceholder}</span>
                 {searchShortcut && (
-                  <kbd className="rounded-[4.25px] px-[5px] font-sans text-[11.66px] leading-[18.75px] text-white/46 ring-inset">{searchShortcut}</kbd>
+                  <kbd className="rounded-[4.25px] px-[4.6px] font-sans text-[11.66px] leading-[14.5px] text-white/46 ring-inset">{searchShortcut}</kbd>
                 )}
               </>
             )}
           </button>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <AppNav label={t.primary} sections={nav} activeId={activeId} onNavigate={onNavigate} collapsed={rail} gap={navGap} />
+          <AppNav label={t.primary} sections={nav} activeId={activeId} onNavigate={onNavigate} collapsed={rail} gap={navGap} labelGap={navLabelGap} />
         </div>
         {!rail && sidebarFooter && <div className="mb-[7.75px] flex shrink-0 flex-col gap-[9.5px]">{sidebarFooter}</div>}
         {user && (
@@ -512,7 +527,7 @@ export function AppShell({
             <UserMark initials={userInitials} />
             {!rail && (
               <>
-                <span className="flex-1 truncate text-left">{user.name}</span>
+                <span className="mt-[2.5px] flex-1 truncate text-left">{user.name}</span>
                 <ChevronDown className="size-[13.65px] text-white/28" />
               </>
             )}
