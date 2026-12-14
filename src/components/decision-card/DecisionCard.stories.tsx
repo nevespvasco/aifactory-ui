@@ -1,42 +1,51 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { fn } from "storybook/test";
 import { ChatComposer } from "@/components/chat-composer";
 import { DecisionCard, DecisionCardView, type DecisionData } from "./DecisionCard";
 
-/* Tile previews for the "empty state" decision (story-supplied illustrations). */
-const bar = "rounded-full bg-[#3a3a3c]";
+/* Tile previews for the "empty state" decision (story-supplied artwork). */
+const Preview = ({ children }: { children: ReactNode }) => (
+  <svg viewBox="0 0 173.5 111.5" preserveAspectRatio="none" aria-hidden>
+    <rect width="173.5" height="111.5" rx="8" fill="#1c1c1e" />
+    {children}
+  </svg>
+);
 const IllustrationPreview = () => (
-  <span className="flex size-full flex-col items-center justify-center">
-    <span className="size-[33px] rounded-lg bg-[#4a4a4c]" />
-    <span className={`mt-3 h-[5px] w-[72px] ${bar}`} />
-    <span className={`mt-[5px] h-[5px] w-[50px] ${bar}`} />
-    <span className="mt-[9px] h-[10px] w-[28px] rounded-[4px] bg-[#8a8a8c]" />
-  </span>
+  <Preview>
+    <rect x="70" y="22" width="33.5" height="27.5" rx="6" fill="#4a4a4c" />
+    <rect x="50.5" y="61" width="72.5" height="5" rx="2.5" fill="#3a3a3c" />
+    <rect x="61.5" y="71.5" width="50.5" height="4.5" rx="2.25" fill="#3a3a3c" />
+    <rect x="72.5" y="84.5" width="28" height="9.5" rx="4.75" fill="#8a8a8c" />
+  </Preview>
 );
 const ChecklistPreview = () => (
-  <span className="flex size-full flex-col justify-center px-4">
-    <span className={`h-[7px] w-[61px] ${bar} bg-[#454547]`} />
-    <span className="mt-[9px] flex h-[3px] w-full rounded-full bg-[#2e2e30]">
-      <span className="h-full w-[30%] rounded-full bg-[#8a8a8c]" />
-    </span>
-    {[true, false, false].map((on, i) => (
-      <span key={i} className="mt-[11px] flex items-center gap-2">
-        <span className={`size-[11px] rounded-full ${on ? "bg-[#9a9a9c]" : "bg-[#3a3a3c]"}`} />
-        <span className={`h-[5px] ${bar} ${["w-[75px]", "w-[64px]", "w-[52px]"][i]}`} />
-      </span>
+  <Preview>
+    <rect x="16" y="16" width="61.5" height="7" rx="3.5" fill="#454547" />
+    <rect x="16" y="30.5" width="134" height="3" rx="1.5" fill="#2e2e30" />
+    <rect x="16" y="30.5" width="45" height="3" rx="1.5" fill="#8a8a8c" />
+    {[52, 71.5, 91].map((cy, i) => (
+      <g key={cy}>
+        <circle cx="21.5" cy={cy} r="5.5" fill={i === 0 ? "#9a9a9c" : "#3a3a3c"} />
+        <rect x="36" y={cy - 2.5} width={[75, 64, 52.5][i]} height="5" rx="2.5" fill="#3a3a3c" />
+      </g>
     ))}
-  </span>
+  </Preview>
 );
 const SampleDataPreview = () => (
-  <span className="flex size-full flex-col items-center justify-end px-4 pb-[11px]">
-    <span className="mb-auto mt-4 h-4 w-[72px] rounded-full bg-[#8a8a8c]" />
-    <span className="flex h-[64px] w-full items-end justify-between gap-[7px]">
-      {[30, 44, 24, 55, 38, 64].map((h, i) => (
-        <span key={i} className="flex-1 rounded-[3px] bg-[#333335]" style={{ height: h }} />
-      ))}
-    </span>
-  </span>
+  <Preview>
+    <rect x="47" y="16.5" width="72" height="16.5" rx="8.25" fill="#8a8a8c" />
+    {[
+      [19, 64],
+      [41.5, 49.5],
+      [63.5, 69.5],
+      [86, 38.5],
+      [108.5, 55.5],
+      [130.5, 30.5],
+    ].map(([x, y]) => (
+      <rect key={x} x={x} y={y} width="14" height={94 - y} rx="3" fill="#333335" />
+    ))}
+  </Preview>
 );
 
 const queueDecision: DecisionData = {
@@ -118,14 +127,15 @@ type Story = StoryObj<typeof meta>;
 
 /** Mirrors the reference recording (`videos/components/decision-card-dark.mp4`, 894x620 stage). */
 export const Overview: Story = {
-  args: { animated: true },
+  args: { animated: true, autoPlay: true, autoPlayDelay: 3420 },
   parameters: { stage: false },
   render: (args) => (
     <div className="ui-stage" style={{ minHeight: 620 }}>
       <div className="flex w-[600px] max-w-full flex-col gap-2">
         <DecisionCard {...args} />
         <ChatComposer
-          className="[&_textarea]:min-h-[67px] [&_textarea]:pt-3 [&_textarea]:text-[13px] [&_button]:text-[13px] [&_div.pb-3]:px-2"
+          size="compact"
+          minHeight={40}
           placeholder="Ask for anything..."
           approvalLabel="Request approval"
           modes={[{ value: "auto", label: "Auto" }]}

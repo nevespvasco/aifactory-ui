@@ -35,21 +35,21 @@ type Story = StoryObj<typeof meta>;
 
 const Logo = () => (
   <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
-    <rect width="16" height="16" rx="3.5" fill="#ececee" />
-    <path d="M4.500 6.500h3v-2h4v5h-3v2h-4z" fill="#19191b" />
-    <rect x="7.500" y="6.500" width="1.500" height="2.500" fill="#ececee" />
+    <rect width="16" height="16" rx="3.5" className="fill-[#ececee] light:fill-[#171717]" />
+    <path d="M4.500 6.500h3v-2h4v5h-3v2h-4z" className="fill-[#19191b] light:fill-[#ffffff]" />
+    <rect x="7.500" y="6.500" width="1.500" height="2.500" className="fill-[#ececee] light:fill-[#171717]" />
   </svg>
 );
 
 function TopBar({ children }: { children: React.ReactNode }) {
   return (
-    <div className="-mt-[330px] flex h-12 w-[720px] max-w-full items-center justify-between rounded-[10px] bg-[#19191b] pl-3.5 pr-2.5 ring-card">
+    <div className="-mt-[330px] flex h-12 w-[720px] max-w-full items-center justify-between rounded-[10px] bg-[#19191b] light:bg-[#ffffff] pl-3.5 pr-2.5 ring-card">
       <div className="flex items-center gap-2 text-[13px]">
         <Logo />
-        <span className="text-[#7c7c82]">
+        <span className="text-[#7c7c82] light:text-[#8a8a8a]">
           {"Acme "}
-          <span className="mr-1 text-[#4a4a50]">/</span>
-          <span className="font-medium text-[#ededed]">Agents</span>
+          <span className="mr-1 text-[#4a4a50] light:text-[#c8c8c8]">/</span>
+          <span className="font-medium text-[#ededed] light:text-[#171717]">Agents</span>
         </span>
       </div>
       {children}
@@ -57,7 +57,7 @@ function TopBar({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Feeds the panel the progress updates seen in the recording (content changes at 2.2s and 3s). */
+/** Feeds the panel the progress updates seen in the recording (content changes at 1.9s and 3s). */
 function LiveDemo(args: React.ComponentProps<typeof RunningNow>) {
   const [list, setList] = useState(args.tasks);
   useEffect(() => {
@@ -67,7 +67,7 @@ function LiveDemo(args: React.ComponentProps<typeof RunningNow>) {
     const patchIfRunning = (id: string, p: Partial<RunningTask>) =>
       setList((l) => l.map((t) => (t.id === id && t.status === "running" ? { ...t, ...p } : t)));
     const timers = [
-      setTimeout(() => patchIfRunning("report", { step: 2, tone: "amber", detail: "Building 4 charts" }), 2200),
+      setTimeout(() => patchIfRunning("report", { step: 2, tone: "amber", detail: "Building 4 charts" }), 1900),
       setTimeout(() => patchIfRunning("leads", { step: 1, detail: "Matching companies" }), 3000),
     ];
     return () => timers.forEach(clearTimeout);
@@ -105,7 +105,7 @@ function LiveDemo(args: React.ComponentProps<typeof RunningNow>) {
 export const Overview: Story = {
   render: (args) => (
     <TopBar>
-      <LiveDemo {...args} />
+      <LiveDemo portal={false} {...args} />
     </TopBar>
   ),
 };

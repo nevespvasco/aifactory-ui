@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { Sparkles } from "lucide-react";
 import { AgentLanes, type AgentLane } from "./AgentLanes";
 import {
   ClaudeGlyph,
@@ -13,6 +12,7 @@ import {
   NotionGlyph,
   OpenAIGlyph,
   SlackGlyph,
+  SparkGlyph,
   StripeGlyph,
 } from "./story-icons";
 
@@ -23,8 +23,8 @@ const lanes: AgentLane[] = [
     model: "Opus 5.5",
     icon: <ClaudeGlyph size={15} />,
     tasks: [
-      { id: "pricing", label: "Competitor pricing", start: 27.2, end: 16.2, status: "done", icons: [<GoogleGlyph />, <NotionGlyph />] },
-      { id: "interviews", label: "Customer interviews", start: 9.2, status: "running", icons: [<NotionGlyph />, <SlackGlyph />] },
+      { id: "pricing", label: "Competitor pricing", start: 27.13, end: 16.13, status: "done", icons: [<GoogleGlyph />, <NotionGlyph />], steps: ["Checked 6 competitors", "Collected plans and prices", "Handed the table to the Writer"] },
+      { id: "interviews", label: "Customer interviews", start: 9.16, status: "running", icons: [<NotionGlyph />, <SlackGlyph />], steps: ["Read 14 interview notes", "Grouping quotes by theme"] },
     ],
   },
   {
@@ -33,7 +33,7 @@ const lanes: AgentLane[] = [
     model: "Sonnet 5.5",
     icon: <ClaudeGlyph size={15} />,
     tasks: [
-      { id: "draft", label: "Draft pricing page", start: 15.2, status: "running", icons: [<FigmaGlyph />, <NotionGlyph />], dependsOn: "pricing" },
+      { id: "draft", label: "Draft pricing page", start: 15.13, status: "running", icons: [<FigmaGlyph />, <NotionGlyph />], dependsOn: "pricing", steps: ["Outlined the page", "Wrote plan copy and FAQ"] },
     ],
   },
   {
@@ -43,7 +43,7 @@ const lanes: AgentLane[] = [
     status: "idle",
     icon: <OpenAIGlyph size={15} />,
     tasks: [
-      { id: "pr", label: "PR #482 billing", start: 29.2, end: 19.2, status: "done", icons: [<GitHubGlyph color="#9b9ba0" />, <LinearGlyph />] },
+      { id: "pr", label: "PR #482 billing", start: 29.13, end: 19.13, status: "done", icons: [<GitHubGlyph color="#9b9ba0" />, <LinearGlyph />], steps: ["Read 12 changed files", "214 tests passed", "Left 3 comments"] },
     ],
   },
   {
@@ -53,8 +53,8 @@ const lanes: AgentLane[] = [
     status: "needs-you",
     icon: <GeminiGlyph size={15} />,
     tasks: [
-      { id: "crm", label: "Sync CRM", start: 27.2, end: 20.7, status: "failed", icons: [<HubSpotGlyph color="#ef6b5e" />] },
-      { id: "keys", label: "Rotate API keys", start: 12.2, status: "waiting", icons: [<StripeGlyph />, <GitHubGlyph />] },
+      { id: "crm", label: "Sync CRM", start: 27.13, end: 20.63, status: "failed", icons: [<HubSpotGlyph color="#ef6b5e" />], steps: ["Loaded 18,240 contacts", "Stopped at the API rate limit"] },
+      { id: "keys", label: "Rotate API keys", start: 12.13, status: "waiting", icons: [<StripeGlyph />, <GitHubGlyph />], question: "Rotate the production Stripe and OpenAI keys? Jobs reconnect in ~30 s." },
     ],
   },
 ];
@@ -65,14 +65,16 @@ const meta = {
   tags: ["autodocs"],
   args: {
     title: "Agents",
-    icon: <Sparkles className="fill-[#0060e2]/77 text-[#0060e2]/77" strokeWidth={1.5} />,
+    icon: <SparkGlyph className="text-[#0060e2]/77" />,
     lanes,
     windowMinutes: 30,
     tickMinutes: 5,
     autoPlay: true,
-    minutesPerSecond: 0.485,
+    minutesPerSecond: 0.517,
     onTaskSelect: fn(),
     onRangeClick: fn(),
+    onOpenTaskIdChange: fn(),
+    onTaskDecision: fn(),
   },
   argTypes: { icon: { control: false }, lanes: { control: "object" } },
 } satisfies Meta<typeof AgentLanes>;
@@ -85,6 +87,9 @@ export const Overview: Story = {};
 
 /** Clock frozen: a static snapshot of the window. */
 export const Paused: Story = { args: { autoPlay: false } };
+
+/** A click on a bar opens its detail popover; the waiting task asks for Reject / Approve. */
+export const TaskDetail: Story = { args: { autoPlay: false, defaultOpenTaskId: "keys" } };
 
 export const AllIdle: Story = {
   args: {
@@ -111,6 +116,10 @@ export const Translated: Story = {
       now: "agora",
       taskStatuses: { done: "concluída", running: "em execução", failed: "falhou", waiting: "à espera" },
       taskDescription: (lane, status) => `${lane}, ${status}`,
+      taskMeta: (status, m) => `· ${{ done: "Concluída", running: "Em execução", failed: "Falhou", waiting: "Precisa de si" }[status]} · ${Math.round(m)}m`,
+      pending: (n) => `${n} ${n === 1 ? "tarefa precisa" : "tarefas precisam"} de si`,
+      approve: "Aprovar",
+      reject: "Rejeitar",
     },
   },
 };

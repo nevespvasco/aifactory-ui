@@ -334,3 +334,9 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `AgentSequence`: participant `workingPixels`, `lightColor`.
 - `AgentCursors`: `costTick`, `onAddRow`, `CursorTable.title`, `.agents`, rich cells (`CursorTableCell` with tone);
   labels `absent`, `replyTo`, `addRow`, `unfollow`.
+- `AgentLanes`: task `steps`, `question`; `openTaskId` / `defaultOpenTaskId` / `onOpenTaskIdChange` (clicking a bar
+  opens a detail popover; a waiting task's popover has Reject / Approve), `onTaskDecision`; labels `taskMeta`,
+  `pending`, `approve`, `reject`. The root renders the section plus a screen-reader status span; the card is ~2.5 px
+  taller.
+- `RunningNow`: `portal` (default true).
+- `DecisionCard`: option rows take the hover look on keyboard focus.

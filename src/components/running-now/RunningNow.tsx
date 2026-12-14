@@ -82,21 +82,23 @@ export interface RunningNowProps {
   formatSummary?: (running: number, waiting: number) => string;
   /** Fixed UI texts. */
   labels?: Partial<RunningNowLabels>;
+  /** Render the panel in a portal on `document.body` (default) or in place, next to the pill. */
+  portal?: boolean;
   /** Keep focus/scroll free outside the panel (non-modal, default) or trap it. */
   modal?: boolean;
   className?: string;
 }
 
 const tones = {
-  amber: "#e6c24d",
-  orange: "#f2a15c",
-  teal: "#4fc3b4",
-  blue: "#5b8def",
+  amber: "text-[#e6c24d] light:text-[#e8b000]",
+  orange: "text-[#f2a15c] light:text-[#f28a2e]",
+  teal: "text-[#4fc3b4] light:text-[#13b3a0]",
+  blue: "text-[#5b8def]",
 } as const;
 
 const SWAP_MS = 340;
 
-/** Text that slides out and in when `value` changes (a counter, a status line). */
+/** Text that slides out and in when `value` changes (a counter, a status line). The outgoing text keeps its element. */
 function Swap({
   value,
   children,
@@ -106,61 +108,61 @@ function Swap({
   children: ReactNode;
   className?: string;
 }) {
-  const last = useRef<{ value: string | number; node: ReactNode }>({
-    value,
-    node: children,
-  });
-  const [prev, setPrev] = useState<ReactNode>(null);
-  const [animate, setAnimate] = useState(false);
+  type Item = { key: number; value: string | number; node: ReactNode; phase: "rest" | "in" | "out" };
+  const [items, setItems] = useState<Item[]>([{ key: 0, value, node: children, phase: "rest" }]);
+  const shown = useRef(children);
+  const top = items[items.length - 1];
+  let list = items;
+  if (top.value !== value) {
+    list = [
+      ...items.filter((i) => i.phase !== "out").map((i) => ({ ...i, node: i === top ? shown.current : i.node, phase: "out" as const })),
+      { key: top.key + 1, value, node: children, phase: "in" },
+    ];
+    setItems(list);
+  }
+  shown.current = children;
+  const leaving = list.some((i) => i.phase === "out");
   useEffect(() => {
-    if (last.current.value === value) {
-      last.current.node = children;
-      return;
-    }
-    const old = last.current.node;
-    last.current = { value, node: children };
-    setPrev(old);
-    setAnimate(true);
-    const t = window.setTimeout(() => setPrev(null), SWAP_MS);
+    if (!leaving) return;
+    const t = window.setTimeout(() => setItems((l) => l.filter((i) => i.phase !== "out")), SWAP_MS);
     return () => window.clearTimeout(t);
-  }, [value, children]);
+  }, [leaving, list.length]);
   return (
     <span className={cn("relative inline-block", className)}>
       <style href="ui-running-now-swap" precedence="default">
         {
-          "@keyframes ui-running-now-out{to{opacity:0;transform:translateY(-9.6px)}}@keyframes ui-running-now-in{from{opacity:0;transform:translateY(9.6px)}}"
+          "@keyframes ui-running-now-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-9.6px)}}@keyframes ui-running-now-in{from{opacity:0;transform:translateY(9.6px)}}"
         }
       </style>
-      <span
-        key={value}
-        className={cn(
-          "block",
-          animate &&
-            "animate-[ui-running-now-in_0.34s_cubic-bezier(0.22,1,0.36,1)_both]",
-        )}
-      >
-        {children}
-      </span>
-      {prev !== null && (
-        <span
-          aria-hidden
-          className="absolute inset-0 block animate-[ui-running-now-out_0.34s_cubic-bezier(0.22,1,0.36,1)_both]"
-        >
-          {prev}
-        </span>
+      {list.map((i) =>
+        i.phase === "out" ? (
+          <span
+            key={i.key}
+            aria-hidden
+            className="absolute inset-0 block animate-[ui-running-now-out_0.34s_cubic-bezier(0.22,1,0.36,1)_both]"
+          >
+            {i.node}
+          </span>
+        ) : (
+          <span
+            key={i.key}
+            className={cn("block", i.phase === "in" && "animate-[ui-running-now-in_0.34s_cubic-bezier(0.22,1,0.36,1)_both]")}
+          >
+            {children}
+          </span>
+        ),
       )}
     </span>
   );
 }
 
 /** Ring with a pie wedge showing step/total. */
-function ProgressPie({ value, color }: { value: number; color: string }) {
+function ProgressPie({ value, className }: { value: number; className: string }) {
   const c = 2 * Math.PI * 2;
   return (
     <svg
       viewBox="0 0 14 14"
-      className="size-3.5 shrink-0 transition-colors duration-400"
-      style={{ color }}
+      className={cn("size-3.5 shrink-0 transition-colors duration-400", className)}
       aria-hidden
     >
       <circle
@@ -188,8 +190,12 @@ function ProgressPie({ value, color }: { value: number; color: string }) {
   );
 }
 
+function Portal({ portal, children }: { portal: boolean; children: ReactNode }) {
+  return portal ? <Popover.Portal>{children}</Popover.Portal> : <>{children}</>;
+}
+
 const pillRing =
-  "[box-shadow:0_0_0_0.5px_rgba(255,255,255,0.1),0_1px_2px_rgba(0,0,0,0.4)]";
+  "[box-shadow:0_0_0_0.5px_rgba(255,255,255,0.1),0_1px_2px_rgba(0,0,0,0.4)] light:[box-shadow:0_0_0_0.5px_rgba(0,0,0,0.06),0_1px_1px_-1px_rgba(0,0,0,0.1),0_1px_2px_0_rgba(0,0,0,0.05)]";
 
 /** Top-bar status pill that opens a panel of background tasks with progress and quick controls. */
 export function RunningNow({
@@ -208,6 +214,7 @@ export function RunningNow({
   formatSummary,
   labels,
   modal = false,
+  portal = true,
   className,
 }: RunningNowProps) {
   const text = { ...defaultLabels, ...labels };
@@ -237,15 +244,15 @@ export function RunningNow({
         <Popover.Trigger
           aria-label={summary}
           className={cn(
-            "group inline-flex h-7 select-none items-center gap-1.5 rounded-[6px] bg-[#1c1c1e] pl-2.5 pr-2 text-[12px] text-fg-soft",
+            "group inline-flex h-7 select-none items-center gap-1.5 rounded-[6px] bg-surface pl-2.5 pr-2 text-[12px] text-fg-soft",
             pillRing,
-            "transition-colors hover:bg-[#252527]",
+            "transition-colors hover:bg-[#252527] light:hover:bg-[#f5f5f5]",
             className,
           )}
         >
           <span
             aria-hidden
-            className="size-2 rounded-[50%] [box-shadow:inset_0_0_0_1.5px_#4fc3b4]"
+            className="size-2 rounded-[50%] [box-shadow:inset_0_0_0_1.5px_#4fc3b4] light:[box-shadow:inset_0_0_0_1.5px_#13b3a0]"
           />
           <span>
             <Swap value={running} className="font-medium tabular-nums text-fg">
@@ -255,12 +262,12 @@ export function RunningNow({
           </span>
           {waiting > 0 && (
             <>
-              <span aria-hidden className="mx-[2.75px] text-white/30">
+              <span aria-hidden className="mx-[2.75px] text-white/30 light:text-black/27">
                 ·
               </span>
               <span
                 aria-hidden
-                className="mr-px size-1.5 rounded-[50%] bg-[#e6c24d]"
+                className="mr-px size-1.5 rounded-[50%] bg-[#e6c24d] light:bg-[#e8b000]"
               />
               <span>
                 <Swap
@@ -285,7 +292,10 @@ export function RunningNow({
           {said}
         </span>
       </span>
-      <Popover.Portal>
+      <style href="ui-running-now-pop" precedence="default">
+        {"@keyframes ui-running-now-pop{from{opacity:0;transform:scale(0.92)}}"}
+      </style>
+      <Portal portal={portal}>
         <Popover.Content
           align="end"
           sideOffset={6}
@@ -294,11 +304,11 @@ export function RunningNow({
           onInteractOutside={
             modal ? undefined : (e) => openProp === true && e.preventDefault()
           }
-          className="z-50 w-[21.25rem] max-w-[var(--radix-popover-content-available-width)] origin-[var(--radix-popover-content-transform-origin)] animate-[ui-pop_0.18s_cubic-bezier(0.22,1,0.36,1)_both] [--pop-from:0.98] [--pop-y:-4px] overflow-hidden rounded-[10px] bg-[#1c1c1e] [box-shadow:0_0_0_0.5px_rgba(255,255,255,0.1),0_16px_32px_-12px_rgba(0,0,0,0.7)] outline-none"
+          className="z-50 w-[21.25rem] max-w-[var(--radix-popover-content-available-width)] origin-[var(--radix-popover-content-transform-origin)] animate-[ui-pop_0.18s_cubic-bezier(0.22,1,0.36,1)_both] [--pop-from:0.98] [--pop-y:-4px] overflow-hidden rounded-[10px] bg-surface [box-shadow:0_0_0_0.5px_rgba(255,255,255,0.1),0_16px_32px_-12px_rgba(0,0,0,0.7)] light:[box-shadow:0_0_0_0.5px_rgba(0,0,0,0.08),0_12px_28px_-10px_rgba(0,0,0,0.16),0_1px_2px_0_rgba(0,0,0,0.05)] outline-none"
         >
           <h4 className="m-0 flex h-3 items-center gap-1.5 px-3 pt-0 text-[10px] font-medium uppercase leading-3 tracking-[0.5px] text-muted mt-3">
             {heading}
-            <span className="tracking-normal tabular-nums text-white/30">
+            <span className="tracking-normal tabular-nums text-white/30 light:text-black/27">
               {tasks.length}
             </span>
           </h4>
@@ -306,9 +316,7 @@ export function RunningNow({
             {tasks.map((t) => {
               const paused = t.status === "paused";
               const waitingOnYou = t.status === "needs-you";
-              const color = paused
-                ? "rgba(255,255,255,0.46)"
-                : tones[t.tone ?? "amber"];
+              const tone = paused ? "text-muted" : tones[t.tone ?? "amber"];
               const label = typeof t.name === "string" ? t.name : "task";
               const word = paused
                 ? text.paused
@@ -335,7 +343,7 @@ export function RunningNow({
                   >
                     <ProgressPie
                       value={t.total ? t.step / t.total : 0}
-                      color={color}
+                      className={tone}
                     />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="truncate text-[13px] font-medium leading-4 text-fg">
@@ -352,15 +360,16 @@ export function RunningNow({
                         </Swap>
                       )}
                     </span>
-                    {waitingOnYou ? (
-                      <span className="shrink-0 animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:0px] [--in-scale:0.92] rounded-[5px] bg-[#e6c24d]/16 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-[#e6c24d]">
-                        {needsYouLabel}
-                      </span>
-                    ) : (
-                      <Swap value={`${t.step}/${t.total}`} className="shrink-0 text-[12px] tabular-nums text-muted">
-                        {t.step}/{t.total}
-                      </Swap>
-                    )}
+                    <span
+                      className={cn(
+                        "shrink-0",
+                        waitingOnYou
+                          ? "animate-[ui-running-now-pop_0.26s_cubic-bezier(0.22,1,0.36,1)_both] rounded-[5px] bg-[#e6c24d]/16 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-[#e6c24d] light:bg-[#e8b000]/14 light:text-[#8f6c00]"
+                          : "text-[12px] tabular-nums text-muted",
+                      )}
+                    >
+                      {waitingOnYou ? needsYouLabel : `${t.step}/${t.total}`}
+                    </span>
                   </button>
                   {waitingOnYou ? (
                     <button
@@ -368,7 +377,7 @@ export function RunningNow({
                       aria-label={`${text.open} ${label} – ${needsYouText}`}
                       onClick={() => onOpenTask?.(t.id)}
                       className={cn(
-                        "inline-flex h-7 shrink-0 animate-[ui-in_0.26s_cubic-bezier(0.22,1,0.36,1)_both] items-center rounded-[6px] bg-[#1c1c1e] px-2 [--in-y:0px] [--in-scale:0.92] text-[12px] font-medium text-fg transition-colors hover:bg-[#272729]",
+                        "inline-flex h-7 shrink-0 animate-[ui-running-now-pop_0.26s_cubic-bezier(0.22,1,0.36,1)_both] items-center rounded-[6px] bg-surface px-2 text-[12px] font-medium text-fg transition-colors hover:bg-[#272729] light:hover:bg-[#f5f5f5]",
                         pillRing,
                       )}
                     >
@@ -415,7 +424,7 @@ export function RunningNow({
             </div>
           )}
         </Popover.Content>
-      </Popover.Portal>
+      </Portal>
     </Popover.Root>
   );
 }

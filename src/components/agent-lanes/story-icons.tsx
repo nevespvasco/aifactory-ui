@@ -145,3 +145,11 @@ export const MetaGlyph = (p: P) => (
     />
   </Svg>
 );
+
+/** Four-point spark with a small trailing dot (the header mark of the agent views). */
+export const SparkGlyph = (p: P) => (
+  <Svg {...p}>
+    <path d="M6.5 1.5c.4 2.9 2.1 4.6 5 5-2.9.4-4.6 2.1-5 5-.4-2.9-2.1-4.6-5-5 2.9-.4 4.6-2.1 5-5Z" fill="currentColor" />
+    <circle cx="12.6" cy="12.6" r="1.4" fill="currentColor" />
+  </Svg>
+);

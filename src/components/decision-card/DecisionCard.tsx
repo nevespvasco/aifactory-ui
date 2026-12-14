@@ -60,13 +60,16 @@ export function DecisionGlyph({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={cn("grid size-5 shrink-0 place-items-center rounded-[6px] bg-card ring-card", className)}
+      className={cn(
+        "grid size-5 shrink-0 place-items-center rounded-[6px] bg-card ring-card light:[box-shadow:0_0_0_0.5px_rgba(0,0,0,0.08),0_1px_2px_0_rgba(0,0,0,0.05)]",
+        className,
+      )}
     >
       <span className="grid grid-cols-3 gap-[1.5px]">
         {Array.from({ length: 9 }, (_, i) => (
           <span
             key={i}
-            className={cn("size-1 rounded-[1px]", GLYPH_ON.includes(i) ? "bg-[#a651f0]" : "bg-[#3f2953]")}
+            className={cn("size-1 rounded-[1px]", GLYPH_ON.includes(i) ? "bg-[#a651f0]" : "bg-[#3f2953] light:bg-[#e9d4fb]")}
           />
         ))}
       </span>
@@ -149,7 +152,7 @@ export interface DecisionCardViewProps extends Omit<HTMLAttributes<HTMLElement>,
 
 const numBox =
   "grid size-[22px] shrink-0 place-items-center rounded-[6px] bg-white/7 text-[12px] font-medium tabular-nums text-subtle transition-[background-color,box-shadow] duration-120";
-const numBoxHover = "group-hover:bg-card group-hover:ring-card";
+const numBoxHover = "group-hover:bg-card group-hover:ring-card group-focus-visible:bg-card group-focus-visible:ring-card";
 const pagerButton =
   "grid size-[22px] shrink-0 place-items-center rounded-[6px] text-subtle transition-colors hover:bg-white/7 hover:text-fg disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3";
 
@@ -216,7 +219,7 @@ export function DecisionCardView({
 
   const position = Math.min(index + 1, total);
   const rec = (
-    <span className="rounded-[5px] bg-white/7 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-subtle transition-colors duration-120 group-hover:bg-card">
+    <span className="rounded-[5px] bg-white/7 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-subtle transition-[background-color,box-shadow] duration-120 group-hover:bg-card group-hover:ring-card group-focus-visible:bg-card group-focus-visible:ring-card">
       {recommendedLabel}
     </span>
   );
@@ -227,7 +230,7 @@ export function DecisionCardView({
       aria-labelledby={qid}
       onKeyDown={onKeyDown}
       className={cn(
-        "w-full max-w-[37.5rem] rounded-[14px] bg-card pb-1.5 pt-2 text-left [box-shadow:0_0_0_0.5px_rgba(255,255,255,0.12),0_12px_28px_-10px_rgba(0,0,0,0.6)]",
+        "w-full max-w-[37.5rem] rounded-[14px] bg-card pb-1.5 pt-2 text-left [box-shadow:0_0_0_0.5px_rgba(255,255,255,0.12),0_12px_28px_-10px_rgba(0,0,0,0.6)] light:[box-shadow:0_0_0_0.5px_rgba(0,0,0,0.07),0_1px_2px_0_rgba(0,0,0,0.05),0_10px_28px_-12px_rgba(0,0,0,0.16)]",
         disabled && "opacity-60",
         className,
       )}
@@ -235,7 +238,7 @@ export function DecisionCardView({
       {/* header */}
       <div className="flex h-6 items-center gap-2 pl-3 pr-2">
         {badgeLabel && (
-          <span className="rounded-[5px] bg-[#fb6a00]/14 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-[#ffb35c]">
+          <span className="rounded-[5px] bg-[#fb6a00]/14 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-[#ffb35c] light:bg-[#ff9c00]/16 light:text-[#b25e00]">
             {badgeLabel}
           </span>
         )}
@@ -309,18 +312,18 @@ export function DecisionCardView({
               disabled={disabled}
               aria-keyshortcuts={String(i + 1)}
               onClick={() => pick(o)}
-              className="group flex min-w-0 flex-col items-stretch rounded-lg p-1 pb-1.5 text-left outline-offset-2 transition-colors duration-120 hover:bg-white/7 disabled:pointer-events-none"
+              className="group flex min-w-0 flex-col items-stretch rounded-lg p-1 pb-1.5 text-left outline-offset-2 transition-colors duration-120 hover:bg-white/7 focus-visible:bg-white/7 disabled:pointer-events-none"
             >
-              <span className="relative block h-[123.5px] rounded-lg bg-[#242426] p-[0.5625rem] ring-card-strong">
-                <span className="block size-full overflow-hidden rounded-md bg-[#1c1c1e]">{o.preview}</span>
+              <span className="relative block h-[123.5px] rounded-[7px] bg-white/4 p-1.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]">
+                <span className="block size-full overflow-hidden rounded-[5px] [&>svg]:size-full">{o.preview}</span>
                 {o.recommended && (
                   <span className="absolute right-1.5 top-1.5 rounded-[5px] bg-card px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-subtle ring-card">
                     {recommendedLabel}
                   </span>
                 )}
               </span>
-              <span className="mt-1.5 flex h-5 items-center gap-2.5">
-                <span className={cn(numBox, "size-5", numBoxHover)}>{i + 1}</span>
+              <span className="mt-[6.5px] flex h-5 items-center gap-2 px-0.5">
+                <span className={cn(numBox, "size-5 text-[11px]", numBoxHover)}>{i + 1}</span>
                 <span className="truncate text-[13px] font-medium text-fg">{o.label}</span>
               </span>
             </button>
@@ -341,7 +344,7 @@ export function DecisionCardView({
               aria-keyshortcuts={String(i + 1)}
               onClick={() => pick(o)}
               className={cn(
-                "group flex items-center gap-2.5 rounded-lg pl-1.5 pr-2 text-left transition-colors duration-120 hover:bg-white/7 disabled:pointer-events-none",
+                "group flex items-center gap-2.5 rounded-lg pl-1.5 pr-2 text-left transition-colors duration-120 hover:bg-white/7 focus-visible:bg-white/7 disabled:pointer-events-none",
                 o.description ? "h-11" : "h-9",
               )}
             >
@@ -375,7 +378,7 @@ export function DecisionCardView({
             setOtherText("");
           }}
         >
-          <span className={cn(numBox, "group-focus-within:bg-card group-focus-within:ring-card")} aria-hidden>
+          <span className={numBox} aria-hidden>
             {options.length + 1}
           </span>
           <input
@@ -502,7 +505,10 @@ export function DecisionCard({
 
   const current = queue[Math.min(index, queue.length - 1)];
 
+  /** Set once the person acts, so the self-playing demo never answers over them. */
+  const touched = useRef(false);
   const answer = (d: DecisionData, a: DecisionAnswer, silent?: boolean) => {
+    if (!silent) touched.current = true;
     const rest = queue.filter((q) => q.id !== d.id);
     setFolded(false);
     setAck({ line: rest.length === 0 && doneLabel !== undefined ? doneLabel : ackLabel(a, d), said: formatAnswered(a, rest.length) });
@@ -518,14 +524,20 @@ export function DecisionCard({
     if (!autoPlay || controlled || !first) return;
     const pickOpt = first.options.find((o) => o.recommended) ?? first.options[0];
     if (!pickOpt) return;
-    const t = window.setTimeout(() => answerRef.current(first, { kind: "option", option: pickOpt }, true), autoPlayDelay);
+    touched.current = false;
+    const t = window.setTimeout(() => {
+      if (!touched.current) answerRef.current(first, { kind: "option", option: pickOpt }, true);
+    }, autoPlayDelay);
     return () => window.clearTimeout(t);
   }, [autoPlay, controlled, autoPlayDelay, first]);
 
-  const step = (dir: number) => setIndex((i) => (i + dir + queue.length) % queue.length);
+  const step = (dir: number) => {
+    touched.current = true;
+    setIndex((i) => (i + dir + queue.length) % queue.length);
+  };
 
   const live = (
-    <span role="status" className="absolute size-px overflow-hidden whitespace-nowrap text-[13px] text-fg-soft">
+    <span role="status" className={cn("absolute size-px overflow-hidden whitespace-nowrap text-[13px] text-fg-soft", folded && "top-0 left-0")}>
       {folded ? `${text.deferred} – ${formatWaiting(queue.length)}` : ack?.said}
     </span>
   );
@@ -539,17 +551,17 @@ export function DecisionCard({
         <div
           key="folded"
           className={cn(
-            "flex h-10 items-center gap-2 rounded-[14px] bg-card pl-3 pr-2 [box-shadow:0_0_0_0.5px_rgba(255,255,255,0.12),0_12px_28px_-10px_rgba(0,0,0,0.6)]",
+            "relative flex h-10 items-center gap-2 rounded-[14px] bg-card pl-3 pr-2 [box-shadow:0_0_0_0.5px_rgba(255,255,255,0.12),0_12px_28px_-10px_rgba(0,0,0,0.6)] light:[box-shadow:0_0_0_0.5px_rgba(0,0,0,0.07),0_1px_2px_0_rgba(0,0,0,0.05),0_10px_28px_-12px_rgba(0,0,0,0.16)]",
             animated && "animate-[ui-fade_0.2s_ease_both]",
           )}
         >
           {live}
           {badgeLabel && (
-            <span className="rounded-[5px] bg-[#fb6a00]/14 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-[#ffb35c]">
+            <span className="rounded-[5px] bg-[#fb6a00]/14 px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-[#ffb35c] light:bg-[#ff9c00]/16 light:text-[#b25e00]">
               {badgeLabel}
             </span>
           )}
-          <span className="min-w-0 flex-1 truncate text-[12px] text-subtle">{formatWaiting(queue.length)}</span>
+          <span className="min-w-0 flex-1 truncate text-[12px] tabular-nums text-subtle">{formatWaiting(queue.length)}</span>
           <button
             type="button"
             disabled={disabled}
@@ -584,6 +596,7 @@ export function DecisionCard({
             onPrev={queue.length > 1 ? () => step(-1) : undefined}
             onNext={queue.length > 1 ? () => step(1) : undefined}
             onLater={() => {
+              touched.current = true;
               setQueue((q) => [...q.filter((x) => x.id !== current.id), current]);
               setIndex((i) => (i >= queue.length - 1 ? 0 : i));
               setFolded(true);
