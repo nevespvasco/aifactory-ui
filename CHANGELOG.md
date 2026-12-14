@@ -243,3 +243,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `AgentBranches`: `onAgentSelect(id, agent)`, labels `agentState`, `contextWindows`, type `BranchAgentState`;
   `tokensOf` defaults to "… tokens"; labels `elapsed`, `timeline`, `contextOf`, `notStarted` are kept but no longer
   rendered. Agent labels are buttons; hover or focus highlights that agent's lane.
+- `CaseModel`: `openItemId` / `defaultOpenItemId` / `onOpenItemChange` (details popover; the run pauses while it is
+  open), `onItemClick`, `leadIn`, `handoff`, `intro`, `CaseTask.glyph` (`CaseGlyph` with `lightColor`), popover and
+  live-region labels; `labels.pending` and `labels.reached` are deprecated (unused).
