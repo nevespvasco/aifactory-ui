@@ -28,6 +28,16 @@ const preview: Preview = {
     },
   },
   decorators: [
+    // Apps set data-theme / data-style on <html>; mirror the globals there too, so overlays portalled out of the stage
+    // (menus, popovers, dialogs) take the same theme and style.
+    (Story, ctx) => {
+      if (typeof document !== "undefined") {
+        const html = document.documentElement;
+        html.dataset.theme = ctx.globals.theme ?? "dark";
+        if (ctx.globals.style) html.dataset.style = ctx.globals.style; else delete html.dataset.style;
+      }
+      return <Story />;
+    },
     (Story, ctx) =>
       ctx.parameters.stage === "screen" && ctx.globals.fluid ? (
         <ScreenLayoutProvider fluid>
