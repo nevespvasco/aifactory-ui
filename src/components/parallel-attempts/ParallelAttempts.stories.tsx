@@ -11,7 +11,7 @@ const attempts: ParallelAttempt[] = [
     approach: "Add a retry with backoff",
     progress: 4,
     cost: 0.0125,
-    speed: 10.6,
+    speed: 10.55,
     costPerPercent: 0.003125,
     steps: [
       { from: 0, label: "Reading checkout.spec.ts" },
@@ -43,7 +43,7 @@ const attempts: ParallelAttempt[] = [
     approach: "Wait for the network to settle",
     progress: 3,
     cost: 0.0095,
-    speed: 10.05,
+    speed: 10.1,
     costPerPercent: 0.00293,
     steps: [
       { from: 0, label: "Reading checkout.spec.ts" },

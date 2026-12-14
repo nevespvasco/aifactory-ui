@@ -190,3 +190,4 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
   `deniedMeta`, `change`, `revoke`; `PermissionScope.grantedLabel`, `.grantedMeta`, `.grantedProgress`. With
   `resolvable`, Allow or Deny collapses the card to a one-row result with Revoke / Change.
 - `BeliefTrail`: `startConcluded`, `timing.firstSettleMs`.
+- `ParallelAttempts`: the demo clock ticks every 100 ms; the header total sums unrounded costs.

@@ -207,7 +207,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", disabled && "opacity-60", className)}>
       {label && (
-        <label htmlFor={inputId} className="text-[0.8125rem] font-medium leading-5 text-white/92">
+        <label htmlFor={inputId} className="text-[0.8125rem] font-medium leading-5 text-white/92 light:text-white/88">
           {label}
         </label>
       )}
@@ -216,7 +216,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
           "flex h-8 items-center rounded-[0.4375rem] bg-surface pr-1 pl-2.5 transition-shadow",
           invalid
             ? "shadow-[0_0_0_0.5px_var(--color-danger-line),0_1px_2px_0_rgb(0_0_0/0.4)]"
-            : "ring-card-strong hover:shadow-[0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_0_rgb(0_0_0/0.4)] focus-within:shadow-[0_0_0_1px_rgb(255_255_255/0.3),0_1px_2px_0_rgb(0_0_0/0.4)]",
+            : "ring-card-strong hover:shadow-[0_0_0_0.5px_rgb(255_255_255/0.2),0_1px_2px_0_rgb(0_0_0/0.4)] has-[input:focus]:shadow-[0_0_0_1px_rgb(255_255_255/0.3),0_1px_2px_0_rgb(0_0_0/0.4)]",
         )}
       >
         {prefix && <span className="mr-0.5 shrink-0 text-[0.8125rem] text-muted">{prefix}</span>}

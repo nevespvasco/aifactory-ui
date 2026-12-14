@@ -5,20 +5,21 @@ import { LatencyRange, type LatencyBucket } from "./LatencyRange";
 
 const raw: [number, number][] = [
   [0.7, 1.33], [0.8, 1.73], [0.7, 1.51], [0.76, 1.47], [0.76, 1.59], [0.74, 1.49], [0.79, 1.79], [0.93, 1.93],
-  [1.01, 2.13], [1.07, 2.46], [1.04, 2.44], [1.04, 2.44], [0.99, 3.4], [0.96, 2.17], [0.86, 1.74], [0.77, 1.63],
+  [1.01, 2.13], [1.07, 2.46], [1.04, 2.44], [1.04, 2.44], [0.99, 3.4], [0.96, 2.17], [0.86, 1.74], [0.77, 1.63], [0.71, 1.67],
 ];
 const data: LatencyBucket[] = raw.map(([low, high], i) => {
   const hour = (i + 3) % 24;
   const label = String(hour).padStart(2, "0");
   const live = hour === 11;
+  const next = hour === 12;
   return {
     label,
     low,
     high,
     time: `${label}:00`,
-    runs: live ? 663 : 480 + ((i * 97) % 260),
-    p95: live ? 2.7 : +(high * 1.1).toFixed(1),
-    p50: live ? 1.1 : +(low + (high - low) * 0.25).toFixed(1),
+    runs: live ? 663 : next ? 807 : 480 + ((i * 97) % 260),
+    p95: live ? 2.7 : next ? 3.2 : +(high * 1.1).toFixed(1),
+    p50: live ? 1.1 : next ? 1.2 : +(low + (high - low) * 0.25).toFixed(1),
   };
 });
 

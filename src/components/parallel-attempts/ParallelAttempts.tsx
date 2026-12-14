@@ -109,20 +109,13 @@ const defaultLabels: ParallelAttemptsLabels = {
 
 const cents = (v: number) => Math.round(v * 100) / 100;
 
-/** Demo clock: the first tick after 200 ms, then one every 100 ms; returns the elapsed seconds those ticks add up to. */
+/** Demo clock: one tick every 100 ms; returns the elapsed seconds those ticks add up to. */
 function useElapsed(active: boolean) {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!active) return;
-    let id: number | undefined;
-    const first = window.setTimeout(() => {
-      setN(1);
-      id = window.setInterval(() => setN((x) => x + 1), 100);
-    }, 200);
-    return () => {
-      window.clearTimeout(first);
-      window.clearInterval(id);
-    };
+    const id = window.setInterval(() => setN((x) => x + 1), 100);
+    return () => window.clearInterval(id);
   }, [active]);
   return active ? n / 10 : 0;
 }
@@ -130,6 +123,7 @@ function useElapsed(active: boolean) {
 interface Resolved {
   progress: number;
   cost: number;
+  exact: number;
   status: AttemptStatus;
   activity: string;
   phase: string;
@@ -162,13 +156,13 @@ function resolve(a: ParallelAttempt, t: number, autoPlay: boolean): Resolved {
       activity += ` ${Math.min(step.total, Math.max(1, n))}/${step.total}`;
     }
   }
-  return { progress, cost: cents(cost), status, activity, phase, outcome: settled };
+  return { progress, cost: cents(cost), exact: cost, status, activity, phase, outcome: settled };
 }
 
 /** Default heading mark: three stacked bars. */
 function StackMark() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className="shrink-0 text-[#4fb0fe]">
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className="shrink-0 text-[#4fb0fe] light:text-[#0060e2]">
       <rect x="1.5" y="2.5" width="8" height="3" rx="1.5" fill="currentColor" />
       <rect x="1.5" y="6.5" width="13" height="3" rx="1.5" fill="currentColor" opacity="0.65" />
       <rect x="1.5" y="10.5" width="5.5" height="3" rx="1.5" fill="currentColor" opacity="0.4" />
@@ -176,10 +170,11 @@ function StackMark() {
   );
 }
 
-const fillTone: Record<AttemptStatus, { bg: string; ring: string }> = {
-  running: { bg: "rgb(79 176 254 / 0.24)", ring: "inset 0 0 0 0.5px color(srgb 0.309804 0.690196 0.996078 / 0.5)" },
-  succeeded: { bg: "rgb(127 207 155 / 0.24)", ring: "inset 0 0 0 0.5px rgb(127 207 155 / 0.5)" },
-  failed: { bg: "rgb(150 146 160 / 0.24)", ring: "inset 0 0 0 0.5px rgb(150 146 160 / 0.5)" },
+const fillTone: Record<AttemptStatus, string> = {
+  running:
+    "bg-[#4fb0fe]/24 [box-shadow:inset_0_0_0_0.5px_color(srgb_0.309804_0.690196_0.996078/0.5)] light:bg-[#0060e2]/12 light:[box-shadow:inset_0_0_0_0.5px_rgb(0_96_226/0.34)]",
+  succeeded: "bg-[#7fcf9b]/24 [box-shadow:inset_0_0_0_0.5px_rgb(127_207_155/0.5)]",
+  failed: "bg-[#96929f]/24 [box-shadow:inset_0_0_0_0.5px_rgb(150_146_160/0.5)]",
 };
 
 function Bar({ value, status, label }: { value: number; status: AttemptStatus; label: string }) {
@@ -194,8 +189,8 @@ function Bar({ value, status, label }: { value: number; status: AttemptStatus; l
       aria-valuenow={Math.round(pct)}
     >
       <div
-        className="h-full rounded-[0.25rem] transition-[width,background-color,box-shadow] duration-[600ms] ease-grow"
-        style={{ width: `${pct}%`, backgroundColor: fillTone[status].bg, boxShadow: fillTone[status].ring }}
+        className={cn("h-full rounded-[0.25rem] transition-[width,background-color,box-shadow] duration-[600ms] ease-grow", fillTone[status])}
+        style={{ width: `${pct}%` }}
       />
     </div>
   );
@@ -247,7 +242,7 @@ export function ParallelAttempts({
   const rows = attempts.map((a) => ({ a, r: resolve(a, t, autoPlay) }));
   for (const { a, r } of rows) if (!firstPhase.current.has(a.id)) firstPhase.current.set(a.id, r.phase);
   const done = rows.filter(({ r }) => r.status !== "running").length;
-  const total = rows.reduce((s, { r }) => s + r.cost, 0);
+  const total = rows.reduce((s, { r }) => s + r.exact, 0);
 
   const settledRef = useRef(new Set<string>());
   useEffect(() => {
@@ -278,7 +273,7 @@ export function ParallelAttempts({
           const selectable = Boolean(onSelectAttempt);
           const Comp = selectable ? "button" : "div";
           const tone =
-            r.status === "failed" ? "text-[#d0766e]" : r.status === "succeeded" ? "text-success" : "text-[#8bcbfe]";
+            r.status === "failed" ? "text-[#d0766e]" : r.status === "succeeded" ? "text-success" : "text-[#8bcbfe] light:text-[#0070d6]";
           return (
             <Comp
               key={a.id}

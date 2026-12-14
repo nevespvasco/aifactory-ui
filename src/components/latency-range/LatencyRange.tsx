@@ -68,7 +68,6 @@ const PX_PER_UNIT = 35;
 const LINE_Y = 51;
 const BAR = 6;
 const PAD = 14;
-const BELOW = "#24566b";
 
 const defaultRange = (v: LatencyBucket[], t: number): [number, number] => [
   Math.min(...v.map((b) => b.low)),
@@ -140,10 +139,10 @@ export function LatencyRange({
 
   return (
     <section className={cn("@container w-[31.25rem] max-w-full rounded-xl bg-white/[0.02] p-0.5 ring-inset-soft", className)}>
-      <style>{"@keyframes ui-ltrc-grow{from{opacity:0;transform:scaleY(.2)}}@keyframes ui-ltrc-label{from{color:rgb(255 255 255/.28)}}"}</style>
+      <style>{"@keyframes ui-ltrc-grow{from{opacity:0;transform:scaleY(.2)}}"}</style>
       <header className="flex h-12 items-center gap-2.5 pr-2.5 pl-3">
         {icon && (
-          <span className="grid size-7 shrink-0 place-items-center rounded-[0.5rem] bg-card text-[#f45cae] ring-card [&_svg]:size-4 [&_svg]:stroke-[2]">
+          <span className="grid size-7 shrink-0 place-items-center rounded-[0.5rem] bg-card text-[#f45cae] ring-card light:text-[#ee3e9e] [&_svg]:size-4 [&_svg]:stroke-[2]">
             {icon}
           </span>
         )}
@@ -165,12 +164,12 @@ export function LatencyRange({
           <span className="inline-flex h-5 items-center gap-1 rounded-[0.375rem] bg-card px-2 text-[0.625rem] font-medium tracking-[0.5px] text-fg uppercase ring-card">
             {nowLabel}
             <span className="text-white/28">·</span>
-            <b className="font-medium text-[#f45cae]">
+            <b className="font-medium text-[#f45cae] tabular-nums light:text-[#ee3e9e]">
               {f(hi)}
               {unit}
             </b>
           </span>
-          <p className="mt-3.5 text-[1.125rem] leading-[1.3125rem] font-medium text-white" aria-live="polite">
+          <p className="mt-3.5 text-[1.125rem] leading-[1.3125rem] font-medium tracking-[-0.2px] text-white tabular-nums" aria-live="polite">
             {f(lo)} – {f(hi)}
             {unit}
           </p>
@@ -186,9 +185,9 @@ export function LatencyRange({
           onPointerLeave={() => setActive(null)}
           onBlur={() => setActive(null)}
           onKeyDown={onKeyDown}
-          className="relative flex-1 outline-none @max-[30.5rem]:h-[9.375rem] @max-[30.5rem]:flex-none"
+          className="relative flex-1 outline-none [--lat-below:rgb(60_194_244/0.33)] [--lat-hot:#f45cae] [--lat-warm:#f7a35c] [--lat-now:#2f9bff] light:[--lat-below:rgb(20_179_240/0.3)] light:[--lat-hot:#ee3e9e] light:[--lat-warm:#f28a2e] light:[--lat-now:#0190fe] @max-[30.5rem]:h-[9.375rem] @max-[30.5rem]:flex-none"
         >
-          <div className="absolute h-px bg-[#f45cae]/50" style={{ top: LINE_Y - 0.5, left: PAD, right: PAD }} />
+          <div className="absolute h-px bg-[#f45cae]/50 light:bg-[#ee3e9e]/45" style={{ top: LINE_Y - 0.5, left: PAD, right: PAD }} />
           {visible.map((b, i) => {
             const top = y(b.high);
             const height = Math.max(BAR, y(b.low) - top);
@@ -196,9 +195,9 @@ export function LatencyRange({
             const isNow = i === size - 1;
             return (
               <span
-                key={i}
+                key={s + i}
                 className={cn(
-                  "absolute origin-bottom animate-[ui-ltrc-grow_0.52s_var(--ease-grow)_both] rounded-[3px] transition-[opacity,top,height] duration-[160ms] motion-reduce:animate-none",
+                  "absolute origin-bottom animate-[ui-ltrc-grow_0.52s_var(--ease-grow)_both] rounded-[3px] [transition:opacity_0.16s_ease,left_0.62s_var(--ease-grow)] motion-reduce:animate-none",
                   i === 0 && "[mask-image:linear-gradient(to_top,black,rgb(0_0_0/0.3))]",
                 )}
                 style={{
@@ -210,26 +209,26 @@ export function LatencyRange({
                   animationDelay: `${i * 0.03}s`,
                   opacity: shown !== null && shown !== i ? 0.35 : undefined,
                   background: isNow
-                    ? "linear-gradient(to top, #2f9bff, #2f9bff)"
+                    ? "linear-gradient(to top, var(--lat-now), var(--lat-now))"
                     : above > 0
-                      ? `linear-gradient(to top, ${BELOW} ${height - above}px, #f0629c ${height - above}px, #f7a56c)`
-                      : `linear-gradient(to top, ${BELOW}, ${BELOW})`,
-                  boxShadow: isNow ? "0 0 10px -2px color(srgb 0.184314 0.607843 1 / 0.6)" : undefined,
+                      ? `linear-gradient(in oklab to top, var(--lat-below) ${height - above}px, var(--lat-hot) ${height - above}px, var(--lat-warm))`
+                      : "linear-gradient(to top, var(--lat-below), var(--lat-below))",
+                  boxShadow: isNow ? "0 0 10px -2px color-mix(in srgb, var(--lat-now) 60%, transparent)" : undefined,
                 }}
               />
             );
           })}
           {visible.map((b, i) => {
             const on = shown === null ? (size - 1 - i) % labelEvery === 0 : i === shown;
-            if (!on) return null;
             return (
               <span
-                key={i}
+                key={s + i}
                 className={cn(
-                  "absolute top-[7.5625rem] w-8 -translate-x-1/2 text-center text-[0.625rem] leading-3 tabular-nums ",
-                  shown === null ? "text-white/28" : "text-fg animate-[ui-ltrc-label_0.16s_ease_both]",
+                  "absolute top-[7.5rem] w-8 text-center text-[0.625rem] leading-[0.875rem] tabular-nums [transition:color_0.16s_ease,left_0.62s_var(--ease-grow)]",
+                  on ? "visible" : "invisible",
+                  shown === i ? "text-fg" : "text-white/28",
                 )}
-                style={{ left: col(i), marginLeft: i === size - 1 ? -2.5 : 0 }}
+                style={{ left: col(i), transform: `translateX(calc(-50% - ${i === size - 1 ? 2.5 : 0}px))` }}
               >
                 {b.label}
               </span>
@@ -238,7 +237,7 @@ export function LatencyRange({
           {tip && shown !== null && (
             <div
               key={shown}
-              className="pointer-events-none absolute top-[0.8125rem] z-10 flex flex-col gap-0.5 min-w-[7.25rem] rounded-[0.5rem] bg-card px-2.5 py-2 text-xs leading-4 whitespace-nowrap text-white animate-[ui-fade_0.16s_var(--ease-grow)_both]"
+              className="pointer-events-none absolute top-px z-10 flex flex-col gap-0.5 min-w-[7.25rem] rounded-[0.5rem] bg-card px-2.5 py-2 text-xs leading-4 whitespace-nowrap text-white animate-[ui-fade_0.16s_var(--ease-grow)_both]"
               style={{
                 boxShadow: "0 0 0 0.5px rgb(255 255 255 / 0.12), 0 12px 28px -10px rgb(0 0 0 / 0.6)",
                 ...(shown < size * 0.6
@@ -256,7 +255,7 @@ export function LatencyRange({
               </p>
               {tip.p95 !== undefined && (
                 <p className="flex justify-between gap-4 text-subtle">
-                  p95 <span className="font-medium text-[#f45cae] tabular-nums">{f(tip.p95)}{unit}</span>
+                  p95 <span className="font-medium text-[#f45cae] tabular-nums light:text-[#ee3e9e]">{f(tip.p95)}{unit}</span>
                 </p>
               )}
               {tip.p50 !== undefined && (
