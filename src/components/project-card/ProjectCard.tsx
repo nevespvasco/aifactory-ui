@@ -216,7 +216,7 @@ function arcPath(from: number, to: number) {
   return `M${pt(from)}A${RING_R} ${RING_R} 0 ${to - from > 180 ? 1 : 0} 1 ${pt(to)}`;
 }
 
-function Ring({ segments, count, animate }: { segments: { done: boolean; dim: boolean; lit: boolean }[]; count: number | null; animate: boolean }) {
+function Ring({ segments, count, shown, animate }: { segments: { done: boolean; dim: boolean; lit: boolean }[]; count: number; shown: boolean; animate: boolean }) {
   const n = segments.length;
   const pitch = 360 / Math.max(1, n);
   const gapDeg = n > 1 ? ((RING_GAP / RING_R) * 180) / Math.PI : 0;
@@ -249,17 +249,15 @@ function Ring({ segments, count, animate }: { segments: { done: boolean; dim: bo
           );
         })}
       </svg>
-      {count !== null && (
-        <span
-          key={count}
-          className={cn(
-            "absolute left-0 top-0 flex size-8 items-center justify-center text-xs font-medium tabular-nums text-white",
-            animate && "animate-[ui-pop_0.32s_cubic-bezier(0.22,1,0.36,1)_both] [--pop-from:0.8]",
-          )}
-        >
-          {count}
-        </span>
-      )}
+      <span
+        key={count}
+        className={cn(
+          "absolute left-0 top-0 flex size-8 items-center justify-center text-xs font-medium tabular-nums text-white",
+          !shown ? "opacity-0 [transform:scale(0.8)]" : animate && "animate-[ui-pop_0.32s_cubic-bezier(0.22,1,0.36,1)_both] [--pop-from:0.8]",
+        )}
+      >
+        {count}
+      </span>
     </>
   );
 }
@@ -379,7 +377,7 @@ export function ProjectCard({
   useEffect(() => {
     if (!intro) return;
     const show = setTimeout(() => setCounters(true), 288);
-    const open = setTimeout(() => setOpen(defaultExpanded), 1060);
+    const open = setTimeout(() => setOpen(defaultExpanded), 1000);
     return () => {
       clearTimeout(show);
       clearTimeout(open);
@@ -448,7 +446,8 @@ export function ProjectCard({
         <span className="pointer-events-none relative size-8 shrink-0">
           <Ring
             segments={tasks.map((t) => ({ done: !!done[t.id], dim: !inFilter(t, focusMember), lit: t.id === hoverTask }))}
-            count={counters ? count : null}
+            count={count}
+            shown={counters}
             animate={animate}
           />
         </span>
@@ -462,7 +461,8 @@ export function ProjectCard({
                   aria-expanded={pickerOpen}
                   onClick={() => setPickerOpen(!pickerOpen)}
                   className={cn(
-                    "pointer-events-auto relative inline-flex h-5 items-center gap-[5px] rounded-[5px] pl-[5px] pr-1.5 text-xs font-medium transition-shadow duration-[160ms] [&_svg]:size-3",
+                    isOpen ? "pointer-events-auto" : "pointer-events-none",
+                    "relative inline-flex h-5 items-center gap-[5px] rounded-[5px] pl-[5px] pr-1.5 text-xs font-medium transition-shadow duration-[160ms] [&_svg]:size-3",
                     tones[pillTone],
                   )}
                 >
@@ -490,7 +490,7 @@ export function ProjectCard({
           </span>
         </span>
         {members.length > 0 && (
-          <span className="relative flex shrink-0">
+          <span className={cn("relative flex shrink-0", !isOpen && "pointer-events-none")}>
             {members.map((m, i) => {
               const palette = memberPalette[i % memberPalette.length];
               const active = member === m.name;
@@ -588,7 +588,7 @@ export function ProjectCard({
                     style={{ transition: "background-color 0.09s ease-out, color 0.2s ease, opacity 0.22s ease" }}
                   >
                     <Check checked={checked} />
-                    <span className="min-w-0 flex-1 truncate">{task.label}</span>
+                    <span className="min-w-0 flex-1 truncate [transition:color_0.2s_cubic-bezier(0.4,0,0.2,1)]">{task.label}</span>
                     {owner && (
                       <span
                         aria-hidden
@@ -610,14 +610,12 @@ export function ProjectCard({
       </Collapse>
       <Collapse open={isOpen}>
         <div className="flex h-11 items-center justify-between border-t border-white/8 pl-3 pr-2">
-          {counters && (
-            <span
-              key={footerKey}
-              className={cn("text-xs tabular-nums text-white/46", animate && "animate-[ui-in_0.28s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:3px]")}
-            >
-              {footer}
-            </span>
-          )}
+          <span
+            key={footerKey}
+            className={cn("text-xs tabular-nums text-white/46", !counters ? "opacity-0 [transform:translateY(3px)] [filter:blur(0px)]" : animate && "animate-[ui-in_0.28s_cubic-bezier(0.22,1,0.36,1)_both] [--in-y:3px]")}
+          >
+            {footer}
+          </span>
           {actionLabel && (
             <button
               type="button"

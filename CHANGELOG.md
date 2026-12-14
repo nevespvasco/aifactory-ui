@@ -386,3 +386,6 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 - `RunControls`: **behaviour change:** `stoppedAt(words)` counts the words of a partly written block ("Stopped at N
   words" instead of "Stopped before it answered"). Stop and Send are one button.
 - `AgentLoop`: edge chips dim only while a stage is open or an edge is focused.
+- `ProjectCard`: **behaviour change:** while collapsed, the status pill and member avatars ignore the mouse (a click
+  there opens the card), as in the reference; keyboard is unchanged.
+- `AgentPlan`: pressing a step stops the scripted moves.

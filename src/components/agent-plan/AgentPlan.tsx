@@ -73,7 +73,7 @@ export interface AgentPlanProps extends Omit<HTMLAttributes<HTMLElement>, "title
   defaultPhase?: AgentPlanPhase;
   /** Called when the plan starts, finishes or is reset to editing. */
   onPhaseChange?: (phase: AgentPlanPhase) => void;
-  /** Timed actions (seconds after mount) that drive the plan without user input. Only when `phase` is uncontrolled; never calls `onRun` or `onComplete`. */
+  /** Timed actions (seconds after mount) that drive the plan without user input. Only when `phase` is uncontrolled; never calls `onRun` or `onComplete`. Scripted moves stop once the user presses a step or edits the plan. */
   script?: AgentPlanScriptAction[];
   /** Bring the footer in a beat after mount (hint and buttons fade up) instead of with the first paint. */
   intro?: boolean;
@@ -294,6 +294,7 @@ export function AgentPlan({
 
   const onPointerDown = (e: ReactPointerEvent<HTMLLIElement>, id: string, from: number) => {
     if (phase !== "edit" || editing || e.button !== 0) return;
+    userEdited.current = true;
     dragStart.current = { y: e.clientY, id, from, active: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -398,7 +399,7 @@ export function AgentPlan({
               className={cn(
                 "group/row relative mx-1.5 flex h-[3.375rem] items-start rounded-[6px] pr-2.5 outline-offset-[-0.1875rem] [transition-property:transform,padding,background-color,box-shadow] [transition-duration:420ms,300ms,140ms,140ms] [transition-timing-function:var(--ease-out-quint),var(--ease-out-quint),ease,ease]",
                 live ? "pl-2" : "cursor-grab touch-none select-none pl-[1.875rem] hover:bg-white/4",
-                gone && "pointer-events-none h-0 overflow-hidden opacity-0 [transition-property:opacity,height,transform] [transition-duration:150ms,223ms,420ms] [transition-timing-function:cubic-bezier(0.4,0,0.2,1),ease,var(--ease-out-quint)]",
+                gone && "pointer-events-none h-0 overflow-hidden opacity-0 [transition-property:opacity,height,transform] [transition-duration:200ms,223ms,420ms] [transition-timing-function:cubic-bezier(0.4,0,0.2,1),ease,var(--ease-out-quint)]",
                 dragging && "z-10 cursor-grabbing bg-[#242426] shadow-overlay [transition-duration:0ms]",
               )}
               style={drag ? { transform: `translateY(${dragging ? drag.dy : (slot(i) - i) * ROW}px)` } : undefined}
@@ -459,9 +460,9 @@ export function AgentPlan({
                     aria-label={text.removeStep(i + 1, s.title)}
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => remove(s.id)}
-                    className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-[6px] stroke-current text-white/50 opacity-0 transition-[opacity,color,background-color] hover:bg-white/4 hover:text-white/90 focus-visible:opacity-100 group-hover/row:opacity-100 group-focus-visible/row:opacity-100"
+                    className="group/rm absolute right-1 top-1 flex size-7 items-center justify-center rounded-[6px] stroke-white/50 text-white/50 opacity-0 [transition:opacity_140ms_ease,color_140ms_ease,background-color_140ms_ease,stroke_100ms_cubic-bezier(0.4,0,0.2,1)] hover:bg-white/4 hover:stroke-white/90 hover:text-white/90 focus-visible:opacity-100 group-hover/row:opacity-100 group-focus-visible/row:opacity-100"
                   >
-                    <X className="size-4" strokeWidth={1.5} aria-hidden />
+                    <X className="size-4 text-white/50 transition-colors duration-100 ease-[cubic-bezier(0.4,0,0.2,1)] group-hover/rm:text-white/90" strokeWidth={1.5} aria-hidden />
                   </button>
                 </>
               )}

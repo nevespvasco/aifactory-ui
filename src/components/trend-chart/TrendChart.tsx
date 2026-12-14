@@ -201,22 +201,16 @@ function Segmented({
 const HIDDEN_CLIP = "inset(-10% 100% -10% 0px)";
 const SHOWN_CLIP = "inset(-10% -2% -10% 0px)";
 
-/** Mounts the series after a beat when `intro` is on, then lets the clip-path reveal run. */
+/** With `intro`, keeps the series clipped away for a beat, then lets the clip-path reveal run. */
 function useDraw(intro: boolean) {
-  const [ready, setReady] = useState(!intro);
   const [drawn, setDrawn] = useState(!intro);
   useEffect(() => {
     if (!intro) return;
-    const mount = setTimeout(() => setReady(true), 300);
-    return () => clearTimeout(mount);
-  }, [intro]);
-  useEffect(() => {
-    if (!intro || !ready) return;
-    const draw = setTimeout(() => setDrawn(true), 20);
+    const draw = setTimeout(() => setDrawn(true), 320);
     return () => clearTimeout(draw);
-  }, [intro, ready]);
-  const style: CSSProperties = intro ? { clipPath: drawn ? SHOWN_CLIP : HIDDEN_CLIP, transition: `clip-path 1.1s ${QUINT}` } : {};
-  return { ready, style };
+  }, [intro]);
+  const style: CSSProperties = intro ? { clipPath: drawn ? SHOWN_CLIP : HIDDEN_CLIP, transition: drawn ? `clip-path 1.1s ${QUINT}` : "none" } : {};
+  return { drawn, style };
 }
 
 interface ChartHandlers {
@@ -268,7 +262,7 @@ function Sparkline({
   intro: boolean;
 }) {
   const id = useId();
-  const { ready, style } = useDraw(intro);
+  const { style } = useDraw(intro);
   const data = metric.data;
   const n = data.length;
   const min = Math.min(...data);
@@ -287,51 +281,47 @@ function Sparkline({
     const parent = el?.parentElement;
     if (!el || !parent) return;
     setTipShift(Math.min(8, parent.clientWidth - (sx / SW) * parent.clientWidth - el.offsetWidth));
-  }, [sx, shown, lastShown.current, ready]);
+  }, [sx, shown, lastShown.current]);
   const format = metric.format ?? String;
   const on = active !== null;
   return (
     <div className="relative mt-3 h-10" role="group" tabIndex={0} aria-label={groupLabel} {...handlers}>
-      {ready && (
-        <svg viewBox={`0 0 ${SW} ${SH}`} className="absolute inset-0 size-full" preserveAspectRatio="none" aria-hidden style={style}>
-          <defs>
-            <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={color} stopOpacity="0.22" />
-              <stop offset="1" stopColor={color} stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d={`${line}L${SW} ${SH}L0 ${SH}Z`} fill={`url(#${id})`} />
-          <path d={line} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-        </svg>
-      )}
-      {ready && (
-        <div className="pointer-events-none absolute inset-0 transition-opacity duration-[140ms]" style={{ opacity: on ? 1 : 0 }}>
-          <span
-            aria-hidden
-            className={cn("absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-[50%] shadow-[0_0_0_1.5px_var(--color-surface)]", overlayMove)}
-            style={{ left: `${(sx / SW) * 100}%`, top: `${(sy / SH) * 100}%`, background: color }}
-          />
-          <div
-            ref={tipRef}
-            role="status"
-            className="absolute flex h-5 items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-white/92 px-[7px] text-[11px] leading-4"
-            style={{
-              left: `${(sx / SW) * 100}%`,
-              top: `${(sy / SH) * 100}%`,
-              opacity: on ? 1 : 0,
-              transform: on ? `translate(${tipShift}px, -50%) scale(1)` : "translate(8px, -50%) scale(0.96)",
-              transition: `left 0.09s ease-out, top 0.09s ease-out, transform 0.18s ${QUINT}, opacity 0.14s ease`,
-            }}
-          >
-            {lastShown.current !== null && (
-              <>
-                <b className="font-medium text-[#111]">{format(data[lastShown.current] ?? 0)}</b>
-                <span className="text-[#111]/65">{labels[lastShown.current]}</span>
-              </>
-            )}
-          </div>
+      <svg viewBox={`0 0 ${SW} ${SH}`} className="absolute inset-0 size-full" preserveAspectRatio="none" aria-hidden style={style}>
+        <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={color} stopOpacity="0.22" />
+            <stop offset="1" stopColor={color} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={`${line}L${SW} ${SH}L0 ${SH}Z`} fill={`url(#${id})`} />
+        <path d={line} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <div className="pointer-events-none absolute inset-0 transition-opacity duration-[140ms]" style={{ opacity: on ? 1 : 0 }}>
+        <span
+          aria-hidden
+          className={cn("absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-[50%] shadow-[0_0_0_1.5px_var(--color-surface)]", overlayMove)}
+          style={{ left: `${(sx / SW) * 100}%`, top: `${(sy / SH) * 100}%`, background: color }}
+        />
+        <div
+          ref={tipRef}
+          role="status"
+          className="absolute flex h-5 items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-white/92 px-[7px] text-[11px] leading-4"
+          style={{
+            left: `${(sx / SW) * 100}%`,
+            top: `${(sy / SH) * 100}%`,
+            opacity: on ? 1 : 0,
+            transform: on ? `translate(${tipShift}px, -50%) scale(1)` : "translate(8px, -50%) scale(0.96)",
+            transition: `left 0.09s ease-out, top 0.09s ease-out, transform 0.18s ${QUINT}, opacity 0.14s ease`,
+          }}
+        >
+          {lastShown.current !== null && (
+            <>
+              <b className="font-medium text-[#111]">{format(data[lastShown.current] ?? 0)}</b>
+              <span className="text-[#111]/65">{labels[lastShown.current]}</span>
+            </>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -470,7 +460,7 @@ export function TrendChart({
             <span aria-hidden className="absolute inset-x-0 top-0 border-t border-white/8" />
             <span aria-hidden className="absolute inset-x-0 top-1/2 border-t border-white/8" />
             <span aria-hidden className="absolute inset-x-0 top-full border-t border-white/8" />
-            {draw.ready && !isBar && (
+            {!isBar && (
               <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full overflow-visible" preserveAspectRatio="none" aria-hidden style={draw.style}>
                 <defs>
                   <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
@@ -485,8 +475,7 @@ export function TrendChart({
                 <path d={line} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
               </svg>
             )}
-            {draw.ready &&
-              isBar &&
+            {isBar &&
               pts.map((p, i) => (
                 <span
                   key={i}
@@ -495,18 +484,18 @@ export function TrendChart({
                   style={{ left: pairLeft(i), width: `${(34 / W) * 100}%` }}
                 >
                   <span
-                    className="w-4 shrink-0 origin-bottom animate-[ui-grow-y_0.7s_cubic-bezier(0.22,1,0.36,1)_both] rounded-[3px]"
+                    className={cn("w-4 shrink-0 origin-bottom rounded-[3px]", draw.drawn ? "animate-[ui-grow-y_0.7s_cubic-bezier(0.22,1,0.36,1)_both]" : "invisible")}
                     style={{ height: `${(p.value / yMax) * 100}%`, background: color, animationDelay: `${i * 18}ms` }}
                   />
                   {hasPrev && (
                     <span
-                      className="w-4 shrink-0 origin-bottom animate-[ui-grow-y_0.7s_cubic-bezier(0.22,1,0.36,1)_both] rounded-[3px] bg-white/12"
+                      className={cn("w-4 shrink-0 origin-bottom rounded-[3px] bg-white/12", draw.drawn ? "animate-[ui-grow-y_0.7s_cubic-bezier(0.22,1,0.36,1)_both]" : "invisible")}
                       style={{ height: `${((p.previous ?? 0) / yMax) * 100}%`, animationDelay: `${i * 18}ms` }}
                     />
                   )}
                 </span>
               ))}
-            {draw.ready && a && (
+            {a && (
               <div className="pointer-events-none absolute inset-0 transition-opacity duration-[140ms]" style={{ opacity: on ? 1 : 0 }}>
                 {!isBar && (
                   <>
