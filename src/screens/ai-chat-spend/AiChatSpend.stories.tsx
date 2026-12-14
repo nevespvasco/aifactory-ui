@@ -41,16 +41,16 @@ const meta = {
       hint: "Click a bar to ask about it",
       // estimated from recording: segment heights (only the totals are printed).
       bars: [
-        { label: "Anthropic", icon: <ClaudeIcon />, total: "$37k", segments: [25, 10, 2], colors: ["#e07a5a", "#7a4a40", "#5c3a33"] },
-        { label: "OpenAI", icon: <OpenAIIcon />, total: "$7k", segments: [6, 1], colors: ["#14b39a", "#1b7568"] },
-        { label: "Google", icon: <GeminiIcon />, total: "$3.9k", segments: [3.5, 0.4], colors: ["#0a8bff", "#14609b"] },
+        { label: "Anthropic", icon: <ClaudeIcon />, total: "$37k", amount: 37.3, segments: [25.6, 9.7, 1.3], colors: ["#d97757", "#7a493b", "#4d342d"] },
+        { label: "OpenAI", icon: <OpenAIIcon />, total: "$7k", amount: 7, segments: [5.6, 1], colors: ["#13b3a0", "#18675f"] },
+        { label: "Google", icon: <GeminiIcon />, total: "$3.9k", amount: 3.9, segments: [2.7, 0.8], colors: ["#0190fe", "#0e568e"] },
       ],
     },
     from: "From",
     sources: ["Usage API", "Billing"],
     followUps: ["Where can we save?", "Show the trend", "Which team spends most?"],
     followUpQuestion: "Where can we save?",
-    reading: <>Reading your <span className="text-fg">usage</span>...</>,
+    reading: "Reading your usage…",
     planAnswer: {
       lead: "Three changes would cut about a quarter of it without slowing anything down.",
       rest: "Move the levers to see what each one saves – the forecast follows.",

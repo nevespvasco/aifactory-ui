@@ -43,7 +43,7 @@ const meta = {
     sidebar: assistantSidebar,
     promo: assistantPromo,
     progress: assistantProgress,
-    greeting: "Good afternoon! What's next on your list?",
+    greeting: "Good morning! What's next on your list?",
     composer: homeComposerText,
     actions: homeActions,
     onAction: fn(),

@@ -26,6 +26,10 @@ export interface AssistantHomeProps extends Omit<AssistantShellProps, "children"
   title?: ReactNode;
   /** Props merged over the composer's defaults, so the app can drive it: `value` / `onValueChange`, `onSubmit`, `disabled`... */
   composerProps?: ChatComposerProps;
+  /** Accessible name of the top-right panel button. */
+  panelLabel?: string;
+  /** Called by the top-right panel button. */
+  onPanel?: () => void;
 }
 
 export interface AssistantHomeBodyProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "children"> {
@@ -41,13 +45,13 @@ export interface AssistantHomeBodyProps extends Omit<HTMLAttributes<HTMLDivEleme
 /** Quick-action chip row. */
 export function ActionChips({ actions, onAction }: { actions: QuickAction[]; onAction?: (id: string) => void }) {
   return (
-    <ul className="mx-auto mt-5 flex max-w-[47.5rem] flex-wrap justify-center gap-x-1 gap-y-2.5">
+    <ul className="mx-auto mt-[19px] flex max-w-[44.4375rem] flex-wrap justify-center gap-x-2 gap-y-2">
       {actions.map((a) => (
         <li key={a.id}>
           <button
             type="button"
             onClick={() => onAction?.(a.id)}
-            className="inline-flex h-8 items-center gap-2 rounded-lg px-3 text-[0.875rem] text-muted transition-colors hover:bg-white/[0.05] hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5]"
+            className="inline-flex h-[34px] items-center gap-[7px] rounded-lg px-3 text-[12.71px] text-fg-soft transition-colors hover:bg-white/5 hover:text-fg [&_svg]:size-4 [&_svg]:stroke-[1.5]"
           >
             {a.icon}
             {a.label}
@@ -62,8 +66,8 @@ export function ActionChips({ actions, onAction }: { actions: QuickAction[]; onA
 export function AssistantHomeBody({ greeting, composer, composerProps, actions, onAction, children, title, className, ...rest }: AssistantHomeBodyProps) {
   return (
     <div {...rest} className={cn("@container/main flex min-h-full flex-col items-center px-6 pt-[16.8125rem] @max-[48rem]/main:pt-16 @max-[48rem]/main:pb-6", className)}>
-      {title ?? <h1 className="text-[1.8125rem] font-medium leading-9 tracking-[-0.01em] text-fg">{greeting}</h1>}
-      <ChatComposer {...homeComposer(composer, "mt-[1.375rem] max-w-[44.4375rem]", composerProps)} />
+      {title ?? <h1 className="text-[29.66px] font-medium leading-9 tracking-[-0.025em] text-fg">{greeting}</h1>}
+      <ChatComposer {...homeComposer(composer, "mt-[34.7px]", composerProps)} />
       <ActionChips actions={actions} onAction={onAction} />
       {children}
     </div>
@@ -71,12 +75,12 @@ export function AssistantHomeBody({ greeting, composer, composerProps, actions, 
 }
 
 /** Assistant home: centred greeting, composer and shortcuts. */
-export function AssistantHome({ greeting, composer, composerProps, actions, onAction, children, title, ...shell }: AssistantHomeProps) {
+export function AssistantHome({ greeting, composer, composerProps, actions, onAction, children, title, panelLabel = "Open workspace", onPanel, ...shell }: AssistantHomeProps) {
   return (
-    <AssistantShell {...shell} headerActions={<PanelToggle />} contentClassName="overflow-y-auto">
+    <AssistantShell {...shell} headerActions={<PanelToggle label={panelLabel} onClick={onPanel} />} contentClassName="overflow-y-auto">
       <div className="flex min-h-full flex-col items-center px-6 pt-[16.8125rem] @max-[48rem]/main:pt-16 @max-[48rem]/main:pb-6">
-        {title ?? <h1 className="text-[1.8125rem] font-medium leading-9 tracking-[-0.01em] text-fg">{greeting}</h1>}
-        <ChatComposer {...homeComposer(composer, "mt-[1.375rem] max-w-[44.4375rem]", composerProps)} />
+        {title ?? <h1 className="text-[29.66px] font-medium leading-9 tracking-[-0.025em] text-fg">{greeting}</h1>}
+        <ChatComposer {...homeComposer(composer, "mt-[34.7px]", composerProps)} />
         <ActionChips actions={actions} onAction={onAction} />
         {children}
       </div>

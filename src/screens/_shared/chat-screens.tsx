@@ -41,12 +41,12 @@ export const TasksGlyph = () => (
 );
 
 /** Blue dot-matrix mark that leads assistant answers. */
-const GRID = [0.9, 0.9, 0.9, 1, 0.9, 0.35, 1, 1, 1];
+const GRID = [0.85, 0.85, 0.85, 0.85, 0.85, 0.3, 0.85, 0.85, 0.85];
 export function AssistantMark({ className }: { className?: string }) {
   return (
-    <span aria-hidden className={cn("grid size-3.5 shrink-0 grid-cols-3 gap-[1.5px]", className)}>
+    <span aria-hidden className={cn("grid size-[13.65px] shrink-0 grid-cols-3 gap-[1.7px]", className)}>
       {GRID.map((o, i) => (
-        <span key={i} className="rounded-[1px] bg-[#4a7fe0]" style={{ opacity: o }} />
+        <span key={i} className="rounded-[0.85px] bg-[#4d8dff] light:bg-[#2a6fd6]" style={{ opacity: o }} />
       ))}
     </span>
   );
@@ -73,10 +73,13 @@ export interface AssistantSidebar {
   newChat: string;
   folders: string;
   integrations: string;
+  /** Accessible name of the unread dot; "Unread" by default. */
+  unreadLabel?: string;
 }
 
 const asRow = (r: SidebarRow): SidebarChat => (typeof r === "string" ? { id: r, label: r } : r);
-const unreadDot = (r: SidebarChat) => (r.unread ? <span className="size-1.5 rounded-full bg-info" /> : undefined);
+const unreadDot = (r: SidebarChat, label = "Unread") =>
+  r.unread ? <span role="img" aria-label={label} className="size-1.5 rounded-[53px] bg-[#4fb0fe] light:bg-[#0070d6]" /> : undefined;
 
 /**
  * Builds the sidebar navigation of the assistant app from data. Item ids: "new" / "folders" / "integrations" for the
@@ -93,23 +96,23 @@ export function buildAssistantNav(s: AssistantSidebar): AppNavSection[] {
         { id: "integrations", label: s.integrations, icon: <LayoutGrid className={ic} /> },
       ],
     },
-    { id: "pinned", label: s.pinnedLabel, items: s.pinned.map(asRow).map((r) => ({ id: r.id, label: r.label, trailing: unreadDot(r) })) },
+    { id: "pinned", label: s.pinnedLabel, items: s.pinned.map(asRow).map((r) => ({ id: r.id, label: r.label, trailing: unreadDot(r, s.unreadLabel) })) },
     {
       id: "projects",
       label: s.projectsLabel,
       items: s.projects.map(asRow).flatMap((l, i) => [
-        { id: l.id, label: l.label, icon: <FolderOpen className={ic} />, trailing: unreadDot(l) },
+        { id: l.id, label: l.label, icon: <FolderOpen className={ic} />, trailing: unreadDot(l, s.unreadLabel) },
         ...(i === 0
           ? s.projectChats.map((c) => ({
               id: c.id,
               label: c.label,
               icon: spacer,
-              trailing: unreadDot(c),
+              trailing: unreadDot(c, s.unreadLabel),
             }))
           : []),
       ]),
     },
-    { id: "chats", label: s.chatsLabel, items: s.chats.map(asRow).map((r) => ({ id: r.id, label: r.label, trailing: unreadDot(r) })) },
+    { id: "chats", label: s.chatsLabel, items: s.chats.map(asRow).map((r) => ({ id: r.id, label: r.label, trailing: unreadDot(r, s.unreadLabel) })) },
   ];
 }
 
@@ -156,8 +159,8 @@ export function AssistantShell({ shell, workspace, userName, sidebar, promo, pro
 /** Top-right "toggle panel" icon shown in headers. */
 export function PanelToggle({ label = "Toggle panel", onClick }: { label?: string; onClick?: () => void }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className="inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-white/[0.05] hover:text-fg">
-      <PanelRight className="size-[1.125rem] stroke-[1.5]" />
+    <button type="button" aria-label={label} onClick={onClick} className="inline-flex size-[30px] items-center justify-center rounded-md text-muted transition-colors hover:bg-white/5 hover:text-fg">
+      <PanelRight className="size-[17px] stroke-[1.5]" />
     </button>
   );
 }
@@ -176,6 +179,9 @@ export interface HomeComposerText {
   appChat?: string;
   appTasks?: string;
 }
+/** The recordings' composers sit at 87.2% of the component's design size (13.8 px text) with the column width kept. */
+export const COMPOSER_ZOOM = "[zoom:0.872]";
+
 /**
  * Props of the assistant home composer. `extra` is merged last, so an app can drive the composer (`onSubmit`,
  * `value` / `onValueChange`, `placeholder`, `onModeChange`, `onWorkspace`, `onConnect`, `labels`...) or replace
@@ -200,10 +206,9 @@ export function homeComposer(t: HomeComposerText, className?: string, extra?: Ch
     ],
     onAttach: () => {},
     onVoice: () => {},
-    size: "compact",
-    minHeight: 56,
+    size: "small",
     ...extra,
-    className: cn(className, extra?.className),
+    className: cn(COMPOSER_ZOOM, className, "max-w-[816px]", extra?.className),
   };
 }
 
@@ -260,12 +265,12 @@ export function CenterChat({
 }) {
   return (
     <AppShell {...resolveLayoutShell(shell)} collapsed className={className ?? shell.className} contentClassName="overflow-hidden">
-      <div className="flex h-full flex-col overflow-hidden rounded-xl border border-line-strong bg-[#141416]">
+      <div className="flex h-full flex-col overflow-hidden">
         <div className="mx-auto flex min-h-0 w-full flex-1 flex-col" style={{ maxWidth: width }}>
           {children}
         </div>
-        <div className="mx-auto w-full shrink-0 pb-3" style={{ maxWidth: width }}>
-          <ChatComposer {...composer} className={cn("max-w-none", composer.className)} />
+        <div className="mx-auto w-full shrink-0 pb-[22px]" style={{ maxWidth: width }}>
+          <ChatComposer size="small" {...composer} className={cn(COMPOSER_ZOOM, "max-w-none", composer.className)} />
         </div>
       </div>
     </AppShell>

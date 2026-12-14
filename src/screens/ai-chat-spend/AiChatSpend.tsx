@@ -9,20 +9,21 @@
 // api-audit-ignore format the default amount formatter keeps the original "$12.3K" output; apps pass `locale` + `currency` or `formatAmount`.
 import { useId, type ReactNode } from "react";
 import { Slider } from "radix-ui";
-import { Badge } from "@/components/badge";
 import { Switch } from "@/components/switch";
 import type { ChatComposerProps } from "@/components/chat-composer";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
 import type { AppShellProps, ScreenShellExtras } from "../_layouts";
-import { CenterChat } from "../_shared/chat-screens";
-import { AnswerRow, FollowUps, Hint, SourcesBar, StatTiles, ThreadScroll, UserBubble, type SourcesBarLabels, type Tile } from "../_shared/chat-thread";
+import { AssistantMark, CenterChat } from "../_shared/chat-screens";
+import { AnswerRow, FollowUps, Hint, SourcesBar, StatTiles, THREAD_ZOOM, ThreadScroll, UserBubble, type SourcesBarLabels, type Tile } from "../_shared/chat-thread";
 import { useSimClock } from "../_shared/use-sim-clock";
 
 export interface SpendBar {
   label: string;
   icon: ReactNode;
   total: string;
+  /** Full amount in thousands, for the bar's accessible name; the sum of `segments` by default. */
+  amount?: number;
   /** Stacked segments, bottom to top (in thousands). */
   segments: number[];
   colors: string[];
@@ -47,7 +48,9 @@ export type SpendAmountKind =
   /** Saving next to a lever, negative ("−$6.1K"), one decimal. */
   | "lever"
   /** Value of the "with the plan" / "you save" tiles once a lever moved, one decimal. */
-  | "tile";
+  | "tile"
+  /** Full amount of a bar in its accessible name ("$37,300"). */
+  | "barFull";
 
 /** UI text of the spend screen that is not data. */
 export interface AiChatSpendLabels {
@@ -102,6 +105,8 @@ export interface AiChatSpendProps {
   onLeverTogglesChange?: (toggles: Record<string, boolean>) => void;
   /** Called with the lever id, its new value (number for a slider, boolean for a switch) and the lever. */
   onLeverChange?: (id: string, value: number | boolean, lever: SpendLever) => void;
+  /** Called with the bar's label when a bar of the chart is clicked. */
+  onBarSelect?: (label: string) => void;
   /** Called with a source chip's text and the answer it belongs to. Makes the chips buttons. */
   onSourceSelect?: (source: string, answer: SpendAnswerId) => void;
   /** Called by the copy / download / good answer / regenerate actions under an answer. */
@@ -109,7 +114,7 @@ export interface AiChatSpendProps {
   userQuestion: string;
   answer: string;
   tiles: Tile[];
-  chart: { period: string; total: string; growth: string; yTicks: number[]; bars: SpendBar[]; hint: string };
+  chart: { period: string; total: string; growth: string; yTicks: number[]; bars: SpendBar[]; hint: string; /** Accessible name of the bars; the hint by default. */ groupLabel?: string };
   from: string;
   sources: string[];
   followUps: string[];
@@ -136,6 +141,7 @@ type AmountFormat = (thousands: number, kind: SpendAmountKind) => string;
 const plainAmount: AmountFormat = (v, kind) => {
   if (kind === "barAxis") return v === 0 ? "$0" : `$${v}k`;
   if (kind === "forecastAxis") return `$${v}K`;
+  if (kind === "barFull") return `$${Math.round(v * 1000).toLocaleString("en-US")}`;
   return `${v < 0 ? "−" : ""}$${Math.abs(v).toFixed(1)}K`;
 };
 
@@ -147,61 +153,84 @@ function makeFormat(locale?: string, currency?: string, custom?: AmountFormat): 
     new Intl.NumberFormat(locale, {
       style: "currency",
       currency: currency ?? "USD",
-      notation: "compact",
-      maximumFractionDigits: kind === "lever" || kind === "tile" ? 1 : 0,
-      minimumFractionDigits: kind === "lever" || kind === "tile" ? 1 : 0,
+      ...(kind === "barFull"
+        ? { maximumFractionDigits: 0 }
+        : { notation: "compact" as const, maximumFractionDigits: kind === "lever" || kind === "tile" ? 1 : 0, minimumFractionDigits: kind === "lever" || kind === "tile" ? 1 : 0 }),
     }).format(v * 1000);
 }
 
-const T = { q2: 3.0, reading: 3.3, typing: 4.0, typed: 4.7, plan: 4.9 };
-const COL = 732;
+const T = { q2: 2.2, reading: 2.2, typing: 3.2, typed: 3.9, plan: 4.1 };
 /** Narrow content: the composer's approval toggle keeps only its icon so the row fits. */
 const COMPOSER_NARROW = "@max-[26rem]/main:[&_button[aria-pressed]]:gap-0 @max-[26rem]/main:[&_button[aria-pressed]]:text-[0px]";
 /** Below 50rem of content width the 732px thread column follows its parent; message action rows wrap. */
 const THREAD_NARROW = cn("@max-[50rem]/main:[&>div]:max-w-full", "@max-[34rem]/main:[&_div.mt-4.flex.items-center.gap-2]:flex-wrap");
 
-function BarCard({ c, fmt }: { c: AiChatSpendProps["chart"]; fmt: AmountFormat }) {
+/** Splits "+22% since October" so the percentage is its own element. */
+function growth(text: string): ReactNode {
+  const m = /^([^\d]*)([\d.,]+%)(.*)$/.exec(text);
+  return m ? (
+    <>
+      {m[1]}
+      <span>{m[2]}</span>
+      {m[3]}
+    </>
+  ) : (
+    text
+  );
+}
+
+/** Chart geometry in native px (recording px / 0.586): the plot starts 67.4 px from the card's left edge and is 716 px wide. */
+const PLOT_TOP = 74.2;
+const PLOT_H = 211.6;
+const COL_W = "w-[224.4px]";
+
+function BarCard({ c, fmt, onBarSelect }: { c: AiChatSpendProps["chart"]; fmt: AmountFormat; onBarSelect?: (label: string) => void }) {
   const hi = c.yTicks[0] ?? 1, lo = c.yTicks[c.yTicks.length - 1] ?? 0;
-  const top = 65, bottom = 257.7, L = 61, R = COL - 15;
-  const y = (v: number) => bottom - ((v - lo) / (hi - lo || 1)) * (bottom - top);
-  const slot = (R - L) / Math.max(1, c.bars.length);
+  const span = hi - lo || 1;
+  const at = (v: number) => PLOT_TOP + ((hi - v) / span) * PLOT_H;
   return (
     <>
-      <figure className="relative mt-[0.9375rem] h-[18.625rem] rounded-xl border border-line bg-[#1b1b1d]">
-        <figcaption className="absolute left-[0.875rem] top-[0.875rem] flex h-6 items-center gap-2 text-[0.875rem] text-muted @max-[34rem]/main:right-3.5 @max-[34rem]/main:h-auto @max-[34rem]/main:flex-wrap @max-[34rem]/main:gap-y-1">
+      <figure className="relative mt-[17.1px] h-[330px] rounded-[14.5px] bg-surface [box-shadow:inset_0_0_0_0.5px_rgb(255_255_255/0.09)] light:[box-shadow:inset_0_0_0_0.5px_rgb(0_0_0/0.09)]">
+        <figcaption className="absolute left-[21.3px] top-[18.7px] flex items-center gap-[8.5px] text-[13.77px] leading-[17px] tabular-nums text-white/62 @max-[34rem]/main:right-3.5 @max-[34rem]/main:flex-wrap @max-[34rem]/main:gap-y-1">
           {c.period}
-          <span className="font-medium text-fg">{c.total}</span>
-          <Badge variant="success" size="md">{c.growth}</Badge>
+          <span className="font-medium text-white">{c.total}</span>
+          <span className="rounded-[6px] bg-[#5fc88a]/14 px-[6px] py-[3.5px] text-[#5fd08f] light:text-[#1e8a4f]">{growth(c.growth)}</span>
         </figcaption>
-        <svg viewBox={`0 0 ${COL} 298`} className="absolute inset-0 size-full" role="img" aria-label={c.hint}>
-          {c.yTicks.map((v) => (
-            <g key={v}>
-              <line x1={L} x2={R} y1={y(v)} y2={y(v)} stroke="#2c2c2f" />
-              <text x="14" y={y(v) + 4} fontSize="13" fill="#6f6f75">{fmt(v, "barAxis")}</text>
-            </g>
-          ))}
-          {c.bars.map((b, i) => {
-            const cx = L + slot * i + slot / 2;
-            const sum = b.segments.reduce((a, s) => a + s, 0);
-            let acc = 0;
+        {c.yTicks.map((v) => (
+          <div key={v} aria-hidden>
+            <span className="absolute left-[67.4px] w-[716px] border-t-[0.5px] border-white/8" style={{ top: at(v) }} />
+            <span className="absolute left-0 w-[57.2px] -translate-y-1/2 text-right text-[12.71px] leading-[16px] tabular-nums text-white/46" style={{ top: at(v) }}>{fmt(v, "barAxis")}</span>
+          </div>
+        ))}
+        <div role="group" aria-label={c.groupLabel ?? c.hint} className="absolute left-[67.4px] flex w-[716px] gap-[13.6px] px-[8.5px]" style={{ top: PLOT_TOP, height: PLOT_H }}>
+          {c.bars.map((b) => {
+            const sum = b.segments.reduce((a, v) => a + v, 0);
             return (
-              <g key={b.label}>
-                {b.segments.map((s, k) => {
-                  const y1 = y(acc + s), y0 = y(acc);
-                  acc += s;
-                  return <rect key={k} x={cx - 31} width="62" y={y1} height={Math.max(1.5, y0 - y1 - 1.5)} fill={b.colors[k]} />;
-                })}
-                <text x={cx} y={y(sum) - 10} fontSize="13" fill="#8a8a90" textAnchor="middle">{b.total}</text>
-                <foreignObject x={cx - 50} y="268" width="100" height="22">
-                  <div className="flex h-[1.375rem] items-center justify-center gap-1.5 text-[0.84375rem] text-[#9b9ba0] [&_svg]:size-3">
-                    {b.icon}
-                    {b.label}
-                  </div>
-                </foreignObject>
-              </g>
+              <button
+                key={b.label}
+                type="button"
+                aria-label={`${b.label}: ${fmt(b.amount ?? sum, "barFull")}`}
+                onClick={() => onBarSelect?.(b.label)}
+                className={cn("flex h-full shrink-0 flex-col items-center justify-end", COL_W)}
+              >
+                <span className="mb-[7.7px] text-[12.71px] leading-[16px] tabular-nums text-white/46">{b.total}</span>
+                <span className="flex w-[67.4px] flex-col-reverse gap-[1.7px]">
+                  {b.segments.map((v, k) => (
+                    <i key={k} className="block" style={{ height: `${(v / span) * PLOT_H}px`, background: b.colors[k] }} />
+                  ))}
+                </span>
+              </button>
             );
           })}
-        </svg>
+        </div>
+        <div aria-hidden className="absolute left-[67.4px] flex w-[716px] gap-[13.6px] px-[8.5px]" style={{ top: PLOT_TOP + PLOT_H + 12.5 }}>
+          {c.bars.map((b) => (
+            <span key={b.label} className={cn("flex shrink-0 items-center justify-center gap-[6px] text-[12.71px] leading-[16px] tabular-nums text-white/62 [&_svg]:size-[13.65px]", COL_W)}>
+              {b.icon}
+              {b.label}
+            </span>
+          ))}
+        </div>
       </figure>
       <Hint>{c.hint}</Hint>
     </>
@@ -363,14 +392,14 @@ export function AiChatSpend(p: AiChatSpendProps) {
         <UserBubble>{p.userQuestion}</UserBubble>
         <AnswerRow>{p.answer}</AnswerRow>
         <StatTiles tiles={p.tiles} className="@max-[34rem]/main:grid-cols-1" />
-        <BarCard c={p.chart} fmt={fmt} />
+        <BarCard c={p.chart} fmt={fmt} onBarSelect={p.onBarSelect} />
         <SourcesBar from={p.from} sources={p.sources} {...sourceActions("spend")} />
         <FollowUps items={p.followUps} onAsk={p.onAsk} />
         {showQ2 && <UserBubble>{p.followUpQuestion}</UserBubble>}
         {showReading && (
-          <p className="mt-[1.625rem] flex items-center gap-3 text-[0.875rem] leading-6 text-muted">
-            <span aria-hidden className="size-3.5 animate-pulse-soft rounded-[0.1875rem] bg-[#4a7fe0]/70" />
-            {p.reading}
+          <p role="status" className="mt-[29.8px] flex items-center gap-[14.5px] text-[13.77px] leading-[20.5px]">
+            <AssistantMark />
+            <span className="animate-shine bg-[linear-gradient(90deg,rgb(255_255_255/0.45)_0%,rgb(255_255_255/0.95)_50%,rgb(255_255_255/0.45)_100%)] bg-[length:200%_100%] bg-clip-text text-transparent light:bg-[linear-gradient(90deg,rgb(0_0_0/0.45)_0%,rgb(0_0_0/0.9)_50%,rgb(0_0_0/0.45)_100%)]">{p.reading}</span>
           </p>
         )}
         {showTyping && (
@@ -381,7 +410,9 @@ export function AiChatSpend(p: AiChatSpendProps) {
         )}
         {showPlan && (
           <>
-            <Planner {...p} fmt={fmt} vals={vals} setVals={setVals} toggles={toggles} setToggles={setToggles} />
+            <div style={{ zoom: THREAD_ZOOM }}>
+              <Planner {...p} fmt={fmt} vals={vals} setVals={setVals} toggles={toggles} setToggles={setToggles} />
+            </div>
             <SourcesBar from={p.from} sources={p.planSources} {...sourceActions("plan")} />
             <FollowUps items={p.planFollowUps} onAsk={p.onAsk} />
           </>
