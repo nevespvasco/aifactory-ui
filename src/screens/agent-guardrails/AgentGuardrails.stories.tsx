@@ -6,17 +6,17 @@ import { AgentGuardrailsScreen, type GuardAgent, type GuardMode, type GuardRule 
 
 const ic = "size-[18px]";
 const A = {
-  orange: { id: "o", color: "#e8923a", glyph: ["111", "111", "111"] } as GuardAgent,
-  blue: { id: "b", color: "#2f7fe4", glyph: ["000", "000", "101"] } as GuardAgent,
-  purple: { id: "p", color: "#8b5cf6", glyph: ["101", "010", "101"] } as GuardAgent,
-  teal: { id: "t", color: "#2cb59a", glyph: ["101", "010", "101"] } as GuardAgent,
+  orange: { id: "o", color: "#f28a2e", glyph: ["111", "101", "111"] } as GuardAgent,
+  blue: { id: "b", color: "#0190fe", glyph: ["000", "111", "101"] } as GuardAgent,
+  purple: { id: "p", color: "#a651f0", glyph: ["111", "101", "101"] } as GuardAgent,
+  teal: { id: "t", color: "#13b3a0", glyph: ["111", "101", "110"] } as GuardAgent,
 };
 const rules: GuardRule[] = [
-  { id: "card", name: "Card numbers & IBANs", description: "Redacted before any reply goes out", icon: <CreditCard className={ic} />, agents: [A.orange, A.blue], dots: [4, 10, 16, 24, 29, 35, 38, 46, 52, 60, 66, 70, 78, 86, 92], count: 37, perSecond: 0.33, action: "redact" },
-  { id: "inject", name: "Prompt injection", description: "Instructions hidden in tickets or web …" /* truncated in recording, not completed */, icon: <Syringe className={ic} />, agents: [A.blue, A.purple], dots: [8, 20, 33, 40, 62, 74, 90], count: 18, action: "block" },
+  { id: "card", name: "Card numbers & IBANs", description: "Redacted before any reply goes out", icon: <CreditCard className={ic} />, agents: [A.orange, A.blue], dots: [4, 10, 16, 24, 29, 35, 38, 46, 52, 60, 66, 70, 78, 86, 92], count: 38, perSecond: 0.33, action: "redact" },
+  { id: "inject", name: "Prompt injection", description: "Instructions hidden in tickets or web pages are ignored", icon: <Syringe className={ic} />, agents: [A.blue, A.purple], dots: [8, 20, 33, 40, 62, 74, 90], count: 18, action: "block" },
   { id: "refund", name: "Refund limit", description: "Refunds over $200 wait for your approval", icon: <Wallet className={ic} />, agents: [A.teal], dots: [60, 68, 78, 82, 88], count: 8, action: "ask" },
   { id: "delivery", name: "Delivery promises", description: "No fixed delivery dates in replies", icon: <Truck className={ic} />, agents: [A.orange], dots: [6, 22, 40, 48, 62, 88], count: 24, action: "warn" },
-  { id: "readonly", name: "Read-only research", description: "Research may look things up, never c…" /* truncated in recording, not completed */, icon: <Lock className={ic} />, agents: [A.purple], dots: [18, 80], count: 5, action: "block" },
+  { id: "readonly", name: "Read-only research", description: "Research may look things up, never change them", icon: <Lock className={ic} />, agents: [A.purple], dots: [18, 80], count: 5, action: "block" },
   { id: "spend", name: "Spend cap", description: "A run stops once it has cost $2", icon: <Clock3 className={ic} />, agents: [A.blue, A.purple, A.teal], moreAgents: 2, dots: [52, 60], count: 3, action: "block" },
   { id: "competitor", name: "Competitor mentions", description: "Logged while we decide what to do", icon: <Eye className={ic} />, agents: [A.orange], dots: [], count: 7, action: "monitor" },
 ];
@@ -29,12 +29,12 @@ const meta = {
   parameters: { stage: "screen" },
   args: {
     title: "Guardrails",
-    checks: { value: 1293, perSecond: 3.5, suffix: "checks in the last hour" },
+    checks: { value: 1292, perSecond: 3.5, suffix: "checks in the last hour" },
     needsYou: "1 needs you",
     counters: [
-      { id: "passed", label: "Passed", value: 1191, perSecond: 1.6, color: "#6b6b70", share: 1191 },
+      { id: "passed", label: "Passed", value: 1194, perSecond: 1.6, color: "#6b6b70", share: 1191 },
       { id: "flagged", label: "Flagged", value: 31, color: "#9a9a9e", share: 31 },
-      { id: "redacted", label: "Redacted", value: 37, perSecond: 0.33, color: "#a78bfa", share: 37 },
+      { id: "redacted", label: "Redacted", value: 38, perSecond: 0.33, color: "#a78bfa", share: 37 },
       { id: "asked", label: "Asked you", value: 8, color: "#f5a524", share: 8 },
       { id: "blocked", label: "Blocked", value: 26, color: "#f0506e", share: 26 },
     ],
@@ -53,7 +53,7 @@ const meta = {
       caught: "Caught",
       caughtText: "in the last hour",
       modes: { enforce: "Enforce", monitor: "Monitor only" },
-      approval: { id: "now", agent: "Billing agent", age: 0, before: "Refund ", amount: "$240", after: " for order #1043 – arrived damaged" },
+      approval: { id: "now", agent: "Billing agent", age: 3, before: "Refund ", amount: "$240", after: " for order #1043 – arrived damaged" },
       reject: "Reject",
       approve: "Approve",
       testTitle: "Test this rule",
@@ -61,9 +61,9 @@ const meta = {
       testPlaceholder: "Paste a reply, a tool call or a page an agent reads",
       latestTitle: "Latest catches",
       latest: [
-        { id: "1", agent: "Billing agent", age: 10, before: "Refund ", amount: "$310", after: " for order #1051 – never delivered", outcome: "Approved" },
-        { id: "2", agent: "Billing agent", age: 13, before: "Refund ", amount: "$310", after: " for order #1051 – never delivered", outcome: "Approved" },
-        { id: "3", agent: "Billing agent", age: 20, before: "Refund ", amount: "$275", after: " for order #1060 – wrong size", outcome: "Approved" },
+        { id: "1", agent: "Billing agent", age: 9, before: "Refund ", amount: "$310", after: " for order #1051 – never delivered", outcome: "Approved" },
+        { id: "2", agent: "Billing agent", age: 12, before: "Refund ", amount: "$310", after: " for order #1051 – never delivered", outcome: "Approved" },
+        { id: "3", agent: "Billing agent", age: 19, before: "Refund ", amount: "$275", after: " for order #1060 – wrong size", outcome: "Approved" },
       ],
     },
     labels: { live: "Live", newRule: "New rule", now: "now" },
