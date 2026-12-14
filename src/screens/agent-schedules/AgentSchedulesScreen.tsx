@@ -1,15 +1,15 @@
 /**
  * Screen: scheduled agent runs: activity strip, schedule list with toggles, selected schedule panel.
- * Reuses: _shared/agent-app (AgentApp, AsideBar, StatusTag, SectionLabel, ColorDot), @/components/{switch,button}, lucide-react.
+ * Reuses: _shared/agent-app (AgentApp, AgentHeader, AsidePanel, StatusTag), _shared/agent-bits (Caption), @/components/switch, lucide-react.
  */
 import type { HTMLAttributes, ReactNode } from "react";
 import { RefreshCw, Pause, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useControllableState } from "@/lib/use-controllable-state";
-import { Button } from "@/components/button";
 import { Switch } from "@/components/switch";
 import type { ScreenShell } from "../_layouts";
-import { AgentApp, AsideBar, ColorDot, SectionLabel, StatusTag, type AgentNavGroup, type TagTone } from "../_shared/agent-app";
+import { AgentApp, AgentHeader, AsidePanel, StatusTag, type AgentNavGroup, type TagTone } from "../_shared/agent-app";
+import { Caption } from "../_shared/agent-bits";
 
 export interface ScheduleRow {
   id: string;
@@ -36,6 +36,8 @@ export interface ScheduleRunRow {
 export interface ScheduleActivity {
   title: string;
   rate: string;
+  /** Accessible names of the run dots, one per entry of `runs` ("Competitor scan, 01:00, in a moment"); the dots are plain marks without it. */
+  runLabels?: string[];
   /** Polyline points in a 0-100 x 0-100 box. */
   line: [number, number][];
   /** x positions (0-100) of runs, drawn as dashed ticks with a dot. */
@@ -52,8 +54,22 @@ export interface AgentSchedulesLabels {
   closeTab: string;
   /** Accessible name of the panel toggle. */
   togglePanel: string;
+  /** Accessible name of the detail panel; its resize handle is "Resize" + this, lower-cased. */
+  detail: string;
+  /** Accessible name of a schedule's row button. */
+  row: (row: ScheduleRow) => string;
+  /** Accessible name of a "Skip" button, from the run. */
+  skipRun: (run: ScheduleRunRow, skip: string) => string;
 }
-const defaultLabels: AgentSchedulesLabels = { enabled: (name) => `${name} enabled`, closeTab: "Close tab", togglePanel: "Toggle panel" };
+const defaultLabels: AgentSchedulesLabels = {
+  enabled: (name) => `${name} enabled`,
+  closeTab: "Close {tab}",
+  togglePanel: "Close schedule",
+  detail: "Schedule",
+  row: (r) => [r.name, r.cadence, r.next ? `next ${r.next}` : r.nextRel, `last run ${r.status}`].filter(Boolean).join(", "),
+  skipRun: (run, skip) => `${skip}: ${run.title}`,
+};
+const ringSoft = "[box-shadow:0_0_0_0.5px_rgb(255_255_255/0.08),0_1px_2px_0_rgb(0_0_0/0.3)]";
 
 export interface AgentSchedulesScreenProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "onPause"> {
   /** App wiring of the sidebar: navigation (ids are the English nav labels), search, user, translated labels, `fluid`. */
@@ -117,25 +133,31 @@ export interface AgentSchedulesScreenProps extends Omit<HTMLAttributes<HTMLDivEl
 }
 
 function Activity({ a }: { a: ScheduleActivity }) {
-  const pts = a.line.map(([x, y]) => `${x * 3.4},${y * 0.7 + 4}`).join(" ");
+  const pts = a.line.map(([x, y]) => `${x * 7.2},${y * 1.1 + 12}`).join(" ");
+  const [rate, ...rateRest] = a.rate.split(" ");
+  const [nextWhen, nextRel] = a.nextValue.split(" · ");
   return (
-    <div className="rounded-xl bg-surface px-4 pb-3 pt-3">
-      <div className="flex items-center justify-between text-[0.8125rem]">
-        <span className="text-muted">{a.title}</span>
-        <span className="text-muted"><b className="font-medium text-fg">{a.rate.split(" ")[0]}</b> {a.rate.split(" ").slice(1).join(" ")}</span>
+    <div className={cn("rounded-[10.2px] bg-surface px-[17px] pb-[13.65px] pt-[15.4px]", ringSoft)}>
+      <div className="flex h-[18px] items-center justify-between text-[12.71px] tabular-nums text-muted">
+        <span>{a.title}</span>
+        <span><b className="font-medium text-fg">{rate}</b> {rateRest.join(" ")}</span>
       </div>
-      <svg viewBox="0 0 340 90" className="mt-2 h-[8rem] w-full" preserveAspectRatio="none" role="img" aria-label={a.title}>
-        {a.runs.map((x, i) => (
-          <g key={i}>
-            <line x1={x * 3.4} x2={x * 3.4} y1="6" y2="86" stroke="#9a7ae6" strokeOpacity=".35" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
-            <circle cx={x * 3.4} cy="10" r="2" fill="#18181a" stroke="#9a7ae6" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
-          </g>
+      <div className="relative mt-[11.9px] h-[144.2px]">
+        <svg viewBox="0 0 720 144" className="size-full" preserveAspectRatio="none" role="img" aria-label={a.title}>
+          {a.runs.map((x, i) => (
+            <g key={i}>
+              <line x1={x * 7.2} x2={x * 7.2} y1="24" y2="136" stroke="#9a7ae6" strokeOpacity=".35" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
+              <circle cx={x * 7.2} cy="31" r="3.4" fill="#18181a" stroke="#9a7ae6" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+            </g>
+          ))}
+          <polyline points={pts} fill="none" stroke="#4c9eeb" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
+          {a.hours.map((h, i) => <text key={h} x={(i / Math.max(1, a.hours.length - 1)) * 690 + (i === 0 ? 0 : -4)} y="141" fontSize="12" fill="#909096" textAnchor={i === 0 ? "start" : i === a.hours.length - 1 ? "end" : "middle"}>{h}</text>)}
+        </svg>
+        {a.runLabels && a.runs.map((x, i) => (
+          <button key={i} type="button" aria-label={a.runLabels?.[i]} style={{ left: `${x}%` }} className="absolute top-[23.9px] size-[21.3px] -translate-x-1/2 rounded-full outline-none focus-visible:ring-1 focus-visible:ring-white/40" />
         ))}
-        <polyline points={pts} fill="none" stroke="#4c9eeb" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
-        {a.runs[3] !== undefined && <circle cx={a.runs[3] * 3.4} cy="55" r="2.4" fill="#4c9eeb" />}
-      </svg>
-      <div className="mt-1 flex justify-between text-[0.71875rem] text-[#909096]">{a.hours.map((h) => <span key={h}>{h}</span>)}</div>
-      <div className="mt-3 text-[0.84375rem]"><b className="font-medium text-fg">{a.nextLabel}</b> <span className="text-fg">{a.nextValue.split(" · ")[0]}</span> <span className="text-muted">· {a.nextValue.split(" · ")[1]}</span></div>
+      </div>
+      <p role="status" className="mt-[11.1px] flex h-[21.3px] items-center gap-[6.8px] text-[13.77px]"><b className="font-medium text-fg">{a.nextLabel}</b> <span className="text-fg-soft">{nextWhen}</span> {nextRel && <span className="tabular-nums text-[#909096]">· {nextRel}</span>}</p>
     </div>
   );
 }
@@ -156,6 +178,7 @@ export function AgentSchedulesScreen({
     onChange: (id) => id !== undefined && onSelectedScheduleIdChange?.(id),
   });
   const d = detail;
+  const dim = "text-[12.71px] tabular-nums text-[#909096]";
   return (
     <AgentApp
       {...rest}
@@ -164,70 +187,95 @@ export function AgentSchedulesScreen({
       workspace={workspace}
       nav={nav}
       activeId={activeNav}
-      asideWidth={389}
-      header={<span className="px-1 text-[0.875rem] font-medium text-fg">{title} <span className="ml-1 text-[0.78125rem] font-normal text-[#909096]">{count}</span></span>}
-      contentClassName="px-[2.25rem] pb-4 pt-3 @max-[48rem]:px-4"
+      asideWidth={390}
+      asideName={l.detail}
+      bar={<AgentHeader title={title} count={count} countGap={10.2} />}
+      contentClassName="px-[39.3px] pb-4 pt-[24.7px] @max-[48rem]:px-4"
       aside={
-        <div className="flex h-full flex-col">
-          <AsideBar title={d.name} icon={d.icon} onClose={onCloseTab} onTogglePanel={onTogglePanel} labels={{ closeTab: l.closeTab, togglePanel: l.togglePanel }} />
-          <div className="min-h-0 flex-1 overflow-y-auto px-[1.1875rem] pb-4 pt-[1.8125rem]">
-            <div className="flex items-start gap-1">
+        <AsidePanel
+          tab={d.name}
+          tabIcon={d.icon}
+          name={l.detail}
+          onClose={onCloseTab}
+          onTogglePanel={onTogglePanel}
+          labels={{ closeTab: l.closeTab, togglePanel: l.togglePanel }}
+        >
+          <div className="px-[4.3px]">
+            <div className="mt-[5.1px] flex items-start gap-[10.2px]">
+              <span aria-hidden className="mt-[6px] size-[8.5px] shrink-0 rounded-[1.7px] bg-[#f2a15c]" />
               <div className="min-w-0">
-                <span className="inline-block size-2 rounded-[0.125rem] bg-[#e08a45]" />
-                <span className="ml-1.5 text-[1.0625rem] font-medium text-fg">{d.name}</span>
-                <div className="mt-0.5 flex items-center gap-1 text-[0.8125rem] text-muted"><RefreshCw className="size-3" />{d.cadence}</div>
+                <h2 className="truncate text-[15.89px] font-medium leading-[20.5px] text-fg">{d.name}</h2>
+                <div className="mt-[3.4px] flex items-center gap-[5.1px] text-[12.71px] leading-[16.2px] text-muted"><RefreshCw className="size-[12.8px] shrink-0 stroke-[1.5]" />{d.cadence}</div>
               </div>
             </div>
-            <div className="mt-[1.125rem] flex items-center gap-2">
-              <Button size="sm" variant="primary" leadingIcon={<Play />} onClick={() => sel !== undefined && onRunNow?.(sel, d)}>{d.runNow}</Button>
-              <Button size="sm" variant="secondary" leadingIcon={<Pause />} onClick={() => sel !== undefined && onPause?.(sel, d)}>{d.pause}</Button>
-              <span className="ml-auto text-[0.78125rem] text-[#909096]">{d.perRun}</span>
+            <div className="mt-[16.2px] flex items-center gap-[8.5px]">
+              <button type="button" onClick={() => sel !== undefined && onRunNow?.(sel, d)} className="inline-flex h-[29.9px] items-center gap-[6px] rounded-[6px] bg-white/90 pl-[8.5px] pr-[10.2px] text-[13.77px] font-medium text-[#1b1b1e] outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/60">
+                <Play className="size-[14.5px] fill-current stroke-[1.5]" /><span>{d.runNow}</span>
+              </button>
+              <button type="button" onClick={() => sel !== undefined && onPause?.(sel, d)} className={cn("inline-flex h-[29.9px] items-center gap-[6px] rounded-[6px] bg-surface pl-[8.5px] pr-[10.2px] text-[13.77px] font-medium text-fg outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40", ringSoft)}>
+                <Pause className="size-[14.5px] stroke-[1.5] text-subtle" /><span>{d.pause}</span>
+              </button>
+              <span className={cn("ml-auto", dim)}>{d.perRun}</span>
             </div>
-            <SectionLabel className="mt-5">{d.whatTitle}</SectionLabel>
-            <p className="mt-2 border-l-2 border-line-strong pl-3 text-[0.875rem] leading-5 text-fg">{d.what}</p>
-            <SectionLabel className="mt-5">{d.nextTitle}</SectionLabel>
-            <ul className="mt-2 rounded-xl bg-surface px-3">
-              {d.next.map((r) => (
-                <li key={r.title} className="flex h-[2.625rem] items-center justify-between border-b border-line text-[0.875rem] last:border-0">
-                  <span className="text-fg">{r.title} <span className="ml-1 text-[0.8125rem] text-muted">{r.meta}</span></span>
-                  <button type="button" onClick={() => onSkipRun?.(r.id ?? r.title, r)} className="rounded px-1 text-[0.78125rem] text-muted hover:text-fg">{d.skip}</button>
+            <Caption className="mt-[22.2px]">{d.whatTitle}</Caption>
+            <blockquote className="mt-[8.5px] pl-[10.2px] text-[13.77px] leading-[19.9px] text-fg-soft [box-shadow:inset_2px_0_0_0_rgb(255_255_255/0.07)]">{d.what}</blockquote>
+            <Caption className="mt-[24px]">{d.nextTitle}</Caption>
+            <ul className={cn("-mx-[8.5px] mt-[11.1px] rounded-[10.2px] bg-surface px-[12.8px] py-[1.7px]", ringSoft)}>
+              {d.next.map((r, i) => (
+                <li key={r.title} className={cn("flex h-[42.7px] items-center justify-between pr-[9.4px]", i > 0 && "[box-shadow:inset_0_0.5px_0_0_rgb(255_255_255/0.07)]")}>
+                  <span className="text-[13.77px] tabular-nums text-fg">{r.title} <span className={cn("ml-[6px]", dim)}>{r.meta}</span></span>
+                  <button type="button" aria-label={l.skipRun(r, d.skip)} onClick={() => onSkipRun?.(r.id ?? r.title, r)} className="rounded text-[12.71px] text-muted outline-none hover:text-fg focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40">{d.skip}</button>
                 </li>
               ))}
             </ul>
-            <SectionLabel className="mt-5">{d.lastTitle}</SectionLabel>
-            <ul className="mt-2 rounded-xl bg-surface px-2">
-              {d.last.map((r) => (
-                <li key={r.title} className="flex items-center justify-between rounded-lg px-1 py-2 hover:bg-white/[0.03]">
-                  <div><div className="text-[0.875rem] leading-5 text-fg">{r.title}</div><div className="text-[0.78125rem] text-muted">{r.meta}</div></div>
-                  {r.status && <StatusTag tone={r.tone}>{r.status}</StatusTag>}
+            <Caption className="mt-[24px]">{d.lastTitle}</Caption>
+            <ul className={cn("-mx-[8.5px] mt-[11.1px] rounded-[10.2px] bg-surface px-[12.8px] py-[1.7px]", ringSoft)}>
+              {d.last.map((r, i) => (
+                <li key={r.title} className={cn("flex items-center justify-between py-[8.6px] pr-[5.1px]", i > 0 && "[box-shadow:inset_0_0.5px_0_0_rgb(255_255_255/0.07)]")}>
+                  <div><div className="text-[13.77px] leading-[18.3px] text-fg">{r.title}</div><div className={cn("leading-[18.3px]", dim)}>{r.meta}</div></div>
+                  {r.status && <StatusTag tone={r.tone} className="px-[1.7px]">{r.status}</StatusTag>}
                 </li>
               ))}
             </ul>
           </div>
-        </div>
+        </AsidePanel>
       }
     >
-      <SectionLabel className="px-1 pb-2 pt-1">{aroundNow}</SectionLabel>
-      <Activity a={activity} />
-      <SectionLabel className="px-1 pb-2 pt-5">{listTitle}</SectionLabel>
-      <ul className="flex flex-col">
-        {rows.map((r) => (
-          <li
-            key={r.id}
-            data-selected={sel === r.id}
-            onClick={() => { setSel(r.id); onSelectSchedule?.(r.id, r); }}
-            className={cn("flex h-[2.875rem] cursor-pointer items-center gap-2 rounded-lg px-3 text-[0.875rem] hover:bg-white/[0.03] @max-[38rem]/main:h-auto @max-[38rem]/main:flex-wrap @max-[38rem]/main:gap-y-1 @max-[38rem]/main:py-2", sel === r.id && "bg-surface")}
-          >
-            <ColorDot color={r.color} />
-            <span className="text-fg">{r.name}</span>
-            <span className="min-w-0 flex-1 truncate text-muted @max-[38rem]/main:basis-full">{r.cadence}</span>
-            <span className="text-fg">{r.next}</span>
-            <span className="w-[5.25rem] whitespace-nowrap text-[0.8125rem] text-muted @max-[38rem]/main:w-auto">{r.nextRel}</span>
-            <span className="flex w-[5.25rem] justify-end @max-[38rem]/main:w-auto"><StatusTag tone={r.statusTone} className="whitespace-nowrap">{r.status}</StatusTag></span>
-            <span className="w-[2.75rem] text-right text-[0.8125rem] text-muted @max-[38rem]/main:w-auto">{r.cost}</span>
-            <Switch size="sm" className="data-[state=checked]:bg-[#2b7de0]" checked={on[r.id] ?? r.on} onCheckedChange={(v) => { setOn((o) => ({ ...o, [r.id]: v })); onToggleSchedule?.(r.id, v, r); }} aria-label={l.enabled(r.name)} onClick={(e) => e.stopPropagation()} />
-          </li>
-        ))}
+      <Caption className="text-muted">{aroundNow}</Caption>
+      <div className="mt-[7.7px]"><Activity a={activity} /></div>
+      <Caption className="mt-[29.9px]">{listTitle}</Caption>
+      <ul className="-mx-[10.2px] mt-[7.7px] flex flex-col gap-[2.25px]">
+        {rows.map((r) => {
+          const isOn = on[r.id] ?? r.on;
+          return (
+            <li key={r.id} data-selected={sel === r.id} className={cn("flex h-[44.4px] items-center gap-[8.5px] rounded-[10.2px] pr-[11.1px] transition-colors hover:bg-white/[0.03] @max-[38rem]/main:h-auto @max-[38rem]/main:flex-wrap @max-[38rem]/main:py-2", sel === r.id && "bg-white/6 hover:bg-white/6")}>
+              <button
+                type="button"
+                aria-label={l.row(r)}
+                aria-pressed={sel === r.id}
+                onClick={() => { setSel(r.id); onSelectSchedule?.(r.id, r); }}
+                className="flex h-full min-w-0 flex-1 items-center rounded-[10.2px] pl-[11.95px] text-left outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+              >
+                <span aria-hidden className="size-[8.5px] shrink-0 rounded-[1.7px]" style={isOn ? { background: r.color } : { boxShadow: `inset 0 0 0 2.5px ${r.color}` }} />
+                <span className={cn("ml-[12.8px] shrink-0 whitespace-nowrap text-[13.77px] font-medium", isOn ? "text-fg" : "text-fg-soft")}>{r.name}</span>
+                <span className="ml-[10.2px] min-w-0 flex-1 truncate text-[13.77px] text-muted @max-[38rem]/main:basis-full">{r.cadence}</span>
+                <span className="mr-[23.1px] flex w-[163px] shrink-0 items-baseline justify-end gap-[6px] whitespace-nowrap">
+                  {r.next && <span className="text-[13.77px] tabular-nums text-fg">{r.next}</span>}
+                  <span className={r.next ? dim : "text-[13.77px] tabular-nums text-[#909096]"}>{r.nextRel}</span>
+                </span>
+                <span className="mr-[40.1px] flex w-[71.7px] shrink-0 justify-end"><StatusTag tone={r.statusTone}>{r.status}</StatusTag></span>
+                <span className={cn("w-[36.7px] shrink-0 text-right", "text-[12.71px] tabular-nums text-muted")}>{r.cost}</span>
+              </button>
+              <Switch
+                size="sm"
+                className="h-[18.8px] w-[31.6px] rounded-[9.4px] p-[1.7px] data-[state=checked]:bg-[#2b7de0] [&>span:first-child]:size-[14.5px] [&>span:first-child]:group-data-[state=checked]/switch:translate-x-[12.8px] [&>span:first-child]:group-data-[state=checked]/switch:bg-white"
+                checked={isOn}
+                onCheckedChange={(v) => { setOn((o) => ({ ...o, [r.id]: v })); onToggleSchedule?.(r.id, v, r); }}
+                aria-label={l.enabled(r.name)}
+              />
+            </li>
+          );
+        })}
       </ul>
     </AgentApp>
   );

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { Circle, FileText, Folder, Sheet } from "lucide-react";
+import { Clock, FileText, Folder, Sheet } from "lucide-react";
 import { AgentTasksScreen } from "./AgentTasksScreen";
 
 const meta = {
@@ -23,31 +23,31 @@ const meta = {
     needsYou: "Needs you",
     groups: [
       { id: "nw", name: "Northwind", tasks: [
-        { id: "ingest", title: "Ingest pipeline", activity: "Picking a queue", state: "needs", needsYou: true, progress: "2/4", agents: 4, age: "4m" },
-        { id: "client", title: "Client dashboard", activity: "Choosing an empty state", state: "needs", needsYou: true, progress: "1/3", agents: 3, age: "18m" },
-        { id: "weekly", title: "Weekly update", activity: "Ready to send", state: "needs", needsYou: true, progress: "2/3", agents: 1, age: "42m" },
-        { id: "onboarding", title: "Onboarding emails", activity: "Writing the draft", state: "working", progress: "1/3", agents: 1, age: "12m" },
+        { id: "ingest", color: "#e6c24d", title: "Ingest pipeline", activity: "Picking a queue", state: "needs", needsYou: true, progress: "2/4", agents: 4, age: "4m" },
+        { id: "client", color: "#e6c24d", title: "Client dashboard", activity: "Choosing an empty state", state: "needs", needsYou: true, progress: "1/3", agents: 3, age: "18m" },
+        { id: "weekly", color: "#4fc3b4", title: "Weekly update", activity: "Ready to send", state: "needs", needsYou: true, progress: "2/3", agents: 1, age: "42m" },
+        { id: "onboarding", color: "#e6c24d", title: "Onboarding emails", activity: "Writing the draft", state: "working", progress: "1/3", agents: 1, age: "12m" },
       ] },
       { id: "pf", name: "Platform", tasks: [
-        { id: "billing", title: "Billing webhooks", activity: "Deploying to staging", state: "working", progress: "3/4", agents: 2, age: "6m" },
-        { id: "api", title: "API migration", activity: "Deciding the v1 end date", state: "needs", needsYou: true, progress: "2/4", agents: 2, age: "3h" },
-        { id: "support", title: "Support triage", activity: "Rolling out to all queues", state: "working", progress: "2/3", agents: 2, age: "25m" },
+        { id: "billing", color: "#4fc3b4", title: "Billing webhooks", activity: "Deploying to staging", state: "working", progress: "3/4", agents: 2, age: "6m" },
+        { id: "api", color: "#e6c24d", title: "API migration", activity: "Deciding the v1 end date", state: "needs", needsYou: true, progress: "2/4", agents: 2, age: "3h" },
+        { id: "support", color: "#4fc3b4", title: "Support triage", activity: "Rolling out to all queues", state: "working", progress: "2/3", agents: 2, age: "25m" },
       ] },
       { id: "ek", name: "Evalkit", tasks: [
-        { id: "launch", title: "Launch post", activity: "Picking the tone", state: "needs", needsYou: true, progress: "1/4", agents: 2, age: "1h" },
-        { id: "bench", title: "Benchmark suite", activity: "Running the evals", state: "working", progress: "3/5", agents: 1, age: "2m" },
+        { id: "launch", color: "#f2a15c", title: "Launch post", activity: "Picking the tone", state: "needs", needsYou: true, progress: "1/4", agents: 2, age: "1h" },
+        { id: "bench", color: "#4fc3b4", title: "Benchmark suite", activity: "Running the evals", state: "working", progress: "3/5", agents: 1, age: "2m" },
       ] },
     ],
     selectedId: "ingest",
     detail: {
       tabTitle: "Ingest pipeline",
-      summary: "Take in Northwind's order events and keep a day of the backlog, to replay after a bad deploy.",
+      summary: "Take in Northwind's order events and keep a day of them to replay after a bad deploy.",
       needsTag: "Needs you",
       waiting: "1 decision waiting",
       question: "Which queue should the ingest service use?",
       decide: "Decide",
       fields: [
-        { label: "Status", value: <><Circle className="size-3 text-warning" />Picking a queue <span className="text-subtle">2/4</span></> },
+        { label: "Status", value: <span className="inline-flex items-center gap-[6.4px]"><Clock className="size-[14.5px] stroke-[1.5] text-[#e6c24d]" />Picking a queue <span className="tabular-nums text-[#909096]">2/4</span></span> },
         { label: "Project", value: "Northwind" },
         { label: "Started", value: "Mon, Nov 3" },
       ],

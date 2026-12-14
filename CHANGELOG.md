@@ -8,6 +8,7 @@ for an app: new API, changed defaults, and behaviour that is different from 0.6.
 
 ### Changed behaviour (check these when upgrading)
 
+- Agent app screens (`AgentApp`, `StatusTag`, agent-schedules, agent-tasks): `AgentApp` is `resizable` by default, the search placeholder is "Search…", the brand tile is the AppShell default unless `mark` is passed, nav icons follow the AgentFrame set, and the nav count badge is 12.71 px; `StatusTag` is 18.8 px high with new warning/danger/neutral colours; the default `closeTab` label is "Close {tab}" and the panel toggle "Close schedule" / "Close task". New optional API: `AgentApp` `bar`, `asideName`; exports `AgentHeader`, `AsidePanel`; schedules `ScheduleActivity.runLabels`, labels `detail`, `row`, `skipRun`; tasks `TaskRow.color`, `onOpenArtifact`, labels `total`, `show`, `detail`, `row`, `group`, `decideIn`, `stepDone`, `stepWaiting`.
 - Product screens (`ProductApp`, kanban, folder): `ProductApp` passes `resizable` by default and uses the AppShell workspace tile and spacing; the Kanban Board/List toggle is a `radiogroup` of `radio`s instead of pressed buttons; kanban cards are `ring-card` articles (focusable buttons with `onSelectTask`); the folder title glyph is a mono `FolderOpen`, its breadcrumb is a plain `nav`.
 - `Card`: no border any more; it is drawn with the `ring-card` hairline (box-shadow). Content inside moves up 1px.
 - `Kbd`: default key cap restyled.

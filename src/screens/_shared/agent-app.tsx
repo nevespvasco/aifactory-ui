@@ -3,24 +3,24 @@
  * Fieldwork / Northwind sidebar), the right-hand panel tab bar and a few small tags.
  * Reuses: screens/_layouts AppShell, lucide-react.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import {
-  Activity, BarChart3, Bell, Bot, Brain, Calendar, CheckSquare, Clock, FileText, Gauge, Home, Inbox, LayoutGrid, LineChart,
-  MessageSquare, PanelRight, Play, Settings, Shield, ShieldCheck, Sparkles, Users, Wrench, X, BookOpen, Workflow, Package,
-  Search, Layers, Zap, ListTree,
+  Activity, BarChart3, Bell, Bot, Brain, Clock, FileText, Home, Inbox, LayoutGrid, LineChart,
+  MessageSquare, PanelRight, Play, Shield, ShieldCheck, Sparkles, Users, Wrench, X, BookOpen, Workflow, Package,
+  Search, Layers, Zap, ListTree, CalendarClock, ClipboardList, Cog, ListChecks, MessageCircle,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { AppShell, shellProps, translateNav, type AppNavSection, type AppShellProps, type ScreenShell } from "../_layouts";
 
 const ic = "size-[1.125rem] stroke-[1.5]";
 const ICONS: Record<string, ReactNode> = {
-  Home: <Home className={ic} />, Chat: <MessageSquare className={ic} />, Thread: <MessageSquare className={ic} />,
+  Home: <Home className={ic} />, Chat: <MessageSquare className={ic} />, Thread: <MessageCircle className={ic} />,
   Runs: <Play className={ic} />, Analytics: <BarChart3 className={ic} />, Deliverables: <Package className={ic} />,
-  Inbox: <Inbox className={ic} />, Tasks: <CheckSquare className={ic} />, Memory: <Brain className={ic} />,
-  Agents: <Users className={ic} />, Skills: <Sparkles className={ic} />, Schedules: <Calendar className={ic} />,
-  Activity: <Activity className={ic} />, Usage: <Gauge className={ic} />, Permissions: <Shield className={ic} />,
-  Settings: <Settings className={ic} />, Orchestrations: <Workflow className={ic} />, Executions: <Play className={ic} />,
+  Inbox: <Inbox className={ic} />, Tasks: <ListChecks className={ic} />, Memory: <Brain className={ic} />,
+  Agents: <Users className={ic} />, Skills: <Sparkles className={ic} />, Schedules: <CalendarClock className={ic} />,
+  Activity: <ClipboardList className={ic} />, Usage: <BarChart3 className={ic} />, Permissions: <Shield className={ic} />,
+  Settings: <Cog className={ic} />, Orchestrations: <Workflow className={ic} />, Executions: <Play className={ic} />,
   Traces: <ListTree className={ic} />, Tools: <Wrench className={ic} />, Knowledge: <BookOpen className={ic} />,
   Overview: <LayoutGrid className={ic} />, Workload: <LineChart className={ic} />, Guardrails: <ShieldCheck className={ic} />,
   Workflows: <Workflow className={ic} />, "Board prep": <FileText className={ic} />, "Revenue ops": <Layers className={ic} />,
@@ -51,7 +51,7 @@ export function buildAgentNav(groups: AgentNavGroup[]): AppNavSection[] {
         id: it.label,
         label: it.label,
         icon: ICONS[it.label] ?? <Bot className={ic} />,
-        trailing: it.count !== undefined ? <span className="text-[0.8125rem] tabular-nums text-subtle">{it.count}</span> : undefined,
+        trailing: it.count !== undefined ? <span className="text-[12.71px] tabular-nums text-[#909096]">{it.count}</span> : undefined,
       };
     }),
   }));
@@ -70,34 +70,40 @@ export interface AgentAppProps extends Omit<AppShellProps, "brand" | "nav" | "us
   mark?: string;
   /** Search placeholder (overridden by `shell.searchPlaceholder`). */
   search?: string;
+  /** Ready-made header row drawn above the scrolling content instead of the 56px `header` bar (see `AgentHeader`). */
+  bar?: ReactNode;
+  /** Accessible name of the aside ("Schedule"); its resize handle is "Resize schedule". `shell.labels` overrides both. */
+  asideName?: string;
 }
 
-/** AppShell with the agent app's sidebar chrome and a 56px page header drawn inside the content card. */
+/** AppShell with the agent app's sidebar chrome and, optionally, a page header (`header` / `headerActions` inside a 56px bar, or a ready-made `bar`). */
 export function AgentApp({
-  shell, workspace, nav, userName = "Alex Morgan", mark, search = "Search...", header, headerActions, contentClassName, children, ...rest
+  shell, workspace, nav, userName = "Alex Morgan", mark, search = "Search…", header, headerActions, bar, asideName, resizable = true, labels, contentClassName, children, ...rest
 }: AgentAppProps) {
-  const bar = header || headerActions;
+  const top = header || headerActions;
   return (
     <AppShell
       {...shellProps(
         shell,
         {
           name: workspace,
-          icon: (
-            <span className="inline-flex size-5 items-center justify-center rounded-[0.3125rem] bg-raised text-[0.6875rem] font-medium text-fg">
-              {mark ?? workspace[0]}
-            </span>
-          ),
+          icon: mark ? (
+            <span className="inline-flex size-5 items-center justify-center rounded-[0.3125rem] bg-raised text-[0.6875rem] font-medium text-fg">{mark}</span>
+          ) : undefined,
         },
         { user: { name: userName, initials: "AM" } },
       )}
       nav={translateNav(buildAgentNav(nav), shell)}
       searchPlaceholder={shell?.searchPlaceholder ?? search}
+      labels={{ ...(asideName ? { details: asideName, resizeAside: `Resize ${asideName.toLowerCase()}` } : {}), ...shell?.labels, ...labels }}
+      resizable={resizable}
+      asideClassName="[background-image:linear-gradient(rgb(0_0_0/0.12),rgb(0_0_0/0.12))]"
       contentClassName="overflow-hidden"
       {...rest}
     >
-      <div className="flex h-full flex-col">
-        {bar && (
+      <div className="flex h-full flex-col bg-sunken">
+        {bar}
+        {!bar && top && (
           <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
             <div className="flex min-w-0 items-center gap-1.5">{header}</div>
             <div className="flex items-center gap-1.5">{headerActions}</div>
@@ -106,6 +112,45 @@ export function AgentApp({
         <div className={cn("min-h-0 flex-1 overflow-y-auto", contentClassName)}>{children}</div>
       </div>
     </AppShell>
+  );
+}
+
+export interface AgentHeaderProps {
+  /** Page title (h1). */
+  title: string;
+  /** Muted count after the title ("9", "6 / 7"). */
+  count?: ReactNode;
+  /** Accessible name of the count ("9 active"). */
+  countLabel?: string;
+  /** Gap in native px between the title and the count. Default 8.5. */
+  countGap?: number;
+  /** Controls between the title and the right edge (a tab strip). */
+  children?: ReactNode;
+  /** Controls pinned to the right edge. */
+  actions?: ReactNode;
+  className?: string;
+}
+
+/** 51px page header of an agent screen: title, muted count, optional tabs and right-hand actions, hairline underneath. */
+export function AgentHeader({ title, count, countLabel, countGap = 8.5, children, actions, className }: AgentHeaderProps) {
+  return (
+    <header
+      className={cn(
+        "flex h-[51.2px] shrink-0 items-center gap-[12.8px] pl-[21.3px] pr-[12.8px] [box-shadow:inset_0_-0.5px_0_0_rgb(255_255_255/0.08)] @max-[44rem]/main:h-auto @max-[44rem]/main:flex-wrap @max-[44rem]/main:py-1.5",
+        className,
+      )}
+    >
+      <h1 className="flex items-baseline text-[13.77px] font-medium text-fg">
+        {title}
+        {count !== undefined && (
+          <span aria-label={countLabel} className="font-normal tabular-nums text-[#909096]" style={{ marginLeft: countGap }}>
+            {count}
+          </span>
+        )}
+      </h1>
+      {children}
+      {actions && <div className="ml-auto flex items-center gap-[8.5px]">{actions}</div>}
+    </header>
   );
 }
 
@@ -159,20 +204,92 @@ export function AsideBar({
   );
 }
 
+export interface AsidePanelProps {
+  /** Tab label. */
+  tab: string;
+  /** Leading icon of the tab. */
+  tabIcon?: ReactNode;
+  /** Extra control after the tab ("New tab"). */
+  extra?: ReactNode;
+  /** Width of the tab pill in native px. Default 165.5. */
+  tabWidth?: number;
+  /** Called when the tab's close button is pressed. */
+  onClose?: () => void;
+  /** Called when the panel toggle (top right) is pressed. */
+  onTogglePanel?: () => void;
+  /** Accessible names; `{tab}` in `closeTab` is replaced by the tab label. */
+  labels?: { closeTab?: string; togglePanel?: string };
+  /** Accessible name of the tab strip ("Schedule"). */
+  name?: string;
+  children: ReactNode;
+  className?: string;
+}
+
+/** Right-hand panel: tab strip (tab pill, optional extra control, panel toggle) above a surface card with the body. */
+export function AsidePanel({ tab, tabIcon, extra, tabWidth = 165.5, onClose, onTogglePanel, labels, name = "Details", children, className }: AsidePanelProps) {
+  const id = useId();
+  const closeName = (labels?.closeTab ?? "Close tab").replace("{tab}", tab);
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex h-[51px] shrink-0 items-start justify-between px-[5px] pt-[8.5px]">
+        <div className="flex min-w-0 items-center">
+          <div role="tablist" aria-label={name} className="flex min-w-0 items-center px-[1.7px] py-[2px]">
+            <span className="relative flex h-[30px] max-w-full items-center rounded-[7.7px] bg-surface ring-card" style={{ width: tabWidth }}>
+              <button
+                type="button"
+                role="tab"
+                id={`${id}-tab`}
+                aria-selected
+                aria-controls={`${id}-panel`}
+                className="flex h-full min-w-0 flex-1 items-center gap-[6.8px] rounded-[7.7px] pl-[10.2px] pr-[28px] text-left text-[13.77px] text-fg outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+              >
+                {tabIcon && <span className="inline-flex shrink-0 text-subtle [&_svg]:size-[14.5px] [&_svg]:stroke-[1.5]">{tabIcon}</span>}
+                <span className="min-w-0 flex-1 overflow-hidden whitespace-nowrap [mask-image:linear-gradient(to_right,#000_calc(100%-14px),transparent)]">{tab}</span>
+              </button>
+              <button
+                type="button"
+                aria-label={closeName}
+                onClick={onClose}
+                className="absolute right-[5px] top-1/2 inline-flex size-[17px] -translate-y-1/2 items-center justify-center rounded text-subtle outline-none hover:text-fg focus-visible:ring-1 focus-visible:ring-white/40 [&_svg]:size-[10.2px]"
+              >
+                <X />
+              </button>
+            </span>
+          </div>
+          {extra}
+        </div>
+        <button
+          type="button"
+          aria-label={labels?.togglePanel ?? "Toggle panel"}
+          onClick={onTogglePanel}
+          className="mr-px mt-[2.5px] inline-flex size-[30px] items-center justify-center rounded-md text-subtle outline-none transition-colors hover:bg-white/5 hover:text-fg focus-visible:ring-1 focus-visible:ring-white/40"
+        >
+          <PanelRight className="size-[17px] stroke-[1.5]" />
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-hidden rounded-[10.2px] bg-surface px-[13.6px] pb-3 pt-[17px] [box-shadow:0_-0.5px_0_0_rgb(255_255_255/0.08),0_-1px_2px_0_rgb(0_0_0/0.03)]">
+        <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab`} className={cn("flow-root h-full", className)}>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export type TagTone = "success" | "danger" | "warning" | "info" | "neutral" | "accent";
 const tone: Record<TagTone, string> = {
   success: "bg-success-bg text-success",
-  danger: "bg-danger-bg text-danger",
-  warning: "bg-warning-bg text-warning",
+  danger: "bg-[#372021] text-[#ff8a7a]",
+  warning: "bg-[#fb6a00]/14 text-[#ffb35c]",
   info: "bg-info-bg text-info",
-  neutral: "bg-raised text-muted",
+  neutral: "bg-white/6 text-muted",
   accent: "bg-accent-bg text-accent",
 };
 
 /** Small status tag ("Done", "Needs you", "Failed"). */
 export function StatusTag({ tone: t = "neutral", children, className }: { tone?: TagTone; children: ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex h-5 shrink-0 items-center gap-1 rounded-[0.3125rem] px-1.5 text-[0.71875rem] leading-none", tone[t], className)}>
+    <span className={cn("inline-flex h-[18.8px] shrink-0 items-center gap-1 rounded-[4.3px] px-[6px] text-[11.66px] font-medium leading-none whitespace-nowrap", tone[t], className)}>
       {children}
     </span>
   );
