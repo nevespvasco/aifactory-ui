@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2 (2026-12-17): neutral example names
+
+- No API or behaviour changes. Stories and prop docs use neutral example names (`acme.dev`, `Acme`).
+
 ## 0.7.1 (2026-12-17): npm package page
 
 - No code changes. The README opens with an npm-facing introduction and a quick example, maintainer notes moved to the end, and `package.json` gains `keywords`.
