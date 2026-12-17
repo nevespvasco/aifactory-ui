@@ -165,7 +165,7 @@ const out = [
   "# Catalog",
   "",
   `${items.length} items. One line each: **name** (Storybook group) · folder · exported names · Storybook story id · what it is · kit code it reuses.`,
-  "Search it with `grep -i <word> CATALOG.md`. Import from the package root (`import { X } from \"@nevespvasco/dark-ui-kit\"`) or, inside the kit, from `@/<folder>` without `src/`.",
+  "Search it with `grep -i <word> CATALOG.md`. Import from the package root (`import { X } from \"aifactory-ui\"`) or, inside the kit, from `@/<folder>` without `src/`.",
   "The story id works in `http://localhost:6006/?path=/story/<id>` and in `scripts/shot.sh`, `diff.sh` and `recheck.sh`.",
   "",
   "| Group | Items |",

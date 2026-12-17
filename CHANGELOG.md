@@ -6,6 +6,10 @@ Items are being rebuilt to match the reference at rest, in motion and on hover, 
 New props are optional and nothing was renamed or removed unless a line below says so. This list collects what changes
 for an app: new API, changed defaults, and behaviour that is different from 0.6.
 
+### Package name and registry (breaking)
+
+- The package is renamed from `@nevespvasco/dark-ui-kit` to `aifactory-ui` and is published on npmjs.com (public, MIT) instead of GitHub Packages. Change the import specifiers and the dependency name in apps, and drop the `@nevespvasco:registry=...` line from their `.npmrc`.
+
 ### Changed behaviour (check these when upgrading)
 
 - Chat screens (`ChatLayout`, `CenterChat`, `AssistantHome`, `AiChatSpend`, `AiChatWorkflow`): composers default to `size="small"` drawn at 0.872 zoom (13.8 px text); `CenterChat` and `ChatLayout` no longer draw their own bordered card inside the AppShell card; the thread is drawn in native px (no zoom). Default labels: assistant-home panel button "Open workspace", `SourcesBar` "Copy answer" / "Download chart" / "Try again", workflow canvas "Follow the run". The unread dot is `role="img"` ("Unread"). New optional API: `AssistantSidebar.unreadLabel`, `AssistantHome.panelLabel`/`onPanel`, `SpendBar.amount`, `AiChatSpend.onBarSelect`/`chart.groupLabel`, `SpendAmountKind` `"barFull"`, `AiChatWorkflow` labels `canvas`, `output.tabsLabel`, `output.dataLabel`.

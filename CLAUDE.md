@@ -1,6 +1,6 @@
-# dark-ui-kit: map for agents
+# aifactory-ui: map for agents
 
-Dark-theme React 19 UI kit (Tailwind v4, Radix, Motion), published as `@nevespvasco/dark-ui-kit`. Every item was
+Dark-theme React 19 UI kit (Tailwind v4, Radix, Motion), published as `aifactory-ui`. Every item was
 rebuilt from a screen recording and has Storybook stories.
 
 ## Where to look first

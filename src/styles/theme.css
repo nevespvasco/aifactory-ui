@@ -1,6 +1,6 @@
 /*
- * dark-ui-kit theme: tokens (@theme), base styles and reduced-motion override.
- * Shipped as dark-ui-kit/theme.css for apps that compile Tailwind v4 themselves.
+ * aifactory-ui theme: tokens (@theme), base styles and reduced-motion override.
+ * Shipped as aifactory-ui/theme.css for apps that compile Tailwind v4 themselves.
  * Import it after "tailwindcss". No .ui-stage here: that is Storybook-only (globals.css).
  */
 
