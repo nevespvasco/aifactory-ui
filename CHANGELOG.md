@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1 (2026-12-17): npm package page
+
+- No code changes. The README opens with an npm-facing introduction and a quick example, maintainer notes moved to the end, and `package.json` gains `keywords`.
+
 ## 0.7.0 (2026-12-14): pixel mirror of the reference
 
 Items are being rebuilt to match the reference at rest, in motion and on hover, focus and click (branch `mirror`).

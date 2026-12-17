@@ -1,7 +1,25 @@
 # aifactory-ui
 
-Dark-theme React UI kit: 180 components, 11 motion pieces, 31 illustrations, 16 blocks and 58 screens.
-React 19, Tailwind v4, Radix and Motion. Browse everything in Storybook: `npm run storybook`.
+Dark-theme React UI kit for AI products: 180 components plus motion effects, illustrations, page blocks and full app
+screens, built on React 19, Tailwind v4, Radix and Motion. Components are controllable (data in, actions out,
+`value` / `defaultValue` / `onChange` pairs), translatable through `labels`, and responsive from 375 to 1920 px.
+
+```bash
+npm i aifactory-ui
+```
+
+```tsx
+import "aifactory-ui/styles.css";
+import { Button, Badge } from "aifactory-ui";
+
+export function Example() {
+  return (
+    <Button onClick={() => console.log("run")}>
+      Run agent <Badge>new</Badge>
+    </Button>
+  );
+}
+```
 
 ## Using it in another app
 
@@ -10,18 +28,12 @@ Tailwind is **not** required in the app.
 
 ### 1. Install
 
-The package is published publicly on npm as `aifactory-ui` (only the compiled `dist/`, no sources). No
-registry setup is needed:
+The package ships only the compiled `dist/` (ES modules, `.d.ts` types and CSS). It needs `react` and `react-dom`
+19 as peer dependencies; nothing else to configure:
 
 ```bash
 npm i -D aifactory-ui
 ```
-
-**Publishing a version** (maintainer): bump `version`, run `npm login` (once), `npm run build` and `npm publish`
-(`publishConfig` already points at npmjs.com with public access).
-
-**Local development against an app** (no registry): `npm pack` here (it builds first), then in the app
-`npm i ../aifactory-ui/aifactory-ui-<version>.tgz`.
 
 ### 2. Load the styles (once, at the app root)
 
@@ -151,5 +163,13 @@ that width: items keep their size instead of stretching.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run gen:index` | Regenerates `src/index.ts` after adding a component |
 
-Releasing a version for the apps: bump `version` in `package.json`, commit, `git tag v0.x.y`, push the tag, and update
-the `#v0.x.y` in each app. See `CONVENTIONS.md` for how components are built and what the package build implies.
+See `CONVENTIONS.md` for how components are built and what the package build implies.
+
+## Maintaining the package
+
+**Publishing a version** (maintainer): bump `version` in `package.json` (a published version can never be reused), add a
+`CHANGELOG.md` entry, commit, run `npm login` (once), then `npm publish`. `publishConfig` already points at npmjs.com with
+public access; the build runs before packing.
+
+**Local development against an app** (no registry): `npm pack` here (it builds first), then in the app
+`npm i ../aifactory-ui/aifactory-ui-<version>.tgz`.
