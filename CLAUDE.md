@@ -45,6 +45,9 @@ Inside the kit, import with the `@/` alias (`@/components/button`); apps import 
 - Folder names must be unique across components, blocks, screens, motion and illustrations: the package build fails on a clash.
 - Story-only helpers must stay out of anything `src/index.ts` exports: everything reachable from it ships.
 - No new runtime dependencies: every bare import becomes a dependency of every consuming app.
+- Local-only files never go to GitHub: `scripts/mirror/`, `.refs/`, `videos/`, `jpg/` and the local `mirror` branch. Do not
+  commit, force-add or push them, and do not add exceptions for them to `.gitignore`. A local `pre-push` hook blocks it; never
+  bypass it with `--no-verify`.
 
 ## API contract
 
