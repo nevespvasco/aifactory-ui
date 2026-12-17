@@ -63,7 +63,7 @@ Recordings under `videos/{motion,illustrations,blocks,screens}/` follow the same
 
 ## Quality gate: diff against the site (0.7)
 The reference for every item is the live page, captured in `.refs/mirror/ref/<item>/`; the brief for working on one item is
-`scripts/mirror/README.md`. The gate is the **diff against that reference**, not a score:
+`scripts/mirror/README.md` (local only, not in git). The gate is the **diff against that reference**, not a score:
 1. `node scripts/mirror/capture.mjs kit =<item>` (Storybook on :6006), then `node scripts/mirror/diff.mjs <item>`
    (`--variant=light|classic`, `--only=pixel,dom,motion,inter`). `.refs/mirror/status.csv` keeps the latest line per item and variant.
 2. **Pass = `dom`, `motion` and `inter` at 0.** `pixel` (SSIM against the reference) is only a check: a pixel below ~0.90

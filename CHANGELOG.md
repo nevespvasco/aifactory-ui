@@ -6,7 +6,7 @@
 
 ## 0.7.0 (2026-12-14): pixel mirror of the reference
 
-Items are being rebuilt to match the reference at rest, in motion and on hover, focus and click (branch `mirror`).
+Items are being rebuilt to match the reference at rest, in motion and on hover, focus and click.
 New props are optional and nothing was renamed or removed unless a line below says so. This list collects what changes
 for an app: new API, changed defaults, and behaviour that is different from 0.6.
 
